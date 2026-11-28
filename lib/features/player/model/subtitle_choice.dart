@@ -52,6 +52,36 @@ class OffChoice extends SubtitleChoice {
   Map<String, Object?> toJson() => {'kind': 'off'};
 }
 
+/// Shared intention, resolved against THIS resource's current track list.
+class SubtitleRuleChoice extends SubtitleChoice {
+  const SubtitleRuleChoice(this.rule);
+  final Map<String, dynamic> rule;
+  @override
+  Map<String, Object?> toJson() => {'kind': 'rule', ...rule};
+  SubtitleOption? match(List<SubtitleOption> options) {
+    if (rule['bilingual'] == true ||
+        rule['saved_subtitle_uid'] != null ||
+        (rule['origin'] != null && rule['origin'] != 'embedded')) {
+      return null;
+    }
+    String normalized(String value) {
+      final v = value.toLowerCase().replaceAll('_', '-');
+      if (['chi', 'zho', 'cmn'].contains(v)) return 'zh';
+      if (v == 'eng') return 'en';
+      return v;
+    }
+
+    final preferred = rule['language'] as String?;
+    if (preferred == null) return null;
+    final matches = options.where(
+      (o) =>
+          o.language != null &&
+          normalized(o.language!) == normalized(preferred),
+    );
+    return matches.firstOrNull;
+  }
+}
+
 /// A track of the media, found again by id and name, else by name and
 /// language.
 class EmbeddedChoice extends SubtitleChoice {

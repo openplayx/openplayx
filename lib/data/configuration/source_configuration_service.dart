@@ -252,10 +252,45 @@ class SourceConfigurationService {
     );
   });
 
+  String get _appearanceOwner {
+    final session = ConfigurationDatabase.readSetting(
+      _db,
+      'relay_account',
+      'session',
+    );
+    return session is Map && session['userId'] is String
+        ? session['userId'] as String
+        : 'local';
+  }
+
   String? appearance(String key) {
+    final owner = _appearanceOwner;
+    if (owner != 'local' &&
+        const ['themeMode', 'language'].contains(key) &&
+        _db
+            .select(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_sync'",
+            )
+            .isNotEmpty) {
+      final consent = _db.select(
+        "SELECT data FROM account_sync WHERE account=? AND kind='meta' AND id='consent'",
+        [owner],
+      ).firstOrNull;
+      if (consent != null &&
+          jsonDecode(consent['data'] as String)['enabled'] == true) {
+        final config = _db.select(
+          "SELECT data FROM account_sync WHERE account=? AND kind='config' AND id='appearance'",
+          [owner],
+        ).firstOrNull;
+        if (config != null) {
+          final value = jsonDecode(config['data'] as String)['values'][key];
+          if (value is String) return value;
+        }
+      }
+    }
     final rows = _db.select(
-      "SELECT value_json FROM settings WHERE namespace='appearance' AND scope='user' AND owner_id='local' AND key=?",
-      [key],
+      "SELECT value_json FROM settings WHERE namespace='appearance' AND scope='user' AND owner_id=? AND key=?",
+      [_appearanceOwner, key],
     );
     return rows.isEmpty
         ? null
@@ -264,9 +299,9 @@ class SourceConfigurationService {
 
   void saveAppearance(String key, String value) => _transaction(() {
     _db.execute(
-      "INSERT INTO settings VALUES ('appearance','user','local',?,?,1) "
+      "INSERT INTO settings VALUES ('appearance','user',?,?,?,1) "
       'ON CONFLICT(namespace,scope,owner_id,key) DO UPDATE SET value_json=excluded.value_json, revision=settings.revision+1',
-      [key, jsonEncode(value)],
+      [_appearanceOwner, key, jsonEncode(value)],
     );
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_theme_controller.dart';
+import 'account_sync_page.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/adaptive/app_page.dart';
 import '../../ui/components/feedback/app_feedback.dart';
@@ -53,6 +54,7 @@ class SettingsPage extends StatelessWidget {
     this.plugins,
     this.aiGroupBuilder,
     this.webPlayback,
+    this.onSyncResume,
   });
 
   /// Builds one AI settings page (LLM / Whisper / external / built-in); null hides AI.
@@ -61,6 +63,7 @@ class SettingsPage extends StatelessWidget {
   final PluginManager? plugins;
   final SourceManager? sources;
   final WebPlaybackService? webPlayback;
+  final Future<void> Function(Map<String, dynamic>)? onSyncResume;
 
   List<_SettingsGroup> _groups(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -109,6 +112,20 @@ class SettingsPage extends StatelessWidget {
 
     return [
       _SettingsGroup(l.settingsGeneral, [
+        if (library != null && sources != null)
+          _Category(
+            icon: AppIcons.connection,
+            title: l.syncTitle,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AccountSyncPage(
+                  library: library!,
+                  sources: sources!,
+                  onResume: onSyncResume,
+                ),
+              ),
+            ),
+          ),
         _Category(
           icon: AppIcons.theme,
           title: l.appearance,

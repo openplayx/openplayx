@@ -118,6 +118,14 @@ extension _TvMediaDetail on _MediaDetailPageState {
                             ],
                           ),
                         ),
+                        if (service.sync.enabled)
+                          TvAction(
+                            onPressed: _busy ? null : _openSyncHistory,
+                            child: Text(
+                              l.syncHistory,
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                          ),
                         if (versions.length > 1)
                           TvAction(
                             onPressed: _busy

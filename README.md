@@ -33,11 +33,13 @@ projects and shared Dart code do not imply full device coverage.
 | External tools | User-configured MCP services, a removable web-search preset and built-in public-page reading |
 | Media processing | In-process FFmpeg and whisper.cpp integration, subtitle generation and local artifacts; availability depends on platform/build |
 | Remote access | Embedded sing-box with optional [Home](https://github.com/openplayx/openplayx-home) and [Relay](https://github.com/openplayx/openplayx-relay) services |
+| Account sync | Opt-in S1–S3 preferences, resource identity, resume/history and recovery; [requires compatible API deployment](docs/implement/account_sync.md) |
 | Interface | Home/library, Sources, AI and Settings; adaptive navigation, shadcn_ui, Lucide and localized strings |
 
 The app runs locally without an OpenPlayX server. Models, online metadata,
-web search and remote services are optional network capabilities. Complete
-cross-device sync and live TV/IPTV/EPG are not provided. An initial
+web search and remote services are optional network capabilities. Account sync
+requires a compatible platform API; video/subtitle-file transfer and live TV/IPTV/EPG
+are not included. An initial
 [TV remote interface](docs/implement/tv_experience.md) covers library browsing,
 details and playback; physical-device acceptance is pending.
 An experimental [LG webOS TV client](docs/webos.md) can be packaged for
@@ -119,8 +121,13 @@ runs on the device and refuses local/private addresses.
   separate OS keychain nor application-level database encryption. Protect
   the app data directory and any backups.
 - `library.sqlite3` stores media records, progress, conversations, jobs and
-  artifacts. Development schema upgrades can recreate older tables and
-  discard their data; lossless migration is not guaranteed yet.
+  artifacts. Account progress is separated from unclaimed local progress.
+  Version-5 account tables are added without erasing existing data; unsupported
+  older libraries are preserved and refused instead of rebuilt automatically.
+- Enabling account sync uploads selected source identities/catalog metadata,
+  shared preferences and watch records. Device credentials, local grants and
+  video bytes are not uploaded by this feature. Its cache and upload queue
+  persist locally in `configuration.sqlite3`.
 - Model requests can include conversation and authorized tool context.
   Web searches go to the configured search service; page reading contacts
   the requested public site. Local playback does not require an AI model.

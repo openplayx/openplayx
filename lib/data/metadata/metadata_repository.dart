@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 /// Shares the media library database. Projection updates and job commits are a
 /// single transaction; resources and playback progress are never rewritten.
 class MetadataRepository {
+  Map<String, dynamic> Function(String media)? sharedOverrides;
   MetadataRepository(this.db, {this.configuration, this.onChanged});
   final void Function()? onChanged;
   final Database db;
@@ -166,7 +167,9 @@ class MetadataRepository {
               media,
             ]).single['association']
             as String?;
-    return raw == null ? null : MetadataRef.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    return raw == null
+        ? null
+        : MetadataRef.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   bool confirmed(String media) {
@@ -182,7 +185,7 @@ class MetadataRepository {
       'SELECT fields FROM metadata_projection WHERE media_id=?',
       [media],
     ).firstOrNull;
-    return r == null
+    final result = r == null
         ? {
             'title':
                 db.select('SELECT title FROM media WHERE id=?', [
@@ -191,6 +194,11 @@ class MetadataRepository {
                 '',
           }
         : jsonDecode(r['fields'] as String) as Map<String, dynamic>;
+    final shared = sharedOverrides?.call(media) ?? {};
+    for (final key in ['title', 'overview', 'year']) {
+      if (shared.containsKey(key)) result[key] = shared[key];
+    }
+    return result;
   }
 
   Map<String, dynamic> provenance(String media) {
@@ -212,9 +220,11 @@ class MetadataRepository {
         'SELECT record FROM metadata_observations WHERE media_id=? ORDER BY authority DESC,fetched_at DESC',
         [media],
       )
-      .map((r) => MetadataRecord.fromJson(
-            jsonDecode(r['record'] as String) as Map<String, dynamic>,
-          ))
+      .map(
+        (r) => MetadataRecord.fromJson(
+          jsonDecode(r['record'] as String) as Map<String, dynamic>,
+        ),
+      )
       .toList();
   bool compatible(MetadataRecord record, MetadataRef selected) =>
       record.ref.key == selected.key ||
@@ -448,14 +458,26 @@ class MetadataRepository {
   List<ArtworkDescriptor> get retainedArtwork => db
       .select('SELECT descriptor FROM artwork_selections WHERE locked=1')
       .map(
-        (r) =>
-            ArtworkDescriptor.fromJson(
-              jsonDecode(r['descriptor'] as String) as Map<String, dynamic>,
-            ),
+        (r) => ArtworkDescriptor.fromJson(
+          jsonDecode(r['descriptor'] as String) as Map<String, dynamic>,
+        ),
       )
       .toList();
 
   ArtworkDescriptor? selectedArtwork(String media, {String type = 'poster'}) {
+    final shared = sharedOverrides?.call(media)[type];
+    if (shared is Map &&
+        shared['provider'] == 'tmdb' &&
+        shared['key'] is String) {
+      final key = shared['key'] as String;
+      if (RegExp(r'^/[A-Za-z0-9._/-]+$').hasMatch(key) && !key.contains('..')) {
+        return ArtworkDescriptor(
+          id: 'tmdb:$type:$key',
+          type: type,
+          remote: Uri.parse('https://image.tmdb.org/t/p/original$key'),
+        );
+      }
+    }
     final row = db.select(
       'SELECT descriptor FROM artwork_selections WHERE media_id=? AND type=?',
       [media, type],

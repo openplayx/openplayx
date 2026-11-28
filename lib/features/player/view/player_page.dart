@@ -591,6 +591,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> _applySubtitle(SubtitleSelection target) async {
     if (!_enabled) return;
     if (!await _subtitles.apply(target) || !mounted) return;
+    try {
+      await _history.sharedSubtitleSave;
+    } catch (_) {
+      if (mounted) {
+        showAppToast(context, l.syncRuleSaveFailed, kind: FeedbackKind.error);
+      }
+    }
+    if (!mounted) return;
     final option = target is SubtitleChosen
         ? _subtitleState.option(target.key)
         : null;
@@ -1154,8 +1162,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (_television) {
       final target = _tvPanelReturn ?? _tvFocus['play']!;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.active && target.context != null)
+        if (mounted && widget.active && target.context != null) {
           target.requestFocus();
+        }
       });
     } else {
       _playerFocus.requestFocus();

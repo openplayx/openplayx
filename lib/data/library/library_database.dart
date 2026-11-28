@@ -16,9 +16,10 @@ import 'scan_status.dart';
 ///
 /// Owns the library file location, schema and crash recovery.
 abstract final class LibraryDatabase {
-  /// Schema version of this file. Older files are not migrated: they are
-  /// emptied and rebuilt, since everything here can be scanned and scraped
-  /// again.
+  /// Version 5 upgrades additively. Unsupported older files stay untouched;
+  /// they must be backed up and explicitly converted before opening.
+  // Additive account tables retain layout version 5, allowing rollback to
+  // existing binaries without making their library unreadable.
   static const version = 5;
 
   static Future<Database> open(String name) async {
@@ -42,25 +43,13 @@ abstract final class LibraryDatabase {
     }
   }
 
-  /// Drops every table of an older file, including those other services
-  /// create in it; they recreate their own tables when constructed.
-  static void _reset(Database db) {
-    db.execute('PRAGMA foreign_keys=OFF');
-    transaction(db, () {
-      for (final row in db.select(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
-      )) {
-        db.execute('DROP TABLE IF EXISTS "${row['name']}"');
-      }
-    });
-    db.execute('PRAGMA user_version=0');
-  }
-
   static void initialize(Database db, {bool recoverInterrupted = true}) {
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) throw StateError(appStrings.libraryDbTooNew);
     db.execute('PRAGMA busy_timeout=5000');
-    if (current != 0 && current < version) _reset(db);
+    if (current != 0 && current < 5) {
+      throw StateError(appStrings.syncLegacyDatabase);
+    }
     db.execute('PRAGMA foreign_keys=ON');
     db.execute('''CREATE TABLE IF NOT EXISTS media (
       id TEXT PRIMARY KEY, title TEXT NOT NULL)''');
@@ -125,6 +114,16 @@ abstract final class LibraryDatabase {
       resource_id TEXT PRIMARY KEY REFERENCES resources(id), session TEXT NOT NULL,
       position INTEGER NOT NULL DEFAULT 0, duration INTEGER NOT NULL DEFAULT 0,
       updated_at INTEGER NOT NULL, completed INTEGER NOT NULL DEFAULT 0)''');
+    // Account progress is independent of shared scan identities and has no
+    // cascading FK: deleting a local scan scope must not erase watch history.
+    db.execute("""CREATE TABLE IF NOT EXISTS account_progress (
+      account_id TEXT NOT NULL,resource_id TEXT NOT NULL,session TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,duration INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,completed INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(account_id,resource_id))""");
+    db.execute("""CREATE TABLE IF NOT EXISTS account_subtitle_choices (
+      account_id TEXT NOT NULL,resource_id TEXT NOT NULL,choice TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,PRIMARY KEY(account_id,resource_id))""");
     // The subtitle last chosen per file (JSON, see SubtitleChoice).
     db.execute('''CREATE TABLE IF NOT EXISTS subtitle_choices (
       resource_id TEXT PRIMARY KEY REFERENCES resources(id),

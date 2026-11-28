@@ -58,7 +58,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get preferenceSaveFailed => '偏好保存失败';
 
   @override
-  String get preferenceSaveRetry => '当前选择已生效，请重新选择以重试保存。';
+  String get preferenceSaveRetry => '修改尚未保存。请检查连接，或在账号同步中处理冲突后重试。';
 
   @override
   String get manage => '管理';
@@ -4581,6 +4581,175 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
+
+  @override
+  String get syncTitle => '账号同步';
+
+  @override
+  String get syncDescription => '同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。';
+
+  @override
+  String get syncEnable => '启用账号同步';
+
+  @override
+  String get syncDisable => '暂停同步';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String get syncEnabled => '账号同步已启用';
+
+  @override
+  String get syncDisabled => '账号同步未启用';
+
+  @override
+  String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
+
+  @override
+  String syncPending(int count) {
+    return '待上传记录：$count';
+  }
+
+  @override
+  String syncFailure(String code) {
+    return '同步未完成（$code），缓存数据已保留。';
+  }
+
+  @override
+  String get syncBindSource => '关联来源';
+
+  @override
+  String get syncLocalConnection => '本设备连接';
+
+  @override
+  String get syncNewSource => '登记新逻辑来源';
+
+  @override
+  String get syncVerifiedSource => '已有的已核验来源';
+
+  @override
+  String get syncNamespace => '来源命名空间／共享';
+
+  @override
+  String get syncRoot => '此连接的根目录映射';
+
+  @override
+  String get syncVerify => '我已核对服务器、账号命名空间和共享根目录。仅名称或地址相似不足以关联。';
+
+  @override
+  String get syncSources => '共享来源';
+
+  @override
+  String get syncResources => '资源与观看历史';
+
+  @override
+  String get syncHistory => '播放历史';
+
+  @override
+  String get syncRestore => '恢复到这里';
+
+  @override
+  String get syncRestoreConfirm => '将当前点保留为历史，并从所选位置开启新会话？';
+
+  @override
+  String get syncConflict => '另一设备修改了数据';
+
+  @override
+  String get syncConflictDescription => '你的提案已保留，请查看最新状态后选择保留哪次修改。';
+
+  @override
+  String get syncKeepMine => '保留我的修改';
+
+  @override
+  String get syncKeepCloud => '采用云端状态';
+
+  @override
+  String get syncCandidates => '离线续播候选';
+
+  @override
+  String get syncImportLocal => '导入本机观看记录';
+
+  @override
+  String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
+
+  @override
+  String get syncEmpty => '暂无共享记录。关联来源后，同步已扫描资源。';
+
+  @override
+  String get syncOnlyEpisode => '字幕选择：仅本集／资源';
+
+  @override
+  String get syncWholeSeries => '字幕选择：整部剧';
+
+  @override
+  String get syncReplace => '确认内容已替换';
+
+  @override
+  String get syncReplaceConfirm => '为新内容登记新的资源身份？原观看记录将保留在旧资源上。';
+
+  @override
+  String get syncLegacyDatabase => '此旧版媒体库需要显式迁移。数据已保留，请先备份后转换。';
+
+  @override
+  String get syncPublicTemplate => '共享源模板与扫描规则';
+
+  @override
+  String get syncScanRoots => '相对扫描目录（每行一个）';
+
+  @override
+  String get syncScanExclusions => '相对排除目录（每行一个）';
+
+  @override
+  String get syncMediaOverrides => '共享选图与人工元数据';
+
+  @override
+  String get syncHidden => '在此账号隐藏';
+
+  @override
+  String get syncTitleOverride => '显示标题';
+
+  @override
+  String get syncOverviewOverride => '简介';
+
+  @override
+  String get syncArtworkKey => 'TMDB 海报路径（可选）';
+
+  @override
+  String get syncDiscardCandidate => '保留云端当前点与本机历史';
+
+  @override
+  String get syncStateWatched => '标记已看';
+
+  @override
+  String get syncStateUnwatched => '标记未看';
+
+  @override
+  String get syncStateClear => '清除当前进度';
+
+  @override
+  String get syncDevice => '设备';
+
+  @override
+  String get syncEvent => '事件';
+
+  @override
+  String get syncCurrent => '当前续播点';
+
+  @override
+  String get syncRuleSaveFailed => '共享字幕规则未保存，本次播放仍使用本机选择。';
+
+  @override
+  String get syncRevoke => '撤销同步访问';
+
+  @override
+  String get syncRevokeConfirm => '撤销此设备的同步访问？本机缓存会保留。账号登录和 Relay 访问分别管理。';
+
+  @override
+  String get syncReactivate => '重新登录并恢复本设备';
+
+  @override
+  String get syncDevices => '同步设备';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -4636,7 +4805,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get preferenceSaveFailed => '偏好保存失败';
 
   @override
-  String get preferenceSaveRetry => '当前选择已生效，请重新选择以重试保存。';
+  String get preferenceSaveRetry => '修改尚未保存。请检查连接，或在账号同步中处理冲突后重试。';
 
   @override
   String get manage => '管理';
@@ -9159,6 +9328,175 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
+
+  @override
+  String get syncTitle => '账号同步';
+
+  @override
+  String get syncDescription => '同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。';
+
+  @override
+  String get syncEnable => '启用账号同步';
+
+  @override
+  String get syncDisable => '暂停同步';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String get syncEnabled => '账号同步已启用';
+
+  @override
+  String get syncDisabled => '账号同步未启用';
+
+  @override
+  String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
+
+  @override
+  String syncPending(int count) {
+    return '待上传记录：$count';
+  }
+
+  @override
+  String syncFailure(String code) {
+    return '同步未完成（$code），缓存数据已保留。';
+  }
+
+  @override
+  String get syncBindSource => '关联来源';
+
+  @override
+  String get syncLocalConnection => '本设备连接';
+
+  @override
+  String get syncNewSource => '登记新逻辑来源';
+
+  @override
+  String get syncVerifiedSource => '已有的已核验来源';
+
+  @override
+  String get syncNamespace => '来源命名空间／共享';
+
+  @override
+  String get syncRoot => '此连接的根目录映射';
+
+  @override
+  String get syncVerify => '我已核对服务器、账号命名空间和共享根目录。仅名称或地址相似不足以关联。';
+
+  @override
+  String get syncSources => '共享来源';
+
+  @override
+  String get syncResources => '资源与观看历史';
+
+  @override
+  String get syncHistory => '播放历史';
+
+  @override
+  String get syncRestore => '恢复到这里';
+
+  @override
+  String get syncRestoreConfirm => '将当前点保留为历史，并从所选位置开启新会话？';
+
+  @override
+  String get syncConflict => '另一设备修改了数据';
+
+  @override
+  String get syncConflictDescription => '你的提案已保留，请查看最新状态后选择保留哪次修改。';
+
+  @override
+  String get syncKeepMine => '保留我的修改';
+
+  @override
+  String get syncKeepCloud => '采用云端状态';
+
+  @override
+  String get syncCandidates => '离线续播候选';
+
+  @override
+  String get syncImportLocal => '导入本机观看记录';
+
+  @override
+  String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
+
+  @override
+  String get syncEmpty => '暂无共享记录。关联来源后，同步已扫描资源。';
+
+  @override
+  String get syncOnlyEpisode => '字幕选择：仅本集／资源';
+
+  @override
+  String get syncWholeSeries => '字幕选择：整部剧';
+
+  @override
+  String get syncReplace => '确认内容已替换';
+
+  @override
+  String get syncReplaceConfirm => '为新内容登记新的资源身份？原观看记录将保留在旧资源上。';
+
+  @override
+  String get syncLegacyDatabase => '此旧版媒体库需要显式迁移。数据已保留，请先备份后转换。';
+
+  @override
+  String get syncPublicTemplate => '共享源模板与扫描规则';
+
+  @override
+  String get syncScanRoots => '相对扫描目录（每行一个）';
+
+  @override
+  String get syncScanExclusions => '相对排除目录（每行一个）';
+
+  @override
+  String get syncMediaOverrides => '共享选图与人工元数据';
+
+  @override
+  String get syncHidden => '在此账号隐藏';
+
+  @override
+  String get syncTitleOverride => '显示标题';
+
+  @override
+  String get syncOverviewOverride => '简介';
+
+  @override
+  String get syncArtworkKey => 'TMDB 海报路径（可选）';
+
+  @override
+  String get syncDiscardCandidate => '保留云端当前点与本机历史';
+
+  @override
+  String get syncStateWatched => '标记已看';
+
+  @override
+  String get syncStateUnwatched => '标记未看';
+
+  @override
+  String get syncStateClear => '清除当前进度';
+
+  @override
+  String get syncDevice => '设备';
+
+  @override
+  String get syncEvent => '事件';
+
+  @override
+  String get syncCurrent => '当前续播点';
+
+  @override
+  String get syncRuleSaveFailed => '共享字幕规则未保存，本次播放仍使用本机选择。';
+
+  @override
+  String get syncRevoke => '撤销同步访问';
+
+  @override
+  String get syncRevokeConfirm => '撤销此设备的同步访问？本机缓存会保留。账号登录和 Relay 访问分别管理。';
+
+  @override
+  String get syncReactivate => '重新登录并恢复本设备';
+
+  @override
+  String get syncDevices => '同步设备';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -9214,7 +9552,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get preferenceSaveFailed => '偏好儲存失敗';
 
   @override
-  String get preferenceSaveRetry => '目前選擇已生效，請重新選擇以重試儲存。';
+  String get preferenceSaveRetry => '修改尚未儲存。請檢查連線，或在帳號同步中處理衝突後重試。';
 
   @override
   String get manage => '管理';
@@ -13737,4 +14075,173 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tvSeekHint => '左右預覽 · 確認定位 · 返回取消';
+
+  @override
+  String get syncTitle => '帳號同步';
+
+  @override
+  String get syncDescription => '同步偏好、資源身分與觀看歷史。憑證和目錄授權保留在本機。';
+
+  @override
+  String get syncEnable => '啟用帳號同步';
+
+  @override
+  String get syncDisable => '暫停同步';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String get syncEnabled => '帳號同步已啟用';
+
+  @override
+  String get syncDisabled => '帳號同步未啟用';
+
+  @override
+  String get syncConsent => '啟用後選擇要關聯的來源，現有本機觀看記錄不會自動匯入。';
+
+  @override
+  String syncPending(int count) {
+    return '待上傳記錄：$count';
+  }
+
+  @override
+  String syncFailure(String code) {
+    return '同步未完成（$code），快取資料已保留。';
+  }
+
+  @override
+  String get syncBindSource => '關聯來源';
+
+  @override
+  String get syncLocalConnection => '本裝置連線';
+
+  @override
+  String get syncNewSource => '登記新邏輯來源';
+
+  @override
+  String get syncVerifiedSource => '已有的已核驗來源';
+
+  @override
+  String get syncNamespace => '來源命名空間／共享';
+
+  @override
+  String get syncRoot => '此連線的根目錄對映';
+
+  @override
+  String get syncVerify => '我已核對伺服器、帳號命名空間和共享根目錄。僅名稱或位址相似不足以關聯。';
+
+  @override
+  String get syncSources => '共享來源';
+
+  @override
+  String get syncResources => '資源與觀看歷史';
+
+  @override
+  String get syncHistory => '播放歷史';
+
+  @override
+  String get syncRestore => '恢復到這裡';
+
+  @override
+  String get syncRestoreConfirm => '將目前播放點保留為歷史，並從所選位置開啟新工作階段？';
+
+  @override
+  String get syncConflict => '另一裝置修改了資料';
+
+  @override
+  String get syncConflictDescription => '你的提案已保留，請查看最新狀態後選擇保留哪次修改。';
+
+  @override
+  String get syncKeepMine => '保留我的修改';
+
+  @override
+  String get syncKeepCloud => '採用雲端狀態';
+
+  @override
+  String get syncCandidates => '離線續播候選';
+
+  @override
+  String get syncImportLocal => '匯入本機觀看記錄';
+
+  @override
+  String get syncImportConfirm => '僅匯入已關聯來源的本機觀看記錄？已有雲端狀態和重設記錄會受到保護。';
+
+  @override
+  String get syncEmpty => '暫無共享記錄。關聯來源後，同步已掃描資源。';
+
+  @override
+  String get syncOnlyEpisode => '字幕選擇：僅本集／資源';
+
+  @override
+  String get syncWholeSeries => '字幕選擇：整部劇';
+
+  @override
+  String get syncReplace => '確認內容已替換';
+
+  @override
+  String get syncReplaceConfirm => '為新內容登記新的資源身分？原觀看記錄將保留在舊資源上。';
+
+  @override
+  String get syncLegacyDatabase => '此舊版媒體庫需要明確遷移。資料已保留，請先備份後轉換。';
+
+  @override
+  String get syncPublicTemplate => '共享來源範本與掃描規則';
+
+  @override
+  String get syncScanRoots => '相對掃描目錄（每行一個）';
+
+  @override
+  String get syncScanExclusions => '相對排除目錄（每行一個）';
+
+  @override
+  String get syncMediaOverrides => '共享選圖與人工中繼資料';
+
+  @override
+  String get syncHidden => '在此帳號隱藏';
+
+  @override
+  String get syncTitleOverride => '顯示標題';
+
+  @override
+  String get syncOverviewOverride => '簡介';
+
+  @override
+  String get syncArtworkKey => 'TMDB 海報路徑（選填）';
+
+  @override
+  String get syncDiscardCandidate => '保留雲端目前播放點與本機歷史';
+
+  @override
+  String get syncStateWatched => '標記已看';
+
+  @override
+  String get syncStateUnwatched => '標記未看';
+
+  @override
+  String get syncStateClear => '清除目前進度';
+
+  @override
+  String get syncDevice => '裝置';
+
+  @override
+  String get syncEvent => '事件';
+
+  @override
+  String get syncCurrent => '目前續播點';
+
+  @override
+  String get syncRuleSaveFailed => '共享字幕規則未儲存，本次播放仍使用本機選擇。';
+
+  @override
+  String get syncRevoke => '撤銷同步存取';
+
+  @override
+  String get syncRevokeConfirm => '撤銷此裝置的同步存取？本機快取會保留。帳號登入和 Relay 存取分別管理。';
+
+  @override
+  String get syncReactivate => '重新登入並恢復本裝置';
+
+  @override
+  String get syncDevices => '同步裝置';
 }

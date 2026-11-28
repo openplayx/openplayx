@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
+import '../../data/sync/sync_service.dart';
 
 /// Observes presentation preferences; never owns playback or source lifetimes.
 class AppThemeController extends ChangeNotifier {
@@ -20,6 +21,42 @@ class AppThemeController extends ChangeNotifier {
   bool _followSystemOrientation = true;
   bool get followSystemOrientation => _followSystemOrientation;
   String? _saveError;
+  AccountSyncService? _sync;
+  String? _syncOwner;
+  void bindSync(AccountSyncService sync) {
+    if (identical(_sync, sync)) return;
+    _sync?.removeListener(_sharedChanged);
+    _sync = sync;
+    sync.addListener(_sharedChanged);
+    _sharedChanged();
+  }
+
+  void _sharedChanged() {
+    final sync = _sync;
+    if (sync == null) return;
+    if (_syncOwner != sync.accountId) {
+      _syncOwner = sync.accountId;
+      final modeName = _configuration?.appearance('themeMode');
+      _mode =
+          ThemeMode.values.where((m) => m.name == modeName).firstOrNull ??
+          ThemeMode.system;
+      _language = _configuration?.appearance('language') ?? 'system';
+      notifyListeners();
+    }
+    if (!sync.enabled) return;
+    final values = sync.config('appearance')['values'] as Map;
+    final mode =
+        ThemeMode.values
+            .where((m) => m.name == values['themeMode'])
+            .firstOrNull ??
+        ThemeMode.system;
+    final language = values['language'] as String? ?? 'system';
+    if (mode == _mode && language == _language) return;
+    _mode = mode;
+    _language = language;
+    notifyListeners();
+  }
+
   ThemeMode get mode => _mode;
   String get language => _language;
 
@@ -57,30 +94,46 @@ class AppThemeController extends ChangeNotifier {
     }
   }
 
-  Future<void> _save(String key, String value) async {
+  Future<bool> _save(String key, String value) async {
     try {
       if (_configuration == null) {
         _configuration = await SourceConfigurationService.open();
         _ownsConfiguration = true;
       }
+      if (_sync?.enabled == true &&
+          const ['themeMode', 'language'].contains(key)) {
+        await _sync!.patchConfig('appearance', {key: value});
+      }
       _configuration!.saveAppearance(key, value);
       _saveError = null;
+      return true;
     } catch (_) {
       _saveError = 'preferenceSaveFailed';
+      notifyListeners();
+      return false;
     }
-    notifyListeners();
   }
 
   Future<void> setMode(ThemeMode value) async {
-    _mode = value;
+    if (_sync?.enabled != true) {
+      _mode = value;
+      notifyListeners();
+    }
+    if (!await _save('themeMode', value.name)) return;
+    final applied = _configuration?.appearance('themeMode');
+    _mode =
+        ThemeMode.values.where((m) => m.name == applied).firstOrNull ?? value;
     notifyListeners();
-    await _save('themeMode', value.name);
   }
 
   Future<void> setLanguage(String value) async {
-    _language = value;
+    if (_sync?.enabled != true) {
+      _language = value;
+      notifyListeners();
+    }
+    if (!await _save('language', value)) return;
+    _language = _configuration?.appearance('language') ?? value;
     notifyListeners();
-    await _save('language', value);
   }
 
   Future<void> setDeveloperMode(bool value) async {
@@ -97,6 +150,7 @@ class AppThemeController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sync?.removeListener(_sharedChanged);
     if (_ownsConfiguration) _configuration?.close();
     super.dispose();
   }

@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:openplayx/data/configuration/configuration_database.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +98,12 @@ void main() {
         );
       }
       expect(request.headers['Authorization'], 'Bearer access');
+      if (path == '/v1/auth/me') {
+        return http.Response(
+          '{"userId":"user_a","email":"user@example.com"}',
+          200,
+        );
+      }
       if (path == '/v1/relay/me/devices') {
         bound = true;
         return http.Response('{"device":{"deviceId":"device_a"}}', 201);
@@ -119,6 +129,36 @@ void main() {
     remote.dispose();
     db.close();
   });
+  test(
+    'late Relay response cannot replace a different persisted account',
+    () async {
+      await remote.loginPlatform('user@example.com', 'password');
+      final started = Completer<void>(), response = Completer<http.Response>();
+      final client = RelaySubscription(
+        db,
+        client: MockClient((request) async {
+          started.complete();
+          return response.future;
+        }),
+      );
+      addTearDown(client.close);
+      final pending = client.fetchProfile();
+      final rejected = expectLater(pending, throwsStateError);
+      await started.future;
+      ConfigurationDatabase.writeSetting(db, 'relay_account', 'session', {
+        'userId': 'user_b',
+        'accessToken': 'access_b',
+        'refreshToken': 'refresh_b',
+        'expiresAt': DateTime.now()
+            .add(const Duration(minutes: 15))
+            .toIso8601String(),
+      });
+      response.complete(http.Response(jsonEncode(profile()), 200));
+      await rejected;
+      remote.account.load();
+      expect(remote.account.userId, 'user_b');
+    },
+  );
   test('registration requests email setup without creating an authenticated session', () async {
     await remote.account.requestRegistration('  owner@example.com  ');
     expect(requests.single.url.path, '/v1/auth/registration/request');
@@ -202,7 +242,11 @@ void main() {
       remote.refreshPlatform(),
       throwsA(isA<RelayApiException>()),
     );
-    expect(remote.account.signedIn, isFalse);
+    expect(remote.account.signedIn, isTrue);
+    expect(
+      (await remote.account.requestAccount('/v1/auth/me'))['userId'],
+      'user_a',
+    );
     expect(remote.network.configured, isFalse);
   });
   test('transient failures retain the lease; rollback is rejected; sign out clears platform credentials', () async {

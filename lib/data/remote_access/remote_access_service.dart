@@ -391,6 +391,12 @@ class RemoteAccessService {
       _syncing ??= _refreshPlatform().whenComplete(() => _syncing = null);
   Future<void> _refreshPlatform() async {
     try {
+      account.load();
+      if (platformProfile != null &&
+          platformProfile!.userId != account.userId) {
+        platformProfile = null;
+        ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
+      }
       final next = await account.fetchProfile();
       if (_closed) return;
       final old = platformProfile;
@@ -405,7 +411,8 @@ class RemoteAccessService {
       ConfigurationDatabase.writeSetting(db, _namespace, 'profile', next.data);
     } catch (e) {
       platformError = e is RelayApiException ? e.code : 'profile_unavailable';
-      if (!account.signedIn) {
+      if (!account.signedIn ||
+          (e is RelayApiException && e.code == 'relay_device_revoked')) {
         platformProfile = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
         _refreshTimer?.cancel();

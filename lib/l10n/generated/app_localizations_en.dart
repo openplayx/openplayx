@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferenceSaveRetry =>
-      'Your choice is active. Select it again to retry saving.';
+      'Your change was not saved. Check the connection or resolve the conflict in Account sync, then retry.';
 
   @override
   String get manage => 'Manage';
@@ -4920,4 +4920,184 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tvSeekHint =>
       'Left / right to preview · Confirm to seek · Back to cancel';
+
+  @override
+  String get syncTitle => 'Account sync';
+
+  @override
+  String get syncDescription =>
+      'Share preferences, resource identities and watch history. Device credentials and permissions stay local.';
+
+  @override
+  String get syncEnable => 'Enable account sync';
+
+  @override
+  String get syncDisable => 'Pause sync';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncEnabled => 'Account sync enabled';
+
+  @override
+  String get syncDisabled => 'Account sync paused';
+
+  @override
+  String get syncConsent =>
+      'Choose sources to share after enabling. Existing local watch records are not imported automatically.';
+
+  @override
+  String syncPending(int count) {
+    return 'Pending uploads: $count';
+  }
+
+  @override
+  String syncFailure(String code) {
+    return 'Sync could not finish ($code). Cached data is retained.';
+  }
+
+  @override
+  String get syncBindSource => 'Associate a source';
+
+  @override
+  String get syncLocalConnection => 'This device’s connection';
+
+  @override
+  String get syncNewSource => 'Register a new logical source';
+
+  @override
+  String get syncVerifiedSource => 'Existing verified source';
+
+  @override
+  String get syncNamespace => 'Source namespace / share';
+
+  @override
+  String get syncRoot => 'This connection’s root mapping';
+
+  @override
+  String get syncVerify =>
+      'I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.';
+
+  @override
+  String get syncSources => 'Shared sources';
+
+  @override
+  String get syncResources => 'Resources and watch history';
+
+  @override
+  String get syncHistory => 'Watch history';
+
+  @override
+  String get syncRestore => 'Restore this point';
+
+  @override
+  String get syncRestoreConfirm =>
+      'Save the current point to history and start a new session at the selected point?';
+
+  @override
+  String get syncConflict => 'Another device changed this data';
+
+  @override
+  String get syncConflictDescription =>
+      'Your proposal is retained. Review the latest state before choosing which change to keep.';
+
+  @override
+  String get syncKeepMine => 'Keep my change';
+
+  @override
+  String get syncKeepCloud => 'Use cloud state';
+
+  @override
+  String get syncCandidates => 'Offline resume candidates';
+
+  @override
+  String get syncImportLocal => 'Import local watch records';
+
+  @override
+  String get syncImportConfirm =>
+      'Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.';
+
+  @override
+  String get syncEmpty =>
+      'No shared records yet. Associate a source, then sync its scanned resources.';
+
+  @override
+  String get syncOnlyEpisode => 'Subtitle choice: this resource only';
+
+  @override
+  String get syncWholeSeries => 'Subtitle choice: whole series';
+
+  @override
+  String get syncReplace => 'Confirm content replacement';
+
+  @override
+  String get syncReplaceConfirm =>
+      'Register a new resource identity for this content? Its old watch history will remain with the original resource.';
+
+  @override
+  String get syncLegacyDatabase =>
+      'This older library requires an explicit migration. Its data has been preserved; back it up before conversion.';
+
+  @override
+  String get syncPublicTemplate => 'Shared source template and scan rules';
+
+  @override
+  String get syncScanRoots => 'Relative scan roots (one per line)';
+
+  @override
+  String get syncScanExclusions => 'Relative exclusions (one per line)';
+
+  @override
+  String get syncMediaOverrides => 'Shared artwork and metadata';
+
+  @override
+  String get syncHidden => 'Hide in this account';
+
+  @override
+  String get syncTitleOverride => 'Display title';
+
+  @override
+  String get syncOverviewOverride => 'Description';
+
+  @override
+  String get syncArtworkKey => 'TMDB poster path (optional)';
+
+  @override
+  String get syncDiscardCandidate => 'Keep cloud point and retain history';
+
+  @override
+  String get syncStateWatched => 'Mark watched';
+
+  @override
+  String get syncStateUnwatched => 'Mark unwatched';
+
+  @override
+  String get syncStateClear => 'Clear current progress';
+
+  @override
+  String get syncDevice => 'Device';
+
+  @override
+  String get syncEvent => 'Event';
+
+  @override
+  String get syncCurrent => 'Current resume point';
+
+  @override
+  String get syncRuleSaveFailed =>
+      'Shared subtitle rule was not saved; this playback selection remains local.';
+
+  @override
+  String get syncRevoke => 'Revoke sync access';
+
+  @override
+  String get syncRevokeConfirm =>
+      'Revoke sync access for this device? Its cached data stays local. Account sign-in and Relay access are independent.';
+
+  @override
+  String get syncReactivate => 'Sign in again to restore this device';
+
+  @override
+  String get syncDevices => 'Sync devices';
 }

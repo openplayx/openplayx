@@ -1,0 +1,1472 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:sqlite3/sqlite3.dart';
+
+import '../remote_access/relay_subscription.dart';
+import '../metadata/metadata_queue.dart';
+import 'sync_store.dart';
+
+String _canonical(Object? value) {
+  Object? sorted(Object? v) {
+    if (v is Map) {
+      final keys = v.keys.cast<String>().toList()..sort();
+      return {for (final k in keys) k: sorted(v[k])};
+    }
+    if (v is List) return v.map(sorted).toList();
+    return v;
+  }
+
+  return jsonEncode(sorted(value));
+}
+
+class SyncConflict implements Exception {
+  const SyncConflict(this.document, this.latest, this.patch);
+  final String document;
+  final Map<String, dynamic> latest, patch;
+}
+
+/// Shared per-library sync coordinator. Only explicitly bound sources participate.
+/// All delayed work captures its account; it never reassigns queued mutations.
+class AccountSyncService extends ChangeNotifier {
+  AccountSyncService(
+    this.configuration,
+    this.library, {
+    RelaySubscription? account,
+  }) : store = SyncStore(configuration),
+       account = account ?? RelaySubscription(configuration),
+       _ownsAccount = account == null;
+  final Database configuration, library;
+  final SyncStore store;
+  final RelaySubscription account;
+  final bool _ownsAccount;
+  Timer? _timer;
+  Future<void>? _running;
+  bool _closed = false;
+  final String _runtime = SyncStore.newId();
+  String? error;
+  bool get busy => _running != null;
+  String? get accountId {
+    account.load();
+    return account.userId;
+  }
+
+  bool get enabled {
+    final id = accountId;
+    return id != null && store.get(id, 'meta', 'consent')?['enabled'] == true;
+  }
+
+  int get pendingCount => accountId == null
+      ? 0
+      : store.pending(accountId!).length +
+            store.all(accountId!, 'unmapped_sample').length;
+  List<Map<String, dynamic>> get candidates =>
+      accountId == null ? [] : store.all(accountId!, 'candidate');
+  List<Map<String, dynamic>> get proposals {
+    final owner = accountId;
+    if (owner == null) return [];
+    return store
+        .all(owner, 'proposal')
+        .map(
+          (p) => {
+            'document': p['document'],
+            ...Map<String, dynamic>.from(p['body'] as Map),
+          },
+        )
+        .toList();
+  }
+
+  void discardProposal(String document, Map<String, dynamic> patch) {
+    final owner = accountId;
+    if (owner == null) return;
+    for (final p in proposals.where(
+      (p) =>
+          p['document'] == document &&
+          _canonical(p['patch']) == _canonical(patch),
+    )) {
+      store.remove(owner, 'proposal', p['mutation_id'] as String);
+    }
+    notifyListeners();
+  }
+
+  void checkAccount(String captured) {
+    if (_closed || accountId != captured) throw StateError('account_changed');
+  }
+
+  Future<Map<String, dynamic>> request(
+    String owner,
+    String path, {
+    Map<String, dynamic>? body,
+    String? method,
+  }) async {
+    checkAccount(owner);
+    Future<Map<String, dynamic>> send() => account.requestAccount(
+      '/v1/sync$path',
+      expectedAccount: owner,
+      method: method ?? (body == null ? 'GET' : 'POST'),
+      body: body,
+    );
+    Map<String, dynamic> result;
+    try {
+      result = await send();
+    } on RelayApiException catch (e) {
+      if (e.code != 'sync_device_required' || path == '/devices/register') {
+        rethrow;
+      }
+      await registerDevice(owner);
+      result = await send();
+    }
+    checkAccount(owner);
+    return result;
+  }
+
+  Future<void> enable() async {
+    final profile = await account.requestAccount('/v1/auth/me');
+    final owner = profile['userId'] as String;
+    checkAccount(owner);
+    await registerDevice(owner);
+    store.put(owner, 'meta', 'consent', {'enabled': true});
+    start();
+    await synchronize();
+  }
+
+  void disable() {
+    final owner = accountId;
+    if (owner != null) store.put(owner, 'meta', 'consent', {'enabled': false});
+    _timer?.cancel();
+    _timer = null;
+    notifyListeners();
+  }
+
+  Future<void> registerDevice(String owner) async {
+    final result = await request(
+      owner,
+      '/devices/register',
+      body: {
+        'mutation_id': SyncStore.newId(),
+        'install_id': account.installId,
+        'name': 'OpenPlayX ${Platform.operatingSystem}',
+        'platform': Platform.operatingSystem,
+      },
+    );
+    store.put(owner, 'meta', 'device', result);
+  }
+
+  void start() {
+    if (_closed || !enabled || _timer != null) return;
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(synchronize());
+    });
+    unawaited(synchronize());
+  }
+
+  Future<void> synchronize() {
+    if (_closed || !enabled) return Future<void>.value();
+    return _running ??= _sync().whenComplete(() {
+      _running = null;
+      if (!_closed) notifyListeners();
+    });
+  }
+
+  Future<void> _sync() async {
+    if (_closed) return;
+    final owner = accountId;
+    if (owner == null || !enabled || _closed) return;
+    for (final active in store.all(owner, 'active')) {
+      if (active['runtime_id'] == _runtime && active['closed'] != true) {
+        store.put(owner, 'active', active['local_id'] as String, {
+          ...active,
+          'active_at': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+    }
+    try {
+      await registerDevice(owner);
+      store.put(owner, 'meta', 'devices', await request(owner, '/devices'));
+      await flush(owner);
+      await catalog(owner);
+      materializeOfflineSessions(owner);
+      if (store.pending(owner).isNotEmpty) await flush(owner);
+      await pull(owner);
+      projectCatalog(owner);
+      for (final p in store.all(owner, 'progress')) {
+        cacheProgress(owner, p);
+      }
+      error = store.all(owner, 'unmapped_sample').isEmpty
+          ? null
+          : 'content_confirmation_required';
+    } catch (e) {
+      error = e is RelayApiException
+          ? e.code
+          : e is StateError
+          ? 'account_changed'
+          : 'sync_unavailable';
+    }
+  }
+
+  Future<void> flush(String owner) async {
+    for (final row in store.pending(owner)) {
+      checkAccount(owner);
+      final body = jsonDecode(row['body'] as String) as Map<String, dynamic>;
+      try {
+        final savedSession = store.get(
+          owner,
+          'session',
+          body['session_id'] as String,
+        );
+        if ((row['path'] as String).endsWith('/report') &&
+            savedSession?['pending_online'] == false &&
+            savedSession?['report_epoch'] != null &&
+            body['playback_epoch'] == null) {
+          body['playback_epoch'] = savedSession!['report_epoch'];
+          configuration.execute(
+            'UPDATE account_sync_outbox SET body=? WHERE account=? AND id=?',
+            [jsonEncode(body), owner, row['id']],
+          );
+        }
+        Map<String, dynamic> result;
+        try {
+          result = await request(owner, row['path'] as String, body: body);
+        } on RelayApiException catch (e) {
+          if (e.code != 'version_conflict' ||
+              !(row['path'] as String).endsWith('/start')) {
+            rethrow;
+          }
+          body['mutation_id'] = SyncStore.newId();
+          body['offline'] = true;
+          configuration.execute(
+            'UPDATE account_sync_outbox SET body=? WHERE account=? AND id=?',
+            [jsonEncode(body), owner, row['id']],
+          );
+          result = await request(owner, row['path'] as String, body: body);
+        }
+        store.transaction(() {
+          if (result['session'] case final Map<String, dynamic> serverSession) {
+            store.remove(
+              owner,
+              'pending_start',
+              serverSession['session_id'] as String,
+            );
+            final localState = store.get(
+              owner,
+              'session',
+              serverSession['session_id'] as String,
+            );
+            if (localState != null) {
+              final next = {
+                ...localState,
+                'pending_online': false,
+                'report_epoch': serverSession['report_epoch'],
+                'playback_epoch': serverSession['report_epoch'],
+              };
+              store.put(
+                owner,
+                'session',
+                serverSession['session_id'] as String,
+                next,
+              );
+              final active = store.get(
+                owner,
+                'active',
+                localState['local_id'] as String,
+              );
+              if (active?['session_id'] == serverSession['session_id']) {
+                store.put(owner, 'active', localState['local_id'] as String, {
+                  ...active!,
+                  ...next,
+                  'seq': active['seq'],
+                  'closed': active['closed'],
+                });
+              }
+            }
+          }
+          if (result['current'] case final Map<String, dynamic> current) {
+            cacheProgress(owner, current);
+            if (result['accepted'] == false) {
+              store.put(owner, 'candidate', body['session_id'] as String, {
+                'resource_uid': current['resource_uid'],
+                'position_ms': body['position_ms'],
+                'duration_ms': body['duration_ms'],
+                'completed': body['completed'],
+                'session_id': body['session_id'],
+                'seq': body['seq'],
+              });
+            }
+          }
+          store.ack(owner, row['id'] as String);
+        });
+      } on RelayApiException catch (e) {
+        if (e.code == 'resource_not_found' || e.code == 'sync_device_revoked') {
+          store.put(owner, 'rejected', row['id'] as String, {
+            'code': e.code,
+            'body': body,
+          });
+          store.ack(owner, row['id'] as String);
+        } else {
+          rethrow;
+        }
+      }
+    }
+  }
+
+  void cacheProgress(String owner, Map<String, dynamic> current) {
+    final previous = store.get(
+      owner,
+      'progress',
+      current['resource_uid'] as String,
+    );
+    if (previous != null &&
+        (previous['version'] as int) > (current['version'] as int)) {
+      return;
+    }
+    store.put(owner, 'progress', current['resource_uid'] as String, current);
+    // Never overwrite an active local player session when a background pull arrives.
+    for (final mapping
+        in store
+            .all(owner, 'resource_binding')
+            .where((m) => m['resource_uid'] == current['resource_uid'])) {
+      final local = mapping['local_id'] as String;
+      final active = store.get(owner, 'active', local);
+      if (active != null &&
+          active['closed'] != true &&
+          DateTime.now().millisecondsSinceEpoch -
+                  (active['active_at'] as int? ?? 0) <
+              45000) {
+        continue;
+      }
+      library.execute(
+        '''INSERT INTO account_progress(account_id,resource_id,session,position,duration,updated_at,completed)
+        VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET
+        session=excluded.session,position=excluded.position,duration=excluded.duration,completed=excluded.completed,updated_at=excluded.updated_at''',
+        [
+          owner,
+          local,
+          current['session_id'] ?? '',
+          current['position_ms'],
+          current['duration_ms'],
+          DateTime.tryParse(current['updated_at'] as String? ?? '')
+                  ?.millisecondsSinceEpoch ??
+              0,
+          current['completed'] == true ? 1 : 0,
+        ],
+      );
+    }
+  }
+
+  void accountChanged() {
+    if (!_closed) notifyListeners();
+  }
+
+  Future<void> pull(String owner) async {
+    var cursor = store.get(owner, 'meta', 'cursor')?['value'] as int? ?? 0;
+    int? until;
+    for (var page = 0; page < 100; page++) {
+      final result = await request(
+        owner,
+        '/changes?cursor=$cursor&limit=100${until == null ? '' : '&until=$until'}',
+      );
+      until = result['until'] as int;
+      store.transaction(() {
+        for (final item in result['items'] as List) {
+          final change = Map<String, dynamic>.from(item as Map);
+          final data = Map<String, dynamic>.from(change['data'] as Map);
+          if (change['kind'] == 'progress') {
+            cacheProgress(owner, data);
+          } else if (change['kind'] == 'config') {
+            cacheConfig(owner, change['id'] as String, data);
+          } else {
+            store.put(
+              owner,
+              change['kind'] as String,
+              change['id'] as String,
+              data,
+            );
+          }
+        }
+        cursor = result['cursor'] as int;
+        store.put(owner, 'meta', 'cursor', {'value': cursor});
+      });
+      if (result['has_more'] != true) break;
+    }
+  }
+
+  Map<String, dynamic> config(String document) {
+    final owner = accountId;
+    return owner == null
+        ? {'id': document, 'version': 0, 'values': <String, dynamic>{}}
+        : store.get(owner, 'config', document) ??
+              {'id': document, 'version': 0, 'values': <String, dynamic>{}};
+  }
+
+  Future<Map<String, dynamic>> readConfig(String document) async {
+    final owner = accountId!;
+    final result = await request(
+      owner,
+      '/configs/${Uri.encodeComponent(document)}',
+    );
+    cacheConfig(owner, document, result);
+    return result;
+  }
+
+  void cacheConfig(String owner, String document, Map<String, dynamic> value) {
+    final previous = store.get(owner, 'config', document);
+    if (previous != null &&
+        (previous['version'] as int) > (value['version'] as int)) {
+      return;
+    }
+    store.put(owner, 'config', document, {'id': document, ...value});
+  }
+
+  Future<void> patchConfig(
+    String document,
+    Map<String, dynamic> patch, {
+    bool resolve = false,
+  }) async {
+    if (!enabled) throw StateError('sync_not_enabled');
+    final owner = accountId!, base = config(document);
+    final matches = store
+        .all(owner, 'proposal')
+        .where(
+          (p) =>
+              p['document'] == document &&
+              _canonical((p['body'] as Map)['patch']) == _canonical(patch),
+        )
+        .toList();
+    var baseline = base;
+    Map<String, dynamic> body = {
+      'mutation_id': SyncStore.newId(),
+      'base_version': base['version'],
+      'patch': patch,
+    };
+    if (!resolve && matches.isNotEmpty) {
+      final saved = matches.last;
+      body = Map<String, dynamic>.from(saved['body'] as Map);
+      baseline = Map<String, dynamic>.from(saved['baseline'] as Map);
+    } else if (resolve) {
+      for (final saved in matches) {
+        store.remove(
+          owner,
+          'proposal',
+          (saved['body'] as Map)['mutation_id'] as String,
+        );
+      }
+    }
+    void persist() => store.put(
+      owner,
+      'proposal',
+      body['mutation_id'] as String,
+      {'document': document, 'body': body, 'baseline': baseline},
+    );
+    persist();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final value = await request(
+          owner,
+          '/configs/${Uri.encodeComponent(document)}',
+          method: 'PATCH',
+          body: body,
+        );
+        cacheConfig(owner, document, value);
+        store.remove(owner, 'proposal', body['mutation_id'] as String);
+        notifyListeners();
+        return;
+      } on RelayApiException catch (e) {
+        if (e.code != 'version_conflict') rethrow;
+        final latest = await readConfig(document),
+            oldValues = baseline['values'] as Map,
+            newValues = latest['values'] as Map;
+        if (patch.keys.any(
+          (k) => _canonical(oldValues[k]) != _canonical(newValues[k]),
+        )) {
+          throw SyncConflict(document, latest, patch);
+        }
+        store.remove(owner, 'proposal', body['mutation_id'] as String);
+        baseline = latest;
+        body = {
+          'mutation_id': SyncStore.newId(),
+          'base_version': latest['version'],
+          'patch': patch,
+        };
+        persist();
+      }
+    }
+    throw SyncConflict(document, config(document), patch);
+  }
+
+  List<Map<String, dynamic>> sourceBindings() {
+    final owner = accountId;
+    return owner == null ? [] : store.all(owner, 'source_binding');
+  }
+
+  Future<List<Map<String, dynamic>>> sources() async {
+    final owner = accountId!;
+    final result = await request(owner, '/sources');
+    return (result['items'] as List)
+        .map((x) => Map<String, dynamic>.from(x as Map))
+        .toList();
+  }
+
+  Future<void> bindSource(
+    String localId, {
+    required String name,
+    required String protocol,
+    required String namespace,
+    String? sourceUid,
+    String root = '',
+  }) async {
+    if (!enabled) throw StateError('sync_not_enabled');
+    final owner = accountId!, uid = sourceUid ?? SyncStore.newId();
+    final source = await mutation(owner, '/sources/register', 'bind:$localId', {
+      'source_uid': uid,
+      'name': name,
+      'protocol': protocol,
+      'namespace': namespace,
+    });
+    store.transaction(() {
+      store.put(owner, 'source', source['source_uid'] as String, source);
+      store.put(owner, 'source_binding', localId, {
+        'local_id': localId,
+        'source_uid': source['source_uid'],
+        'root': root,
+      });
+    });
+    await synchronize();
+  }
+
+  String canonicalItem(Map<String, dynamic> binding, String item) {
+    final owner = accountId,
+        source = owner == null
+            ? null
+            : store.get(owner, 'source', binding['source_uid'] as String);
+    final paths = const [
+      'smb',
+      'webdav',
+      'ftp',
+      'sftp',
+      'local',
+    ].contains(source?['protocol']);
+    final normalized = paths ? item.replaceAll('\\', '/') : item;
+    final rawRoot = binding['root'] as String? ?? '',
+        root = paths ? rawRoot.replaceAll('\\', '/') : rawRoot;
+    String canonical(String value) =>
+        paths ? value.replaceFirst(RegExp(r'^/+'), '') : value;
+    if (root.isEmpty) return canonical(normalized);
+    final prefix = root.endsWith('/') ? root : '$root/';
+    if (normalized == root) return '';
+    if (!normalized.startsWith(prefix)) {
+      throw StateError('root_mapping_mismatch');
+    }
+    return canonical(normalized.substring(prefix.length));
+  }
+
+  String? metadataKeyFor(String localMedia) {
+    final row = library.select(
+      'SELECT association FROM metadata_state WHERE media_id=?',
+      [localMedia],
+    ).firstOrNull;
+    if (row?['association'] is! String) return null;
+    final a = jsonDecode(row!['association'] as String);
+    if (a is! Map ||
+        !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+        !['movie', 'episode', 'series'].contains(a['kind'])) {
+      return null;
+    }
+    return '${a['provider']}:${a['kind']}:${a['id']}';
+  }
+
+  Future<void> catalog(String owner) async {
+    for (final binding in store.all(owner, 'source_binding')) {
+      final rows = library.select(
+        'SELECT * FROM resources WHERE source=? ORDER BY id',
+        [binding['local_id']],
+      );
+      final fresh = rows
+          .where(
+            (r) =>
+                store.get(owner, 'resource_binding', r['id'] as String) == null,
+          )
+          .toList();
+      for (var offset = 0; offset < fresh.length;) {
+        final batch = <Row>[], payload = <Map<String, dynamic>>[];
+        while (offset < fresh.length && batch.length < 25) {
+          final row = fresh[offset],
+              item = {
+                'source_uid': binding['source_uid'],
+                'item_id': canonicalItem(binding, row['item'] as String),
+                'generation': 'initial',
+                'name': row['name'],
+                'metadata_key': ?metadataKeyFor(row['media_id'] as String),
+              };
+          if (payload.isNotEmpty &&
+              utf8.encode(jsonEncode([...payload, item])).length > 60000) {
+            break;
+          }
+          batch.add(row);
+          payload.add(item);
+          offset++;
+        }
+        final response = await request(
+          owner,
+          '/resources/batch',
+          body: {'mutation_id': SyncStore.newId(), 'items': payload},
+        );
+        final items = response['items'] as List;
+        for (var i = 0; i < batch.length; i++) {
+          final remote = Map<String, dynamic>.from(items[i] as Map),
+              local = batch[i];
+          store.put(
+            owner,
+            'resource',
+            remote['resource_uid'] as String,
+            remote,
+          );
+          store.put(owner, 'resource_binding', local['id'] as String, {
+            'local_id': local['id'],
+            'media_id': local['media_id'],
+            ...remote,
+          });
+        }
+      }
+      for (final row in rows) {
+        final local = row['id'] as String,
+            mapping = store.get(owner, 'resource_binding', local),
+            key = metadataKeyFor(row['media_id'] as String);
+        if (mapping == null || key == null || mapping['metadata_key'] == key) {
+          continue;
+        }
+        final remote = await request(
+          owner,
+          '/resources/${mapping['resource_uid']}',
+          method: 'PATCH',
+          body: {
+            'mutation_id': SyncStore.newId(),
+            'base_version': mapping['version'],
+            'metadata_key': key,
+            'name': row['name'],
+          },
+        );
+        store.put(owner, 'resource', remote['resource_uid'] as String, remote);
+        store.put(owner, 'resource_binding', local, {
+          'local_id': local,
+          'media_id': row['media_id'],
+          ...remote,
+        });
+      }
+    }
+  }
+
+  void materializeOfflineSessions(String owner) {
+    for (final session
+        in store
+            .all(owner, 'session')
+            .where((s) => s['resource_uid'] == null)) {
+      final mapping = store.get(
+        owner,
+        'resource_binding',
+        session['local_id'] as String,
+      );
+      if (mapping == null) continue;
+      if (mapping['generation'] != 'initial') {
+        error = 'content_confirmation_required';
+        continue;
+      }
+      final samples =
+          store
+              .all(owner, 'unmapped_sample')
+              .where((s) => s['session_id'] == session['session_id'])
+              .toList()
+            ..sort((a, b) => (a['seq'] as int).compareTo(b['seq'] as int));
+      if (samples.isEmpty) continue;
+      store.transaction(() {
+        final resource = mapping['resource_uid'] as String;
+        store.enqueue(owner, '/playback/$resource/start', {
+          'mutation_id': SyncStore.newId(),
+          'session_id': session['session_id'],
+          'base_version': 0,
+          'offline': true,
+        });
+        for (final sample in samples) {
+          final wire = {...sample}..remove('local_id');
+          store.enqueue(owner, '/playback/$resource/report', wire);
+          store.remove(
+            owner,
+            'unmapped_sample',
+            '${session['session_id']}:${sample['seq']}',
+          );
+        }
+        final next = {
+          ...session,
+          'resource_uid': resource,
+          'report_epoch': null,
+          'pending_online': false,
+        };
+        store.put(owner, 'session', session['session_id'] as String, next);
+        final active = store.get(
+          owner,
+          'active',
+          session['local_id'] as String,
+        );
+        if (active?['session_id'] == session['session_id']) {
+          store.put(owner, 'active', session['local_id'] as String, {
+            ...active!,
+            'resource_uid': resource,
+            'pending_online': false,
+          });
+        }
+      });
+    }
+  }
+
+  /// Rebuild the local catalog from account cache. Endpoints and authorization
+  /// are supplied by a connection the user explicitly associated on THIS device.
+  void projectCatalog(String owner) {
+    checkAccount(owner);
+    final locators = store.all(owner, 'locator');
+    for (final binding in store.all(owner, 'source_binding')) {
+      final source = binding['local_id'] as String,
+          sourceUid = binding['source_uid'] as String;
+      final config = configuration.select(
+        'SELECT instance_id FROM plugin_instance_configs WHERE instance_id=?',
+        [source],
+      ).firstOrNull;
+      if (config == null) continue;
+      final scope = 'sync:$owner:$sourceUid:$source';
+      configuration.execute(
+        'INSERT OR IGNORE INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
+        [
+          scope,
+          source,
+          binding['root'],
+          'Account sync',
+          DateTime.now().millisecondsSinceEpoch,
+        ],
+      );
+      for (final locator in locators.where(
+        (l) => l['source_uid'] == sourceUid,
+      )) {
+        final remote = store.get(
+          owner,
+          'resource',
+          locator['resource_uid'] as String,
+        );
+        if (remote == null) continue;
+        if (remote['deleted'] == true) {
+          for (final old
+              in store
+                  .all(owner, 'resource_binding')
+                  .where((m) => m['resource_uid'] == remote['resource_uid'])) {
+            library.execute(
+              'UPDATE evidence SET available=0 WHERE file_source_id=? AND resource_id=?',
+              [scope, old['local_id']],
+            );
+          }
+          continue;
+        }
+        final uid = remote['resource_uid'] as String,
+            root = binding['root'] as String? ?? '',
+            item = remote['item_id'] as String;
+        final localItem = root.isEmpty
+            ? item
+            : root.endsWith('/')
+            ? '$root$item'
+            : '$root/$item';
+        final existing = library.select(
+          'SELECT r.* FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE l.source=? AND l.item=?',
+          [source, localItem],
+        ).firstOrNull;
+        final oldMapping = existing == null
+            ? null
+            : store.get(owner, 'resource_binding', existing['id'] as String);
+        // A confirmed replacement keeps the former resource and progress, but
+        // moves only the current locator to a new local resource identity.
+        String local, media;
+        if (existing != null &&
+            (oldMapping == null || oldMapping['resource_uid'] == uid)) {
+          local = existing['id'] as String;
+          media = existing['media_id'] as String;
+        } else {
+          local = 'sync-$uid';
+          media = 'sync-${remote['media_uid']}';
+          library.execute(
+            'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
+            [media, remote['name']],
+          );
+          if (existing != null) {
+            library.execute(
+              'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',
+              [
+                '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
+                existing['id'],
+                source,
+                localItem,
+              ],
+            );
+            library.execute(
+              'DELETE FROM resource_locators WHERE source=? AND item=?',
+              [source, localItem],
+            );
+            library.execute(
+              'UPDATE evidence SET available=0 WHERE resource_id=?',
+              [existing['id']],
+            );
+          }
+          library.execute(
+            'INSERT OR IGNORE INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
+            [local, media, source, localItem, remote['name']],
+          );
+          library.execute(
+            'INSERT OR REPLACE INTO resource_locators VALUES (?,?,?)',
+            [source, localItem, local],
+          );
+        }
+        library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
+          media,
+          DateTime.now().millisecondsSinceEpoch,
+        ]);
+        library.execute(
+          'INSERT OR REPLACE INTO evidence(file_source_id,resource_id,seen,available) VALUES (?,?,?,1)',
+          [scope, local, 'cloud'],
+        );
+        library.execute('INSERT OR IGNORE INTO media_evidence VALUES (?,?)', [
+          scope,
+          media,
+        ]);
+        MetadataQueue.observe(library, media);
+        store.put(owner, 'resource_binding', local, {
+          'local_id': local,
+          'media_id': media,
+          ...remote,
+          'locator_version': locator['version'],
+        });
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>> registerResource(
+    String owner,
+    Map<String, dynamic> binding,
+    Row row, {
+    String generation = 'initial',
+    bool bindLocal = true,
+  }) async {
+    final local = row['id'] as String;
+    String? metadataKey;
+    final metadata = library.select(
+      'SELECT association FROM metadata_state WHERE media_id=?',
+      [row['media_id']],
+    ).firstOrNull;
+    if (metadata?['association'] case final String raw) {
+      final association = jsonDecode(raw);
+      if (association is Map &&
+          ['tmdb', 'imdb', 'tvdb'].contains(association['provider']) &&
+          ['movie', 'episode', 'series'].contains(association['kind'])) {
+        metadataKey =
+            '${association['provider']}:${association['kind']}:${association['id']}';
+      }
+    }
+    final result = await request(
+      owner,
+      '/resources/register',
+      body: {
+        'mutation_id': SyncStore.newId(),
+        'source_uid': binding['source_uid'],
+        'item_id': canonicalItem(binding, row['item'] as String),
+        'generation': generation,
+        if (generation != 'initial') 'confirmed_replacement': true,
+        if (generation != 'initial')
+          'base_locator_version':
+              store.get(owner, 'resource_binding', local)?['locator_version'] ??
+              1,
+        'name': row['name'],
+        'metadata_key': ?metadataKey,
+      },
+    );
+    store.put(owner, 'resource', result['resource_uid'] as String, result);
+    if (bindLocal) {
+      store.put(owner, 'resource_binding', local, {
+        'local_id': local,
+        'media_id': row['media_id'],
+        ...result,
+      });
+    }
+    return result;
+  }
+
+  Future<void> replaceResource(String local) async {
+    final owner = accountId!,
+        row = library.select('SELECT * FROM resources WHERE id=?', [
+          local,
+        ]).first;
+    final binding = store.get(owner, 'source_binding', row['source'] as String);
+    if (binding == null) throw StateError('source_not_bound');
+    final key = 'replace:$local';
+    final proposed =
+        store.get(owner, 'replacement', key) ??
+        {'generation': SyncStore.newId()};
+    store.put(owner, 'replacement', key, proposed);
+    await registerResource(
+      owner,
+      binding,
+      row,
+      generation: proposed['generation'] as String,
+      bindLocal: false,
+    );
+    store.remove(owner, 'replacement', key);
+    await synchronize();
+    notifyListeners();
+  }
+
+  Map<String, dynamic>? resourceBinding(String local) {
+    final owner = accountId;
+    return owner == null ? null : store.get(owner, 'resource_binding', local);
+  }
+
+  String? _indexOwner;
+  int _indexRevision = -1, _indexDataVersion = -1;
+  final _mediaOverlay = <String, Map<String, dynamic>>{};
+  final _hidden = <String>{};
+  void _refreshMediaIndex() {
+    final owner = accountId,
+        dataVersion =
+            configuration.select('PRAGMA data_version').single.values.single
+                as int;
+    if (owner == _indexOwner &&
+        store.revision == _indexRevision &&
+        dataVersion == _indexDataVersion) {
+      return;
+    }
+    _indexOwner = owner;
+    _indexRevision = store.revision;
+    _indexDataVersion = dataVersion;
+    _mediaOverlay.clear();
+    _hidden.clear();
+    if (owner == null) return;
+    final configs = {
+      for (final c in store.all(owner, 'config'))
+        c['id'] as String: Map<String, dynamic>.from(c['values'] as Map),
+    };
+    for (final binding in store.all(owner, 'resource_binding')) {
+      final media = binding['media_id'] as String,
+          values = configs['media:${binding['media_uid']}'] ?? {};
+      _mediaOverlay[media] = values;
+      if (values['hidden'] == true) _hidden.add(media);
+    }
+  }
+
+  Map<String, dynamic> mediaOverrides(String localMedia) {
+    _refreshMediaIndex();
+    return _mediaOverlay[localMedia] ?? {};
+  }
+
+  Set<String> hiddenMedia() {
+    _refreshMediaIndex();
+    return _hidden;
+  }
+
+  bool scanAllows(String localSource, String item, {bool folder = false}) {
+    final owner = accountId;
+    if (owner == null) return true;
+    final binding = store.get(owner, 'source_binding', localSource);
+    if (binding == null) return true;
+    final values = config('source:${binding['source_uid']}')['values'] as Map;
+    if (values['scan_enabled'] == false) return false;
+    final relative = canonicalItem(
+      binding,
+      item,
+    ).replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '');
+    bool matches(String rule) =>
+        relative == rule || relative.startsWith('$rule/');
+    if ((values['scan_exclusions'] as List? ?? []).cast<String>().any(
+      matches,
+    )) {
+      return false;
+    }
+    final roots = (values['scan_roots'] as List? ?? []).cast<String>();
+    return roots.isEmpty ||
+        roots.any((r) => matches(r) || (folder && r.startsWith('$relative/')));
+  }
+
+  Future<Map<String, dynamic>?> begin(String local, String localSession) async {
+    if (!enabled) return null;
+    final owner = accountId!;
+    var binding = resourceBinding(local);
+    if (binding == null) {
+      try {
+        await catalog(owner);
+      } catch (e) {
+        checkAccount(owner);
+        if (e is RelayApiException && e.status < 500 && e.status != 429) {
+          rethrow;
+        }
+        final row = library.select('SELECT source FROM resources WHERE id=?', [
+          local,
+        ]).firstOrNull;
+        if (row != null &&
+            store.get(owner, 'source_binding', row['source'] as String) !=
+                null) {
+          final state = {
+            'owner': owner,
+            'local_id': local,
+            'local_session': localSession,
+            'resource_uid': null,
+            'session_id': SyncStore.newId(),
+            'playback_epoch': null,
+            'seq': 0,
+            'closed': false,
+            'runtime_id': _runtime,
+            'active_at': DateTime.now().millisecondsSinceEpoch,
+          };
+          store.put(owner, 'active', local, state);
+          store.put(owner, 'session', state['session_id'] as String, state);
+        }
+        return null;
+      }
+      binding = resourceBinding(local);
+    }
+    if (binding == null) return null;
+    final resource = binding['resource_uid'] as String;
+    var baseline =
+        store.get(owner, 'progress', resource) ??
+        {'version': 0, 'position_ms': 0, 'duration_ms': 0, 'completed': false};
+    final session = SyncStore.newId();
+    Map<String, dynamic>? response;
+    final startId = SyncStore.newId();
+    try {
+      baseline = await request(owner, '/playback/$resource');
+      await ensureSeries(local);
+      for (final doc in [
+        'subtitle:resource:$resource',
+        if (seriesDocument(local) != null) seriesDocument(local)!,
+        'subtitle:default',
+      ]) {
+        await readConfig(doc);
+      }
+      final body = {
+        'mutation_id': startId,
+        'session_id': session,
+        'base_version': baseline['version'],
+      };
+      store.put(owner, 'pending_start', session, body);
+      response = await request(owner, '/playback/$resource/start', body: body);
+    } on RelayApiException catch (e) {
+      if (e.code == 'version_conflict') {
+        store.remove(owner, 'pending_start', session);
+      } else if (e.status < 500 && e.status != 429) {
+        rethrow;
+      }
+    } on TimeoutException {
+      /* Keep exact pending start if commit status is unknown. */
+    } on http.ClientException {
+      /* Connection unavailable; preserve baseline. */
+    } on SocketException {
+      /* Offline playback uses persisted baseline. */
+    }
+    if (response == null) {
+      final body =
+          store.get(owner, 'pending_start', session) ??
+          {
+            'mutation_id': startId,
+            'session_id': session,
+            'base_version': baseline['version'],
+            'offline': true,
+          };
+      // An uncertain online start is retried as-is, never converted into a second start.
+      store.enqueue(owner, '/playback/$resource/start', body);
+    }
+    final state = {
+      'owner': owner,
+      'local_id': local,
+      'local_session': localSession,
+      'resource_uid': resource,
+      'session_id': session,
+      'playback_epoch': response == null
+          ? null
+          : (response['session'] as Map)['report_epoch'],
+      'seq': 0,
+      'report_epoch': response == null
+          ? null
+          : (response['session'] as Map)['report_epoch'],
+      'closed': false,
+      'runtime_id': _runtime,
+      'active_at': DateTime.now().millisecondsSinceEpoch,
+      'pending_online':
+          response == null &&
+          store.get(owner, 'pending_start', session) != null,
+    };
+    store.transaction(() {
+      store.put(owner, 'active', local, state);
+      store.put(owner, 'session', session, state);
+      if (response != null) {
+        cacheProgress(
+          owner,
+          Map<String, dynamic>.from(response['current'] as Map),
+        );
+        store.remove(owner, 'pending_start', session);
+      }
+    });
+    return response == null
+        ? baseline
+        : Map<String, dynamic>.from(response['current'] as Map);
+  }
+
+  void sample(
+    String local,
+    String localSession,
+    int position,
+    int duration, {
+    String? event,
+    bool completed = false,
+  }) {
+    if (!enabled || duration <= 0) return;
+    final owner = accountId!;
+    final active = store.get(owner, 'active', local);
+    if (active == null ||
+        active['local_session'] != localSession ||
+        active['closed'] == true) {
+      return;
+    }
+    store.transaction(() {
+      final seq = (active['seq'] as int) + 1;
+      active['seq'] = seq;
+      active['active_at'] = DateTime.now().millisecondsSinceEpoch;
+      final body = {
+        'mutation_id': SyncStore.newId(),
+        'session_id': active['session_id'],
+        'playback_epoch': active['playback_epoch'],
+        'seq': seq,
+        'position_ms': position.clamp(0, duration),
+        'duration_ms': duration,
+        'completed': completed,
+        'event': ?event,
+        if (event != null) 'checkpoint_id': SyncStore.newId(),
+      };
+      if (active['resource_uid'] == null) {
+        store.put(owner, 'unmapped_sample', '${active['session_id']}:$seq', {
+          'local_id': local,
+          ...body,
+        });
+      } else {
+        store.enqueue(
+          owner,
+          '/playback/${active['resource_uid']}/report',
+          body,
+        );
+      }
+      store.put(owner, 'active', local, active);
+    });
+    unawaited(synchronize());
+  }
+
+  void end(String local, String localSession) {
+    final owner = accountId;
+    if (owner == null) return;
+    final active = store.get(owner, 'active', local);
+    if (active?['local_session'] != localSession) return;
+    store.put(owner, 'active', local, {...active!, 'closed': true});
+  }
+
+  Future<List<Map<String, dynamic>>> history(String resource) async {
+    final owner = accountId!, items = <Map<String, dynamic>>[];
+    String? cursor;
+    do {
+      final result = await request(
+        owner,
+        '/playback/$resource/history?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
+      );
+      items.addAll(
+        (result['items'] as List).map(
+          (x) => Map<String, dynamic>.from(x as Map),
+        ),
+      );
+      cursor = result['next_cursor'] as String?;
+    } while (cursor != null);
+    items.sort((a, b) {
+      final epoch = (b['playback_epoch'] as int? ?? -1).compareTo(
+        a['playback_epoch'] as int? ?? -1,
+      );
+      return epoch != 0 ? epoch : (b['seq'] as int).compareTo(a['seq'] as int);
+    });
+    return items;
+  }
+
+  Future<void> restore(
+    String resource,
+    String checkpoint,
+    int baseVersion,
+  ) async {
+    final owner = accountId!;
+    final result = await mutation(
+      owner,
+      '/playback/$resource/restore',
+      'restore:$resource:$checkpoint',
+      {
+        'base_version': baseVersion,
+        'session_id': SyncStore.newId(),
+        'checkpoint_id': checkpoint,
+      },
+    );
+    closeActiveFor(owner, resource);
+    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    notifyListeners();
+  }
+
+  Future<void> setStateFor(String local, String state) async {
+    final owner = accountId!, binding = resourceBinding(local);
+    if (binding == null) return;
+    final resource = binding['resource_uid'] as String;
+    final p = await request(owner, '/playback/$resource');
+    final result = await mutation(
+      owner,
+      '/playback/$resource/state',
+      'state:$local:$state',
+      {
+        'base_version': p['version'],
+        'session_id': SyncStore.newId(),
+        'state': state,
+      },
+    );
+    final active = store.get(owner, 'active', local);
+    if (active != null) {
+      store.put(owner, 'active', local, {...active, 'closed': true});
+    }
+    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    notifyListeners();
+  }
+
+  String? seriesDocument(String local) {
+    final owner = accountId;
+    if (owner == null) return null;
+    final mapping = store.get(owner, 'resource_binding', local);
+    final series = store.get(
+      owner,
+      'series_binding',
+      mapping?['media_id'] as String? ?? '',
+    );
+    return series == null ? null : 'subtitle:series:${series['media_uid']}';
+  }
+
+  Map<String, dynamic>? subtitleRule(String local) {
+    final binding = resourceBinding(local);
+    if (binding == null) return null;
+    for (final doc in [
+      'subtitle:resource:${binding['resource_uid']}',
+      if (seriesDocument(local) != null) seriesDocument(local)!,
+      'subtitle:default',
+    ]) {
+      final values = Map<String, dynamic>.from(config(doc)['values'] as Map);
+      if (values.isNotEmpty) return values;
+    }
+    return null;
+  }
+
+  Future<void> ensureSeries(String local) async {
+    final owner = accountId!, binding = resourceBinding(local);
+    if (binding == null) return;
+    final media = binding['media_id'] as String;
+    if (store.get(owner, 'series_binding', media) != null) return;
+    final ancestors = library.select(
+      '''WITH RECURSIVE parents(id,depth) AS (
+      SELECT ?,0 UNION ALL SELECT r.parent_id,p.depth+1 FROM metadata_relations r JOIN parents p ON r.child_id=p.id WHERE p.depth<3)
+      SELECT ms.media_id,ms.association FROM metadata_state ms JOIN parents p ON p.id=ms.media_id''',
+      [media],
+    );
+    for (final row in ancestors) {
+      if (row['association'] is! String) continue;
+      final a = jsonDecode(row['association'] as String);
+      if (a is! Map ||
+          a['kind'] != 'series' ||
+          !['tmdb', 'imdb', 'tvdb'].contains(a['provider'])) {
+        continue;
+      }
+      final result = await request(
+        owner,
+        '/media/register',
+        body: {
+          'mutation_id': SyncStore.newId(),
+          'metadata_key': '${a['provider']}:series:${a['id']}',
+          'name': binding['name'],
+        },
+      );
+      store.put(owner, 'series_binding', media, result);
+      break;
+    }
+  }
+
+  Future<void> saveSubtitleRule(
+    String local,
+    Map<String, dynamic> rule, {
+    bool onlyResource = false,
+  }) async {
+    if (!enabled) return;
+    await ensureSeries(local);
+    final binding = resourceBinding(local);
+    if (binding == null) return;
+    final document = onlyResource ? null : seriesDocument(local);
+    await patchConfig(
+      document ?? 'subtitle:resource:${binding['resource_uid']}',
+      rule,
+    );
+  }
+
+  void closeActiveFor(String owner, String resource) {
+    for (final binding
+        in store
+            .all(owner, 'resource_binding')
+            .where((m) => m['resource_uid'] == resource)) {
+      final local = binding['local_id'] as String,
+          active = store.get(owner, 'active', local);
+      if (active != null) {
+        store.put(owner, 'active', local, {...active, 'closed': true});
+      }
+    }
+  }
+
+  String deviceName(String id) {
+    final owner = accountId;
+    if (owner == null) return id;
+    final devices =
+        store.get(owner, 'meta', 'devices')?['items'] as List? ?? [];
+    return devices
+                .whereType<Map>()
+                .where((d) => d['device_id'] == id)
+                .firstOrNull?['name']
+            as String? ??
+        id;
+  }
+
+  List<Map<String, dynamic>> get devices {
+    final owner = accountId;
+    if (owner == null) return [];
+    return (store.get(owner, 'meta', 'devices')?['items'] as List? ?? [])
+        .map((v) => Map<String, dynamic>.from(v as Map))
+        .toList();
+  }
+
+  Future<void> revokeDevice(String id) async {
+    final owner = accountId!;
+    await mutation(owner, '/devices/$id/revoke', 'revoke:$id', {});
+    final updated = devices
+        .map((d) => d['device_id'] == id ? {...d, 'revoked': true} : d)
+        .toList();
+    store.put(owner, 'meta', 'devices', {'items': updated});
+    if (store.get(owner, 'meta', 'device')?['device_id'] == id) {
+      error = 'sync_device_revoked';
+    }
+    notifyListeners();
+  }
+
+  Future<void> reactivateDevice() async {
+    final owner = accountId!,
+        id = store.get(owner, 'meta', 'device')?['device_id'] as String?;
+    if (id == null) throw StateError('sync_device_required');
+    await mutation(owner, '/devices/$id/restore', 'device-restore:$id', {});
+    await registerDevice(owner);
+    await synchronize();
+  }
+
+  Future<Map<String, dynamic>> currentProgress(String resource) async {
+    final owner = accountId!, p = await request(owner, '/playback/$resource');
+    cacheProgress(owner, p);
+    return p;
+  }
+
+  Future<Map<String, dynamic>> mutation(
+    String owner,
+    String path,
+    String key,
+    Map<String, dynamic> body,
+  ) async {
+    final pending = store.get(owner, 'operation', key);
+    final exact = pending ?? {'mutation_id': SyncStore.newId(), ...body};
+    store.put(owner, 'operation', key, exact);
+    try {
+      final result = await request(owner, path, body: exact);
+      store.remove(owner, 'operation', key);
+      return result;
+    } on RelayApiException catch (e) {
+      if (e.status < 500 && e.status != 429) {
+        store.remove(owner, 'operation', key);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> acceptCandidate(Map<String, dynamic> candidate, int base) async {
+    final owner = accountId!, resource = candidate['resource_uid'] as String;
+    final result = await mutation(
+      owner,
+      '/playback/$resource/resume',
+      'candidate:${candidate['session_id']}',
+      {
+        'base_version': base,
+        'session_id': SyncStore.newId(),
+        'source_session_id': candidate['session_id'],
+        'source_seq': candidate['seq'],
+      },
+    );
+    store.remove(owner, 'candidate', candidate['session_id'] as String);
+    closeActiveFor(owner, resource);
+    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    notifyListeners();
+  }
+
+  Future<void> importLocalProgress() async {
+    if (!enabled) return;
+    final owner = accountId!;
+    await catalog(owner);
+    for (final mapping in store.all(owner, 'resource_binding')) {
+      final local = mapping['local_id'] as String;
+      if (store.get(owner, 'imported', local) != null) continue;
+      final row = library.select('SELECT * FROM progress WHERE resource_id=?', [
+        local,
+      ]).firstOrNull;
+      if (row == null || (row['duration'] as int) <= 0) continue;
+      final resource = mapping['resource_uid'] as String,
+          session = SyncStore.newId();
+      // Baseline zero intentionally protects ANY existing remote state/reset.
+      store.transaction(() {
+        store.enqueue(owner, '/playback/$resource/start', {
+          'mutation_id': SyncStore.newId(),
+          'session_id': session,
+          'base_version': 0,
+          'offline': true,
+        });
+        store.enqueue(owner, '/playback/$resource/report', {
+          'mutation_id': SyncStore.newId(),
+          'session_id': session,
+          'playback_epoch': null,
+          'seq': 1,
+          'position_ms': row['position'],
+          'duration_ms': row['duration'],
+          'completed': row['completed'] == 1,
+          'event': 'exit',
+          'checkpoint_id': SyncStore.newId(),
+        });
+        store.put(owner, 'imported', local, {'session_id': session});
+      });
+    }
+    await synchronize();
+  }
+
+  @override
+  void dispose() {
+    final owner = accountId;
+    if (owner != null) {
+      for (final active in store.all(owner, 'active')) {
+        if (active['runtime_id'] == _runtime) {
+          store.put(owner, 'active', active['local_id'] as String, {
+            ...active,
+            'closed': true,
+          });
+        }
+      }
+    }
+    _closed = true;
+    _timer?.cancel();
+    if (_ownsAccount) account.close();
+    super.dispose();
+  }
+}

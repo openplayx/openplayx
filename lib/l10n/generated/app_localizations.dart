@@ -199,7 +199,7 @@ abstract class AppLocalizations {
   /// No description provided for @preferenceSaveRetry.
   ///
   /// In en, this message translates to:
-  /// **'Your choice is active. Select it again to retry saving.'**
+  /// **'Your change was not saved. Check the connection or resolve the conflict in Account sync, then retry.'**
   String get preferenceSaveRetry;
 
   /// No description provided for @manage.
@@ -8762,6 +8762,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left / right to preview · Confirm to seek · Back to cancel'**
   String get tvSeekHint;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sync'**
+  String get syncTitle;
+
+  /// No description provided for @syncDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Share preferences, resource identities and watch history. Device credentials and permissions stay local.'**
+  String get syncDescription;
+
+  /// No description provided for @syncEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable account sync'**
+  String get syncEnable;
+
+  /// No description provided for @syncDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause sync'**
+  String get syncDisable;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sync enabled'**
+  String get syncEnabled;
+
+  /// No description provided for @syncDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sync paused'**
+  String get syncDisabled;
+
+  /// No description provided for @syncConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose sources to share after enabling. Existing local watch records are not imported automatically.'**
+  String get syncConsent;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending uploads: {count}'**
+  String syncPending(int count);
+
+  /// No description provided for @syncFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync could not finish ({code}). Cached data is retained.'**
+  String syncFailure(String code);
+
+  /// No description provided for @syncBindSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Associate a source'**
+  String get syncBindSource;
+
+  /// No description provided for @syncLocalConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s connection'**
+  String get syncLocalConnection;
+
+  /// No description provided for @syncNewSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Register a new logical source'**
+  String get syncNewSource;
+
+  /// No description provided for @syncVerifiedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing verified source'**
+  String get syncVerifiedSource;
+
+  /// No description provided for @syncNamespace.
+  ///
+  /// In en, this message translates to:
+  /// **'Source namespace / share'**
+  String get syncNamespace;
+
+  /// No description provided for @syncRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'This connection’s root mapping'**
+  String get syncRoot;
+
+  /// No description provided for @syncVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.'**
+  String get syncVerify;
+
+  /// No description provided for @syncSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared sources'**
+  String get syncSources;
+
+  /// No description provided for @syncResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources and watch history'**
+  String get syncResources;
+
+  /// No description provided for @syncHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch history'**
+  String get syncHistory;
+
+  /// No description provided for @syncRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this point'**
+  String get syncRestore;
+
+  /// No description provided for @syncRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the current point to history and start a new session at the selected point?'**
+  String get syncRestoreConfirm;
+
+  /// No description provided for @syncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device changed this data'**
+  String get syncConflict;
+
+  /// No description provided for @syncConflictDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your proposal is retained. Review the latest state before choosing which change to keep.'**
+  String get syncConflictDescription;
+
+  /// No description provided for @syncKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my change'**
+  String get syncKeepMine;
+
+  /// No description provided for @syncKeepCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Use cloud state'**
+  String get syncKeepCloud;
+
+  /// No description provided for @syncCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline resume candidates'**
+  String get syncCandidates;
+
+  /// No description provided for @syncImportLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Import local watch records'**
+  String get syncImportLocal;
+
+  /// No description provided for @syncImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.'**
+  String get syncImportConfirm;
+
+  /// No description provided for @syncEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared records yet. Associate a source, then sync its scanned resources.'**
+  String get syncEmpty;
+
+  /// No description provided for @syncOnlyEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle choice: this resource only'**
+  String get syncOnlyEpisode;
+
+  /// No description provided for @syncWholeSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle choice: whole series'**
+  String get syncWholeSeries;
+
+  /// No description provided for @syncReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm content replacement'**
+  String get syncReplace;
+
+  /// No description provided for @syncReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Register a new resource identity for this content? Its old watch history will remain with the original resource.'**
+  String get syncReplaceConfirm;
+
+  /// No description provided for @syncLegacyDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'This older library requires an explicit migration. Its data has been preserved; back it up before conversion.'**
+  String get syncLegacyDatabase;
+
+  /// No description provided for @syncPublicTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared source template and scan rules'**
+  String get syncPublicTemplate;
+
+  /// No description provided for @syncScanRoots.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative scan roots (one per line)'**
+  String get syncScanRoots;
+
+  /// No description provided for @syncScanExclusions.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative exclusions (one per line)'**
+  String get syncScanExclusions;
+
+  /// No description provided for @syncMediaOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared artwork and metadata'**
+  String get syncMediaOverrides;
+
+  /// No description provided for @syncHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide in this account'**
+  String get syncHidden;
+
+  /// No description provided for @syncTitleOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Display title'**
+  String get syncTitleOverride;
+
+  /// No description provided for @syncOverviewOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get syncOverviewOverride;
+
+  /// No description provided for @syncArtworkKey.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB poster path (optional)'**
+  String get syncArtworkKey;
+
+  /// No description provided for @syncDiscardCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep cloud point and retain history'**
+  String get syncDiscardCandidate;
+
+  /// No description provided for @syncStateWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark watched'**
+  String get syncStateWatched;
+
+  /// No description provided for @syncStateUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark unwatched'**
+  String get syncStateUnwatched;
+
+  /// No description provided for @syncStateClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear current progress'**
+  String get syncStateClear;
+
+  /// No description provided for @syncDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get syncDevice;
+
+  /// No description provided for @syncEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get syncEvent;
+
+  /// No description provided for @syncCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current resume point'**
+  String get syncCurrent;
+
+  /// No description provided for @syncRuleSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared subtitle rule was not saved; this playback selection remains local.'**
+  String get syncRuleSaveFailed;
+
+  /// No description provided for @syncRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke sync access'**
+  String get syncRevoke;
+
+  /// No description provided for @syncRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke sync access for this device? Its cached data stays local. Account sign-in and Relay access are independent.'**
+  String get syncRevokeConfirm;
+
+  /// No description provided for @syncReactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to restore this device'**
+  String get syncReactivate;
+
+  /// No description provided for @syncDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync devices'**
+  String get syncDevices;
 }
 
 class _AppLocalizationsDelegate

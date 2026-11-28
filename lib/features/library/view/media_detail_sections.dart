@@ -59,6 +59,7 @@ extension _DetailSections on _MediaDetailPageState {
             ],
           ),
         ),
+        if (service.sync.enabled) _syncHistoryButton(),
       ],
     );
   }

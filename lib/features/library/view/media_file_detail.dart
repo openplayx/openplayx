@@ -112,6 +112,7 @@ extension _FileDetails on _MediaDetailPageState {
             ],
           ),
         ),
+        if (service.sync.enabled) _syncHistoryButton(),
       ],
     );
     return ListView(

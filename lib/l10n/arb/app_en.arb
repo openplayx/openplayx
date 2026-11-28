@@ -16,7 +16,7 @@
   "themeDescription": "Apply now and restore on launch",
   "language": "Language",
   "preferenceSaveFailed": "Could not save preferences",
-  "preferenceSaveRetry": "Your choice is active. Select it again to retry saving.",
+  "preferenceSaveRetry": "Your change was not saved. Check the connection or resolve the conflict in Account sync, then retry.",
   "manage": "Manage",
   "about": "About OpenPlayX",
   "aboutDescription": "Your media. A quieter place to play.",
@@ -2278,5 +2278,74 @@
   "webPlaybackCopied": "Address copied",
   "webPlaybackStopped": "Service is off",
   "tvViewDetails": "View details",
-  "tvSeekHint": "Left / right to preview · Confirm to seek · Back to cancel"
+  "tvSeekHint": "Left / right to preview · Confirm to seek · Back to cancel",
+  "syncTitle": "Account sync",
+  "syncDescription": "Share preferences, resource identities and watch history. Device credentials and permissions stay local.",
+  "syncEnable": "Enable account sync",
+  "syncDisable": "Pause sync",
+  "syncNow": "Sync now",
+  "syncEnabled": "Account sync enabled",
+  "syncDisabled": "Account sync paused",
+  "syncConsent": "Choose sources to share after enabling. Existing local watch records are not imported automatically.",
+  "syncPending": "Pending uploads: {count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailure": "Sync could not finish ({code}). Cached data is retained.",
+  "@syncFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncBindSource": "Associate a source",
+  "syncLocalConnection": "This device’s connection",
+  "syncNewSource": "Register a new logical source",
+  "syncVerifiedSource": "Existing verified source",
+  "syncNamespace": "Source namespace / share",
+  "syncRoot": "This connection’s root mapping",
+  "syncVerify": "I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.",
+  "syncSources": "Shared sources",
+  "syncResources": "Resources and watch history",
+  "syncHistory": "Watch history",
+  "syncRestore": "Restore this point",
+  "syncRestoreConfirm": "Save the current point to history and start a new session at the selected point?",
+  "syncConflict": "Another device changed this data",
+  "syncConflictDescription": "Your proposal is retained. Review the latest state before choosing which change to keep.",
+  "syncKeepMine": "Keep my change",
+  "syncKeepCloud": "Use cloud state",
+  "syncCandidates": "Offline resume candidates",
+  "syncImportLocal": "Import local watch records",
+  "syncImportConfirm": "Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.",
+  "syncEmpty": "No shared records yet. Associate a source, then sync its scanned resources.",
+  "syncOnlyEpisode": "Subtitle choice: this resource only",
+  "syncWholeSeries": "Subtitle choice: whole series",
+  "syncReplace": "Confirm content replacement",
+  "syncReplaceConfirm": "Register a new resource identity for this content? Its old watch history will remain with the original resource.",
+  "syncLegacyDatabase": "This older library requires an explicit migration. Its data has been preserved; back it up before conversion.",
+  "syncPublicTemplate": "Shared source template and scan rules",
+  "syncScanRoots": "Relative scan roots (one per line)",
+  "syncScanExclusions": "Relative exclusions (one per line)",
+  "syncMediaOverrides": "Shared artwork and metadata",
+  "syncHidden": "Hide in this account",
+  "syncTitleOverride": "Display title",
+  "syncOverviewOverride": "Description",
+  "syncArtworkKey": "TMDB poster path (optional)",
+  "syncDiscardCandidate": "Keep cloud point and retain history",
+  "syncStateWatched": "Mark watched",
+  "syncStateUnwatched": "Mark unwatched",
+  "syncStateClear": "Clear current progress",
+  "syncDevice": "Device",
+  "syncEvent": "Event",
+  "syncCurrent": "Current resume point",
+  "syncRuleSaveFailed": "Shared subtitle rule was not saved; this playback selection remains local.",
+  "syncRevoke": "Revoke sync access",
+  "syncRevokeConfirm": "Revoke sync access for this device? Its cached data stays local. Account sign-in and Relay access are independent.",
+  "syncReactivate": "Sign in again to restore this device",
+  "syncDevices": "Sync devices"
 }

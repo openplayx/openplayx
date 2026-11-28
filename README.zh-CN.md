@@ -29,9 +29,10 @@
 | 外部工具 | 用户配置的 MCP 服务、可移除的联网搜索预置和内置公网网页读取 |
 | 媒体处理 | 进程内 FFmpeg、whisper.cpp、字幕生成与本机产物；可用性取决于平台和构建 |
 | 远程访问 | 内嵌 sing-box，可配合 [Home](https://github.com/openplayx/openplayx-home) 与 [Relay](https://github.com/openplayx/openplayx-relay) |
+| 账号同步 | 可选启用 S1–S3 偏好、资源身份、续播历史与恢复；[需配套 API 部署](docs/implement/account_sync.md) |
 | 界面 | 首页/媒体库、来源、AI、设置；自适应导航、shadcn_ui、Lucide 和多语言文案 |
 
-应用在本机运行，无需部署 OpenPlayX 服务端。模型、在线元数据、联网搜索及远程服务按需连接。完整跨设备同步和直播/IPTV/EPG 尚未提供。[电视遥控器界面初版](docs/implement/tv_experience.md) 已覆盖媒体库、详情和播放，仍待真机验收。完整 Flutter Web 应用尚不支持；[openplayx.com](https://openplayx.com) 是独立的项目官网。
+应用在本机运行，无需部署 OpenPlayX 服务端。模型、在线元数据、联网搜索及远程服务按需连接。账号同步需配套平台 API；视频／字幕文件传输及直播/IPTV/EPG 不在本期范围。[电视遥控器界面初版](docs/implement/tv_experience.md) 已覆盖媒体库、详情和播放，仍待真机验收。完整 Flutter Web 应用尚不支持；[openplayx.com](https://openplayx.com) 是独立的项目官网。
 
 云盘新增坚果云/123 WebDAV 预设及 OneDrive/Dropbox 只读适配；OAuth 需发布者配置应用，真实账号验收待完成。详见[配置与验收记录](docs/cloud_drive_sources.md)。
 
@@ -80,7 +81,7 @@ flutter run -d macos
 ## 数据与隐私
 
 - `configuration.sqlite3` 在所属配置项中保存设置、来源凭据、API Key 和服务 token。目前不使用独立系统钥匙串，也未提供应用层数据库加密，请保护应用数据目录及其备份。
-- `library.sqlite3` 保存媒体记录、进度、对话、任务与产物。开发阶段的数据库升级可能重建旧表并丢弃数据，尚不保证无损迁移。
+- `library.sqlite3` 保存媒体记录、进度、对话、任务与产物。账号进度与未认领的本机进度分别保存。版本 5 新增账号表采用增量建表；不支持的旧媒体库会保留数据并拒绝打开，不再自动清空。
 - 模型请求可能包含对话及已授权工具上下文；联网搜索发送至配置的搜索服务，网页读取直接访问目标公网网站。本地播放不需要 AI 模型。
 - Sentry 错误上报默认开启，收集及构建配置见 [SENTRY.md](SENTRY.md)。不要公开含凭据的数据库、调试种子或日志。
 
@@ -96,6 +97,8 @@ flutter test
 原生播放器、模型、真实服务与设备测试有额外要求，见 [单元/Widget 测试](test/README.md)、[原生集成测试](integration_test/README.md) 和 [测试服务准备](tool/source_services/README.md)。真实联网检查需显式启用；模拟测试通过不等于所有设备和媒体格式均已验证。
 
 `lib/` 分层组织，每层只依赖其下的层（由 `test/architecture_test.dart` 检查）：`core`（接口与纯模型）、`data`（存储与来源连接器）、`capabilities`（App 与 AI 共用的基础能力：来源、媒体库、元数据、媒体处理、语音识别、播放入口，以及它们的全局开关）、`assistant`（AI：模型接入、会话，以及把基础能力包装成 AI 工具的插件）、`ui`（设计系统）、`features`（各界面，按 `model`/`controller`/`view` 拆分）和 `app`（装配与导航）。libVLC 播放桥接位于同级仓库 [package-libvlc](https://github.com/openplayx/package-libvlc)，文件格式播放测试也在其中。
+
+启用“设置 → 账号同步”后，仅上传所关联来源的身份／目录、共享偏好和观看记录。设备凭据、目录授权与视频字节不会由此功能上传；现有本机观看记录需单独确认导入。缓存和上传队列保存在本机，详见[账号同步说明](docs/implement/account_sync.md)。
 
 ## 文档与贡献
 

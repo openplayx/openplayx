@@ -174,6 +174,17 @@ extension _PlayerPanels on PlayerPageState {
             : null,
       ),
       _trackList(audio: false),
+      if (_history.session.resourceId != null)
+        PlayerMenuRow(
+          label: _history.subtitleOnlyThisResource
+              ? l.syncOnlyEpisode
+              : l.syncWholeSeries,
+          height: 48,
+          onTap: () => _update(
+            () => _history.subtitleOnlyThisResource =
+                !_history.subtitleOnlyThisResource,
+          ),
+        ),
       if (_backend.supportsExternalSubtitles)
         PlayerMenuRow(
           key: const Key('open-subtitle-alignment'),

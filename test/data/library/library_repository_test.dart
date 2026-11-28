@@ -82,28 +82,19 @@ void main() {
     }
   });
 
-  test('an older library file is emptied and rebuilt, not migrated', () {
-    final db = sqlite3.openInMemory();
-    db.execute('CREATE TABLE libraries (id TEXT PRIMARY KEY)');
-    db.execute("INSERT INTO libraries VALUES ('default')");
-    db.execute('PRAGMA user_version=4');
-    final repository = LibraryRepository(db);
-    addTearDown(repository.close);
-    expect(
-      db.select("SELECT 1 FROM sqlite_master WHERE name='libraries'"),
-      isEmpty,
-    );
-    expect(
-      db.select('PRAGMA user_version').single.values.single,
-      LibraryDatabase.version,
-    );
-    repository.insertMedia('m', 'Movie');
-    repository.observeMembership('m', 1);
-    expect(
-      db.select('SELECT media_id FROM memberships').single['media_id'],
-      'm',
-    );
-  });
+  test(
+    'unsupported older libraries preserve all data instead of rebuilding',
+    () {
+      final db = sqlite3.openInMemory();
+      addTearDown(db.close);
+      db.execute('CREATE TABLE libraries (id TEXT PRIMARY KEY)');
+      db.execute("INSERT INTO libraries VALUES ('default')");
+      db.execute('PRAGMA user_version=4');
+      expect(() => LibraryDatabase.initialize(db), throwsStateError);
+      expect(db.select('SELECT id FROM libraries').single['id'], 'default');
+      expect(db.select('PRAGMA user_version').single.values.single, 4);
+    },
+  );
 
   test('newer schemas are rejected before any library tables are created', () {
     final db = sqlite3.openInMemory();

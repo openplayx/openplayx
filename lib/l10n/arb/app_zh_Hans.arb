@@ -16,7 +16,7 @@
   "themeDescription": "立即应用并在下次启动时恢复",
   "language": "界面语言",
   "preferenceSaveFailed": "偏好保存失败",
-  "preferenceSaveRetry": "当前选择已生效，请重新选择以重试保存。",
+  "preferenceSaveRetry": "修改尚未保存。请检查连接，或在账号同步中处理冲突后重试。",
   "manage": "管理",
   "about": "关于 OpenPlayX",
   "aboutDescription": "你的媒体，一个安静的播放空间。",
@@ -1606,5 +1606,74 @@
   "webPlaybackCopied": "地址已复制",
   "webPlaybackStopped": "服务已关闭",
   "tvViewDetails": "影片详情",
-  "tvSeekHint": "左右预览 · 确认定位 · 返回取消"
+  "tvSeekHint": "左右预览 · 确认定位 · 返回取消",
+  "syncTitle": "账号同步",
+  "syncDescription": "同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。",
+  "syncEnable": "启用账号同步",
+  "syncDisable": "暂停同步",
+  "syncNow": "立即同步",
+  "syncEnabled": "账号同步已启用",
+  "syncDisabled": "账号同步未启用",
+  "syncConsent": "启用后选择要关联的来源，现有本机观看记录不会自动导入。",
+  "syncPending": "待上传记录：{count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailure": "同步未完成（{code}），缓存数据已保留。",
+  "@syncFailure": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncBindSource": "关联来源",
+  "syncLocalConnection": "本设备连接",
+  "syncNewSource": "登记新逻辑来源",
+  "syncVerifiedSource": "已有的已核验来源",
+  "syncNamespace": "来源命名空间／共享",
+  "syncRoot": "此连接的根目录映射",
+  "syncVerify": "我已核对服务器、账号命名空间和共享根目录。仅名称或地址相似不足以关联。",
+  "syncSources": "共享来源",
+  "syncResources": "资源与观看历史",
+  "syncHistory": "播放历史",
+  "syncRestore": "恢复到这里",
+  "syncRestoreConfirm": "将当前点保留为历史，并从所选位置开启新会话？",
+  "syncConflict": "另一设备修改了数据",
+  "syncConflictDescription": "你的提案已保留，请查看最新状态后选择保留哪次修改。",
+  "syncKeepMine": "保留我的修改",
+  "syncKeepCloud": "采用云端状态",
+  "syncCandidates": "离线续播候选",
+  "syncImportLocal": "导入本机观看记录",
+  "syncImportConfirm": "仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。",
+  "syncEmpty": "暂无共享记录。关联来源后，同步已扫描资源。",
+  "syncOnlyEpisode": "字幕选择：仅本集／资源",
+  "syncWholeSeries": "字幕选择：整部剧",
+  "syncReplace": "确认内容已替换",
+  "syncReplaceConfirm": "为新内容登记新的资源身份？原观看记录将保留在旧资源上。",
+  "syncLegacyDatabase": "此旧版媒体库需要显式迁移。数据已保留，请先备份后转换。",
+  "syncPublicTemplate": "共享源模板与扫描规则",
+  "syncScanRoots": "相对扫描目录（每行一个）",
+  "syncScanExclusions": "相对排除目录（每行一个）",
+  "syncMediaOverrides": "共享选图与人工元数据",
+  "syncHidden": "在此账号隐藏",
+  "syncTitleOverride": "显示标题",
+  "syncOverviewOverride": "简介",
+  "syncArtworkKey": "TMDB 海报路径（可选）",
+  "syncDiscardCandidate": "保留云端当前点与本机历史",
+  "syncStateWatched": "标记已看",
+  "syncStateUnwatched": "标记未看",
+  "syncStateClear": "清除当前进度",
+  "syncDevice": "设备",
+  "syncEvent": "事件",
+  "syncCurrent": "当前续播点",
+  "syncRuleSaveFailed": "共享字幕规则未保存，本次播放仍使用本机选择。",
+  "syncRevoke": "撤销同步访问",
+  "syncRevokeConfirm": "撤销此设备的同步访问？本机缓存会保留。账号登录和 Relay 访问分别管理。",
+  "syncReactivate": "重新登录并恢复本设备",
+  "syncDevices": "同步设备"
 }

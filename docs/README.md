@@ -11,8 +11,8 @@ not a fresh platform or deployment acceptance report.
 - Configuration: `configuration.sqlite3` owns settings and existing credentials.
   Cloud OAuth and branded WebDAV credentials use OS secure storage references.
   `library.sqlite3` owns media,
-  progress, conversations, jobs and artifacts. Development upgrades can
-  rebuild old tables and lose data.
+  progress, conversations, jobs and artifacts. Version-5 account tables are
+  additive; unsupported older libraries are preserved and refused.
 - Sources: local, SMB, WebDAV (including Jianguoyun/123 presets), FTP, SFTP, S3,
   Plex, Jellyfin, Emby, DLNA, OneDrive and Dropbox. See
   [cloud setup and pending account acceptance](cloud_drive_sources.md).
@@ -33,6 +33,7 @@ cover installation, build dependencies, current limits and privacy.
 | Samsung Tizen TV | [实验性 LAN 客户端、签名与安装](tizen.md) |
 | LG webOS TV | [实验性 LAN 客户端、打包与安装](webos.md) |
 | Playback | [Native setup](implement/libvlc_basic_player.md), [controls](implement/basic_player_controls.md) |
+| Account sync | [S1–S3 preferences, identity, resume/history and recovery](implement/account_sync.md) |
 | Library and metadata | [Library](implement/media_library.md), [storage layers](implement/library_storage_layers.md), [metadata](implement/media_metadata_scraping.md) |
 | Sources | [Configuration](implement/source_instance_configuration.md), [SMB tuning](implement/smb_read_tuning.md), [progressive reads](implement/smb_progressive_reads.md) |
 | AI | [Model integration](implement/langchain_dart_integration.md), [chat UI](implement/ai_chat_frontend.md), [page context](implement/page_context.md) |

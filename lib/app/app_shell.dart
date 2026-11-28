@@ -34,6 +34,7 @@ import '../capabilities/library/library_service.dart';
 import '../capabilities/metadata/metadata_runtime.dart';
 import 'app_navigation.dart';
 import '../features/settings/settings_page.dart';
+import '../features/settings/app_theme_controller.dart';
 import '../capabilities/web_playback/web_playback_service.dart';
 import '../capabilities/web_playback/web_playback_catalog.dart';
 import '../features/assistant/view/plugins/plugin_management_page.dart';
@@ -144,7 +145,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _sources.networkChanged();
+    if (state == AppLifecycleState.resumed) {
+      _sources.networkChanged();
+      unawaited(_library?.sync.synchronize());
+    }
   }
 
   Future<void> _load() async {
@@ -250,6 +254,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// TMDB metadata follows the UI language. Only new scrapes (and refreshes
   /// the user asks for) use it; existing metadata is kept.
   void _followUiLanguage(LibraryService library) {
+    // Applying a cached account theme can notify an ancestor. Do so after
+    // mounting/building, including when tests provide a library synchronously.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_library, library)) {
+        AppAppearance.maybeOf(context)?.bindSync(library.sync);
+      }
+    });
     try {
       library.metadata.followUiLanguage(Localizations.localeOf(context));
     } catch (_) {
@@ -651,6 +662,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     plugins: _plugins,
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
+    onSyncResume: (resource) => _playHistory({
+      'id': resource['media_id'],
+      'resource_id': resource['local_id'],
+    }),
   );
 
   Widget _chatPage() => Scaffold(

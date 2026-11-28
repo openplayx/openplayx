@@ -68,6 +68,15 @@ const _emptyContainer =
   AND EXISTS (SELECT 1 FROM media WHERE id=?)''';
 
 class LibraryRepository {
+  Set<String> Function()? sharedHidden;
+  String _visibleMedia(String column) {
+    final hidden = sharedHidden?.call() ?? <String>{};
+    final excluded = hidden.isEmpty
+        ? '1'
+        : "$column NOT IN (${hidden.map((v) => "'${v.replaceAll("'", "''")}'").join(',')})";
+    return "($excluded AND (NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=$column) OR EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id WHERE r.media_id=$column AND substr(r.name,1,1)<>'.' AND e.available=1 AND e.file_source_id IN (SELECT id FROM enabled_sources))))";
+  }
+
   LibraryRepository(
     this.db, {
     Database? configuration,
@@ -122,6 +131,24 @@ class LibraryRepository {
     }
   }
 
+  String? get activeAccount {
+    final session = ConfigurationDatabase.readSetting(
+      configuration,
+      'relay_account',
+      'session',
+    );
+    return session is Map && session['userId'] is String
+        ? session['userId'] as String
+        : null;
+  }
+
+  String get progressRelation {
+    final account = activeAccount;
+    if (account == null) return 'progress';
+    final escaped = account.replaceAll("'", "''");
+    return "(SELECT resource_id,session,position,duration,updated_at,completed FROM account_progress WHERE account_id='$escaped')";
+  }
+
   late final MetadataRepository metadata;
   T transaction<T>(T Function() action) =>
       LibraryDatabase.transaction(db, action);
@@ -153,7 +180,7 @@ class LibraryRepository {
       AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.id AND l.source=?))
       AND (? IS NULL OR COALESCE((SELECT json_extract(mp.fields,'\$.kind') FROM metadata_projection mp WHERE mp.media_id=m.id),(SELECT sm.kind FROM source_media sm WHERE sm.media_id=m.id LIMIT 1),'video')=?)
       AND (? IS NULL OR COALESCE((SELECT json_extract(mp.fields,'\$.year') FROM metadata_projection mp WHERE mp.media_id=m.id),(SELECT sm.year FROM source_media sm WHERE sm.media_id=m.id LIMIT 1))=?)
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM progress p JOIN resources r ON r.id=p.resource_id WHERE r.media_id=m.id AND p.completed=1)=?)),
+      AND (? IS NULL OR EXISTS (SELECT 1 FROM $progressRelation p JOIN resources r ON r.id=p.resource_id WHERE r.media_id=m.id AND p.completed=1)=?)),
       -- One card per version group: its first added media stands for it.
       grouped AS (SELECT *, ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY added_at,id) AS version_rank FROM visible)
       SELECT *, COUNT(*) OVER() AS total FROM grouped WHERE version_rank=1
@@ -251,7 +278,10 @@ class LibraryRepository {
       for (final c in configuration.select(
         'SELECT * FROM file_sources ORDER BY created, id',
       ))
-        _fileSource(c, states[c['id']]),
+        if (!(c['id'] as String).startsWith('sync:') ||
+            (activeAccount != null &&
+                (c['id'] as String).startsWith('sync:$activeAccount:')))
+          _fileSource(c, states[c['id']]),
     ];
   }
 
@@ -281,7 +311,10 @@ class LibraryRepository {
       'AND NOT EXISTS (SELECT 1 FROM plugin_instance_configs c '
       'WHERE c.instance_id=f.source_id AND c.enabled_desired=0)',
     ))
-      if (connectionVisibleToAccount(r['source_id'] as String))
+      if (connectionVisibleToAccount(r['source_id'] as String) &&
+          (!(r['id'] as String).startsWith('sync:') ||
+              (activeAccount != null &&
+                  (r['id'] as String).startsWith('sync:$activeAccount:'))))
         r['id'] as String,
   ];
 
@@ -576,10 +609,19 @@ class LibraryRepository {
   );
 
   /// Clears a finished mark; the progress row stays for recently played.
-  void resetProgress(String resource) => db.execute(
-    'UPDATE progress SET position=0,completed=0 WHERE resource_id=?',
-    [resource],
-  );
+  void resetProgress(String resource) {
+    final session = 'reset-${DateTime.now().microsecondsSinceEpoch}';
+    beginSession(resource, session, DateTime.now().millisecondsSinceEpoch);
+    final duration = checkpoint(resource).firstOrNull?['duration'] as int? ?? 0;
+    saveProgress(
+      0,
+      duration,
+      DateTime.now().millisecondsSinceEpoch,
+      0,
+      resource,
+      session,
+    );
+  }
 
   void ignoreMedia(String media) =>
       db.execute('INSERT OR IGNORE INTO ignored VALUES (?)', [media]);
@@ -684,25 +726,51 @@ class LibraryRepository {
     [source, item],
   );
 
-  ResultSet checkpoint(String resource) =>
-      db.select('SELECT * FROM progress WHERE resource_id=?', [resource]);
-
-  ResultSet subtitleChoice(String resource) => db.select(
-    'SELECT choice FROM subtitle_choices WHERE resource_id=?',
+  ResultSet checkpoint(String resource) => db.select(
+    'SELECT * FROM $progressRelation WHERE resource_id=?',
     [resource],
   );
+  ResultSet subtitleChoice(String resource) {
+    final owner = activeAccount;
+    return owner == null
+        ? db.select('SELECT choice FROM subtitle_choices WHERE resource_id=?', [
+            resource,
+          ])
+        : db.select(
+            'SELECT choice FROM account_subtitle_choices WHERE account_id=? AND resource_id=?',
+            [owner, resource],
+          );
+  }
 
-  void saveSubtitleChoice(String resource, String choice, int timestamp) =>
+  void saveSubtitleChoice(String resource, String choice, int timestamp) {
+    final owner = activeAccount;
+    if (owner == null) {
       db.execute(
-        'INSERT INTO subtitle_choices(resource_id,choice,updated_at) VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET choice=excluded.choice,updated_at=excluded.updated_at',
+        'INSERT INTO subtitle_choices VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET choice=excluded.choice,updated_at=excluded.updated_at',
         [resource, choice, timestamp],
       );
-
-  void beginSession(String resource, String session, int timestamp) =>
+    } else {
       db.execute(
-        "INSERT INTO progress(resource_id,session,updated_at) VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at",
+        'INSERT INTO account_subtitle_choices VALUES (?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET choice=excluded.choice,updated_at=excluded.updated_at',
+        [owner, resource, choice, timestamp],
+      );
+    }
+  }
+
+  void beginSession(String resource, String session, int timestamp) {
+    final owner = activeAccount;
+    if (owner == null) {
+      db.execute(
+        'INSERT INTO progress(resource_id,session,updated_at) VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at',
         [resource, session, timestamp],
       );
+    } else {
+      db.execute(
+        'INSERT INTO account_progress(account_id,resource_id,session,updated_at) VALUES (?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at',
+        [owner, resource, session, timestamp],
+      );
+    }
+  }
 
   void saveProgress(
     int position,
@@ -711,16 +779,27 @@ class LibraryRepository {
     int completed,
     String resource,
     String session,
-  ) => db.execute(
-    'UPDATE progress SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=?',
-    [position, duration, timestamp, completed, resource, session],
-  );
+  ) {
+    final owner = activeAccount;
+    db.execute(
+      'UPDATE ${owner == null ? 'progress' : 'account_progress'} SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=?${owner == null ? '' : ' AND account_id=?'}',
+      [
+        position,
+        duration,
+        timestamp,
+        completed,
+        resource,
+        session,
+        ?owner,
+      ],
+    );
+  }
 
   ResultSet continueWatching(int limit) => db.select(
     """WITH $_enabledSourcesCte, ranked AS (SELECT m.*,r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
     -- One entry per version group: the version played last.
     ROW_NUMBER() OVER(PARTITION BY ${_versionGroup('m.id')} ORDER BY p.updated_at DESC,r.id) AS rank
-    FROM progress p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
+    FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
     WHERE ${_visibleMedia('m.id')} AND ${_availableResource('r.id')})
     SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ?""",
     [jsonEncode(enabledFileSourceIds()), limit],

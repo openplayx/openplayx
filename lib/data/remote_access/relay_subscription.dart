@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:crypto/crypto.dart' show sha256;
 
 import '../configuration/configuration_database.dart';
 
@@ -29,7 +30,8 @@ class RelaySubscription {
   final Database db;
   final http.Client _client;
   Map<String, dynamic>? _session;
-  Future<void> _tail = Future.value();
+  // All product clients in this isolate share the refresh queue.
+  static Future<void>? _tail;
   static final _origin = Uri.parse('https://api.openplayx.com');
   String? get userId => _session?['userId'] as String?;
   String? get email => _session?['email'] as String?;
@@ -40,6 +42,7 @@ class RelaySubscription {
       'relay_account',
       'session',
     );
+    _session = null;
     if (saved is Map &&
         saved['accessToken'] is String &&
         saved['refreshToken'] is String) {
@@ -57,11 +60,12 @@ class RelaySubscription {
     final previous = _tail;
     final done = Completer<void>();
     _tail = done.future;
-    await previous;
+    if (previous != null) await previous;
     try {
       return await run();
     } finally {
       done.complete();
+      if (identical(_tail, done.future)) _tail = null;
     }
   }
 
@@ -143,8 +147,13 @@ class RelaySubscription {
       method: 'POST',
       body: {'email': email.trim(), 'password': password, 'clientType': 'app'},
     );
+    final profile = await _request(
+      '/v1/auth/me',
+      token: tokens['accessToken'] as String,
+    );
     _session = {
       ...tokens,
+      'userId': profile['userId'],
       'email': email.trim(),
       'expiresAt': DateTime.now()
           .add(Duration(seconds: tokens['expiresIn'] as int))
@@ -157,33 +166,20 @@ class RelaySubscription {
     String method = 'GET',
     Map<String, dynamic>? body,
     Map<String, String>? headers,
+    String? expectedAccount,
   }) async {
+    // Other windows/services can replace or clear the persisted account.
+    load();
     if (_session == null) throw const RelayApiException('login_required', 401);
-    if (DateTime.tryParse(_session!['expiresAt'] as String? ?? '')
-            ?.isAfter(DateTime.now().add(const Duration(seconds: 30))) !=
-        true) {
-      try {
-        final tokens = await _request(
-          '/v1/auth/refresh',
-          method: 'POST',
-          body: {'refreshToken': _session!['refreshToken']},
-        );
-        _session = {
-          ...tokens,
-          'email': email,
-          if (userId != null) 'userId': userId,
-          'expiresAt': DateTime.now()
-              .add(Duration(seconds: tokens['expiresIn'] as int))
-              .toIso8601String(),
-        };
-        _save();
-      } on RelayApiException catch (e) {
-        if (e.status == 401) {
-          _session = null;
-          _save();
-        }
-        rethrow;
-      }
+    if (expectedAccount != null && userId != expectedAccount) {
+      throw StateError('account_changed');
+    }
+    if (!_freshSession) {
+      await _refreshSession(expectedAccount);
+    }
+    if (expectedAccount != null) {
+      load();
+      if (userId != expectedAccount) throw StateError('account_changed');
     }
     return _request(
       path,
@@ -193,6 +189,164 @@ class RelaySubscription {
       token: _session!['accessToken'] as String,
     );
   }
+
+  bool get _freshSession =>
+      DateTime.tryParse(_session?['expiresAt'] as String? ?? '')
+          ?.isAfter(DateTime.now().add(const Duration(seconds: 30))) ==
+      true;
+  final String _refreshOwner =
+      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+  T _refreshTransaction<T>(T Function() run) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      final result = run();
+      db.execute('COMMIT');
+      return result;
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  Future<void> _refreshSession(String? expectedAccount) async {
+    for (var attempt = 0; attempt < 225; attempt++) {
+      load();
+      if (_session == null) {
+        throw const RelayApiException('login_required', 401);
+      }
+      if (expectedAccount != null && userId != expectedAccount) {
+        throw StateError('account_changed');
+      }
+      if (_freshSession) return;
+      final originalRefresh = _session!['refreshToken'] as String;
+      final fingerprint = sha256
+          .convert(utf8.encode(originalRefresh))
+          .toString();
+      final claimed = _refreshTransaction(() {
+        final lease = ConfigurationDatabase.readSetting(
+          db,
+          'account_transport',
+          'refresh_lease',
+        );
+        if (lease is Map &&
+            lease['session'] == fingerprint &&
+            lease['owner'] != _refreshOwner &&
+            (lease['until'] as int) > DateTime.now().millisecondsSinceEpoch) {
+          return false;
+        }
+        ConfigurationDatabase.writeSetting(
+          db,
+          'account_transport',
+          'refresh_lease',
+          {
+            'owner': _refreshOwner,
+            'session': fingerprint,
+            'until': DateTime.now().millisecondsSinceEpoch + 45000,
+          },
+        );
+        return true;
+      });
+      if (!claimed) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        continue;
+      }
+      try {
+        // Re-check after acquiring the lease: another engine may have refreshed
+        // between our first read and this short SQLite transaction.
+        load();
+        if (expectedAccount != null && userId != expectedAccount) {
+          throw StateError('account_changed');
+        }
+        if (_freshSession) return;
+        if (_session?['refreshToken'] != originalRefresh) continue;
+        final tokens = await _request(
+          '/v1/auth/refresh',
+          method: 'POST',
+          body: {'refreshToken': originalRefresh},
+        );
+        final persisted = ConfigurationDatabase.readSetting(
+          db,
+          'relay_account',
+          'session',
+        );
+        if (persisted is! Map || persisted['refreshToken'] != originalRefresh) {
+          throw StateError('account_changed');
+        }
+        _session = {
+          ...tokens,
+          'email': email,
+          if (userId != null) 'userId': userId,
+          'expiresAt': DateTime.now()
+              .add(Duration(seconds: tokens['expiresIn'] as int))
+              .toIso8601String(),
+        };
+        _save();
+        return;
+      } on RelayApiException catch (e) {
+        final persisted = ConfigurationDatabase.readSetting(
+          db,
+          'relay_account',
+          'session',
+        );
+        if (e.status == 401 &&
+            persisted is Map &&
+            persisted['refreshToken'] == originalRefresh) {
+          _session = null;
+          _save();
+        }
+        rethrow;
+      } finally {
+        _refreshTransaction(() {
+          final lease = ConfigurationDatabase.readSetting(
+            db,
+            'account_transport',
+            'refresh_lease',
+          );
+          if (lease is Map && lease['owner'] == _refreshOwner) {
+            ConfigurationDatabase.writeSetting(
+              db,
+              'account_transport',
+              'refresh_lease',
+              null,
+            );
+          }
+        });
+      }
+    }
+    throw const RelayApiException('account_refresh_busy', 503);
+  }
+
+  /// Shared first-party account transport, independent of Relay enrollment.
+  Future<Map<String, dynamic>> requestAccount(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    String? expectedAccount,
+  }) => _serial(() async {
+    if (!(path.startsWith('/v1/sync/') || path == '/v1/auth/me')) {
+      throw ArgumentError('Unsupported account route');
+    }
+    final value = await _authenticated(
+      path,
+      method: method,
+      body: body,
+      expectedAccount: expectedAccount,
+    );
+    if (path == '/v1/auth/me' && _session != null) {
+      final persisted = ConfigurationDatabase.readSetting(
+        db,
+        'relay_account',
+        'session',
+      );
+      if (persisted is! Map ||
+          persisted['refreshToken'] != _session!['refreshToken']) {
+        throw StateError('account_changed');
+      }
+      _session!['userId'] = value['userId'];
+      _save();
+    }
+    return value;
+  });
 
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
     try {
@@ -217,6 +371,16 @@ class RelaySubscription {
         data = await _authenticated('/v1/relay/device/config');
       }
       final profile = RelayDeviceProfile.parse(data);
+      final persisted = ConfigurationDatabase.readSetting(
+        db,
+        'relay_account',
+        'session',
+      );
+      if (persisted is! Map ||
+          persisted['refreshToken'] != _session?['refreshToken']) {
+        throw StateError('account_changed');
+      }
+      load();
       if (userId != null && userId != profile.userId) {
         throw const FormatException('Relay account mismatch');
       }
@@ -224,11 +388,18 @@ class RelaySubscription {
       _save();
       return profile;
     } on RelayApiException catch (e) {
-      if (e.status == 401 ||
-          e.code == 'account_inactive' ||
-          e.code == 'relay_device_revoked') {
-        _session = null;
-        _save();
+      if ((e.status == 401 && e.code != 'relay_device_revoked') ||
+          e.code == 'account_inactive') {
+        final persisted = ConfigurationDatabase.readSetting(
+          db,
+          'relay_account',
+          'session',
+        );
+        if (persisted is Map &&
+            persisted['refreshToken'] == _session?['refreshToken']) {
+          _session = null;
+          _save();
+        }
       }
       rethrow;
     }
@@ -265,7 +436,8 @@ class RelaySubscription {
         '${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
       );
       revision = data['revision'] as String;
-      for (final item in (data['items'] as List).whereType<Map<Object?, Object?>>()) {
+      for (final item
+          in (data['items'] as List).whereType<Map<Object?, Object?>>()) {
         if (item['status'] == 'enabled') devices.add(RelayDevice.parse(item));
       }
       cursor = data['nextCursor'] as String?;
@@ -283,16 +455,28 @@ class RelaySubscription {
         );
       });
 
-  Future<void> logout() => _serial(() async {
-    try {
-      if (_session != null) {
-        await _authenticated('/v1/auth/logout', method: 'POST', body: {});
+  Future<void> logout() {
+    final expected = userId;
+    return _serial(() async {
+      try {
+        if (_session != null) {
+          await _authenticated(
+            '/v1/auth/logout',
+            method: 'POST',
+            body: {},
+            expectedAccount: expected,
+          );
+        }
+      } finally {
+        load();
+        if (userId == expected) {
+          _session = null;
+          _save();
+        }
       }
-    } finally {
-      _session = null;
-      _save();
-    }
-  });
+    });
+  }
+
   void close() => _client.close();
 }
 

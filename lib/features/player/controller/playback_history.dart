@@ -46,6 +46,11 @@ class PlaybackHistory implements SubtitleChoiceStore {
   Duration? _resume;
   bool _resuming = false;
   DateTime? _lastCheckpoint;
+  DateTime? _lastCloudCheckpoint;
+  PlaybackStatus? _lastCloudStatus;
+  Duration? _lastPosition;
+  bool subtitleOnlyThisResource = false;
+  Future<void>? sharedSubtitleSave;
 
   /// Bumped for every new media; late results of an older one are dropped.
   int _generation = 0;
@@ -70,7 +75,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
   /// the end, which the player ignores until it restarts).
   void resumeAt(Duration target) => _resume = target;
 
-  void checkpoint({bool force = false}) {
+  void checkpoint({bool force = false, String? event}) {
     final value = backend.value;
     final resource = _session.resourceId, session = _session.sessionId;
     if (resource == null ||
@@ -92,6 +97,45 @@ class PlaybackHistory implements SubtitleChoiceStore {
     }
     _lastCheckpoint = now;
     try {
+      final cloudEvent =
+          event ??
+          (value.status == PlaybackStatus.ended
+              ? 'complete'
+              : value.status == PlaybackStatus.paused
+              ? 'pause'
+              : null);
+      final previous = _lastPosition;
+      if (previous != null &&
+          (value.position - previous).abs().inSeconds > 20) {
+        _library?.sync.sample(
+          resource,
+          session,
+          previous.inMilliseconds,
+          value.duration.inMilliseconds,
+          event: 'seek_before',
+        );
+      }
+      _lastPosition = value.position;
+      final changedStatus = value.status != _lastCloudStatus;
+      if (event != null ||
+          (cloudEvent != null && changedStatus) ||
+          _lastCloudCheckpoint == null ||
+          now.difference(_lastCloudCheckpoint!).inSeconds >= 15) {
+        _library?.sync.sample(
+          resource,
+          session,
+          value.position.inMilliseconds,
+          value.duration.inMilliseconds,
+          event: changedStatus || event != null ? cloudEvent : null,
+          completed: value.status == PlaybackStatus.ended,
+        );
+        _lastCloudCheckpoint = now;
+        _lastCloudStatus = value.status;
+      }
+    } catch (_) {
+      if (!_disposed) onSaveFailed();
+    }
+    try {
       _library?.saveProgress(
         resource,
         session,
@@ -110,6 +154,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
     final resource = _session.resourceId;
     if (resource == null) return null;
     try {
+      final rule = _library?.sync.subtitleRule(resource);
+      if (rule != null) return SubtitleRuleChoice(rule);
       final text = _library?.subtitleChoice(resource);
       return text == null ? null : SubtitleChoice.decode(text);
     } catch (_) {
@@ -123,6 +169,25 @@ class PlaybackHistory implements SubtitleChoiceStore {
     if (resource == null) return;
     try {
       _library?.saveSubtitleChoice(resource, choice.encode());
+      final sync = _library?.sync;
+      if (sync != null && sync.enabled) {
+        final rule = switch (choice) {
+          OffChoice() => <String, dynamic>{'enabled': false},
+          EmbeddedChoice(:final language)
+              when language != null && language.isNotEmpty =>
+            <String, dynamic>{'enabled': true, 'language': language},
+          _ => null,
+        };
+        if (rule != null) {
+          sharedSubtitleSave = sync.saveSubtitleRule(
+            resource,
+            rule,
+            onlyResource: subtitleOnlyThisResource,
+          );
+          // Also mark as handled when the selection came from an AI/tool path.
+          unawaited(sharedSubtitleSave!.catchError((Object _) {}));
+        }
+      }
     } catch (_) {
       // Remembering the subtitle is a convenience; playback goes on.
     }
@@ -130,12 +195,21 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// Saves the final position and forgets the current media.
   void finish() {
-    checkpoint(force: true);
+    checkpoint(force: true, event: 'exit');
+    final resource = _session.resourceId, session = _session.sessionId;
+    if (resource != null && session != null) {
+      _library?.sync.end(resource, session);
+    }
     _generation++;
     _session = const PlaybackSession();
     _resuming = false;
     _resume = null;
     _lastCheckpoint = null;
+    subtitleOnlyThisResource = false;
+    sharedSubtitleSave = null;
+    _lastCloudCheckpoint = null;
+    _lastCloudStatus = null;
+    _lastPosition = null;
   }
 
   Future<void> track(
@@ -166,7 +240,19 @@ class PlaybackHistory implements SubtitleChoiceStore {
           (checkpoint['position'] as int) > 0) {
         _resume = Duration(milliseconds: checkpoint['position'] as int);
       }
-      _session = _session.copyWith(sessionId: service.beginSession(id));
+      final localSession = service.beginSession(id);
+      _session = _session.copyWith(sessionId: localSession);
+      try {
+        final cloud = await service.sync.begin(id, localSession);
+        if (_disposed || generation != _generation) return;
+        if (cloud != null) {
+          _resume = cloud['completed'] == true
+              ? null
+              : Duration(milliseconds: cloud['position_ms'] as int);
+        }
+      } catch (_) {
+        /* Offline/error must not block local playback. */
+      }
       onTracked();
     } catch (_) {
       _openingLibrary = null;

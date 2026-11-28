@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../settings/app_theme_controller.dart';
+import '../../settings/account_sync_page.dart';
+import '../../../ui/components/feedback/app_feedback.dart';
 import '../../../core/capabilities/metadata_capability.dart';
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -154,6 +156,57 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
           ),
         ),
       );
+
+  Future<void> _openSyncHistory() async {
+    var media = _id;
+    if (_series) {
+      final episode = await _pickEpisode();
+      if (episode == null) return;
+      media = episode.id;
+    }
+    final versions = _c.versions(media);
+    if (versions.isEmpty) return;
+    final selected = versions.length == 1
+        ? versions.first
+        : await _chooseVersion(media);
+    if (selected == null || !mounted) return;
+    var binding = service.sync.resourceBinding(selected.id);
+    if (binding == null) {
+      await service.sync.synchronize();
+      binding = service.sync.resourceBinding(selected.id);
+    }
+    if (!mounted) return;
+    if (binding == null) {
+      showAppToast(context, l.syncEmpty, kind: FeedbackKind.error);
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncHistoryPage(
+          sync: service.sync,
+          resource: binding!,
+          onResume: (_) => _play(selected),
+        ),
+      ),
+    );
+  }
+
+  Widget _syncHistoryButton() => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: _GlassButton(
+      height: 44,
+      semanticLabel: l.syncHistory,
+      onPressed: _busy ? null : _openSyncHistory,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(AppIcons.history, size: 18, color: _C.text),
+          const SizedBox(width: 8),
+          Text(l.syncHistory, style: const TextStyle(color: _C.text)),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _openMetadata() async {
     await Navigator.of(context).push<void>(

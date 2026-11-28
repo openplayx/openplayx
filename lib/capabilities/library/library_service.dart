@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../data/sync/sync_service.dart';
+
 import '../../data/analytics/analytics_service.dart';
 
 import 'dart:io';
@@ -39,6 +41,11 @@ class LibraryService {
       recoverInterrupted: recoverInterrupted,
       onChanged: notifyChanged,
     );
+    sync = AccountSyncService(repository.configuration, db);
+    repository.sharedHidden = sync.hiddenMedia;
+    repository.metadata.sharedOverrides = sync.mediaOverrides;
+    sync.addListener(notifyChanged);
+    sync.start();
     _dataVersion = repository.dataVersion;
     if (watchExternalChanges) {
       _externalWatch = Timer.periodic(
@@ -47,6 +54,7 @@ class LibraryService {
       );
     }
   }
+  late final AccountSyncService sync;
   final _changes = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
   Timer? _externalWatch;
@@ -64,6 +72,8 @@ class LibraryService {
           removeFileSourcesOf(id);
         case SourceDirectoryChanged():
         case SourceEnabledChanged():
+          sync.accountChanged();
+          unawaited(sync.synchronize());
           notifyChanged();
       }
     });
@@ -616,6 +626,9 @@ class LibraryService {
           if (config.isFileSource && config.excludedFromScan(relative)) {
             continue;
           }
+          if (!sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
+            continue;
+          }
           if (entry.isFolder) {
             if (entry.media != null) {
               final container = register(entry);
@@ -781,6 +794,7 @@ class LibraryService {
   void close() {
     if (_closeRequested) return;
     _closeRequested = true;
+    sync.dispose();
     _externalWatch?.cancel();
     for (final subscription in _followed.values) {
       unawaited(subscription.cancel());

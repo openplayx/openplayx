@@ -63,6 +63,7 @@ class SubtitleController extends ChangeNotifier {
   SubtitleState _state = const SubtitleState();
   SubtitleState get state => _state;
   bool _disposed = false;
+  bool _restoring = false;
 
   // Raw inputs the options are built from.
   List<PlayerSubtitleTrack> _tracks = const [];
@@ -244,7 +245,7 @@ class SubtitleController extends ChangeNotifier {
     final media = _media;
     if (!await attempt(backend.disableSubtitle) || _stale(media)) return false;
     _publish(selection: const SubtitleOff());
-    choices?.saveSubtitleChoice(const OffChoice());
+    if (!_restoring) choices?.saveSubtitleChoice(const OffChoice());
     return true;
   });
 
@@ -281,8 +282,10 @@ class SubtitleController extends ChangeNotifier {
 
   void _chosen(String key) {
     _publish(selection: SubtitleChosen(key), lastChosen: key);
-    if (_state.option(key) case final option?) {
-      choices?.saveSubtitleChoice(SubtitleChoice.of(option));
+    if (!_restoring) {
+      if (_state.option(key) case final option?) {
+        choices?.saveSubtitleChoice(SubtitleChoice.of(option));
+      }
     }
   }
 
@@ -319,31 +322,44 @@ class SubtitleController extends ChangeNotifier {
     final choice = choices?.loadSubtitleChoice();
     if (choice == null || _state.selection is! SubtitleDefault) return false;
     final media = _media;
-    switch (choice) {
-      case OffChoice():
-        return turnOff();
-      case ExternalChoice(:final file):
-        if (file.scheme == 'file' && !File(file.toFilePath()).existsSync()) {
-          return false;
-        }
-        return addFile(file);
-      case EmbeddedChoice() || RecognizedChoice():
-        try {
+    _restoring = true;
+    try {
+      switch (choice) {
+        case SubtitleRuleChoice(:final rule):
+          if (rule['enabled'] == false) return await turnOff();
           await refresh();
-        } catch (_) {
-          return false;
-        }
-        if (_stale(media) || _state.selection is! SubtitleDefault) {
-          return false;
-        }
-        final option = switch (choice) {
-          EmbeddedChoice() => choice.match(_state.embedded),
-          RecognizedChoice(:final bindingId) => _state.option(
-            SubtitleOption.recognizedKey(bindingId),
-          ),
-          _ => null,
-        };
-        return option == null ? false : choose(option.key);
+          if (_stale(media) || _state.selection is! SubtitleDefault) {
+            return false;
+          }
+          final selected = choice.match(_state.embedded);
+          return selected == null ? false : await choose(selected.key);
+        case OffChoice():
+          return await turnOff();
+        case ExternalChoice(:final file):
+          if (file.scheme == 'file' && !File(file.toFilePath()).existsSync()) {
+            return false;
+          }
+          return await addFile(file);
+        case EmbeddedChoice() || RecognizedChoice():
+          try {
+            await refresh();
+          } catch (_) {
+            return false;
+          }
+          if (_stale(media) || _state.selection is! SubtitleDefault) {
+            return false;
+          }
+          final option = switch (choice) {
+            EmbeddedChoice() => choice.match(_state.embedded),
+            RecognizedChoice(:final bindingId) => _state.option(
+              SubtitleOption.recognizedKey(bindingId),
+            ),
+            _ => null,
+          };
+          return option == null ? false : await choose(option.key);
+      }
+    } finally {
+      _restoring = false;
     }
   }
 
