@@ -561,13 +561,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         ? null
                         : (v) {
                             if (v != null) {
-                              _run(
-                                () => _editConfig('subtitle:default', {
-                                  'enabled': v != 'off',
-                                  'language': v == 'system' || v == 'off'
-                                      ? null
-                                      : v,
-                                }),
+                              unawaited(
+                                _run(
+                                  () => _editConfig('subtitle:default', {
+                                    'enabled': v != 'off',
+                                    'language': v == 'system' || v == 'off'
+                                        ? null
+                                        : v,
+                                  }),
+                                ),
                               );
                             }
                           },

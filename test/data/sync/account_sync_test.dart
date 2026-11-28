@@ -208,7 +208,7 @@ void main() {
         return http.Response(
           jsonEncode(
             req.url.path.contains('/configs/')
-                ? {'version': 0, 'values': {}}
+                ? {'version': 0, 'values': <String, dynamic>{}}
                 : progress(version: 3, position: 20000, epoch: 3),
           ),
           200,
@@ -291,7 +291,7 @@ void main() {
               {
                 'kind': 'config',
                 'id': 'appearance',
-                'data': {'version': 1, 'values': {}},
+                'data': {'version': 1, 'values': <String, dynamic>{}},
               },
               {'kind': 'resource', 'id': resource, 'data': null},
             ],
