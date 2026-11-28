@@ -1330,7 +1330,7 @@ class AccountSyncService extends ChangeNotifier {
     final devices =
         store.get(owner, 'meta', 'devices')?['items'] as List? ?? [];
     return devices
-                .whereType<Map>()
+                .whereType<Map<Object?, Object?>>()
                 .where((d) => d['device_id'] == id)
                 .firstOrNull?['name']
             as String? ??
