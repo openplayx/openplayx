@@ -49,6 +49,23 @@
 
 入门见[播放第一个视频](https://openplayx.com/docs/zh-Hans/getting-started/first-video/)、[来源配置](https://openplayx.com/docs/zh-Hans/sources/media-servers/)及[媒体库设置](https://openplayx.com/docs/zh-Hans/library/home/)。
 
+## 支持的格式、封装与编码
+
+| 类别 | 主要覆盖 |
+| --- | --- |
+| 视频封装 | MP4/M4V/MOV/QT、MKV/MK3D/WebM、AVI/DivX/Xvid、MPG/MPEG/VOB、TS/M2TS/MTS/M2T/TP、FLV/F4V、ASF/WMV、RM/RMVB、OGV/OGM、3GP/3G2、MXF/DV/WTV |
+| 视频编码 | H.264/AVC、H.265/HEVC、AV1、VP8/VP9、MPEG-1/2/4、H.263、Theora、WMV/VC-1、RealVideo、ProRes，以及部分老视频／游戏编码 |
+| 常见／无损音频 | MP3、AAC/HE-AAC、FLAC、ALAC、APE、WavPack、TTA、WAV/PCM、AIFF、Ogg/Vorbis、Opus、WMA、MP2、DSF/DSD |
+| 影院音轨 | AC-3/E-AC-3、DTS/DTS-HD MA、TrueHD；覆盖 Atmos、DTS:X 解码素材，不代表普遍支持源码透传／对象音频输出 |
+| 字幕 | SRT、ASS/SSA、WebVTT、SAMI、VobSub、PGS、内嵌字幕和隐藏式字幕素材；SRT 智能对齐是范围更窄的功能 |
+| 光盘／引用 | DVD/BDMV 目录、本地 ISO/IMG/NRG/BIN、IFO、M3U/PLS/ASX/CUE/STRM，以及本地连续 `.001` 分卷媒体 |
+| 特殊音频 | Musepack MPC/MPP/MP+、ADX/AST/ADP/AFC、MOD/XM/IT/S3M 等 Tracker 模块、NSF/GYM 及已配置的其他 libgme 游戏机音乐格式 |
+| 画面规格 | 8/10-bit、1080p/4K/8K、HDR10/HDR10+/HLG、Dolby Vision P5/P8.1/P8.4 素材；实际输出和性能取决于硬件与构建 |
+
+完整后缀、字幕类别、扫描行为及平台限制见[格式与编码兼容指南](https://openplayx.com/docs/zh-Hans/playback/formats/)。支持封装不代表每种编码组合都能播放；已知缺口包括 AC-4、MPEG-H、IAMF 呈现、VIV/DVF/MSV 及特定 RealAudio 样本。不能据此推断原生 HDR 显示、流畅 8K、DRM 解密或音频透传；浏览器／电视局域网播放使用客户端自己的解码器。
+
+共享的 [405 项格式回归基线](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json)记录各平台预期与已知例外，不等于所有设备均已认证。
+
 ## 播放与字幕
 
 引擎路由优先使用已打包的 libmpv；指定格式覆盖、平台未提供 libmpv 或打开失败时回退到 libVLC。桌面无需额外安装 VLC 或 mpv。画中画行为取决于平台与引擎，见[播放引擎与画中画](https://openplayx.com/docs/zh-Hans/playback/engines-and-pip/)。

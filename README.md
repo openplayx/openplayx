@@ -49,6 +49,23 @@ The [download page](https://openplayx.com/download/) lists available macOS, Wind
 
 Start with [your first video](https://openplayx.com/docs/getting-started/first-video/), [sources](https://openplayx.com/docs/sources/media-servers/) and [library setup](https://openplayx.com/docs/library/home/).
 
+## Supported formats
+
+| Category | Main coverage |
+| --- | --- |
+| Containers | MP4/M4V/MOV/QT, MKV/MK3D/WebM, AVI/DivX/Xvid, MPG/MPEG/VOB, TS/M2TS/MTS/M2T/TP, FLV/F4V, ASF/WMV, RM/RMVB, OGV/OGM, 3GP/3G2, MXF/DV/WTV |
+| Video codecs | H.264/AVC, H.265/HEVC, AV1, VP8/VP9, MPEG-1/2/4, H.263, Theora, WMV/VC-1, RealVideo, ProRes and selected older/game codecs |
+| Common / lossless audio | MP3, AAC/HE-AAC, FLAC, ALAC, APE, WavPack, TTA, WAV/PCM, AIFF, Ogg/Vorbis, Opus, WMA, MP2, DSF/DSD |
+| Cinema audio | AC-3/E-AC-3, DTS/DTS-HD MA, TrueHD; Atmos and DTS:X decoding samples are covered, without a general passthrough/object-audio guarantee |
+| Subtitles | SRT, ASS/SSA, WebVTT, SAMI, VobSub, PGS, embedded subtitles and caption samples; SRT timing alignment is a narrower feature |
+| Discs / references | DVD/BDMV directories, local ISO/IMG/NRG/BIN, IFO, M3U/PLS/ASX/CUE/STRM and consecutive local `.001` split media |
+| Specialist audio | Musepack MPC/MPP/MP+, ADX/AST/ADP/AFC, tracker modules (MOD/XM/IT/S3M and others), NSF/GYM and other configured libgme console formats |
+| Picture scenarios | 8/10-bit, 1080p/4K/8K, HDR10/HDR10+/HLG and Dolby Vision P5/P8.1/P8.4 samples; output quality and performance depend on hardware/build |
+
+See the [full format, codec and compatibility guide](https://openplayx.com/docs/playback/formats/) for rare extensions, subtitle types, scanning behavior and platform limits. Container support does not guarantee every codec combination. Known gaps include AC-4, MPEG-H, IAMF presentation, VIV/DVF/MSV and specific RealAudio samples. Native HDR display, smooth 8K, DRM decryption and audio passthrough are not implied. Browser/TV LAN playback uses its own client codecs.
+
+The shared [405-case regression baseline](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json) records per-platform expectations and known exceptions, rather than universal device certification.
+
 ## Playback and subtitles
 
 The engine router prefers bundled libmpv and uses libVLC for explicit format overrides, unsupported libmpv platforms or open failures. Desktop users do not need to install VLC or mpv separately. PiP behavior varies by platform and engine; see [engines and PiP](https://openplayx.com/docs/playback/engines-and-pip/).
