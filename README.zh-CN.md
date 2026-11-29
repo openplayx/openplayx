@@ -13,46 +13,92 @@
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 
-基于 Flutter 与 libVLC 的媒体播放器，支持本地文件、网络存储和媒体服务器，提供本机媒体库及可选 AI 助手。
+基于 Flutter 的媒体播放器，支持本地文件、网络存储和媒体服务器，提供本机媒体库及可选 AI 助手。已打包的平台默认使用 **libmpv**，由共享引擎路由提供 **libVLC 回退**。
 
-项目仍在开发，macOS 是主要开发平台。[GitHub Releases](https://github.com/openplayx/openplayx/releases) 提供 macOS Apple Silicon 和 Android 安装包；存在平台工程或共用 Dart 代码不代表所有设备都已完成验证。
+[官网](https://openplayx.com/zh/) · [下载](https://openplayx.com/zh/download/) · [用户指南](https://openplayx.com/docs/zh-Hans/) · [Releases](https://github.com/openplayx/openplayx/releases)
+
+项目仍在开发。本概览依据当前源码，已发布安装包可能尚未包含个别功能，请以所下载版本的资源和说明为准。原生播放、网盘授权和电视行为仍需在目标设备上验证。
 
 ## 功能
 
 | 模块 | 当前实现 |
-|---|---|
-| 播放 | 本地与远程媒体、拖动定位、倍速、音量、音轨、外部字幕和键盘控制 |
-| 来源 | 本地文件夹、SMB、WebDAV、FTP、SFTP、S3、Plex、Jellyfin、Emby、DLNA 适配；各来源能力不同 |
+| --- | --- |
+| 播放 | 引擎路由及回退、定位、倍速、音轨与字幕选择、键盘控制和平台相关画中画 |
+| 来源 | 本地文件夹、SMB、WebDAV、FTP、SFTP、S3、Plex、Jellyfin、Emby、DLNA；能力因适配器而异 |
+| 网盘 | 坚果云/123 WebDAV 预设及 OneDrive、Dropbox、百度网盘只读适配；OAuth 需要发布者配置 |
 | 媒体库 | 扫描、搜索、筛选、观看进度、季集、花絮和资源版本 |
 | 元数据 | 文件名解析、NFO/图片导入、TMDB 匹配、候选确认、字段锁定与海报选择 |
-| AI | 可配置 OpenAI 兼容模型、流式对话、受限工具调用和操作确认 |
-| 外部工具 | 用户配置的 MCP 服务、可移除的联网搜索预置和内置公网网页读取 |
-| 媒体处理 | 进程内 FFmpeg、whisper.cpp、字幕生成与本机产物；可用性取决于平台和构建 |
-| 远程访问 | 内嵌 sing-box，可配合 [Home](https://github.com/openplayx/openplayx-home) 与 [Relay](https://github.com/openplayx/openplayx-relay) |
-| 账号同步 | 可选启用 S1–S3 偏好、资源身份、续播历史与恢复；[需配套 API 部署](docs/implement/account_sync.md) |
-| 界面 | 首页/媒体库、来源、AI、设置；自适应导航、shadcn_ui、Lucide 和多语言文案 |
+| AI 与工具 | OpenAI 兼容模型、流式对话、受限基础能力工具、MCP 连接与敏感操作确认 |
+| 字幕与处理 | FFmpeg、本机 whisper.cpp 或在线 ASR、完整字幕任务、本机产物和保守的 SRT 时间轴对齐 |
+| 同步 | 可选匿名空间或邮箱登录；同步所选偏好、目录身份、续播点与历史，需要配套平台 API |
+| 远程访问 | 内嵌 sing-box、平台 Relay 配置及 [Connector](https://github.com/openplayx/openplayx-connector) 服务映射 |
+| 局域网网页播放 | 电脑为明确分享的已扫描目录提供浏览器播放器；Direct Play，不转码 |
+| 界面 | 首页/媒体库、来源、AI、设置；桌面/移动/电视自适应导航、shadcn_ui、Lucide 和多语言 |
 
-应用在本机运行，无需部署 OpenPlayX 服务端。模型、在线元数据、联网搜索及远程服务按需连接。账号同步需配套平台 API；视频／字幕文件传输及直播/IPTV/EPG 不在本期范围。[电视遥控器界面初版](docs/implement/tv_experience.md) 已覆盖媒体库、详情和播放，仍待真机验收。完整 Flutter Web 应用尚不支持；[openplayx.com](https://openplayx.com) 是独立的项目官网。
+本地播放无需 OpenPlayX 账号或 AI 订阅。在线元数据、模型、MCP 服务、网盘授权、同步和远程访问各有前置条件。直播/IPTV/EPG，以及同步传输视频或字幕文件，不在当前实现范围内。
 
-云盘新增坚果云/123 WebDAV 预设及 OneDrive/Dropbox 只读适配；OAuth 需发布者配置应用，真实账号验收待完成。详见[配置与验收记录](docs/cloud_drive_sources.md)。
+## 安装与初次使用
 
-## 字幕对齐
+[下载页](https://openplayx.com/zh/download/)列出可用的 macOS、Windows、Linux、Android、Android TV 和实验性 Apple TV 安装包。请选择匹配的架构并阅读版本说明；存在平台源码目录不代表一定提供安装包。
 
-桌面端打开 **音轨与字幕 → 字幕智能对齐**，移动端打开 **字幕 → 字幕智能对齐**。桌面使用停靠侧栏，移动竖屏使用底部抽屉、横屏使用侧边抽屉。手动延迟支持 0.25 秒步进、重置及本次播放内撤销。
+1. 打开本机视频，或在**来源**配置连接后浏览播放。
+2. 将目录添加为文件源并扫描，建立**首页**媒体库。扫描建立索引，不会下载永久视频副本。
+3. 人工检查有歧义的元数据匹配，选择资源播放。
+4. 按需在 **AI** 中配置模型及外部能力，检查数据发送授权和操作确认卡片。
+5. 在**设置**管理外观、字幕、同步、远程访问与桌面 Web 播放。
 
-参考字幕对齐将当前本地 UTF-8 SRT 与已同步、对白语言相同的 SRT 比较，也可选择已保存的完整 ASR 字幕作为参考。基于唯一的归一化对白匹配计算固定偏移或线性漂移，并通过预留锚点、覆盖范围和时间边界检查。这是保守的基础实现，阈值尚未经真实基准校准，指标不表示正确概率。结果需手动预览或应用。生成副本保留在应用存储中，原件不变；撤销恢复原始轨道与延迟。关闭面板不停止分析，可取消，切换媒体会使旧任务失效。记录仅限本次播放。
+入门见[播放第一个视频](https://openplayx.com/docs/zh-Hans/getting-started/first-video/)、[来源配置](https://openplayx.com/docs/zh-Hans/sources/media-servers/)及[媒体库设置](https://openplayx.com/docs/zh-Hans/library/home/)。
 
-每份输入最多 4 MB、12,000 条。此基础实现尚不支持内嵌/图片字幕、跨语言或模糊匹配、VAD/FFT、分段剪辑校正和 LLM 编排，不上传媒体。桌面与移动布局测试使用模拟播放后端，仍需原生 VLC 与真机验收。
+## 播放与字幕
 
-## 下载
+引擎路由优先使用已打包的 libmpv；指定格式覆盖、平台未提供 libmpv 或打开失败时回退到 libVLC。桌面无需额外安装 VLC 或 mpv。画中画行为取决于平台与引擎，见[播放引擎与画中画](https://openplayx.com/docs/zh-Hans/playback/engines-and-pip/)。
 
-从 [Release 页面](https://github.com/openplayx/openplayx/releases) 选择平台和架构对应的安装包，并阅读安装说明。Windows、Linux 和 iOS 工程的存在不代表已有可直接安装的正式版本。
+语音识别可选择平台 Groq 代理、本机 whisper.cpp 模型或自定义转录 API。在线识别向所选服务发送音频分块，本机识别不上传音频。完整字幕生成使用可恢复的分块检查点，支持 SRT/VTT 导出。可用性取决于构建和平台，见[字幕生成](https://openplayx.com/docs/zh-Hans/playback/subtitles/)与[实现说明](docs/implement/full_subtitle_generation.md)。
+
+时间轴校准：桌面打开**音轨与字幕 → 字幕智能对齐**，移动端打开**字幕 → 字幕智能对齐**。手动延迟为 0.25 秒步进；参考对齐比较对白语言相同的本地 UTF-8 SRT，拟合固定偏移或线性漂移，结果需要手动预览或应用。生成副本不修改原件，支持本次播放内撤销。每份输入最多 4 MB、12,000 条；内嵌/图片字幕、跨语言或模糊匹配、分段剪辑校正尚不支持。评分阈值未经真实基准校准，不表示正确概率。分析在本机执行，可取消；切换媒体使旧任务失效，关闭面板不会停止分析。模拟布局测试不代替原生播放器验收。
+
+## 同步与远程访问
+
+在**设置 → 账号同步**阅读授权并启用，可免邮箱和密码创建空间、用二维码或十位配对码加入，或使用已保存密钥恢复；邮箱登录仍可选。配对五分钟有效，需已有设备批准。恢复密钥请私下保存：全部已配对设备与密钥都丢失时，匿名空间无法找回。
+
+将每台设备的连接关联到已核对的共享来源和根目录。同步共享所选目录元数据、偏好、字幕规则及观看历史，不上传凭据、系统授权或媒体字节。原有本机观看记录需要明确导入；离线队列持久保存，冲突需人工处理，历史恢复会启动新会话。切换身份不会合并历史。详见[用户指南](https://openplayx.com/docs/zh-Hans/library/account-sync/)与 [API 及部署要求](docs/implement/account_sync.md)。当前同步 API 统一在 `/v1/sync`，已移除的旧 URL 没有兼容别名，App 与 API 需配套发布。
+
+远程访问独立配置。新安装在**设置 → 远程访问**默认使用平台 Relay，需要平台账号和已启用的 Connector 服务；匿名同步空间不授予 Relay 权限。自建导入仍保留并优先使用，选择**使用平台默认**后切回，已有导入不会丢失。订阅每分钟刷新，失败或刷新时间戳过期后保留上次配置。App 保持初始推荐节点，需手动切换；TCP/TLS 测试不会自动切换节点，空节点池显示不可用。见 [Connector 设置](https://openplayx.com/docs/zh-Hans/remote-access/connector/)。
+
+## 浏览器与电视客户端
+
+| 客户端 | 使用方式与当前限制 |
+| --- | --- |
+| Android TV / Google TV | 专用电视 APK 与遥控器界面；按对应版本说明安装 |
+| Apple TV | 实验性 tvOS ARM64 构建；有效时使用 TestFlight，或自行重签侧载 IPA；[安装与限制](docs/tvos.md) |
+| 局域网浏览器 | macOS/Windows/Linux 开启**设置 → Web 播放**，选择私有 IPv4 网卡和已扫描的分享目录，用六位码配对 |
+| LG webOS 6.x+ | 实验性开发者模式 `.ipk`，依赖运行中的电脑局域网播放器；[构建与设置](docs/webos.md) |
+| 三星 Tizen 6.5+ | 实验性本地 widget，使用电脑局域网媒体库；未签名资源需用自己的 Samsung 证书生成可安装 `.wgt`；[构建与设置](docs/tizen.md) |
+
+局域网浏览器和电视服务使用 HTTP 与 Direct Play，格式支持取决于客户端，无 HLS、重新封装、转码或字幕转换。电脑必须保持运行且不休眠，服务启用与配对不跨重启保留。仅在可信局域网分享；LG/三星真机验收仍待完成。见[局域网网页播放](https://openplayx.com/docs/zh-Hans/playback/web-playback/)。
+
+完整 Flutter Web App 尚不支持；[openplayx.com](https://openplayx.com/zh/)是独立项目官网，局域网网页播放由电脑端服务提供。
+
+## AI 与外部下载
+
+在 **AI** 中配置支持工具的模型及可信 MCP 端点。联网搜索预置可移除，删除后不会自动重新添加。内置公网网页读取在本机执行并拒绝本地或私有地址；搜索请求发送至配置的搜索服务。外部服务可能在自己的服务器处理或下载文件。
+
+MCP 下载完成后，助手可调用 `external_file_save_to_source(service_id, job_id, file_index, target_instance_id, folder?, transfer_mode?)`。为 SMB、WebDAV 或 SFTP 目标启用 **source.write**，并批准确认卡片。同名时加数字后缀，不覆盖已有文件。默认目录是相对来源根目录的 `OpenPlayX/Downloads`；空目录表示根目录，SMB 地址需包含共享名。
+
+`stream` 经 App 直接写入目标，不生成本地文件；`cache` 先下载到私有临时目录，保留 64 MiB 可用空间余量，再上传。成功或取消后删除缓存；失败或中断缓存可重试，超过 24 小时后在后续缓存任务中清理。两种模式都消耗设备带宽。
+
+任务卡片及 `task_get`、`task_list`、`task_cancel`、`task_retry` 提供进度与控制。下载使用主机构造的服务文件路径，拒绝重定向，并以 HEAD、强 ETag 和字节范围校验续传；令牌和文件内容不发送给模型。HTTP 中断可续传，缓存下载在 App 重启后可重试并重新检查权限。SMB/SFTP 可在任务中重连，进程退出后直接写入需重新独占创建目标；WebDAV 断连需重新上传。SFTP 失败或取消会尝试清理未完成文件。系统挂起时 App 工作暂停。见 [MCP 指南](https://openplayx.com/docs/zh-Hans/ai/mcp/)。
+
+## 数据与隐私
+
+- `configuration.sqlite3` 保存设置、来源配置、密钥/令牌与同步队列。部分网盘凭据、匿名恢复密钥及配对证明使用系统安全存储；现有会话令牌及其他凭据沿用原存储方式，没有整个数据库的应用层加密。
+- `library.sqlite3` 保存媒体、进度、对话、任务和产物。账号进度与未认领本机进度分开；版本 5 的同步表增量添加，不支持的旧媒体库会保留并拒绝打开，不再自动清空。
+- 模型请求可能包含对话及已授权工具上下文。在线元数据、字幕识别和远程服务各自发送数据到对应端点。原生 App 默认启用 Sentry 错误上报，见 [SENTRY.md](SENTRY.md)。
+- 保护 App 数据目录及备份，不要公开数据库、恢复密钥、绑定文件或含凭据的日志。见[数据、隐私与备份](https://openplayx.com/docs/zh-Hans/help/data-and-privacy/)及[安全报告](SECURITY.md)。
 
 ## 源码构建
 
-依赖：Dart 满足 `^3.13.7` 的 Flutter、平台开发工具（macOS/iOS 需要 Xcode、CocoaPods），以及原生组件所需的 Go/C 工具链。另见 [播放原生依赖](docs/implement/libvlc_basic_player.md) 和 [远程访问实现](docs/implement/remote_access_singbox_frp.md)。
-
-当前需要同级目录中的 `ffmpeg-package`、`package-libvlc`、`package-media` 和 `package-whisper`。FFmpeg 仓库已公开为 [openplayx/package-ffmpeg](https://github.com/openplayx/package-ffmpeg)，本地目录仍保留 `ffmpeg-package`，以兼容 pubspec path 和 CI checkout name。SMB 依赖通过 HTTPS 从公开仓库 [openplayx/package-smb](https://github.com/openplayx/package-smb) 自动获取，并固定到不可变的提交，无需单独克隆。准备源码：
+需要 Dart 满足 `^3.13.7` 的 Flutter、目标平台 SDK（Apple 平台需要 Xcode/CocoaPods）及原生 Go/C 工具链。准备同级仓库：
 
 ```sh
 git clone https://github.com/openplayx/openplayx.git
@@ -66,83 +112,25 @@ flutter pub get
 flutter run -d macos
 ```
 
-依赖来源和版本以 `pubspec.yaml` 与 `pubspec.lock` 为准。还需准备原生库和各平台工具链；不必安装 VLC 桌面应用。源码构建权限与安装包是否可下载是两回事。
+FFmpeg 本地目录需保留为 `ffmpeg-package`，与 pubspec path 一致。SMB 通过 HTTPS 从 [package-smb](https://github.com/openplayx/package-smb) 的不可变提交获取。依赖来源与版本见 [pubspec.yaml](pubspec.yaml)、[pubspec.lock](pubspec.lock)。还需准备原生库，`flutter pub get` 不会完成这些编译。见[原生播放配置](docs/implement/libvlc_basic_player.md)、[远程访问](docs/implement/remote_access_singbox_frp.md)、[网盘发布者配置](docs/cloud_drive_sources.md)及[百度网盘授权](docs/baidu_netdisk_source.md)。涉及私有构建依赖时仍需单独访问权限。
 
-## 初次使用
-
-1. 打开本机文件，或在“来源”中添加连接后直接浏览播放。
-2. 创建媒体库并扫描已授权目录，组织媒体内容。
-3. 按需配置在线影视信息查询，对不明确的候选人工确认。
-4. 在“AI”中配置模型及凭据、测试连接并查看数据发送授权；外部 MCP 服务也在此管理。
-5. 在“设置”中管理外观、语言、识别、远程访问。
-
-扫描不会下载视频。服务器下载工具由独立服务提供，操作需要用户确认。联网搜索通过预置 mcp-tavily 连接提供，移除后不会自动重新添加。公网网页读取在设备上执行，拒绝本地和私有地址。
-
-## 数据与隐私
-
-- `configuration.sqlite3` 在所属配置项中保存设置、来源凭据、API Key 和服务 token。部分来源凭据、匿名同步恢复密钥与配对证明使用系统安全存储；其余现有凭据仍沿用配置存储。未提供应用层数据库加密，请保护应用数据目录及其备份。
-- `library.sqlite3` 保存媒体记录、进度、对话、任务与产物。账号进度与未认领的本机进度分别保存。版本 5 新增账号表采用增量建表；不支持的旧媒体库会保留数据并拒绝打开，不再自动清空。
-- 模型请求可能包含对话及已授权工具上下文；联网搜索发送至配置的搜索服务，网页读取直接访问目标公网网站。本地播放不需要 AI 模型。
-- Sentry 错误上报默认开启，收集及构建配置见 [SENTRY.md](SENTRY.md)。不要公开含凭据的数据库、调试种子或日志。
-
-另见 [安全报告](SECURITY.md) 与 [当前实现说明](docs/README.md)。
-
-## 开发与测试
+## 开发与文档
 
 ```sh
 flutter analyze
 flutter test
 ```
 
-原生播放器、模型、真实服务与设备测试有额外要求，见 [单元/Widget 测试](test/README.md)、[原生集成测试](test_integration/README.md) 和 [测试服务准备](tool/source_services/README.md)。真实联网检查需显式启用；模拟测试通过不等于所有设备和媒体格式均已验证。
+见[单元/Widget 测试](test/README.md)、[原生集成测试](test_integration/README.md)、[性能测试](test_performance/README.md)及[测试服务准备](tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
 
-`lib/` 分层组织，每层只依赖其下的层（由 `test/architecture_test.dart` 检查）：`core`（接口与纯模型）、`data`（存储与来源连接器）、`capabilities`（App 与 AI 共用的基础能力：来源、媒体库、元数据、媒体处理、语音识别、播放入口，以及它们的全局开关）、`assistant`（AI：模型接入、会话，以及把基础能力包装成 AI 工具的插件）、`ui`（设计系统）、`features`（各界面，按 `model`/`controller`/`view` 拆分）和 `app`（装配与导航）。libVLC 播放桥接位于同级仓库 [package-libvlc](https://github.com/openplayx/package-libvlc)，文件格式播放测试也在其中。
+`lib/` 按依赖层组织：`core` → `data` → `capabilities` → `assistant` → `ui` → `features` → `app`。基础能力由 App 界面与 AI 工具共用，页面按 model/controller/view 拆分；`test/architecture_test.dart` 检查边界。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)，libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
 
-同步 API 按功能统一在 `/v1/sync` 下，旧地址已移除，需 App 与 API 配套升级。“设置 → 账号同步”支持免邮箱创建空间、扫码／配对码加入和恢复密钥找回，邮箱登录可选。启用后，仅上传所关联来源的身份／目录、共享偏好和观看记录。设备凭据、目录授权与视频字节不会由此功能上传；现有本机观看记录需单独确认导入。缓存和上传队列保存在本机，详见[账号同步说明](docs/implement/account_sync.md)。
+使用设置见[公开用户指南](https://openplayx.com/docs/zh-Hans/)，实现说明见[仓库文档索引](docs/README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
 
-## 文档与贡献
-
-入口见 [文档索引](docs/README.md)。实现说明包含带日期的历史验证记录，部分内容描述早期设计，请优先核对当前概览和代码。内部部署资料独立维护，使用公开安装包无需访问内部仓库。
-
-欢迎 issue 与 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
+欢迎 issue 与 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 许可证与致谢
 
-OpenPlayX 原创应用代码与文档采用 **MIT**，完整条款及版权见 [LICENSE](LICENSE) 和 [NOTICE.md](NOTICE.md)。应用链接 sing-box，并保留其 GPL 与命名声明；原创代码的 MIT 授权不替代组合构建适用的 GPL 条款。第三方代码仍适用各自条款，许可清单及二进制发布所需源码材料见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。私有构建依赖仍需单独授权访问，主项目许可不会使这些仓库自动公开。
+原创 App 代码及文档采用 **MIT**，见 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)。App 链接 sing-box 并保留其 GPL 与命名声明；原创代码的 MIT 不替代组合构建的 GPL 义务。第三方代码仍适用各自条款，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与[远程访问许可证](native/remote_access/LICENSE)。私有依赖不会因本许可自动公开。
 
-感谢 Flutter、VideoLAN/libVLC、vlc_player、shadcn_ui、Lucide、whisper.cpp、FFmpeg 等项目。依赖仍适用各自的许可和分发义务，见对应包及 [`native/remote_access/LICENSE`](native/remote_access/LICENSE)。
-
-### 把外部下载文件保存到数据源
-
-外部 MCP 服务下载完成后，助手可调用
-`external_file_save_to_source(service_id, job_id, file_index, target_instance_id,
-folder?, transfer_mode?)`。在插件管理里为目标源开启 **source.write**，并在对话中确认。
-SMB、WebDAV、SFTP 支持写入新文件；同名时加数字后缀，永不替换已有文件。
-`folder` 相对于配置的源根目录：省略时为 `OpenPlayX/Downloads`，空字符串为根目录。
-SMB 目标地址须包含共享名。
-
-默认 `transfer_mode: "stream"` 边收边写，以背压控制内存，不使用本机文件空间。
-`"cache"` 先下载到 App 私有临时目录，检查剩余空间并保留 64 MiB 余量，再上传本地文件。
-成功或取消后删除缓存；失败或中断缓存留作续传，超过 24 小时后在下次缓存任务中清理。
-数据均经过 App，需承担下载服务 → 设备 → 数据源两段流量。
-
-任务立即返回，聊天卡片显示进度并支持取消；可用 `task_get(wait_seconds)` 等待，
-`task_list` 查询，`task_cancel` 取消，`task_retry` 重试。下载地址由 App 根据服务配置和
-任务索引生成，仅请求服务根地址下的 `/files/{job_id}/{file_index}`，保留反向代理前缀，
-拒绝重定向。token 和文件内容不会发送给模型。通过 HEAD、强 ETag、精确长度、Range
-和 If-Range 校验续传，避免拼接不同版本文件。
-
-HTTP 下载中断时自动从已传输字节续传；缓存下载在 App 重启后也可通过 `task_retry`
-恢复，并重新检查服务地址及写入权限。SMB/SFTP 在任务运行期间可重连目标并继续写入；进程退出后直接写入任务需重新独占创建。
-WebDAV 目标连接断开时须重新上传，通用 WebDAV PUT 没有追加写入约定。SFTP 使用独占创建，写入时可能看到未完成文件，
-失败或取消会尝试删除。系统挂起 App 时任务暂停，待 App 恢复运行后继续处理。
-
-新安装默认使用平台 Relay 配置：在“设置 → 远程访问”登录账号后订阅就绪节点与设备已授权服务。用户仍可导入自建配置，导入后优先使用自建配置，点击“恢复平台默认”即可切回；已有配置保留。订阅每分钟刷新，刷新时间戳过期后继续使用上次配置；首次推荐节点选定后保持固定，用户根据 TCP/TLS 测试结果手动调整，后台刷新不自动切换。空节点池显示不可用。
-
-Apple TV：提供实验版 tvOS 0.0.4 IPA，需重新签名后侧载。安装、构建方式与功能限制见 [tvOS 说明](docs/tvos.md)。
-
-LG 电视：新增实验性 [webOS 客户端](docs/webos.md)，目标 webOS 6.x 及以上，可打包为开发者模式侧载的 `.ipk`。当前通过同一局域网中的电脑端共享媒体库播放，需要电脑端保持运行；LG 真机验收尚待完成。
-
-三星电视：新增实验性 [Tizen 客户端](docs/tizen.md)，目标 Tizen 6.5 及以上，复用电脑端局域网媒体库。提供未签名资源包和 `.wgt` 签名脚本；需 Samsung 开发者证书，尚待真机验收。
-
-Test suites: [`test/`](test/README.md) · [`test_integration/`](test_integration/README.md) · [`test_performance/`](test_performance/README.md). Performance runs require an explicit invocation.
+感谢 Flutter、mpv、VideoLAN/libVLC、FFmpeg、whisper.cpp、shadcn_ui、Lucide 等项目；它们的许可证与分发义务继续适用。
