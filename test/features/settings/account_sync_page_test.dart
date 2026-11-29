@@ -39,7 +39,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('启用账号同步'), findsOneWidget);
+      expect(find.text('启用空间同步'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
       expect(library.sync.enabled, isFalse);
       expect(library.sync.pendingCount, 0);

@@ -40,6 +40,33 @@ class RelaySubscription {
   static Future<void>? _tail;
   static final _origin = Uri.parse('https://api.openplayx.com');
   String? get userId => _session?['userId'] as String?;
+  String? get syncSpaceId =>
+      (_session?['spaceId'] ?? _session?['syncSpaceId']) as String?;
+  bool _matchesIdentity(String expected) =>
+      userId == expected || syncSpaceId == expected;
+  void rememberSyncSpace(String spaceId, {required String expectedAccount}) {
+    load();
+    if (!_matchesIdentity(expectedAccount) || !spaceId.startsWith('space_')) {
+      throw StateError('account_changed');
+    }
+    _session!['syncSpaceId'] = spaceId;
+    _save();
+  }
+
+  /// The email proof is sent only to the fixed first-party space endpoint.
+  Future<Map<String, dynamic>> linkSpaceAccount(
+    RelaySubscription space, {
+    required String expectedSpace,
+  }) async {
+    final token = await _serial(() => _accountToken(null));
+    return space.requestAccount(
+      '/v1/sync/spaces/accounts/link',
+      method: 'POST',
+      expectedAccount: expectedSpace,
+      body: {'account_access_token': token},
+    );
+  }
+
   String? get email => _session?['email'] as String?;
   bool get signedIn => _session != null;
   void load() {
@@ -49,6 +76,16 @@ class RelaySubscription {
         saved['accessToken'] is String &&
         saved['refreshToken'] is String) {
       _session = Map<String, dynamic>.from(saved);
+      if (namespace != 'sync_space' &&
+          _session!['syncSpaceId'] == null &&
+          userId != null) {
+        final space = ConfigurationDatabase.readSetting(
+          db,
+          'sync_space_migrations',
+          userId!,
+        );
+        if (space is String) _session!['syncSpaceId'] = space;
+      }
     }
   }
 
@@ -220,7 +257,7 @@ class RelaySubscription {
     // Other windows/services can replace or clear the persisted account.
     load();
     if (_session == null) throw const RelayApiException('login_required', 401);
-    if (expectedAccount != null && userId != expectedAccount) {
+    if (expectedAccount != null && !_matchesIdentity(expectedAccount)) {
       throw StateError('account_changed');
     }
     if (!_freshSession) {
@@ -228,7 +265,8 @@ class RelaySubscription {
     }
     if (expectedAccount != null) {
       load();
-      if (userId != expectedAccount) throw StateError('account_changed');
+      if (!_matchesIdentity(expectedAccount))
+        throw StateError('account_changed');
     }
     return _session!['accessToken'] as String;
   }
@@ -257,7 +295,7 @@ class RelaySubscription {
       if (_session == null) {
         throw const RelayApiException('login_required', 401);
       }
-      if (expectedAccount != null && userId != expectedAccount) {
+      if (expectedAccount != null && !_matchesIdentity(expectedAccount)) {
         throw StateError('account_changed');
       }
       if (_freshSession) return;
@@ -297,7 +335,7 @@ class RelaySubscription {
         // Re-check after acquiring the lease: another engine may have refreshed
         // between our first read and this short SQLite transaction.
         load();
-        if (expectedAccount != null && userId != expectedAccount) {
+        if (expectedAccount != null && !_matchesIdentity(expectedAccount)) {
           throw StateError('account_changed');
         }
         if (_freshSession) return;
@@ -319,6 +357,7 @@ class RelaySubscription {
         }
         _session = {
           ...tokens,
+          if (syncSpaceId != null) 'syncSpaceId': syncSpaceId,
           'email': email,
           if (userId != null) 'userId': userId,
           'expiresAt': DateTime.now()
@@ -371,7 +410,8 @@ class RelaySubscription {
     if (namespace == 'sync_space' && path == '/v1/auth/accounts/current') {
       path = SyncRoutes.space('/me');
     }
-    if (!(path.startsWith('/v1/sync/') || path == '/v1/auth/accounts/current')) {
+    if (!(path.startsWith('/v1/sync/') ||
+        path == '/v1/auth/accounts/current')) {
       throw ArgumentError('Unsupported account route');
     }
     if (path.startsWith('/v1/sync/') && path != SyncRoutes.space('/me')) {
@@ -384,7 +424,8 @@ class RelaySubscription {
       );
       if (expectedAccount != null) {
         load();
-        if (userId != expectedAccount) throw StateError('account_changed');
+        if (!_matchesIdentity(expectedAccount))
+          throw StateError('account_changed');
       }
       return value;
     }
@@ -395,7 +436,8 @@ class RelaySubscription {
         body: body,
         expectedAccount: expectedAccount,
       );
-      if ((path == '/v1/auth/accounts/current' || path == SyncRoutes.space('/me')) &&
+      if ((path == '/v1/auth/accounts/current' ||
+              path == SyncRoutes.space('/me')) &&
           _session != null) {
         final persisted = ConfigurationDatabase.readSetting(
           db,

@@ -4922,14 +4922,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Left / right to preview · Confirm to seek · Back to cancel';
 
   @override
-  String get syncTitle => 'Account sync';
+  String get syncTitle => 'Sync space';
 
   @override
   String get syncDescription =>
       'Share preferences, resource identities and watch history. Device credentials and permissions stay local.';
 
   @override
-  String get syncEnable => 'Enable account sync';
+  String get syncEnable => 'Enable space sync';
 
   @override
   String get syncDisable => 'Pause sync';
@@ -4938,10 +4938,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
-  String get syncEnabled => 'Account sync enabled';
+  String get syncEnabled => 'Space sync enabled';
 
   @override
-  String get syncDisabled => 'Account sync paused';
+  String get syncDisabled => 'Space sync paused';
 
   @override
   String get syncConsent =>
@@ -5185,4 +5185,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncSpaceLeaveWarning =>
       'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.';
+
+  @override
+  String get syncSpaceLinkAccount => 'Link an email account';
+
+  @override
+  String get syncSpaceAccountLinked => 'Email account linked';
+
+  @override
+  String get syncSpaceAccountDescription =>
+      'Link an account to access this space with email. Existing devices and synced data stay in this space.';
+
+  @override
+  String get syncSpaceAccountConflict =>
+      'This account or space is already linked. Use the existing space; data from different spaces is not merged automatically.';
 }

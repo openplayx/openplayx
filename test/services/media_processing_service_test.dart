@@ -21,7 +21,7 @@ class _Sources extends SourceManager {
   Uri? remote;
   @override
   List<SourceConfig> get configs => [
-    SourceConfig(
+    const SourceConfig(
       id: 's1',
       name: 'Jelly',
       kind: SourceKind.jellyfin,

@@ -1,29 +1,27 @@
+// Generated from theme/catalog.json. Run node tool/generate_themes.mjs; do not edit.
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-/// Additional semantic pairs; library colors stay in ShadColorScheme.
 class AppSemanticColors {
-  const AppSemanticColors({
-    required this.success,
-    required this.successSurface,
-    required this.warning,
-    required this.warningSurface,
-    required this.info,
-    required this.infoSurface,
-  });
-  final Color success,
-      successSurface,
-      warning,
-      warningSurface,
-      info,
-      infoSurface;
+  const AppSemanticColors({required this.success, required this.successSurface, required this.warning, required this.warningSurface, required this.info, required this.infoSurface});
+  final Color success, successSurface, warning, warningSurface, info, infoSurface;
   static const playerSurface = Color(0xFF09090B);
   static const playerForeground = Color(0xFFFAFAFA);
   static const playerMuted = Color(0xFFB5B5BE);
   static const playerOverlay = Color(0xD909090B);
   static const playerScrim = Color(0x9909090B);
-  static AppSemanticColors of(BuildContext context) =>
-      ShadTheme.of(context).brightness == Brightness.dark ? dark : light;
+  static AppSemanticColors of(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final fallback = ShadTheme.of(context).brightness == Brightness.dark ? dark : light;
+    return AppSemanticColors(
+      success: colors.custom['success'] ?? fallback.success,
+      successSurface: colors.custom['successSurface'] ?? fallback.successSurface,
+      warning: colors.custom['warning'] ?? fallback.warning,
+      warningSurface: colors.custom['warningSurface'] ?? fallback.warningSurface,
+      info: colors.custom['info'] ?? fallback.info,
+      infoSurface: colors.custom['infoSurface'] ?? fallback.infoSurface,
+    );
+  }
   static const light = AppSemanticColors(
     success: Color(0xFF166534),
     successSurface: Color(0xFFDCFCE7),

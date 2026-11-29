@@ -8,9 +8,9 @@ import '../ui/tokens/app_metrics.dart';
 import '../ui/tokens/app_spacing.dart';
 import '../ui/tv/tv_action.dart';
 
-/// TV destinations use labelled, remote-sized targets rather than compact icons.
-class TvSidebar extends StatelessWidget {
-  const TvSidebar({
+/// Compact, horizontal navigation shared by every television runner.
+class TvNavigation extends StatelessWidget {
+  const TvNavigation({
     super.key,
     required this.selected,
     required this.onSelected,
@@ -19,40 +19,48 @@ class TvSidebar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 168,
-    child: FocusTraversalGroup(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 32),
-        children: [
-          Text(
-            'OpenPlayX',
-            textAlign: TextAlign.center,
-            style: ShadTheme.of(context).textTheme.h4,
-          ),
-          const SizedBox(height: 40),
-          for (final destination in AppDestination.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TvAction(
-                key: ValueKey('tv-nav-${destination.name}'),
-                selected: selected == destination.index,
-                onPressed: () => onSelected(destination.index),
-                child: Row(
-                  children: [
-                    Icon(destination.icon, size: 24),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
+  Widget build(BuildContext context) => SafeArea(
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(48, 20, 48, 12),
+      child: FocusTraversalGroup(
+        child: Row(
+          children: [
+            const Text(
+              'OpenPlayX',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.8,
+              ),
+            ),
+            const Spacer(),
+            for (final destination in AppDestination.values)
+              Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: TvAction(
+                  key: ValueKey('tv-nav-${destination.name}'),
+                  selected: selected == destination.index,
+                  onPressed: () => onSelected(destination.index),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(destination.icon, size: 22),
+                      const SizedBox(width: 10),
+                      Text(
                         destination.label(context),
                         style: const TextStyle(fontSize: 18),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -165,15 +173,12 @@ class AppBottomBar extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    colors.card.withValues(alpha: dark ? 0.48 : 0.42),
-                    colors.card.withValues(alpha: dark ? 0.28 : 0.22),
+                    colors.card.withValues(alpha: .92),
+                    colors.card.withValues(alpha: .82),
                   ],
                 ),
                 shape: StadiumBorder(
-                  side: BorderSide(
-                    color: Colors.white.withValues(alpha: dark ? 0.24 : 0.7),
-                    width: 1,
-                  ),
+                  side: BorderSide(color: colors.border, width: 1),
                 ),
               ),
               child: Row(
@@ -221,13 +226,17 @@ class _BottomItem extends StatelessWidget {
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
             color: selected
-                ? colors.foreground.withValues(alpha: 0.08)
+                ? colors.primary.withValues(alpha: 0.16)
                 : colors.foreground.withValues(alpha: 0),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(destination.icon, size: 24, color: colors.foreground),
+              Icon(
+                destination.icon,
+                size: 24,
+                color: selected ? colors.primary : colors.mutedForeground,
+              ),
               const SizedBox(height: 3),
               Text(
                 destination.label(context),
@@ -237,7 +246,7 @@ class _BottomItem extends StatelessWidget {
                   fontSize: AppBottomBar._label,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
-                  color: colors.foreground,
+                  color: selected ? colors.primary : colors.mutedForeground,
                 ),
               ),
             ],

@@ -73,7 +73,7 @@ class _FakeAsrJob implements AsrJob {
         _done.complete(AsrJobResult(AsrJobState.failed, error: failWith));
       } else {
         _done.complete(
-          AsrJobResult(
+          const AsrJobResult(
             AsrJobState.succeeded,
             transcript: RawTranscript(
               language: 'en',
@@ -81,7 +81,7 @@ class _FakeAsrJob implements AsrJob {
               windowMs: 5000,
               overlapMs: 0,
               windows: [
-                RawWindow(0, 5000, const [RawSegment(500, 2000, 'Whisper line')]),
+                RawWindow(0, 5000, [RawSegment(500, 2000, 'Whisper line')]),
               ],
             ),
           ),

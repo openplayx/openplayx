@@ -56,6 +56,84 @@ AccountSyncService fixture(
 }
 
 void main() {
+  for (final revoked in [false, true]) {
+    testWidgets(
+      'rotate during setup registers only a missing device (revoked=$revoked)',
+      (tester) async {
+        final paths = <String>[];
+        final rotations = <Map<String, dynamic>>[];
+        var registered = false;
+        final sync = fixture(tester, (request) async {
+          paths.add(request.url.path);
+          if (request.url.path.endsWith('/recovery/rotate')) {
+            rotations.add(jsonDecode(request.body) as Map<String, dynamic>);
+            if (!registered) {
+              return http.Response(
+                jsonEncode({
+                  'error': {
+                    'code': revoked
+                        ? 'sync_device_revoked'
+                        : 'sync_device_required',
+                  },
+                }),
+                403,
+              );
+            }
+            return http.Response(jsonEncode({'recoveryVersion': 2}), 200);
+          }
+          if (request.url.path.endsWith('/devices/register')) {
+            registered = true;
+            return http.Response('{}', 200);
+          }
+          return http.Response(jsonEncode(spaceSession()), 200);
+        });
+        await tester.pumpWidget(
+          TestApp(
+            home: SyncSpaceSetupPage(
+              sync: sync,
+              loginWithEmail: () async => false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+        await settle(tester);
+        final original = tester
+            .widget<SelectableText>(find.byType(SelectableText))
+            .data!;
+        paths.clear();
+        await tester.tap(find.text('更换恢复密钥'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('更换恢复密钥').hitTestable().last);
+        await settle(tester);
+        final displayed = tester
+            .widget<SelectableText>(find.byType(SelectableText))
+            .data!;
+        if (revoked) {
+          expect(registered, isFalse);
+          expect(displayed, original);
+          expect(rotations, hasLength(1));
+          expect(find.textContaining('暂时无法完成'), findsOneWidget);
+        } else {
+          expect(paths, [
+            '/v1/sync/identity/recovery/rotate',
+            '/v1/sync/devices/register',
+            '/v1/sync/identity/recovery/rotate',
+          ]);
+          expect(rotations, hasLength(2));
+          expect(rotations[0], rotations[1]);
+          expect(
+            displayed,
+            'OPX1.$spaceUid.${rotations.last['recovery_secret']}',
+          );
+          expect(displayed, isNot(original));
+          expect(find.textContaining('暂时无法完成'), findsNothing);
+        }
+        expect(sync.enabled, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   for (final width in [360.0, 1100.0]) {
     testWidgets('create without email shows recovery key and fits at $width', (
       tester,

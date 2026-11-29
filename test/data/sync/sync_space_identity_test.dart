@@ -13,15 +13,23 @@ import 'package:openplayx/data/sync/sync_space_identity.dart';
 
 class SpaceSecrets implements SourceSecureStore {
   final values = <String, String>{};
+  bool unavailable = false, deleteFails = false;
   @override
-  Future<String?> read(String key) async => values[key];
+  Future<String?> read(String key) async {
+    if (unavailable) throw StateError('system store unavailable');
+    return values[key];
+  }
+
   @override
   Future<void> write(String key, String value) async {
+    if (unavailable) throw StateError('system store unavailable');
     values[key] = value;
   }
 
   @override
   Future<void> delete(String key) async {
+    if (unavailable || deleteFails)
+      throw StateError('system store unavailable');
     values.remove(key);
   }
 }
@@ -61,7 +69,147 @@ spaceFixture(Future<http.Response> Function(http.Request) handler) {
 }
 
 void main() {
-  test('lost create response retries the exact request and keeps the recovery proof outside SQLite', () async {
+  test(
+    'create, reopen, recover and rotate use SQLite without system storage',
+    () async {
+      var version = 1;
+      final f = spaceFixture((req) async {
+        if (req.url.path.endsWith('/recovery/rotate')) version = 2;
+        return http.Response(
+          jsonEncode({...spaceSession(), 'recoveryVersion': version}),
+          200,
+        );
+      });
+      f.secrets.unavailable = true;
+      await f.space.create();
+      final key = await f.space.recoveryKey();
+      expect(key, startsWith('OPX1.$spaceUid.'));
+      final reopened = SyncSpaceIdentity(f.db, f.account, secrets: f.secrets);
+      expect(await reopened.recoveryKey(), key);
+      await reopened.recover(key!);
+      expect(await reopened.recoveryKey(), key);
+      final replacement = await reopened.rotateRecovery();
+      expect(replacement, isNot(key));
+      expect(await reopened.recoveryKey(), replacement);
+      expect(f.secrets.values, isEmpty);
+      expect(
+        ConfigurationDatabase.readSetting(f.db, 'sync_space_ops', 'create'),
+        isNull,
+      );
+    },
+  );
+
+  for (final cleanupFails in [false, true]) {
+    test(
+      'legacy key migrates to SQLite before system cleanup (retry=$cleanupFails)',
+      () async {
+        final f = spaceFixture(
+          (_) async => http.Response(jsonEncode(spaceSession()), 200),
+        );
+        f.account.adoptSpaceSession(spaceSession());
+        const ref = 'opx.sync-space.create.legacy';
+        final secret = 'k' * 43;
+        await f.secrets.write(ref, secret);
+        f.secrets.deleteFails = cleanupFails;
+        ConfigurationDatabase.writeSetting(
+          f.db,
+          'sync_space_ops',
+          'recovery:space_$spaceUid',
+          {'ref': ref, 'version': 1},
+        );
+        expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.$secret');
+        expect(
+          ConfigurationDatabase.readSetting(
+            f.db,
+            'sync_space_recovery_keys',
+            ref,
+          ),
+          secret,
+        );
+        if (cleanupFails) expect(f.secrets.values[ref], secret);
+        f.secrets.deleteFails = false;
+        final reopened = SyncSpaceIdentity(f.db, f.account, secrets: f.secrets);
+        expect(await reopened.recoveryKey(), 'OPX1.$spaceUid.$secret');
+        expect(f.secrets.values, isEmpty);
+        f.secrets.unavailable = true;
+        expect(await reopened.recoveryKey(), 'OPX1.$spaceUid.$secret');
+      },
+    );
+  }
+
+  test(
+    'an old pending create migrates without changing request or recovery proof',
+    () async {
+      final f = spaceFixture((req) async {
+        final body = jsonDecode(req.body) as Map;
+        expect(body['request_id'], spaceUid);
+        expect(body['recovery_secret'], 'k' * 43);
+        return http.Response(jsonEncode(spaceSession()), 200);
+      });
+      const ref = 'opx.sync-space.create.pending';
+      await f.secrets.write(ref, 'k' * 43);
+      ConfigurationDatabase.writeSetting(f.db, 'sync_space_ops', 'create', {
+        'request_id': spaceUid,
+        'ref': ref,
+        'space': null,
+      });
+      await f.space.create();
+      expect(f.secrets.values, isEmpty);
+      expect(
+        ConfigurationDatabase.readSetting(
+          f.db,
+          'sync_space_recovery_keys',
+          ref,
+        ),
+        'k' * 43,
+      );
+    },
+  );
+
+  test('rotation retries the same proof and returns the committed key without another read', () async {
+    final bodies = <String>[];
+    final f = spaceFixture((req) async {
+      if (req.url.path.endsWith('/spaces/create')) {
+        return http.Response(jsonEncode(spaceSession()), 200);
+      }
+      expect(req.url.path, '/v1/sync/identity/recovery/rotate');
+      bodies.add(req.body);
+      if (bodies.length == 1) {
+        throw http.ClientException('lost rotation response');
+      }
+      return http.Response(jsonEncode({'recoveryVersion': 2}), 200);
+    });
+    await f.space.create();
+    await expectLater(
+      f.space.rotateRecovery(),
+      throwsA(isA<http.ClientException>()),
+    );
+    final key = await f.space.rotateRecovery();
+    expect(bodies, hasLength(2));
+    expect(bodies.first, bodies.last);
+    final proof = jsonDecode(bodies.last)['recovery_secret'];
+    expect(key, 'OPX1.$spaceUid.$proof');
+    expect(
+      ConfigurationDatabase.readSetting(f.db, 'sync_space_ops', 'rotate'),
+      isNull,
+    );
+    final saved = ConfigurationDatabase.readSetting(
+      f.db,
+      'sync_space_ops',
+      'recovery:space_$spaceUid',
+    ) as Map;
+    expect(saved['version'], 2);
+    expect(
+      ConfigurationDatabase.readSetting(
+        f.db,
+        'sync_space_recovery_keys',
+        saved['ref'] as String,
+      ),
+      proof,
+    );
+    expect(f.secrets.values, isEmpty);
+  });
+  test('lost create response retries the exact request and persists the recovery proof in SQLite', () async {
     final bodies = <String>[];
     final f = spaceFixture((req) async {
       bodies.add(req.body);
@@ -77,7 +225,7 @@ void main() {
       f.db
           .select('SELECT value_json FROM settings')
           .any((r) => (r['value_json'] as String).contains(proof)),
-      isFalse,
+      isTrue,
     );
     expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.$proof');
     expect(f.space.userId, 'space_$spaceUid');
@@ -106,11 +254,11 @@ void main() {
       ...saved,
       'expiresAt': DateTime(2000).toIso8601String(),
     });
-    await f.account.requestAccount('/v1/auth/accounts/current');
+    await f.account.requestAccount('/v1/sync/spaces/current');
     expect(paths, [
       '/v1/sync/identity/spaces/recover',
       '/v1/sync/identity/sessions/refresh',
-      '/v1/sync/identity/sessions/current',
+      '/v1/sync/spaces/current',
     ]);
     expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.${'k' * 43}');
   });

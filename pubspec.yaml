@@ -90,7 +90,7 @@ dependencies:
     sdk: flutter
 
   intl: ^0.20.3
-  xml: ^7.0.1
+  xml: ^6.6.1
   http: ^1.6.0
   crypto: ^3.0.8
   langchain_core: ^0.5.0

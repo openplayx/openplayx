@@ -38,7 +38,7 @@ void main() {
     final configuration = SourceConfigurationService(sqlite3.openInMemory());
     final first = AppThemeController(configuration: configuration);
     await first.load();
-    expect(first.mode, ThemeMode.system);
+    expect(first.mode, ThemeMode.dark);
     for (final mode in ThemeMode.values) {
       await first.setMode(mode);
       await first.setLanguage('zh-Hant');
@@ -92,7 +92,7 @@ void main() {
       configuration.close();
       final controller = AppThemeController(configuration: configuration);
       await controller.load();
-      expect(controller.mode, ThemeMode.system);
+      expect(controller.mode, ThemeMode.dark);
       await controller.setMode(ThemeMode.dark);
       expect(controller.mode, ThemeMode.dark);
       expect(controller.saveError, isNotNull);

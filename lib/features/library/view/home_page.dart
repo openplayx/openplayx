@@ -161,8 +161,8 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           contentType: contentType,
         ),
         padding: _padding,
-        tileWidth: _television ? 164 : ShelfMetrics.posterWidth,
-        tileHeight: (_television ? 164 : ShelfMetrics.posterWidth) * 1.5,
+        tileWidth: _television ? 176 : ShelfMetrics.posterWidth,
+        tileHeight: (_television ? 176 : ShelfMetrics.posterWidth) * 1.5,
         itemCount: rows.length,
         itemBuilder: (_, i) => LibraryPosterTile(
           key: ValueKey(rows[i]['id']),
@@ -195,8 +195,8 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           landscape: true,
         ),
         padding: _padding,
-        tileWidth: _television ? 280 : ShelfMetrics.landscapeWidth,
-        tileHeight: (_television ? 280 : ShelfMetrics.landscapeWidth) * 9 / 16,
+        tileWidth: _television ? 300 : ShelfMetrics.landscapeWidth,
+        tileHeight: (_television ? 300 : ShelfMetrics.landscapeWidth) * 9 / 16,
         itemCount: shown.length,
         itemBuilder: (_, i) => LibraryResumeTile(
           key: ValueKey(shown[i]['resource_id'] ?? shown[i]['id']),
@@ -211,7 +211,11 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   }
 
   EdgeInsets get _padding => EdgeInsets.symmetric(
-    horizontal: MediaQuery.sizeOf(context).width < 600 ? 16 : 30,
+    horizontal: _television
+        ? 48
+        : MediaQuery.sizeOf(context).width < 600
+        ? 16
+        : 30,
   );
 
   bool get _television => AppExperience.isTelevision(context);
@@ -297,6 +301,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                   TvAction(
                     key: const ValueKey('tv-home-add-video'),
                     autofocus: true,
+                    primary: true,
                     onPressed: widget.onAddVideo,
                     child: Text(
                       l.addVideo,
@@ -325,7 +330,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         bottom: 12 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (_television && _shelves.recentlyAdded.isNotEmpty)
+        if (_television &&
+            _shelves.continueWatching.isEmpty &&
+            _shelves.recentlyAdded.isNotEmpty)
           _tvHero(_shelves.recentlyAdded.first),
         ...statuses,
         ...shelves,

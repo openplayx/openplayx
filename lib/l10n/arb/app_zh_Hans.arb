@@ -1607,13 +1607,13 @@
   "webPlaybackStopped": "服务已关闭",
   "tvViewDetails": "影片详情",
   "tvSeekHint": "左右预览 · 确认定位 · 返回取消",
-  "syncTitle": "账号同步",
+  "syncTitle": "同步空间",
   "syncDescription": "同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。",
-  "syncEnable": "启用账号同步",
+  "syncEnable": "启用空间同步",
   "syncDisable": "暂停同步",
   "syncNow": "立即同步",
-  "syncEnabled": "账号同步已启用",
-  "syncDisabled": "账号同步未启用",
+  "syncEnabled": "空间同步已启用",
+  "syncDisabled": "空间同步未启用",
   "syncConsent": "启用后选择要关联的来源，现有本机观看记录不会自动导入。",
   "syncPending": "待上传记录：{count}",
   "@syncPending": {
@@ -1700,5 +1700,9 @@
   "syncSpaceRequestFailed": "暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。",
   "syncSpaceRetry": "重新生成配对码",
   "syncSpaceLeave": "断开本空间",
-  "syncSpaceLeaveWarning": "断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。"
+  "syncSpaceLeaveWarning": "断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。",
+  "syncSpaceLinkAccount": "关联邮箱账号",
+  "syncSpaceAccountLinked": "已关联邮箱账号",
+  "syncSpaceAccountDescription": "关联后可通过邮箱访问本空间，已有设备和同步数据保持不变。",
+  "syncSpaceAccountConflict": "该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。"
 }

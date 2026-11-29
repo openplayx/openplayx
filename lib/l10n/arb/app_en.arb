@@ -2279,13 +2279,13 @@
   "webPlaybackStopped": "Service is off",
   "tvViewDetails": "View details",
   "tvSeekHint": "Left / right to preview · Confirm to seek · Back to cancel",
-  "syncTitle": "Account sync",
+  "syncTitle": "Sync space",
   "syncDescription": "Share preferences, resource identities and watch history. Device credentials and permissions stay local.",
-  "syncEnable": "Enable account sync",
+  "syncEnable": "Enable space sync",
   "syncDisable": "Pause sync",
   "syncNow": "Sync now",
-  "syncEnabled": "Account sync enabled",
-  "syncDisabled": "Account sync paused",
+  "syncEnabled": "Space sync enabled",
+  "syncDisabled": "Space sync paused",
   "syncConsent": "Choose sources to share after enabling. Existing local watch records are not imported automatically.",
   "syncPending": "Pending uploads: {count}",
   "@syncPending": {
@@ -2372,5 +2372,9 @@
   "syncSpaceRequestFailed": "Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.",
   "syncSpaceRetry": "Get a new code",
   "syncSpaceLeave": "Disconnect this space",
-  "syncSpaceLeaveWarning": "Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account."
+  "syncSpaceLeaveWarning": "Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.",
+  "syncSpaceLinkAccount": "Link an email account",
+  "syncSpaceAccountLinked": "Email account linked",
+  "syncSpaceAccountDescription": "Link an account to access this space with email. Existing devices and synced data stay in this space.",
+  "syncSpaceAccountConflict": "This account or space is already linked. Use the existing space; data from different spaces is not merged automatically."
 }

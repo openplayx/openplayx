@@ -18,14 +18,14 @@ void main() {
     final failures = <String>[];
     final manager = _TestManager();
 
-    final initial = SourceConfig(
+    final initial = const SourceConfig(
       id: 'smb-1',
       name: 'NAS',
       kind: SourceKind.smb,
       address: 'smb://192.168.1.5/movies',
       username: 'alice',
       domain: 'WORKGROUP',
-      remote: const SourceRemote(
+      remote: SourceRemote(
         proxy: 'nas-smb',
         mode: RemoteConnectionMode.automatic,
         localAddress: 'https://192.168.1.5:445',

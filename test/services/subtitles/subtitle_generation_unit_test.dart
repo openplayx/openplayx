@@ -178,8 +178,8 @@ void main() {
     final session = DebugSubtitleSession(service, ref);
     expect(
       () => session.start(
-        SubtitleRequest(
-          resource: const ResourceRef('@local', '/other.mp4'),
+        const SubtitleRequest(
+          resource: ResourceRef('@local', '/other.mp4'),
           resourceName: 'other.mp4',
           caller: SubtitleCaller.debug,
           startMs: 0,
@@ -304,7 +304,7 @@ void main() {
   });
 
   test('Transcript JSON round-trip and normalizer filters annotations', () {
-    final t = Transcript(
+    final t = const Transcript(
       resourceRef: 'r1',
       audioTrackRef: 'track:1:abcd',
       rangeStartMs: 1000,
@@ -314,7 +314,7 @@ void main() {
       modelId: 'whisper-large-v3',
       modelRevision: 'rev1',
       engineVersion: '1.0',
-      segments: const [TranscriptSegment(1200, 2500, 'Hi there')],
+      segments: [TranscriptSegment(1200, 2500, 'Hi there')],
     );
     final decoded = Transcript.fromJson(t.toJson());
     expect(decoded.segments.single.text, 'Hi there');

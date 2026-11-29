@@ -38,15 +38,15 @@ extension _FileDetails on _MediaDetailPageState {
       children: [
         Text(
           l.detailVideoFile,
-          style: const TextStyle(color: _C.secondary, fontSize: 12),
+          style: TextStyle(color: _C.secondary(context), fontSize: 12),
         ),
         const SizedBox(height: 10),
         // File and online-video titles often carry all the useful context.
         Text(
           title,
           key: const ValueKey('media-file-title'),
-          style: const TextStyle(
-            color: _C.text,
+          style: TextStyle(
+            color: _C.text(context),
             fontSize: 24,
             fontWeight: FontWeight.w700,
             height: 1.35,
@@ -55,8 +55,8 @@ extension _FileDetails on _MediaDetailPageState {
         const SizedBox(height: 12),
         Text(
           l.detailNoCatalogInfo,
-          style: const TextStyle(
-            color: _C.secondary,
+          style: TextStyle(
+            color: _C.secondary(context),
             fontSize: 13,
             height: 1.5,
           ),
@@ -68,12 +68,12 @@ extension _FileDetails on _MediaDetailPageState {
               Expanded(
                 child: Text(
                   l.detailPlaybackProgress,
-                  style: const TextStyle(color: _C.secondary, fontSize: 12),
+                  style: TextStyle(color: _C.secondary(context), fontSize: 12),
                 ),
               ),
               Text(
                 '${_fileTime(progress.position)} / ${_fileTime(progress.duration)}',
-                style: const TextStyle(color: _C.secondary, fontSize: 12),
+                style: TextStyle(color: _C.secondary(context), fontSize: 12),
               ),
             ],
           ),
@@ -86,8 +86,8 @@ extension _FileDetails on _MediaDetailPageState {
                           progress.duration.inMilliseconds)
                       .clamp(0.0, 1.0),
               minHeight: 3,
-              color: _C.text,
-              backgroundColor: _C.chip,
+              color: _C.text(context),
+              backgroundColor: _C.chip(context),
             ),
           ),
         ],
@@ -99,12 +99,12 @@ extension _FileDetails on _MediaDetailPageState {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.play_arrow_rounded, color: _C.text, size: 26),
+              Icon(Icons.play_arrow_rounded, color: _C.text(context), size: 26),
               const SizedBox(width: 8),
               Text(
                 playLabel,
-                style: const TextStyle(
-                  color: _C.text,
+                style: TextStyle(
+                  color: _C.text(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
@@ -146,7 +146,7 @@ extension _FileDetails on _MediaDetailPageState {
                 ],
                 if (versions.isNotEmpty) ...[
                   const SizedBox(height: 32),
-                  Text(l.detailFiles, style: _sectionTitle),
+                  Text(l.detailFiles, style: _sectionTitle(context)),
                   const SizedBox(height: 12),
                   for (final version in versions) ...[
                     _fileResource(version),
@@ -161,7 +161,7 @@ extension _FileDetails on _MediaDetailPageState {
     );
   }
 
-  Widget _fileCoverPlaceholder() => const DecoratedBox(
+  Widget _fileCoverPlaceholder() => DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
@@ -170,7 +170,11 @@ extension _FileDetails on _MediaDetailPageState {
       ),
     ),
     child: Center(
-      child: Icon(Icons.video_file_outlined, color: _C.muted, size: 52),
+      child: Icon(
+        Icons.video_file_outlined,
+        color: _C.muted(context),
+        size: 52,
+      ),
     ),
   );
 
@@ -180,15 +184,15 @@ extension _FileDetails on _MediaDetailPageState {
     builder: (highlighted) => Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: highlighted ? _C.chipHover : _C.chip,
+        color: highlighted ? _C.chipHover(context) : _C.chip(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0x14FFFFFF)),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.insert_drive_file_outlined,
-            color: _C.secondary,
+            color: _C.secondary(context),
             size: 22,
           ),
           const SizedBox(width: 14),
@@ -198,8 +202,8 @@ extension _FileDetails on _MediaDetailPageState {
               children: [
                 Text(
                   version.name,
-                  style: const TextStyle(
-                    color: _C.text,
+                  style: TextStyle(
+                    color: _C.text(context),
                     fontSize: 14,
                     height: 1.4,
                   ),
@@ -208,8 +212,8 @@ extension _FileDetails on _MediaDetailPageState {
                   const SizedBox(height: 5),
                   Text(
                     _versionLabel(version),
-                    style: const TextStyle(
-                      color: _C.secondary,
+                    style: TextStyle(
+                      color: _C.secondary(context),
                       fontSize: 12,
                       height: 1.5,
                     ),
@@ -219,9 +223,9 @@ extension _FileDetails on _MediaDetailPageState {
             ),
           ),
           const SizedBox(width: 12),
-          const Icon(
+          Icon(
             Icons.play_circle_outline_rounded,
-            color: _C.secondary,
+            color: _C.secondary(context),
             size: 24,
           ),
         ],

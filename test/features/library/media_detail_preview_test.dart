@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
+import 'package:openplayx/ui/adaptive/app_experience.dart';
 import 'package:openplayx/features/settings/app_theme_controller.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -273,6 +274,7 @@ Future<void> _loadFonts(WidgetTester tester) async {
 ///   --dart-define=OPENPLAYX_DETAIL_PREVIEW_DIR=/tmp/openplayx-detail
 void main() {
   const output = String.fromEnvironment('OPENPLAYX_DETAIL_PREVIEW_DIR');
+  const television = bool.fromEnvironment('OPX_TV');
   testWidgets('export movie and series detail pages', (tester) async {
     await _loadFonts(tester);
     tester.view.devicePixelRatio = 1;
@@ -508,9 +510,8 @@ void main() {
       'series': library.query(search: '雾港来信').first,
     };
     for (final size in const [
-      Size(817, 800),
-      Size(390, 844),
-      Size(1280, 860),
+      if (television) Size(1280, 720),
+      if (!television) ...[Size(817, 800), Size(390, 844), Size(1280, 860)],
     ]) {
       tester.view.physicalSize = size;
       for (final MapEntry(key: name, value: media) in targets.entries) {
@@ -521,15 +522,18 @@ void main() {
           await tester.pumpWidget(
             RepaintBoundary(
               key: boundary,
-              child: OpenPlayXApp(
-                appearance: appearance,
-                home: MediaDetailPage(
-                  service: library,
-                  sources: sources as SourceManager,
-                  artwork: artwork,
-                  media: media,
-                  play: (_, _) async {},
-                  resourceLabel: (_) => '家庭 NAS',
+              child: AppExperience(
+                television: television,
+                child: OpenPlayXApp(
+                  appearance: appearance,
+                  home: MediaDetailPage(
+                    service: library,
+                    sources: sources as SourceManager,
+                    artwork: artwork,
+                    media: media,
+                    play: (_, _) async {},
+                    resourceLabel: (_) => '家庭 NAS',
+                  ),
                 ),
               ),
             ),

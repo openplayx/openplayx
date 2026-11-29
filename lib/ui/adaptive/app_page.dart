@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../icons/app_icons.dart';
 import '../tokens/app_spacing.dart';
 import 'assistant_action.dart';
+import 'app_experience.dart';
 import 'page_context_scope.dart';
 export 'page_context_scope.dart';
 
@@ -47,6 +48,7 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
+    final television = AppExperience.isTelevision(context);
     return PageContextScope(
       data: PageContextData(
         pageType: pageContext.pageType,
@@ -63,16 +65,18 @@ class AppPage extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.fromLTRB(
-                  AppSpacing.page(context).left,
+                  television ? 48 : AppSpacing.page(context).left,
                   AppSpacing.md,
-                  AppSpacing.page(context).right,
+                  television ? 48 : AppSpacing.page(context).right,
                   AppSpacing.md,
                 ),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: theme.colorScheme.border),
-                  ),
-                ),
+                decoration: television
+                    ? null
+                    : BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: theme.colorScheme.border),
+                        ),
+                      ),
                 // One header height for every page: controls placed in the
                 // header use a compact button size so they never grow it.
                 child: ShadTheme(

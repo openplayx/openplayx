@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage the shared TV launcher; optionally sign it using Tizen Studio."""
 import argparse
+import os
 from pathlib import Path
 import re
 import shutil
@@ -22,8 +23,17 @@ def main():
         parser.error('Supply --profile NAME to sign, or --prepare-only to stage sources.')
     if args.prepare_only and args.profile:
         parser.error('--prepare-only and --profile cannot be combined.')
-    if not args.prepare_only and not shutil.which(args.cli):
+    if args.profile and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_. -]{0,127}', args.profile):
+        parser.error('--profile must be a certificate name (letters, digits, spaces, _, . or -).')
+    # Resolve once before staging. The executable must be the SDK entry point,
+    # never an arbitrary program supplied as a CLI argument.
+    cli = shutil.which(args.cli)
+    if not args.prepare_only and (not cli or Path(cli).name not in ('tizen', 'tizen.bat')):
         parser.error('Tizen CLI missing. Install Tizen Studio Web CLI or use --prepare-only.')
+    if cli:
+        cli = str(Path(cli).absolute())
+        if not os.access(cli, os.X_OK):
+            parser.error('Tizen CLI is not executable.')
 
     output = args.output.resolve()
     widget = output / 'widget'
@@ -51,7 +61,7 @@ def main():
     for name in ('app.css', 'app.js', 'tv.css', 'tv.js'):
         player = player.replace('/' + name, name)
     player = player.replace('<script src="app.js"', '<script src="client-config.js" defer></script><script src="app.js"')
-    player = player.replace('<title>', """<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src http:; media-src http:; object-src 'none'; base-uri 'none'"><title>""")
+    player = player.replace('<title>', """<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src http:; media-src http:; object-src 'none'; base-uri 'none'"><title>""")
     (widget / 'player.html').write_text(player, encoding='utf-8')
     for name, source, constant in [('app.css', assets, 'webPlaybackCss'),
                                    ('app.js', assets, 'webPlaybackJs'),
@@ -73,7 +83,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='opx-tizen-') as staging:
         for name in files:
             shutil.copyfile(widget / name, Path(staging) / name)
-        subprocess.run([args.cli, 'package', '-t', 'wgt', '-s', args.profile,
+        subprocess.run([cli, 'package', '-t', 'wgt', '-s', args.profile,
                         '--', staging], check=True)
         packages = list(Path(staging).glob('*.wgt'))
         if len(packages) != 1:

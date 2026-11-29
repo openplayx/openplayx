@@ -11,9 +11,129 @@ const webPlaybackHtml = r'''<!doctype html>
 
 const webPlaybackCss = r'''
 :root{--bg:#13151b;--panel:#1d2028;--text:#eceef4;--muted:#a6aebf;--line:#343a48;--accent:#b5a5ff;--onaccent:#19152d;--soft:#302943} @supports(color:light-dark(white,black)){:root{color-scheme:light dark;--bg:light-dark(#f7f8fb,#13151b);--panel:light-dark(#fff,#1d2028);--text:light-dark(#232b3a,#eceef4);--muted:light-dark(#697386,#a6aebf);--line:light-dark(#e3e6ef,#343a48);--accent:light-dark(#6652d8,#b5a5ff);--onaccent:light-dark(#fff,#19152d);--soft:light-dark(#edeafb,#302943)}}*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;color:var(--text);background:var(--bg)}[hidden]{display:none!important}header{display:flex;gap:20px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:20px max(24px,calc((100vw - 1100px)/2))}.brand{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;font-size:20px;font-weight:600;letter-spacing:-.6px}.logo{background:var(--accent);color:var(--onaccent);border-radius:10px;padding:0 9px;font-size:19px}.tag{font-size:11px;border:1px solid var(--line);border-radius:30px;padding:3px 10px;color:var(--muted)}#logout{margin-left:auto}main{max-width:1100px;margin:auto;padding:40px 24px}h1{font-size:30px;letter-spacing:-1px;font-weight:600;margin:6px 0 10px}h2{font-size:18px;font-weight:500;margin:0}p{color:var(--muted);margin:0 0 20px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted)}button,input{font:inherit}button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 15px;border-radius:8px;cursor:pointer;min-height:42px}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:wait}button.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}input{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:11px 13px;min-width:0;width:100%}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#pair{max-width:400px;margin:50px auto}#pair-form{display:grid;gap:9px}#pair-form label{margin-top:10px}#pair-form button{margin-top:15px}#code{letter-spacing:8px;font-size:22px}.heading{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:24px}#search-form{display:flex;gap:8px;max-width:100%}#search{max-width:210px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px}.media{border:0;text-align:left;background:none;padding:0;min-width:0;color:var(--text)}.cover{height:160px;background:var(--soft);border-radius:11px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}.cover::after{content:'';position:absolute;right:-40px;bottom:-70px;width:180px;height:220px;background:var(--accent);opacity:.1;transform:rotate(30deg);border-radius:45px}.cover-mark{font-size:32px;color:var(--accent)}.format{font-size:10px;letter-spacing:2px;color:var(--muted)}.media strong{display:block;font-size:14px;font-weight:500;margin:10px 0 3px;overflow-wrap:anywhere}.file{font-size:11px;color:var(--muted);display:block;overflow-wrap:anywhere}.resume{display:block;font-size:11px;margin-top:6px;color:var(--accent)}#more{display:block;margin:28px auto}#player{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 30px}.player-heading,.player-foot{display:flex;justify-content:space-between;align-items:center;gap:15px}.player-heading{margin-bottom:14px}video{width:100%;max-height:65vh;background:#000;display:block;border-radius:6px}.player-foot{font-size:11px;color:var(--muted);margin-top:12px;flex-wrap:wrap}#message{margin-top:22px;color:var(--accent)}footer{text-align:center;color:var(--muted);font-size:11px;margin:30px 20px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:550px){header{padding:16px;gap:10px}.brand{font-size:18px}.tag{display:none}main{padding:25px 16px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.cover{height:145px}#pair{margin:25px auto}.player-heading{align-items:start}h1{font-size:26px}}
+/* Theme backgrounds shared with the native clients. */
+html[data-opx-theme] body{background-color:var(--bg);background-image:var(--backdrop,none);background-attachment:fixed;min-height:100vh}#opx-theme{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:180px}#opx-theme:focus{outline:3px solid var(--text);outline-offset:3px}
+
+html[data-opx-theme] input::placeholder{color:var(--muted);opacity:1}
+html[data-opx-theme] button:disabled{background:var(--panel);color:var(--muted);border-color:var(--line);cursor:not-allowed}
+html.tv #opx-theme{min-height:56px;padding:12px 18px;font-size:18px}
+
+
+/* BEGIN GENERATED THEME TOKENS */
+/* Generated from theme/catalog.json. Run node tool/generate_themes.mjs; do not edit. */
+html[data-opx-theme="dark"]{color-scheme:dark;--opx-theme-background:#101010;--opx-theme-panel:#202020;--opx-theme-border:#303030;--opx-theme-foreground:#f5f5f5;--opx-theme-muted:#b8b8b8;--opx-theme-primary:#67d9bd;--opx-theme-primary-foreground:#082f28;--opx-theme-destructive:#ff8a8a;--opx-theme-destructive-foreground:#450a0a;--opx-theme-success:#86efac;--opx-theme-success-surface:#14532d;--opx-theme-warning:#fde047;--opx-theme-warning-surface:#713f12;--opx-theme-info:#93c5fd;--opx-theme-info-surface:#1e3a8a;--opx-theme-backdrop:none;}
+html[data-opx-theme="light"]{color-scheme:light;--opx-theme-background:#ffffff;--opx-theme-panel:#f4f4f5;--opx-theme-border:#e4e4e7;--opx-theme-foreground:#18181b;--opx-theme-muted:#62626c;--opx-theme-primary:#116953;--opx-theme-primary-foreground:#ffffff;--opx-theme-destructive:#b91c1c;--opx-theme-destructive-foreground:#ffffff;--opx-theme-success:#166534;--opx-theme-success-surface:#dcfce7;--opx-theme-warning:#854d0e;--opx-theme-warning-surface:#fef9c3;--opx-theme-info:#1e40af;--opx-theme-info-surface:#dbeafe;--opx-theme-backdrop:none;}
+html[data-opx-theme="appletv"]{color-scheme:light;--opx-theme-background:#eef2f7;--opx-theme-panel:#ffffff;--opx-theme-border:#dce2e9;--opx-theme-foreground:#1c2028;--opx-theme-muted:#586271;--opx-theme-primary:#165dba;--opx-theme-primary-foreground:#ffffff;--opx-theme-destructive:#b91c1c;--opx-theme-destructive-foreground:#ffffff;--opx-theme-success:#166534;--opx-theme-success-surface:#dcfce7;--opx-theme-warning:#854d0e;--opx-theme-warning-surface:#fef9c3;--opx-theme-info:#1e40af;--opx-theme-info-surface:#dbeafe;--opx-theme-backdrop:linear-gradient(135deg,#edf3fa,#f6f7fa,#edf0f5);}
+html[data-opx-theme="blueradiance"]{color-scheme:dark;--opx-theme-background:#033361;--opx-theme-panel:#011432;--opx-theme-border:#28557a;--opx-theme-foreground:#eeeeee;--opx-theme-muted:#bbcfe3;--opx-theme-primary:#65d5fa;--opx-theme-primary-foreground:#082f28;--opx-theme-destructive:#ff8a8a;--opx-theme-destructive-foreground:#450a0a;--opx-theme-success:#86efac;--opx-theme-success-surface:#14532d;--opx-theme-warning:#fde047;--opx-theme-warning-surface:#713f12;--opx-theme-info:#93c5fd;--opx-theme-info-surface:#1e3a8a;--opx-theme-backdrop:linear-gradient(135deg,#011432,#033361,#141a3a);}
+html[data-opx-theme="purplehaze"]{color-scheme:dark;--opx-theme-background:#230c33;--opx-theme-panel:#30133f;--opx-theme-border:#674375;--opx-theme-foreground:#f8f8fe;--opx-theme-muted:#d0badb;--opx-theme-primary:#48c3c8;--opx-theme-primary-foreground:#082f28;--opx-theme-destructive:#ff8a8a;--opx-theme-destructive-foreground:#450a0a;--opx-theme-success:#86efac;--opx-theme-success-surface:#14532d;--opx-theme-warning:#fde047;--opx-theme-warning-surface:#713f12;--opx-theme-info:#93c5fd;--opx-theme-info-surface:#1e3a8a;--opx-theme-backdrop:linear-gradient(135deg,#000420,#230c33,#2b052b,#06256f);}
+html[data-opx-theme="wmc"]{color-scheme:dark;--opx-theme-background:#071b42;--opx-theme-panel:#0b285b;--opx-theme-border:#345786;--opx-theme-foreground:#f5f7ff;--opx-theme-muted:#bbcde8;--opx-theme-primary:#78d5ff;--opx-theme-primary-foreground:#082f28;--opx-theme-destructive:#ff8a8a;--opx-theme-destructive-foreground:#450a0a;--opx-theme-success:#86efac;--opx-theme-success-surface:#14532d;--opx-theme-warning:#fde047;--opx-theme-warning-surface:#713f12;--opx-theme-info:#93c5fd;--opx-theme-info-surface:#1e3a8a;--opx-theme-backdrop:linear-gradient(135deg,#071b42,#154b85,#071b42);}
+html[data-opx-theme]{--bg:var(--opx-theme-background);--panel:var(--opx-theme-panel);--text:var(--opx-theme-foreground);--muted:var(--opx-theme-muted);--line:var(--opx-theme-border);--accent:var(--opx-theme-primary);--onaccent:var(--opx-theme-primary-foreground);--soft:var(--opx-theme-panel);--backdrop:var(--opx-theme-backdrop);}
+/* END GENERATED THEME TOKENS */
 ''';
 
 const webPlaybackJs = r'''
+
+// BEGIN GENERATED THEME RUNTIME
+// The shared LAN player assets are also packaged by the TV APPs. Enable the
+// APP theme only for those runtimes; ordinary browser playback stays unchanged.
+(function () {
+  var platform = document.documentElement.getAttribute('data-platform');
+  var installedTv = window.opxTvClient || platform === 'webos' || platform === 'tizen' || /Web0S|webOS|NetCast|Tizen/i.test(navigator.userAgent);
+  if (!installedTv) return;
+  // Generated from theme/catalog.json. Run node tool/generate_themes.mjs; do not edit.
+/* Shared browser theme engine. Catalog and entry points are generated. */
+(function () {
+  'use strict';
+  var config = {"default":"dark","system":{"id":"system","label":"System","light":"light","dark":"dark"},"themes":{"dark":{"label":"Dark","brightness":"dark"},"light":{"label":"Light","brightness":"light"},"appletv":{"label":"Apple TV","brightness":"light"},"blueradiance":{"label":"Blue Radiance","brightness":"dark"},"purplehaze":{"label":"Purple Haze","brightness":"dark"},"wmc":{"label":"WMC","brightness":"dark"},"system":{"label":"System","brightness":"system"}}};
+  var root = document.documentElement;
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  var chosen = null, listeners = [], names = {};
+  Object.keys(config.themes).forEach(function (id) { names[id] = config.themes[id].label; });
+  function valid(id) { return Object.prototype.hasOwnProperty.call(names, id); }
+  function pref() {
+    if (chosen) return chosen;
+    try { var q = new URLSearchParams(location.search).get('theme'); if (valid(q)) return q; } catch (_) {}
+    try { var saved = localStorage.getItem('opx-theme'); if (valid(saved)) return saved; } catch (_) {}
+    return config.default;
+  }
+  function snapshot() {
+    var preference = pref();
+    var resolved = preference === config.system.id ? config.system[mq.matches ? 'dark' : 'light'] : preference;
+    return {preference: preference, resolved: resolved, brightness: config.themes[resolved].brightness};
+  }
+  function refresh() {
+    var state = snapshot(), zh = /^zh/i.test(root.lang || '');
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (node) {
+      var select = node;
+      if (node.tagName !== 'SELECT') {
+        select = document.createElement('select');
+        select.className = node.className + ' opx-theme-select';
+        select.setAttribute('data-theme-toggle', '');
+        node.replaceWith(select);
+      }
+      var signature = state.preference + '|' + (root.lang || '');
+      if (select.getAttribute('data-theme-state') !== signature) {
+        select.textContent = '';
+        Object.keys(names).forEach(function (id) {
+          var option = document.createElement('option');
+          option.value = id;
+          option.textContent = id === config.system.id && zh ? (root.lang === 'zh-Hant' ? '跟隨系統' : '跟随系统') : names[id];
+          select.appendChild(option);
+        });
+        select.setAttribute('data-theme-state', signature);
+      }
+      select.value = state.preference;
+      var label = (zh ? '主题：' : 'Theme: ') + names[state.preference];
+      select.setAttribute('aria-label', label);
+      select.title = label;
+    });
+  }
+  function apply() {
+    var state = snapshot();
+    root.classList.toggle('dark', state.brightness === 'dark');
+    root.setAttribute('data-theme-preference', state.preference);
+    root.setAttribute('data-opx-theme', state.resolved);
+    refresh();
+    listeners.slice().forEach(function (listener) { listener(state); });
+  }
+  function set(id) {
+    chosen = valid(id) ? id : config.default;
+    try { localStorage.setItem('opx-theme', chosen); } catch (_) {}
+    apply();
+  }
+  window.opxTheme = {
+    get: pref, set: set, snapshot: snapshot, refresh: refresh, themes: names,
+    subscribe: function (listener) {
+      listeners.push(listener); listener(snapshot());
+      return function () { listeners = listeners.filter(function (item) { return item !== listener; }); };
+    },
+    cycle: function () { var ids = Object.keys(names); set(ids[(ids.indexOf(pref()) + 1) % ids.length]); }
+  };
+  document.addEventListener('change', function (event) {
+    if (event.target.matches('[data-theme-toggle]')) set(event.target.value);
+  });
+  document.addEventListener('DOMContentLoaded', refresh);
+  document.addEventListener('opx:langchange', refresh);
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'opx-theme' || event.key === null) { chosen = null; apply(); }
+  });
+  if (mq.addEventListener) mq.addEventListener('change', apply);
+  else if (mq.addListener) mq.addListener(apply);
+  apply();
+})();
+
+/* Player and TV launcher mount the same theme selector in their own shell. */
+(function () {
+  var select = document.createElement('select');
+  select.id = 'opx-theme';
+  select.setAttribute('data-theme-toggle', '');
+  (document.querySelector('header') || document.querySelector('main')).appendChild(select);
+  window.opxTheme.refresh();
+})();
+
+})();
+// END GENERATED THEME RUNTIME
+
 'use strict';
 (()=>{
 const zh=navigator.language.toLowerCase().startsWith('zh');
@@ -45,8 +165,8 @@ async function load(append=false){
  const request=++listing;const offset=append?next:0;
  $('more').disabled=true;
  try{const data=await api('/api/library?offset='+offset+'&search='+encodeURIComponent(search));if(request!==listing)return;if(!append)$('grid').textContent='';
- for(const item of data.items){const button=document.createElement('button');button.className='media';button.type='button';const cover=document.createElement('div');cover.className='cover';const mark=document.createElement('span');mark.className='cover-mark';mark.textContent='▷';const format=document.createElement('span');format.className='format';format.textContent=item.name.split('.').pop().toUpperCase();cover.append(mark,format);const title=document.createElement('strong');title.textContent=item.title;const name=document.createElement('span');name.className='file';name.textContent=item.name;button.append(cover,title,name);if(item.positionMs>0){const resume=document.createElement('span');resume.className='resume';resume.textContent=strings.resume+' · '+clock(item.positionMs);button.append(resume);}button.onclick=()=>play(item);$('grid').append(button);}
- next=data.nextOffset;$('more').hidden=next===null;$('empty').hidden=$('grid').children.length>0;message();signal('library');
+ for(const item of data.items){const button=document.createElement('button');button.className='media';button.type='button';const cover=document.createElement('div');cover.className='cover';const mark=document.createElement('span');mark.className='cover-mark';mark.textContent='▷';const format=document.createElement('span');format.className='format';format.textContent=item.name.split('.').pop().toUpperCase();cover.append(mark,format);const title=document.createElement('strong');title.textContent=item.title;const name=document.createElement('span');name.className='file';name.textContent=item.name;button.append(cover,title,name);if(item.positionMs>0){const resume=document.createElement('span');resume.className='resume';resume.textContent=strings.resume+' · '+clock(item.positionMs);button.append(resume);}button.onclick=()=>{const selected=new CustomEvent('opx:select',{cancelable:true,detail:{item,trigger:button,play:()=>play(item)}});if(document.dispatchEvent(selected))void play(item);};$('grid').append(button);}
+ next=data.nextOffset;$('more').hidden=next===null;$('empty').hidden=$('grid').children.length>0;message();signal('library',{items:data.items,append});
  }catch(e){message(e.message);}finally{$('more').disabled=false;}
 }
 async function progress(completed=false,keepalive=false){

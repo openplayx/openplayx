@@ -4583,13 +4583,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
 
   @override
-  String get syncTitle => '账号同步';
+  String get syncTitle => '同步空间';
 
   @override
   String get syncDescription => '同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。';
 
   @override
-  String get syncEnable => '启用账号同步';
+  String get syncEnable => '启用空间同步';
 
   @override
   String get syncDisable => '暂停同步';
@@ -4598,10 +4598,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncNow => '立即同步';
 
   @override
-  String get syncEnabled => '账号同步已启用';
+  String get syncEnabled => '空间同步已启用';
 
   @override
-  String get syncDisabled => '账号同步未启用';
+  String get syncDisabled => '空间同步未启用';
 
   @override
   String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
@@ -4828,6 +4828,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
+
+  @override
+  String get syncSpaceLinkAccount => '关联邮箱账号';
+
+  @override
+  String get syncSpaceAccountLinked => '已关联邮箱账号';
+
+  @override
+  String get syncSpaceAccountDescription => '关联后可通过邮箱访问本空间，已有设备和同步数据保持不变。';
+
+  @override
+  String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9408,13 +9420,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
 
   @override
-  String get syncTitle => '账号同步';
+  String get syncTitle => '同步空间';
 
   @override
   String get syncDescription => '同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。';
 
   @override
-  String get syncEnable => '启用账号同步';
+  String get syncEnable => '启用空间同步';
 
   @override
   String get syncDisable => '暂停同步';
@@ -9423,10 +9435,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncNow => '立即同步';
 
   @override
-  String get syncEnabled => '账号同步已启用';
+  String get syncEnabled => '空间同步已启用';
 
   @override
-  String get syncDisabled => '账号同步未启用';
+  String get syncDisabled => '空间同步未启用';
 
   @override
   String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
@@ -9653,6 +9665,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
+
+  @override
+  String get syncSpaceLinkAccount => '关联邮箱账号';
+
+  @override
+  String get syncSpaceAccountLinked => '已关联邮箱账号';
+
+  @override
+  String get syncSpaceAccountDescription => '关联后可通过邮箱访问本空间，已有设备和同步数据保持不变。';
+
+  @override
+  String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14233,13 +14257,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tvSeekHint => '左右預覽 · 確認定位 · 返回取消';
 
   @override
-  String get syncTitle => '帳號同步';
+  String get syncTitle => '同步空間';
 
   @override
   String get syncDescription => '同步偏好、資源身分與觀看歷史。憑證和目錄授權保留在本機。';
 
   @override
-  String get syncEnable => '啟用帳號同步';
+  String get syncEnable => '啟用空間同步';
 
   @override
   String get syncDisable => '暫停同步';
@@ -14248,10 +14272,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncNow => '立即同步';
 
   @override
-  String get syncEnabled => '帳號同步已啟用';
+  String get syncEnabled => '空間同步已啟用';
 
   @override
-  String get syncDisabled => '帳號同步未啟用';
+  String get syncDisabled => '空間同步未啟用';
 
   @override
   String get syncConsent => '啟用後選擇要關聯的來源，現有本機觀看記錄不會自動匯入。';
@@ -14478,4 +14502,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceLeaveWarning => '中斷前請儲存復原金鑰。本空間的本機快取會保留，不會自動併入其他帳號。';
+
+  @override
+  String get syncSpaceLinkAccount => '關聯電郵帳號';
+
+  @override
+  String get syncSpaceAccountLinked => '已關聯電郵帳號';
+
+  @override
+  String get syncSpaceAccountDescription => '關聯後可透過電郵存取本空間，現有裝置與同步資料維持不變。';
+
+  @override
+  String get syncSpaceAccountConflict => '該電郵或空間已建立關聯，請使用原空間。兩個空間的資料不會自動合併。';
 }

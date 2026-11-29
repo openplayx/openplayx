@@ -610,30 +610,35 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     builder: (_, _, _) => _homeContent(),
   );
 
-  Widget _homeContent() => AppPage(
-    bottomSafeArea: false,
-    pageContext: const PageContextData(pageType: 'home'),
-    title: Text(l.home),
-    trailing: [
-      // Plain ghost icon, same look as the add button on Sources.
-      Tooltip(
-        message: l.addVideo,
-        child: Semantics(
-          label: l.addVideo,
-          button: true,
-          excludeSemantics: true,
-          child: ShadIconButton.ghost(
-            key: const ValueKey('home-add-video'),
-            width: 40,
-            height: 40,
-            icon: const Icon(AppIcons.add),
-            onPressed: _addVideo,
-          ),
-        ),
-      ),
-    ],
-    body: _homeMedia(),
-  );
+  Widget _homeContent() => AppExperience.isTelevision(context)
+      ? PageContextScope(
+          data: const PageContextData(pageType: 'home'),
+          child: _homeMedia(),
+        )
+      : AppPage(
+          bottomSafeArea: false,
+          pageContext: const PageContextData(pageType: 'home'),
+          title: Text(l.home),
+          trailing: [
+            // Plain ghost icon, same look as the add button on Sources.
+            Tooltip(
+              message: l.addVideo,
+              child: Semantics(
+                label: l.addVideo,
+                button: true,
+                excludeSemantics: true,
+                child: ShadIconButton.ghost(
+                  key: const ValueKey('home-add-video'),
+                  width: 40,
+                  height: 40,
+                  icon: const Icon(AppIcons.add),
+                  onPressed: _addVideo,
+                ),
+              ),
+            ),
+          ],
+          body: _homeMedia(),
+        );
 
   Future<void> _addVideo() async {
     final added = await Navigator.of(context).push<bool>(
@@ -830,12 +835,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     // Pauses animations and deferred page refreshes under the player.
                     child: TickerMode(
                       enabled: !_showPlayer,
-                      child: Row(
+                      child: Flex(
+                        direction: television ? Axis.vertical : Axis.horizontal,
                         children: [
                           if (television && _depths[_destination].depth <= 1)
                             ExcludeFocus(
                               excluding: _showPlayer,
-                              child: TvSidebar(
+                              child: TvNavigation(
                                 selected: _destination,
                                 onSelected: _select,
                               ),

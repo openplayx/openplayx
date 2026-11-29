@@ -164,7 +164,7 @@ void main() {
       );
       expect(
         () => reg.save(
-          AsrBackendConfig(
+          const AsrBackendConfig(
             id: 'x',
             kind: 'http',
             name: 'x',

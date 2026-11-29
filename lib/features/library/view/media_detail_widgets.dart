@@ -3,18 +3,19 @@ part of 'media_detail_page.dart';
 // Palette, measurements and the private building blocks of the detail
 // page; the page itself lays them out.
 
-/// Fixed palette of the detail page (drawn over artwork in both themes).
+/// Surfaces and text follow the selected theme, including artwork overlays.
 abstract final class _C {
-  static const base = Color(0xFF121214);
-  static const text = Color(0xFFFFFFFF);
-  static const body = Color(0xEBFFFFFF);
-  static const secondary = Color(0xD9FFFFFF);
-  static const muted = Color(0x8CFFFFFF);
-  static const divider = Color(0x80FFFFFF);
-  static const glass = Color(0x38FFFFFF);
-  static const glassHover = Color(0x4DFFFFFF);
-  static const chip = Color(0x1FFFFFFF);
-  static const chipHover = Color(0x33FFFFFF);
+  static Color base(BuildContext c) => ShadTheme.of(c).colorScheme.background;
+  static Color text(BuildContext c) => ShadTheme.of(c).colorScheme.foreground;
+  static Color body(BuildContext c) => text(c).withValues(alpha: .92);
+  static Color secondary(BuildContext c) => text(c).withValues(alpha: .85);
+  static Color muted(BuildContext c) =>
+      ShadTheme.of(c).colorScheme.mutedForeground;
+  static Color divider(BuildContext c) => ShadTheme.of(c).colorScheme.border;
+  static Color glass(BuildContext c) => text(c).withValues(alpha: .22);
+  static Color glassHover(BuildContext c) => text(c).withValues(alpha: .30);
+  static Color chip(BuildContext c) => text(c).withValues(alpha: .12);
+  static Color chipHover(BuildContext c) => text(c).withValues(alpha: .20);
   static const star = Color(0xFFFFB800);
 }
 
@@ -38,15 +39,15 @@ abstract final class _M {
   static const episodeChunk = 10;
 }
 
-const _sectionTitle = TextStyle(
-  color: _C.text,
+TextStyle _sectionTitle(BuildContext context) => TextStyle(
+  color: _C.text(context),
   fontSize: 15,
   fontWeight: FontWeight.w600,
   height: 1.3,
 );
 
 /// The page background: the artwork scaled up and blurred into a colour wash,
-/// darkened enough for white text.
+/// tinted for readable text in the selected theme.
 class _Wash extends StatelessWidget {
   const _Wash({required this.service, required this.art});
   final ArtworkService service;
@@ -55,12 +56,12 @@ class _Wash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (art == null) {
-      return const DecoratedBox(
+      return DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF2A2C33), _C.base],
+            colors: [ShadTheme.of(context).colorScheme.card, _C.base(context)],
           ),
         ),
       );
@@ -80,15 +81,18 @@ class _Wash extends StatelessWidget {
               artwork: art!,
               cacheWidth: 96,
               fadeIn: true,
-              placeholder: const ColoredBox(color: _C.base),
+              placeholder: ColoredBox(color: _C.base(context)),
             ),
           ),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x66000000), Color(0x8C000000)],
+                colors: [
+                  _C.base(context).withValues(alpha: .78),
+                  _C.base(context).withValues(alpha: .94),
+                ],
               ),
             ),
           ),
@@ -126,26 +130,29 @@ class _Hero extends StatelessWidget {
             fadeIn: true,
             placeholder: const SizedBox.shrink(),
           ),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x33000000),
-                  Color(0x00000000),
-                  Color(0x59000000),
+                  _C.base(context).withValues(alpha: .6),
+                  _C.base(context).withValues(alpha: .25),
+                  _C.base(context).withValues(alpha: .85),
                 ],
                 stops: [0, 0.3, 1],
               ),
             ),
           ),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(-0.85, 0.75),
                 radius: 1.0,
-                colors: [Color(0x59000000), Color(0x00000000)],
+                colors: [
+                  _C.base(context).withValues(alpha: .65),
+                  _C.base(context).withValues(alpha: 0),
+                ],
               ),
             ),
           ),
@@ -234,7 +241,7 @@ class _GlassButton extends StatelessWidget {
             constraints: BoxConstraints(minHeight: height),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: hover ? _C.glassHover : _C.glass,
+              color: hover ? _C.glassHover(context) : _C.glass(context),
               borderRadius: BorderRadius.circular(height),
               border: Border.all(color: const Color(0x14FFFFFF)),
             ),
@@ -277,7 +284,7 @@ class _CircleButton extends StatelessWidget {
               shape: BoxShape.circle,
               color: hover ? const Color(0x80000000) : const Color(0x52000000),
             ),
-            child: Icon(icon, size: iconSize, color: _C.text),
+            child: Icon(icon, size: iconSize, color: _C.text(context)),
           ),
         ),
       ),
@@ -307,14 +314,14 @@ class _Chip extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 30, minWidth: 56),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       decoration: BoxDecoration(
-        color: selected || hover ? _C.chipHover : _C.chip,
+        color: selected || hover ? _C.chipHover(context) : _C.chip(context),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: selected ? _C.text : _C.secondary,
+          color: selected ? _C.text(context) : _C.secondary(context),
           fontSize: 13.5,
           fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
         ),
@@ -344,7 +351,7 @@ class _Card extends StatelessWidget {
     foregroundDecoration: BoxDecoration(
       borderRadius: BorderRadius.circular(_M.cardRadius),
       border: Border.all(
-        color: highlighted ? _C.text : const Color(0x1AFFFFFF),
+        color: highlighted ? _C.text(context) : const Color(0x1AFFFFFF),
         width: highlighted ? 2.5 : 1,
       ),
     ),
@@ -368,10 +375,10 @@ class _Card extends StatelessWidget {
 class _ArtPlaceholder extends StatelessWidget {
   const _ArtPlaceholder();
   @override
-  Widget build(BuildContext context) => const ColoredBox(
+  Widget build(BuildContext context) => ColoredBox(
     color: Color(0xFF2A2B30),
     child: Center(
-      child: Icon(LucideIcons.clapperboard, size: 28, color: _C.muted),
+      child: Icon(LucideIcons.clapperboard, size: 28, color: _C.muted(context)),
     ),
   );
 }
@@ -387,7 +394,7 @@ class _Badge extends StatelessWidget {
       color: Color(0xCC000000),
       shape: BoxShape.circle,
     ),
-    child: Icon(icon, size: 15, color: _C.text),
+    child: Icon(icon, size: 15, color: _C.text(context)),
   );
 }
 
@@ -398,13 +405,13 @@ class _Certification extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
     decoration: BoxDecoration(
-      border: Border.all(color: _C.text, width: 1.3),
+      border: Border.all(color: _C.text(context), width: 1.3),
       borderRadius: BorderRadius.circular(3),
     ),
     child: Text(
       value,
-      style: const TextStyle(
-        color: _C.text,
+      style: TextStyle(
+        color: _C.text(context),
         fontSize: 11.5,
         fontWeight: FontWeight.w800,
         height: 1.2,
@@ -429,11 +436,11 @@ class _RatingBadge extends StatelessWidget {
         const Color(0xFF01B4E4),
         const Color(0xFF0D253F),
       ),
-      'douban' => ('豆瓣', const Color(0xFF00B51D), _C.text),
-      'trakt' => ('trakt', const Color(0xFFED1C24), _C.text),
+      'douban' => ('豆瓣', const Color(0xFF00B51D), Colors.white),
+      'trakt' => ('trakt', const Color(0xFFED1C24), Colors.white),
       'rottentomatoes' ||
-      'tomatometer' => ('RT', const Color(0xFFFA320A), _C.text),
-      _ => (source.toUpperCase(), _C.chip, _C.text),
+      'tomatometer' => ('RT', const Color(0xFFFA320A), Colors.white),
+      _ => (source.toUpperCase(), _C.chip(context), _C.text(context)),
     };
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -457,8 +464,8 @@ class _RatingBadge extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           value,
-          style: const TextStyle(
-            color: _C.body,
+          style: TextStyle(
+            color: _C.body(context),
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
             height: 1.35,
@@ -496,7 +503,7 @@ class _Overview extends StatelessWidget {
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: hover ? _C.text : _C.body,
+        color: hover ? _C.text(context) : _C.body(context),
         fontSize: 13.5,
         fontWeight: FontWeight.w500,
         height: 1.3,

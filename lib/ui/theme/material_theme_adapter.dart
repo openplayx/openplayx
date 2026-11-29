@@ -1,17 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'app_palette.dart';
 
 /// Retains the library-generated Material infrastructure and text mappings.
 abstract final class MaterialThemeAdapter {
   static ThemeData adapt(BuildContext context) {
     final shad = ShadTheme.of(context);
-    return Theme.of(context).copyWith(
-      textTheme: Theme.of(context).textTheme.copyWith(
-        headlineSmall: shad.textTheme.h3,
-        titleLarge: shad.textTheme.h4,
-        bodyMedium: shad.textTheme.p,
-        bodySmall: shad.textTheme.muted,
+    final base = Theme.of(context);
+    final colors = shad.colorScheme;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: colors.primary,
+        onPrimary: colors.primaryForeground,
+        primaryContainer: colors.accent,
+        onPrimaryContainer: colors.accentForeground,
+        secondary: colors.secondary,
+        onSecondary: colors.secondaryForeground,
+        secondaryContainer: colors.secondary,
+        onSecondaryContainer: colors.secondaryForeground,
+        surface: colors.card,
+        onSurface: colors.foreground,
+        surfaceContainerLowest: colors.background,
+        surfaceContainerLow: colors.card,
+        surfaceContainer: colors.card,
+        surfaceContainerHigh: colors.popover,
+        surfaceContainerHighest: colors.muted,
+        onSurfaceVariant: colors.mutedForeground,
+        outline: colors.border,
+        outlineVariant: colors.border,
+        surfaceTint: Colors.transparent,
+        error: colors.destructive,
+        onError: colors.destructiveForeground,
       ),
+      iconTheme: base.iconTheme.copyWith(color: colors.foreground),
+      primaryIconTheme: base.primaryIconTheme.copyWith(
+        color: colors.primaryForeground,
+      ),
+      dividerColor: colors.border,
+      hintColor: colors.mutedForeground,
+      disabledColor: colors.foreground.withValues(alpha: AppPalette.disabledAlpha),
+      focusColor: colors.primary.withValues(alpha: AppPalette.focusAlpha),
+      hoverColor: colors.primary.withValues(alpha: AppPalette.hoverAlpha),
+      highlightColor: colors.primary.withValues(alpha: AppPalette.highlightAlpha),
+      scaffoldBackgroundColor: Colors.transparent,
+      textTheme: base.textTheme
+          .apply(bodyColor: colors.foreground, displayColor: colors.foreground)
+          .copyWith(
+            headlineSmall: shad.textTheme.h3,
+            titleLarge: shad.textTheme.h4,
+            bodyMedium: shad.textTheme.p,
+            bodySmall: shad.textTheme.muted,
+          ),
       splashFactory: NoSplash.splashFactory,
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(

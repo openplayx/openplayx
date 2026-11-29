@@ -8,9 +8,9 @@ extension _TvHome on _HomePageState {
     final art = widget.service.metadata.selectedArtwork(id, type: 'backdrop');
     final colors = ShadTheme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(30, 0, 30, 28),
+      padding: const EdgeInsets.fromLTRB(48, 0, 48, 32),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Stack(
           children: [
             Positioned.fill(
@@ -35,11 +35,11 @@ extension _TvHome on _HomePageState {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(30),
+              padding: const EdgeInsets.all(40),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                  minHeight: 220,
-                  maxWidth: 620,
+                  minHeight: 260,
+                  maxWidth: 560,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,6 +76,7 @@ extension _TvHome on _HomePageState {
                     TvAction(
                       key: const ValueKey('tv-home-featured'),
                       autofocus: _shelves.continueWatching.isEmpty,
+                      primary: true,
                       onPressed: () => openDetail(media),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

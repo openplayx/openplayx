@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "default": "dark",
+  "system": {
+    "id": "system",
+    "label": "System",
+    "light": "light",
+    "dark": "dark"
+  },
+  "interaction": {
+    "focusAlpha": 0.18,
+    "hoverAlpha": 0.08,
+    "highlightAlpha": 0.12,
+    "disabledAlpha": 0.45
+  },
+  "schemes": {
+    "light": {
+      "primaryForeground": "#ffffff",
+      "destructive": "#b91c1c",
+      "destructiveForeground": "#ffffff",
+      "success": "#166534",
+      "successSurface": "#dcfce7",
+      "warning": "#854d0e",
+      "warningSurface": "#fef9c3",
+      "info": "#1e40af",
+      "infoSurface": "#dbeafe",
+      "selectionAlpha": 0.2
+    },
+    "dark": {
+      "primaryForeground": "#082f28",
+      "destructive": "#ff8a8a",
+      "destructiveForeground": "#450a0a",
+      "success": "#86efac",
+      "successSurface": "#14532d",
+      "warning": "#fde047",
+      "warningSurface": "#713f12",
+      "info": "#93c5fd",
+      "infoSurface": "#1e3a8a",
+      "selectionAlpha": 0.3
+    }
+  },
+  "player": {
+    "surface": "#09090b",
+    "foreground": "#fafafa",
+    "muted": "#b5b5be",
+    "overlay": "#d909090b",
+    "scrim": "#9909090b"
+  },
+  "themes": [
+    {
+      "id": "dark",
+      "label": "Dark",
+      "brightness": "dark",
+      "colors": {
+        "background": "#101010",
+        "panel": "#202020",
+        "border": "#303030",
+        "foreground": "#f5f5f5",
+        "muted": "#b8b8b8",
+        "primary": "#67d9bd"
+      },
+      "backdrop": []
+    },
+    {
+      "id": "light",
+      "label": "Light",
+      "brightness": "light",
+      "colors": {
+        "background": "#ffffff",
+        "panel": "#f4f4f5",
+        "border": "#e4e4e7",
+        "foreground": "#18181b",
+        "muted": "#62626c",
+        "primary": "#116953"
+      },
+      "backdrop": []
+    },
+    {
+      "id": "appletv",
+      "label": "Apple TV",
+      "brightness": "light",
+      "colors": {
+        "background": "#eef2f7",
+        "panel": "#ffffff",
+        "border": "#dce2e9",
+        "foreground": "#1c2028",
+        "muted": "#586271",
+        "primary": "#165dba"
+      },
+      "backdrop": [
+        "#edf3fa",
+        "#f6f7fa",
+        "#edf0f5"
+      ]
+    },
+    {
+      "id": "blueradiance",
+      "label": "Blue Radiance",
+      "brightness": "dark",
+      "colors": {
+        "background": "#033361",
+        "panel": "#011432",
+        "border": "#28557a",
+        "foreground": "#eeeeee",
+        "muted": "#bbcfe3",
+        "primary": "#65d5fa"
+      },
+      "backdrop": [
+        "#011432",
+        "#033361",
+        "#141a3a"
+      ]
+    },
+    {
+      "id": "purplehaze",
+      "label": "Purple Haze",
+      "brightness": "dark",
+      "colors": {
+        "background": "#230c33",
+        "panel": "#30133f",
+        "border": "#674375",
+        "foreground": "#f8f8fe",
+        "muted": "#d0badb",
+        "primary": "#48c3c8"
+      },
+      "backdrop": [
+        "#000420",
+        "#230c33",
+        "#2b052b",
+        "#06256f"
+      ]
+    },
+    {
+      "id": "wmc",
+      "label": "WMC",
+      "brightness": "dark",
+      "colors": {
+        "background": "#071b42",
+        "panel": "#0b285b",
+        "border": "#345786",
+        "foreground": "#f5f7ff",
+        "muted": "#bbcde8",
+        "primary": "#78d5ff"
+      },
+      "backdrop": [
+        "#071b42",
+        "#154b85",
+        "#071b42"
+      ]
+    }
+  ]
+}

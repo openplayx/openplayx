@@ -349,25 +349,25 @@ void main() {
     );
     expect(
       MetadataQueueRunner.uniqueMatch(evidence, [
-        MetadataRecord(
-          ref: const MetadataRef('tmdb', MediaKind.movie, '2'),
-          fields: const {'title': 'Film', 'year': 1984},
+        const MetadataRecord(
+          ref: MetadataRef('tmdb', MediaKind.movie, '2'),
+          fields: {'title': 'Film', 'year': 1984},
         ),
       ]),
       isNull,
     );
     expect(
       MetadataQueueRunner.uniqueMatch(evidence, [
-        MetadataRecord(
-          ref: const MetadataRef('tmdb', MediaKind.movie, '3'),
-          fields: const {'title': 'Film sequel', 'year': 2014},
+        const MetadataRecord(
+          ref: MetadataRef('tmdb', MediaKind.movie, '3'),
+          fields: {'title': 'Film sequel', 'year': 2014},
         ),
       ]),
       isNull,
     );
-    final f1 = MetadataRecord(
-      ref: const MetadataRef('tmdb', MediaKind.movie, '911430'),
-      fields: const {'title': 'F1：狂飙飞车', 'originalTitle': 'F1', 'year': 2025},
+    final f1 = const MetadataRecord(
+      ref: MetadataRef('tmdb', MediaKind.movie, '911430'),
+      fields: {'title': 'F1：狂飙飞车', 'originalTitle': 'F1', 'year': 2025},
     );
     expect(
       MetadataQueueRunner.uniqueMatch(
@@ -491,10 +491,10 @@ void main() {
       library.metadata.attachHierarchy(media, [
         (
           scope: 'tmdb:test:1421',
-          record: MetadataRecord(
-            ref: const MetadataRef('tmdb', MediaKind.series, '1421'),
-            fields: const {'kind': 'series', 'title': 'Modern Family'},
-            externalIds: const [
+          record: const MetadataRecord(
+            ref: MetadataRef('tmdb', MediaKind.series, '1421'),
+            fields: {'kind': 'series', 'title': 'Modern Family'},
+            externalIds: [
               MetadataRef('imdb', MediaKind.series, 'tt1442437'),
             ],
           ),
@@ -897,9 +897,9 @@ void main() {
       kind: MediaKind.movie,
       year: 2014,
     );
-    final candidate = MetadataRecord(
-      ref: const MetadataRef('tmdb', MediaKind.movie, '1'),
-      fields: const {'title': 'Film', 'year': 2014},
+    final candidate = const MetadataRecord(
+      ref: MetadataRef('tmdb', MediaKind.movie, '1'),
+      fields: {'title': 'Film', 'year': 2014},
     );
     expect(MetadataQueueRunner.hasTitleMatch(evidence, [candidate]), isTrue);
     expect(MetadataQueueRunner.hasTitleMatch(evidence, const []), isFalse);

@@ -8766,7 +8766,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncTitle.
   ///
   /// In en, this message translates to:
-  /// **'Account sync'**
+  /// **'Sync space'**
   String get syncTitle;
 
   /// No description provided for @syncDescription.
@@ -8778,7 +8778,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncEnable.
   ///
   /// In en, this message translates to:
-  /// **'Enable account sync'**
+  /// **'Enable space sync'**
   String get syncEnable;
 
   /// No description provided for @syncDisable.
@@ -8796,13 +8796,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncEnabled.
   ///
   /// In en, this message translates to:
-  /// **'Account sync enabled'**
+  /// **'Space sync enabled'**
   String get syncEnabled;
 
   /// No description provided for @syncDisabled.
   ///
   /// In en, this message translates to:
-  /// **'Account sync paused'**
+  /// **'Space sync paused'**
   String get syncDisabled;
 
   /// No description provided for @syncConsent.
@@ -9242,6 +9242,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.'**
   String get syncSpaceLeaveWarning;
+
+  /// No description provided for @syncSpaceLinkAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Link an email account'**
+  String get syncSpaceLinkAccount;
+
+  /// No description provided for @syncSpaceAccountLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Email account linked'**
+  String get syncSpaceAccountLinked;
+
+  /// No description provided for @syncSpaceAccountDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Link an account to access this space with email. Existing devices and synced data stay in this space.'**
+  String get syncSpaceAccountDescription;
+
+  /// No description provided for @syncSpaceAccountConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This account or space is already linked. Use the existing space; data from different spaces is not merged automatically.'**
+  String get syncSpaceAccountConflict;
 }
 
 class _AppLocalizationsDelegate

@@ -74,12 +74,27 @@ jobs:
       - name: Generate localizations
         run: flutter gen-l10n
 
+      - name: Check APP theme artifacts
+        run: |
+          node tool/generate_themes.mjs --check
+          node --test tool/theme_generation_test.mjs
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
+
+      - name: Include every library in coverage
+        run: python3 tool/coverage.py imports lib test/zz_ci_coverage_all_imports_test.dart openplayx
 
       - name: Run unit & widget tests with coverage
         # Opt-in performance suites live outside test/.
         run: flutter test test --coverage
+
+      - name: Require 81% unit test line coverage
+        run: python3 tool/coverage.py report coverage/lcov.info coverage 81
+
+      - name: Remove generated coverage imports
+        if: always()
+        run: rm -f test/zz_ci_coverage_all_imports_test.dart
 
       - name: SonarQube Cloud Scan
         if: ${{ env.SONAR_TOKEN != '' }}
@@ -118,6 +133,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate signing arguments
+        run: python3 -m unittest discover -s tool -p 'test_build_tizen.py'
       - name: Prepare widget sources (sign locally with a Samsung profile)
         run: |
           python3 tool/build_tizen.py --prepare-only

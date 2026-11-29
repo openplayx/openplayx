@@ -76,7 +76,7 @@ For timing correction, open **Audio & subtitles → Subtitle alignment** on desk
 
 ## Sync and remote access
 
-Under **Settings → Account sync**, consent and enable sync, then create a space without email/password, join with a QR/ten-character pairing code or recover with a saved key. Email sign-in is optional. Pairing expires after five minutes and requires an existing device's approval. Save the recovery key privately: losing every paired device and the key makes an anonymous space unrecoverable.
+Under **Settings → Sync space**, consent and enable sync, then create a space without email/password, join with a QR/ten-character pairing code or recover with a saved key. Email sign-in is optional. All devices synchronize within a space; email is an optional link to that space. Linking preserves its ID, devices and data. Existing email sync caches migrate to the server-provided space ID, retaining a recovery copy. Pairing expires after five minutes and requires an existing device's approval. Recovery keys can also be replaced during initial setup; this registers the current device without starting data sync. Save the recovery key privately: losing every paired device and the key makes an anonymous space unrecoverable.
 
 Associate each device's connection with a verified shared source/root. Sync shares selected catalog metadata, preferences, subtitle rules and watch history, while credentials, OS grants and media bytes remain outside sync. Existing local watch records need explicit import. Offline queues persist; conflicts require review and history restore starts a new session. Switching identities does not merge histories. See the [user guide](https://openplayx.com/docs/library/account-sync/) and [API/deployment requirements](docs/implement/account_sync.md). The current transport groups sync APIs under `/v1/sync`; removed URLs have no compatibility aliases, so App/API releases must match.
 
@@ -108,7 +108,7 @@ Task cards and `task_get`, `task_list`, `task_cancel`, `task_retry` expose progr
 
 ## Data and privacy
 
-- `configuration.sqlite3` stores settings, source configuration, keys/tokens and sync queues. Some cloud credentials, anonymous recovery keys and pairing proofs use OS secure storage. Existing session tokens and other credentials retain their current storage; there is no whole-database application encryption.
+- `configuration.sqlite3` stores settings, source configuration, keys/tokens and sync queues. Space recovery keys are stored in SQLite. Some cloud credentials and pairing proofs use OS secure storage. Existing session tokens and other credentials retain their current storage; there is no whole-database application encryption.
 - `library.sqlite3` stores media, progress, conversations, jobs and artifacts. Account progress is separate from unclaimed local progress. Version-5 sync tables are additive; unsupported older libraries are preserved and refused rather than silently cleared.
 - Model requests may include conversations and authorized tool context. Online metadata, subtitle recognition and remote services send data to their respective endpoints. Native App Sentry error reporting is enabled by default; see [SENTRY.md](SENTRY.md).
 - Protect the app data directory and backups. Never publish databases, recovery keys, enrollment files or logs containing credentials. See [data, privacy and backups](https://openplayx.com/docs/help/data-and-privacy/) and [security reporting](SECURITY.md).

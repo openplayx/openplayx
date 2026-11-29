@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../tokens/app_motion.dart';
+import 'tv_style.dart';
 
 /// One remote target: visible focus, single activation, and scroll-into-view.
 /// Descendants are excluded from traversal so a tile never has two stops.
@@ -15,12 +17,13 @@ class TvAction extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.selected = false,
+    this.primary = false,
     this.padding = const EdgeInsets.all(12),
   });
   final Widget child;
   final VoidCallback? onPressed;
   final String? label;
-  final bool autofocus, selected;
+  final bool autofocus, selected, primary;
   final FocusNode? focusNode;
   final EdgeInsetsGeometry padding;
 
@@ -36,8 +39,20 @@ class _TvActionState extends State<TvAction> {
     if (!value) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_focused) return;
+      final target = context.findRenderObject();
+      final viewport = target == null
+          ? null
+          : RenderAbstractViewport.maybeOf(target);
+      var leading = false;
+      if (target is RenderBox && viewport is RenderBox) {
+        final origin = target.localToGlobal(Offset.zero, ancestor: viewport);
+        leading = origin.dx < 0 || origin.dy < 0;
+      }
       Scrollable.ensureVisible(
         context,
+        alignmentPolicy: leading
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
+            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         duration: AppMotion.duration(context, AppMotion.feedback),
         alignment: .35,
       );
@@ -47,6 +62,12 @@ class _TvActionState extends State<TvAction> {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
+    final enabled = widget.onPressed != null;
+    final foreground = !enabled
+        ? colors.mutedForeground
+        : widget.primary
+        ? colors.primaryForeground
+        : colors.foreground;
     return Semantics(
       button: true,
       enabled: widget.onPressed != null,
@@ -85,20 +106,36 @@ class _TvActionState extends State<TvAction> {
           child: GestureDetector(
             onTap: widget.onPressed,
             behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
+            child: AnimatedScale(
+              scale: _focused ? 1.035 : 1,
               duration: AppMotion.duration(context, AppMotion.feedback),
-              padding: widget.padding,
-              decoration: BoxDecoration(
-                color: _focused || widget.selected
-                    ? colors.primary.withValues(alpha: .14)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _focused ? colors.primary : Colors.transparent,
-                  width: 3,
+              child: AnimatedContainer(
+                duration: AppMotion.duration(context, AppMotion.feedback),
+                padding: widget.padding,
+                decoration: BoxDecoration(
+                  color: !enabled
+                      ? colors.muted
+                      : widget.primary
+                      ? colors.primary
+                      : _focused || widget.selected
+                      ? colors.foreground.withValues(
+                          alpha: _focused ? .18 : .08,
+                        )
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(TvStyle.radius),
+                  border: Border.all(
+                    color: _focused ? colors.foreground : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: foreground),
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: foreground),
+                    child: ExcludeFocus(child: widget.child),
+                  ),
                 ),
               ),
-              child: ExcludeFocus(child: widget.child),
             ),
           ),
         ),

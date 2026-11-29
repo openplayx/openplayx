@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import '../ui/tv/tv_style.dart';
 
 import '../ui/input/remote_select.dart';
 import '../ui/adaptive/app_experience.dart';
@@ -46,11 +46,12 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
     child: ListenableBuilder(
       listenable: _appearance,
       builder: (context, _) => ShadApp.custom(
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: AppExperience.isTelevision(context)
-            ? ThemeMode.dark
-            : _appearance.mode,
+        theme: AppTheme.build(Brightness.light, palette: _appearance.palette),
+        darkTheme: AppTheme.build(
+          Brightness.dark,
+          palette: _appearance.palette,
+        ),
+        themeMode: _appearance.mode,
         appBuilder: (context) => MaterialApp(
           title: 'OpenPlayX',
           navigatorObservers: [_analyticsObserver],
@@ -79,11 +80,9 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
             ...AppLocalizations.localizationsDelegates,
           ],
           builder: (context, child) {
-            // Consume tvOS overscan insets once around the whole app. Applying
-            // SafeArea independently inside the narrow sidebar squeezes its
-            // contents between both horizontal TV margins.
-            final content = Platform.operatingSystem == 'tvos'
-                ? SafeArea(child: child!)
+            // All television runners share a design canvas and content gutters.
+            final content = AppExperience.isTelevision(context)
+                ? TvViewport(child: child!)
                 : child!;
             // Services format messages without a BuildContext.
             setAppStrings(AppLocalizations.of(context));
@@ -92,11 +91,24 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
               child: Listener(
                 onPointerUp: (event) =>
                     AnalyticsService.instance.interaction(event.position),
-                child: RemoteSelectAsEnter(
-                  child: ShadAppBuilder(
-                    child: AnalyticsService.instance.ownsSdk
-                        ? PostHogWidget(child: content)
-                        : content,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: ShadTheme.of(context).colorScheme.background,
+                    gradient: _appearance.palette.backdrop == null
+                        ? null
+                        : LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: _appearance.palette.backdrop!,
+                          ),
+                  ),
+                  child: RemoteSelectAsEnter(
+                    child: ShadAppBuilder(
+                      backgroundColor: Colors.transparent,
+                      child: AnalyticsService.instance.ownsSdk
+                          ? PostHogWidget(child: content)
+                          : content,
+                    ),
                   ),
                 ),
               ),

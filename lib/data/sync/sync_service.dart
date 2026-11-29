@@ -14,6 +14,7 @@ import 'sync_store.dart';
 import 'sync_routes.dart';
 import 'sync_space_identity.dart';
 import '../configuration/source_secure_store.dart';
+import '../configuration/configuration_database.dart';
 
 String _canonical(Object? value) {
   Object? sorted(Object? v) {
@@ -26,6 +27,37 @@ String _canonical(Object? value) {
   }
 
   return jsonEncode(sorted(value));
+}
+
+// Copy first so a crash between the two databases never strands an old
+// client's consent/outbox. Equal retry copies are harmless; conflicts fail closed.
+void _copySpacePartition(
+  Database db,
+  String table,
+  String column,
+  String old,
+  String space,
+) {
+  final info = db.select('PRAGMA table_info($table)');
+  final columns = info.map((r) => r['name'] as String).toList();
+  final keys = info
+      .where((r) => (r['pk'] as int) > 0 && r['name'] != column)
+      .map((r) => r['name'] as String)
+      .toList();
+  final values = columns.where((c) => c != column).toList();
+  final join = keys.map((c) => 'a.$c=b.$c').join(' AND ');
+  final different = values.map((c) => 'a.$c IS NOT b.$c').join(' OR ');
+  if (db.select(
+    'SELECT 1 FROM $table a JOIN $table b ON $join WHERE a.$column=? AND b.$column=? AND ($different) LIMIT 1',
+    [old, space],
+  ).isNotEmpty) {
+    throw StateError('space_cache_conflict');
+  }
+  final projection = columns.map((c) => c == column ? '?' : c).join(',');
+  db.execute(
+    'INSERT OR IGNORE INTO $table (${columns.join(',')}) SELECT $projection FROM $table WHERE $column=?',
+    [space, old],
+  );
 }
 
 class SyncConflict implements Exception {
@@ -42,16 +74,18 @@ class AccountSyncService extends ChangeNotifier {
     this.library, {
     RelaySubscription? account,
     RelaySubscription? spaceAccount,
+    RelaySubscription? platformAccount,
     SourceSecureStore? spaceSecrets,
     this.executor,
   }) : store = SyncStore(configuration),
        _injectedAccount = account,
-       _platformAccount = account ?? RelaySubscription(configuration),
+       _platformAccount =
+           platformAccount ?? account ?? RelaySubscription(configuration),
        _spaceAccount =
            spaceAccount ??
            RelaySubscription(configuration, namespace: 'sync_space'),
        _ownsSpaceAccount = spaceAccount == null,
-       _ownsAccount = account == null {
+       _ownsAccount = account == null && platformAccount == null {
     spaces = SyncSpaceIdentity(
       configuration,
       _spaceAccount,
@@ -70,7 +104,14 @@ class AccountSyncService extends ChangeNotifier {
     return _spaceAccount.signedIn ? _spaceAccount : _platformAccount;
   }
 
-  bool get anonymous => account.namespace == 'sync_space' && accountId != null;
+  bool get usesSpaceSession =>
+      account.namespace == 'sync_space' && accountId != null;
+  bool get hasLinkedAccount =>
+      accountId != null &&
+      store.get(accountId!, 'meta', 'space')?['accountLinked'] == true;
+  bool get anonymous => usesSpaceSession && !hasLinkedAccount;
+  String? get spaceId => account.syncSpaceId;
+
   final bool _ownsAccount, _ownsSpaceAccount;
   Timer? _timer;
   Future<void>? _running, _progressRunning, _flushRunning;
@@ -80,7 +121,7 @@ class AccountSyncService extends ChangeNotifier {
   bool get busy => _running != null;
   String? get accountId {
     account.load();
-    return account.userId;
+    return account.syncSpaceId ?? account.userId;
   }
 
   bool get enabled {
@@ -152,10 +193,76 @@ class AccountSyncService extends ChangeNotifier {
     return result;
   }
 
-  Future<void> enable() async {
-    final profile = await account.requestAccount('/v1/auth/accounts/current');
-    final owner = profile['userId'] as String;
+  Future<void> _resolveSpace({bool force = false}) async {
+    final owner = accountId;
+    if (owner == null) throw StateError('login_required');
+    if (!force && account.syncSpaceId != null) return;
+    final profile = await account.requestAccount(
+      '/v1/sync/spaces/current',
+      expectedAccount: owner,
+    );
     checkAccount(owner);
+    final space = profile['spaceId'];
+    // Older persisted clients can still have local account-keyed caches. Only
+    // the server's authenticated space mapping authorizes moving these rows.
+    final migrated = ConfigurationDatabase.readSetting(
+      configuration,
+      'sync_space_migrations',
+      account.userId ?? owner,
+    );
+    if (space is String && space != owner && migrated != space) {
+      configuration.execute('BEGIN IMMEDIATE');
+      try {
+        for (final table in ['account_sync', 'account_sync_outbox']) {
+          _copySpacePartition(configuration, table, 'account', owner, space);
+        }
+        configuration.execute('COMMIT');
+      } catch (_) {
+        configuration.execute('ROLLBACK');
+        rethrow;
+      }
+      library.execute('BEGIN IMMEDIATE');
+      try {
+        for (final table in ['account_progress', 'account_subtitle_choices']) {
+          _copySpacePartition(library, table, 'account_id', owner, space);
+        }
+        library.execute('COMMIT');
+      } catch (_) {
+        library.execute('ROLLBACK');
+        rethrow;
+      }
+      ConfigurationDatabase.writeSetting(
+        configuration,
+        'sync_space_migrations',
+        account.userId ?? owner,
+        space,
+      );
+    }
+    if (space is String)
+      account.rememberSyncSpace(space, expectedAccount: owner);
+    store.put(accountId!, 'meta', 'space', profile);
+    notifyListeners();
+  }
+
+  Future<void> linkEmailAccount() async {
+    final owner = accountId;
+    if (owner == null || !usesSpaceSession)
+      throw StateError('space_session_required');
+    // Registering a device does not enable data synchronization.
+    await registerDevice(owner);
+    final profile = await _platformAccount.linkSpaceAccount(
+      _spaceAccount,
+      expectedSpace: owner,
+    );
+    checkAccount(owner);
+    if (profile['spaceId'] != owner) throw StateError('space_changed');
+    store.put(owner, 'meta', 'space', profile);
+    notifyListeners();
+  }
+
+  Future<void> enable() async {
+    await _resolveSpace(force: true);
+    final owner = accountId!;
     await registerDevice(owner);
     store.put(owner, 'meta', 'consent', {'enabled': true});
     start();
@@ -222,6 +329,12 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<void> _sync() async {
     if (_closed) return;
+    try {
+      await _resolveSpace(force: true);
+    } catch (e) {
+      error = e is RelayApiException ? e.code : 'sync_unavailable';
+      return;
+    }
     final owner = accountId;
     if (owner == null || !enabled || _closed) return;
     for (final active in store.all(owner, 'active')) {

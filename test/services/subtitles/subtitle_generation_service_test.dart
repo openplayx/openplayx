@@ -325,8 +325,8 @@ void main() {
     final session = DebugSubtitleSession(service, ref());
     expect(
       () => session.start(
-        SubtitleRequest(
-          resource: const ResourceRef('@local', '/etc/passwd'),
+        const SubtitleRequest(
+          resource: ResourceRef('@local', '/etc/passwd'),
           resourceName: 'x',
           caller: SubtitleCaller.debug,
           endMs: 1000,

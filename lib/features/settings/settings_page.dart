@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_theme_controller.dart';
+import '../../ui/theme/app_palette.dart';
 import 'account_sync_page.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/adaptive/app_page.dart';
@@ -338,9 +339,8 @@ class _AppearanceSection extends StatelessWidget {
     final appearance = AppAppearance.of(context);
     final l = AppLocalizations.of(context);
     final modes = {
-      ThemeMode.system: l.system,
-      ThemeMode.light: l.light,
-      ThemeMode.dark: l.dark,
+      for (final palette in AppPalette.values)
+        palette: palette == AppPalette.system ? l.system : palette.label,
     };
     final languages = {
       'system': l.system,
@@ -351,11 +351,11 @@ class _AppearanceSection extends StatelessWidget {
     return SettingsSection(
       title: l.appearance,
       children: [
-        SettingsChoiceRow<ThemeMode>(
+        SettingsChoiceRow<AppPalette>(
           title: l.themeMode,
-          value: appearance.mode,
+          value: appearance.palette,
           options: modes,
-          onChanged: appearance.setMode,
+          onChanged: appearance.setPalette,
         ),
         SettingsChoiceRow<String>(
           title: l.language,

@@ -1607,13 +1607,13 @@
   "webPlaybackStopped": "服務已關閉",
   "tvViewDetails": "影片詳情",
   "tvSeekHint": "左右預覽 · 確認定位 · 返回取消",
-  "syncTitle": "帳號同步",
+  "syncTitle": "同步空間",
   "syncDescription": "同步偏好、資源身分與觀看歷史。憑證和目錄授權保留在本機。",
-  "syncEnable": "啟用帳號同步",
+  "syncEnable": "啟用空間同步",
   "syncDisable": "暫停同步",
   "syncNow": "立即同步",
-  "syncEnabled": "帳號同步已啟用",
-  "syncDisabled": "帳號同步未啟用",
+  "syncEnabled": "空間同步已啟用",
+  "syncDisabled": "空間同步未啟用",
   "syncConsent": "啟用後選擇要關聯的來源，現有本機觀看記錄不會自動匯入。",
   "syncPending": "待上傳記錄：{count}",
   "@syncPending": {
@@ -1700,5 +1700,9 @@
   "syncSpaceRequestFailed": "暫時無法完成，請檢查網路及金鑰或配對碼。配對逾時或被拒絕時，請重新產生配對碼。",
   "syncSpaceRetry": "重新產生配對碼",
   "syncSpaceLeave": "中斷本空間",
-  "syncSpaceLeaveWarning": "中斷前請儲存復原金鑰。本空間的本機快取會保留，不會自動併入其他帳號。"
+  "syncSpaceLeaveWarning": "中斷前請儲存復原金鑰。本空間的本機快取會保留，不會自動併入其他帳號。",
+  "syncSpaceLinkAccount": "關聯電郵帳號",
+  "syncSpaceAccountLinked": "已關聯電郵帳號",
+  "syncSpaceAccountDescription": "關聯後可透過電郵存取本空間，現有裝置與同步資料維持不變。",
+  "syncSpaceAccountConflict": "該電郵或空間已建立關聯，請使用原空間。兩個空間的資料不會自動合併。"
 }

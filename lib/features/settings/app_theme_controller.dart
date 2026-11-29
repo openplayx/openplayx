@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
 import '../../data/sync/sync_service.dart';
+import '../../ui/theme/app_palette.dart';
 
 /// Observes presentation preferences; never owns playback or source lifetimes.
 class AppThemeController extends ChangeNotifier {
   AppThemeController({
     this._configuration,
-    ThemeMode initialMode = ThemeMode.system,
+    ThemeMode? initialMode,
+    AppPalette? initialPalette,
     String initialLanguage = 'system',
     bool initialDeveloperMode = false,
-  }) : _mode = initialMode,
+  }) : _palette = initialPalette ?? AppPalette.parse(initialMode?.name),
        _language = initialLanguage,
        _developerMode = initialDeveloperMode;
   SourceConfigurationService? _configuration;
   bool _ownsConfiguration = false;
-  ThemeMode _mode;
+  AppPalette _palette;
   String _language;
   bool _developerMode;
   bool _followSystemOrientation = true;
@@ -31,33 +33,36 @@ class AppThemeController extends ChangeNotifier {
     _sharedChanged();
   }
 
+  // Extra palettes are device-local APP preferences. The existing sync API
+  // continues to receive only its original system/light/dark themeMode values.
+  AppPalette _readPalette(String? legacyMode) {
+    final local = _configuration?.appearance('themePalette');
+    return AppPalette.values.where((p) => p.name == local).firstOrNull ??
+        AppPalette.parse(legacyMode);
+  }
+
   void _sharedChanged() {
     final sync = _sync;
     if (sync == null) return;
     if (_syncOwner != sync.accountId) {
       _syncOwner = sync.accountId;
       final modeName = _configuration?.appearance('themeMode');
-      _mode =
-          ThemeMode.values.where((m) => m.name == modeName).firstOrNull ??
-          ThemeMode.system;
+      _palette = _readPalette(modeName);
       _language = _configuration?.appearance('language') ?? 'system';
       notifyListeners();
     }
     if (!sync.enabled) return;
     final values = sync.config('appearance')['values'] as Map;
-    final mode =
-        ThemeMode.values
-            .where((m) => m.name == values['themeMode'])
-            .firstOrNull ??
-        ThemeMode.system;
+    final palette = _readPalette(values['themeMode'] as String?);
     final language = values['language'] as String? ?? 'system';
-    if (mode == _mode && language == _language) return;
-    _mode = mode;
+    if (palette == _palette && language == _language) return;
+    _palette = palette;
     _language = language;
     notifyListeners();
   }
 
-  ThemeMode get mode => _mode;
+  ThemeMode get mode => _palette.mode;
+  AppPalette get palette => _palette;
   String get language => _language;
 
   /// Shows developer/debug entry points (e.g. the raw metadata page).
@@ -82,9 +87,7 @@ class AppThemeController extends ChangeNotifier {
         _ownsConfiguration = true;
       }
       final value = _configuration!.appearance('themeMode');
-      _mode =
-          ThemeMode.values.where((m) => m.name == value).firstOrNull ??
-          ThemeMode.system;
+      _palette = _readPalette(value);
       _language = _configuration!.appearance('language') ?? 'system';
       _developerMode = _configuration!.appearance('developerMode') == 'true';
       _followSystemOrientation =
@@ -116,13 +119,27 @@ class AppThemeController extends ChangeNotifier {
 
   Future<void> setMode(ThemeMode value) async {
     if (_sync?.enabled != true) {
-      _mode = value;
+      _palette = AppPalette.parse(value.name);
       notifyListeners();
     }
     if (!await _save('themeMode', value.name)) return;
-    final applied = _configuration?.appearance('themeMode');
-    _mode =
-        ThemeMode.values.where((m) => m.name == applied).firstOrNull ?? value;
+    if (_configuration?.appearance('themePalette')?.isNotEmpty == true &&
+        !await _save('themePalette', '')) {
+      return;
+    }
+    _palette = _readPalette(_configuration?.appearance('themeMode'));
+    notifyListeners();
+  }
+
+  Future<void> setPalette(AppPalette value) async {
+    final legacyMode = ThemeMode.values
+        .where((mode) => mode.name == value.name)
+        .firstOrNull;
+    if (legacyMode != null) return setMode(legacyMode);
+    _palette = value;
+    notifyListeners();
+    if (!await _save('themePalette', value.name)) return;
+    _palette = _readPalette(_configuration?.appearance('themeMode'));
     notifyListeners();
   }
 

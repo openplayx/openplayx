@@ -19,7 +19,7 @@ Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployme
 
 二维码仅含配对码，不含恢复密钥、join proof、访问令牌或刷新令牌。Android、iOS、macOS 可在 App 内扫码；电视、Linux、Windows 使用手动配对码。摄像头拒绝授权时保留手动输入。摄像头原生权限和真实扫码仍需真机验收。采用 [mobile_scanner](https://pub.dev/packages/mobile_scanner) 与 [qr_flutter](https://pub.dev/packages/qr_flutter)，tvOS 不引入原生摄像头插件。
 
-恢复密钥使用 `OPX1.<space UUID>.<256-bit secret>` 格式。恢复密钥和配对证明通过现有 `SourceSecureStore` 存入系统安全存储，SQLite 只存其引用；不提供安全存储失败后降级为明文的路径。会话令牌仍沿用现有 SQLite 会话机制，不能据此声称整个本机数据库已加密。首次创建或恢复的网络重试保留原始请求 ID 和证明，避免重复创建空间。
+恢复密钥使用 `OPX1.<space UUID>.<256-bit secret>` 格式。恢复密钥的 secret 存入本机 `configuration.sqlite3` 的 `settings` 表，命名空间为 `sync_space_recovery_keys`；创建、恢复和更换密钥的待重试证明也使用此存储。配对证明继续通过 `SourceSecureStore` 使用系统安全存储。读取旧恢复密钥时先提交 SQLite 副本，再删除系统存储旧条目；删除失败保留清理标记，后续重试，不影响已迁移密钥的读取。会话令牌仍沿用现有 SQLite 会话机制，不能据此声称整个本机数据库已加密。首次创建或恢复的网络重试保留原始请求 ID 和证明，避免重复创建空间。
 
 已配对设备可显式更换恢复密钥，旧密钥立即失效，已配对设备继续使用。App 在线核对密钥版本，不把其他设备已更换的旧本机密钥展示为当前密钥。普通配对不分发恢复密钥。所有设备与恢复密钥都丢失时无法找回；未绑定邮箱，不存在邮件找回流程。
 
@@ -110,3 +110,8 @@ Run relevant Flutter tests and static analysis before packaging; API publication
 - [S1 configuration and preferences](https://app.notion.com/p/4264e18f844381a7b67fd7f33472eb4a)
 - [S2 resource identity and source mapping](https://app.notion.com/p/4264e18f844381e7bb41f3f0ff9451ba)
 - [S3 resume, history and restoration](https://app.notion.com/p/4264e18f8443818092dff6e715e8a34d)
+
+
+## 统一空间归属
+
+同步服务与 API 统一使用 spaceId。邮箱账号是空间的可选关联；App 通过 /v1/sync/spaces/current 获取可信映射，升级时复制本地缓存、离线队列及历史到空间分区，完成标记支持中断重试和重新登录。保留旧缓存作恢复副本，发生目标冲突时停止。同步空间页面提供关联邮箱入口，需最近一次邮箱登录和当前有效设备的双重证明；账号已有其他空间时不自动合并。API 表结构及物理存储寻址迁移见 ../api/docs/storage.md（同级 API 仓库）。

@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Injectable OS-backed storage. SQLite holds opaque references only.
+/// Injectable OS-backed storage for provider credentials and pairing proofs.
 abstract interface class SourceSecureStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);

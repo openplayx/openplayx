@@ -25,6 +25,7 @@ import '../../../capabilities/speech/subtitle_generation_service.dart';
 import 'metadata_artwork.dart';
 import 'metadata_page.dart';
 import 'title_logo.dart';
+import 'media_tiles.dart' show MediaTileInfo;
 import '../../../core/format/byte_size.dart';
 import '../../../ui/adaptive/app_experience.dart';
 import '../../../ui/tv/tv_action.dart';
@@ -200,9 +201,9 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(AppIcons.history, size: 18, color: _C.text),
+          Icon(AppIcons.history, size: 18, color: _C.text(context)),
           const SizedBox(width: 8),
-          Text(l.syncHistory, style: const TextStyle(color: _C.text)),
+          Text(l.syncHistory, style: TextStyle(color: _C.text(context))),
         ],
       ),
     ),
@@ -347,10 +348,10 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
         },
       ),
       child: Scaffold(
-        backgroundColor: _C.base,
+        backgroundColor: _C.base(context),
         body: DefaultTextStyle.merge(
           style: TextStyle(
-            color: _C.text,
+            color: _C.text(context),
             fontFamily: ShadTheme.of(context).textTheme.p.fontFamily,
             fontFamilyFallback: ShadTheme.of(context)
                 .textTheme

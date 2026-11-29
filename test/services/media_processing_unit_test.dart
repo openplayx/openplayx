@@ -23,7 +23,7 @@ class _TestSources extends SourceManager {
 
   @override
   List<SourceConfig> get configs => [
-    SourceConfig(
+    const SourceConfig(
       id: 's1',
       name: 'NAS',
       kind: SourceKind.smb,
@@ -303,8 +303,8 @@ void main() {
         'movie.mp4',
         isFolder: false,
       ),
-      'ref-nas': SourceEntry(
-        const ResourceRef('s1', '/movie.mp4'),
+      'ref-nas': const SourceEntry(
+        ResourceRef('s1', '/movie.mp4'),
         'movie.mp4',
         isFolder: false,
       ),

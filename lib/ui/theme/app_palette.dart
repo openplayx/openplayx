@@ -1,0 +1,165 @@
+// Generated from theme/catalog.json. Run node tool/generate_themes.mjs; do not edit.
+import 'package:flutter/material.dart';
+
+enum AppPalette {
+  dark(
+    "Dark", Brightness.dark,
+    Color(0xFF101010),
+    Color(0xFF202020),
+    Color(0xFF303030),
+    Color(0xFFF5F5F5),
+    Color(0xFFB8B8B8),
+    Color(0xFF67D9BD),
+    Color(0xFF082F28),
+    Color(0xFFFF8A8A),
+    Color(0xFF450A0A),
+    Color(0xFF86EFAC),
+    Color(0xFF14532D),
+    Color(0xFFFDE047),
+    Color(0xFF713F12),
+    Color(0xFF93C5FD),
+    Color(0xFF1E3A8A),
+    null, 0.3,
+  ),
+  light(
+    "Light", Brightness.light,
+    Color(0xFFFFFFFF),
+    Color(0xFFF4F4F5),
+    Color(0xFFE4E4E7),
+    Color(0xFF18181B),
+    Color(0xFF62626C),
+    Color(0xFF116953),
+    Color(0xFFFFFFFF),
+    Color(0xFFB91C1C),
+    Color(0xFFFFFFFF),
+    Color(0xFF166534),
+    Color(0xFFDCFCE7),
+    Color(0xFF854D0E),
+    Color(0xFFFEF9C3),
+    Color(0xFF1E40AF),
+    Color(0xFFDBEAFE),
+    null, 0.2,
+  ),
+  appletv(
+    "Apple TV", Brightness.light,
+    Color(0xFFEEF2F7),
+    Color(0xFFFFFFFF),
+    Color(0xFFDCE2E9),
+    Color(0xFF1C2028),
+    Color(0xFF586271),
+    Color(0xFF165DBA),
+    Color(0xFFFFFFFF),
+    Color(0xFFB91C1C),
+    Color(0xFFFFFFFF),
+    Color(0xFF166534),
+    Color(0xFFDCFCE7),
+    Color(0xFF854D0E),
+    Color(0xFFFEF9C3),
+    Color(0xFF1E40AF),
+    Color(0xFFDBEAFE),
+    [Color(0xFFEDF3FA), Color(0xFFF6F7FA), Color(0xFFEDF0F5)], 0.2,
+  ),
+  blueradiance(
+    "Blue Radiance", Brightness.dark,
+    Color(0xFF033361),
+    Color(0xFF011432),
+    Color(0xFF28557A),
+    Color(0xFFEEEEEE),
+    Color(0xFFBBCFE3),
+    Color(0xFF65D5FA),
+    Color(0xFF082F28),
+    Color(0xFFFF8A8A),
+    Color(0xFF450A0A),
+    Color(0xFF86EFAC),
+    Color(0xFF14532D),
+    Color(0xFFFDE047),
+    Color(0xFF713F12),
+    Color(0xFF93C5FD),
+    Color(0xFF1E3A8A),
+    [Color(0xFF011432), Color(0xFF033361), Color(0xFF141A3A)], 0.3,
+  ),
+  purplehaze(
+    "Purple Haze", Brightness.dark,
+    Color(0xFF230C33),
+    Color(0xFF30133F),
+    Color(0xFF674375),
+    Color(0xFFF8F8FE),
+    Color(0xFFD0BADB),
+    Color(0xFF48C3C8),
+    Color(0xFF082F28),
+    Color(0xFFFF8A8A),
+    Color(0xFF450A0A),
+    Color(0xFF86EFAC),
+    Color(0xFF14532D),
+    Color(0xFFFDE047),
+    Color(0xFF713F12),
+    Color(0xFF93C5FD),
+    Color(0xFF1E3A8A),
+    [Color(0xFF000420), Color(0xFF230C33), Color(0xFF2B052B), Color(0xFF06256F)], 0.3,
+  ),
+  wmc(
+    "WMC", Brightness.dark,
+    Color(0xFF071B42),
+    Color(0xFF0B285B),
+    Color(0xFF345786),
+    Color(0xFFF5F7FF),
+    Color(0xFFBBCDE8),
+    Color(0xFF78D5FF),
+    Color(0xFF082F28),
+    Color(0xFFFF8A8A),
+    Color(0xFF450A0A),
+    Color(0xFF86EFAC),
+    Color(0xFF14532D),
+    Color(0xFFFDE047),
+    Color(0xFF713F12),
+    Color(0xFF93C5FD),
+    Color(0xFF1E3A8A),
+    [Color(0xFF071B42), Color(0xFF154B85), Color(0xFF071B42)], 0.3,
+  ),
+  system(
+    "System", Brightness.dark,
+    Color(0xFF101010),
+    Color(0xFF202020),
+    Color(0xFF303030),
+    Color(0xFFF5F5F5),
+    Color(0xFFB8B8B8),
+    Color(0xFF67D9BD),
+    Color(0xFF082F28),
+    Color(0xFFFF8A8A),
+    Color(0xFF450A0A),
+    Color(0xFF86EFAC),
+    Color(0xFF14532D),
+    Color(0xFFFDE047),
+    Color(0xFF713F12),
+    Color(0xFF93C5FD),
+    Color(0xFF1E3A8A),
+    null, 0.3,
+  );
+
+  const AppPalette(this.label, this.brightness,
+    this.background, this.panel, this.border, this.foreground, this.muted, this.primary, this.primaryForeground, this.destructive, this.destructiveForeground, this.success, this.successSurface, this.warning, this.warningSurface, this.info, this.infoSurface, this.backdrop, this.selectionAlpha,
+  );
+  final String label;
+  final Brightness brightness;
+  final Color background, panel, border, foreground, muted, primary, primaryForeground, destructive, destructiveForeground, success, successSurface, warning, warningSurface, info, infoSurface;
+  final List<Color>? backdrop;
+  final double selectionAlpha;
+  static const defaultPalette = dark;
+  static const systemLight = light;
+  static const systemDark = dark;
+  static const focusAlpha = 0.18;
+  static const hoverAlpha = 0.08;
+  static const highlightAlpha = 0.12;
+  static const disabledAlpha = 0.45;
+  bool get isLight => brightness == Brightness.light;
+  ThemeMode get mode => this == system ? ThemeMode.system : isLight ? ThemeMode.light : ThemeMode.dark;
+  static AppPalette parse(String? id) => values.where((p) => p.name == id).firstOrNull ?? defaultPalette;
+  Map<String, Color> get semanticColors => {
+    'success': success,
+    'successSurface': successSurface,
+    'warning': warning,
+    'warningSurface': warningSurface,
+    'info': info,
+    'infoSurface': infoSurface,
+  };
+}

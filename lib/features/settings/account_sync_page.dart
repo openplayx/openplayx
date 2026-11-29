@@ -111,6 +111,19 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (mounted) await _run(sync.enable);
   }
 
+  Future<T?> _showEditor<T>({required WidgetBuilder builder}) async {
+    final navigator = Navigator.of(context);
+    final route = DialogRoute<T>(
+      context: context,
+      builder: builder,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+    );
+    final result = await navigator.push(route);
+    // Text fields still use their controllers during the exit transition.
+    await route.completed;
+    return result;
+  }
+
   Future<void> _bind() async {
     final l = AppLocalizations.of(context), configs = widget.sources.configs;
     if (configs.isEmpty) return;
@@ -121,8 +134,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       String? existing;
       bool verified = false;
       final namespace = TextEditingController(), root = TextEditingController();
-      final result = await showDialog<bool>(
-        context: context,
+      final result = await _showEditor<bool>(
         builder: (c) => StatefulBuilder(
           builder: (c, update) => AlertDialog(
             title: Text(l.syncBindSource),
@@ -282,8 +294,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           exclusions = TextEditingController(
             text: (values['scan_exclusions'] as List? ?? []).join('\n'),
           );
-      final saved = await showDialog<bool>(
-        context: context,
+      final saved = await _showEditor<bool>(
         builder: (c) => AlertDialog(
           title: Text(l.syncPublicTemplate),
           content: SingleChildScrollView(
@@ -355,8 +366,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           art = TextEditingController(
             text: (values['poster'] as Map?)?['key'] as String? ?? '',
           );
-      final saved = await showDialog<bool>(
-        context: context,
+      final saved = await _showEditor<bool>(
         builder: (c) => StatefulBuilder(
           builder: (c, update) => AlertDialog(
             title: Text(l.syncMediaOverrides),
@@ -437,7 +447,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           if (_error != null || sync.error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(l.syncFailure(_error ?? sync.error!)),
+              child: Text(
+                {
+                      'account_has_space',
+                      'space_has_account',
+                    }.contains(_error ?? sync.error)
+                    ? l.syncSpaceAccountConflict
+                    : l.syncFailure(_error ?? sync.error!),
+              ),
             ),
           SettingsSection(
             title: l.syncTitle,
@@ -445,7 +462,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             children: [
               SettingsRow(
                 title: sync.enabled ? l.syncEnabled : l.syncDisabled,
-                description: owner ?? l.syncSpaceDescription,
+                description: sync.spaceId ?? owner ?? l.syncSpaceDescription,
               ),
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -477,10 +494,39 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               SettingsRow(title: l.syncPending(sync.pendingCount)),
             ],
           ),
-          if (sync.anonymous)
+          if (sync.usesSpaceSession)
             SettingsSection(
               title: l.syncSpaceTitle,
               children: [
+                SettingsRow(
+                  title: sync.hasLinkedAccount
+                      ? l.syncSpaceAccountLinked
+                      : l.syncSpaceLinkAccount,
+                  description: l.syncSpaceAccountDescription,
+                  control: sync.hasLinkedAccount
+                      ? null
+                      : OutlinedButton(
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  final remote =
+                                      await widget.sources.remoteSettings;
+                                  if (!mounted) return;
+                                  final connected =
+                                      await Navigator.of(this.context)
+                                          .push<bool>(
+                                            MaterialPageRoute(
+                                              builder: (_) => PlatformLoginPage(
+                                                login: remote.account.login,
+                                              ),
+                                            ),
+                                          );
+                                  if (connected == true && mounted)
+                                    await _run(sync.linkEmailAccount);
+                                },
+                          child: Text(l.syncSpaceLinkAccount),
+                        ),
+                ),
                 SettingsRow(
                   title: l.syncSpaceApprove,
                   control: OutlinedButton(

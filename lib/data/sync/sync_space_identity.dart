@@ -11,8 +11,8 @@ import 'sync_store.dart';
 import 'sync_routes.dart';
 
 /// Anonymous identity is separate from the optional platform/Relay account.
-/// Recovery and pairing proofs stay in OS secure storage, never in QR codes,
-/// analytics, or the SQLite sync outbox.
+/// Recovery secrets live in local SQLite; pairing proofs use OS secure storage.
+/// Neither is included in QR codes, analytics or the sync outbox.
 class SyncSpaceIdentity {
   SyncSpaceIdentity(this.db, this.transport, {SourceSecureStore? secrets})
     : secrets = secrets ?? const SystemSourceSecureStore();
@@ -35,6 +35,49 @@ class SyncSpaceIdentity {
     return transport.userId;
   }
 
+  static const _keyNamespace = 'sync_space_recovery_keys';
+
+  Future<String?> _recoverySecret(String ref) async {
+    var value =
+        ConfigurationDatabase.readSetting(db, _keyNamespace, ref) as String?;
+    if (value == null) {
+      // Read old installations once. Commit the SQLite copy before removing
+      // the legacy system-store entry so interruption never loses the key.
+      value = await secrets.read(ref);
+      if (value == null) return null;
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        ConfigurationDatabase.writeSetting(db, _keyNamespace, ref, value);
+        ConfigurationDatabase.writeSetting(
+          db,
+          'sync_space_key_cleanup',
+          ref,
+          true,
+        );
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
+    if (ConfigurationDatabase.readSetting(db, 'sync_space_key_cleanup', ref) ==
+        true) {
+      try {
+        await secrets.delete(ref);
+        ConfigurationDatabase.writeSetting(
+          db,
+          'sync_space_key_cleanup',
+          ref,
+          null,
+        );
+      } catch (_) {
+        // SQLite is already authoritative. Retry legacy cleanup on the next
+        // read without making the migrated key unavailable.
+      }
+    }
+    return value;
+  }
+
   Future<Map<String, dynamic>> _proof(
     String operation, {
     String? supplied,
@@ -42,14 +85,21 @@ class SyncSpaceIdentity {
   }) async {
     final previous = _read(operation);
     if (previous != null && previous['space'] == space) {
-      final value = await secrets.read(previous['ref'] as String);
+      final ref = previous['ref'] as String;
+      final value = operation == 'join'
+          ? await secrets.read(ref)
+          : await _recoverySecret(ref);
       if (value != null && (supplied == null || supplied == value)) {
         return {...previous, 'secret': value};
       }
     }
     final request = SyncStore.newId(), value = supplied ?? _secret();
     final ref = 'opx.sync-space.$operation.$request';
-    await secrets.write(ref, value);
+    if (operation == 'join') {
+      await secrets.write(ref, value);
+    } else {
+      ConfigurationDatabase.writeSetting(db, _keyNamespace, ref, value);
+    }
     final record = {'request_id': request, 'ref': ref, 'space': space};
     _write(operation, record);
     return {...record, 'secret': value};
@@ -111,7 +161,7 @@ class SyncSpaceIdentity {
     if ((current['recoveryVersion'] ?? 1) != (saved?['version'] ?? 1)) {
       return null;
     }
-    final value = await secrets.read(ref);
+    final value = await _recoverySecret(ref);
     return value == null ? null : 'OPX1.${owner.substring(6)}.$value';
   }
 
@@ -139,7 +189,9 @@ class SyncSpaceIdentity {
       'version': result['recoveryVersion'] ?? 1,
     });
     _write('rotate', null);
-    return (await recoveryKey())!;
+    // Rotation has already committed. A second network read must not turn a
+    // successful change into an error while the dialog still shows the old key.
+    return 'OPX1.${owner.substring(6)}.${proof['secret']}';
   }
 
   Map<String, dynamic>? get pendingPairing => _read('pairing');

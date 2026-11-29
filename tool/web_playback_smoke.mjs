@@ -99,9 +99,16 @@ try {
  await tv.keyboard.press('ArrowDown');
  await tv.keyboard.press('Enter');
  await tv.waitForFunction(()=>document.activeElement.className==='media');
- await tv.screenshot({path:'build/web-playback/'+platform+'-library.png',fullPage:true});
+ await tv.screenshot({path:'build/web-playback/'+platform+'-library.png',fullPage:false});
  await tv.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true})));
  assert.equal(await tv.locator('#player').isVisible(),false,'held OK must not activate');
+ await tv.keyboard.press('Enter');
+ await tv.locator('.tv-detail:visible').waitFor();
+ assert.equal(Math.round((await tv.locator('.tv-detail').boundingBox()).y),0,'detail covers the viewport');
+ assert.ok((await tv.locator('#tv-detail-back').boundingBox()).y<100,'detail back stays at the top of the screen');
+ assert.equal(await tv.locator('#tv-detail-play').evaluate(n=>n===document.activeElement),true);
+ assert.equal(await tv.locator('#player').isVisible(),false);
+ await tv.screenshot({path:'build/web-playback/'+platform+'-detail.png',fullPage:false});
  await tv.keyboard.press('Enter');
  await tv.waitForFunction(()=>document.getElementById('video').currentTime>.3);
  assert.equal(await tv.locator('#video').evaluate(n=>n.controls),false);
@@ -134,16 +141,18 @@ try {
  assert.equal(await tv.locator('#tv-stop').evaluate(n=>n===document.activeElement),true);
  await tv.keyboard.press('Tab');
  assert.equal(await tv.locator('#close-player').evaluate(n=>n===document.activeElement),true);
- await tv.screenshot({path:'build/web-playback/'+platform+'-player.png',fullPage:true});
+ await tv.screenshot({path:'build/web-playback/'+platform+'-player.png',fullPage:false});
  await tv.evaluate(keyCode=>window.dispatchEvent(new KeyboardEvent('keydown',{keyCode,bubbles:true})),samsung?10009:461);
  await tv.locator('#player').waitFor({state:'hidden'});
- assert.equal(await tv.locator('.media').evaluate(n=>n===document.activeElement),true,'Back restores launching tile');
+ assert.equal(await tv.locator('#tv-detail-play').evaluate(n=>n===document.activeElement),true,'Back restores detail play');
+ await tv.keyboard.press('Escape');
+ assert.equal(await tv.locator('#grid .media').evaluate(n=>n===document.activeElement),true,'Back restores launching tile');
  await tv.keyboard.press('Escape');
  assert.equal(await tv.locator('#tv-exit-cancel').evaluate(n=>n===document.activeElement),true);
  await tv.keyboard.press('Tab');
  assert.equal(await tv.locator('#tv-exit-confirm').evaluate(n=>n===document.activeElement),true);
  await tv.keyboard.press('Escape');
- assert.equal(await tv.locator('.media').evaluate(n=>n===document.activeElement),true);
+ assert.equal(await tv.locator('#grid .media').evaluate(n=>n===document.activeElement),true);
  if(samsung){
   await tv.keyboard.press('Escape');
   await tv.locator('#tv-exit-confirm').click();
@@ -151,7 +160,7 @@ try {
  }
  await tv.goto(samsung?start:address); // user agent alone selects TV
  await tv.locator('html.tv').waitFor();
- await tv.locator('.media').waitFor();
+ await tv.locator('#grid .media').waitFor();
  await tv.locator('#logout').click();
  await tv.locator('#pair:visible').waitFor();
  assert.deepEqual(errors,[]);

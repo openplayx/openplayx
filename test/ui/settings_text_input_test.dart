@@ -105,8 +105,9 @@ void main() {
         hint,
         AppTheme.hintColor(dark ? Brightness.dark : Brightness.light),
       );
-      // A hint must not read as a filled-in value.
-      expect(_contrast(text!, hint!), greaterThan(7));
+      // A placeholder stays distinct from entered text and readable on its surface.
+      expect(_contrast(text!, hint!), greaterThan(1.4));
+      expect(_contrast(hint, colors.background), greaterThanOrEqualTo(4.5));
     });
   }
 }

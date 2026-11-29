@@ -46,12 +46,12 @@ extension _DetailSections on _MediaDetailPageState {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.play_arrow_rounded, size: 26, color: _C.text),
+              Icon(Icons.play_arrow_rounded, size: 26, color: _C.text(context)),
               const SizedBox(width: 6),
               Text(
                 l.play,
-                style: const TextStyle(
-                  color: _C.text,
+                style: TextStyle(
+                  color: _C.text(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
@@ -77,8 +77,8 @@ extension _DetailSections on _MediaDetailPageState {
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: _C.text,
+      style: TextStyle(
+        color: _C.text(context),
         fontSize: 22,
         fontWeight: FontWeight.w700,
         height: 1.25,
@@ -110,8 +110,8 @@ extension _DetailSections on _MediaDetailPageState {
     ].take(2).join(',');
     final genres = (fields['genres'] as List? ?? []).take(4).join(',');
     final certification = fields['certification']?.toString();
-    final factStyle = const TextStyle(
-      color: _C.text,
+    final factStyle = TextStyle(
+      color: _C.text(context),
       fontSize: 14,
       fontWeight: FontWeight.w600,
       height: 1.4,
@@ -159,14 +159,14 @@ extension _DetailSections on _MediaDetailPageState {
             children: [
               for (final (i, fact) in facts.indexed) ...[
                 if (i > 0)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 9),
                     child: SizedBox(
                       height: 14,
                       child: VerticalDivider(
                         width: 1.5,
                         thickness: 1.5,
-                        color: _C.divider,
+                        color: _C.divider(context),
                       ),
                     ),
                   ),
@@ -178,7 +178,7 @@ extension _DetailSections on _MediaDetailPageState {
           const SizedBox(height: 4),
           Text(
             subline,
-            style: const TextStyle(color: _C.secondary, fontSize: 13.5),
+            style: TextStyle(color: _C.secondary(context), fontSize: 13.5),
           ),
         ],
         if (others.isNotEmpty) ...[
@@ -248,7 +248,10 @@ extension _DetailSections on _MediaDetailPageState {
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: DefaultTextStyle.merge(style: _sectionTitle, child: title),
+            child: DefaultTextStyle.merge(
+              style: _sectionTitle(context),
+              child: title,
+            ),
           ),
         ),
         ...trailing,
@@ -293,7 +296,7 @@ extension _DetailSections on _MediaDetailPageState {
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
         if (seasons.length > 1) ...[
           const SizedBox(width: 4),
-          const Icon(LucideIcons.chevronDown, size: 18, color: _C.text),
+          Icon(LucideIcons.chevronDown, size: 18, color: _C.text(context)),
         ],
       ],
     );
@@ -319,12 +322,12 @@ extension _DetailSections on _MediaDetailPageState {
                     leadingIcon: SizedBox(
                       width: 18,
                       child: s.id == season?.id
-                          ? const Icon(Icons.check, size: 16, color: _C.text)
+                          ? Icon(Icons.check, size: 16, color: _C.text(context))
                           : null,
                     ),
                     child: Text(
                       l.seasonLabel(s.season ?? 0),
-                      style: const TextStyle(color: _C.text, fontSize: 14),
+                      style: TextStyle(color: _C.text(context), fontSize: 14),
                     ),
                   ),
               ],
@@ -341,10 +344,10 @@ extension _DetailSections on _MediaDetailPageState {
             height: 31,
             tooltip: l.detailScrollStart,
             onPressed: () => _scrollEpisodes(0),
-            child: const Icon(
+            child: Icon(
               LucideIcons.arrowLeftToLine,
               size: 17,
-              color: _C.text,
+              color: _C.text(context),
             ),
           ),
           const SizedBox(width: 9),
@@ -353,10 +356,10 @@ extension _DetailSections on _MediaDetailPageState {
             height: 31,
             tooltip: l.detailScrollEnd,
             onPressed: () => _scrollEpisodes(double.infinity),
-            child: const Icon(
+            child: Icon(
               LucideIcons.arrowRightToLine,
               size: 17,
-              color: _C.text,
+              color: _C.text(context),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -367,7 +370,7 @@ extension _DetailSections on _MediaDetailPageState {
             builder: (hover) => Text(
               l.detailViewAll,
               style: TextStyle(
-                color: hover ? _C.text : _C.secondary,
+                color: hover ? _C.text(context) : _C.secondary(context),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -376,7 +379,7 @@ extension _DetailSections on _MediaDetailPageState {
       ],
     );
     if (episodes.isEmpty) {
-      return [_header(Text(l.detailNoEpisodes, style: _sectionTitle))];
+      return [_header(Text(l.detailNoEpisodes, style: _sectionTitle(context)))];
     }
     final chunks = (episodes.length / _M.episodeChunk).ceil();
     final stillHeight = _M.stillWidth * 9 / 16;
@@ -510,7 +513,7 @@ extension _DetailSections on _MediaDetailPageState {
                         value: progress.clamp(0.02, 1),
                         minHeight: 3,
                         backgroundColor: const Color(0x55FFFFFF),
-                        valueColor: const AlwaysStoppedAnimation(_C.text),
+                        valueColor: AlwaysStoppedAnimation(_C.text(context)),
                       ),
                     ),
                   ),
@@ -523,7 +526,7 @@ extension _DetailSections on _MediaDetailPageState {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: hover ? _C.text : _C.secondary,
+              color: hover ? _C.text(context) : _C.secondary(context),
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               height: 1.35,
@@ -675,8 +678,8 @@ extension _DetailSections on _MediaDetailPageState {
                     bottom: 4,
                     child: Text(
                       score,
-                      style: const TextStyle(
-                        color: _C.text,
+                      style: TextStyle(
+                        color: _C.text(context),
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         fontStyle: FontStyle.italic,
@@ -695,8 +698,8 @@ extension _DetailSections on _MediaDetailPageState {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _C.body,
+            style: TextStyle(
+              color: _C.body(context),
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               height: 1.35,
@@ -707,8 +710,8 @@ extension _DetailSections on _MediaDetailPageState {
                 ? MaterialLocalizations.of(context).formatCompactDate(date)
                 : '${fields['year'] ?? ''}',
             maxLines: 1,
-            style: const TextStyle(
-              color: _C.muted,
+            style: TextStyle(
+              color: _C.muted(context),
               fontSize: 12.5,
               height: 1.35,
             ),
@@ -767,12 +770,12 @@ extension _DetailSections on _MediaDetailPageState {
         ? '?'
         : person.name.trim().characters.first.toUpperCase();
     final fallback = ColoredBox(
-      color: _C.chip,
+      color: _C.chip(context),
       child: Center(
         child: Text(
           initials,
-          style: const TextStyle(
-            color: _C.secondary,
+          style: TextStyle(
+            color: _C.secondary(context),
             fontSize: 28,
             fontWeight: FontWeight.w600,
           ),
@@ -809,8 +812,8 @@ extension _DetailSections on _MediaDetailPageState {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: _C.body,
+            style: TextStyle(
+              color: _C.body(context),
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               height: 1.35,
@@ -822,8 +825,8 @@ extension _DetailSections on _MediaDetailPageState {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _C.muted,
+              style: TextStyle(
+                color: _C.muted(context),
                 fontSize: 12,
                 height: 1.25,
               ),

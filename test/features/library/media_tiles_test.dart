@@ -1,0 +1,209 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/artwork/artwork_service.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/features/library/view/media_tiles.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../../app_test_host.dart';
+import '../../support/library_test_helpers.dart';
+
+void main() {
+  test('tile rating and playback clocks handle absent and invalid values', () {
+    expect(MediaTileInfo.rating({}), isNull);
+    expect(MediaTileInfo.rating({'ratings': 'invalid'}), isNull);
+    expect(
+      MediaTileInfo.rating({
+        'ratings': {
+          'tmdb': {'value': 0},
+        },
+      }),
+      isNull,
+    );
+    expect(
+      MediaTileInfo.rating({
+        'ratings': {
+          'tmdb': {'value': 8.25},
+        },
+      }),
+      '8.3',
+    );
+    expect(MediaTileInfo.clock(95000), '01:35');
+    expect(MediaTileInfo.clock(3661000), '1:01:01');
+  });
+
+  testWidgets(
+    'captions use episode numbers, season summaries, dates and years',
+    (tester) async {
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
+      final values = <String?>[];
+      await tester.pumpWidget(
+        TestApp(
+          home: Builder(
+            builder: (context) {
+              values.addAll([
+                MediaTileInfo.subtitle(context, library, 'm', {
+                  'kind': 'episode',
+                  'season': 2,
+                  'episode': 3,
+                }),
+                MediaTileInfo.subtitle(
+                  context,
+                  library,
+                  'm',
+                  {'kind': 'series'},
+                  childCount: 12,
+                  seasonCount: 3,
+                ),
+                MediaTileInfo.subtitle(context, library, 'm', {
+                  'kind': 'season',
+                }, childCount: 4),
+                MediaTileInfo.subtitle(context, library, 'm', {
+                  'kind': 'movie',
+                  'airDate': '2024-06-10T00:00:00Z',
+                }, fullDate: true),
+                MediaTileInfo.subtitle(context, library, 'm', {
+                  'kind': 'movie',
+                  'year': 2020,
+                }),
+                MediaTileInfo.subtitle(context, library, 'm', {
+                  'kind': 'movie',
+                  'airDate': '2021-03-04',
+                }),
+                MediaTileInfo.subtitle(context, library, 'm', {}),
+              ]);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(values.take(7), [
+        '第2季 第3集',
+        '共3季',
+        '共1季',
+        '2024-06-10',
+        '2020',
+        '2021',
+        null,
+      ]);
+    },
+  );
+
+  testWidgets('poster and resume tiles render snapshots and invoke playback', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory());
+    final directory = Directory.systemTemp.createTempSync('media-tiles-');
+    final sources = SourceManager();
+    final art = ArtworkService(sources, directory: directory);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      library.close();
+      await sources.dispose();
+      directory.deleteSync(recursive: true);
+    });
+    var taps = 0;
+    final id = library.register(
+      const SourceEntry(
+        ResourceRef('nas', 'movie.mp4'),
+        'Movie',
+        isFolder: false,
+      ),
+    );
+    addToLibrary(library, id);
+    await tester.pumpWidget(
+      TestApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              SizedBox(
+                width: 160,
+                height: 300,
+                child: LibraryPosterTile(
+                  service: library,
+                  artwork: art,
+                  media: {
+                    'id': id,
+                    'title': 'Movie',
+                    'metadata_fields': '{"title":"Snapshot","year":2024}',
+                  },
+                  onTap: () => taps++,
+                ),
+              ),
+              SizedBox(
+                width: 300,
+                height: 240,
+                child: LibraryResumeTile(
+                  service: library,
+                  artwork: art,
+                  row: {
+                    'id': id,
+                    'title': 'Movie',
+                    'position': 5000,
+                    'duration': 10000,
+                  },
+                  onTap: () => taps++,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Snapshot'), findsOneWidget);
+    expect(find.text('00:05 / 00:10'), findsOneWidget);
+    await tester.tap(find.text('Snapshot'));
+    await tester.tap(find.text('Movie'));
+    expect(taps, 2);
+  });
+
+  testWidgets(
+    'grid retries failures, pages on scroll and refreshes changed data',
+    (tester) async {
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
+      final calls = <int>[];
+      var failed = true, suffix = '';
+      await tester.pumpWidget(
+        TestApp(
+          home: LibraryGridPage(
+            title: 'All movies',
+            service: library,
+            fetch: (offset, limit) async {
+              calls.add(offset);
+              if (failed) throw StateError('offline');
+              return [
+                for (var i = offset; i < (offset == 0 ? 60 : 65); i++)
+                  {'id': '$i', 'title': 'Movie $i$suffix'},
+              ];
+            },
+            tileBuilder: (_, row) => Text(row['title'] as String),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('重试'), findsOneWidget);
+      failed = false;
+      await tester.tap(find.text('重试'));
+      await tester.pumpAndSettle();
+      expect(find.text('Movie 0'), findsOneWidget);
+      final scroll = find.byType(CustomScrollView);
+      await tester.drag(scroll, const Offset(0, -15000));
+      await tester.pumpAndSettle();
+      expect(calls, contains(60));
+      suffix = ' updated';
+      library.addFileSource('new-source');
+      library.notifyChanged();
+      await tester.pumpAndSettle();
+      expect(calls.where((v) => v == 0).length, greaterThanOrEqualTo(3));
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

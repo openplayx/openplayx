@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../data/remote_access/relay_subscription.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/sync/sync_space_identity.dart';
 import '../../l10n/l10n.dart';
@@ -84,7 +85,18 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
                     _failed = false;
                   });
                   try {
-                    final key = await widget.sync.spaces.rotateRecovery();
+                    String key;
+                    try {
+                      key = await widget.sync.spaces.rotateRecovery();
+                    } on RelayApiException catch (error) {
+                      if (error.code != 'sync_device_required') rethrow;
+                      // Setup shows this dialog before enable() registers the
+                      // device. Register only the identity, without enabling
+                      // background sync or changing the user's consent.
+                      widget.sync.checkAccount(_owner!);
+                      await widget.sync.registerDevice(_owner);
+                      key = await widget.sync.spaces.rotateRecovery();
+                    }
                     if (mounted && widget.sync.accountId == _owner) {
                       setState(() => _key = key);
                     }

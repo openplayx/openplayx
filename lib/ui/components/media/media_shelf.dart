@@ -436,7 +436,11 @@ class LandscapeTile extends StatelessWidget {
                             FractionallySizedBox(
                               alignment: Alignment.centerLeft,
                               widthFactor: progress!.clamp(0.0, 1.0),
-                              child: const ColoredBox(color: Colors.white),
+                              child: ColoredBox(
+                                color: AppExperience.isTelevision(context)
+                                    ? ShadTheme.of(context).colorScheme.ring
+                                    : Colors.white,
+                              ),
                             ),
                           ],
                         ),
@@ -556,10 +560,15 @@ class _Caption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, ShelfMetrics.captionGap, 4, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: AppExperience.isTelevision(context)
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           Text(
             title,
+            textAlign: AppExperience.isTelevision(context)
+                ? TextAlign.center
+                : TextAlign.start,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -573,6 +582,9 @@ class _Caption extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               subtitle!,
+              textAlign: AppExperience.isTelevision(context)
+                  ? TextAlign.center
+                  : TextAlign.start,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

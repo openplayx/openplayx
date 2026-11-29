@@ -9,20 +9,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app_shell.dart';
 import 'package:openplayx/app/app_navigation.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/features/library/view/media_detail_page.dart';
 import 'package:openplayx/features/player/view/player_page.dart';
 import 'package:openplayx/ui/adaptive/app_experience.dart';
 import 'package:openplayx/ui/tv/tv_action.dart';
+import 'package:openplayx/ui/tv/tv_style.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../app_test_host.dart';
 import '../support/fake_sources.dart';
 import '../support/library_test_helpers.dart';
 import 'player/player_page_test.dart' show FakeBackend;
 
+class TvPreviewPaths extends PathProviderPlatform {
+  TvPreviewPaths(this.directory);
+  final String directory;
+  @override
+  Future<String?> getApplicationCachePath() async => directory;
+}
+
 class TvSources extends Sources {
+  TvSources({this.images = const {}});
+  final Map<String, List<int>> images;
+  @override
+  Future<List<int>> readAttachment(
+    ResourceRef ref, {
+    int maxBytes = 1024 * 1024,
+  }) async =>
+      images[ref.id] ?? await super.readAttachment(ref, maxBytes: maxBytes);
   @override
   Future<PlayableStream> resolve(ResourceRef ref) async =>
       PlayableStream(Uri.parse('https://example.test/movie.mp4'));
@@ -42,6 +61,58 @@ void main() {
 
   Widget host(Widget child) =>
       AppExperience(television: true, child: TestApp(home: child));
+
+  testWidgets(
+    'TV canvas and navigation proportions agree across runner densities',
+    (tester) async {
+      final positions = <Rect>[];
+      for (final size in [const Size(960, 540), const Size(1920, 1080)]) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          host(
+            Scaffold(
+              body: Column(
+                children: [
+                  TvNavigation(selected: 0, onSelected: (_) {}),
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        expect(
+                          MediaQuery.sizeOf(context),
+                          const Size(1280, 720),
+                        );
+                        expect(
+                          MediaQuery.devicePixelRatioOf(context),
+                          size.width / TvStyle.canvasWidth,
+                        );
+                        return const SizedBox.expand();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(find.byKey(const ValueKey('tv-nav-home')));
+        positions.add(
+          Rect.fromLTWH(
+            rect.left / size.width,
+            rect.top / size.height,
+            rect.width / size.width,
+            rect.height / size.height,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(positions[0].left, closeTo(positions[1].left, .001));
+      expect(positions[0].width, closeTo(positions[1].width, .001));
+      tester.view.reset();
+    },
+  );
 
   testWidgets('remote select activates once; route pop restores tile focus', (
     tester,
@@ -173,6 +244,109 @@ void main() {
       final backend = FakeBackend();
       final capture = GlobalKey();
       const previewDirectory = String.fromEnvironment('OPX_TV_PREVIEW_DIR');
+      const artDirectory = String.fromEnvironment('OPX_TV_PREVIEW_ART_DIR');
+      final images = <String, List<int>>{};
+      if (artDirectory.isNotEmpty) {
+        final previousPaths = PathProviderPlatform.instance;
+        final cache = await tester.runAsync(
+          () => Directory.systemTemp.createTemp('tv-preview-art-'),
+        );
+        PathProviderPlatform.instance = TvPreviewPaths(cache!.path);
+        addTearDown(() async {
+          PathProviderPlatform.instance = previousPaths;
+          await cache.delete(recursive: true);
+        });
+        await tester.runAsync(() async {
+          for (final name in [
+            'backdrop.png',
+            for (var i = 0; i < 6; i++) 'poster$i.png',
+          ]) {
+            images[name] = await File('$artDirectory/$name').readAsBytes();
+          }
+        });
+        void metadata(String media, String title, int index) =>
+            library.transaction(
+              () => library.metadata.apply(
+                media,
+                MetadataRecord(
+                  ref: MetadataRef('tmdb', MediaKind.movie, 'preview-$index'),
+                  fields: {
+                    'kind': 'movie',
+                    'title': title,
+                    'year': 2026,
+                    'overview': '沿着山脊与海岸，寻找一段被时间遗忘的旅程。一次意外的相遇，让远方的故事重新开始。',
+                    'genres': ['剧情', '冒险'],
+                    'runtime': 124,
+                    'ratings': {
+                      'tmdb': {'value': 8.2, 'max': 10},
+                    },
+                  },
+                  artwork: [
+                    ArtworkDescriptor(
+                      id: 'tv-preview-backdrop-$index',
+                      type: 'backdrop',
+                      source: const ResourceRef('test', 'backdrop.png'),
+                    ),
+                    ArtworkDescriptor(
+                      id: 'tv-preview-poster-$index',
+                      type: 'poster',
+                      source: ResourceRef('test', 'poster$index.png'),
+                    ),
+                  ],
+                ),
+                sourceKey: 'tmdb',
+                authority: 100,
+                expectedRevision: 0,
+                operationId: 'tv-preview-$index',
+                select: true,
+              ),
+            );
+        metadata(id, '远山来信', 0);
+        for (final (index, title) in [
+          '海岸线',
+          '夜航',
+          '山间的风',
+          '最后一站',
+          '漫长的夏日',
+        ].indexed) {
+          final media = library.register(
+            SourceEntry(
+              ResourceRef('test', '/preview-$index.mkv'),
+              title,
+              isFolder: false,
+            ),
+          );
+          addToLibrary(library, media);
+          metadata(media, title, index + 1);
+        }
+        await tester.runAsync(() async {
+          final directory = Directory('${cache.path}/artwork');
+          await directory.create(recursive: true);
+          final service = ArtworkService(
+            TvSources(images: images),
+            directory: directory,
+          );
+          for (final row in library.query()) {
+            for (final type in ['poster', 'backdrop']) {
+              final art = library.metadata.selectedArtwork(
+                row['id'] as String,
+                type: type,
+              );
+              if (art == null) continue;
+              final bytes = images[art.source?.id];
+              if (bytes != null) {
+                await File('${directory.path}/${service.cacheKey(art)}')
+                    .writeAsBytes(bytes);
+              }
+            }
+          }
+          service.dispose();
+        });
+        library.db.execute(
+          'UPDATE memberships SET added_at=? WHERE media_id=?',
+          [DateTime.now().millisecondsSinceEpoch + 60000, id],
+        );
+      }
       if (previewDirectory.isNotEmpty) {
         await tester.runAsync(() async {
           final manifest = jsonDecode(
@@ -217,13 +391,25 @@ void main() {
         RepaintBoundary(
           key: capture,
           child: host(
-            AppShell(library: library, sources: TvSources(), backend: backend),
+            AppShell(
+              library: library,
+              sources: TvSources(images: images),
+              backend: backend,
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(TvSidebar), findsOneWidget);
+      expect(find.byType(TvNavigation), findsOneWidget);
       expect(find.byType(AppBottomBar), findsNothing);
+      if (images.isNotEmpty) {
+        await tester.runAsync(() async {
+          for (var i = 0; i < 8; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+            await tester.pump(const Duration(milliseconds: 150));
+          }
+        });
+      }
       await screenshot('tv-home');
       await key(tester, LogicalKeyboardKey.select);
       expect(find.byType(MediaDetailPage), findsOneWidget);

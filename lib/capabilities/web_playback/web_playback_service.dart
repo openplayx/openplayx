@@ -295,7 +295,7 @@ class WebPlaybackService extends ChangeNotifier {
         ..set('Referrer-Policy', 'no-referrer')
         ..set(
           'Content-Security-Policy',
-          "default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          "default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         );
       if (!_allowedRequest(r)) {
         _json(r, 403, {'error': 'forbidden'});
@@ -393,6 +393,44 @@ class WebPlaybackService extends ChangeNotifier {
             ..sameSite = SameSite.strict,
         );
         _json(r, 200, {'ok': true});
+      } else if (segments.length == 4 &&
+          segments[0] == 'api' &&
+          segments[1] == 'artwork' &&
+          r.method == 'GET') {
+        final provider = catalog;
+        final file = provider is WebPlaybackArtworkCatalog
+            ? await (provider as WebPlaybackArtworkCatalog).artwork(
+                _sharedScopes,
+                segments[2],
+                segments[3],
+              )
+            : null;
+        if (file == null ||
+            !await file.exists() ||
+            await file.length() > 16 * 1024 * 1024) {
+          _json(r, 404, {'error': 'not_shared'});
+          return;
+        }
+        // Sniff a bounded header instead of trusting metadata filenames.
+        final header = await file
+            .openRead(0, 12)
+            .fold<List<int>>([], (a, b) => a..addAll(b));
+        final mime =
+            header.length >= 3 && header[0] == 0xff && header[1] == 0xd8
+            ? 'image/jpeg'
+            : header.length >= 8 && header[0] == 0x89 && header[1] == 0x50
+            ? 'image/png'
+            : header.length >= 12 &&
+                  String.fromCharCodes(header.take(4)) == 'RIFF' &&
+                  String.fromCharCodes(header.skip(8)) == 'WEBP'
+            ? 'image/webp'
+            : null;
+        if (mime == null) {
+          _json(r, 404, {'error': 'not_shared'});
+          return;
+        }
+        r.response.headers.contentType = ContentType.parse(mime);
+        await r.response.addStream(file.openRead());
       } else if (path == '/api/library' && r.method == 'GET') {
         final offset = int.tryParse(r.uri.queryParameters['offset'] ?? '0');
         final search = r.uri.queryParameters['search'] ?? '';
@@ -744,6 +782,10 @@ class WebPlaybackService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    final provider = catalog;
+    if (provider is WebPlaybackArtworkCatalog) {
+      (provider as WebPlaybackArtworkCatalog).disposeArtwork();
+    }
     unawaited(stop());
     super.dispose();
   }

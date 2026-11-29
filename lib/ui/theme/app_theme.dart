@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../tokens/app_metrics.dart';
+import 'app_palette.dart';
 
 abstract final class AppTheme {
   static const _fontFallback = [
@@ -11,19 +12,37 @@ abstract final class AppTheme {
     'Noto Sans CJK SC',
     'sans-serif',
   ];
-  static ShadThemeData build(Brightness brightness) {
+  static ShadThemeData build(Brightness brightness, {AppPalette? palette}) {
     final dark = brightness == Brightness.dark;
-    final colors = dark
-        ? const ShadZincColorScheme.dark(
-            primary: Color(0xFF67D9BD),
-            primaryForeground: Color(0xFF082F28),
-            ring: Color(0xFF67D9BD),
-          )
-        : const ShadZincColorScheme.light(
-            primary: Color(0xFF116953),
-            primaryForeground: Color(0xFFFFFFFF),
-            ring: Color(0xFF116953),
-          );
+    final p = palette == null || palette == AppPalette.system
+        ? (dark ? AppPalette.systemDark : AppPalette.systemLight)
+        : palette;
+    final base = dark
+        ? const ShadZincColorScheme.dark()
+        : const ShadZincColorScheme.light();
+    final colors = base.copyWith(
+      background: p.background,
+      foreground: p.foreground,
+      card: p.panel,
+      cardForeground: p.foreground,
+      popover: p.panel,
+      popoverForeground: p.foreground,
+      primary: p.primary,
+      primaryForeground: p.primaryForeground,
+      secondary: p.panel,
+      secondaryForeground: p.foreground,
+      muted: p.panel,
+      mutedForeground: p.muted,
+      accent: p.panel,
+      accentForeground: p.foreground,
+      border: p.border,
+      input: p.border,
+      ring: p.primary,
+      selection: p.primary.withValues(alpha: p.selectionAlpha),
+      destructive: p.destructive,
+      destructiveForeground: p.destructiveForeground,
+      custom: p.semanticColors,
+    );
     return ShadThemeData(
       brightness: brightness,
       colorScheme: colors,
@@ -45,7 +64,7 @@ abstract final class AppTheme {
       // otherwise renders both in the muted color.)
       inputTheme: ShadInputTheme(
         style: TextStyle(color: colors.foreground),
-        placeholderStyle: TextStyle(color: hintColor(brightness)),
+        placeholderStyle: TextStyle(color: hintColor(brightness, palette: p)),
       ),
       primaryButtonTheme: const ShadButtonTheme(height: AppMetrics.touchTarget),
       secondaryButtonTheme: const ShadButtonTheme(
@@ -90,13 +109,14 @@ abstract final class AppTheme {
     );
   }
 
-  /// Input hint color. Hints only carry examples or defaults (every field
-  /// has its own label), so they favour telling "empty" from "filled" over
-  /// their own readability: about 7.5:1 against entered text, like
-  /// Tailwind's gray-400 / Apple's placeholder style.
-  static Color hintColor(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF52525B) // zinc-600
-      : const Color(0xFFA1A1AA); // zinc-400
+  /// Readable placeholder text, visually quieter than an entered value.
+  static Color hintColor(Brightness brightness, {AppPalette? palette}) =>
+      (palette == null || palette == AppPalette.system
+              ? (brightness == Brightness.dark
+                    ? AppPalette.systemDark
+                    : AppPalette.systemLight)
+              : palette)
+          .muted;
 
   static const _toastDuration = Duration(seconds: 5);
   static const _toastAlignment = Alignment.topCenter;

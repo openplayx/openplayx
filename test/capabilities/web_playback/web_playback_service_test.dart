@@ -8,9 +8,15 @@ import 'package:openplayx/capabilities/web_playback/web_playback_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/stream_gateway.dart';
 
-class TestCatalog implements WebPlaybackCatalog {
+class TestCatalog implements WebPlaybackCatalog, WebPlaybackArtworkCatalog {
   TestCatalog(this.file);
   final File file;
+  File? poster;
+  @override
+  Future<File?> artwork(Set<String> shared, String id, String type) async =>
+      find(shared, id) != null && type == 'poster' ? poster : null;
+  @override
+  void disposeArtwork() {}
   bool visible = true;
   int released = 0;
   int? savedPosition;
@@ -164,6 +170,42 @@ void main() {
     expect(r.cookies, isEmpty);
     return r.json['token'] as String;
   }
+
+  test(
+    'artwork requires pairing and shared media for browser and packaged TVs',
+    () async {
+      catalog.poster = await File('${temp.path}/poster.png').writeAsBytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5u8AAAAASUVORK5CYII=',
+        ),
+      );
+      expect(
+        (await request(
+          '/api/artwork/resource-1/poster',
+          authenticated: false,
+        )).status,
+        401,
+      );
+      await pair();
+      expect((await request('/api/artwork/resource-1/poster')).status, 404);
+      await service.setSharedScopes({'movies'});
+      final image = await request('/api/artwork/resource-1/poster');
+      expect(image.status, 200);
+      expect(image.headers.contentType!.mimeType, 'image/png');
+      expect(image.body, await catalog.poster!.readAsBytes());
+      expect((await request('/api/artwork/private/poster')).status, 404);
+      final token = await pairTv();
+      expect(
+        (await request(
+          '/tv-api/artwork/resource-1/poster',
+          headers: {...tvHeaders, 'Authorization': 'Bearer $token'},
+        )).status,
+        200,
+      );
+      catalog.visible = false;
+      expect((await request('/api/artwork/resource-1/poster')).status, 404);
+    },
+  );
 
   test(
     'packaged TV preflight requires local host and blocks HTTP origins',
