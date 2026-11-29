@@ -309,7 +309,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
                           children: [
                             for (final person
                                 in (fields['cast'] as List)
-                                    .whereType<Map>()
+                                    .whereType<Map<Object?, Object?>>()
                                     .take(20))
                               if (person['name'] is String)
                                 Padding(

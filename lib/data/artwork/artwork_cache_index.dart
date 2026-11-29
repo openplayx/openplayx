@@ -161,19 +161,20 @@ abstract final class ArtworkCacheIndex {
     }
   }
 
-  static String _key(ArtworkDescriptor art, Map revisions) => sha256
-      .convert(
-        utf8.encode(
-          jsonEncode([
-            art.id,
-            revisions[art.source?.instanceId],
-            art.remote?.toString(),
-            art.source?.instanceId,
-            art.source?.id,
-          ]),
-        ),
-      )
-      .toString();
+  static String _key(ArtworkDescriptor art, Map<Object?, Object?> revisions) =>
+      sha256
+          .convert(
+            utf8.encode(
+              jsonEncode([
+                art.id,
+                revisions[art.source?.instanceId],
+                art.remote?.toString(),
+                art.source?.instanceId,
+                art.source?.id,
+              ]),
+            ),
+          )
+          .toString();
 }
 
 Future<String> runArtworkCacheOperation(Map<String, Object?> request) =>

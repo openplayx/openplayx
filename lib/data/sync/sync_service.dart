@@ -858,7 +858,7 @@ class AccountSyncService extends ChangeNotifier {
           }) as List).cast<Map<String, Object?>>();
           if (rows.isEmpty) break;
           last = rows.last['id'] as String;
-          String? keyFor(Map row) {
+          String? keyFor(Map<String, Object?> row) {
             final raw = row['association'];
             if (raw is! String) return null;
             final a = jsonDecode(raw);
