@@ -35,7 +35,7 @@
 flutter analyze
 flutter test
 flutter build macos --debug
-flutter test integration_test/playback_test.dart -d macos
+python3 test_integration/run.py device --device macos playback_test.dart
 ```
 
 - 应用测试覆盖来源管理、表单草稿与连接、媒体库扫描/筛选/移除、响应式导航状态、播放进度/倍速/音轨/音量、快捷键、旋转，以及主题与语言切换时的播放器身份和进度。

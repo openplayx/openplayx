@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:io';
 
+import 'directory_worker.dart';
+
 import 'package:smb_connect/smb_connect.dart';
 
 import '../../core/capabilities/source_capability.dart';
@@ -21,12 +23,17 @@ void checkOwnership(String id, ResourceRef? ref, CallContext context) {
   }
 }
 
-BrowseResult pageEntries(List<SourceEntry> entries, BrowseRequest request) {
-  entries.sort(
-    (a, b) => a.isFolder != b.isFolder
-        ? (a.isFolder ? -1 : 1)
-        : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-  );
+BrowseResult pageEntries(
+  List<SourceEntry> entries,
+  BrowseRequest request, {
+  bool sorted = false,
+}) {
+  if (!sorted)
+    entries.sort(
+      (a, b) => a.isFolder != b.isFolder
+          ? (a.isFolder ? -1 : 1)
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
   final end = (request.offset + request.limit).clamp(0, entries.length);
   return BrowseResult(
     List.unmodifiable(
@@ -36,10 +43,48 @@ BrowseResult pageEntries(List<SourceEntry> entries, BrowseRequest request) {
   );
 }
 
+/// One bounded directory snapshot per source; a new first page refreshes it.
+/// Subsequent pages avoid repeating SMB listing/local stats and sorting.
+class _DirectoryPages {
+  String? _path;
+  List<SourceEntry>? _entries;
+  DateTime? _loaded;
+  BrowseResult? cached(String path, BrowseRequest request) {
+    if (request.offset == 0 ||
+        path != _path ||
+        _entries == null ||
+        DateTime.now().difference(_loaded!) > const Duration(minutes: 2))
+      return null;
+    return pageEntries(_entries!, request, sorted: true);
+  }
+
+  void clear() {
+    _path = null;
+    _entries = null;
+    _loaded = null;
+  }
+
+  BrowseResult store(
+    String path,
+    List<SourceEntry> entries,
+    BrowseRequest request,
+  ) {
+    final page = pageEntries(entries, request);
+    _path = path;
+    _loaded = DateTime.now();
+    // Large directories are cached, but memory cannot grow across directories.
+    _entries = entries.length <= 200000 ? entries : null;
+    return page;
+  }
+}
+
 class LocalFolderPlugin
     implements Plugin, SourceCapability, SourceAttachmentCapability {
-  LocalFolderPlugin(this.config);
+  LocalFolderPlugin(this.config, {this.background = false});
+  final bool background;
+  DirectoryWorker? _worker;
   final SourceConfig config;
+  final _pages = _DirectoryPages();
   @override
   PluginManifest get manifest => SourceSchemas.forKind(SourceKind.local);
 
@@ -100,7 +145,11 @@ class LocalFolderPlugin
     CallContext context,
   ) async {
     checkOwnership(config.id, request.node, context);
+    if (background)
+      return (_worker ??= DirectoryWorker(config, '')).browse(request);
     final directory = Directory(await _path(request.node?.id));
+    final cached = _pages.cached(directory.path, request);
+    if (cached != null) return cached;
     final root = await Directory(config.address).resolveSymbolicLinks();
     final entries = <SourceEntry>[];
     await for (final file in directory.list(followLinks: false)) {
@@ -132,7 +181,7 @@ class LocalFolderPlugin
         ),
       );
     }
-    return pageEntries(entries, request);
+    return _pages.store(directory.path, entries, request);
   }
 
   @override
@@ -176,7 +225,10 @@ class LocalFolderPlugin
   }
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async {
+    await _worker?.close();
+    _pages.clear();
+  }
 }
 
 class SmbPlugin
@@ -185,10 +237,13 @@ class SmbPlugin
         SourceCapability,
         SourceAttachmentCapability,
         SourceWriteCapability {
-  SmbPlugin(this.config, String password)
+  SmbPlugin(this.config, String password, {this.background = false})
     : _access = SmbAccess(config, password);
-  SmbPlugin.withAccess(this.config, this._access);
+  SmbPlugin.withAccess(this.config, this._access) : background = false;
+  final bool background;
+  DirectoryWorker? _worker;
   final SourceConfig config;
+  final _pages = _DirectoryPages();
   final SmbAccess _access;
   String get _root =>
       '/${Uri.parse(config.address).pathSegments.where((s) => s.isNotEmpty).join('/')}';
@@ -216,7 +271,14 @@ class SmbPlugin
     CallContext context,
   ) async {
     checkOwnership(config.id, request.node, context);
+    if (background && config.remoteAccess == null)
+      return (_worker ??= DirectoryWorker(
+        config,
+        _access._password,
+      )).browse(request);
     final path = _path(request.node?.id, directory: true);
+    final cached = _pages.cached(path, request);
+    if (cached != null) return cached;
     if (path == '/') {
       final List<SmbFile> shares;
       try {
@@ -224,7 +286,8 @@ class SmbPlugin
       } catch (_) {
         throw PluginException('permissionDenied', appStrings.errSmbListShares);
       }
-      return pageEntries(
+      return _pages.store(
+        path,
         shares
             .where(
               (s) =>
@@ -252,7 +315,8 @@ class SmbPlugin
       }
       return connection.listFiles(folder);
     });
-    return pageEntries(
+    return _pages.store(
+      path,
       files
           .where(
             (f) =>
@@ -550,6 +614,8 @@ class SmbPlugin
 
   @override
   Future<void> dispose() async {
+    await _worker?.close();
+    _pages.clear();
     await _access.close();
   }
 }

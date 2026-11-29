@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,8 @@ abstract final class MediaTileInfo {
     String id,
     Map<String, dynamic> fields, {
     bool fullDate = false,
+    int? childCount,
+    int? seasonCount,
   }) {
     final l = AppLocalizations.of(context);
     final kind = fields['kind'];
@@ -41,7 +44,14 @@ abstract final class MediaTileInfo {
         return l.seasonEpisodeShort(season, episode);
       }
     }
-    if (_series(service, id, kind)) {
+    if (childCount != null) {
+      if (kind == 'series' ||
+          kind == 'season' ||
+          (kind != 'movie' && kind != 'episode' && childCount > 0)) {
+        if ((seasonCount ?? 0) > 0) return l.seasonCount(seasonCount!);
+        if (childCount > 0) return l.seasonCount(1);
+      }
+    } else if (_series(service, id, kind)) {
       final children = service.children(id, limit: 200);
       final seasons = children.where((c) => c['kind'] == 'season').length;
       if (seasons > 0) return l.seasonCount(seasons);
@@ -62,8 +72,33 @@ abstract final class MediaTileInfo {
     ArtworkService artwork,
     String id, {
     bool landscape = false,
+    dynamic snapshot,
   }) {
     final metadata = service.metadata;
+    final hasSnapshot = snapshot != null && snapshot['metadata_fields'] != null;
+    if (hasSnapshot) {
+      final descriptor =
+          metadata.selectedArtwork(
+            id,
+            snapshot: snapshot['poster_artwork'] as String?,
+            fromSnapshot: true,
+          ) ??
+          metadata.selectedArtwork(
+            id,
+            type: 'thumbnail',
+            snapshot: snapshot['thumbnail_artwork'] as String?,
+            fromSnapshot: true,
+          ) ??
+          metadata.selectedArtwork(
+            id,
+            type: 'backdrop',
+            snapshot: snapshot['backdrop_artwork'] as String?,
+            fromSnapshot: true,
+          );
+      return descriptor == null
+          ? null
+          : MetadataArtwork(service: artwork, artwork: descriptor);
+    }
     final descriptor = landscape
         ? metadata.selectedArtwork(id, type: 'thumbnail') ??
               metadata.selectedArtwork(id, type: 'backdrop') ??
@@ -101,7 +136,13 @@ class LibraryPosterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = media['id'] as String;
-    final fields = service.metadata.fields(id);
+    final raw = media['metadata_fields'];
+    final fields = raw is String
+        ? service.metadata.applySharedFields(
+            id,
+            jsonDecode(raw) as Map<String, dynamic>,
+          )
+        : service.metadata.fields(id);
     return PosterTile(
       title: (fields['title'] ?? media['title']).toString(),
       subtitle: MediaTileInfo.subtitle(
@@ -112,7 +153,7 @@ class LibraryPosterTile extends StatelessWidget {
         fullDate: fullDate,
       ),
       rating: MediaTileInfo.rating(fields),
-      artwork: MediaTileInfo.artwork(service, artwork, id),
+      artwork: MediaTileInfo.artwork(service, artwork, id, snapshot: media),
       onTap: onTap,
     );
   }
@@ -207,12 +248,15 @@ class LibraryGridPage extends StatefulWidget {
     required this.fetch,
     required this.tileBuilder,
     this.landscape = false,
+    this.posterQuery = false,
+    this.contentType,
   });
   final String title;
   final LibraryService service;
-  final List<dynamic> Function(int offset, int limit) fetch;
+  final FutureOr<List<dynamic>> Function(int offset, int limit) fetch;
   final Widget Function(BuildContext context, dynamic row) tileBuilder;
-  final bool landscape;
+  final bool landscape, posterQuery;
+  final String? contentType;
 
   @override
   State<LibraryGridPage> createState() => _LibraryGridPageState();
@@ -220,14 +264,198 @@ class LibraryGridPage extends StatefulWidget {
 
 class _LibraryGridPageState extends State<LibraryGridPage> {
   static const _page = 60;
-  int _pages = 1;
+  final _rows = <dynamic>[];
+  bool _more = true;
+  bool _loading = false;
+  bool _failed = false, _retryRefresh = false;
+
+  int _generation = 0;
+  late String _revision;
+  int _progressRevision = 0;
   StreamSubscription<void>? _changes;
+
+  Future<void> _loadNext() async {
+    if (_loading || !_more) return;
+    final generation = _generation;
+    _loading = true;
+    _failed = false;
+    try {
+      final page = await widget.fetch(_rows.length, _page);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _rows.addAll(page);
+        _more = page.length == _page;
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(() {
+          _failed = true;
+          _retryRefresh = false;
+        });
+      }
+    } finally {
+      if (generation == _generation) _loading = false;
+    }
+  }
+
+  Future<void> _refresh() async {
+    final generation = ++_generation;
+    final target = math.max(_page, _rows.length);
+    _loading = true;
+    _failed = false;
+    try {
+      final replacement = <dynamic>[];
+      var more = true;
+      while (more && replacement.length < target) {
+        final page = await widget.fetch(replacement.length, _page);
+        if (!mounted || generation != _generation) return;
+        replacement.addAll(page);
+        more = page.length == _page;
+      }
+      setState(() {
+        _rows
+          ..clear()
+          ..addAll(replacement);
+        _more = more;
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(() {
+          _failed = true;
+          _retryRefresh = true;
+        });
+      }
+    } finally {
+      if (generation == _generation) _loading = false;
+    }
+  }
+
+  Future<void> _repairGroups(Set<String> ids) async {
+    final generation = ++_generation;
+    _loading = true;
+    var target = math.max(_page, _rows.length);
+    ids = widget.service.repository.affectedListingIds(ids);
+    if (ids.length > 200) {
+      _loading = false;
+      await _refresh();
+      return;
+    }
+    final groups = widget.service.repository.groupKeys(ids);
+    for (final row in _rows) {
+      if (ids.contains(row['id'])) groups.add(row['version_group'] as String);
+    }
+    try {
+      final replacements = await widget.service.queryAsync(
+        contentType: widget.contentType,
+        onlyGroups: groups,
+        includeTotal: false,
+        limit: 200,
+      );
+      if (!mounted || generation != _generation) return;
+      final boundary = _rows.isEmpty ? null : _rows.last;
+      bool inside(dynamic row) =>
+          !_more ||
+          boundary == null ||
+          (row['added_at'] as int) > (boundary['added_at'] as int) ||
+          (row['added_at'] == boundary['added_at'] &&
+              (row['id'] as String).compareTo(boundary['id'] as String) <= 0);
+      final merged = [
+        for (final row in _rows)
+          if (!groups.contains(row['version_group'])) row,
+        ...replacements.where(inside),
+      ];
+      merged.sort((dynamic a, dynamic b) {
+        final order = (b['added_at'] as int).compareTo(a['added_at'] as int);
+        return order != 0
+            ? order
+            : (a['id'] as String).compareTo(b['id'] as String);
+      });
+      if (!_more && merged.length > target) target = merged.length;
+      if (merged.length > target) merged.removeRange(target, merged.length);
+      var more = _more;
+      while (merged.length < target && more) {
+        final page = await widget.service.queryAsync(
+          contentType: widget.contentType,
+          offset: merged.length,
+          limit: math.min(200, target - merged.length),
+        );
+        if (!mounted || generation != _generation) return;
+        merged.addAll(page);
+        more = page.isNotEmpty;
+      }
+      setState(() {
+        _rows
+          ..clear()
+          ..addAll(merged);
+        _more = more;
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        _loading = false;
+        await _refresh();
+      }
+    } finally {
+      if (generation == _generation) _loading = false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _revision = widget.service.repository.posterRevision;
+    _progressRevision = widget.service.repository.progressRevision;
+    unawaited(_loadNext());
     _changes = widget.service.changes.listen((_) {
-      if (mounted) setState(() {});
+      if (!mounted || widget.service.isClosing) return;
+      final repository = widget.service.repository;
+      final revision = repository.posterRevision;
+      final progressRevision = repository.progressRevision;
+      final progressChanged =
+          widget.landscape && progressRevision != _progressRevision;
+      _progressRevision = progressRevision;
+      if (progressChanged) {
+        _revision = revision;
+        unawaited(_refresh());
+        return;
+      }
+      if (revision == _revision) return;
+      final previous = jsonDecode(_revision) as List;
+      final current = jsonDecode(revision) as List;
+      _revision = revision;
+      final changes = repository.listingChangesSince(previous.first as int);
+      final sameContext =
+          jsonEncode(previous.skip(1).toList()) ==
+          jsonEncode(current.skip(1).toList());
+      if (sameContext && !changes.structural && !_loading) {
+        final loaded = _rows.map((r) => r['id'] as String).toSet();
+        final snapshots = {
+          for (final row in repository.tileSnapshots(
+            changes.ids.intersection(loaded),
+          ))
+            row['id']: row,
+        };
+        if (snapshots.isNotEmpty) {
+          setState(() {
+            for (var i = 0; i < _rows.length; i++) {
+              final snapshot = snapshots[_rows[i]['id']];
+              if (snapshot != null) {
+                _rows[i] = {
+                  ...Map<String, Object?>.from(_rows[i] as Map),
+                  ...snapshot,
+                };
+              }
+            }
+          });
+        }
+      } else if (sameContext &&
+          changes.ids.length <= 200 &&
+          widget.posterQuery &&
+          !_loading) {
+        unawaited(_repairGroups(changes.ids));
+      } else {
+        if (!sameContext) setState(_rows.clear);
+        unawaited(_refresh());
+      }
     });
   }
 
@@ -239,19 +467,17 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = [
-      for (var i = 0; i < _pages; i++) ...widget.fetch(i * _page, _page),
-    ];
-    final more = rows.length == _pages * _page;
+    final rows = _rows;
     return AppPage(
       pageContext: const PageContextData(pageType: 'library_grid'),
       title: Text(widget.title),
       body: NotificationListener<ScrollNotification>(
         onNotification: (n) {
-          if (more && n.metrics.extentAfter < 600) {
+          if (_more && !_loading && !_failed && n.metrics.extentAfter < 600) {
+            final offset = rows.length;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _pages * _page == rows.length) {
-                setState(() => _pages++);
+              if (mounted && offset == _rows.length) {
+                unawaited(_loadNext());
               }
             });
           }
@@ -259,6 +485,19 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
         },
         child: CustomScrollView(
           slivers: [
+            if (_failed)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: TextButton(
+                    onPressed: _loading
+                        ? null
+                        : () => unawaited(
+                            _retryRefresh ? _refresh() : _loadNext(),
+                          ),
+                    child: Text(AppLocalizations.of(context).retry),
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
               sliver: AdaptiveTileGrid(

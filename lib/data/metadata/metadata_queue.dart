@@ -32,6 +32,12 @@ class MetadataQueue {
     db.execute(
       'CREATE INDEX IF NOT EXISTS metadata_queue_due ON metadata_queue(state,next_at,phase)',
     );
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS metadata_queue_claim ON metadata_queue(priority DESC,updated_at,media_id,next_at) WHERE state='queued'",
+    );
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS metadata_queue_claim_local ON metadata_queue(priority DESC,updated_at,media_id,next_at) WHERE state='queued' AND phase=0",
+    );
     db.execute('''INSERT OR IGNORE INTO metadata_queue(media_id)
       SELECT DISTINCT media_id FROM memberships''');
   }
@@ -52,6 +58,7 @@ class MetadataQueue {
   static String fingerprint(Object input) =>
       sha256.convert(utf8.encode(jsonEncode(input))).toString();
   T _transaction<T>(T Function() action) {
+    if (!db.autocommit) return action();
     db.execute('BEGIN IMMEDIATE');
     try {
       final value = action();
@@ -63,20 +70,30 @@ class MetadataQueue {
     }
   }
 
-  int reconcile(Map<String, String> inputs) => _transaction(() {
+  int reconcile(
+    Map<String, String> inputs, {
+    bool full = true,
+    Set<String> removed = const {},
+  }) => _transaction(() {
     var added = 0;
     // Removed items stay in the library DB for playback history but leave work.
     db.execute(
-      "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE state<>'cancelled' AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=metadata_queue.media_id)",
+      "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE ${full ? '' : 'media_id IN (SELECT value FROM json_each(?)) AND '}state<>'cancelled' AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=metadata_queue.media_id)",
+      full ? [] : [jsonEncode(removed.toList())],
     );
     db.execute(
       "UPDATE metadata_queue SET state='queued',lease_owner=NULL,lease_until=NULL,error_code='interrupted' WHERE state='running' AND lease_until<=?",
       [now],
     );
+    final previous = {
+      for (final row in db.select(
+        'SELECT q.*,s.association FROM metadata_queue q LEFT JOIN metadata_state s ON s.media_id=q.media_id WHERE q.media_id IN (SELECT value FROM json_each(?))',
+        [jsonEncode(inputs.keys.toList())],
+      ))
+        row['media_id'] as String: row,
+    };
     for (final entry in inputs.entries) {
-      final old = db.select('SELECT * FROM metadata_queue WHERE media_id=?', [
-        entry.key,
-      ]).firstOrNull;
+      final old = previous[entry.key];
       final reset =
           old == null ||
           old['input_key'] != entry.value ||
@@ -89,11 +106,7 @@ class MetadataQueue {
           [entry.key, entry.value, now],
         );
         added++;
-      } else if (old['state'] == 'completed' &&
-          db.select('SELECT association FROM metadata_state WHERE media_id=?', [
-                entry.key,
-              ]).firstOrNull?['association'] ==
-              null) {
+      } else if (old['state'] == 'completed' && old['association'] == null) {
         // Explicit reset matching invalidates an otherwise completed item.
         retry(entry.key);
         added++;
@@ -114,6 +127,12 @@ class MetadataQueue {
         }
       }
     }
+    // Eligibility follows changed file inputs, rather than sweeping the
+    // remaining queue before every claim. Claim retains a legacy safety check.
+    db.execute(
+      "UPDATE metadata_queue SET state='skipped',error_code='hiddenFile',updated_at=? WHERE state='queued' AND media_id IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM resources r WHERE r.media_id=metadata_queue.media_id) AND NOT EXISTS(SELECT 1 FROM resources r WHERE r.media_id=metadata_queue.media_id AND substr(r.name,1,1)<>'.')",
+      [now, jsonEncode(inputs.keys.toList())],
+    );
     return added;
   });
   Row? claim(
@@ -125,18 +144,23 @@ class MetadataQueue {
       "UPDATE metadata_queue SET state='queued',lease_owner=NULL,lease_until=NULL,error_code='interrupted' WHERE state='running' AND lease_until<=?",
       [now],
     );
-    // Media whose files are all hidden dot files (macOS `._x.mkv` sidecars
-    // from old scans) are never shown; identifying them would only create
-    // duplicate series/season containers, so they are skipped.
-    db.execute(
-      "UPDATE metadata_queue SET state='skipped',error_code='hiddenFile',updated_at=? WHERE state='queued' AND EXISTS(SELECT 1 FROM resources r WHERE r.media_id=metadata_queue.media_id) AND NOT EXISTS(SELECT 1 FROM resources r WHERE r.media_id=metadata_queue.media_id AND substr(r.name,1,1)<>'.')",
-      [now],
-    );
-    final row = db.select(
-      "SELECT * FROM metadata_queue q WHERE state='queued' AND next_at<=? AND (?=1 OR phase=0) AND EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=q.media_id) ORDER BY priority DESC,updated_at,media_id LIMIT 1",
-      [now, allowOnline ? 1 : 0],
-    ).firstOrNull;
-    if (row == null) return null;
+    Row? row;
+    while (true) {
+      row = db.select(
+        "SELECT * FROM metadata_queue q INDEXED BY ${allowOnline ? 'metadata_queue_claim' : 'metadata_queue_claim_local'} WHERE state='queued' AND next_at<=? ${allowOnline ? '' : 'AND phase=0'} AND EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=q.media_id) ORDER BY priority DESC,updated_at,media_id LIMIT 1",
+        [now],
+      ).firstOrNull;
+      if (row == null) return null;
+      final hidden = db.select(
+        "SELECT COUNT(*) FROM resources WHERE media_id=? HAVING COUNT(*)>0 AND SUM(substr(name,1,1)<>'.')=0",
+        [row['media_id']],
+      ).isNotEmpty;
+      if (!hidden) break;
+      db.execute(
+        "UPDATE metadata_queue SET state='skipped',error_code='hiddenFile',updated_at=? WHERE media_id=?",
+        [now, row['media_id']],
+      );
+    }
     db.execute(
       "UPDATE metadata_queue SET state='running',lease_owner=?,lease_until=?,updated_at=? WHERE media_id=?",
       [owner, now + lease.inMilliseconds, now, row['media_id']],

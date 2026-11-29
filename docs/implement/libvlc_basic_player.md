@@ -64,7 +64,7 @@ flutter pub get
 dart format lib packages/playback/lib test integration_test
 flutter analyze
 flutter test
-flutter test integration_test/playback_test.dart -d macos
+python3 test_integration/run.py device --device macos playback_test.dart
 ```
 
 macOS 构建及日常启动命令：

@@ -78,7 +78,8 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run unit & widget tests with coverage
-        run: flutter test --coverage
+        # Opt-in performance suites live outside test/.
+        run: flutter test test --coverage
 
       - name: SonarQube Cloud Scan
         if: ${{ env.SONAR_TOKEN != '' }}

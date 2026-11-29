@@ -58,6 +58,13 @@ void main() {
           );
           await service.clear();
           expect(selections.single.id, 'a');
+          await service.load(c);
+          await service.load(b);
+          expect(
+            await Directory('${root.path}/cache').list().length,
+            2,
+            reason: 'Clearing disk must also reset the shared capacity index',
+          );
         } finally {
           service.dispose();
           await root.delete(recursive: true);

@@ -4750,6 +4750,84 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncDevices => '同步设备';
+
+  @override
+  String get syncSpaceTitle => '同步空间';
+
+  @override
+  String get syncSpaceDescription => '无需邮箱或密码，创建空间或与已有设备配对即可。';
+
+  @override
+  String get syncSpaceCreate => '创建同步空间';
+
+  @override
+  String get syncSpaceJoin => '新设备加入';
+
+  @override
+  String get syncSpaceEmail => '使用邮箱账号';
+
+  @override
+  String get syncSpaceRecover => '使用密钥恢复';
+
+  @override
+  String get syncSpaceRecoveryKey => '恢复密钥';
+
+  @override
+  String get syncSpaceRecoveryWarning =>
+      '请妥善保存这份密钥，持有它即可恢复同步空间。若所有设备与密钥都丢失，将无法找回。';
+
+  @override
+  String get syncSpaceNoKey => '本设备未保存恢复密钥，可生成一份替代密钥。';
+
+  @override
+  String get syncSpaceCopyKey => '复制密钥';
+
+  @override
+  String get syncSpaceSavedKey => '已保存密钥';
+
+  @override
+  String get syncSpaceRotateKey => '更换恢复密钥';
+
+  @override
+  String get syncSpaceRotateWarning => '旧恢复密钥将立即失效，已配对设备仍可使用。请保存新的密钥。';
+
+  @override
+  String get syncSpaceWaiting =>
+      '请在已有设备打开“同步空间 → 连接新设备”，扫描此二维码或输入下方配对码，并在已有设备确认。';
+
+  @override
+  String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
+
+  @override
+  String get syncSpaceApprove => '连接新设备';
+
+  @override
+  String get syncSpaceVerify => '请核对设备名称及配对码与新设备屏幕一致，只允许你认识的设备加入。';
+
+  @override
+  String get syncSpaceReject => '拒绝';
+
+  @override
+  String get syncSpaceCode => '配对码';
+
+  @override
+  String get syncSpaceScan => '扫描配对二维码';
+
+  @override
+  String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
+
+  @override
+  String get syncSpaceRequestFailed =>
+      '暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。';
+
+  @override
+  String get syncSpaceRetry => '重新生成配对码';
+
+  @override
+  String get syncSpaceLeave => '断开本空间';
+
+  @override
+  String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9497,6 +9575,84 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncDevices => '同步设备';
+
+  @override
+  String get syncSpaceTitle => '同步空间';
+
+  @override
+  String get syncSpaceDescription => '无需邮箱或密码，创建空间或与已有设备配对即可。';
+
+  @override
+  String get syncSpaceCreate => '创建同步空间';
+
+  @override
+  String get syncSpaceJoin => '新设备加入';
+
+  @override
+  String get syncSpaceEmail => '使用邮箱账号';
+
+  @override
+  String get syncSpaceRecover => '使用密钥恢复';
+
+  @override
+  String get syncSpaceRecoveryKey => '恢复密钥';
+
+  @override
+  String get syncSpaceRecoveryWarning =>
+      '请妥善保存这份密钥，持有它即可恢复同步空间。若所有设备与密钥都丢失，将无法找回。';
+
+  @override
+  String get syncSpaceNoKey => '本设备未保存恢复密钥，可生成一份替代密钥。';
+
+  @override
+  String get syncSpaceCopyKey => '复制密钥';
+
+  @override
+  String get syncSpaceSavedKey => '已保存密钥';
+
+  @override
+  String get syncSpaceRotateKey => '更换恢复密钥';
+
+  @override
+  String get syncSpaceRotateWarning => '旧恢复密钥将立即失效，已配对设备仍可使用。请保存新的密钥。';
+
+  @override
+  String get syncSpaceWaiting =>
+      '请在已有设备打开“同步空间 → 连接新设备”，扫描此二维码或输入下方配对码，并在已有设备确认。';
+
+  @override
+  String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
+
+  @override
+  String get syncSpaceApprove => '连接新设备';
+
+  @override
+  String get syncSpaceVerify => '请核对设备名称及配对码与新设备屏幕一致，只允许你认识的设备加入。';
+
+  @override
+  String get syncSpaceReject => '拒绝';
+
+  @override
+  String get syncSpaceCode => '配对码';
+
+  @override
+  String get syncSpaceScan => '扫描配对二维码';
+
+  @override
+  String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
+
+  @override
+  String get syncSpaceRequestFailed =>
+      '暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。';
+
+  @override
+  String get syncSpaceRetry => '重新生成配对码';
+
+  @override
+  String get syncSpaceLeave => '断开本空间';
+
+  @override
+  String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14244,4 +14400,82 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncDevices => '同步裝置';
+
+  @override
+  String get syncSpaceTitle => '同步空間';
+
+  @override
+  String get syncSpaceDescription => '無需電郵或密碼，建立空間或與現有裝置配對即可。';
+
+  @override
+  String get syncSpaceCreate => '建立同步空間';
+
+  @override
+  String get syncSpaceJoin => '新裝置加入';
+
+  @override
+  String get syncSpaceEmail => '使用電郵帳號';
+
+  @override
+  String get syncSpaceRecover => '使用金鑰復原';
+
+  @override
+  String get syncSpaceRecoveryKey => '復原金鑰';
+
+  @override
+  String get syncSpaceRecoveryWarning =>
+      '請妥善保存這份金鑰，持有它即可復原同步空間。若所有裝置與金鑰都遺失，將無法找回。';
+
+  @override
+  String get syncSpaceNoKey => '本裝置未儲存復原金鑰，可產生一份替代金鑰。';
+
+  @override
+  String get syncSpaceCopyKey => '複製金鑰';
+
+  @override
+  String get syncSpaceSavedKey => '已儲存金鑰';
+
+  @override
+  String get syncSpaceRotateKey => '更換復原金鑰';
+
+  @override
+  String get syncSpaceRotateWarning => '舊復原金鑰將立即失效，已配對裝置仍可使用。請儲存新的金鑰。';
+
+  @override
+  String get syncSpaceWaiting =>
+      '請在現有裝置開啟「同步空間 → 連接新裝置」，掃描此二維碼或輸入下方配對碼，並在現有裝置確認。';
+
+  @override
+  String get syncSpaceExpires => '配對碼 5 分鐘有效，現有裝置確認前不會共享資料。';
+
+  @override
+  String get syncSpaceApprove => '連接新裝置';
+
+  @override
+  String get syncSpaceVerify => '請核對裝置名稱及配對碼與新裝置螢幕一致，只允許你認識的裝置加入。';
+
+  @override
+  String get syncSpaceReject => '拒絕';
+
+  @override
+  String get syncSpaceCode => '配對碼';
+
+  @override
+  String get syncSpaceScan => '掃描配對二維碼';
+
+  @override
+  String get syncSpaceCameraFallback => '相機無法使用或未獲授權，請返回後輸入配對碼。';
+
+  @override
+  String get syncSpaceRequestFailed =>
+      '暫時無法完成，請檢查網路及金鑰或配對碼。配對逾時或被拒絕時，請重新產生配對碼。';
+
+  @override
+  String get syncSpaceRetry => '重新產生配對碼';
+
+  @override
+  String get syncSpaceLeave => '中斷本空間';
+
+  @override
+  String get syncSpaceLeaveWarning => '中斷前請儲存復原金鑰。本空間的本機快取會保留，不會自動併入其他帳號。';
 }

@@ -6,6 +6,7 @@ import 'tmdb_credentials.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/metadata/metadata_queue.dart';
+import '../../data/metadata/metadata_reconciler.dart';
 import '../sources/source_manager.dart';
 import 'providers/tmdb_metadata_plugin.dart';
 import '../artwork/artwork_service.dart';
@@ -38,6 +39,7 @@ class MetadataQueueRunner {
            ArtworkService(
              sources,
              retainedArtwork: () => library.metadata.retainedArtwork,
+             retainedLibraryPath: library.repository.databasePath,
            );
   final LibraryService library;
   final SourceManager sources;
@@ -53,59 +55,27 @@ class MetadataQueueRunner {
   String? _activeMedia;
   static const matchRule = 'original-title-alias-year-v4';
 
-  Future<int> reconcile() async {
+  Future<int> reconcile({bool full = true}) async {
     await sources.load();
     if (library.isClosing || _stopped) return 0;
-    final inputs = <String, String>{};
-    // Load everything in three queries instead of two per media; this runs on
-    // the UI isolate, so per-media round trips scale badly with library size.
-    final resourcesByMedia = <String, List<List<Object?>>>{};
-    final revisions = {for (final c in sources.configs) c.id: c.revision};
-    for (final r in library.db.select(
-      'SELECT r.media_id,r.id,l.source,l.item,r.name FROM resources r JOIN resource_locators l ON l.resource_id=r.id ORDER BY r.media_id,r.id,l.source,l.item',
-    )) {
-      (resourcesByMedia[r['media_id'] as String] ??= []).add([
-        r['id'],
-        r['source'],
-        r['item'],
-        r['name'],
-        revisions[r['source']],
-      ]);
-    }
-    final members = [
-      for (final r in library.db.select(
-        'SELECT media_id FROM memberships ORDER BY media_id',
-      ))
-        r['media_id'] as String,
-    ];
-    // The legacy TMDB language setting (no longer editable) stays in the key
-    // so existing keys stay valid. The UI language is deliberately not part
-    // of it: switching language must not scrape everything again.
-    final language = library.metadata.setting('language');
-    final tmdbRevision = library.metadata.setting('tmdbRevision');
-    for (final media in members) {
-      inputs[media] = MetadataQueue.fingerprint([
-        resourcesByMedia[media] ?? const <List<Object?>>[],
-        language,
-        tmdbRevision,
-      ]);
-    }
-    final added = queue.reconcile(inputs);
-    // A new name rule can match items the previous one could not: give every
-    // automatic miss one more try (user-confirmed matches are untouched).
     final rule =
         '${MediaNameEvidence.ruleVersion}/$matchRule/cover-one-fifth-v2';
-    if (library.metadata.setting('nameRule') != rule) {
-      library.db.execute(
-        '''UPDATE metadata_queue SET state='queued',phase=0,attempts=0,next_at=0,error_code=NULL,
-        job_id=NULL,lease_owner=NULL,lease_until=NULL
-        WHERE state IN ('unmatched','awaitingSelection','failed')
-          AND NOT EXISTS (SELECT 1 FROM metadata_state s WHERE s.media_id=metadata_queue.media_id AND s.association IS NOT NULL)''',
-      );
-      library.metadata.setSetting('nameRule', rule);
-      return added + library.db.updatedRows;
+    final revisions = {for (final c in sources.configs) c.id: c.revision};
+    final executor = library.repository.workExecutor;
+    if (executor != null) {
+      return await executor.request('metadataReconcile', {
+        'full': full,
+        'revisions': revisions,
+        'rule': rule,
+      }) as int;
     }
-    return added;
+    return MetadataReconciler.run(
+      library.db,
+      library.configuration,
+      revisions,
+      rule,
+      full: full,
+    );
   }
 
   Future<MetadataService> _metadata({required bool allowOnline}) async {

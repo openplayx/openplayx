@@ -5100,4 +5100,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDevices => 'Sync devices';
+
+  @override
+  String get syncSpaceTitle => 'Sync space';
+
+  @override
+  String get syncSpaceDescription =>
+      'No email or password needed. Create a space or pair with an existing device.';
+
+  @override
+  String get syncSpaceCreate => 'Create a sync space';
+
+  @override
+  String get syncSpaceJoin => 'Join from a new device';
+
+  @override
+  String get syncSpaceEmail => 'Use an email account instead';
+
+  @override
+  String get syncSpaceRecover => 'Recover with a key';
+
+  @override
+  String get syncSpaceRecoveryKey => 'Recovery key';
+
+  @override
+  String get syncSpaceRecoveryWarning =>
+      'Keep this key somewhere safe. It can grant access to your sync space. If every device and this key are lost, the space cannot be recovered.';
+
+  @override
+  String get syncSpaceNoKey =>
+      'This device has no saved recovery key. You can create a replacement key.';
+
+  @override
+  String get syncSpaceCopyKey => 'Copy key';
+
+  @override
+  String get syncSpaceSavedKey => 'I have saved the key';
+
+  @override
+  String get syncSpaceRotateKey => 'Replace recovery key';
+
+  @override
+  String get syncSpaceRotateWarning =>
+      'The previous recovery key will stop working. Paired devices remain connected. Save the replacement key.';
+
+  @override
+  String get syncSpaceWaiting =>
+      'On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.';
+
+  @override
+  String get syncSpaceExpires =>
+      'Valid for 5 minutes. No data is shared until an existing device approves.';
+
+  @override
+  String get syncSpaceApprove => 'Connect a device';
+
+  @override
+  String get syncSpaceVerify =>
+      'Check that the device and code match the screen you are pairing. Only approve a device you recognize.';
+
+  @override
+  String get syncSpaceReject => 'Reject';
+
+  @override
+  String get syncSpaceCode => 'Pairing code';
+
+  @override
+  String get syncSpaceScan => 'Scan pairing QR code';
+
+  @override
+  String get syncSpaceCameraFallback =>
+      'Camera unavailable or access denied. Go back and enter the pairing code.';
+
+  @override
+  String get syncSpaceRequestFailed =>
+      'Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.';
+
+  @override
+  String get syncSpaceRetry => 'Get a new code';
+
+  @override
+  String get syncSpaceLeave => 'Disconnect this space';
+
+  @override
+  String get syncSpaceLeaveWarning =>
+      'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.';
 }

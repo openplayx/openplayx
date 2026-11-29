@@ -26,13 +26,13 @@ HTTP 输出使用 `addStream` 传递背压及客户端断开，关闭输入生�
 - 库测试覆盖按实际字节升档、短读、缓冲上限、初始位置、缓存内外定位和克隆隔离。
 - 网关测试覆盖首批输出不等待后续读取、相邻 Range 延续、非连续 Range 重置、并发探测、
   有界游标、HEAD、suffix Range、主动释放和客户端断开后的文件关闭。
-- `tool/smb_progressive_benchmark.dart` 可使用仓库外的私有 JSON 配置，对固定模式与渐进模式
+- `test_performance/tool/smb_progressive_benchmark.dart` 可使用仓库外的私有 JSON 配置，对固定模式与渐进模式
   的实际 HTTP 网关做真实文件对照。配置字段为 `host`、`username`、`password`、`domain`、
   `file`、`benchmarkSha256`（偏移 1 GiB 起连续 32 MiB 的 SHA-256），可选 `proxyPort`。
   配置和代理凭据不得提交，也不应上传 SMB 密码到 Relay。
 
 ```sh
-dart run tool/smb_progressive_benchmark.dart /private/path/config.json
+dart run test_performance/tool/smb_progressive_benchmark.dart /private/path/config.json
 ```
 
 本机诊断使用与部署相同版本的独立 sing-box，固定 App 身份转发至 Relay 的 SMB 映射端口；
@@ -54,4 +54,4 @@ dart run tool/smb_progressive_benchmark.dart /private/path/config.json
 SMB 文件句柄打开，不包含预先完成的 SMB 连接/认证，与只计 SMB READ 的首包指标口径不同。
 
 库 20 项测试通过，App 250 项测试通过、6 项按原条件跳过；改动文件静态分析无问题。
-见[原始数据](../benchmarks/smb_progressive_20261112.json)。
+见[原始数据](../../test_performance/reports/smb_progressive_20261112.json)。

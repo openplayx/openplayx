@@ -12,9 +12,78 @@ class SyncStore {
     db.execute('''CREATE TABLE IF NOT EXISTS account_sync_outbox (
       account TEXT NOT NULL,id TEXT NOT NULL,path TEXT NOT NULL,body TEXT NOT NULL,
       created INTEGER NOT NULL,PRIMARY KEY(account,id))''');
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS account_sync_catalog_uid ON account_sync(account,kind,json_extract(data,'\$.resource_uid'))",
+    );
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS account_binding_media ON account_sync(account,json_extract(data,'\$.media_id'),id) WHERE kind='resource_binding'",
+    );
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS account_binding_media_uid ON account_sync(account,json_extract(data,'\$.media_uid')) WHERE kind='resource_binding'",
+    );
+    db.execute(
+      "CREATE INDEX IF NOT EXISTS account_hidden_config ON account_sync(account,json_extract(data,'\$.values.hidden'),id) WHERE kind='config'",
+    );
   }
   final Database db;
   int revision = 0;
+  int mediaRevision = 0;
+  int catalogRevision = 0;
+
+  List<Map<String, dynamic>> bindingsFor(String account, String uid) => db
+      .select(
+        "SELECT data FROM account_sync WHERE account=? AND kind='resource_binding' AND json_extract(data,'\$.resource_uid')=?",
+        [account, uid],
+      )
+      .map((r) => jsonDecode(r['data'] as String) as Map<String, dynamic>)
+      .toList();
+
+  final _catalogResources = <(String, String), int>{};
+  final _catalogFull = <String, int>{};
+
+  /// In-process changes since the last projection. A restarted process or an
+  /// external writer takes the durable full-cache/version-check path once.
+  Set<String>? catalogResourcesSince(String owner, int after) {
+    if (after < 0 || (_catalogFull[owner] ?? -1) > after) return null;
+    return {
+      for (final entry in _catalogResources.entries)
+        if (entry.key.$1 == owner && entry.value > after) entry.key.$2,
+    };
+  }
+
+  List<Map<String, dynamic>> forResources(
+    String owner,
+    String kind,
+    Set<String> ids,
+  ) => db
+      .select(
+        "SELECT data FROM account_sync WHERE account=? AND kind=? AND json_extract(data,'\$.resource_uid') IN (SELECT value FROM json_each(?))",
+        [owner, kind, jsonEncode(ids.toList())],
+      )
+      .map((r) => jsonDecode(r['data'] as String) as Map<String, dynamic>)
+      .toList();
+
+  void _changed(String owner, String kind, Map<String, dynamic>? data) {
+    revision++;
+    if ({'resource_binding', 'media_config', 'config'}.contains(kind)) {
+      mediaRevision++;
+    }
+    if ({
+      'source_binding',
+      'resource',
+      'locator',
+      'resource_binding',
+    }.contains(kind)) {
+      catalogRevision++;
+      final uid = data?['resource_uid'];
+      if (uid is String) {
+        _catalogResources[(owner, uid)] = catalogRevision;
+      } else {
+        _catalogFull[owner] = catalogRevision;
+      }
+    }
+  }
+
   static String newId() {
     final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     bytes[6] = (bytes[6] & 15) | 64;
@@ -42,10 +111,10 @@ class SyncStore {
       .toList();
   void put(String account, String kind, String id, Map<String, dynamic> data) {
     db.execute(
-      'INSERT INTO account_sync VALUES (?,?,?,?) ON CONFLICT(account,kind,id) DO UPDATE SET data=excluded.data',
+      'INSERT INTO account_sync VALUES (?,?,?,?) ON CONFLICT(account,kind,id) DO UPDATE SET data=excluded.data WHERE data<>excluded.data',
       [account, kind, id, jsonEncode(data)],
     );
-    revision++;
+    if (db.updatedRows > 0) _changed(account, kind, data);
   }
 
   void remove(String account, String kind, String id) {
@@ -54,7 +123,7 @@ class SyncStore {
       kind,
       id,
     ]);
-    revision++;
+    if (db.updatedRows > 0) _changed(account, kind, null);
   }
 
   void enqueue(String account, String path, Map<String, dynamic> body) =>

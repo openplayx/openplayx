@@ -4,6 +4,30 @@
 
 对应目标设计：`../../../design/media/media_library.md`（工作区上层设计目录）。
 
+## 大库性能改造（2026-11-29）
+
+对应 [10 万电影库 SQL/UI 评估](https://app.notion.com/p/4264e18f844381eb855bd0ac035d25e5)。本节描述当前实现，后面的首版历史说明保留供追溯。
+
+- `library_display` 的类型、年份、分组身份、排序与卡片字段由事务内触发器维护；索引选择组代表，精确总数按筛选/可见性修订缓存，连续页面使用 `(added_at DESC, id)` 游标。搜索使用持久化字符候选索引，再做原始包含语义校验。
+- 文件数据库的首页统计、继续观看和海报墙读取使用专用只读 isolate；初始化、迁移、扫描入库、元数据 reconcile、账户投影使用独立写入 isolate。SQLite 连接只归所属 isolate 使用，WAL 允许分页与后台写入并行。内存数据库保留同步测试路径。
+- 扫描与元数据整理每 200 项释放事务；持久化 dirty media 只重算变化输入，全量配置变化按稳定 ID 分段。普通重扫保留已完成任务，扫描结束只清理本次失去证据的成员，取消/失败保留目录游标。
+- 首次账户 catalog 使用有界导出页、网络批次和投影事务；播放进度具有独立同步入口，播放采样不再等待 catalog 全量上传。外部变更/重启检查版本，跨库提交失败依赖可重复投影修复。
+- 海报墙按受影响版本组修复已加载页面，详情字段、子项、版本与集合按相关修订缓存；播放进度变化不会清空静态详情缓存。卡片字段/海报随页返回，build 消费缓存。
+- 本地与直连 SMB 目录解析、排序和快照在持久 source isolate 内进行，只传回请求页；快照有容量/时限，第一页刷新。SMB 为维持全局排序，冷列举仍需读取整个目录；经原生访问隧道的连接保留原路径。
+- 海报容量使用独立 SQLite 索引和事务，跨 isolate 发布有持久化意图记录与崩溃恢复；配额淘汰预留空间，保留图片检查与磁盘核对在后台执行。
+
+回归覆盖百页只取百页、结构变化局部修复、详情缓存失效、增量 reconcile、文件数据库后台扫描、账户分批投影/进度同步、包含搜索、跨 isolate 海报配额及中断恢复，以及既有多版本、隐藏源、账户隔离和活跃进度保护。
+
+可复现实验入口：`test_performance/test/library/large_library_test.dart`、`test_performance/test_integration/large_library_performance_test.dart`、`test_performance/test_driver/library_performance.dart`。Android 使用独立 `com.openplayx.benchmark` 应用 ID，避免更改正常应用的数据。真机结果与实验边界见 `../../test_performance/reports/pixel9-library-performance.md`。
+
+## Jellyfin 数据源补充优化（2026-11-29）
+
+Jellyfin/Emby 已增加免总数分页、精简版本数量字段、在途请求合并、400 项 / 30 秒的详情元数据缓存、大 JSON 后台解析与服务端图片尺寸限制。实现与验证边界见 [Jellyfin 数据源优化报告](../../test_performance/reports/jellyfin-source-performance.md)。
+
+## 大批量图片加载（2026-11-29）
+
+图片组件增加可释放的共享请求：离屏移除无用排队，可见图片优先于后台任务，等待队列上限 64 项、每实例并发 2 项；小卡片按实际物理宽度解码。来源图片增加超时和拒绝响应的连接释放。2,000 张不同网络海报的真机对照、全量下载及配额验证见 [图片加载测试报告](../../test_performance/reports/artwork-2000-performance.md)。
+
 ## 使用入口
 
 播放器顶部的「媒体库」按钮打开本机媒体库。界面参照 VidHub（见 `../../../design/research/vidhub-library-organization.md`）：不再创建库，媒体库就是所有已启用「文件源」的汇总海报墙。

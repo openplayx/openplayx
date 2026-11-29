@@ -34,62 +34,84 @@ void main() {
       root.deleteSync(recursive: true);
     });
 
-    test('manifest, browse, resolve, attachments and traversal guard', () async {
-      expect(plugin.manifest.id, isNotEmpty);
-
-      final top = await plugin.browse(const BrowseRequest(), ctx);
-      expect(top.entries.any((e) => e.isFolder && e.name == 'Movies'), isTrue);
-
-      final moviesFolder = top.entries.firstWhere((e) => e.name == 'Movies');
-      final inside = await plugin.browse(
-        BrowseRequest(node: moviesFolder.ref),
-        ctx,
-      );
-      expect(inside.entries.any((e) => e.name == 'film.mkv'), isTrue);
-
-      final film = inside.entries.firstWhere((e) => e.name == 'film.mkv');
-      final stream = await plugin.resolve(ResolveRequest(film.ref), ctx);
-      expect(stream.uri.scheme, 'file');
-      await stream.release();
-
-      // Wrong ownership rejected
-      expect(
-        () => checkOwnership(
-          'loc-1',
-          film.ref,
-          CallContext.forInstance('other'),
-        ),
-        throwsA(isA<PluginException>()),
-      );
-
-      // Path outside root rejected
-      await expectLater(
-        plugin.resolve(
-          const ResolveRequest(ResourceRef('loc-1', '/etc/hosts')),
+    test(
+      'later pages reuse a directory snapshot; page zero refreshes it',
+      () async {
+        final first = await plugin.browse(const BrowseRequest(limit: 1), ctx);
+        expect(first.nextOffset, 1);
+        File('${root.path}/aaa.txt').writeAsStringSync('new');
+        final next = await plugin.browse(
+          const BrowseRequest(offset: 1, limit: 1),
           ctx,
-        ),
-        throwsA(isA<PluginException>()),
-      );
+        );
+        expect(next.entries.single.name, 'notes.txt');
+        final fresh = await plugin.browse(const BrowseRequest(limit: 2), ctx);
+        expect(fresh.entries.last.name, 'aaa.txt');
+      },
+    );
 
-      // Missing file rejected
-      await expectLater(
-        plugin.resolve(
-          ResolveRequest(ResourceRef('loc-1', '${root.path}/missing.mkv')),
+    test(
+      'manifest, browse, resolve, attachments and traversal guard',
+      () async {
+        expect(plugin.manifest.id, isNotEmpty);
+
+        final top = await plugin.browse(const BrowseRequest(), ctx);
+        expect(
+          top.entries.any((e) => e.isFolder && e.name == 'Movies'),
+          isTrue,
+        );
+
+        final moviesFolder = top.entries.firstWhere((e) => e.name == 'Movies');
+        final inside = await plugin.browse(
+          BrowseRequest(node: moviesFolder.ref),
           ctx,
-        ),
-        throwsA(isA<PluginException>()),
-      );
+        );
+        expect(inside.entries.any((e) => e.name == 'film.mkv'), isTrue);
 
-      // Attachment read (sibling NFO) + quotaExceeded guard
-      final nfo = inside.entries.firstWhere((e) => e.name == 'film.nfo');
-      final bytes = await plugin.readAttachment(nfo.ref, ctx, maxBytes: 1024);
-      expect(bytes, isNotEmpty);
-      await expectLater(
-        plugin.readAttachment(nfo.ref, ctx, maxBytes: 2),
-        throwsA(isA<PluginException>()),
-      );
-      await plugin.dispose();
-    });
+        final film = inside.entries.firstWhere((e) => e.name == 'film.mkv');
+        final stream = await plugin.resolve(ResolveRequest(film.ref), ctx);
+        expect(stream.uri.scheme, 'file');
+        await stream.release();
+
+        // Wrong ownership rejected
+        expect(
+          () => checkOwnership(
+            'loc-1',
+            film.ref,
+            CallContext.forInstance('other'),
+          ),
+          throwsA(isA<PluginException>()),
+        );
+
+        // Path outside root rejected
+        await expectLater(
+          plugin.resolve(
+            const ResolveRequest(ResourceRef('loc-1', '/etc/hosts')),
+            ctx,
+          ),
+          throwsA(isA<PluginException>()),
+        );
+
+        // Missing file rejected
+        await expectLater(
+          plugin.resolve(
+            ResolveRequest(ResourceRef('loc-1', '${root.path}/missing.mkv')),
+            ctx,
+          ),
+          throwsA(isA<PluginException>()),
+        );
+
+        // Attachment read (sibling NFO) + quotaExceeded guard
+        final nfo = inside.entries.firstWhere((e) => e.name == 'film.nfo');
+        final bytes = await plugin.readAttachment(nfo.ref, ctx, maxBytes: 1024);
+        expect(bytes, isNotEmpty);
+        await expectLater(
+          plugin.readAttachment(nfo.ref, ctx, maxBytes: 2),
+          throwsA(isA<PluginException>()),
+        );
+        await plugin.dispose();
+      },
+    );
   });
 
   group('SourceConfig, SourceConnection & SourceRemote', () {

@@ -1,0 +1,166 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
+import 'package:openplayx/data/library/library_database.dart';
+import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/sync/sync_service.dart';
+import 'package:openplayx/features/settings/sync_space_page.dart';
+
+import '../../app_test_host.dart';
+import '../../data/sync/sync_space_identity_test.dart'
+    show SpaceSecrets, spaceSession, spaceUid;
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  await tester.pumpAndSettle();
+}
+
+AccountSyncService fixture(
+  WidgetTester tester,
+  Future<http.Response> Function(http.Request) handler,
+) {
+  final config = sqlite3.openInMemory(), db = sqlite3.openInMemory();
+  ConfigurationDatabase.initialize(config);
+  LibraryDatabase.initialize(db);
+  final account = RelaySubscription(
+    config,
+    namespace: 'sync_space',
+    client: MockClient(handler),
+  );
+  final sync = AccountSyncService(
+    config,
+    db,
+    spaceAccount: account,
+    spaceSecrets: SpaceSecrets(),
+  );
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+    sync.dispose();
+    account.close();
+    db.close();
+    config.close();
+  });
+  return sync;
+}
+
+void main() {
+  for (final width in [360.0, 1100.0]) {
+    testWidgets('create without email shows recovery key and fits at $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var emailOpened = false;
+      final paths = <String>[];
+      final sync = fixture(tester, (request) async {
+        paths.add(request.url.path);
+        return http.Response(jsonEncode(spaceSession()), 200);
+      });
+      await tester.pumpWidget(
+        TestApp(
+          home: SyncSpaceSetupPage(
+            sync: sync,
+            loginWithEmail: () async {
+              emailOpened = true;
+              return false;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+      await settle(tester);
+      expect(paths, ['/v1/sync-space/create', '/v1/sync-space/me']);
+      expect(emailOpened, isFalse);
+      expect(sync.anonymous, isTrue);
+      expect(sync.enabled, isFalse);
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        startsWith('OPX1.$spaceUid.'),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'new device QR contains only the approval code and closing cancels the request',
+    (tester) async {
+      final paths = <String>[];
+      final sync = fixture(tester, (request) async {
+        paths.add(request.url.path);
+        return http.Response(
+          jsonEncode(
+            request.url.path.endsWith('/start')
+                ? {
+                    'pairing_id': spaceUid,
+                    'code': 'ABCDEFGH23',
+                    'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
+                  }
+                : {'status': 'cancelled'},
+          ),
+          200,
+        );
+      });
+      await tester.pumpWidget(TestApp(home: SyncSpaceJoinPage(sync: sync)));
+      await settle(tester);
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('ABCDE FGH23'), findsOneWidget);
+      expect(sync.accountId, isNull);
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+      expect(paths, [
+        '/v1/sync-space/pairings/start',
+        '/v1/sync-space/pairings/cancel',
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('existing device must review a pairing request before approval', (
+    tester,
+  ) async {
+    final paths = <String>[];
+    final sync = fixture(tester, (request) async {
+      paths.add(request.url.path);
+      return http.Response(
+        jsonEncode(
+          request.url.path.endsWith('/lookup')
+              ? {
+                  'code': 'ABCDEFGH23',
+                  'name': 'Living room TV',
+                  'platform': 'tvos',
+                }
+              : {'status': 'approved'},
+        ),
+        200,
+      );
+    });
+    sync.spaces.transport.adoptSpaceSession(spaceSession());
+    await tester.pumpWidget(TestApp(home: SyncSpaceApprovePage(sync: sync)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('sync-space-pair-code')),
+      'ABCDE FGH23',
+    );
+    await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
+    await settle(tester);
+    expect(paths, ['/v1/sync-space/pairings/lookup']);
+    expect(find.textContaining('Living room TV'), findsOneWidget);
+    await tester.tap(find.text('连接新设备').hitTestable().last);
+    await settle(tester);
+    expect(paths.last, '/v1/sync-space/pairings/approve');
+    expect(tester.takeException(), isNull);
+  });
+}

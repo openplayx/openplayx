@@ -47,7 +47,11 @@ class MetadataRuntime with WidgetsBindingObserver {
     _started = true;
     WidgetsBinding.instance.addObserver(this);
     _changes = library.changes.listen((_) {
-      _dirty = true;
+      if (_closed || library.isClosing) return;
+      // Task completion and playback updates are not scan input changes.
+      _dirty = library.db
+          .select('SELECT 1 FROM metadata_dirty LIMIT 1')
+          .isNotEmpty;
       _scheduleRefresh();
     });
     // Boosts are picked up by the running batch's next claim; this only wakes
@@ -102,7 +106,7 @@ class MetadataRuntime with WidgetsBindingObserver {
         // Cleared first: a change during the reconcile marks it dirty again.
         _dirty = false;
         try {
-          await _runner!.reconcile();
+          await _runner!.reconcile(full: _reconciled != inputs);
           _reconciled = inputs;
         } catch (_) {
           _dirty = true;

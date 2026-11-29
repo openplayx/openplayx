@@ -1,3 +1,4 @@
+import 'library_performance_schema.dart';
 import '../storage/app_directories.dart';
 
 import 'dart:io';
@@ -47,6 +48,7 @@ abstract final class LibraryDatabase {
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) throw StateError(appStrings.libraryDbTooNew);
     db.execute('PRAGMA busy_timeout=5000');
+    db.execute('PRAGMA journal_mode=WAL');
     if (current != 0 && current < 5) {
       throw StateError(appStrings.syncLegacyDatabase);
     }
@@ -165,6 +167,7 @@ abstract final class LibraryDatabase {
       MetadataQueue.migrate(db);
       db.execute('PRAGMA user_version=$version');
     });
+    transaction(db, () => LibraryPerformanceSchema.initialize(db));
     if (recoverInterrupted) metadata.recover();
     // A crashed or interrupted scan must never reconcile missing observations.
     if (recoverInterrupted) {

@@ -9092,6 +9092,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sync devices'**
   String get syncDevices;
+
+  /// No description provided for @syncSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync space'**
+  String get syncSpaceTitle;
+
+  /// No description provided for @syncSpaceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'No email or password needed. Create a space or pair with an existing device.'**
+  String get syncSpaceDescription;
+
+  /// No description provided for @syncSpaceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a sync space'**
+  String get syncSpaceCreate;
+
+  /// No description provided for @syncSpaceJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join from a new device'**
+  String get syncSpaceJoin;
+
+  /// No description provided for @syncSpaceEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an email account instead'**
+  String get syncSpaceEmail;
+
+  /// No description provided for @syncSpaceRecover.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover with a key'**
+  String get syncSpaceRecover;
+
+  /// No description provided for @syncSpaceRecoveryKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery key'**
+  String get syncSpaceRecoveryKey;
+
+  /// No description provided for @syncSpaceRecoveryWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this key somewhere safe. It can grant access to your sync space. If every device and this key are lost, the space cannot be recovered.'**
+  String get syncSpaceRecoveryWarning;
+
+  /// No description provided for @syncSpaceNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no saved recovery key. You can create a replacement key.'**
+  String get syncSpaceNoKey;
+
+  /// No description provided for @syncSpaceCopyKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy key'**
+  String get syncSpaceCopyKey;
+
+  /// No description provided for @syncSpaceSavedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'I have saved the key'**
+  String get syncSpaceSavedKey;
+
+  /// No description provided for @syncSpaceRotateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace recovery key'**
+  String get syncSpaceRotateKey;
+
+  /// No description provided for @syncSpaceRotateWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous recovery key will stop working. Paired devices remain connected. Save the replacement key.'**
+  String get syncSpaceRotateWarning;
+
+  /// No description provided for @syncSpaceWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.'**
+  String get syncSpaceWaiting;
+
+  /// No description provided for @syncSpaceExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for 5 minutes. No data is shared until an existing device approves.'**
+  String get syncSpaceExpires;
+
+  /// No description provided for @syncSpaceApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a device'**
+  String get syncSpaceApprove;
+
+  /// No description provided for @syncSpaceVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the device and code match the screen you are pairing. Only approve a device you recognize.'**
+  String get syncSpaceVerify;
+
+  /// No description provided for @syncSpaceReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get syncSpaceReject;
+
+  /// No description provided for @syncSpaceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code'**
+  String get syncSpaceCode;
+
+  /// No description provided for @syncSpaceScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pairing QR code'**
+  String get syncSpaceScan;
+
+  /// No description provided for @syncSpaceCameraFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable or access denied. Go back and enter the pairing code.'**
+  String get syncSpaceCameraFallback;
+
+  /// No description provided for @syncSpaceRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.'**
+  String get syncSpaceRequestFailed;
+
+  /// No description provided for @syncSpaceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a new code'**
+  String get syncSpaceRetry;
+
+  /// No description provided for @syncSpaceLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect this space'**
+  String get syncSpaceLeave;
+
+  /// No description provided for @syncSpaceLeaveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.'**
+  String get syncSpaceLeaveWarning;
 }
 
 class _AppLocalizationsDelegate

@@ -155,31 +155,44 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
               ),
             ),
           Expanded(
-            child: ListView(
+            child: ListView.builder(
               padding: AppSpacing.page(context),
-              children: [
-                if (_folders.isNotEmpty)
-                  ContentRow(
-                    leading: Icon(AppIcons.parent),
-                    title: Text(l.backToParent),
-                    onTap: _busy ? null : _up,
-                  ),
-                if (!_busy && _error == null && _entries.isEmpty)
-                  ContentRow(title: Text(l.folderEmpty)),
-                for (final entry in _entries)
-                  ContentRow(
-                    leading: Icon(
-                      entry.isFolder ? AppIcons.folder : AppIcons.playMedia,
-                    ),
-                    title: Text(entry.name),
-                    onTap: _busy ? null : () => _open(entry),
-                  ),
-                if (_next != null)
-                  ShadButton.ghost(
+              itemCount:
+                  (_folders.isNotEmpty ? 1 : 0) +
+                  (_entries.isEmpty && !_busy && _error == null
+                      ? 1
+                      : _entries.length) +
+                  (_next != null ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (_folders.isNotEmpty) {
+                  if (index == 0)
+                    return ContentRow(
+                      leading: Icon(AppIcons.parent),
+                      title: Text(l.backToParent),
+                      onTap: _busy ? null : _up,
+                    );
+                  index--;
+                }
+                if (_entries.isEmpty &&
+                    !_busy &&
+                    _error == null &&
+                    index == 0) {
+                  return ContentRow(title: Text(l.folderEmpty));
+                }
+                if (index >= _entries.length)
+                  return ShadButton.ghost(
                     onPressed: _busy ? null : () => _load(more: true),
                     child: Text(l.loadMore),
+                  );
+                final entry = _entries[index];
+                return ContentRow(
+                  leading: Icon(
+                    entry.isFolder ? AppIcons.folder : AppIcons.playMedia,
                   ),
-              ],
+                  title: Text(entry.name),
+                  onTap: _busy ? null : () => _open(entry),
+                );
+              },
             ),
           ),
         ],

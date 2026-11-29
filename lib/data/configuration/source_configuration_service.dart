@@ -252,16 +252,8 @@ class SourceConfigurationService {
     );
   });
 
-  String get _appearanceOwner {
-    final session = ConfigurationDatabase.readSetting(
-      _db,
-      'relay_account',
-      'session',
-    );
-    return session is Map && session['userId'] is String
-        ? session['userId'] as String
-        : 'local';
-  }
+  String get _appearanceOwner =>
+      ConfigurationDatabase.dataAccount(_db) ?? 'local';
 
   String? appearance(String key) {
     final owner = _appearanceOwner;

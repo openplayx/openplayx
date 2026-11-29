@@ -15,7 +15,9 @@ PLATFORM ?=
 # run-seeded: any `flutter run -d` device id (empty: Flutter's default).
 DEVICE ?=
 
-# Integration tests (integration_test/README.md): live services are required.
+.PHONY: performance integration-macos integration-ios integration-android integration-metadata
+
+# Integration tests (test_integration/README.md): live services are required.
 IT_DEFINES := build/integration-defines.json
 # Small local model for the assistant movie flow, with room for every tool.
 OLLAMA_BASE ?= qwen3:14b
@@ -24,15 +26,16 @@ OLLAMA_CTX ?= 32768
 # integration-ios / integration-android device ids.
 IOS_SIM ?= $(shell xcrun simctl list devices booted 2>/dev/null | grep -Eo '[0-9A-F-]{36}' | head -1)
 ANDROID_DEVICE ?= emulator-5554
-IT_MOBILE := integration_test/playback_test.dart integration_test/playback_recovery_test.dart \
-	integration_test/ffmpeg_bridge_test.dart \
-	integration_test/whisper_bridge_test.dart integration_test/source_storage_test.dart \
-	integration_test/sources_test.dart integration_test/mobile_ai_playback_test.dart \
-	integration_test/metadata_background_test.dart
-IT_DRIVE = flutter drive --driver=test_driver/integration_test.dart -d macos \
-	--dart-define-from-file=$(IT_DEFINES) --target=integration_test/$(1)
+IT_MOBILE := test_integration/playback_test.dart test_integration/playback_recovery_test.dart \
+	test_integration/ffmpeg_bridge_test.dart \
+	test_integration/whisper_bridge_test.dart test_integration/source_storage_test.dart \
+	test_integration/sources_test.dart test_integration/mobile_ai_playback_test.dart \
+	test_integration/metadata_background_test.dart
+IT_DRIVE = flutter drive --driver=test_integration/test_driver/integration_test.dart -d macos \
+	--dart-define-from-file=$(IT_DEFINES) --target=test_integration/$(1)
 
 help:
+	@echo "make performance                 Explicitly run the host performance suite"
 	@echo "make ios-devices                 List connected iOS devices"
 	@echo "make ios-build                   Build a signed release Runner.app"
 	@echo "make ios-install [IOS_DEVICE=…]  Build release and install it on a device"
@@ -49,9 +52,12 @@ help:
 	@echo "make integration-metadata [DEVICE=…]  Seeded VM SMB/TMDB matching regression (default macOS)"
 
 # The seed is passed as one runtime argument; never echo its credentials.
+performance:
+	python3 test_performance/run.py local
+
 integration-metadata: seed
-	@flutter drive --driver=test_driver/integration_test.dart \
-		--target=integration_test/metadata_matching_test.dart -d $(or $(DEVICE),macos) \
+	@flutter drive --driver=test_integration/test_driver/integration_test.dart \
+		--target=test_integration/metadata_matching_test.dart -d $(or $(DEVICE),macos) \
 		$$(dart run tool/debug_seed.dart define)
 
 ios-devices:
@@ -126,16 +132,16 @@ integration-ollama:
 	ollama create $(OLLAMA_MODEL) -f build/ollama-it.Modelfile
 
 integration-macos: integration-defines
-	flutter test -d macos --dart-define-from-file=$(IT_DEFINES) $(filter-out \
-		integration_test/metadata_background_test.dart integration_test/mobile_ai_playback_test.dart,$(IT_MOBILE)) \
-		integration_test/ui_screenshots_test.dart
+	python3 test_integration/run.py device --device macos $(filter-out \
+		test_integration/metadata_background_test.dart test_integration/mobile_ai_playback_test.dart,$(IT_MOBILE)) \
+		test_integration/ui_screenshots_test.dart -- --dart-define-from-file=$(IT_DEFINES)
 	$(call IT_DRIVE,player_window_test.dart)
 	$(call IT_DRIVE,assistant_movie_flow_test.dart)
 
 integration-ios: integration-defines
 	@test -n "$(IOS_SIM)" || { echo "Boot an iOS simulator or set IOS_SIM=<udid>" >&2; exit 1; }
-	flutter test -d $(IOS_SIM) --dart-define-from-file=$(IT_DEFINES) $(IT_MOBILE)
+	python3 test_integration/run.py device --device $(IOS_SIM) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES)
 
 integration-android: integration-defines
-	flutter test -d $(ANDROID_DEVICE) --dart-define-from-file=$(IT_DEFINES) \
-		--dart-define=OPENPLAYX_METADATA_DATABASE=metadata_workmanager_test.sqlite3 $(IT_MOBILE)
+	python3 test_integration/run.py device --device $(ANDROID_DEVICE) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES) \
+		--dart-define=OPENPLAYX_METADATA_DATABASE=metadata_workmanager_test.sqlite3

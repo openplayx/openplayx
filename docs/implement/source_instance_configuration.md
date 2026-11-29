@@ -47,7 +47,7 @@ SQLite 文件位于应用支持目录的 `configuration.sqlite3`，包含：
 ```sh
 flutter analyze
 flutter test
-flutter test integration_test/source_storage_test.dart -d macos
+python3 test_integration/run.py device --device macos source_storage_test.dart
 ```
 
 真实 SMB、Plex、Jellyfin 服务的启动和初始化见 [临时服务说明](../../tool/source_services/README.md)。`sources_test.dart` 通过配置服务保存实例和凭据，按默认实例浏览、比较完整字节/Range，然后用 libVLC 播放并 Seek；播放过程中禁用实例，验证当前句柄仍可使用而新请求被拒绝。

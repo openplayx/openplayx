@@ -117,9 +117,10 @@ runs on the device and refuses local/private addresses.
 ## Data and privacy
 
 - `configuration.sqlite3` stores settings, source credentials, API keys and
-  service tokens on their configuration items. It currently uses neither a
-  separate OS keychain nor application-level database encryption. Protect
-  the app data directory and any backups.
+  service tokens on their configuration items. Some source credentials, anonymous
+  recovery keys and pairing proofs use OS secure storage; other existing
+  credentials keep their current storage. There is no application-level database
+  encryption. Protect the app data directory and any backups.
 - `library.sqlite3` stores media records, progress, conversations, jobs and
   artifacts. Account progress is separated from unclaimed local progress.
   Version-5 account tables are added without erasing existing data; unsupported
@@ -135,6 +136,8 @@ runs on the device and refuses local/private addresses.
   see [SENTRY.md](SENTRY.md) for collection and build settings. Never publish
   databases, debug seeds or logs containing secrets.
 
+Anonymous sync is available under **Settings → Account sync**: create a space without email/password, approve a new device using a QR/pairing code, or recover with a saved key. Email sign-in remains optional. Recovery keys and pairing proofs use OS secure storage; existing session-token storage is unchanged. If every paired device and the recovery key are lost, the anonymous space cannot be recovered. Requires the matching API deployment; see [implementation and release notes](docs/implement/account_sync.md).
+
 See [security reporting](SECURITY.md) and
 [current implementation notes](docs/README.md).
 
@@ -147,7 +150,7 @@ flutter test
 
 Tests requiring native players, models, real services or devices have
 additional requirements. Read [unit/widget tests](test/README.md),
-[integration tests](integration_test/README.md) and
+[integration tests](test_integration/README.md) and
 [test service setup](tool/source_services/README.md). Live checks are opt-in;
 passing mocked tests does not verify every device or media format.
 
@@ -226,3 +229,5 @@ Baidu Netdisk browser authorization, publisher setup and acceptance: [guide](doc
 Platform Relay configuration is the default for new installations: sign in under Settings → Remote access to subscribe to enabled platform nodes and device-authorized services. Custom imports remain available and take priority until **Use platform default** is selected. Existing imports are preserved. Profiles refresh every minute and retain the last configuration when its freshness timestamp expires. The initial recommended node is fixed until the user changes it; TCP/TLS test results never switch nodes automatically. An empty node pool is shown as unavailable.
 
 Apple TV: an experimental tvOS 0.0.4 IPA is available for re-signing and sideloading. See [installation, build and limits](docs/tvos.md).
+
+Test suites: [`test/`](test/README.md) · [`test_integration/`](test_integration/README.md) · [`test_performance/`](test_performance/README.md). Performance runs require an explicit invocation.

@@ -80,7 +80,7 @@ flutter run -d macos
 
 ## 数据与隐私
 
-- `configuration.sqlite3` 在所属配置项中保存设置、来源凭据、API Key 和服务 token。目前不使用独立系统钥匙串，也未提供应用层数据库加密，请保护应用数据目录及其备份。
+- `configuration.sqlite3` 在所属配置项中保存设置、来源凭据、API Key 和服务 token。部分来源凭据、匿名同步恢复密钥与配对证明使用系统安全存储；其余现有凭据仍沿用配置存储。未提供应用层数据库加密，请保护应用数据目录及其备份。
 - `library.sqlite3` 保存媒体记录、进度、对话、任务与产物。账号进度与未认领的本机进度分别保存。版本 5 新增账号表采用增量建表；不支持的旧媒体库会保留数据并拒绝打开，不再自动清空。
 - 模型请求可能包含对话及已授权工具上下文；联网搜索发送至配置的搜索服务，网页读取直接访问目标公网网站。本地播放不需要 AI 模型。
 - Sentry 错误上报默认开启，收集及构建配置见 [SENTRY.md](SENTRY.md)。不要公开含凭据的数据库、调试种子或日志。
@@ -94,11 +94,11 @@ flutter analyze
 flutter test
 ```
 
-原生播放器、模型、真实服务与设备测试有额外要求，见 [单元/Widget 测试](test/README.md)、[原生集成测试](integration_test/README.md) 和 [测试服务准备](tool/source_services/README.md)。真实联网检查需显式启用；模拟测试通过不等于所有设备和媒体格式均已验证。
+原生播放器、模型、真实服务与设备测试有额外要求，见 [单元/Widget 测试](test/README.md)、[原生集成测试](test_integration/README.md) 和 [测试服务准备](tool/source_services/README.md)。真实联网检查需显式启用；模拟测试通过不等于所有设备和媒体格式均已验证。
 
 `lib/` 分层组织，每层只依赖其下的层（由 `test/architecture_test.dart` 检查）：`core`（接口与纯模型）、`data`（存储与来源连接器）、`capabilities`（App 与 AI 共用的基础能力：来源、媒体库、元数据、媒体处理、语音识别、播放入口，以及它们的全局开关）、`assistant`（AI：模型接入、会话，以及把基础能力包装成 AI 工具的插件）、`ui`（设计系统）、`features`（各界面，按 `model`/`controller`/`view` 拆分）和 `app`（装配与导航）。libVLC 播放桥接位于同级仓库 [package-libvlc](https://github.com/openplayx/package-libvlc)，文件格式播放测试也在其中。
 
-启用“设置 → 账号同步”后，仅上传所关联来源的身份／目录、共享偏好和观看记录。设备凭据、目录授权与视频字节不会由此功能上传；现有本机观看记录需单独确认导入。缓存和上传队列保存在本机，详见[账号同步说明](docs/implement/account_sync.md)。
+“设置 → 账号同步”支持免邮箱创建空间、扫码／配对码加入和恢复密钥找回，邮箱登录可选。启用后，仅上传所关联来源的身份／目录、共享偏好和观看记录。设备凭据、目录授权与视频字节不会由此功能上传；现有本机观看记录需单独确认导入。缓存和上传队列保存在本机，详见[账号同步说明](docs/implement/account_sync.md)。
 
 ## 文档与贡献
 
@@ -144,3 +144,5 @@ Apple TV：提供实验版 tvOS 0.0.4 IPA，需重新签名后侧载。安装、
 LG 电视：新增实验性 [webOS 客户端](docs/webos.md)，目标 webOS 6.x 及以上，可打包为开发者模式侧载的 `.ipk`。当前通过同一局域网中的电脑端共享媒体库播放，需要电脑端保持运行；LG 真机验收尚待完成。
 
 三星电视：新增实验性 [Tizen 客户端](docs/tizen.md)，目标 Tizen 6.5 及以上，复用电脑端局域网媒体库。提供未签名资源包和 `.wgt` 签名脚本；需 Samsung 开发者证书，尚待真机验收。
+
+Test suites: [`test/`](test/README.md) · [`test_integration/`](test_integration/README.md) · [`test_performance/`](test_performance/README.md). Performance runs require an explicit invocation.

@@ -194,6 +194,13 @@ class MetadataRepository {
                 '',
           }
         : jsonDecode(r['fields'] as String) as Map<String, dynamic>;
+    return applySharedFields(media, result);
+  }
+
+  Map<String, dynamic> applySharedFields(
+    String media,
+    Map<String, dynamic> result,
+  ) {
     final shared = sharedOverrides?.call(media) ?? {};
     for (final key in ['title', 'overview', 'year']) {
       if (shared.containsKey(key)) result[key] = shared[key];
@@ -464,7 +471,12 @@ class MetadataRepository {
       )
       .toList();
 
-  ArtworkDescriptor? selectedArtwork(String media, {String type = 'poster'}) {
+  ArtworkDescriptor? selectedArtwork(
+    String media, {
+    String type = 'poster',
+    String? snapshot,
+    bool fromSnapshot = false,
+  }) {
     final shared = sharedOverrides?.call(media)[type];
     if (shared is Map &&
         shared['provider'] == 'tmdb' &&
@@ -477,6 +489,13 @@ class MetadataRepository {
           remote: Uri.parse('https://image.tmdb.org/t/p/original$key'),
         );
       }
+    }
+    if (fromSnapshot) {
+      return snapshot == null
+          ? null
+          : ArtworkDescriptor.fromJson(
+              jsonDecode(snapshot) as Map<String, dynamic>,
+            );
     }
     final row = db.select(
       'SELECT descriptor FROM artwork_selections WHERE media_id=? AND type=?',

@@ -29,6 +29,9 @@ class PreviewArtwork extends ArtworkService {
       files[artwork.id] ??
       files['${artwork.type}:${artwork.id.hashCode.abs() % 6}'] ??
       files[artwork.type]!;
+  @override
+  ArtworkLoad acquire(ArtworkDescriptor artwork) =>
+      ArtworkLoad.unmanaged(load(artwork));
 }
 
 /// A series with one season of twelve episodes.

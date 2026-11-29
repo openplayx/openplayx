@@ -48,6 +48,20 @@ void main() {
   });
   tearDown(() => service.close());
   test(
+    'ordinary unchanged rescan preserves completed metadata tasks',
+    () async {
+      final scope = service.addFileSource('s');
+      await service.scan(scope, sources);
+      final id = service.query().single['id'] as String;
+      service.db.execute(
+        "UPDATE metadata_queue SET state='completed',input_key='same' WHERE media_id=?",
+        [id],
+      );
+      await service.scan(scope, sources);
+      expect(MetadataQueue(service.db).item(id)!['state'], 'completed');
+    },
+  );
+  test(
     'file sources are named, can be disabled and hide only their own media',
     () async {
       final a = service.addFileSource('s', root: '/a', name: 'Movies');

@@ -76,6 +76,9 @@ class TestMetadataProvider implements Plugin, MetadataCapability {
 }
 
 class TestArtwork extends ArtworkService {
+  @override
+  ArtworkLoad acquire(ArtworkDescriptor artwork) =>
+      ArtworkLoad.unmanaged(load(artwork));
   TestArtwork(super.sources);
   final fetched = <String>[];
   @override

@@ -4,7 +4,7 @@ Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployme
 
 ## Using it
 
-1. Open **Settings → Account sync** and sign in with the shared platform account.
+1. Open **Settings → Account sync**, confirm sharing consent, then create an anonymous space, join one from a new device, recover with a key, or optionally use the existing email account.
 2. Enable sync explicitly. Existing local watch records stay unclaimed.
 3. Associate a device connection with a new logical source, or an existing source whose server/account namespace/shared root you verified. Keep endpoint addresses, credentials and directory grants on this device. Compatible path protocols may use an explicit root mapping.
 4. Sync. Scanned resources register in batches of at most 25 and below the JSON body limit. A second device can associate its own endpoint with the same source and materialize the cached catalog.
@@ -12,6 +12,29 @@ Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployme
 6. Watch history is available from movie/file/TV detail actions and Account sync. Restore retains the old point, creates a new server session and uses the existing playback entry.
 
 设备与账号：同步设备独立于 Relay。撤销同步设备不清除共享账号登录；撤销 Relay 不清除同步账号。恢复被撤销的本设备需重新密码登录后显式恢复，旧会话不能自行更换安装 ID 绕过撤销。
+
+## 免邮箱同步空间（2026-11-29）
+
+新用户无需注册邮箱或密码。创建空间后显示恢复密钥，用户自行保存。新设备选择“新设备加入”，显示 5 分钟有效的二维码和 10 位配对码；已有设备选择“连接新设备”，扫码或输入配对码，核对设备名称和屏幕配对码后明确批准。申请被批准前不能读取共享配置。关闭配对页会取消申请，迟到响应不会激活已取消身份。
+
+二维码仅含配对码，不含恢复密钥、join proof、访问令牌或刷新令牌。Android、iOS、macOS 可在 App 内扫码；电视、Linux、Windows 使用手动配对码。摄像头拒绝授权时保留手动输入。摄像头原生权限和真实扫码仍需真机验收。采用 [mobile_scanner](https://pub.dev/packages/mobile_scanner) 与 [qr_flutter](https://pub.dev/packages/qr_flutter)，tvOS 不引入原生摄像头插件。
+
+恢复密钥使用 `OPX1.<space UUID>.<256-bit secret>` 格式。恢复密钥和配对证明通过现有 `SourceSecureStore` 存入系统安全存储，SQLite 只存其引用；不提供安全存储失败后降级为明文的路径。会话令牌仍沿用现有 SQLite 会话机制，不能据此声称整个本机数据库已加密。首次创建或恢复的网络重试保留原始请求 ID 和证明，避免重复创建空间。
+
+已配对设备可显式更换恢复密钥，旧密钥立即失效，已配对设备继续使用。App 在线核对密钥版本，不把其他设备已更换的旧本机密钥展示为当前密钥。普通配对不分发恢复密钥。所有设备与恢复密钥都丢失时无法找回；未绑定邮箱，不存在邮件找回流程。
+
+匿名会话使用独立 `sync_space` 命名空间，只授权同步服务，不获得 Relay、账号管理或其他产品权限。资料库进度、字幕选择、外观及同步缓存随当前数据身份隔离；邮箱平台会话保留，切换身份不合并历史。断开空间会暂停同步、撤销本机会话并保留该空间的本机缓存。邮箱登录仍可作为原有同步方式；匿名空间与邮箱账号的绑定/合并未在此版本自动执行。
+
+API 新增 `/v1/sync-space`，通过 `SYNC_IDENTITY` / `SyncIdentity` 和追加的 `v5-sync-identity` migration 持久化身份、配对及加密重放结果。仍使用现有 `SYNC_ACCOUNT` 处理 S1–S3 数据，无需修改已有邮箱账号记录。发布时必须先部署 API 的新绑定与迁移，再发布 App。
+
+### 本次验证记录（2026-11-29）
+
+- App 全量回归：847 项通过、5 项跳过。
+- 恢复密钥版本完善后的同步／账号专项：36 项通过；最后的空值与格式整理后，11 项新增身份／页面用例再次通过。
+- `flutter analyze --no-pub --no-fatal-infos` 无错误或警告；当前工作区仍有 209 条信息级诊断，包括 SDK `material.dart` 弃用和现有风格提示，严格分析不是零诊断。
+- API 完整单测：165 项通过，行覆盖率 99.24%；实际 workerd 集成行覆盖率 76.84%，独立 70% 门禁通过。
+- Worker dry-run 和两仓库 `git diff --check` 通过；iOS/macOS 摄像头权限 plist 与 entitlement 语法校验通过。
+- 未执行生产部署、真实账号导入或摄像头真机扫码验收。App 工作区原有的其他改动保留。
 
 ## Modules and persistence
 

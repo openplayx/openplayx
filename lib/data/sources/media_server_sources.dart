@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import '../remote_access/remote_transport.dart';
 
@@ -11,6 +12,9 @@ import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
 import '../../l10n/l10n.dart';
+
+Future<Object?> _decodeLargeMediaJson(String text) =>
+    Isolate.run(() => jsonDecode(text));
 
 /// Host-owned authenticated network boundary. URLs from a server response must
 /// stay on the configured origin and inside its base path before adding secrets.
@@ -162,42 +166,66 @@ class SourceHttp {
           .bind(response)
           .timeout(Duration(seconds: config.requestTimeoutSeconds))
           .join();
-      return text.isEmpty ? null : jsonDecode(text);
+      if (text.isEmpty) return null;
+      return config.kind.mediaBrowser && text.length >= 64 * 1024
+          ? await _decodeLargeMediaJson(text)
+          : jsonDecode(text);
     } finally {
       connection.close();
     }
   }
 
-  Future<List<int>> attachment(String path, {required int maxBytes}) async {
+  Future<List<int>> attachment(
+    String path, {
+    required int maxBytes,
+    Map<String, String> query = const {},
+  }) async {
     final connection = await _connect();
+    HttpClientRequest? opened;
+    var completed = false;
     try {
       final request = await connection.client.getUrl(
-        uri(path, const {}, connection.address),
+        uri(path, query, connection.address),
       );
+      opened = request;
       request.followRedirects = false;
       _headers.forEach(request.headers.set);
-      final response = await request.close();
+      final response = await request.close().timeout(
+        Duration(seconds: config.requestTimeoutSeconds),
+        onTimeout: () {
+          request.abort();
+          throw TimeoutException('Artwork response timed out');
+        },
+      );
       if (response.statusCode != 200 ||
           ![
             'image/jpeg',
             'image/png',
             'image/webp',
           ].contains(response.headers.contentType?.mimeType)) {
-        await response.drain<void>();
+        await response.listen(null).cancel();
         throw PluginException(
           'invalidArtwork',
           appStrings.errServerArtworkUnavailable,
         );
       }
+      if (response.contentLength > maxBytes) {
+        await response.listen(null).cancel();
+        throw PluginException('quotaExceeded', appStrings.errImageTooLarge);
+      }
       final bytes = <int>[];
-      await for (final chunk in response) {
+      await for (final chunk in response.timeout(
+        Duration(seconds: config.requestTimeoutSeconds),
+      )) {
         if (bytes.length + chunk.length > maxBytes) {
           throw PluginException('quotaExceeded', appStrings.errImageTooLarge);
         }
         bytes.addAll(chunk);
       }
+      completed = true;
       return bytes;
     } finally {
+      if (!completed) opened?.abort();
       connection.close();
     }
   }
@@ -265,17 +293,52 @@ class JellyfinPlugin
         SourceAttachmentCapability {
   JellyfinPlugin(this.config, this.http);
   static const _fields =
-      'MediaSources,ParentId,Overview,Genres,ProviderIds,OriginalTitle';
+      'MediaSourceCount,ParentId,Overview,Genres,ProviderIds,OriginalTitle';
+  final _metadata = <String, ({SourceMediaInfo info, DateTime at})>{};
+  final _browsePending = <String, Future<BrowseResult>>{};
+  final _lookupPending = <String, Future<SourceMediaInfo?>>{};
+  bool _closed = false;
+
+  SourceMediaInfo? _remember(Map<String, dynamic> item) {
+    final info = _jellyfinInfo(item);
+    if (info != null && !_closed) {
+      _metadata.remove(info.id);
+      _metadata[info.id] = (info: info, at: DateTime.now());
+      while (_metadata.length > 400) {
+        _metadata.remove(_metadata.keys.first);
+      }
+    }
+    return info;
+  }
+
+  Future<SourceMediaInfo?> _lookup(String id) async {
+    final cached = _metadata[id];
+    if (cached != null &&
+        DateTime.now().difference(cached.at) < const Duration(seconds: 30)) {
+      return cached.info;
+    }
+    return _lookupPending[id] ??=
+        (() async {
+          final item = await http.json(
+            'Users/${Uri.encodeComponent(config.userId)}/Items/${Uri.encodeComponent(id)}',
+          );
+          return _remember(item);
+        })().whenComplete(() {
+          _lookupPending.remove(id);
+        });
+  }
 
   SourceEntry _entry(Map<String, dynamic> item) {
-    final versions = (item['MediaSources'] as List? ?? []).length > 1;
+    final versions =
+        (item['MediaSourceCount'] as int? ?? 0) > 1 ||
+        (item['MediaSources'] as List? ?? []).length > 1;
     return SourceEntry(
       ResourceRef(
         config.id,
         versions ? 'versions:${item['Id']}' : item['Id'] as String,
       ),
       item['Name'] as String? ?? appStrings.untitled,
-      media: _jellyfinInfo(item),
+      media: _remember(item),
       isFolder: item['IsFolder'] == true || versions,
     );
   }
@@ -490,6 +553,18 @@ class JellyfinPlugin
     CallContext context,
   ) async {
     checkOwnership(config.id, request.node, context);
+    final key = jsonEncode([
+      request.node?.id,
+      request.search,
+      request.offset,
+      request.limit,
+    ]);
+    return _browsePending[key] ??= _browse(request).whenComplete(() {
+      _browsePending.remove(key);
+    });
+  }
+
+  Future<BrowseResult> _browse(BrowseRequest request) async {
     if (request.node?.id.startsWith('versions:') == true) {
       final id = request.node!.id.substring(9);
       final item = await http.json(
@@ -504,13 +579,15 @@ class JellyfinPlugin
                 ResourceRef(config.id, 'version:$id:${source['Id']}'),
                 source['Name'] as String? ?? '${source['Id']}',
                 isFolder: false,
-                media: _jellyfinInfo(item),
+                media: _remember(item),
               ),
             )
             .toList(),
         request,
       );
     }
+    // A lookahead item detects the last page without a full-library COUNT.
+    final limit = request.limit.clamp(1, 200);
     final result = await http.json(
       'Users/${Uri.encodeComponent(config.userId)}/Items',
       {
@@ -520,22 +597,30 @@ class JellyfinPlugin
           'Recursive': 'true',
         },
         'StartIndex': '${request.offset}',
-        'Limit': '${request.limit}',
+        'Limit': '${limit + 1}',
+        'EnableTotalRecordCount': 'false',
+        'EnableUserData': 'false',
+        'ImageTypeLimit': '1',
         'Fields': _fields,
         'SortBy': 'SortName',
         'SortOrder': 'Ascending',
       },
     );
-    final entries = (result['Items'] as List? ?? [])
+    final raw = result['Items'] as List? ?? [];
+    final entries = raw
+        .take(limit)
         .cast<Map<String, dynamic>>()
         .where(_listed)
         .map(_entry)
         .toList();
-    final count = (result['Items'] as List? ?? []).length;
+    final count = raw.take(limit).length;
     final next = request.offset + count;
     return BrowseResult(
       entries,
-      nextOffset: next < (result['TotalRecordCount'] as int? ?? next)
+      nextOffset:
+          count > 0 &&
+              (raw.length > limit ||
+                  next < (result['TotalRecordCount'] as int? ?? next))
           ? next
           : null,
     );
@@ -599,10 +684,7 @@ class JellyfinPlugin
     CallContext context,
   ) async {
     checkMetadataRequest(config.id, request, context);
-    final item = await http.json(
-      'Users/${Uri.encodeComponent(config.userId)}/Items/${Uri.encodeComponent(request.ref!.id)}',
-    );
-    final info = _jellyfinInfo(item);
+    final info = await _lookup(request.ref!.id);
     if (info == null ||
         info.id != request.ref!.id ||
         info.kind != request.kind.name) {
@@ -624,11 +706,17 @@ class JellyfinPlugin
     return http.attachment(
       'Items/${Uri.encodeComponent(parts[2])}/Images/${parts[1] == 'poster' ? 'Primary' : 'Backdrop'}/0',
       maxBytes: maxBytes,
+      query: {
+        'MaxWidth': parts[1] == 'poster' ? '780' : '1920',
+        'Quality': '85',
+      },
     );
   }
 
   @override
   Future<void> dispose() async {
+    _closed = true;
+    _metadata.clear();
     try {
       await Future.wait(_playbackStreams.toList().map((s) => s.release()));
     } finally {
@@ -793,7 +881,9 @@ class PlexPlugin
       'library/metadata/${Uri.encodeComponent(request.ref!.id)}',
     );
     final items = result['MediaContainer']?['Metadata'] as List? ?? [];
-    final info = items.length == 1 ? _plexInfo(items.single as Map<String, dynamic>) : null;
+    final info = items.length == 1
+        ? _plexInfo(items.single as Map<String, dynamic>)
+        : null;
     if (info == null ||
         info.id != request.ref!.id ||
         info.kind != request.kind.name) {

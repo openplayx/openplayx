@@ -37,6 +37,9 @@ class _FakeArtwork extends ArtworkService {
   final File file;
   @override
   Future<File> load(ArtworkDescriptor artwork) async => file;
+  @override
+  ArtworkLoad acquire(ArtworkDescriptor artwork) =>
+      ArtworkLoad.unmanaged(load(artwork));
 }
 
 class _FakeExternalSetup extends ExternalServiceSetup {

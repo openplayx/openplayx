@@ -1,6 +1,6 @@
 // Unit tests against a local fake HTTP ASR server.
 // Live openplayx-asr integration tests live in
-// integration_test/live/http_asr_backend_live_test.dart.
+// test_integration/live/http_asr_backend_live_test.dart.
 import 'dart:convert';
 import 'dart:io';
 

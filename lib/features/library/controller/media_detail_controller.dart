@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -28,8 +29,73 @@ class MediaDetailController extends ChangeNotifier {
   StreamSubscription<void>? _changes;
   bool _disposed = false;
 
+  int _dataRevision = -1, _overlayRevision = -1, _externalRevision = -1;
+  String? _scope;
+  Map<String, dynamic>? _fields;
+  final _childCache = <String, List<MediaItem>>{};
+  final _versionCache = <String, List<MediaVersion>>{};
+  List<MediaItem>? _collection;
+  void _ensureData() {
+    final revision =
+        service.db
+                .select(
+                  "SELECT revision FROM library_revision WHERE domain='listing'",
+                )
+                .single['revision']
+            as int;
+    final overlay = service.sync.store.mediaRevision;
+    final external =
+        service.configuration.select('PRAGMA data_version').single.values.single
+            as int;
+    final scope = jsonEncode(
+      (jsonDecode(service.repository.posterRevision) as List).skip(1).toList(),
+    );
+    if (_dataRevision == revision &&
+        _overlayRevision == overlay &&
+        _externalRevision == external &&
+        _scope == scope)
+      return;
+    var invalidate =
+        _dataRevision < 0 ||
+        _overlayRevision != overlay ||
+        _externalRevision != external ||
+        _scope != scope;
+    if (!invalidate) {
+      final changes = service.repository.listingChangesSince(_dataRevision);
+      final related = {
+        id,
+        ..._childCache.keys,
+        ..._versionCache.keys,
+        for (final children in _childCache.values)
+          for (final child in children) child.id,
+        for (final child in _collection ?? <MediaItem>[]) child.id,
+      };
+      invalidate = changes.structural || changes.ids.any(related.contains);
+    }
+    _dataRevision = revision;
+    _overlayRevision = overlay;
+    _externalRevision = external;
+    _scope = scope;
+    if (invalidate) {
+      _fields = null;
+      _childCache.clear();
+      _versionCache.clear();
+      _collection = null;
+    }
+  }
+
+  List<MediaItem> _childrenOf(String media) {
+    _ensureData();
+    return _childCache.putIfAbsent(
+      media,
+      () => service.childItems(media, limit: 500),
+    );
+  }
+
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (!_disposed && !service.isClosing) {
+      notifyListeners();
+    }
   }
 
   static bool isSeries(LibraryService service, String id) {
@@ -39,10 +105,18 @@ class MediaDetailController extends ChangeNotifier {
     return service.children(id, limit: 1).isNotEmpty;
   }
 
-  late final bool series = isSeries(service, id);
+  bool get series {
+    final kind = fields['kind'];
+    if (kind == 'series' || kind == 'season') return true;
+    if (kind == 'movie' || kind == 'episode') return false;
+    return _children.isNotEmpty;
+  }
 
   /// Scraped metadata (free-form JSON fields).
-  Map<String, dynamic> get fields => service.metadata.fields(id);
+  Map<String, dynamic> get fields {
+    _ensureData();
+    return _fields ??= service.metadata.fields(id);
+  }
 
   /// File-derived titles and generated covers do not constitute catalog data.
   /// Re-evaluated as background metadata arrives while the page is open.
@@ -61,7 +135,7 @@ class MediaDetailController extends ChangeNotifier {
 
   // ---- Seasons, episodes, extras ----------------------------------------------
 
-  List<MediaItem> get _children => service.childItems(id, limit: 500);
+  List<MediaItem> get _children => _childrenOf(id);
 
   List<MediaItem> get seasons => [
     for (final c in _children)
@@ -87,7 +161,7 @@ class MediaDetailController extends ChangeNotifier {
   List<MediaItem> episodesOf(MediaItem? season) => [
     ...(season == null
         ? _children.where((c) => !c.isExtra)
-        : service.childItems(season.id, limit: 500)),
+        : _childrenOf(season.id)),
   ]..sort((a, b) => (a.episode ?? 0).compareTo(b.episode ?? 0));
 
   List<MediaItem> get extras => [
@@ -141,7 +215,10 @@ class MediaDetailController extends ChangeNotifier {
 
   // ---- Versions and progress --------------------------------------------------
 
-  List<MediaVersion> versions(String media) => service.versionList(media);
+  List<MediaVersion> versions(String media) {
+    _ensureData();
+    return _versionCache.putIfAbsent(media, () => service.versionList(media));
+  }
 
   /// The most recent progress over [media]'s versions.
   WatchProgress? latestProgress(String media) {
@@ -165,7 +242,10 @@ class MediaDetailController extends ChangeNotifier {
 
   bool get playable => series ? nextEpisode() != null : versions(id).isNotEmpty;
 
-  List<MediaItem> get collection => service.collectionItems(id);
+  List<MediaItem> get collection {
+    _ensureData();
+    return _collection ??= service.collectionItems(id);
+  }
 
   // ---- Watched -------------------------------------------------------------
 

@@ -14,6 +14,8 @@ import '../../core/capabilities/metadata_capability.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../../data/library/library_database.dart';
+import '../../data/library/library_work_executor.dart';
+import 'library_work_executor.dart';
 import '../../data/library/scan_status.dart';
 import '../../data/library/library_repository.dart';
 import '../sources/source_manager.dart';
@@ -34,18 +36,37 @@ class LibraryService {
     Database? configuration,
     bool recoverInterrupted = true,
     bool watchExternalChanges = false,
+    bool initialize = true,
+    bool startSync = true,
+    LibraryWorkExecutor? executor,
   }) {
     repository = LibraryRepository(
       db,
       configuration: configuration,
       recoverInterrupted: recoverInterrupted,
+      initialize: initialize,
       onChanged: notifyChanged,
     );
-    sync = AccountSyncService(repository.configuration, db);
+    repository.workExecutor =
+        executor ??
+        (repository.backgroundQueries
+            ? LibraryWriteWorker(
+                repository.databasePath,
+                repository.configuration
+                        .select('PRAGMA database_list')
+                        .first['file']
+                    as String,
+              )
+            : null);
+    sync = AccountSyncService(
+      repository.configuration,
+      db,
+      executor: () => repository.workExecutor,
+    );
     repository.sharedHidden = sync.hiddenMedia;
     repository.metadata.sharedOverrides = sync.mediaOverrides;
     sync.addListener(notifyChanged);
-    sync.start();
+    if (startSync) sync.start();
     _dataVersion = repository.dataVersion;
     if (watchExternalChanges) {
       _externalWatch = Timer.periodic(
@@ -181,12 +202,26 @@ class LibraryService {
     Database? configuration;
     try {
       configuration = await ConfigurationDatabase.open();
-      return LibraryService(
+      final executor = LibraryWriteWorker(
+        db.select('PRAGMA database_list').first['file'] as String,
+        configuration.select('PRAGMA database_list').first['file'] as String,
+      );
+      try {
+        await executor.request('initialize', {'recover': recoverInterrupted});
+      } catch (_) {
+        executor.close();
+        rethrow;
+      }
+      final service = LibraryService(
         db,
         configuration: configuration,
         recoverInterrupted: recoverInterrupted,
         watchExternalChanges: watchExternalChanges,
+        initialize: false,
+        executor: executor,
       );
+      service.repository.workExecutor = executor;
+      return service;
     } catch (_) {
       db.close();
       configuration?.close();
@@ -194,7 +229,38 @@ class LibraryService {
     }
   }
 
+  static Future<LibraryService> openPaths(
+    String libraryPath,
+    String configurationPath, {
+    bool recoverInterrupted = true,
+    bool watchExternalChanges = true,
+    bool startSync = true,
+  }) async {
+    final db = sqlite3.open(libraryPath),
+        configuration = sqlite3.open(configurationPath);
+    final executor = LibraryWriteWorker(libraryPath, configurationPath);
+    try {
+      await executor.request('initialize', {'recover': recoverInterrupted});
+      final service = LibraryService(
+        db,
+        configuration: configuration,
+        initialize: false,
+        executor: executor,
+        startSync: startSync,
+        watchExternalChanges: watchExternalChanges,
+      );
+      service.repository.workExecutor = executor;
+      return service;
+    } catch (_) {
+      executor.close();
+      db.close();
+      configuration.close();
+      rethrow;
+    }
+  }
+
   T transaction<T>(T Function() action) {
+    if (_inTransaction) return action();
     _inTransaction = true;
     try {
       final result = repository.transaction(action);
@@ -379,7 +445,7 @@ class LibraryService {
   void _observe(String fileSource, String media) {
     repository.observeMedia(fileSource, media);
     repository.observeMembership(media, DateTime.now().millisecondsSinceEpoch);
-    repository.queueMetadata(media, refresh: true);
+    repository.queueMetadata(media);
   }
 
   List<Row> children(String media, {int offset = 0, int limit = 40}) =>
@@ -451,6 +517,27 @@ class LibraryService {
       contentType: contentType,
       year: year,
       watched: watched,
+      offset: offset,
+      limit: limit,
+    );
+  }
+
+  Future<List<Map<String, Object?>>> queryAsync({
+    String? contentType,
+    String search = '',
+    Set<String>? onlyGroups,
+    bool includeTotal = true,
+    int offset = 0,
+    int limit = 40,
+  }) {
+    if (offset < 0 || limit < 1 || limit > 200) {
+      throw ArgumentError(appStrings.errInvalidPagingShort);
+    }
+    return repository.queryAsync(
+      contentType: contentType,
+      search: search,
+      onlyGroups: onlyGroups,
+      includeTotal: includeTotal,
       offset: offset,
       limit: limit,
     );
@@ -599,7 +686,8 @@ class LibraryService {
         final nodeId = work['node'] as String;
         final node = nodeId.isEmpty ? null : ResourceRef(source, nodeId);
         final offset = work['offset'] as int;
-        if (++requests > 10000) throw StateError(appStrings.errScanTooLarge);
+        if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+        if (++requests % 100 == 0) await Future<void>.delayed(Duration.zero);
         final page = await sources.browse(
           source,
           BrowseRequest(node: node, offset: offset),
@@ -611,48 +699,40 @@ class LibraryService {
             !repository.fileSourceExists(fileSource)) {
           throw StateError(appStrings.errScanBindingChanged);
         }
-        for (final entry in page.entries) {
-          if (entry.ref.instanceId != source) {
-            throw StateError(appStrings.errSourceIdentityMismatch);
+        for (var start = 0; start < page.entries.length; start += 200) {
+          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+          if (!repository.fileSourceExists(fileSource) ||
+              !sources.configs.any(
+                (c) => c.id == source && c.enabled && c.revision == revision,
+              )) {
+            throw StateError(appStrings.errScanBindingChanged);
           }
-          final prefix = scanRoot;
-          final normalized = entry.ref.id.replaceAll('\\', '/');
-          final root = prefix
-              .replaceAll('\\', '/')
-              .replaceFirst(RegExp(r'/+$'), '');
-          final relative = normalized.startsWith('$root/')
-              ? normalized.substring(root.length + 1)
-              : normalized;
-          if (config.isFileSource && config.excludedFromScan(relative)) {
-            continue;
+          final end = min(start + 200, page.entries.length);
+          final entries = page.entries.sublist(start, end);
+          final executor = repository.workExecutor;
+          if (executor == null) {
+            analyticsCount += ingestScanBatch(
+              entries,
+              config,
+              scanRoot,
+              fileSource,
+              batch,
+              sources.scanExtensions.toList(),
+            );
+          } else {
+            analyticsCount += await executor.request('scanBatch', {
+              'entries': entries,
+              'config': config,
+              'root': scanRoot,
+              'scope': fileSource,
+              'batch': batch,
+              'extensions': sources.scanExtensions.toList(),
+            }) as int;
+            notifyChanged();
           }
-          if (!sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
-            continue;
+          if (end < page.entries.length) {
+            await Future<void>.delayed(Duration.zero);
           }
-          if (entry.isFolder) {
-            if (entry.media != null) {
-              final container = register(entry);
-              transaction(() => _observe(fileSource, container));
-            }
-            repository.enqueueScanNode(fileSource, entry.ref.id);
-            continue;
-          }
-          if (config.isFileSource &&
-              !entry.isDisc &&
-              !matchesScanExtension(entry.name, sources.scanExtensions)) {
-            continue;
-          }
-          analyticsCount++;
-          final media = register(
-            entry,
-            localPath: config.kind == SourceKind.local ? entry.ref.id : null,
-          );
-          transaction(() {
-            final resource =
-                resourceFor(entry.ref)?['id'] ?? resources(media).first['id'];
-            repository.observeResource(fileSource, resource as String, batch);
-            _observe(fileSource, media);
-          });
         }
         final next = page.nextOffset;
         if (next != null && next <= offset) {
@@ -665,11 +745,15 @@ class LibraryService {
           nodeId,
         );
       }
-      transaction(() {
-        repository.markUnseenResourcesMissing(fileSource, batch);
-        repository.removeScanTask(fileSource);
-        repository.markScanComplete(fileSource);
-      });
+      final executor = repository.workExecutor;
+      if (executor == null) {
+        finishScan(fileSource, batch);
+      } else {
+        await executor.request('finishScan', {
+          'scope': fileSource,
+          'batch': batch,
+        });
+      }
       analyticsSuccess = true;
     } catch (error) {
       repository.markScanFailed(
@@ -689,6 +773,70 @@ class LibraryService {
       );
       if (_closeRequested && _running.isEmpty) _closeDatabase();
     }
+  }
+
+  void finishScan(String scope, String batch) => transaction(() {
+    repository.markUnseenResourcesMissing(scope, batch);
+    repository.removeScanTask(scope);
+    repository.markScanComplete(scope);
+  });
+
+  int ingestScanBatch(
+    List<SourceEntry> entries,
+    SourceConfig config,
+    String scanRoot,
+    String fileSource,
+    String batch,
+    List<String> extensions,
+  ) {
+    final source = config.id;
+    var count = 0;
+    transaction(() {
+      for (final entry in entries) {
+        if (entry.ref.instanceId != source) {
+          throw StateError(appStrings.errSourceIdentityMismatch);
+        }
+        final prefix = scanRoot;
+        final normalized = entry.ref.id.replaceAll('\\', '/');
+        final root = prefix
+            .replaceAll('\\', '/')
+            .replaceFirst(RegExp(r'/+$'), '');
+        final relative = normalized.startsWith('$root/')
+            ? normalized.substring(root.length + 1)
+            : normalized;
+        if (config.isFileSource && config.excludedFromScan(relative)) {
+          continue;
+        }
+        if (!sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
+          continue;
+        }
+        if (entry.isFolder) {
+          if (entry.media != null) {
+            final container = register(entry);
+            transaction(() => _observe(fileSource, container));
+          }
+          repository.enqueueScanNode(fileSource, entry.ref.id);
+          continue;
+        }
+        if (config.isFileSource &&
+            !entry.isDisc &&
+            !matchesScanExtension(entry.name, extensions)) {
+          continue;
+        }
+        count++;
+        final media = register(
+          entry,
+          localPath: config.kind == SourceKind.local ? entry.ref.id : null,
+        );
+        transaction(() {
+          final resource =
+              resourceFor(entry.ref)?['id'] ?? resources(media).first['id'];
+          repository.observeResource(fileSource, resource as String, batch);
+          _observe(fileSource, media);
+        });
+      }
+    });
+    return count;
   }
 
   /// Valid media files the running scan of [fileSource] has found so far.
@@ -748,6 +896,11 @@ class LibraryService {
       session,
     );
   }
+
+  Future<List<Map<String, Object?>>> continueWatchingAsync({
+    int limit = 200,
+    int offset = 0,
+  }) => repository.homeDataAsync('resume', limit: limit, offset: offset);
 
   List<Row> continueWatching({int limit = 20}) =>
       repository.continueWatching(limit);

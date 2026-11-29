@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -50,6 +52,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   late final ArtworkService _artwork = ArtworkService(
     widget.sources,
     retainedArtwork: () => widget.service.metadata.retainedArtwork,
+    retainedLibraryPath: widget.service.repository.databasePath,
   );
   @override
   SourceManager get openerSources => widget.sources;
@@ -107,8 +110,10 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
 
   void _openAll(
     String title,
-    List<dynamic> Function(int offset, int limit) fetch, {
+    FutureOr<List<dynamic>> Function(int offset, int limit) fetch, {
     bool landscape = false,
+    bool posterQuery = false,
+    String? contentType,
   }) => Navigator.of(context).push<void>(
     MaterialPageRoute(
       settings: const RouteSettings(name: 'LibraryGridPage'),
@@ -117,6 +122,8 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         service: widget.service,
         fetch: fetch,
         landscape: landscape,
+        posterQuery: posterQuery,
+        contentType: contentType,
         tileBuilder: (context, row) => landscape
             ? LibraryResumeTile(
                 service: widget.service,
@@ -145,11 +152,13 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         trailing: AppLocalizations.of(context).shelfViewAll(total),
         onViewAll: () => _openAll(
           title,
-          (offset, limit) => service.query(
+          (offset, limit) => service.queryAsync(
             contentType: contentType,
             offset: offset,
             limit: limit,
           ),
+          posterQuery: true,
+          contentType: contentType,
         ),
         padding: _padding,
         tileWidth: _television ? 164 : ShelfMetrics.posterWidth,
@@ -179,7 +188,10 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         trailing: AppLocalizations.of(context).shelfViewAll(rows.length),
         onViewAll: () => _openAll(
           title,
-          (offset, limit) => offset > 0 ? const [] : load(200),
+          (offset, limit) => widget.service.continueWatchingAsync(
+            offset: offset,
+            limit: limit,
+          ),
           landscape: true,
         ),
         padding: _padding,

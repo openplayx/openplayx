@@ -14,6 +14,7 @@ import '../../ui/components/settings/settings_section.dart';
 import '../../ui/components/settings/settings_adaptive.dart';
 import '../../ui/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
+import 'sync_space_page.dart';
 
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({
@@ -77,19 +78,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   Future<void> _enable() async {
-    if (sync.accountId == null) {
-      final remote = await widget.sources.remoteSettings;
-      if (!mounted) return;
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => PlatformLoginPage(
-            login: (email, password) => remote.account.login(email, password),
-          ),
-        ),
-      );
-      if (sync.accountId == null) return;
-    }
-    if (!mounted) return;
     final l = AppLocalizations.of(context);
     final confirmed = await showSettingsConfirm(
       context,
@@ -98,7 +86,29 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       confirmLabel: l.syncEnable,
       cancelLabel: l.cancel,
     );
-    if (confirmed) await _run(sync.enable);
+    if (!confirmed || !mounted) return;
+    if (sync.accountId == null) {
+      final connected = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SyncSpaceSetupPage(
+            sync: sync,
+            loginWithEmail: () async {
+              final remote = await widget.sources.remoteSettings;
+              if (!mounted) return false;
+              return await Navigator.of(this.context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          PlatformLoginPage(login: remote.account.login),
+                    ),
+                  ) ??
+                  false;
+            },
+          ),
+        ),
+      );
+      if (connected != true || sync.accountId == null) return;
+    }
+    if (mounted) await _run(sync.enable);
   }
 
   Future<void> _bind() async {
@@ -435,7 +445,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             children: [
               SettingsRow(
                 title: sync.enabled ? l.syncEnabled : l.syncDisabled,
-                description: owner ?? l.remotePlatformLogin,
+                description: owner ?? l.syncSpaceDescription,
               ),
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -467,11 +477,64 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               SettingsRow(title: l.syncPending(sync.pendingCount)),
             ],
           ),
+          if (sync.anonymous)
+            SettingsSection(
+              title: l.syncSpaceTitle,
+              children: [
+                SettingsRow(
+                  title: l.syncSpaceApprove,
+                  control: OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => SyncSpaceApprovePage(sync: sync),
+                            ),
+                          ),
+                    child: Text(l.syncSpaceApprove),
+                  ),
+                ),
+                SettingsRow(
+                  title: l.syncSpaceRecoveryKey,
+                  control: OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() => showSyncRecoveryKey(context, sync)),
+                    child: Text(l.syncSpaceRecoveryKey),
+                  ),
+                ),
+                SettingsRow(
+                  title: l.syncSpaceLeave,
+                  control: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            final confirmed = await showSettingsConfirm(
+                              context,
+                              title: l.syncSpaceLeave,
+                              message: l.syncSpaceLeaveWarning,
+                              confirmLabel: l.syncSpaceLeave,
+                              cancelLabel: l.cancel,
+                            );
+                            if (!confirmed) return;
+                            sync.disable();
+                            await sync.spaces.transport.logout();
+                            sync.accountChanged();
+                          }),
+                    child: Text(l.syncSpaceLeave),
+                  ),
+                ),
+              ],
+            ),
           if (sync.error == 'sync_device_revoked')
             ShadButton.outline(
               onPressed: _busy
                   ? null
                   : () => _run(() async {
+                      if (sync.anonymous) {
+                        await recoverSyncSpace(context, sync, reactivate: true);
+                        return;
+                      }
                       final remote = await widget.sources.remoteSettings;
                       if (!context.mounted) return;
                       final signedIn = await Navigator.of(context).push<bool>(

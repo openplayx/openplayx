@@ -23,11 +23,18 @@ class RelayApiException implements Exception {
 }
 
 /// Only the fixed first-party API receives account credentials. Redirects are
-/// never followed. Serial requests prevent concurrent refresh-token reuse.
+/// never followed. Session preparation is serialized to prevent concurrent
+/// refresh-token reuse; independent sync requests may use the captured token.
 class RelaySubscription {
-  RelaySubscription(this.db, {http.Client? client})
-    : _client = client ?? http.Client();
+  RelaySubscription(
+    this.db, {
+    http.Client? client,
+    this.namespace = 'relay_account',
+  }) : _client = client ?? http.Client();
   final Database db;
+  final String namespace;
+  String get _authPrefix =>
+      namespace == 'sync_space' ? '/v1/sync-space' : '/v1/auth';
   final http.Client _client;
   Map<String, dynamic>? _session;
   // All product clients in this isolate share the refresh queue.
@@ -37,11 +44,7 @@ class RelaySubscription {
   String? get email => _session?['email'] as String?;
   bool get signedIn => _session != null;
   void load() {
-    final saved = ConfigurationDatabase.readSetting(
-      db,
-      'relay_account',
-      'session',
-    );
+    final saved = ConfigurationDatabase.readSetting(db, namespace, 'session');
     _session = null;
     if (saved is Map &&
         saved['accessToken'] is String &&
@@ -50,12 +53,8 @@ class RelaySubscription {
     }
   }
 
-  void _save() => ConfigurationDatabase.writeSetting(
-    db,
-    'relay_account',
-    'session',
-    _session,
-  );
+  void _save() =>
+      ConfigurationDatabase.writeSetting(db, namespace, 'session', _session);
   Future<T> _serial<T>(Future<T> Function() run) async {
     final previous = _tail;
     final done = Completer<void>();
@@ -118,6 +117,46 @@ class RelaySubscription {
     return data;
   }
 
+  /// Only anonymous sync bootstrap endpoints may be called without a session.
+  Future<Map<String, dynamic>> requestSpacePublic(
+    String path,
+    Map<String, dynamic> body,
+  ) {
+    if (namespace != 'sync_space' ||
+        !const [
+          '/create',
+          '/recover',
+          '/pairings/start',
+          '/pairings/claim',
+          '/pairings/cancel',
+        ].contains(path)) {
+      throw ArgumentError('Unsupported sync space route');
+    }
+    return _serial(
+      () => _request('/v1/sync-space$path', method: 'POST', body: body),
+    );
+  }
+
+  void adoptSpaceSession(Map<String, dynamic> value) {
+    if (namespace != 'sync_space' ||
+        value['identityType'] != 'sync-space' ||
+        value['userId'] is! String ||
+        !(value['userId'] as String).startsWith('space_') ||
+        value['accessToken'] is! String ||
+        !(value['accessToken'] as String).startsWith('opxs_a_') ||
+        value['refreshToken'] is! String ||
+        !(value['refreshToken'] as String).startsWith('opxs_r_')) {
+      throw const FormatException('Invalid sync space session');
+    }
+    _session = {
+      ...value,
+      'expiresAt': DateTime.now()
+          .add(Duration(seconds: value['expiresIn'] as int))
+          .toIso8601String(),
+    };
+    _save();
+  }
+
   Future<void> requestRegistration(String email) => _serial(() async {
     await _request(
       '/v1/auth/registration/request',
@@ -168,6 +207,17 @@ class RelaySubscription {
     Map<String, String>? headers,
     String? expectedAccount,
   }) async {
+    final token = await _accountToken(expectedAccount);
+    return _request(
+      path,
+      method: method,
+      body: body,
+      headers: headers,
+      token: token,
+    );
+  }
+
+  Future<String> _accountToken(String? expectedAccount) async {
     // Other windows/services can replace or clear the persisted account.
     load();
     if (_session == null) throw const RelayApiException('login_required', 401);
@@ -181,13 +231,7 @@ class RelaySubscription {
       load();
       if (userId != expectedAccount) throw StateError('account_changed');
     }
-    return _request(
-      path,
-      method: method,
-      body: body,
-      headers: headers,
-      token: _session!['accessToken'] as String,
-    );
+    return _session!['accessToken'] as String;
   }
 
   bool get _freshSession =>
@@ -260,13 +304,13 @@ class RelaySubscription {
         if (_freshSession) return;
         if (_session?['refreshToken'] != originalRefresh) continue;
         final tokens = await _request(
-          '/v1/auth/refresh',
+          '$_authPrefix/refresh',
           method: 'POST',
           body: {'refreshToken': originalRefresh},
         );
         final persisted = ConfigurationDatabase.readSetting(
           db,
-          'relay_account',
+          namespace,
           'session',
         );
         if (persisted is! Map || persisted['refreshToken'] != originalRefresh) {
@@ -285,7 +329,7 @@ class RelaySubscription {
       } on RelayApiException catch (e) {
         final persisted = ConfigurationDatabase.readSetting(
           db,
-          'relay_account',
+          namespace,
           'session',
         );
         if (e.status == 401 &&
@@ -322,31 +366,53 @@ class RelaySubscription {
     String method = 'GET',
     Map<String, dynamic>? body,
     String? expectedAccount,
-  }) => _serial(() async {
-    if (!(path.startsWith('/v1/sync/') || path == '/v1/auth/me')) {
+  }) async {
+    if (namespace == 'sync_space' && path == '/v1/auth/me') {
+      path = '$_authPrefix/me';
+    }
+    if (!(path.startsWith('/v1/sync/') ||
+        path == '/v1/auth/me' ||
+        (namespace == 'sync_space' && path.startsWith('/v1/sync-space/')))) {
       throw ArgumentError('Unsupported account route');
     }
-    final value = await _authenticated(
-      path,
-      method: method,
-      body: body,
-      expectedAccount: expectedAccount,
-    );
-    if (path == '/v1/auth/me' && _session != null) {
-      final persisted = ConfigurationDatabase.readSetting(
-        db,
-        'relay_account',
-        'session',
+    if (path.startsWith('/v1/sync/')) {
+      final token = await _serial(() => _accountToken(expectedAccount));
+      final value = await _request(
+        path,
+        method: method,
+        body: body,
+        token: token,
       );
-      if (persisted is! Map ||
-          persisted['refreshToken'] != _session!['refreshToken']) {
-        throw StateError('account_changed');
+      if (expectedAccount != null) {
+        load();
+        if (userId != expectedAccount) throw StateError('account_changed');
       }
-      _session!['userId'] = value['userId'];
-      _save();
+      return value;
     }
-    return value;
-  });
+    return _serial(() async {
+      final value = await _authenticated(
+        path,
+        method: method,
+        body: body,
+        expectedAccount: expectedAccount,
+      );
+      if ((path == '/v1/auth/me' || path == '/v1/sync-space/me') &&
+          _session != null) {
+        final persisted = ConfigurationDatabase.readSetting(
+          db,
+          namespace,
+          'session',
+        );
+        if (persisted is! Map ||
+            persisted['refreshToken'] != _session!['refreshToken']) {
+          throw StateError('account_changed');
+        }
+        _session!['userId'] = value['userId'];
+        _save();
+      }
+      return value;
+    });
+  }
 
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
     try {
@@ -373,7 +439,7 @@ class RelaySubscription {
       final profile = RelayDeviceProfile.parse(data);
       final persisted = ConfigurationDatabase.readSetting(
         db,
-        'relay_account',
+        namespace,
         'session',
       );
       if (persisted is! Map ||
@@ -392,7 +458,7 @@ class RelaySubscription {
           e.code == 'account_inactive') {
         final persisted = ConfigurationDatabase.readSetting(
           db,
-          'relay_account',
+          namespace,
           'session',
         );
         if (persisted is Map &&
@@ -410,7 +476,7 @@ class RelaySubscription {
   String get installId {
     final saved = ConfigurationDatabase.readSetting(
       db,
-      'relay_account',
+      namespace,
       'install_id',
     );
     if (saved is String && RegExp(r'^[A-Za-z0-9_-]{16,128}$').hasMatch(saved)) {
@@ -421,7 +487,7 @@ class RelaySubscription {
       for (var i = 0; i < 16; i++)
         random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ].join();
-    ConfigurationDatabase.writeSetting(db, 'relay_account', 'install_id', id);
+    ConfigurationDatabase.writeSetting(db, namespace, 'install_id', id);
     return id;
   }
 
@@ -461,7 +527,7 @@ class RelaySubscription {
       try {
         if (_session != null) {
           await _authenticated(
-            '/v1/auth/logout',
+            '$_authPrefix/logout',
             method: 'POST',
             body: {},
             expectedAccount: expected,

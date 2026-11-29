@@ -18,6 +18,8 @@ documentation use MIT; that grant does not relicense third-party components.
 | package-whisper | Companion checkout used for the build | MIT; original wrapper notice in Dart package snapshot |
 | SMB adapter | smb_connect companion / pinned fork | Apache-2.0; preserved in Dart package snapshot |
 | shadcn_ui / lucide_icons_flutter | `pubspec.lock` | Package MIT notices in snapshot; retain notices for any upstream artwork included in the build |
+| qr_flutter / qr | `pubspec.lock` | BSD-3-Clause; QR rendering, preserved in Dart package snapshot |
+| mobile_scanner | `pubspec.lock` | BSD-3-Clause; on-device pairing QR scanning, preserved in Dart package snapshot |
 | Other Dart packages | `pubspec.lock` and resolved package configuration | [Resolved package license snapshot](LICENSES/DART_PACKAGES.txt), including development tools |
 | Go dependencies | `native/remote_access/go.mod` and `go.sum` | Preserve licenses from every module used in the release build, including transitive modules |
 | Media-server branding | `assets/branding/README.md` | Existing source, attribution and trademark notes remain applicable |

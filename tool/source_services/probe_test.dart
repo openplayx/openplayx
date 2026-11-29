@@ -8,8 +8,9 @@ import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/network_file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/source_sign_in.dart';
 
-import '../../integration_test/support/source_services.dart';
+import '../../test_integration/support/source_services.dart';
 
 /// Protocol check against the services in compose.yaml, without Flutter UI:
 /// walks each source to the fixture and compares full and ranged bytes.
@@ -38,8 +39,19 @@ Future<void> _probe() async {
       .where((k) => args.isEmpty || args.contains(k.name));
   final failures = <String>[];
   for (final kind in kinds) {
-    final config = sourceServiceConfig(kind, host, defines);
-    final secret = sourceServiceSecret(kind, defines);
+    var config = sourceServiceConfig(kind, host, defines);
+    var secret = sourceServiceSecret(kind, defines);
+    if (kind.mediaBrowser) {
+      // The disposable server may have restarted since defines were written.
+      final signIn = SourceSignIn();
+      try {
+        final session = await signIn.jellyfin(config, 'test-only-password');
+        config = config.copyWith(userId: session.userId);
+        secret = session.token;
+      } finally {
+        signIn.close();
+      }
+    }
     // Same construction as SourceManager, which can't load under plain Dart.
     final SourceCapability source = switch (kind) {
       SourceKind.onedrive || SourceKind.dropbox || SourceKind.baidu =>

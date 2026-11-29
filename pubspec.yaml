@@ -82,6 +82,8 @@ dependencies:
   flutter_web_auth_2: 6.0.0-alpha.11
   # App version for 关于 (the --build-name a release builds with).
   package_info_plus: ^10.2.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.0
   shadcn_ui: ^0.59.0
   lucide_icons_flutter: ^3.1.25
   flutter_localizations:

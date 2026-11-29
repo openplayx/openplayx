@@ -23,6 +23,19 @@ import '../../l10n/l10n.dart';
 /// read in one place. Opening is idempotent; each owner (sources, ASR,
 /// external services, …) may call [initialize] on the connection it gets.
 abstract final class ConfigurationDatabase {
+  static String? dataAccount(Database db) {
+    for (final namespace in ['sync_space', 'relay_account']) {
+      final session = readSetting(db, namespace, 'session');
+      if (session is Map &&
+          session['userId'] is String &&
+          session['accessToken'] is String &&
+          session['refreshToken'] is String) {
+        return session['userId'] as String;
+      }
+    }
+    return null;
+  }
+
   static const fileName = 'configuration.sqlite3';
   static const version = 4;
 
@@ -44,6 +57,7 @@ abstract final class ConfigurationDatabase {
   static void initialize(Database db) {
     db.execute('PRAGMA foreign_keys = ON');
     db.execute('PRAGMA busy_timeout = 5000');
+    db.execute('PRAGMA journal_mode = WAL');
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) {
       throw StateError(appStrings.errConfigDbTooNew);

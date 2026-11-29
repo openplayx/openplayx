@@ -6,6 +6,8 @@ import '../configuration/configuration_database.dart';
 import '../metadata/metadata_repository.dart';
 import '../metadata/metadata_queue.dart';
 import 'library_database.dart';
+import 'library_query_worker.dart';
+import 'library_work_executor.dart';
 import 'scan_status.dart';
 
 /// Library persistence. No source connections, widgets or scan traversal live here.
@@ -81,16 +83,122 @@ class LibraryRepository {
     this.db, {
     Database? configuration,
     bool recoverInterrupted = true,
+    bool initialize = true,
     void Function()? onChanged,
   }) : configuration = configuration ?? sqlite3.openInMemory() {
-    ConfigurationDatabase.initialize(this.configuration);
-    LibraryDatabase.initialize(db, recoverInterrupted: recoverInterrupted);
+    if (initialize) {
+      ConfigurationDatabase.initialize(this.configuration);
+      LibraryDatabase.initialize(db, recoverInterrupted: recoverInterrupted);
+    }
     metadata = MetadataRepository(
       db,
       configuration: this.configuration,
       onChanged: onChanged,
     );
   }
+
+  /// Read-only worker connections use the already migrated schema.
+  LibraryRepository.reader(this.db, this.configuration) {
+    metadata = MetadataRepository(db, configuration: configuration);
+  }
+  List<String>? enabledSnapshot;
+  LibraryQueryWorker? _queryWorker;
+  LibraryWorkExecutor? _workExecutor;
+  LibraryWorkExecutor? get workExecutor => _workExecutor;
+  set workExecutor(LibraryWorkExecutor? value) => _workExecutor = value;
+
+  String get databasePath =>
+      db.select('PRAGMA database_list').first['file'] as String;
+
+  bool get backgroundQueries =>
+      db.select('PRAGMA database_list').first['file'] != '' &&
+      configuration.select('PRAGMA database_list').first['file'] != '';
+
+  String get posterRevision => jsonEncode([
+    db
+        .select("SELECT revision FROM library_revision WHERE domain='listing'")
+        .single['revision'],
+    enabledFileSourceIds(),
+    (sharedHidden?.call() ?? <String>{}).toList()..sort(),
+    activeAccount,
+  ]);
+
+  Future<List<Map<String, Object?>>> queryAsync({
+    String? contentType,
+    String search = '',
+    Set<String>? onlyGroups,
+    bool includeTotal = true,
+    int offset = 0,
+    int limit = 40,
+  }) async {
+    final libraryPath =
+        db.select('PRAGMA database_list').first['file'] as String;
+    final configPath =
+        configuration.select('PRAGMA database_list').first['file'] as String;
+    if (libraryPath.isEmpty || configPath.isEmpty) {
+      return [
+        for (final row in query(
+          contentType: contentType,
+          search: search,
+          onlyGroups: onlyGroups,
+          includeTotal: includeTotal,
+          offset: offset,
+          limit: limit,
+        ))
+          Map<String, Object?>.from(row),
+      ];
+    }
+    final worker = _queryWorker ??= LibraryQueryWorker(libraryPath, configPath);
+    final capturedAccount = activeAccount;
+    final rows = await worker.query({
+      'contentType': contentType,
+      'search': search,
+      'onlyGroups': onlyGroups?.toList(),
+      'includeTotal': includeTotal,
+      'offset': offset,
+      'limit': limit,
+      'enabled': enabledFileSourceIds(),
+      'hidden': (sharedHidden?.call() ?? <String>{}).toList(),
+    });
+    return capturedAccount == activeAccount ? rows : [];
+  }
+
+  Future<List<Map<String, Object?>>> homeDataAsync(
+    String operation, {
+    int offset = 0,
+    int limit = 200,
+  }) async {
+    if (!backgroundQueries) {
+      if (operation == 'resume')
+        return [
+          for (final r in continueWatching(limit, offset))
+            Map<String, Object?>.from(r),
+        ];
+      return [
+        for (final row in fileSources())
+          {
+            'id': row['id'],
+            'count': row['status'] == ScanStatus.scanning
+                ? scannedMediaCount(row['id'] as String).first['n']
+                : fileSourceMediaCount(row['id'] as String),
+          },
+      ];
+    }
+    final worker = _queryWorker ??= LibraryQueryWorker(
+      databasePath,
+      configuration.select('PRAGMA database_list').first['file'] as String,
+    );
+    final owner = activeAccount;
+    final rows = await worker.query({
+      'operation': operation,
+      'offset': offset,
+      'limit': limit,
+      'enabled': enabledFileSourceIds(),
+      'hidden': (sharedHidden?.call() ?? <String>{}).toList(),
+    });
+    return owner == activeAccount ? rows : [];
+  }
+
   final Database db;
 
   /// `configuration.sqlite3` (in memory when none is given, e.g. in tests).
@@ -131,16 +239,7 @@ class LibraryRepository {
     }
   }
 
-  String? get activeAccount {
-    final session = ConfigurationDatabase.readSetting(
-      configuration,
-      'relay_account',
-      'session',
-    );
-    return session is Map && session['userId'] is String
-        ? session['userId'] as String
-        : null;
-  }
+  String? get activeAccount => ConfigurationDatabase.dataAccount(configuration);
 
   String get progressRelation {
     final account = activeAccount;
@@ -159,55 +258,188 @@ class LibraryRepository {
   void queueMetadata(String media, {bool refresh = false}) =>
       MetadataQueue.observe(db, media, refresh: refresh);
 
+  final _queryTotals = <String, int>{};
+  final _queryCursors = <String, List<Object?>>{};
+
   List<Row> query({
     String search = '',
     String? source,
     String? contentType,
     int? year,
     bool? watched,
+    Set<String>? onlyGroups,
+    bool includeTotal = true,
     int offset = 0,
     int limit = 40,
   }) {
-    return db.select(
-      '''WITH $_enabledSourcesCte, visible AS (
-      SELECT m.*, lm.added_at, ${_versionGroup('m.id')} AS version_group
-      FROM media m JOIN memberships lm ON lm.media_id=m.id
+    final enabled = jsonEncode(enabledFileSourceIds());
+    final hidden = sharedHidden?.call() ?? <String>{};
+    final revision = db.select(
+      'SELECT revision FROM library_revision WHERE domain=?',
+      [search.isEmpty ? 'listing_structure' : 'listing'],
+    ).single['revision'];
+    final progressRevision = watched == null
+        ? null
+        : db
+              .select(
+                "SELECT revision FROM library_revision WHERE domain='progress'",
+              )
+              .single['revision'];
+    final key = jsonEncode([
+      revision,
+      progressRevision,
+      enabled,
+      hidden.toList()..sort(),
+      activeAccount,
+      search,
+      source,
+      contentType,
+      year,
+      watched,
+      onlyGroups?.toList(),
+    ]);
+    final cte =
+        '''WITH $_enabledSourcesCte, visible AS NOT MATERIALIZED (
+      SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
+      FROM library_display m
       WHERE instr(lower(m.title),lower(?))>0
-      AND ${_visibleMedia('m.id')}
-      AND $_visibleContainer
-      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.id))
-      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM metadata_relations mr JOIN memberships pm ON pm.media_id=mr.parent_id WHERE mr.child_id=m.id))
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.id AND l.source=?))
-      AND (? IS NULL OR COALESCE((SELECT json_extract(mp.fields,'\$.kind') FROM metadata_projection mp WHERE mp.media_id=m.id),(SELECT sm.kind FROM source_media sm WHERE sm.media_id=m.id LIMIT 1),'video')=?)
-      AND (? IS NULL OR COALESCE((SELECT json_extract(mp.fields,'\$.year') FROM metadata_projection mp WHERE mp.media_id=m.id),(SELECT sm.year FROM source_media sm WHERE sm.media_id=m.id LIMIT 1))=?)
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM $progressRelation p JOIN resources r ON r.id=p.resource_id WHERE r.media_id=m.id AND p.completed=1)=?)),
-      -- One card per version group: its first added media stands for it.
-      grouped AS (SELECT *, ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY added_at,id) AS version_rank FROM visible)
-      SELECT *, COUNT(*) OVER() AS total FROM grouped WHERE version_rank=1
+      ${search.runes.length < 3 ? '' : 'AND m.media_id IN (SELECT base.id FROM library_search JOIN media base ON base.rowid=library_search.rowid WHERE library_search MATCH ?)'}
+      AND ${_visibleMedia('m.media_id')}
+      AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
+      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.media_id))
+      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM metadata_relations mr JOIN memberships pm ON pm.media_id=mr.parent_id WHERE mr.child_id=m.media_id))
+      AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.media_id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.media_id AND l.source=?))
+      ${contentType == null ? '' : 'AND m.kind=?'}
+      ${year == null ? '' : 'AND m.year=?'}
+      AND (? IS NULL OR EXISTS (SELECT 1 FROM $progressRelation p JOIN resources r ON r.id=p.resource_id WHERE r.media_id=m.media_id AND p.completed=1)=?))''';
+    // The representative is the earliest visible matching member of its group.
+    // NOT MATERIALIZED lets SQLite use group and sort indexes before LIMIT.
+    const representatives =
+        "SELECT v.*,1 AS version_rank FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible earlier WHERE earlier.version_group=v.version_group AND (earlier.added_at<v.added_at OR (earlier.added_at=v.added_at AND earlier.id<v.id)))";
+    final parameters = <Object?>[
+      enabled,
+      search,
+      if (search.runes.length >= 3) '"${search.replaceAll('"', '""')}"',
+      search,
+      contentType,
+      year,
+      search,
+      contentType,
+      year,
+      source,
+      source,
+      source,
+      ?contentType,
+      ?year,
+      watched == null ? null : 1,
+      watched == true ? 1 : 0,
+    ];
+
+    var total = includeTotal ? _queryTotals[key] : 0;
+    if (total == null) {
+      total =
+          db
+                  .select(
+                    '$cte SELECT COUNT(*) AS n FROM ($representatives)',
+                    parameters,
+                  )
+                  .single['n']
+              as int;
+      if (_queryTotals.length >= 32) _queryTotals.clear();
+      _queryTotals[key] = total;
+    }
+    final cursor = offset == 0 ? null : _queryCursors['$key:$offset'];
+    final rows = db.select(
+      '''$cte SELECT page.*,? AS total,
+      (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='poster') AS poster_artwork,
+      (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='thumbnail') AS thumbnail_artwork,
+      (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='backdrop') AS backdrop_artwork
+      FROM ($representatives) page
+      WHERE 1 ${onlyGroups == null ? '' : 'AND version_group IN (SELECT value FROM json_each(?))'}
+      ${cursor == null ? '' : 'AND (added_at<? OR (added_at=? AND id>?))'}
       ORDER BY added_at DESC,id LIMIT ? OFFSET ?''',
       [
-        jsonEncode(enabledFileSourceIds()),
-        search,
-        search,
-        contentType,
-        year,
-        search,
-        contentType,
-        year,
-        source,
-        source,
-        source,
-        contentType,
-        contentType,
-        year,
-        year,
-        watched == null ? null : 1,
-        watched == true ? 1 : 0,
+        ...parameters,
+        total,
+        if (onlyGroups != null) jsonEncode(onlyGroups.toList()),
+        if (cursor != null) ...[cursor[0], cursor[0], cursor[1]],
         limit,
-        offset,
+        cursor == null ? offset : 0,
       ],
     );
+    if (rows.isNotEmpty) {
+      if (_queryCursors.length >= 512)
+        _queryCursors.remove(_queryCursors.keys.first);
+      _queryCursors['$key:${offset + rows.length}'] = [
+        rows.last['added_at'],
+        rows.last['id'],
+      ];
+    }
+    return rows;
   }
+
+  Set<String> affectedListingIds(Set<String> ids) {
+    final result = {...ids};
+    var frontier = ids;
+    for (var depth = 0; depth < 2 && frontier.isNotEmpty; depth++) {
+      final encoded = jsonEncode(frontier.toList());
+      final parents = <String>{
+        for (final row in db.select(
+          'SELECT parent_id AS id FROM metadata_relations WHERE child_id IN (SELECT value FROM json_each(?))',
+          [encoded],
+        ))
+          row['id'] as String,
+        for (final row in db.select(
+          'SELECT p.media_id AS id FROM source_media c JOIN source_media p ON p.source=c.source AND p.source_key=c.parent_key WHERE c.media_id IN (SELECT value FROM json_each(?))',
+          [encoded],
+        ))
+          row['id'] as String,
+      };
+      frontier = parents.difference(result);
+      result.addAll(frontier);
+    }
+    return result;
+  }
+
+  Set<String> groupKeys(Set<String> ids) => db
+      .select(
+        "SELECT ${_versionGroup('m.id')} AS version_group FROM media m WHERE m.id IN (SELECT value FROM json_each(?))",
+        [jsonEncode(ids.toList())],
+      )
+      .map((r) => r['version_group'] as String)
+      .toSet();
+
+  /// Bounded invalidation lookup. Structural changes require re-filtering and
+  /// regrouping; fields/artwork of an existing card can be patched directly.
+  ({bool structural, Set<String> ids}) listingChangesSince(int revision) {
+    final changes = db.select(
+      'SELECT * FROM library_changes WHERE revision>? LIMIT 201',
+      [revision],
+    );
+    return (
+      structural:
+          changes.length > 200 ||
+          changes.any((r) => (r['structural_revision'] as int) > revision),
+      ids: changes.map((r) => r['media_id'] as String).toSet(),
+    );
+  }
+
+  List<Row> tileSnapshots(Set<String> ids) => db.select(
+    """SELECT m.media_id AS id,m.title,m.fields AS metadata_fields,
+    (SELECT descriptor FROM artwork_selections WHERE media_id=m.media_id AND type='poster') AS poster_artwork,
+    (SELECT descriptor FROM artwork_selections WHERE media_id=m.media_id AND type='thumbnail') AS thumbnail_artwork,
+    (SELECT descriptor FROM artwork_selections WHERE media_id=m.media_id AND type='backdrop') AS backdrop_artwork
+    FROM library_display m WHERE m.media_id IN (SELECT value FROM json_each(?))""",
+    [jsonEncode(ids.toList())],
+  );
+
+  int get progressRevision =>
+      db
+              .select(
+                "SELECT revision FROM library_revision WHERE domain='progress'",
+              )
+              .single['revision']
+          as int;
 
   int get dataVersion =>
       db.select('PRAGMA data_version').single.values.single as int;
@@ -229,6 +461,26 @@ class LibraryRepository {
         if (shared.contains(f['id']) && enabled.contains(f['id']))
           {'id': f['id'], 'source': f['source']},
     ];
+    if (resource != null) {
+      return db.select(
+        """WITH shared AS (SELECT json_extract(value,'\$.id') AS id,json_extract(value,'\$.source') AS source FROM json_each(?))
+        SELECT r.id,r.media_id,r.name,r.size,l.source,l.item,m.title,1 AS rank
+        FROM resources r JOIN media m ON m.id=r.media_id JOIN memberships ms ON ms.media_id=m.id
+        JOIN resource_locators l ON l.resource_id=r.id
+        WHERE r.id=? AND substr(r.name,1,1)<>'.'
+        AND EXISTS (SELECT 1 FROM evidence e JOIN shared s ON s.id=e.file_source_id AND s.source=l.source WHERE e.resource_id=r.id AND e.available=1)
+        AND (instr(lower(m.title),lower(?))>0 OR instr(lower(r.name),lower(?))>0)
+        ORDER BY l.source,l.item LIMIT ? OFFSET ?""",
+        [
+          jsonEncode(scopes),
+          resource,
+          search,
+          search,
+          limit.clamp(0, 1),
+          offset,
+        ],
+      );
+    }
     return db.select(
       '''WITH shared AS (
         SELECT json_extract(value,'\$.id') AS id,
@@ -251,6 +503,8 @@ class LibraryRepository {
   }
 
   void close() {
+    _queryWorker?.close();
+    _workExecutor?.close();
     db.close();
     configuration.close();
   }
@@ -305,7 +559,10 @@ class LibraryRepository {
   ).isNotEmpty;
 
   /// File sources that are enabled and whose connection is not disabled.
-  List<String> enabledFileSourceIds() => [
+  List<String> enabledFileSourceIds() =>
+      enabledSnapshot ?? _enabledFileSourceIds();
+
+  List<String> _enabledFileSourceIds() => [
     for (final r in configuration.select(
       'SELECT id,source_id FROM file_sources f WHERE enabled=1 '
       'AND NOT EXISTS (SELECT 1 FROM plugin_instance_configs c '
@@ -685,15 +942,15 @@ class LibraryRepository {
       'UPDATE evidence SET available=0 WHERE file_source_id=? AND seen<>?',
       [fileSource, batch],
     );
-    final affected = fileSourceMedia(fileSource);
-    db.execute(
+    final removed = db.select(
       '''DELETE FROM media_evidence WHERE file_source_id=?
       AND EXISTS (SELECT 1 FROM resources r WHERE r.media_id=media_evidence.media_id)
       AND NOT EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id
-        WHERE r.media_id=media_evidence.media_id AND e.file_source_id=? AND e.available=1)''',
+        WHERE r.media_id=media_evidence.media_id AND e.file_source_id=? AND e.available=1)
+      RETURNING media_id''',
       [fileSource, fileSource],
     );
-    for (final row in affected) {
+    for (final row in removed) {
       pruneUnobservedMembership(row['media_id'] as String);
     }
   }
@@ -783,26 +1040,18 @@ class LibraryRepository {
     final owner = activeAccount;
     db.execute(
       'UPDATE ${owner == null ? 'progress' : 'account_progress'} SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=?${owner == null ? '' : ' AND account_id=?'}',
-      [
-        position,
-        duration,
-        timestamp,
-        completed,
-        resource,
-        session,
-        ?owner,
-      ],
+      [position, duration, timestamp, completed, resource, session, ?owner],
     );
   }
 
-  ResultSet continueWatching(int limit) => db.select(
+  ResultSet continueWatching(int limit, [int offset = 0]) => db.select(
     """WITH $_enabledSourcesCte, ranked AS (SELECT m.*,r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
     -- One entry per version group: the version played last.
     ROW_NUMBER() OVER(PARTITION BY ${_versionGroup('m.id')} ORDER BY p.updated_at DESC,r.id) AS rank
     FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
     WHERE ${_visibleMedia('m.id')} AND ${_availableResource('r.id')})
-    SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ?""",
-    [jsonEncode(enabledFileSourceIds()), limit],
+    SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
+    [jsonEncode(enabledFileSourceIds()), limit, offset],
   );
 
   ResultSet resourceObservations(String resource) => db.select(

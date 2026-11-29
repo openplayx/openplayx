@@ -121,7 +121,11 @@ void main() {
       Object result;
       switch (request.uri.path) {
         case '/base/Users/user/Items':
-          expect(request.uri.queryParameters['Limit'], '1');
+          expect(request.uri.queryParameters['Limit'], '2');
+          expect(
+            request.uri.queryParameters['EnableTotalRecordCount'],
+            'false',
+          );
           result = {
             'Items': [
               {

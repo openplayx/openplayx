@@ -18,7 +18,11 @@ class FixtureHttp extends SourceHttp {
   }
 
   @override
-  Future<List<int>> attachment(String path, {required int maxBytes}) async {
+  Future<List<int>> attachment(
+    String path, {
+    required int maxBytes,
+    Map<String, String> query = const {},
+  }) async {
     lastPath = path;
     return [1, 2, 3];
   }

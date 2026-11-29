@@ -8,7 +8,11 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../remote_access/relay_subscription.dart';
 import '../metadata/metadata_queue.dart';
+import '../library/library_database.dart';
+import '../library/library_work_executor.dart';
 import 'sync_store.dart';
+import 'sync_space_identity.dart';
+import '../configuration/source_secure_store.dart';
 
 String _canonical(Object? value) {
   Object? sorted(Object? v) {
@@ -36,15 +40,39 @@ class AccountSyncService extends ChangeNotifier {
     this.configuration,
     this.library, {
     RelaySubscription? account,
+    RelaySubscription? spaceAccount,
+    SourceSecureStore? spaceSecrets,
+    this.executor,
   }) : store = SyncStore(configuration),
-       account = account ?? RelaySubscription(configuration),
-       _ownsAccount = account == null;
+       _injectedAccount = account,
+       _platformAccount = account ?? RelaySubscription(configuration),
+       _spaceAccount =
+           spaceAccount ??
+           RelaySubscription(configuration, namespace: 'sync_space'),
+       _ownsSpaceAccount = spaceAccount == null,
+       _ownsAccount = account == null {
+    spaces = SyncSpaceIdentity(
+      configuration,
+      _spaceAccount,
+      secrets: spaceSecrets,
+    );
+  }
   final Database configuration, library;
+  final LibraryWorkExecutor? Function()? executor;
   final SyncStore store;
-  final RelaySubscription account;
-  final bool _ownsAccount;
+  final RelaySubscription? _injectedAccount;
+  final RelaySubscription _platformAccount, _spaceAccount;
+  late final SyncSpaceIdentity spaces;
+  RelaySubscription get account {
+    if (_injectedAccount != null) return _injectedAccount;
+    _spaceAccount.load();
+    return _spaceAccount.signedIn ? _spaceAccount : _platformAccount;
+  }
+
+  bool get anonymous => account.namespace == 'sync_space' && accountId != null;
+  final bool _ownsAccount, _ownsSpaceAccount;
   Timer? _timer;
-  Future<void>? _running;
+  Future<void>? _running, _progressRunning, _flushRunning;
   bool _closed = false;
   final String _runtime = SyncStore.newId();
   String? error;
@@ -165,10 +193,30 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<void> synchronize() {
     if (_closed || !enabled) return Future<void>.value();
-    return _running ??= _sync().whenComplete(() {
-      _running = null;
-      if (!_closed) notifyListeners();
-    });
+    return _running ??=
+        (() async {
+          await _sync();
+        })().whenComplete(() {
+          _running = null;
+          if (!_closed) notifyListeners();
+        });
+  }
+
+  Future<void> synchronizeProgress() {
+    if (_closed || !enabled) return Future<void>.value();
+    return _progressRunning ??=
+        (() async {
+          final owner = accountId;
+          if (_closed || owner == null || !enabled) return;
+          try {
+            await flush(owner, playbackOnly: true);
+          } catch (e) {
+            error = e is RelayApiException ? e.code : 'sync_unavailable';
+          }
+        })().whenComplete(() {
+          _progressRunning = null;
+          if (!_closed) notifyListeners();
+        });
   }
 
   Future<void> _sync() async {
@@ -191,10 +239,8 @@ class AccountSyncService extends ChangeNotifier {
       materializeOfflineSessions(owner);
       if (store.pending(owner).isNotEmpty) await flush(owner);
       await pull(owner);
-      projectCatalog(owner);
-      for (final p in store.all(owner, 'progress')) {
-        cacheProgress(owner, p);
-      }
+      await projectCatalogBatched(owner);
+      await replayProgress(owner);
       error = store.all(owner, 'unmapped_sample').isEmpty
           ? null
           : 'content_confirmation_required';
@@ -207,8 +253,28 @@ class AccountSyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> flush(String owner) async {
+  Future<void> flush(String owner, {bool playbackOnly = false}) {
+    final previous = _flushRunning;
+    late final Future<void> current;
+    current =
+        (() async {
+          // Serialize outbox delivery, without waiting for catalog I/O or projection.
+          try {
+            await previous;
+          } catch (_) {
+            // A new attempt may retry an earlier failed mutation.
+          }
+          await _flush(owner, playbackOnly: playbackOnly);
+        })().whenComplete(() {
+          if (identical(_flushRunning, current)) _flushRunning = null;
+        });
+    return _flushRunning = current;
+  }
+
+  Future<void> _flush(String owner, {bool playbackOnly = false}) async {
     for (final row in store.pending(owner)) {
+      if (playbackOnly && !(row['path'] as String).startsWith('/playback/'))
+        continue;
       checkAccount(owner);
       final body = jsonDecode(row['body'] as String) as Map<String, dynamic>;
       try {
@@ -324,10 +390,10 @@ class AccountSyncService extends ChangeNotifier {
     }
     store.put(owner, 'progress', current['resource_uid'] as String, current);
     // Never overwrite an active local player session when a background pull arrives.
-    for (final mapping
-        in store
-            .all(owner, 'resource_binding')
-            .where((m) => m['resource_uid'] == current['resource_uid'])) {
+    for (final mapping in store.bindingsFor(
+      owner,
+      current['resource_uid'] as String,
+    )) {
       final local = mapping['local_id'] as String;
       final active = store.get(owner, 'active', local);
       if (active != null &&
@@ -340,7 +406,8 @@ class AccountSyncService extends ChangeNotifier {
       library.execute(
         '''INSERT INTO account_progress(account_id,resource_id,session,position,duration,updated_at,completed)
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET
-        session=excluded.session,position=excluded.position,duration=excluded.duration,completed=excluded.completed,updated_at=excluded.updated_at''',
+        session=excluded.session,position=excluded.position,duration=excluded.duration,completed=excluded.completed,updated_at=excluded.updated_at
+        WHERE session IS NOT excluded.session OR position IS NOT excluded.position OR duration IS NOT excluded.duration OR completed IS NOT excluded.completed OR updated_at IS NOT excluded.updated_at''',
         [
           owner,
           local,
@@ -353,6 +420,36 @@ class AccountSyncService extends ChangeNotifier {
           current['completed'] == true ? 1 : 0,
         ],
       );
+    }
+  }
+
+  Future<void> replayProgress(String owner, {bool useWorker = true}) async {
+    final worker = useWorker ? executor?.call() : null;
+    if (worker != null) {
+      await worker.request('cacheProgress', {'owner': owner});
+      checkAccount(owner);
+      return;
+    }
+    var after = '';
+    while (true) {
+      checkAccount(owner);
+      final rows = configuration.select(
+        "SELECT id,data FROM account_sync WHERE account=? AND kind='progress' AND id>? ORDER BY id LIMIT 200",
+        [owner, after],
+      );
+      if (rows.isEmpty) break;
+      after = rows.last['id'] as String;
+      store.transaction(
+        () => LibraryDatabase.transaction(library, () {
+          for (final row in rows) {
+            cacheProgress(
+              owner,
+              jsonDecode(row['data'] as String) as Map<String, dynamic>,
+            );
+          }
+        }),
+      );
+      if (rows.length == 200) await Future<void>.delayed(Duration.zero);
     }
   }
 
@@ -536,18 +633,24 @@ class AccountSyncService extends ChangeNotifier {
     await synchronize();
   }
 
-  String canonicalItem(Map<String, dynamic> binding, String item) {
-    final owner = accountId,
+  String canonicalItem(
+    Map<String, dynamic> binding,
+    String item, {
+    bool? pathProtocol,
+  }) {
+    final owner = pathProtocol == null ? accountId : null,
         source = owner == null
             ? null
             : store.get(owner, 'source', binding['source_uid'] as String);
-    final paths = const [
-      'smb',
-      'webdav',
-      'ftp',
-      'sftp',
-      'local',
-    ].contains(source?['protocol']);
+    final paths =
+        pathProtocol ??
+        const [
+          'smb',
+          'webdav',
+          'ftp',
+          'sftp',
+          'local',
+        ].contains(source?['protocol']);
     final normalized = paths ? item.replaceAll('\\', '/') : item;
     final rawRoot = binding['root'] as String? ?? '',
         root = paths ? rawRoot.replaceAll('\\', '/') : rawRoot;
@@ -578,27 +681,256 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   Future<void> catalog(String owner) async {
+    final worker = executor?.call();
+    if (worker != null) {
+      await _catalogInWorker(owner, worker);
+      return;
+    }
+    await _catalogInline(owner);
+  }
+
+  Future<void> _catalogInWorker(
+    String owner,
+    LibraryWorkExecutor worker,
+  ) async {
+    final revision =
+        library
+                .select(
+                  "SELECT revision FROM library_revision WHERE domain='catalog'",
+                )
+                .single['revision']
+            as int;
+    final instance = library
+        .select('SELECT value FROM library_instance')
+        .single['value'];
     for (final binding in store.all(owner, 'source_binding')) {
-      final rows = library.select(
-        'SELECT * FROM resources WHERE source=? ORDER BY id',
-        [binding['local_id']],
+      checkAccount(owner);
+      final source = binding['local_id'] as String;
+      final signature = _canonical([binding, instance]);
+      final cursor = store.get(owner, 'catalog_cursor', source);
+      final after =
+          cursor?['binding'] == signature &&
+              (cursor!['revision'] as int) <= revision
+          ? cursor['revision'] as int
+          : 0;
+      if (after == revision) continue;
+      final token = SyncStore.newId();
+      final definition = store.get(
+        owner,
+        'source',
+        binding['source_uid'] as String,
       );
-      final fresh = rows
-          .where(
-            (r) =>
-                store.get(owner, 'resource_binding', r['id'] as String) == null,
-          )
-          .toList();
+      final paths = const [
+        'smb',
+        'webdav',
+        'ftp',
+        'sftp',
+        'local',
+      ].contains(definition?['protocol']);
+      await worker.request('catalogStart', {
+        'token': token,
+        'source': source,
+        'after': after,
+        'until': revision,
+      });
+      try {
+        var last = '';
+        while (true) {
+          checkAccount(owner);
+          final rows = (await worker.request('catalogPage', {
+            'token': token,
+            'owner': owner,
+            'last': last,
+          }) as List).cast<Map<String, Object?>>();
+          if (rows.isEmpty) break;
+          last = rows.last['id'] as String;
+          String? keyFor(Map row) {
+            final raw = row['association'];
+            if (raw is! String) return null;
+            final a = jsonDecode(raw);
+            if (a is! Map ||
+                !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+                !['movie', 'episode', 'series'].contains(a['kind']))
+              return null;
+            return '${a['provider']}:${a['kind']}:${a['id']}';
+          }
+
+          final fresh = rows.where((r) => r['mapping'] == null).toList();
+          for (var offset = 0; offset < fresh.length;) {
+            final payload = <Map<String, dynamic>>[],
+                batch = <Map<String, Object?>>[];
+            while (offset < fresh.length && batch.length < 25) {
+              final row = fresh[offset];
+              final item = <String, dynamic>{
+                'source_uid': binding['source_uid'],
+                'item_id': canonicalItem(
+                  binding,
+                  row['item'] as String,
+                  pathProtocol: paths,
+                ),
+                'generation': 'initial',
+                'name': row['name'],
+                'metadata_key': ?keyFor(row),
+              };
+              if (payload.isNotEmpty &&
+                  utf8.encode(jsonEncode([...payload, item])).length > 60000)
+                break;
+              payload.add(item);
+              batch.add(row);
+              offset++;
+            }
+            final response = await request(
+              owner,
+              '/resources/batch',
+              body: {'mutation_id': SyncStore.newId(), 'items': payload},
+            );
+            final items = response['items'] as List;
+            store.transaction(() {
+              for (var i = 0; i < batch.length; i++) {
+                final remote = Map<String, dynamic>.from(items[i] as Map),
+                    local = batch[i];
+                store.put(
+                  owner,
+                  'resource',
+                  remote['resource_uid'] as String,
+                  remote,
+                );
+                final mapping = <String, dynamic>{
+                  'local_id': local['id'],
+                  'media_id': local['media_id'],
+                  ...remote,
+                };
+                store.put(
+                  owner,
+                  'resource_binding',
+                  local['id'] as String,
+                  mapping,
+                );
+                local['mapping'] = mapping;
+              }
+            });
+          }
+          for (final row in rows) {
+            final mapping = row['mapping'] as Map?, key = keyFor(row);
+            if (mapping == null ||
+                key == null ||
+                mapping['metadata_key'] == key)
+              continue;
+            final remote = await request(
+              owner,
+              "/resources/${mapping['resource_uid']}",
+              method: 'PATCH',
+              body: {
+                'mutation_id': SyncStore.newId(),
+                'base_version': mapping['version'],
+                'metadata_key': key,
+                'name': row['name'],
+              },
+            );
+            store.transaction(() {
+              store.put(
+                owner,
+                'resource',
+                remote['resource_uid'] as String,
+                remote,
+              );
+              store.put(owner, 'resource_binding', row['id'] as String, {
+                'local_id': row['id'],
+                'media_id': row['media_id'],
+                ...remote,
+              });
+            });
+          }
+        }
+        store.put(owner, 'catalog_cursor', source, {
+          'binding': signature,
+          'revision': revision,
+        });
+      } finally {
+        await worker.request('catalogEnd', {'token': token});
+      }
+    }
+  }
+
+  Future<void> _catalogInline(String owner) async {
+    final mappings = <String, Map<String, dynamic>>{};
+    final revision =
+        library
+                .select(
+                  "SELECT revision FROM library_revision WHERE domain='catalog'",
+                )
+                .single['revision']
+            as int;
+    final libraryInstance = library
+        .select('SELECT value FROM library_instance WHERE id=1')
+        .single['value'];
+    for (final binding in store.all(owner, 'source_binding')) {
+      final cursorKey = binding['local_id'] as String;
+      final cursor = store.get(owner, 'catalog_cursor', cursorKey);
+      final signature = _canonical([binding, libraryInstance]);
+      final after =
+          cursor?['binding'] == signature &&
+              (cursor!['revision'] as int) <= revision
+          ? cursor['revision'] as int
+          : 0;
+      if (after == revision) continue;
+      final rows = library.select(
+        'SELECT r.*,s.association FROM sync_resource_changes c INDEXED BY sync_resource_revision JOIN resources r ON r.id=c.resource_id LEFT JOIN metadata_state s ON s.media_id=r.media_id WHERE c.revision>? AND r.source=? ORDER BY r.id',
+        [after, binding['local_id']],
+      );
+      if (rows.isEmpty) {
+        store.put(owner, 'catalog_cursor', cursorKey, {
+          'binding': signature,
+          'revision': revision,
+        });
+        continue;
+      }
+      for (final row in configuration.select(
+        "SELECT id,data FROM account_sync WHERE account=? AND kind='resource_binding' AND id IN (SELECT value FROM json_each(?))",
+        [owner, jsonEncode(rows.map((r) => r['id']).toList())],
+      )) {
+        mappings[row['id'] as String] =
+            jsonDecode(row['data'] as String) as Map<String, dynamic>;
+      }
+      final definition = store.get(
+        owner,
+        'source',
+        binding['source_uid'] as String,
+      );
+      final paths = const [
+        'smb',
+        'webdav',
+        'ftp',
+        'sftp',
+        'local',
+      ].contains(definition?['protocol']);
+      String? keyFor(Row row) {
+        final raw = row['association'];
+        if (raw is! String) return null;
+        final a = jsonDecode(raw);
+        if (a is! Map ||
+            !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+            !['movie', 'episode', 'series'].contains(a['kind'])) {
+          return null;
+        }
+        return '${a['provider']}:${a['kind']}:${a['id']}';
+      }
+
+      final fresh = rows.where((r) => !mappings.containsKey(r['id'])).toList();
       for (var offset = 0; offset < fresh.length;) {
         final batch = <Row>[], payload = <Map<String, dynamic>>[];
         while (offset < fresh.length && batch.length < 25) {
           final row = fresh[offset],
               item = {
                 'source_uid': binding['source_uid'],
-                'item_id': canonicalItem(binding, row['item'] as String),
+                'item_id': canonicalItem(
+                  binding,
+                  row['item'] as String,
+                  pathProtocol: paths,
+                ),
                 'generation': 'initial',
                 'name': row['name'],
-                'metadata_key': ?metadataKeyFor(row['media_id'] as String),
+                'metadata_key': ?keyFor(row),
               };
           if (payload.isNotEmpty &&
               utf8.encode(jsonEncode([...payload, item])).length > 60000) {
@@ -623,17 +955,19 @@ class AccountSyncService extends ChangeNotifier {
             remote['resource_uid'] as String,
             remote,
           );
-          store.put(owner, 'resource_binding', local['id'] as String, {
+          final mapping = {
             'local_id': local['id'],
             'media_id': local['media_id'],
             ...remote,
-          });
+          };
+          store.put(owner, 'resource_binding', local['id'] as String, mapping);
+          mappings[local['id'] as String] = mapping;
         }
       }
       for (final row in rows) {
         final local = row['id'] as String,
-            mapping = store.get(owner, 'resource_binding', local),
-            key = metadataKeyFor(row['media_id'] as String);
+            mapping = mappings[local],
+            key = keyFor(row);
         if (mapping == null || key == null || mapping['metadata_key'] == key) {
           continue;
         }
@@ -655,6 +989,10 @@ class AccountSyncService extends ChangeNotifier {
           ...remote,
         });
       }
+      store.put(owner, 'catalog_cursor', cursorKey, {
+        'binding': signature,
+        'revision': revision,
+      });
     }
   }
 
@@ -722,127 +1060,298 @@ class AccountSyncService extends ChangeNotifier {
 
   /// Rebuild the local catalog from account cache. Endpoints and authorization
   /// are supplied by a connection the user explicitly associated on THIS device.
-  void projectCatalog(String owner) {
+  String? _projectedStamp, _projectedOwner;
+  int _projectedRevision = -1,
+      _projectedExternal = -1,
+      _projectedInvalidation = -1;
+  String _projectionStamp(String owner) => _canonical([
+    owner,
+    store.catalogRevision,
+    configuration.select('PRAGMA data_version').single.values.single,
+    configuration
+        .select(
+          'SELECT instance_id,config_json FROM plugin_instance_configs ORDER BY instance_id',
+        )
+        .map((r) => r.values.toList())
+        .toList(),
+    configuration
+        .select(
+          "SELECT id,source_id,root FROM file_sources WHERE id LIKE 'sync:%' ORDER BY id",
+        )
+        .map((r) => r.values.toList())
+        .toList(),
+    library
+        .select(
+          "SELECT revision FROM library_revision WHERE domain='projection'",
+        )
+        .single['revision'],
+  ]);
+
+  void projectCatalog(
+    String owner, {
+    List<Map<String, dynamic>>? locatorSubset,
+  }) {
     checkAccount(owner);
-    final locators = store.all(owner, 'locator');
-    for (final binding in store.all(owner, 'source_binding')) {
-      final source = binding['local_id'] as String,
-          sourceUid = binding['source_uid'] as String;
-      final config = configuration.select(
-        'SELECT instance_id FROM plugin_instance_configs WHERE instance_id=?',
-        [source],
-      ).firstOrNull;
-      if (config == null) continue;
-      final scope = 'sync:$owner:$sourceUid:$source';
-      configuration.execute(
-        'INSERT OR IGNORE INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
-        [
-          scope,
-          source,
-          binding['root'],
-          'Account sync',
-          DateTime.now().millisecondsSinceEpoch,
-        ],
-      );
-      for (final locator in locators.where(
-        (l) => l['source_uid'] == sourceUid,
-      )) {
-        final remote = store.get(
-          owner,
-          'resource',
-          locator['resource_uid'] as String,
-        );
-        if (remote == null) continue;
-        if (remote['deleted'] == true) {
-          for (final old
-              in store
-                  .all(owner, 'resource_binding')
-                  .where((m) => m['resource_uid'] == remote['resource_uid'])) {
-            library.execute(
-              'UPDATE evidence SET available=0 WHERE file_source_id=? AND resource_id=?',
-              [scope, old['local_id']],
-            );
-          }
-          continue;
-        }
-        final uid = remote['resource_uid'] as String,
-            root = binding['root'] as String? ?? '',
-            item = remote['item_id'] as String;
-        final localItem = root.isEmpty
-            ? item
-            : root.endsWith('/')
-            ? '$root$item'
-            : '$root/$item';
-        final existing = library.select(
-          'SELECT r.* FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE l.source=? AND l.item=?',
-          [source, localItem],
-        ).firstOrNull;
-        final oldMapping = existing == null
-            ? null
-            : store.get(owner, 'resource_binding', existing['id'] as String);
-        // A confirmed replacement keeps the former resource and progress, but
-        // moves only the current locator to a new local resource identity.
-        String local, media;
-        if (existing != null &&
-            (oldMapping == null || oldMapping['resource_uid'] == uid)) {
-          local = existing['id'] as String;
-          media = existing['media_id'] as String;
-        } else {
-          local = 'sync-$uid';
-          media = 'sync-${remote['media_uid']}';
-          library.execute(
-            'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
-            [media, remote['name']],
+    final stamp = _projectionStamp(owner);
+    if (locatorSubset == null && _projectedStamp == stamp) return;
+    final external =
+        configuration.select('PRAGMA data_version').single.values.single as int;
+    final invalidation =
+        library
+                .select(
+                  "SELECT revision FROM library_revision WHERE domain='projection'",
+                )
+                .single['revision']
+            as int;
+    final dirty = locatorSubset != null
+        ? locatorSubset.map((l) => l['resource_uid'] as String).toSet()
+        : _projectedOwner == owner &&
+              external == _projectedExternal &&
+              invalidation == _projectedInvalidation
+        ? store.catalogResourcesSince(owner, _projectedRevision)
+        : null;
+    final locators =
+        locatorSubset ??
+        (dirty == null
+            ? store.all(owner, 'locator')
+            : store.forResources(owner, 'locator', dirty));
+    final remoteResources = {
+      for (final r
+          in dirty == null
+              ? store.all(owner, 'resource')
+              : store.forResources(owner, 'resource', dirty))
+        r['resource_uid']: r,
+    };
+    final bound = {
+      for (final mapping
+          in dirty == null
+              ? store.all(owner, 'resource_binding')
+              : store.forResources(owner, 'resource_binding', dirty))
+        mapping['resource_uid'],
+    };
+    store.transaction(
+      () => LibraryDatabase.transaction(library, () {
+        for (final binding in store.all(owner, 'source_binding')) {
+          final source = binding['local_id'] as String,
+              sourceUid = binding['source_uid'] as String;
+          final config = configuration.select(
+            'SELECT instance_id FROM plugin_instance_configs WHERE instance_id=?',
+            [source],
+          ).firstOrNull;
+          if (config == null) continue;
+          final scope = 'sync:$owner:$sourceUid:$source';
+          configuration.execute(
+            'INSERT OR IGNORE INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
+            [
+              scope,
+              source,
+              binding['root'],
+              'Account sync',
+              DateTime.now().millisecondsSinceEpoch,
+            ],
           );
-          if (existing != null) {
-            library.execute(
-              'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',
-              [
-                '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
-                existing['id'],
-                source,
-                localItem,
-              ],
-            );
-            library.execute(
-              'DELETE FROM resource_locators WHERE source=? AND item=?',
+          final projected = {
+            for (final p in library.select(
+              "SELECT resource_uid,signature FROM sync_catalog_projection WHERE account=? AND scope=? ${dirty == null ? '' : 'AND resource_uid IN (SELECT value FROM json_each(?))'}",
+              [owner, scope, if (dirty != null) jsonEncode(dirty.toList())],
+            ))
+              p['resource_uid']: p['signature'],
+          };
+          for (final locator in locators.where(
+            (l) => l['source_uid'] == sourceUid,
+          )) {
+            final remote = remoteResources[locator['resource_uid']];
+            if (remote == null) continue;
+            final signature = _canonical([binding, locator, remote]);
+            if (projected[remote['resource_uid']] == signature &&
+                bound.contains(remote['resource_uid']))
+              continue;
+            if (remote['deleted'] == true) {
+              for (final old in store.bindingsFor(
+                owner,
+                remote['resource_uid'] as String,
+              )) {
+                library.execute(
+                  'UPDATE evidence SET available=0 WHERE file_source_id=? AND resource_id=?',
+                  [scope, old['local_id']],
+                );
+              }
+              continue;
+            }
+            final uid = remote['resource_uid'] as String,
+                root = binding['root'] as String? ?? '',
+                item = remote['item_id'] as String;
+            final localItem = root.isEmpty
+                ? item
+                : root.endsWith('/')
+                ? '$root$item'
+                : '$root/$item';
+            final existing = library.select(
+              'SELECT r.* FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE l.source=? AND l.item=?',
               [source, localItem],
+            ).firstOrNull;
+            final oldMapping = existing == null
+                ? null
+                : store.get(
+                    owner,
+                    'resource_binding',
+                    existing['id'] as String,
+                  );
+            // A confirmed replacement keeps the former resource and progress, but
+            // moves only the current locator to a new local resource identity.
+            String local, media;
+            if (existing != null &&
+                (oldMapping == null || oldMapping['resource_uid'] == uid)) {
+              local = existing['id'] as String;
+              media = existing['media_id'] as String;
+            } else {
+              local = 'sync-$uid';
+              media = 'sync-${remote['media_uid']}';
+              library.execute(
+                'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
+                [media, remote['name']],
+              );
+              if (existing != null) {
+                library.execute(
+                  'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',
+                  [
+                    '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
+                    existing['id'],
+                    source,
+                    localItem,
+                  ],
+                );
+                library.execute(
+                  'DELETE FROM resource_locators WHERE source=? AND item=?',
+                  [source, localItem],
+                );
+                library.execute(
+                  'UPDATE evidence SET available=0 WHERE resource_id=?',
+                  [existing['id']],
+                );
+              }
+              library.execute(
+                'INSERT OR IGNORE INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
+                [local, media, source, localItem, remote['name']],
+              );
+              library.execute(
+                'INSERT OR REPLACE INTO resource_locators VALUES (?,?,?)',
+                [source, localItem, local],
+              );
+            }
+            library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
+              media,
+              DateTime.now().millisecondsSinceEpoch,
+            ]);
+            library.execute(
+              'INSERT OR REPLACE INTO evidence(file_source_id,resource_id,seen,available) VALUES (?,?,?,1)',
+              [scope, local, 'cloud'],
             );
             library.execute(
-              'UPDATE evidence SET available=0 WHERE resource_id=?',
-              [existing['id']],
+              'INSERT OR IGNORE INTO media_evidence VALUES (?,?)',
+              [scope, media],
+            );
+            MetadataQueue.observe(library, media);
+            store.put(owner, 'resource_binding', local, {
+              'local_id': local,
+              'media_id': media,
+              ...remote,
+              'locator_version': locator['version'],
+            });
+            library.execute(
+              'INSERT INTO sync_catalog_projection VALUES (?,?,?,?) ON CONFLICT(account,scope,resource_uid) DO UPDATE SET signature=excluded.signature',
+              [owner, scope, uid, signature],
             );
           }
-          library.execute(
-            'INSERT OR IGNORE INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
-            [local, media, source, localItem, remote['name']],
-          );
-          library.execute(
-            'INSERT OR REPLACE INTO resource_locators VALUES (?,?,?)',
-            [source, localItem, local],
-          );
         }
-        library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
-          media,
-          DateTime.now().millisecondsSinceEpoch,
-        ]);
-        library.execute(
-          'INSERT OR REPLACE INTO evidence(file_source_id,resource_id,seen,available) VALUES (?,?,?,1)',
-          [scope, local, 'cloud'],
+      }),
+    );
+    if (locatorSubset != null) return;
+    _projectedStamp = _projectionStamp(owner);
+    _projectedOwner = owner;
+    _projectedRevision = store.catalogRevision;
+    _projectedExternal = external;
+    _projectedInvalidation =
+        library
+                .select(
+                  "SELECT revision FROM library_revision WHERE domain='projection'",
+                )
+                .single['revision']
+            as int;
+  }
+
+  /// Bounded leases let the UI's small progress writes run between batches.
+  Future<void> projectCatalogBatched(
+    String owner, {
+    int batchSize = 200,
+    bool useWorker = true,
+    Set<String>? resourceUids,
+  }) async {
+    checkAccount(owner);
+    final stamp = _projectionStamp(owner);
+    if (_projectedStamp == stamp) return;
+    final worker = useWorker ? executor?.call() : null;
+    if (worker != null) {
+      final external =
+          configuration.select('PRAGMA data_version').single.values.single
+              as int;
+      final invalidation =
+          library
+                  .select(
+                    "SELECT revision FROM library_revision WHERE domain='projection'",
+                  )
+                  .single['revision']
+              as int;
+      final ids =
+          _projectedOwner == owner &&
+              _projectedExternal == external &&
+              _projectedInvalidation == invalidation
+          ? store.catalogResourcesSince(owner, _projectedRevision)
+          : null;
+      await worker.request('projectCatalog', {
+        'owner': owner,
+        'ids': ids?.toList(),
+        'batchSize': batchSize,
+      });
+      _projectedOwner = owner;
+      _projectedRevision = store.catalogRevision;
+      _projectedExternal =
+          configuration.select('PRAGMA data_version').single.values.single
+              as int;
+      _projectedInvalidation =
+          library
+                  .select(
+                    "SELECT revision FROM library_revision WHERE domain='projection'",
+                  )
+                  .single['revision']
+              as int;
+      checkAccount(owner);
+    } else {
+      var after = '';
+      while (true) {
+        checkAccount(owner);
+        final rows = configuration.select(
+          "SELECT id,data FROM account_sync WHERE account=? AND kind='locator' AND id>? ${resourceUids == null ? '' : "AND json_extract(data,'\$.resource_uid') IN (SELECT value FROM json_each(?))"} ORDER BY id LIMIT ?",
+          [
+            owner,
+            after,
+            if (resourceUids != null) jsonEncode(resourceUids.toList()),
+            batchSize,
+          ],
         );
-        library.execute('INSERT OR IGNORE INTO media_evidence VALUES (?,?)', [
-          scope,
-          media,
-        ]);
-        MetadataQueue.observe(library, media);
-        store.put(owner, 'resource_binding', local, {
-          'local_id': local,
-          'media_id': media,
-          ...remote,
-          'locator_version': locator['version'],
-        });
+        if (rows.isEmpty) break;
+        after = rows.last['id'] as String;
+        projectCatalog(
+          owner,
+          locatorSubset: [
+            for (final row in rows)
+              jsonDecode(row['data'] as String) as Map<String, dynamic>,
+          ],
+        );
+        if (rows.length == batchSize) await Future<void>.delayed(Duration.zero);
       }
     }
+    _projectedStamp = _projectionStamp(owner);
   }
 
   Future<Map<String, dynamic>> registerResource(
@@ -934,31 +1443,49 @@ class AccountSyncService extends ChangeNotifier {
             configuration.select('PRAGMA data_version').single.values.single
                 as int;
     if (owner == _indexOwner &&
-        store.revision == _indexRevision &&
+        store.mediaRevision == _indexRevision &&
         dataVersion == _indexDataVersion) {
       return;
     }
     _indexOwner = owner;
-    _indexRevision = store.revision;
+    _indexRevision = store.mediaRevision;
     _indexDataVersion = dataVersion;
     _mediaOverlay.clear();
     _hidden.clear();
     if (owner == null) return;
-    final configs = {
-      for (final c in store.all(owner, 'config'))
-        c['id'] as String: Map<String, dynamic>.from(c['values'] as Map),
-    };
-    for (final binding in store.all(owner, 'resource_binding')) {
-      final media = binding['media_id'] as String,
-          values = configs['media:${binding['media_uid']}'] ?? {};
-      _mediaOverlay[media] = values;
-      if (values['hidden'] == true) _hidden.add(media);
+    for (final row in configuration.select(
+      """SELECT DISTINCT json_extract(b.data,'\$.media_id') AS media
+      FROM account_sync c JOIN account_sync b ON b.account=c.account AND b.kind='resource_binding'
+        AND json_extract(b.data,'\$.media_uid')=substr(c.id,7)
+      WHERE c.account=? AND c.kind='config' AND substr(c.id,1,6)='media:' AND json_extract(c.data,'\$.values.hidden')=1""",
+      [owner],
+    )) {
+      if (row['media'] is String) _hidden.add(row['media'] as String);
     }
   }
 
   Map<String, dynamic> mediaOverrides(String localMedia) {
     _refreshMediaIndex();
-    return _mediaOverlay[localMedia] ?? {};
+    final cached = _mediaOverlay[localMedia];
+    if (cached != null) return cached;
+    final owner = _indexOwner;
+    if (owner == null) return {};
+    final row = configuration
+        .select(
+          """SELECT json_extract(c.data,'\$.values') AS fields
+      FROM account_sync b LEFT JOIN account_sync c ON c.account=b.account AND c.kind='config'
+        AND c.id='media:'||json_extract(b.data,'\$.media_uid')
+      WHERE b.account=? AND b.kind='resource_binding' AND json_extract(b.data,'\$.media_id')=?
+      ORDER BY b.id DESC LIMIT 1""",
+          [owner, localMedia],
+        )
+        .firstOrNull;
+    final fields = row?['fields'] is String
+        ? jsonDecode(row!['fields'] as String) as Map<String, dynamic>
+        : <String, dynamic>{};
+    if (_mediaOverlay.length >= 512)
+      _mediaOverlay.remove(_mediaOverlay.keys.first);
+    return _mediaOverlay[localMedia] = fields;
   }
 
   Set<String> hiddenMedia() {
@@ -1157,7 +1684,7 @@ class AccountSyncService extends ChangeNotifier {
       }
       store.put(owner, 'active', local, active);
     });
-    unawaited(synchronize());
+    unawaited(synchronizeProgress());
   }
 
   void end(String local, String localSession) {
@@ -1466,7 +1993,8 @@ class AccountSyncService extends ChangeNotifier {
     }
     _closed = true;
     _timer?.cancel();
-    if (_ownsAccount) account.close();
+    if (_ownsSpaceAccount) _spaceAccount.close();
+    if (_ownsAccount) _platformAccount.close();
     super.dispose();
   }
 }

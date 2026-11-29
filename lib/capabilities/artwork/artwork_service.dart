@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import '../../data/artwork/artwork_cache_index.dart';
+
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -14,6 +17,35 @@ import '../sources/source_manager.dart';
 import '../media_processing/media_processing_service.dart';
 import '../../l10n/l10n.dart';
 
+/// A view's interest in an image. Releasing it cancels unneeded queued work.
+class ArtworkLoad {
+  ArtworkLoad._(this.file, this._release);
+
+  /// Adapter for providers whose existing future has no cancellation support.
+  ArtworkLoad.unmanaged(this.file);
+  final Future<File> file;
+  void Function()? _release;
+  void release() {
+    _release?.call();
+    _release = null;
+  }
+}
+
+class _ArtworkJob {
+  _ArtworkJob(this.key, this.artwork) {
+    // A view can disappear before FutureBuilder subscribes to its future.
+    unawaited(
+      done.future.then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+    );
+  }
+  final String key;
+  final ArtworkDescriptor artwork;
+  final done = Completer<File>();
+  int views = 0;
+  bool persistent = false, active = false, cancelled = false;
+  HttpClientRequest? request;
+}
+
 /// Host-controlled, bounded artwork fetching. Cache removal never changes
 /// logical artwork selections. No credentials or arbitrary NFO URLs are used.
 class ArtworkService {
@@ -21,6 +53,7 @@ class ArtworkService {
     this.sources, {
     Directory? directory,
     this.retainedArtwork,
+    this.retainedLibraryPath,
     int? cacheQuotaBytes,
   })
     // ignore: prefer_initializing_formals
@@ -55,29 +88,172 @@ class ArtworkService {
   static final _opaquePending = <String, Future<bool>>{};
   final List<ArtworkDescriptor> Function()? retainedArtwork;
   final int? _cacheQuotaOverride;
+  final String? retainedLibraryPath;
 
   /// The Settings value (shared by every instance over this disk cache)
   /// unless a fixed limit was passed in, e.g. by tests.
   int get cacheQuotaBytes =>
       _cacheQuotaOverride ?? sources.artworkCacheQuotaMb * 1024 * 1024;
-  Future<void> _writeTail = Future.value();
   final SourceManager sources;
   Directory? _directory;
-  final _pending = <String, Future<File>>{};
-  final _waiters = <Completer<void>>[];
+  final _pending = <String, _ArtworkJob>{};
+  final _queue = <_ArtworkJob>[];
+  static const maxQueuedLoads = 64;
   final _client = HttpClient();
   int _active = 0;
+
+  /// Current image work, for diagnostics and reproducible load measurements.
+  ({int active, int queued, int pending}) get loadStats =>
+      (active: _active, queued: _queue.length, pending: _pending.length);
   bool _closed = false;
   static const maxBytes = 20 * 1024 * 1024;
   static const videoCoverPrefix = 'video-cover-one-fifth:';
   Future<Directory> _root() async => _directory ??= Directory(
     '${(await getApplicationCacheDirectory()).path}/artwork',
   );
-  Future<File> load(ArtworkDescriptor artwork) {
-    final key = cacheKey(artwork);
-    return _pending[key] ??= _load(key, artwork).whenComplete(() {
-      unawaited(_pending.remove(key));
+
+  /// Background work retains its request until completion.
+  Future<File> load(ArtworkDescriptor artwork) =>
+      _job(artwork, persistent: true).done.future;
+
+  /// UI requests stop occupying the queue once their last view disappears.
+  ArtworkLoad acquire(ArtworkDescriptor artwork) {
+    final job = _job(artwork, persistent: false);
+    job.views++;
+    return ArtworkLoad._(job.done.future, () {
+      job.views--;
+      if (job.views == 0 && !job.persistent && !job.done.isCompleted) {
+        _cancel(job);
+      }
     });
+  }
+
+  _ArtworkJob _job(ArtworkDescriptor artwork, {required bool persistent}) {
+    final key = cacheKey(artwork);
+    final existing = _pending[key];
+    if (existing != null) {
+      existing.persistent |= persistent;
+      return existing;
+    }
+    final job = _ArtworkJob(key, artwork)..persistent = persistent;
+    if (_closed) {
+      _finish(
+        job,
+        error: PluginException('cancelled', appStrings.errArtworkCancelled),
+      );
+      return job;
+    }
+    if (_pending.length >= maxQueuedLoads + 2) {
+      // A visible request can replace queued background prefetch, never a
+      // request already shared by another visible view.
+      final prefetch = persistent
+          ? null
+          : _queue.where((j) => j.views == 0).firstOrNull;
+      if (prefetch != null) {
+        _cancel(prefetch, preempted: true);
+      } else {
+        _finish(
+          job,
+          error: PluginException(
+            'busy',
+            appStrings.errArtworkWait,
+            retryable: true,
+          ),
+        );
+        return job;
+      }
+    }
+    _pending[key] = job;
+    unawaited(_prepare(job));
+    return job;
+  }
+
+  Future<void> _prepare(_ArtworkJob job) async {
+    try {
+      final dir = await _root();
+      if (job.cancelled || _closed) return;
+      await dir.create(recursive: true);
+      final file = File('${dir.path}/${job.key}');
+      if (await file.exists()) {
+        if (!job.cancelled) _finish(job, file: file);
+        return;
+      }
+      if (job.cancelled || _closed) return;
+      if (_queue.length >= maxQueuedLoads) {
+        _finish(
+          job,
+          error: PluginException(
+            'busy',
+            appStrings.errArtworkWait,
+            retryable: true,
+          ),
+        );
+        return;
+      }
+      _queue.add(job);
+      _drain();
+    } catch (error, stack) {
+      _finish(job, error: error, stack: stack);
+    }
+  }
+
+  void _drain() {
+    while (!_closed && _active < 2 && _queue.isNotEmpty) {
+      final job = _queue.where((j) => j.views > 0).firstOrNull ?? _queue.first;
+      _queue.remove(job);
+      job.active = true;
+      _active++;
+      unawaited(
+        _load(job)
+            .then<void>(
+              (file) {
+                _finish(job, file: file);
+              },
+              onError: (Object error, StackTrace stack) {
+                _finish(job, error: error, stack: stack);
+              },
+            )
+            .whenComplete(() {
+              job.active = false;
+              _active--;
+              _drain();
+            }),
+      );
+    }
+  }
+
+  void _finish(
+    _ArtworkJob job, {
+    File? file,
+    Object? error,
+    StackTrace? stack,
+  }) {
+    if (identical(_pending[job.key], job)) _pending.remove(job.key);
+    _queue.remove(job);
+    if (job.done.isCompleted) return;
+    if (error != null) {
+      job.done.completeError(error, stack);
+    } else {
+      job.done.complete(file!);
+    }
+  }
+
+  void _cancel(_ArtworkJob job, {bool preempted = false}) {
+    job.cancelled = true;
+    job.request?.abort();
+    _finish(
+      job,
+      error: preempted
+          ? PluginException('busy', appStrings.errArtworkWait, retryable: true)
+          : PluginException('cancelled', appStrings.errArtworkCancelled),
+    );
+  }
+
+  void _checkJob(_ArtworkJob job) {
+    if (_closed || job.cancelled) {
+      job.request?.abort();
+      throw PluginException('cancelled', appStrings.errArtworkCancelled);
+    }
   }
 
   /// The cached file when it is already on disk, without waiting.
@@ -198,85 +374,53 @@ class ArtworkService {
   /// Evicts old regenerable files until the cache fits [cacheQuotaBytes];
   /// used right after the limit is lowered. Retained selections are kept
   /// even when they alone exceed the limit.
-  Future<void> trim() {
-    final previous = _writeTail;
-    final operation = (() async {
-      await previous;
-      final dir = await _root();
-      if (!await dir.exists()) return;
-      try {
-        await _makeRoom(dir, 0);
-      } on PluginException catch (e) {
-        if (e.code != 'quotaExceeded') rethrow;
-      }
-    })();
-    // Same queue as downloads, so a trim never races a file being published.
-    _writeTail = operation.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace _) {},
-    );
-    return operation;
-  }
-
-  Future<void> _makeRoom(Directory directory, int incoming) async {
-    final entries = <(File, int, DateTime)>[];
-    var total = 0;
-    await for (final file in directory.list()) {
-      if (file is! File || file.path.endsWith('.tmp')) continue;
-      final stat = await file.stat();
-      total += stat.size;
-      entries.add((file, stat.size, stat.modified));
-    }
-    if (_closed) {
-      throw PluginException('cancelled', appStrings.errArtworkCancelled);
-    }
-    final retained = (retainedArtwork?.call() ?? []).map(cacheKey).toSet();
-    entries.sort((a, b) => a.$3.compareTo(b.$3));
-    for (final entry in entries) {
-      if (total + incoming <= cacheQuotaBytes) break;
-      if (retained.contains(entry.$1.uri.pathSegments.last)) continue;
-      await entry.$1.delete();
-      total -= entry.$2;
-    }
-    if (total + incoming > cacheQuotaBytes) {
-      throw PluginException('quotaExceeded', appStrings.errArtworkQuota);
-    }
-  }
-
-  Future<File> _publish(File temporary, File file, int length) {
-    final previous = _writeTail;
-    final operation = (() async {
-      await previous;
-      await _makeRoom(file.parent, length);
-      if (_closed) {
-        throw PluginException('cancelled', appStrings.errArtworkCancelled);
-      }
-      return temporary.rename(file.path);
-    })();
-    _writeTail = operation.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace _) {},
-    );
-    return operation;
-  }
-
-  Future<File> _load(String key, ArtworkDescriptor artwork) async {
-    if (_closed) {
-      throw PluginException('cancelled', appStrings.errArtworkCancelled);
-    }
+  Future<void> _cacheOperation(Map<String, Object?> arguments) async {
     final dir = await _root();
-    await dir.create(recursive: true);
-    final file = File('${dir.path}/$key');
-    if (await file.exists()) return file;
-    while (_active >= 2 && !_closed) {
-      final waiter = Completer<void>();
-      _waiters.add(waiter);
-      await waiter.future;
+    final request = <String, Object?>{
+      'directory': dir.path,
+      'quota': cacheQuotaBytes,
+      'retainedLibrary': retainedLibraryPath,
+      'revisions': {
+        for (final source in sources.configs) source.id: source.revision,
+      },
+      ...arguments,
+    };
+    var result = await runArtworkCacheOperation(request);
+    if (result == 'needsRetained') {
+      request['retained'] = (retainedArtwork?.call() ?? [])
+          .map(cacheKey)
+          .toList();
+      result = await runArtworkCacheOperation(request);
     }
-    if (_closed) {
+    if (result == 'quotaExceeded')
+      throw PluginException('quotaExceeded', appStrings.errArtworkQuota);
+  }
+
+  Future<void> trim() async {
+    try {
+      await _cacheOperation({'operation': 'trim', 'reconcile': true});
+    } on PluginException catch (e) {
+      if (e.code != 'quotaExceeded') rethrow;
+    }
+  }
+
+  Future<File> _publish(File temporary, File file, int length) async {
+    if (_closed)
       throw PluginException('cancelled', appStrings.errArtworkCancelled);
-    }
-    _active++;
+    await _cacheOperation({
+      'operation': 'publish',
+      'key': file.uri.pathSegments.last,
+      'temporary': temporary.path,
+      'length': length,
+    });
+    return file;
+  }
+
+  Future<File> _load(_ArtworkJob job) async {
+    _checkJob(job);
+    final artwork = job.artwork;
+    final dir = await _root();
+    final file = File('${dir.path}/${job.key}');
     File? temporary;
     try {
       final List<int> bytes;
@@ -306,6 +450,8 @@ class ArtworkService {
         }
         bytes = await (() async {
           final request = await _client.getUrl(uri);
+          job.request = request;
+          _checkJob(job);
           request.followRedirects = false;
           final response = await request.close();
           if (response.statusCode != 200 ||
@@ -315,13 +461,17 @@ class ArtworkService {
                 'image/webp',
               ].contains(response.headers.contentType?.mimeType) ||
               response.contentLength > maxBytes) {
+            await response.listen(null).cancel();
             throw PluginException(
               'invalidArtwork',
               appStrings.errArtworkTypeSize,
             );
           }
           final data = <int>[];
-          await for (final chunk in response) {
+          await for (final chunk in response.timeout(
+            const Duration(seconds: 20),
+          )) {
+            _checkJob(job);
             if (data.length + chunk.length > maxBytes) {
               throw PluginException(
                 'quotaExceeded',
@@ -330,9 +480,11 @@ class ArtworkService {
             }
             data.addAll(chunk);
           }
+          job.request = null;
           return data;
         })().timeout(const Duration(seconds: 20));
       }
+      _checkJob(job);
       if (bytes.isEmpty || bytes.length > maxBytes) {
         throw PluginException(
           'invalidArtwork',
@@ -377,20 +529,38 @@ class ArtworkService {
       } finally {
         buffer.dispose();
       }
-      if (_closed) {
-        throw PluginException('cancelled', appStrings.errArtworkCancelled);
-      }
+      _checkJob(job);
       temporary = File(
         '${file.path}.${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}.tmp',
       );
       await temporary.writeAsBytes(bytes, flush: true);
+      _checkJob(job);
+      _checkJob(job);
+      _checkJob(job);
       return await _publish(temporary, file, bytes.length);
     } finally {
+      job.request?.abort();
+      job.request = null;
       if (temporary != null && await temporary.exists()) {
         await temporary.delete();
       }
-      _active--;
-      if (_waiters.isNotEmpty) _waiters.removeAt(0).complete();
+    }
+  }
+
+  /// Wait for currently requested artwork before an explicit trim/report.
+  Future<void> waitForIdle() async {
+    while (_pending.isNotEmpty || _active > 0) {
+      if (_pending.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        continue;
+      }
+      await Future.wait([
+        for (final job in _pending.values.toList())
+          job.done.future.then<void>(
+            (_) {},
+            onError: (Object _, StackTrace _) {},
+          ),
+      ]);
     }
   }
 
@@ -407,19 +577,17 @@ class ArtworkService {
 
   Future<void> clear() async {
     // Caller disables clearing while loads are active. The DB retains choices.
-    if (_pending.isNotEmpty) {
+    if (_pending.isNotEmpty || _active > 0) {
       throw PluginException('conflict', appStrings.errArtworkWait);
     }
-    final dir = await _root();
-    if (await dir.exists()) await dir.delete(recursive: true);
+    await _cacheOperation({'operation': 'clear'});
   }
 
   void dispose() {
     _closed = true;
     _client.close(force: true);
-    for (final w in _waiters) {
-      w.complete();
+    for (final job in _pending.values.toList()) {
+      _cancel(job);
     }
-    _waiters.clear();
   }
 }
