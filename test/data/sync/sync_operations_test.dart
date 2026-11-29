@@ -151,7 +151,10 @@ void main() {
       expect(h.sync.config('appearance')['values']['themeMode'], 'dark');
       expect(h.sync.store.get('a', 'progress', resource)?['position_ms'], 600);
       expect(h.sync.store.get('a', 'meta', 'cursor')?['value'], 3);
-      h.sync.cacheConfig('a', 'appearance', {'version': 1, 'values': {}});
+      h.sync.cacheConfig('a', 'appearance', {
+        'version': 1,
+        'values': <String, Object?>{},
+      });
       expect(h.sync.config('appearance')['version'], 2);
       await h.sync.replayProgress('a');
     },
@@ -240,7 +243,7 @@ void main() {
         'mutation_id': 'p',
         'patch': {'language': 'en'},
       },
-      'baseline': {},
+      'baseline': <String, Object?>{},
     });
     expect(h.sync.proposals, hasLength(1));
     h.sync.discardProposal('appearance', {'language': 'en'});

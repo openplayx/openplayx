@@ -158,7 +158,7 @@ void main() {
         await request.response.close();
       } catch (error) {
         debugPrint('ARTWORK_SERVER_ERROR $error');
-        request.response.close();
+        unawaited(request.response.close());
         // A transport cancellation may close this synthetic response early.
       } finally {
         live--;

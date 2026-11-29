@@ -324,7 +324,7 @@ class JellyfinPlugin
           );
           return _remember(item);
         })().whenComplete(() {
-          _lookupPending.remove(id);
+          unawaited(_lookupPending.remove(id));
         });
   }
 
@@ -560,7 +560,7 @@ class JellyfinPlugin
       request.limit,
     ]);
     return _browsePending[key] ??= _browse(request).whenComplete(() {
-      _browsePending.remove(key);
+      unawaited(_browsePending.remove(key));
     });
   }
 

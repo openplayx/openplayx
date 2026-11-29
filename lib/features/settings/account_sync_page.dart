@@ -533,7 +533,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     onPressed: _busy
                         ? null
                         : () => Navigator.of(context).push(
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => SyncSpaceApprovePage(sync: sync),
                             ),
                           ),
