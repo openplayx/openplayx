@@ -25,7 +25,7 @@ void main() {
         final account = RelaySubscription(
           config,
           client: MockClient((req) async {
-            if (req.url.path == '/v1/sync/spaces/current')
+            if (req.url.path == '/v1/spaces/current')
               return http.Response(
                 jsonEncode({'spaceId': space, 'accountLinked': true}),
                 200,
@@ -155,10 +155,10 @@ void main() {
         config.close();
       });
       await account.requestAccount(
-        '/v1/sync/spaces/current',
+        '/v1/spaces/current',
         expectedAccount: space,
       );
-      expect(paths, ['/v1/auth/sessions/refresh', '/v1/sync/spaces/current']);
+      expect(paths, ['/v1/auth/sessions/refresh', '/v1/spaces/current']);
       account.load();
       expect(account.userId, 'email-user');
       expect(account.syncSpaceId, space);
@@ -183,10 +183,10 @@ void main() {
       client: MockClient((req) async {
         expect(req.url.host, 'api.openplayx.com');
         expect(req.headers['Authorization'], startsWith('Bearer opxs_a_'));
-        if (req.url.path == '/v1/sync/spaces/accounts/link') {
+        if (req.url.path == '/v1/spaces/accounts/link') {
           proofSent = true;
           expect(
-            jsonDecode(req.body)['account_access_token'],
+            jsonDecode(req.body)['accountAccessToken'],
             'access-email-user',
           );
           return http.Response(
@@ -194,7 +194,7 @@ void main() {
             200,
           );
         }
-        expect(req.url.path, '/v1/sync/devices/register');
+        expect(req.url.path, '/v1/spaces/devices/register');
         return http.Response('{}', 200);
       }),
     );

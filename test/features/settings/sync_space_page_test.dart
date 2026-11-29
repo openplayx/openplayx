@@ -116,15 +116,15 @@ void main() {
           expect(find.textContaining('暂时无法完成'), findsOneWidget);
         } else {
           expect(paths, [
-            '/v1/sync/identity/recovery/rotate',
-            '/v1/sync/devices/register',
-            '/v1/sync/identity/recovery/rotate',
+            '/v1/spaces/recovery/rotate',
+            '/v1/spaces/devices/register',
+            '/v1/spaces/recovery/rotate',
           ]);
           expect(rotations, hasLength(2));
           expect(rotations[0], rotations[1]);
           expect(
             displayed,
-            'OPX1.$spaceUid.${rotations.last['recovery_secret']}',
+            'OPX1.$spaceUid.${rotations.last['recoverySecret']}',
           );
           expect(displayed, isNot(original));
           expect(find.textContaining('暂时无法完成'), findsNothing);
@@ -161,10 +161,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await settle(tester);
-      expect(paths, [
-        '/v1/sync/identity/spaces/create',
-        '/v1/sync/identity/sessions/current',
-      ]);
+      expect(paths, ['/v1/spaces/create', '/v1/spaces/sessions/current']);
       expect(emailOpened, isFalse);
       expect(sync.anonymous, isTrue);
       expect(sync.enabled, isFalse);
@@ -203,8 +200,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await settle(tester);
       expect(paths, [
-        '/v1/sync/devices/pairings/start',
-        '/v1/sync/devices/pairings/cancel',
+        '/v1/spaces/devices/pairings/start',
+        '/v1/spaces/devices/pairings/cancel',
       ]);
       expect(tester.takeException(), isNull);
     },
@@ -237,11 +234,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
     await settle(tester);
-    expect(paths, ['/v1/sync/devices/pairings/lookup']);
+    expect(paths, ['/v1/spaces/devices/pairings/lookup']);
     expect(find.textContaining('Living room TV'), findsOneWidget);
     await tester.tap(find.text('连接新设备').hitTestable().last);
     await settle(tester);
-    expect(paths.last, '/v1/sync/devices/pairings/approve');
+    expect(paths.last, '/v1/spaces/devices/pairings/approve');
     expect(tester.takeException(), isNull);
   });
 }

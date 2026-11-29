@@ -142,8 +142,8 @@ void main() {
     () async {
       final f = spaceFixture((req) async {
         final body = jsonDecode(req.body) as Map;
-        expect(body['request_id'], spaceUid);
-        expect(body['recovery_secret'], 'k' * 43);
+        expect(body['requestId'], spaceUid);
+        expect(body['recoverySecret'], 'k' * 43);
         return http.Response(jsonEncode(spaceSession()), 200);
       });
       const ref = 'opx.sync-space.create.pending';
@@ -172,7 +172,7 @@ void main() {
       if (req.url.path.endsWith('/spaces/create')) {
         return http.Response(jsonEncode(spaceSession()), 200);
       }
-      expect(req.url.path, '/v1/sync/identity/recovery/rotate');
+      expect(req.url.path, '/v1/spaces/recovery/rotate');
       bodies.add(req.body);
       if (bodies.length == 1) {
         throw http.ClientException('lost rotation response');
@@ -187,7 +187,7 @@ void main() {
     final key = await f.space.rotateRecovery();
     expect(bodies, hasLength(2));
     expect(bodies.first, bodies.last);
-    final proof = jsonDecode(bodies.last)['recovery_secret'];
+    final proof = jsonDecode(bodies.last)['recoverySecret'];
     expect(key, 'OPX1.$spaceUid.$proof');
     expect(
       ConfigurationDatabase.readSetting(f.db, 'sync_space_ops', 'rotate'),
@@ -219,7 +219,7 @@ void main() {
     await expectLater(f.space.create(), throwsA(isA<http.ClientException>()));
     await f.space.create();
     expect(bodies[0], bodies[1]);
-    final proof = jsonDecode(bodies[0])['recovery_secret'] as String;
+    final proof = jsonDecode(bodies[0])['recoverySecret'] as String;
     expect(proof.length, 43);
     expect(
       f.db
@@ -254,11 +254,11 @@ void main() {
       ...saved,
       'expiresAt': DateTime(2000).toIso8601String(),
     });
-    await f.account.requestAccount('/v1/sync/spaces/current');
+    await f.account.requestAccount('/v1/spaces/current');
     expect(paths, [
-      '/v1/sync/identity/spaces/recover',
-      '/v1/sync/identity/sessions/refresh',
-      '/v1/sync/spaces/current',
+      '/v1/spaces/recover',
+      '/v1/spaces/sessions/refresh',
+      '/v1/spaces/current',
     ]);
     expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.${'k' * 43}');
   });

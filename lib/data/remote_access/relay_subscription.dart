@@ -1,3 +1,5 @@
+import 'api_contract.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -60,7 +62,7 @@ class RelaySubscription {
   }) async {
     final token = await _serial(() => _accountToken(null));
     return space.requestAccount(
-      '/v1/sync/spaces/accounts/link',
+      '/v1/spaces/accounts/link',
       method: 'POST',
       expectedAccount: expectedSpace,
       body: {'account_access_token': token},
@@ -118,7 +120,7 @@ class RelaySubscription {
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+      request.body = jsonEncode(ApiContract.request(body, path));
     }
     final response = await _client
         .send(request)
@@ -150,7 +152,7 @@ class RelaySubscription {
         response.statusCode,
       );
     }
-    return data;
+    return ApiContract.response(data, path);
   }
 
   /// Only anonymous sync bootstrap endpoints may be called without a session.
@@ -410,11 +412,12 @@ class RelaySubscription {
     if (namespace == 'sync_space' && path == '/v1/auth/accounts/current') {
       path = SyncRoutes.space('/me');
     }
-    if (!(path.startsWith('/v1/sync/') ||
+    if (!((path.startsWith('/v1/spaces/') || path.startsWith('/v1/data/')) ||
         path == '/v1/auth/accounts/current')) {
       throw ArgumentError('Unsupported account route');
     }
-    if (path.startsWith('/v1/sync/') && path != SyncRoutes.space('/me')) {
+    if ((path.startsWith('/v1/spaces/') || path.startsWith('/v1/data/')) &&
+        path != SyncRoutes.space('/me')) {
       final token = await _serial(() => _accountToken(expectedAccount));
       final value = await _request(
         path,
@@ -459,12 +462,12 @@ class RelaySubscription {
     try {
       Map<String, dynamic> data;
       try {
-        data = await _authenticated('/v1/relay/device/config');
+        data = await _authenticated('/v1/remote-access/app/config');
       } on RelayApiException catch (e) {
         if (e.code != 'device_session_required') rethrow;
         try {
           await _authenticated(
-            '/v1/relay/me/devices',
+            '/v1/remote-access/app/devices',
             method: 'POST',
             body: {
               'name': 'OpenPlayX ${Platform.operatingSystem}',
@@ -475,7 +478,7 @@ class RelaySubscription {
         } on RelayApiException catch (e) {
           if (e.code != 'session_already_bound') rethrow;
         }
-        data = await _authenticated('/v1/relay/device/config');
+        data = await _authenticated('/v1/remote-access/app/config');
       }
       final profile = RelayDeviceProfile.parse(data);
       final persisted = ConfigurationDatabase.readSetting(
@@ -539,7 +542,7 @@ class RelaySubscription {
     late String revision;
     for (var page = 0; page < 20; page++) {
       final data = await _authenticated(
-        '/v1/relay/me/devices?limit=100'
+        '/v1/remote-access/account/devices?limit=100'
         '${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
       );
       revision = data['revision'] as String;
@@ -556,7 +559,7 @@ class RelaySubscription {
   Future<void> removeDevice(String deviceId, String revision) =>
       _serial(() async {
         await _authenticated(
-          '/v1/relay/me/devices/${Uri.encodeComponent(deviceId)}',
+          '/v1/remote-access/account/devices/${Uri.encodeComponent(deviceId)}',
           method: 'DELETE',
           headers: {'If-Match': '"$revision"'},
         );

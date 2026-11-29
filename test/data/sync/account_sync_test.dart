@@ -168,8 +168,8 @@ void main() {
     });
     await h.sync.patchConfig('appearance', {'themeMode': 'dark'});
     expect(writes.length, 2);
-    expect(writes.first['mutation_id'], isNot(writes.last['mutation_id']));
-    expect(writes.last['base_version'], 2);
+    expect(writes.first['mutationId'], isNot(writes.last['mutationId']));
+    expect(writes.last['baseVersion'], 2);
     expect(writes.last['patch'], {'themeMode': 'dark'});
     expect(h.sync.config('appearance')['values']['language'], 'en');
   });
@@ -207,7 +207,7 @@ void main() {
       if (req.method == 'GET') {
         return http.Response(
           jsonEncode(
-            req.url.path.contains('/settings/')
+            req.url.path.contains('/configs/')
                 ? {'version': 0, 'values': <String, dynamic>{}}
                 : progress(version: 3, position: 20000, epoch: 3),
           ),
@@ -222,7 +222,7 @@ void main() {
         }
         return http.Response(
           jsonEncode({
-            'session': {'session_id': body['session_id'], 'report_epoch': 4},
+            'session': {'session_id': body['sessionId'], 'report_epoch': 4},
             'current': progress(version: 4, position: 20000, epoch: 4),
           }),
           200,
@@ -259,7 +259,7 @@ void main() {
     await h.sync.flush('a');
     expect(starts.length, 2);
     expect(starts.first, starts.last);
-    expect(reports.single['playback_epoch'], 4);
+    expect(reports.single['playbackEpoch'], 4);
     expect(reports.single['seq'], 1);
     expect(h.sync.pendingCount, 0);
   });

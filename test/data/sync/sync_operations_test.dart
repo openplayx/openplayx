@@ -21,8 +21,8 @@ void main() {
               for (final item in items)
                 {
                   ...item as Map,
-                  'resource_uid': 'uid-${item['item_id']}',
-                  'media_uid': 'media-${item['item_id']}',
+                  'resource_uid': 'uid-${item['itemId']}',
+                  'media_uid': 'media-${item['itemId']}',
                   'version': 1,
                 },
             ],
@@ -48,7 +48,7 @@ void main() {
       }
       await h.sync.catalog('a');
       expect(batches.map((b) => b.length), [25, 1]);
-      expect(batches.first.first['item_id'], startsWith('movie'));
+      expect(batches.first.first['itemId'], startsWith('movie'));
       expect(h.sync.store.all('a', 'resource_binding'), hasLength(26));
       await h.sync.catalog('a');
       expect(batches, hasLength(2));
@@ -203,9 +203,9 @@ void main() {
     });
     expect(await h.sync.sources(), isEmpty);
     expect(paths, [
-      '/v1/sync/catalog/sources',
-      '/v1/sync/devices/register',
-      '/v1/sync/catalog/sources',
+      '/v1/data/sources',
+      '/v1/spaces/devices/register',
+      '/v1/data/sources',
     ]);
     expect(h.sync.store.get('a', 'meta', 'device')?['device_id'], 'device');
   });

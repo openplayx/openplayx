@@ -198,7 +198,7 @@ class AccountSyncService extends ChangeNotifier {
     if (owner == null) throw StateError('login_required');
     if (!force && account.syncSpaceId != null) return;
     final profile = await account.requestAccount(
-      '/v1/sync/spaces/current',
+      '/v1/spaces/current',
       expectedAccount: owner,
     );
     checkAccount(owner);

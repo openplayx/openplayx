@@ -104,7 +104,7 @@ void main() {
           200,
         );
       }
-      if (path == '/v1/relay/me/devices') {
+      if (path == '/v1/remote-access/app/devices') {
         bound = true;
         return http.Response('{"device":{"deviceId":"device_a"}}', 201);
       }
@@ -180,7 +180,9 @@ void main() {
     );
     await remote.refreshPlatform();
     expect(
-      requests.where((r) => r.url.path == '/v1/relay/me/devices').length,
+      requests
+          .where((r) => r.url.path == '/v1/remote-access/app/devices')
+          .length,
       1,
     );
     responseProfile = profile(revision: '2');
@@ -244,7 +246,9 @@ void main() {
     );
     expect(remote.account.signedIn, isTrue);
     expect(
-      (await remote.account.requestAccount('/v1/auth/accounts/current'))['userId'],
+      (await remote.account.requestAccount(
+        '/v1/auth/accounts/current',
+      ))['userId'],
       'user_a',
     );
     expect(remote.network.configured, isFalse);
