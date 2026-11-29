@@ -139,7 +139,7 @@ void main() {
       addTearDown(tester.view.reset);
       final patches = <Map<String, dynamic>>[];
       final h = setup((req) async {
-        if (req.url.path.contains('/settings/')) {
+        if (req.url.path.contains('/configs/')) {
           final patch = req.method == 'PATCH'
               ? (jsonDecode(req.body) as Map<String, dynamic>)['patch']
                     as Map<String, dynamic>
@@ -191,9 +191,9 @@ void main() {
       await _settle(tester);
       expect(patches.single, {
         'name': 'Movies',
-        'scan_roots': ['/Movies', '/TV'],
-        'scan_exclusions': ['.cache', '@eaDir'],
-        'scan_enabled': true,
+        'scanRoots': ['/Movies', '/TV'],
+        'scanExclusions': ['.cache', '@eaDir'],
+        'scanEnabled': true,
       });
       await tester.tap(find.text('Movie'));
       await _settle(tester);
