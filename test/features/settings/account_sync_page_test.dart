@@ -139,8 +139,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('恢复到这里').last);
       await settle();
-      expect(restoreBody?['base_version'], 3);
-      expect(restoreBody?['checkpoint_id'], 'checkpoint_111111111');
+      expect(restoreBody?['baseVersion'], 3);
+      expect(restoreBody?['checkpointId'], 'checkpoint_111111111');
       expect(resumed, isTrue);
       expect(current['position_ms'], 30000);
       expect(tester.takeException(), isNull);
