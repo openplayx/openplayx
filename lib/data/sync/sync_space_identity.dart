@@ -8,6 +8,7 @@ import '../configuration/configuration_database.dart';
 import '../configuration/source_secure_store.dart';
 import '../remote_access/relay_subscription.dart';
 import 'sync_store.dart';
+import 'sync_routes.dart';
 
 /// Anonymous identity is separate from the optional platform/Relay account.
 /// Recovery and pairing proofs stay in OS secure storage, never in QR codes,
@@ -104,7 +105,7 @@ class SyncSpaceIdentity {
     final ref = saved?['ref'] as String?;
     if (ref == null) return null;
     final current = await transport.requestAccount(
-      '/v1/sync-space/me',
+      SyncRoutes.space('/me'),
       expectedAccount: owner,
     );
     if ((current['recoveryVersion'] ?? 1) != (saved?['version'] ?? 1)) {
@@ -121,7 +122,7 @@ class SyncSpaceIdentity {
     Map<String, dynamic> result;
     try {
       result = await transport.requestAccount(
-        '/v1/sync-space/recovery/rotate',
+        SyncRoutes.space('/recovery/rotate'),
         expectedAccount: owner,
         method: 'POST',
         body: {
@@ -214,14 +215,14 @@ class SyncSpaceIdentity {
   }
 
   Future<Map<String, dynamic>> lookup(String code) => transport.requestAccount(
-    '/v1/sync-space/pairings/lookup',
+    SyncRoutes.space('/pairings/lookup'),
     expectedAccount: userId,
     method: 'POST',
     body: {'code': pairingCode(code)},
   );
   Future<void> approve(String code) async {
     await transport.requestAccount(
-      '/v1/sync-space/pairings/approve',
+      SyncRoutes.space('/pairings/approve'),
       expectedAccount: userId,
       method: 'POST',
       body: {'code': pairingCode(code)},
@@ -230,7 +231,7 @@ class SyncSpaceIdentity {
 
   Future<void> reject(String code) async {
     await transport.requestAccount(
-      '/v1/sync-space/pairings/reject',
+      SyncRoutes.space('/pairings/reject'),
       expectedAccount: userId,
       method: 'POST',
       body: {'code': pairingCode(code)},

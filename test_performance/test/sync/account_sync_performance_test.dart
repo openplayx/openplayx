@@ -4,7 +4,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import '../../../test/data/sync/account_sync_test.dart' show setup, resource, source, progress;
+import '../../../test/data/sync/account_sync_test.dart'
+    show setup, resource, source, progress;
 
 void main() {
   test(
@@ -62,7 +63,7 @@ void main() {
     });
     h.sync.sample('local', 'local-session', 400, 1000);
     await h.sync.synchronizeProgress();
-    expect(paths, ['/v1/sync/playback/$resource/report']);
+    expect(paths, ['/v1/sync/playback/resources/$resource/report']);
     expect(h.sync.store.pending('a').single['path'], '/config/update');
   });
 

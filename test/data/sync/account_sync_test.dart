@@ -207,7 +207,7 @@ void main() {
       if (req.method == 'GET') {
         return http.Response(
           jsonEncode(
-            req.url.path.contains('/configs/')
+            req.url.path.contains('/settings/')
                 ? {'version': 0, 'values': <String, dynamic>{}}
                 : progress(version: 3, position: 20000, epoch: 3),
           ),

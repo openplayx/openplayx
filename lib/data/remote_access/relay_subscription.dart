@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart' show sha256;
 
 import '../configuration/configuration_database.dart';
+import '../sync/sync_routes.dart';
 
 import 'package:sqlite3/sqlite3.dart';
 
@@ -33,8 +34,6 @@ class RelaySubscription {
   }) : _client = client ?? http.Client();
   final Database db;
   final String namespace;
-  String get _authPrefix =>
-      namespace == 'sync_space' ? '/v1/sync-space' : '/v1/auth';
   final http.Client _client;
   Map<String, dynamic>? _session;
   // All product clients in this isolate share the refresh queue.
@@ -133,7 +132,7 @@ class RelaySubscription {
       throw ArgumentError('Unsupported sync space route');
     }
     return _serial(
-      () => _request('/v1/sync-space$path', method: 'POST', body: body),
+      () => _request(SyncRoutes.space(path), method: 'POST', body: body),
     );
   }
 
@@ -159,7 +158,7 @@ class RelaySubscription {
 
   Future<void> requestRegistration(String email) => _serial(() async {
     await _request(
-      '/v1/auth/registration/request',
+      '/v1/auth/registrations/request',
       method: 'POST',
       body: {'email': email.trim()},
     );
@@ -173,7 +172,7 @@ class RelaySubscription {
     String password,
   ) => _serial(() async {
     await _request(
-      '/v1/auth/registration/complete',
+      '/v1/auth/registrations/complete',
       method: 'POST',
       body: {'email': email.trim(), 'code': code.trim(), 'password': password},
     );
@@ -182,12 +181,12 @@ class RelaySubscription {
   Future<void> login(String email, String password) => _serial(() async {
     // Keep the previous session until a new login succeeds.
     final tokens = await _request(
-      '/v1/auth/login',
+      '/v1/auth/sessions/login',
       method: 'POST',
       body: {'email': email.trim(), 'password': password, 'clientType': 'app'},
     );
     final profile = await _request(
-      '/v1/auth/me',
+      '/v1/auth/accounts/current',
       token: tokens['accessToken'] as String,
     );
     _session = {
@@ -304,7 +303,9 @@ class RelaySubscription {
         if (_freshSession) return;
         if (_session?['refreshToken'] != originalRefresh) continue;
         final tokens = await _request(
-          '$_authPrefix/refresh',
+          namespace == 'sync_space'
+              ? SyncRoutes.space('/refresh')
+              : '/v1/auth/sessions/refresh',
           method: 'POST',
           body: {'refreshToken': originalRefresh},
         );
@@ -367,15 +368,13 @@ class RelaySubscription {
     Map<String, dynamic>? body,
     String? expectedAccount,
   }) async {
-    if (namespace == 'sync_space' && path == '/v1/auth/me') {
-      path = '$_authPrefix/me';
+    if (namespace == 'sync_space' && path == '/v1/auth/accounts/current') {
+      path = SyncRoutes.space('/me');
     }
-    if (!(path.startsWith('/v1/sync/') ||
-        path == '/v1/auth/me' ||
-        (namespace == 'sync_space' && path.startsWith('/v1/sync-space/')))) {
+    if (!(path.startsWith('/v1/sync/') || path == '/v1/auth/accounts/current')) {
       throw ArgumentError('Unsupported account route');
     }
-    if (path.startsWith('/v1/sync/')) {
+    if (path.startsWith('/v1/sync/') && path != SyncRoutes.space('/me')) {
       final token = await _serial(() => _accountToken(expectedAccount));
       final value = await _request(
         path,
@@ -396,7 +395,7 @@ class RelaySubscription {
         body: body,
         expectedAccount: expectedAccount,
       );
-      if ((path == '/v1/auth/me' || path == '/v1/sync-space/me') &&
+      if ((path == '/v1/auth/accounts/current' || path == SyncRoutes.space('/me')) &&
           _session != null) {
         final persisted = ConfigurationDatabase.readSetting(
           db,
@@ -527,7 +526,9 @@ class RelaySubscription {
       try {
         if (_session != null) {
           await _authenticated(
-            '$_authPrefix/logout',
+            namespace == 'sync_space'
+                ? SyncRoutes.space('/logout')
+                : '/v1/auth/sessions/logout',
             method: 'POST',
             body: {},
             expectedAccount: expected,

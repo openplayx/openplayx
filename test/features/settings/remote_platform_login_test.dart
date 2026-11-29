@@ -87,7 +87,7 @@ void main() {
             db,
             client: MockClient((req) async {
               requests.add(req);
-              if (req.url.path == '/v1/auth/login') {
+              if (req.url.path == '/v1/auth/sessions/login') {
                 return http.Response(
                   jsonEncode(
                     rejected
@@ -147,7 +147,7 @@ void main() {
         });
         await tester.pump(const Duration(seconds: 1));
         expect(
-          requests.where((r) => r.url.path == '/v1/auth/login'),
+          requests.where((r) => r.url.path == '/v1/auth/sessions/login'),
           hasLength(1),
         );
         expect(remote.account.signedIn, !rejected);

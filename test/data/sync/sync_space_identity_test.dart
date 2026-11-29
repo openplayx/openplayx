@@ -92,7 +92,7 @@ void main() {
       paths.add(req.url.path);
       return http.Response(
         jsonEncode(
-          req.url.path.endsWith('/me')
+          req.url.path.endsWith('/current')
               ? {'userId': 'space_$spaceUid'}
               : spaceSession(),
         ),
@@ -106,11 +106,11 @@ void main() {
       ...saved,
       'expiresAt': DateTime(2000).toIso8601String(),
     });
-    await f.account.requestAccount('/v1/auth/me');
+    await f.account.requestAccount('/v1/auth/accounts/current');
     expect(paths, [
-      '/v1/sync-space/recover',
-      '/v1/sync-space/refresh',
-      '/v1/sync-space/me',
+      '/v1/sync/identity/spaces/recover',
+      '/v1/sync/identity/sessions/refresh',
+      '/v1/sync/identity/sessions/current',
     ]);
     expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.${'k' * 43}');
   });

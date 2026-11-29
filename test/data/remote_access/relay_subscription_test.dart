@@ -83,11 +83,11 @@ void main() {
       expect(request.followRedirects, isFalse);
       if (offline) throw http.ClientException('offline');
       final path = request.url.path;
-      if (path == '/v1/auth/registration/request') {
+      if (path == '/v1/auth/registrations/request') {
         expect(request.headers['Authorization'], isNull);
         return http.Response('{"status":"accepted"}', 202);
       }
-      if (path == '/v1/auth/login') {
+      if (path == '/v1/auth/sessions/login') {
         return http.Response(
           jsonEncode({
             'accessToken': 'access',
@@ -98,7 +98,7 @@ void main() {
         );
       }
       expect(request.headers['Authorization'], 'Bearer access');
-      if (path == '/v1/auth/me') {
+      if (path == '/v1/auth/accounts/current') {
         return http.Response(
           '{"userId":"user_a","email":"user@example.com"}',
           200,
@@ -108,7 +108,7 @@ void main() {
         bound = true;
         return http.Response('{"device":{"deviceId":"device_a"}}', 201);
       }
-      if (path == '/v1/auth/logout') return http.Response('{}', 200);
+      if (path == '/v1/auth/sessions/logout') return http.Response('{}', 200);
       if (denied) {
         return http.Response('{"error":{"code":"relay_device_revoked"}}', 401);
       }
@@ -161,7 +161,7 @@ void main() {
   );
   test('registration requests email setup without creating an authenticated session', () async {
     await remote.account.requestRegistration('  owner@example.com  ');
-    expect(requests.single.url.path, '/v1/auth/registration/request');
+    expect(requests.single.url.path, '/v1/auth/registrations/request');
     expect(jsonDecode(requests.single.body), {'email': 'owner@example.com'});
     expect(remote.account.signedIn, isFalse);
   });
@@ -244,7 +244,7 @@ void main() {
     );
     expect(remote.account.signedIn, isTrue);
     expect(
-      (await remote.account.requestAccount('/v1/auth/me'))['userId'],
+      (await remote.account.requestAccount('/v1/auth/accounts/current'))['userId'],
       'user_a',
     );
     expect(remote.network.configured, isFalse);

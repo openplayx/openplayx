@@ -136,7 +136,7 @@ runs on the device and refuses local/private addresses.
   see [SENTRY.md](SENTRY.md) for collection and build settings. Never publish
   databases, debug seeds or logs containing secrets.
 
-Anonymous sync is available under **Settings → Account sync**: create a space without email/password, approve a new device using a QR/pairing code, or recover with a saved key. Email sign-in remains optional. Recovery keys and pairing proofs use OS secure storage; existing session-token storage is unchanged. If every paired device and the recovery key are lost, the anonymous space cannot be recovered. Requires the matching API deployment; see [implementation and release notes](docs/implement/account_sync.md).
+Anonymous sync is available under **Settings → Account sync**: create a space without email/password, approve a new device using a QR/pairing code, or recover with a saved key. Email sign-in remains optional. Recovery keys and pairing proofs use OS secure storage; existing session-token storage is unchanged. If every paired device and the recovery key are lost, the anonymous space cannot be recovered. Uses the grouped `/v1/sync` APIs; removed sync URLs have no compatibility aliases. Requires the matching API deployment; see [implementation and release notes](docs/implement/account_sync.md).
 
 See [security reporting](SECURITY.md) and
 [current implementation notes](docs/README.md).

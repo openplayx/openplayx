@@ -28,7 +28,7 @@ void main() {
         db,
         client: MockClient((req) async {
           requests.add(req);
-          if (req.url.path == '/v1/auth/registration/complete') {
+          if (req.url.path == '/v1/auth/registrations/complete') {
             final code = jsonDecode(req.body)['code'];
             return code == '123456'
                 ? http.Response(
@@ -82,7 +82,7 @@ void main() {
     final typedState = tester.state(field('relay-registration-email'));
     await tester.tap(find.byKey(const ValueKey('relay-registration-submit')));
     await settle();
-    expect(requests.single.url.path, '/v1/auth/registration/request');
+    expect(requests.single.url.path, '/v1/auth/registrations/request');
     expect(jsonDecode(requests.single.body), {'email': 'owner@example.com'});
     expect(find.byKey(const ValueKey('relay-registration-code')), findsOne);
 
@@ -198,7 +198,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('relay-registration-complete')));
     await settle();
     await tester.pump(const Duration(seconds: 1));
-    expect(requests.last.url.path, '/v1/auth/registration/complete');
+    expect(requests.last.url.path, '/v1/auth/registrations/complete');
     expect(jsonDecode(requests.last.body), {
       'email': 'owner@example.com',
       'code': '123456',
@@ -227,7 +227,7 @@ void main() {
       final client = MockClient(
         (req) async => http.Response(
           jsonEncode(
-            req.url.path == '/v1/auth/login'
+            req.url.path == '/v1/auth/sessions/login'
                 ? {
                     'accessToken': 'access',
                     'refreshToken': 'refresh',

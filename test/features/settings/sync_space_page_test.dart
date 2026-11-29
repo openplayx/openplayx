@@ -83,7 +83,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await settle(tester);
-      expect(paths, ['/v1/sync-space/create', '/v1/sync-space/me']);
+      expect(paths, [
+        '/v1/sync/identity/spaces/create',
+        '/v1/sync/identity/sessions/current',
+      ]);
       expect(emailOpened, isFalse);
       expect(sync.anonymous, isTrue);
       expect(sync.enabled, isFalse);
@@ -122,8 +125,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await settle(tester);
       expect(paths, [
-        '/v1/sync-space/pairings/start',
-        '/v1/sync-space/pairings/cancel',
+        '/v1/sync/devices/pairings/start',
+        '/v1/sync/devices/pairings/cancel',
       ]);
       expect(tester.takeException(), isNull);
     },
@@ -156,11 +159,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
     await settle(tester);
-    expect(paths, ['/v1/sync-space/pairings/lookup']);
+    expect(paths, ['/v1/sync/devices/pairings/lookup']);
     expect(find.textContaining('Living room TV'), findsOneWidget);
     await tester.tap(find.text('连接新设备').hitTestable().last);
     await settle(tester);
-    expect(paths.last, '/v1/sync-space/pairings/approve');
+    expect(paths.last, '/v1/sync/devices/pairings/approve');
     expect(tester.takeException(), isNull);
   });
 }

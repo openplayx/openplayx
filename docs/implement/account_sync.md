@@ -25,7 +25,7 @@ Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployme
 
 匿名会话使用独立 `sync_space` 命名空间，只授权同步服务，不获得 Relay、账号管理或其他产品权限。资料库进度、字幕选择、外观及同步缓存随当前数据身份隔离；邮箱平台会话保留，切换身份不合并历史。断开空间会暂停同步、撤销本机会话并保留该空间的本机缓存。邮箱登录仍可作为原有同步方式；匿名空间与邮箱账号的绑定/合并未在此版本自动执行。
 
-API 新增 `/v1/sync-space`，通过 `SYNC_IDENTITY` / `SyncIdentity` 和追加的 `v5-sync-identity` migration 持久化身份、配对及加密重放结果。仍使用现有 `SYNC_ACCOUNT` 处理 S1–S3 数据，无需修改已有邮箱账号记录。发布时必须先部署 API 的新绑定与迁移，再发布 App。
+API 统一使用 `/v1/sync`，按 `identity`、`devices`、`settings`、`catalog`、`playback` 分类（旧 `/v1/sync-space` 等 URL 已移除），通过 `SYNC_IDENTITY` / `SyncIdentity` 和追加的 `v5-sync-identity` migration 持久化身份、配对及加密重放结果。仍使用现有 `SYNC_ACCOUNT` 处理 S1–S3 数据，无需修改已有邮箱账号记录。发布时必须先部署 API 的新绑定与迁移，再发布 App。
 
 ### 本次验证记录（2026-11-29）
 
@@ -35,6 +35,12 @@ API 新增 `/v1/sync-space`，通过 `SYNC_IDENTITY` / `SyncIdentity` 和追加�
 - API 完整单测：165 项通过，行覆盖率 99.24%；实际 workerd 集成行覆盖率 76.84%，独立 70% 门禁通过。
 - Worker dry-run 和两仓库 `git diff --check` 通过；iOS/macOS 摄像头权限 plist 与 entitlement 语法校验通过。
 - 未执行生产部署、真实账号导入或摄像头真机扫码验收。App 工作区原有的其他改动保留。
+
+### 路由整理（2026-11-29）
+
+App 的公开 HTTP 路径集中在 `data/sync/sync_routes.dart`：匿名空间 `/identity/spaces`，匿名会话 `/identity/sessions`，密钥 `/identity/recovery`，设备配对 `/devices/pairings`，配置 `/settings`，目录 `/catalog`，播放 `/playback/resources`，统一以 `/v1/sync` 开头。设备管理与增量仍为 `/devices` 和 `/changes`。
+
+旧公开 URL 不再可用，没有兼容别名。现有本机队列记录保留领域操作名，在发送时生成新 URL；操作 ID、基线、正文和私有服务端幂等标识不改变。App 与 API 需配套发布，邮箱账号继续独立于 `/v1/auth`，其路径已按 registrations/sessions/accounts/passwords 分类；Relay 不变。
 
 ## Modules and persistence
 

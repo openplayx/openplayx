@@ -61,7 +61,7 @@ void main() {
       db,
       client: MockClient((request) async {
         if (offline) throw http.ClientException('offline');
-        if (request.url.path == '/v1/auth/login')
+        if (request.url.path == '/v1/auth/sessions/login')
           return http.Response(
             jsonEncode({
               'accessToken': 'a',
@@ -70,7 +70,7 @@ void main() {
             }),
             200,
           );
-        if (request.url.path == '/v1/auth/logout')
+        if (request.url.path == '/v1/auth/sessions/logout')
           return http.Response('{}', 200);
         return http.Response(jsonEncode(response), 200);
       }),

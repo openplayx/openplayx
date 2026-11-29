@@ -11,6 +11,7 @@ import '../metadata/metadata_queue.dart';
 import '../library/library_database.dart';
 import '../library/library_work_executor.dart';
 import 'sync_store.dart';
+import 'sync_routes.dart';
 import 'sync_space_identity.dart';
 import '../configuration/source_secure_store.dart';
 
@@ -132,7 +133,7 @@ class AccountSyncService extends ChangeNotifier {
   }) async {
     checkAccount(owner);
     Future<Map<String, dynamic>> send() => account.requestAccount(
-      '/v1/sync$path',
+      SyncRoutes.data(path),
       expectedAccount: owner,
       method: method ?? (body == null ? 'GET' : 'POST'),
       body: body,
@@ -152,7 +153,7 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   Future<void> enable() async {
-    final profile = await account.requestAccount('/v1/auth/me');
+    final profile = await account.requestAccount('/v1/auth/accounts/current');
     final owner = profile['userId'] as String;
     checkAccount(owner);
     await registerDevice(owner);
