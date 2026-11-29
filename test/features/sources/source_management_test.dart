@@ -368,6 +368,10 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('地址')), '192.168.1.211');
     await tester.enterText(find.byKey(const ValueKey('用户名')), 'viewer');
     await tester.enterText(find.byKey(const ValueKey('密码')), 'media-password');
+    expect(find.byKey(const ValueKey('remote-switch')), findsNothing);
+    await tester.ensureVisible(find.text('高级'));
+    await tester.tap(find.text('高级'));
+    await tester.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('remote-switch'));
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();

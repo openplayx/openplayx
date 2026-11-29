@@ -315,6 +315,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           ],
           if (_c.kind != SourceKind.s3) _pathField(),
           if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
+          if (_c.kind.mediaBrowser || _c.kind == SourceKind.smb)
+            ..._remoteRows(),
         ],
       ],
     ),
@@ -475,65 +477,64 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               help: _c.initial == null ? null : l.keepCredentials,
             ),
           ],
+          ..._remoteRows(),
         ],
       ],
     ),
   ];
 
-  Widget _remoteSection() => SettingsSection(
-    children: [
-      _switchRow(
-        l.remoteHomeAccess,
-        _c.remoteEnabled,
-        _c.setRemoteEnabled,
-        key: const ValueKey('remote-switch'),
-      ),
-      if (_c.remoteEnabled) ...[
-        if (_remoteProxyOptions.isEmpty)
-          SettingsRow(
-            key: const ValueKey('remote-no-proxies'),
-            title: l.remoteNoProxies,
-          )
-        else
-          SettingsChoiceRow<String>(
-            key: const ValueKey('remote-proxy'),
-            title: l.remoteProxy,
-            value: _c.remoteProxy ?? '',
-            enabled: !_c.busy,
-            options: {
-              if (_c.remoteProxy == null) '': '—',
-              ..._remoteProxyOptions,
-            },
-            onChanged: (v) => _c.setRemoteProxy(v.isEmpty ? null : v),
-          ),
-        SettingsChoiceRow<RemoteConnectionMode>(
-          title: l.remoteConnectionMode,
-          value: _c.connectionMode,
-          enabled: !_c.busy && _c.kind != SourceKind.smb,
+  List<Widget> _remoteRows() => [
+    _switchRow(
+      l.remoteHomeAccess,
+      _c.remoteEnabled,
+      _c.setRemoteEnabled,
+      key: const ValueKey('remote-switch'),
+    ),
+    if (_c.remoteEnabled) ...[
+      if (_remoteProxyOptions.isEmpty)
+        SettingsRow(
+          key: const ValueKey('remote-no-proxies'),
+          title: l.remoteNoProxies,
+        )
+      else
+        SettingsChoiceRow<String>(
+          key: const ValueKey('remote-proxy'),
+          title: l.remoteProxy,
+          value: _c.remoteProxy ?? '',
+          enabled: !_c.busy,
           options: {
-            for (final mode
-                in _c.kind == SourceKind.smb
-                    ? [RemoteConnectionMode.remoteOnly]
-                    : RemoteConnectionMode.values)
-              mode: _modeLabel(mode),
+            if (_c.remoteProxy == null) '': '—',
+            ..._remoteProxyOptions,
           },
-          onChanged: _c.setConnectionMode,
+          onChanged: (v) => _c.setRemoteProxy(v.isEmpty ? null : v),
         ),
-        if (_c.connectionMode != RemoteConnectionMode.remoteOnly) ...[
-          _field(
-            _c.localEndpoint,
-            l.remoteLanAddress,
-            hint: 'https://nas.example.com:8920',
-          ),
-          _field(
-            _c.localFingerprint,
-            l.remoteLanFingerprint,
-            help: l.remoteLanIdentityHelp,
-          ),
-        ],
+      SettingsChoiceRow<RemoteConnectionMode>(
+        title: l.remoteConnectionMode,
+        value: _c.connectionMode,
+        enabled: !_c.busy && _c.kind != SourceKind.smb,
+        options: {
+          for (final mode
+              in _c.kind == SourceKind.smb
+                  ? [RemoteConnectionMode.remoteOnly]
+                  : RemoteConnectionMode.values)
+            mode: _modeLabel(mode),
+        },
+        onChanged: _c.setConnectionMode,
+      ),
+      if (_c.connectionMode != RemoteConnectionMode.remoteOnly) ...[
+        _field(
+          _c.localEndpoint,
+          l.remoteLanAddress,
+          hint: 'https://nas.example.com:8920',
+        ),
+        _field(
+          _c.localFingerprint,
+          l.remoteLanFingerprint,
+          help: l.remoteLanIdentityHelp,
+        ),
       ],
     ],
-  );
+  ];
 
   /// Proxies of the App-wide Relay connection; a saved proxy that is no
   /// longer offered stays visible so the user notices.
@@ -618,30 +619,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     SourceKind.dlna => _dlnaSections(),
                     _ => _networkSections(),
                   },
-                if (!_managed &&
-                    (_c.kind.mediaBrowser ||
-                        _c.kind == SourceKind.plex ||
-                        _c.kind == SourceKind.smb))
-                  _remoteSection(),
-                if (widget.onAddToHome != null)
-                  SettingsSection(
-                    children: [
-                      SettingsRow(
-                        title: l.homeScanScope,
-                        description: _managed
-                            ? l.connectorSourceDiscovered
-                            : _c.kind.oauth
-                            ? _c.cloudFolderName
-                            : _c.kind == SourceKind.local
-                            ? _c.address.text
-                            : [
-                                _c.address.text,
-                                _c.path.text,
-                              ].where((s) => s.isNotEmpty).join('/'),
-                      ),
-                      SettingsRow(title: l.homeScanScopeHelp),
-                    ],
-                  ),
                 const SizedBox(height: AppSpacing.lg),
                 if (_failure != null)
                   Padding(
