@@ -1,0 +1,690 @@
+{
+  "platforms": {
+    "android-arm64-v8a": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "549366189314426437266271b810c99d64c7bd61cbbc699020843db92003c450",
+          "size": 65191052
+        },
+        "libvlc.tar.gz": {
+          "sha256": "7ca6464b548b92a887df41e91285f4200e7af93884d8e4ae50e5e3aab574830e",
+          "size": 108892105
+        },
+        "mpv.tar.gz": {
+          "sha256": "6fc36507fb7f3c19f718d7f7d104dd14b8151c6704130e724c81949f8b0e4ef2",
+          "size": 10425234
+        },
+        "whisper.tar.gz": {
+          "sha256": "5e8d75862dd86c5f692f3825a56907f9bfb0f0f3633c80c94ab57271291e6556",
+          "size": 18263215
+        }
+      },
+      "build_id": "179d11be29a530ec71e9e575c19890bb7aedf5192b70deb8db7f36125f980eb1",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "android-arm64-v8a",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/build_fingerprint.sh": "5d28acf12ba712b3c0efbe549b63c0c2eae26fe8dd7d9aba586bd9ca81434283",
+            "tool/ensure_libvlc_android.sh": "5056dd6889e6ca4b1b7db9b91767ccfb5512b9ad17351a7981df5a14a26648fc",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_libvlc_android.py": "97924456d77f2f5d5035ca9fd42b72ee184be31caf192980b54b27bc7fdd4de3",
+            "tool/patch_vlc_contrib.py": "5c4b880cc00ab37847abf8119e3433190103f79dda8cf04e3a3027cf9315dddb",
+            "tool/prepare_libvlc_android.sh": "2a569f2afae04091576154b7e5e5ef222de3ccd64b153d6a557652440b528685",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/android/mediakitandroidhelper.c": "aafdd60e9c780994dd048509d202efe81595b7beb049599a483dde7088572a5c",
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "api": {
+            "ffmpeg": 24,
+            "libvlc": "pinned libvlcjni recipe",
+            "mpv": 24,
+            "whisper": 28
+          },
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "x86_64",
+          "clang": "Android (13624864, +pgo, -bolt, +lto, -mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4 Apple(flex-35)",
+          "m4": "GNU M4 1.4.6",
+          "make": "GNU Make 3.81",
+          "meson": "1.11.2",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ndk": "Pkg.Desc = Android NDK\nPkg.Revision = 28.2.13676358\nPkg.BaseRevision = 28.2.13676358\nPkg.ReleaseName = r28c",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "pkg-config": "2.3.0",
+          "python3": "Python 3.9.6",
+          "vulkan-sdk": ""
+        }
+      },
+      "manifest_sha256": "86bed51b84e570faaf6faa3bd72c30fbf103909755e46cb66360681a7882d28b",
+      "platform": "android-arm64-v8a",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-android-arm64-v8a-179d11be29a530ec71e9e575c19890bb7aedf5192b70deb8db7f36125f980eb1"
+    },
+    "android-armeabi-v7a": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "5c18faf37f04cc0628299a92f429dfbfaf7b8c04c151733b67ecd3beed0f2014",
+          "size": 63650843
+        },
+        "libvlc.tar.gz": {
+          "sha256": "5512171551d1faa308d1b355f720a9e7f6f699ed0fa04dcf8f7234bd840a48c5",
+          "size": 103708840
+        },
+        "mpv.tar.gz": {
+          "sha256": "b4334680608d7eb70a712c0bfcdec68e90b91cc6f3c536140ae4467db85795c6",
+          "size": 10315570
+        },
+        "whisper.tar.gz": {
+          "sha256": "1a9509ff81b475b4843076d1e35f012b473611478bba884865f9984c14deb341",
+          "size": 5324529
+        }
+      },
+      "build_id": "23ab7bd1327f4d0b74b7c56936d11ef486870b5fe6dbb6245caa9a2c9d622d04",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "android-armeabi-v7a",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/build_fingerprint.sh": "5d28acf12ba712b3c0efbe549b63c0c2eae26fe8dd7d9aba586bd9ca81434283",
+            "tool/ensure_libvlc_android.sh": "5056dd6889e6ca4b1b7db9b91767ccfb5512b9ad17351a7981df5a14a26648fc",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_libvlc_android.py": "97924456d77f2f5d5035ca9fd42b72ee184be31caf192980b54b27bc7fdd4de3",
+            "tool/patch_vlc_contrib.py": "5c4b880cc00ab37847abf8119e3433190103f79dda8cf04e3a3027cf9315dddb",
+            "tool/prepare_libvlc_android.sh": "2a569f2afae04091576154b7e5e5ef222de3ccd64b153d6a557652440b528685",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/android/mediakitandroidhelper.c": "aafdd60e9c780994dd048509d202efe81595b7beb049599a483dde7088572a5c",
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "api": {
+            "ffmpeg": 24,
+            "libvlc": "pinned libvlcjni recipe",
+            "mpv": 24,
+            "whisper": 28
+          },
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "x86_64",
+          "clang": "Android (13624864, +pgo, -bolt, +lto, -mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4 Apple(flex-35)",
+          "m4": "GNU M4 1.4.6",
+          "make": "GNU Make 3.81",
+          "meson": "1.11.2",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ndk": "Pkg.Desc = Android NDK\nPkg.Revision = 28.2.13676358\nPkg.BaseRevision = 28.2.13676358\nPkg.ReleaseName = r28c",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "pkg-config": "2.3.0",
+          "python3": "Python 3.9.6",
+          "vulkan-sdk": ""
+        }
+      },
+      "manifest_sha256": "9c15c2e4f0db1aeb539e9936843b6cc637ec12ab094455c232bab922dd3221ba",
+      "platform": "android-armeabi-v7a",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-android-armeabi-v7a-23ab7bd1327f4d0b74b7c56936d11ef486870b5fe6dbb6245caa9a2c9d622d04"
+    },
+    "android-x86_64": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "fa361988236066549adf122c8681f227be8afbdbaa05f1d065409669aac8dd7b",
+          "size": 65839239
+        },
+        "libvlc.tar.gz": {
+          "sha256": "19b155fb3cf60664d3529fc5ae4d6bf3b4200914bb00379b4e3396597c63ea60",
+          "size": 108219705
+        },
+        "mpv.tar.gz": {
+          "sha256": "e6d72674e2fa48c85c3b4c242bafebe04fa38492cd8e9b1807da91f194daebc1",
+          "size": 10640297
+        },
+        "whisper.tar.gz": {
+          "sha256": "893782f61159d20db67d9669b4bd73fb0292e9e4cac0e2bf1445a99a583f89c5",
+          "size": 17755254
+        }
+      },
+      "build_id": "b7383cf12902b8ed3cc27d7ddbdd037794a432603c2e758385dc099c4c5edf08",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "android-x86_64",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/build_fingerprint.sh": "5d28acf12ba712b3c0efbe549b63c0c2eae26fe8dd7d9aba586bd9ca81434283",
+            "tool/ensure_libvlc_android.sh": "5056dd6889e6ca4b1b7db9b91767ccfb5512b9ad17351a7981df5a14a26648fc",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_libvlc_android.py": "97924456d77f2f5d5035ca9fd42b72ee184be31caf192980b54b27bc7fdd4de3",
+            "tool/patch_vlc_contrib.py": "5c4b880cc00ab37847abf8119e3433190103f79dda8cf04e3a3027cf9315dddb",
+            "tool/prepare_libvlc_android.sh": "2a569f2afae04091576154b7e5e5ef222de3ccd64b153d6a557652440b528685",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/android/mediakitandroidhelper.c": "aafdd60e9c780994dd048509d202efe81595b7beb049599a483dde7088572a5c",
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "api": {
+            "ffmpeg": 24,
+            "libvlc": "pinned libvlcjni recipe",
+            "mpv": 24,
+            "whisper": 28
+          },
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "x86_64",
+          "clang": "Android (13624864, +pgo, -bolt, +lto, -mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4 Apple(flex-35)",
+          "m4": "GNU M4 1.4.6",
+          "make": "GNU Make 3.81",
+          "meson": "1.11.2",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ndk": "Pkg.Desc = Android NDK\nPkg.Revision = 28.2.13676358\nPkg.BaseRevision = 28.2.13676358\nPkg.ReleaseName = r28c",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "pkg-config": "2.3.0",
+          "python3": "Python 3.9.6",
+          "vulkan-sdk": ""
+        }
+      },
+      "manifest_sha256": "9d291ab1939893efa1fa077c839ac186b9a42243dcd5b31011f099956da74ba6",
+      "platform": "android-x86_64",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-android-x86_64-b7383cf12902b8ed3cc27d7ddbdd037794a432603c2e758385dc099c4c5edf08"
+    },
+    "ios": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "6f02334a4044b54016d02f421f7277fe390bd26d7223c0ecfe4292e32e41a098",
+          "size": 139629327
+        },
+        "libvlc.tar.gz": {
+          "sha256": "6ba7282a64037be3b11a85ffcbe3db6b4f75e1cd1cb7e4c78281b3cd668f177e",
+          "size": 137500849
+        },
+        "mpv.tar.gz": {
+          "sha256": "e85308e4b4e65cfa8fc8d7e3005bf92993bf03e809dfff7c1145e39ce07dbe22",
+          "size": 16085630
+        },
+        "whisper.tar.gz": {
+          "sha256": "8cac1cefbbe934029c7bf0557987fbe5a92a83bf9027a9571851856f94a81f9c",
+          "size": 6441327
+        }
+      },
+      "build_id": "b92f7db2c68918b39182669c75a5904919484a989cc490a99d33ed6cc0a6b605",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "ios",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
+            "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/ensure_whisper_apple.sh": "878e2068301f9ab751073f31650b40038d3a9d23d10072d3b94e1cea16cdcd43",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "arm64",
+          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4",
+          "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
+          "iphoneos": "24B8118",
+          "iphonesimulator": "24B8118",
+          "m4": "GNU M4 1.4.6",
+          "make": "GNU Make 3.81",
+          "meson": "1.12.1",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ninja": "1.13.2",
+          "pkg-config": "3.0.11",
+          "python3": "Python 3.15.2",
+          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "vulkan-sdk": "",
+          "xcode": "Xcode 27.2\nBuild version 27B52"
+        }
+      },
+      "manifest_sha256": "2ccc908a2f102a25924e3dbd328ad33e01e0cb3147bda3a9436699a9d1683f57",
+      "platform": "ios",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-ios-b92f7db2c68918b39182669c75a5904919484a989cc490a99d33ed6cc0a6b605"
+    },
+    "linux-x86_64": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "a14b2b4e77bee4e70df1e01fb0c54f00bdf63cc34efc44bec41b513db193afc6",
+          "size": 56865581
+        },
+        "libvlc.tar.gz": {
+          "sha256": "f3a605448658ea18ea6379d395adc94f8c137b896251eb7ef03f35cc31f12407",
+          "size": 100824209
+        },
+        "mpv.tar.gz": {
+          "sha256": "90c6801866fba8ba1f55b6b54a70d9e6ef9ca5bb00446f8332315e3ee9201f42",
+          "size": 6686195
+        },
+        "whisper.tar.gz": {
+          "sha256": "8bc26c0bc70a93181825f66d336072f0c6e66f76b9a9f78f4237b4a2c63d0ab6",
+          "size": 1242885
+        }
+      },
+      "build_id": "fd1e23bcc1c62646213af7c9eca9d1ea32a0cb461d6315125a357c509b10abac",
+      "identity": {
+        "packager_sha256": "d468c648675375e8a38c03ba232524f36d2b41c66bccfcac84c3d9d58ebc6ddc",
+        "platform": "linux-x86_64",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/build_fingerprint.sh": "5d28acf12ba712b3c0efbe549b63c0c2eae26fe8dd7d9aba586bd9ca81434283",
+            "tool/build_libvlc.sh": "0f11cb2dde2e032fb2c4e34f5cc5da7258ee4ef5af0af1a184c9788b92455383",
+            "tool/check_vlc_contrib.py": "635f41ad668eee49ff2111f67d11d8ef7c7261a5ba487572674a0af342671848",
+            "tool/fix_vlc_config.py": "8f8fac07311d08f48a0c32a5de335e1ee19cc602c47f1b57176b2135e586f81b",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_vlc_contrib.py": "5c4b880cc00ab37847abf8119e3433190103f79dda8cf04e3a3027cf9315dddb",
+            "tool/patch_vlc_vmem.py": "51d32f2a4fe5df8621556bc71195debe63d823fb608981d8179240e41c5720e5",
+            "tool/stage_libvlc.py": "59b997b0f1dc5ab7abd261b2489cb3db4050d8bdb48462412801586ab7ea9a85",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "autoconf": "autoconf (GNU Autoconf) 2.71",
+          "automake": "automake (GNU automake) 1.16.5",
+          "build-host-architecture": "x86_64",
+          "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+          "cmake": "cmake version 3.28.3",
+          "container": "sha256:2985778b9cd463c2252cefdff37315e34471bdb706350ce20a25ed4e1c6911cf",
+          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "m4": "m4 (GNU M4) 1.4.19",
+          "make": "GNU Make 4.3",
+          "meson": "1.3.2",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "nasm": "NASM version 2.16.01",
+          "ninja": "1.11.1",
+          "os-release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+          "packages": "adwaita-icon-theme=46.0-1\napt=2.8.4ubuntu0.1\nat-spi2-common=2.52.0-1build1\nautoconf=2.71-3\nautomake=1:1.16.5-1.3ubuntu1\nautotools-dev=20220109.1\nbase-files=13ubuntu10.5\nbase-passwd=3.6.3build1\nbash=5.2.21-2ubuntu4\nbinutils=2.42-4ubuntu2.11\nbinutils-common=2.42-4ubuntu2.11\nbinutils-x86-64-linux-gnu=2.42-4ubuntu2.11\nbsdutils=1:2.39.3-9ubuntu6.6\nbubblewrap=0.9.0-1ubuntu0.3\nbuild-essential=12.10ubuntu1\nbzip2=1.0.8-5.1ubuntu0.1\nca-certificates=20260816ubuntu0.24.04.2\nclang=1:18.0-59~exp2\nclang-18=1:18.1.3-1ubuntu1\ncmake=3.28.3-1build7\ncmake-data=3.28.3-1build7\ncoreutils=9.4-3ubuntu6.3\ncpp=4:13.2.0-7ubuntu1\ncpp-13=13.3.0-6ubuntu2~24.04.1\ncpp-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ncpp-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ncurl=8.5.0-2ubuntu10.16\ndash=0.5.12-6ubuntu5\ndbus-bin=1.14.10-4ubuntu4.1\ndbus-daemon=1.14.10-4ubuntu4.1\ndbus-session-bus-common=1.14.10-4ubuntu4.1\ndbus-x11=1.14.10-4ubuntu4.1\ndconf-gsettings-backend=0.40.0-4ubuntu0.1\ndconf-service=0.40.0-4ubuntu0.1\ndebconf=1.5.86ubuntu1\ndebianutils=5.17build1\ndictionaries-common=1.29.7\ndiffutils=1:3.10-1ubuntu0.1\ndpkg=1.22.6ubuntu6.6\ndpkg-dev=1.22.6ubuntu6.6\ne2fsprogs=1.47.0-2.4~exp1ubuntu4.1\nemacsen-common=3.0.5\nffmpeg=7:6.1.1-3ubuntu5\nfile=1:5.45-3build1\nfindutils=4.9.0-5build1\nfontconfig=2.15.0-1.1ubuntu2\nfontconfig-config=2.15.0-1.1ubuntu2\nfonts-dejavu-core=2.37-8\nfonts-dejavu-mono=2.37-8\ng++=4:13.2.0-7ubuntu1\ng++-13=13.3.0-6ubuntu2~24.04.1\ng++-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ng++-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngcc=4:13.2.0-7ubuntu1\ngcc-13=13.3.0-6ubuntu2~24.04.1\ngcc-13-base=13.3.0-6ubuntu2~24.04.1\ngcc-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ngcc-14-base=14.2.0-4ubuntu2~24.04.1\ngcc-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngir1.2-atk-1.0=2.52.0-1build1\ngir1.2-atspi-2.0=2.52.0-1build1\ngir1.2-freedesktop=1.80.1-1\ngir1.2-freedesktop-dev=1.80.1-1\ngir1.2-gdkpixbuf-2.0=2.42.10+dfsg-3ubuntu3.3\ngir1.2-glib-2.0=2.80.0-6ubuntu3.10\ngir1.2-glib-2.0-dev=2.80.0-6ubuntu3.10\ngir1.2-gtk-3.0=3.24.41-4ubuntu1.3\ngir1.2-harfbuzz-0.0=8.3.0-2build2\ngir1.2-javascriptcoregtk-4.1=2.52.6-0ubuntu0.24.04.2\ngir1.2-pango-1.0=1.52.1+ds-1build1\ngir1.2-secret-1=0.21.4-1build3\ngir1.2-soup-3.0=3.4.4-5ubuntu0.11\ngir1.2-webkit2-4.1=2.52.6-0ubuntu0.24.04.2\ngit=1:2.43.0-1ubuntu7.4\ngit-man=1:2.43.0-1ubuntu7.4\nglib-networking=2.80.0-1build1\nglib-networking-common=2.80.0-1build1\nglib-networking-services=2.80.0-1build1\ngpgv=2.4.4-2ubuntu17.6\ngrep=3.11-4build1\ngsettings-desktop-schemas=46.1-0ubuntu1\ngstreamer1.0-plugins-base=1.24.2-1ubuntu0.7\ngstreamer1.0-plugins-good=1.24.2-1ubuntu1.8\ngtk-update-icon-cache=3.24.41-4ubuntu1.3\ngzip=1.12-1ubuntu3.2\nhicolor-icon-theme=0.17-2\nhostname=3.23+nmu2ubuntu2\nhumanity-icon-theme=0.6.16\nhunspell-en-us=1:2020.12.07-2\nicu-devtools=74.2-1ubuntu3.1\ninit-system-helpers=1.66ubuntu1\niso-codes=4.16.0-1\nlib32gcc-s1=14.2.0-4ubuntu2~24.04.1\nlib32stdc++6=14.2.0-4ubuntu2~24.04.1\nlibaa1=1.4p5-51.1\nlibacl1=2.3.2-1build1.1\nlibaom3=3.8.2-2ubuntu0.2\nlibapparmor1=4.0.1really4.0.1-0ubuntu0.24.04.9\nlibapt-pkg6.0t64=2.8.4ubuntu0.1\nlibarchive13t64=3.7.2-2ubuntu0.9\nlibasan8=14.2.0-4ubuntu2~24.04.1\nlibasound2-data=1.2.11-1ubuntu0.5\nlibasound2-dev=1.2.11-1ubuntu0.5\nlibasound2t64=1.2.11-1ubuntu0.5\nlibaspell15=0.60.8.1-1build1\nlibass9=1:0.17.1-2build1\nlibassuan0=2.5.6-1build1\nlibasyncns0=0.8-6build4\nlibatk-bridge2.0-0t64=2.52.0-1build1\nlibatk-bridge2.0-dev=2.52.0-1build1\nlibatk1.0-0t64=2.52.0-1build1\nlibatk1.0-dev=2.52.0-1build1\nlibatomic1=14.2.0-4ubuntu2~24.04.1\nlibatspi2.0-0t64=2.52.0-1build1\nlibatspi2.0-dev=2.52.0-1build1\nlibattr1=1:2.5.2-1ubuntu0.1\nlibaudit-common=1:3.1.2-2.1ubuntu0.1\nlibaudit1=1:3.1.2-2.1ubuntu0.1\nlibavahi-client3=0.8-13ubuntu6.2\nlibavahi-common-data=0.8-13ubuntu6.2\nlibavahi-common3=0.8-13ubuntu6.2\nlibavc1394-0=0.5.4-5build3\nlibavcodec60=7:6.1.1-3ubuntu5\nlibavdevice60=7:6.1.1-3ubuntu5\nlibavfilter9=7:6.1.1-3ubuntu5\nlibavformat60=7:6.1.1-3ubuntu5\nlibavutil58=7:6.1.1-3ubuntu5\nlibbinutils=2.42-4ubuntu2.11\nlibblas3=3.12.0-3build1.1\nlibblkid-dev=2.39.3-9ubuntu6.6\nlibblkid1=2.39.3-9ubuntu6.6\nlibbluray2=1:1.3.4-1build1\nlibbrotli-dev=1.1.0-2ubuntu0.1\nlibbrotli1=1.1.0-2ubuntu0.1\nlibbs2b0=3.1.0+dfsg-7build1\nlibbsd0=0.12.1-1build1.1\nlibbz2-1.0=1.0.8-5.1ubuntu0.1\nlibbz2-dev=1.0.8-5.1ubuntu0.1\nlibc-bin=2.39-0ubuntu8.12\nlibc-dev-bin=2.39-0ubuntu8.12\nlibc6=2.39-0ubuntu8.12\nlibc6-dev=2.39-0ubuntu8.12\nlibc6-i386=2.39-0ubuntu8.12\nlibcaca0=0.99.beta20-4ubuntu0.2\nlibcairo-gobject2=1.18.0-3build1\nlibcairo-script-interpreter2=1.18.0-3build1\nlibcairo2=1.18.0-3build1\nlibcairo2-dev=1.18.0-3build1\nlibcap-ng0=0.8.4-2build2\nlibcap2=1:2.66-5ubuntu2.4\nlibcap2-bin=1:2.66-5ubuntu2.4\nlibcc1-0=14.2.0-4ubuntu2~24.04.1\nlibcdio-cdda2t64=10.2+2.0.1-1.1build2\nlibcdio-paranoia2t64=10.2+2.0.1-1.1build2\nlibcdio19t64=2.1.0-4.1ubuntu1.2\nlibcdparanoia0=3.10.2+debian-14build3\nlibchromaprint1=1.5.1-5\nlibcjson1=1.7.17-1\nlibclang-common-18-dev=1:18.1.3-1ubuntu1\nlibclang-cpp18=1:18.1.3-1ubuntu1\nlibclang-rt-18-dev=1:18.1.3-1ubuntu1\nlibclang1-18=1:18.1.3-1ubuntu1\nlibcodec2-1.2=1.2.0-2build1\nlibcolord2=1.4.7-1build2\nlibcom-err2=1.47.0-2.4~exp1ubuntu4.1\nlibcrypt-dev=1:4.4.36-4build1\nlibcrypt1=1:4.4.36-4build1\nlibctf-nobfd0=2.42-4ubuntu2.11\nlibctf0=2.42-4ubuntu2.11\nlibcups2t64=2.4.7-1.2ubuntu7.14\nlibcurl3t64-gnutls=8.5.0-2ubuntu10.16\nlibcurl4-openssl-dev=8.5.0-2ubuntu10.16\nlibcurl4t64=8.5.0-2ubuntu10.16\nlibdatrie-dev=0.2.13-3build1\nlibdatrie1=0.2.13-3build1\nlibdav1d7=1.4.1-1build1\nlibdb5.3t64=5.3.28+dfsg2-7\nlibdbus-1-3=1.14.10-4ubuntu4.1\nlibdbus-1-dev=1.14.10-4ubuntu4.1\nlibdc1394-25=2.2.6-4build1\nlibdconf1=0.40.0-4ubuntu0.1\nlibdebconfclient0=0.271ubuntu3\nlibdecor-0-0=0.2.2-1build2\nlibdeflate-dev=1.19-1build1.1\nlibdeflate0=1.19-1build1.1\nlibdpkg-perl=1.22.6ubuntu6.6\nlibdrm-amdgpu1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-common=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-intel1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm2=2.4.125-1ubuntu0.1~24.04.2\nlibduktape207=2.7.0+tests-0ubuntu3\nlibdv4t64=1.0.0-17.1build1\nlibdw1t64=0.190-1.1ubuntu0.2\nlibedit2=3.1-20230828-1build1\nlibegl-dev=1.7.0-1build1\nlibegl-mesa0=25.2.8-0ubuntu0.24.04.5\nlibegl1=1.7.0-1build1\nlibegl1-mesa-dev=25.2.8-0ubuntu0.24.04.5\nlibelf1t64=0.190-1.1ubuntu0.2\nlibenchant-2-2=2.3.3-2build2\nlibepoxy-dev=1.5.10-1build1\nlibepoxy0=1.5.10-1build1\nliberror-perl=0.17029-2\nlibevdev2=1.13.1+dfsg-1build1\nlibexpat1=2.6.1-2ubuntu0.7\nlibexpat1-dev=2.6.1-2ubuntu0.7\nlibext2fs2t64=1.47.0-2.4~exp1ubuntu4.1\nlibffi-dev=3.4.6-1build1\nlibffi8=3.4.6-1build1\nlibfftw3-double3=3.3.10-1ubuntu3\nlibflac12t64=1.4.3+ds-2.1ubuntu2\nlibflite1=2.2-6build3\nlibfontconfig-dev=2.15.0-1.1ubuntu2\nlibfontconfig1=2.15.0-1.1ubuntu2\nlibfontenc1=1:1.1.8-1build1\nlibfreetype-dev=2.13.2+dfsg-1ubuntu0.2\nlibfreetype6=2.13.2+dfsg-1ubuntu0.2\nlibfribidi-dev=1.0.13-3build1\nlibfribidi0=1.0.13-3build1\nlibgbm1=25.2.8-0ubuntu0.24.04.5\nlibgc1=1:8.2.6-1build1\nlibgcc-13-dev=13.3.0-6ubuntu2~24.04.1\nlibgcc-s1=14.2.0-4ubuntu2~24.04.1\nlibgcrypt20=1.10.3-2ubuntu0.2\nlibgcrypt20-dev=1.10.3-2ubuntu0.2\nlibgdbm-compat4t64=1.23-5.1build1\nlibgdbm6t64=1.23-5.1build1\nlibgdk-pixbuf-2.0-0=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf-2.0-dev=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf2.0-bin=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf2.0-common=2.42.10+dfsg-3ubuntu3.3\nlibgfortran5=14.2.0-4ubuntu2~24.04.1\nlibgirepository-2.0-0=2.80.0-6ubuntu3.10\nlibgl-dev=1.7.0-1build1\nlibgl1=1.7.0-1build1\nlibgl1-mesa-dri=25.2.8-0ubuntu0.24.04.5\nlibgles-dev=1.7.0-1build1\nlibgles1=1.7.0-1build1\nlibgles2=1.7.0-1build1\nlibglib2.0-0t64=2.80.0-6ubuntu3.10\nlibglib2.0-bin=2.80.0-6ubuntu3.10\nlibglib2.0-data=2.80.0-6ubuntu3.10\nlibglib2.0-dev=2.80.0-6ubuntu3.10\nlibglib2.0-dev-bin=2.80.0-6ubuntu3.10\nlibglvnd-core-dev=1.7.0-1build1\nlibglvnd-dev=1.7.0-1build1\nlibglvnd0=1.7.0-1build1\nlibglx-dev=1.7.0-1build1\nlibglx-mesa0=25.2.8-0ubuntu0.24.04.5\nlibglx0=1.7.0-1build1\nlibgme0=0.6.3-7build1\nlibgmp10=2:6.3.0+dfsg-2ubuntu6.1\nlibgnutls30t64=3.8.3-1.1ubuntu3.6\nlibgomp1=14.2.0-4ubuntu2~24.04.1\nlibgpg-error-dev=1.47-3build2.1\nlibgpg-error0=1.47-3build2.1\nlibgpm2=1.20.7-11\nlibgprofng0=2.42-4ubuntu2.11\nlibgraphite2-3=1.3.14-2ubuntu0.24.04.1\nlibgraphite2-dev=1.3.14-2ubuntu0.24.04.1\nlibgsm1=1.0.22-1build1\nlibgssapi-krb5-2=1.20.1-6ubuntu2.12\nlibgstreamer-gl1.0-0=1.24.2-1ubuntu0.7\nlibgstreamer-plugins-base1.0-0=1.24.2-1ubuntu0.7\nlibgstreamer-plugins-good1.0-0=1.24.2-1ubuntu1.8\nlibgstreamer1.0-0=1.24.2-1ubuntu0.2\nlibgtk-3-0t64=3.24.41-4ubuntu1.3\nlibgtk-3-common=3.24.41-4ubuntu1.3\nlibgtk-3-dev=3.24.41-4ubuntu1.3\nlibgudev-1.0-0=1:238-5ubuntu1\nlibharfbuzz-cairo0=8.3.0-2build2\nlibharfbuzz-dev=8.3.0-2build2\nlibharfbuzz-gobject0=8.3.0-2build2\nlibharfbuzz-icu0=8.3.0-2build2\nlibharfbuzz-subset0=8.3.0-2build2\nlibharfbuzz0b=8.3.0-2build2\nlibhogweed6t64=3.9.1-2.2build1.1\nlibhunspell-1.7-0=1.7.2+really1.7.2-10build3\nlibhwasan0=14.2.0-4ubuntu2~24.04.1\nlibhwy1t64=1.0.7-8.1build1\nlibhyphen0=2.8.8-7build3\nlibice-dev=2:1.0.10-1build3\nlibice6=2:1.0.10-1build3\nlibicu-dev=74.2-1ubuntu3.1\nlibicu74=74.2-1ubuntu3.1\nlibidn2-0=2.3.7-2build1.1\nlibiec61883-0=1.2.0-6build1\nlibisl23=0.26-3build1.1\nlibitm1=14.2.0-4ubuntu2~24.04.1\nlibjack-jackd2-0=1.9.21~dfsg-3ubuntu3\nlibjansson4=2.14-2build2\nlibjavascriptcoregtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibjavascriptcoregtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibjbig-dev=2.1-6.1ubuntu2\nlibjbig0=2.1-6.1ubuntu2\nlibjpeg-dev=8c-2ubuntu11\nlibjpeg-turbo8=2.1.5-2ubuntu2\nlibjpeg-turbo8-dev=2.1.5-2ubuntu2\nlibjpeg8=8c-2ubuntu11\nlibjpeg8-dev=8c-2ubuntu11\nlibjsoncpp25=1.9.5-6build1\nlibjxl0.7=0.7.0-10.2ubuntu6.1\nlibk5crypto3=1.20.1-6ubuntu2.12\nlibkeyutils1=1.6.3-3build1\nlibkrb5-3=1.20.1-6ubuntu2.12\nlibkrb5support0=1.20.1-6ubuntu2.12\nliblapack3=3.12.0-3build1.1\nliblcms2-2=2.14-2ubuntu0.1\nlibldap2=2.6.10+dfsg-0ubuntu0.24.04.1\nliblerc-dev=4.0.0+ds-4ubuntu2\nliblerc4=4.0.0+ds-4ubuntu2\nliblilv-0-0=0.24.22-1build1\nlibllvm18=1:18.1.3-1ubuntu1\nlibllvm20=1:20.1.2-0ubuntu1~24.04.3\nliblsan0=14.2.0-4ubuntu2~24.04.1\nliblz4-1=1.9.4-1build1.1\nliblzma-dev=5.6.1+really5.4.5-1ubuntu0.4\nliblzma5=5.6.1+really5.4.5-1ubuntu0.4\nliblzo2-2=2.10-2build4\nlibmagic-mgc=1:5.45-3build1\nlibmagic1t64=1:5.45-3build1\nlibmanette-0.2-0=0.2.7-1build2\nlibmbedcrypto7t64=2.28.8-1\nlibmd0=1.1.0-2build1.1\nlibmount-dev=2.39.3-9ubuntu6.6\nlibmount1=2.39.3-9ubuntu6.6\nlibmp3lame0=3.100-6build1\nlibmpc3=1.3.1-1build1.1\nlibmpfr6=4.2.1-1build1.1\nlibmpg123-0t64=1.32.5-1ubuntu1.1\nlibmysofa1=1.3.2+dfsg-2ubuntu2\nlibncurses6=6.4+20240113-1ubuntu2.2\nlibncursesw6=6.4+20240113-1ubuntu2.2\nlibnettle8t64=3.9.1-2.2build1.1\nlibnghttp2-14=1.59.0-1ubuntu0.4\nlibnghttp2-dev=1.59.0-1ubuntu0.4\nlibnorm1t64=1.5.9+dfsg-3.1build1\nlibnpth0t64=1.6-3.1build1\nlibnuma1=2.0.18-1ubuntu0.24.04.1\nlibobjc-13-dev=13.3.0-6ubuntu2~24.04.1\nlibobjc4=14.2.0-4ubuntu2~24.04.1\nlibogg0=1.3.5-3build1\nlibopenal-data=1:1.23.1-4build1\nlibopenal1=1:1.23.1-4build1\nlibopengl-dev=1.7.0-1build1\nlibopengl0=1.7.0-1build1\nlibopenjp2-7=2.5.0-2ubuntu0.5\nlibopenmpt0t64=0.7.3-1.1build3\nlibopus0=1.4-1build1\nliborc-0.4-0t64=1:0.4.38-1ubuntu0.1\nlibp11-kit0=0.25.3-4ubuntu2.2\nlibpam-modules=1.5.3-5ubuntu5.7\nlibpam-modules-bin=1.5.3-5ubuntu5.7\nlibpam-runtime=1.5.3-5ubuntu5.7\nlibpam0g=1.5.3-5ubuntu5.7\nlibpango-1.0-0=1.52.1+ds-1build1\nlibpango1.0-dev=1.52.1+ds-1build1\nlibpangocairo-1.0-0=1.52.1+ds-1build1\nlibpangoft2-1.0-0=1.52.1+ds-1build1\nlibpangoxft-1.0-0=1.52.1+ds-1build1\nlibpciaccess0=0.17-3ubuntu0.24.04.3\nlibpcre2-16-0=10.42-4ubuntu2.2\nlibpcre2-32-0=10.42-4ubuntu2.2\nlibpcre2-8-0=10.42-4ubuntu2.2\nlibpcre2-dev=10.42-4ubuntu2.2\nlibpcre2-posix3=10.42-4ubuntu2.2\nlibperl5.38t64=5.38.2-3.2ubuntu0.7\nlibpfm4=4.13.0+git32-g0d4ed0e-1ubuntu0.1\nlibpgm-5.3-0t64=5.3.128~dfsg-2.1build1\nlibpixman-1-0=0.42.2-1build1\nlibpixman-1-dev=0.42.2-1build1\nlibpkgconf3=1.8.1-2build1\nlibplacebo338=6.338.2-2build1\nlibpng-dev=1.6.43-5ubuntu0.7\nlibpng16-16t64=1.6.43-5ubuntu0.7\nlibpocketsphinx3=0.8.0+real5prealpha+1-15ubuntu5\nlibpostproc57=7:6.1.1-3ubuntu5\nlibproc2-0=2:4.0.4-4ubuntu3.3\nlibproxy1v5=0.5.4-4build1\nlibpsl-dev=0.21.2-1.1build1\nlibpsl5t64=0.21.2-1.1build1\nlibpthread-stubs0-dev=0.4-1build3\nlibpulse-dev=1:16.1+dfsg1-2ubuntu10.1\nlibpulse-mainloop-glib0=1:16.1+dfsg1-2ubuntu10.1\nlibpulse0=1:16.1+dfsg1-2ubuntu10.1\nlibpython3-stdlib=3.12.3-0ubuntu2.1\nlibpython3.12-minimal=3.12.3-1ubuntu0.17\nlibpython3.12-stdlib=3.12.3-1ubuntu0.17\nlibquadmath0=14.2.0-4ubuntu2~24.04.1\nlibrabbitmq4=0.11.0-1ubuntu0.2\nlibrav1e0=0.7.1-2\nlibraw1394-11=2.1.2-2build3\nlibreadline8t64=8.2-4build1\nlibrhash0=1.4.3-3build1\nlibrist4=0.2.10+dfsg-2\nlibrsvg2-2=2.58.0+dfsg-1ubuntu0.1\nlibrsvg2-common=2.58.0+dfsg-1ubuntu0.1\nlibrtmp1=2.4+20151223.gitfa8646d.1-2build7\nlibrubberband2=3.3.0+dfsg-2build1\nlibsamplerate0=0.2.2-4build1\nlibsasl2-2=2.1.28+dfsg1-5ubuntu3.1\nlibsasl2-modules-db=2.1.28+dfsg1-5ubuntu3.1\nlibsdl2-2.0-0=2.30.0+dfsg-1ubuntu3.1\nlibseccomp2=2.5.5-1ubuntu3.1\nlibsecret-1-0=0.21.4-1build3\nlibsecret-1-dev=0.21.4-1build3\nlibsecret-common=0.21.4-1build3\nlibselinux1=3.5-2ubuntu2.1\nlibselinux1-dev=3.5-2ubuntu2.1\nlibsemanage-common=3.5-1build5\nlibsemanage2=3.5-1build5\nlibsensors-config=1:3.6.0-9build1\nlibsensors5=1:3.6.0-9build1\nlibsepol-dev=3.5-2build1\nlibsepol2=3.5-2build1\nlibserd-0-0=0.32.2-1\nlibsframe1=2.42-4ubuntu2.11\nlibsharpyuv-dev=1.3.2-0.4build3\nlibsharpyuv0=1.3.2-0.4build3\nlibshine3=3.1.1-2build1\nlibshout3=2.4.6-1build2\nlibslang2=2.3.3-3build2\nlibsm-dev=2:1.2.3-1build3\nlibsm6=2:1.2.3-1build3\nlibsmartcols1=2.39.3-9ubuntu6.6\nlibsnappy1v5=1.1.10-1build1\nlibsndfile1=1.2.2-1ubuntu5.24.04.1\nlibsndio7.0=1.9.0-0.3build3\nlibsodium23=1.0.18-1ubuntu0.24.04.1\nlibsord-0-0=0.16.16-2build1\nlibsoup-3.0-0=3.4.4-5ubuntu0.11\nlibsoup-3.0-common=3.4.4-5ubuntu0.11\nlibsoup-3.0-dev=3.4.4-5ubuntu0.11\nlibsoxr0=0.1.3-4build3\nlibspeex1=1.2.1-2ubuntu2.24.04.2\nlibsphinxbase3t64=0.8+5prealpha+1-17build2\nlibsqlite3-0=3.45.1-1ubuntu2.11\nlibsqlite3-dev=3.45.1-1ubuntu2.11\nlibsratom-0-0=0.6.16-1build1\nlibsrt1.5-gnutls=1.5.3-1build2\nlibss2=1.47.0-2.4~exp1ubuntu4.1\nlibssh-4=0.10.6-2ubuntu0.6\nlibssh-gcrypt-4=0.10.6-2ubuntu0.6\nlibssl3t64=3.0.13-0ubuntu3.16\nlibstdc++-13-dev=13.3.0-6ubuntu2~24.04.1\nlibstdc++6=14.2.0-4ubuntu2~24.04.1\nlibsvtav1enc1d1=1.7.0+dfsg-2build1\nlibswresample4=7:6.1.1-3ubuntu5\nlibswscale7=7:6.1.1-3ubuntu5\nlibsysprof-capture-4-dev=46.0-1build1\nlibsystemd0=255.4-1ubuntu8.18\nlibtag1v5=1.13.1-1build1\nlibtag1v5-vanilla=1.13.1-1build1\nlibtasn1-6=4.19.0-3ubuntu0.24.04.2\nlibtext-iconv-perl=1.7-8build3\nlibthai-data=0.1.29-2build1\nlibthai-dev=0.1.29-2build1\nlibthai0=0.1.29-2build1\nlibtheora0=1.1.1+dfsg.1-16.1build3\nlibtiff-dev=4.5.1+git230720-4ubuntu2.6\nlibtiff6=4.5.1+git230720-4ubuntu2.6\nlibtiffxx6=4.5.1+git230720-4ubuntu2.6\nlibtinfo6=6.4+20240113-1ubuntu2.2\nlibtool=2.4.7-7build1\nlibtsan2=14.2.0-4ubuntu2~24.04.1\nlibtwolame0=0.4.0-2build3\nlibubsan1=14.2.0-4ubuntu2~24.04.1\nlibudev1=255.4-1ubuntu8.18\nlibudfread0=1.1.2-1build1\nlibunibreak5=5.1-2build1\nlibunistring5=1.1-2build1.1\nlibunwind8=1.6.2-3build1.1\nlibusb-1.0-0=2:1.0.27-1\nlibuuid1=2.39.3-9ubuntu6.6\nlibuv1t64=1.48.0-1.1build1\nlibv4l-0t64=1.26.1-4build3\nlibv4lconvert0t64=1.26.1-4build3\nlibva-drm2=2.20.0-2ubuntu0.2\nlibva-x11-2=2.20.0-2ubuntu0.2\nlibva2=2.20.0-2ubuntu0.2\nlibvdpau1=1.5-2build1\nlibvidstab1.1=1.1.0-2build1\nlibvisual-0.4-0=0.4.2-2build1\nlibvorbis0a=1.3.7-1build3\nlibvorbisenc2=1.3.7-1build3\nlibvorbisfile3=1.3.7-1build3\nlibvpl2=2023.3.0-1build1\nlibvpx9=1.14.0-1ubuntu2.3\nlibvulkan1=1.3.275.0-1build1\nlibwavpack1=5.6.0-1build1\nlibwayland-bin=1.22.0-2.1build1\nlibwayland-client0=1.22.0-2.1build1\nlibwayland-cursor0=1.22.0-2.1build1\nlibwayland-dev=1.22.0-2.1build1\nlibwayland-egl1=1.22.0-2.1build1\nlibwayland-server0=1.22.0-2.1build1\nlibwebkit2gtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibwebkit2gtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibwebp-dev=1.3.2-0.4build3\nlibwebp7=1.3.2-0.4build3\nlibwebpdecoder3=1.3.2-0.4build3\nlibwebpdemux2=1.3.2-0.4build3\nlibwebpmux3=1.3.2-0.4build3\nlibx11-6=2:1.8.7-1ubuntu0.1\nlibx11-data=2:1.8.7-1ubuntu0.1\nlibx11-dev=2:1.8.7-1ubuntu0.1\nlibx11-xcb1=2:1.8.7-1ubuntu0.1\nlibx264-164=2:0.164.3108+git31e19f9-1\nlibx265-199=3.5-2build1\nlibxau-dev=1:1.0.9-1build6\nlibxau6=1:1.0.9-1build6\nlibxaw7=2:1.0.14-1build2\nlibxcb-composite0=1.15-1ubuntu2\nlibxcb-composite0-dev=1.15-1ubuntu2\nlibxcb-dri3-0=1.15-1ubuntu2\nlibxcb-glx0=1.15-1ubuntu2\nlibxcb-keysyms1=0.4.0-1build4\nlibxcb-keysyms1-dev=0.4.0-1build4\nlibxcb-present0=1.15-1ubuntu2\nlibxcb-randr0=1.15-1ubuntu2\nlibxcb-randr0-dev=1.15-1ubuntu2\nlibxcb-render0=1.15-1ubuntu2\nlibxcb-render0-dev=1.15-1ubuntu2\nlibxcb-shape0=1.15-1ubuntu2\nlibxcb-shape0-dev=1.15-1ubuntu2\nlibxcb-shm0=1.15-1ubuntu2\nlibxcb-shm0-dev=1.15-1ubuntu2\nlibxcb-sync1=1.15-1ubuntu2\nlibxcb-xfixes0=1.15-1ubuntu2\nlibxcb-xfixes0-dev=1.15-1ubuntu2\nlibxcb-xkb1=1.15-1ubuntu2\nlibxcb-xv0=1.15-1ubuntu2\nlibxcb-xv0-dev=1.15-1ubuntu2\nlibxcb1=1.15-1ubuntu2\nlibxcb1-dev=1.15-1ubuntu2\nlibxcomposite-dev=1:0.4.5-1build3\nlibxcomposite1=1:0.4.5-1build3\nlibxcursor-dev=1:1.2.1-1build1\nlibxcursor1=1:1.2.1-1build1\nlibxdamage-dev=1:1.1.6-1build1\nlibxdamage1=1:1.1.6-1build1\nlibxdmcp-dev=1:1.1.3-0ubuntu6\nlibxdmcp6=1:1.1.3-0ubuntu6\nlibxext-dev=2:1.3.4-1build2\nlibxext6=2:1.3.4-1build2\nlibxfixes-dev=1:6.0.0-2build1\nlibxfixes3=1:6.0.0-2build1\nlibxfont2=1:2.0.6-1+deb13u1build0.24.04.2\nlibxft-dev=2.3.6-1build1\nlibxft2=2.3.6-1build1\nlibxi-dev=2:1.8.1-1ubuntu0.1\nlibxi6=2:1.8.1-1ubuntu0.1\nlibxinerama-dev=2:1.1.4-3build1\nlibxinerama1=2:1.1.4-3build1\nlibxkbcommon-dev=1.6.0-1build1\nlibxkbcommon-x11-0=1.6.0-1build1\nlibxkbcommon0=1.6.0-1build1\nlibxkbfile1=1:1.1.0-1build4\nlibxml2=2.9.14+dfsg-1.3ubuntu3.10\nlibxmu6=2:1.1.3-3build2\nlibxmuu1=2:1.1.3-3build2\nlibxpm4=1:3.5.17-1ubuntu0.24.04.2\nlibxrandr-dev=2:1.5.2-2build1\nlibxrandr2=2:1.5.2-2build1\nlibxrender-dev=1:0.9.10-1.1ubuntu0.1\nlibxrender1=1:0.9.10-1.1ubuntu0.1\nlibxshmfence1=1.3-1build5\nlibxslt1.1=1.1.39-0exp1ubuntu0.24.04.3\nlibxss1=1:1.2.3-1build3\nlibxt6t64=1:1.2.1-1.2build1\nlibxtst-dev=2:1.2.3-1.1ubuntu0.1\nlibxtst6=2:1.2.3-1.1ubuntu0.1\nlibxv1=2:1.0.11-1.1build1\nlibxvidcore4=2:1.3.7-1build1\nlibxxf86vm1=1:1.1.4-1build4\nlibxxhash0=0.8.2-2build1\nlibzimg2=3.0.5+ds1-1build1\nlibzix-0-0=0.4.2-2build1\nlibzmq5=4.3.5-1build2\nlibzstd-dev=1.5.5+dfsg2-2build1.1\nlibzstd1=1.5.5+dfsg2-2build1.1\nlibzvbi-common=0.2.42-2\nlibzvbi0t64=0.2.42-2\nlinux-libc-dev=6.8.0-151.151\nllvm=1:18.0-59~exp2\nllvm-18=1:18.1.3-1ubuntu1\nllvm-18-linker-tools=1:18.1.3-1ubuntu1\nllvm-18-runtime=1:18.1.3-1ubuntu1\nllvm-runtime=1:18.0-59~exp2\nlogin=1:4.13+dfsg1-4ubuntu3.2\nlogsave=1.47.0-2.4~exp1ubuntu4.1\nlto-disabled-list=47\nm4=1.4.19-4build1\nmake=4.3-4.1build2\nmawk=1.3.4.20240123-1build1\nmedia-types=10.1.0\nmesa-libgallium=25.2.8-0ubuntu0.24.04.5\nmesa-utils=9.0.0-2\nmesa-utils-bin=9.0.0-2\nmeson=1.3.2-1ubuntu1\nmount=2.39.3-9ubuntu6.6\nnasm=2.16.01-1build1\nncurses-base=6.4+20240113-1ubuntu2.2\nncurses-bin=6.4+20240113-1ubuntu2.2\nnetbase=6.4\nninja-build=1.11.1-2\nocl-icd-libopencl1=2.3.2-1build1\nopenssl=3.0.13-0ubuntu3.16\npango1.0-tools=1.52.1+ds-1build1\npasswd=1:4.13+dfsg1-4ubuntu3.2\npatch=2.7.6-7build3\npatchelf=0.18.0-1.1build1\nperl=5.38.2-3.2ubuntu0.7\nperl-base=5.38.2-3.2ubuntu0.7\nperl-modules-5.38=5.38.2-3.2ubuntu0.7\npkg-config=1.8.1-2build1\npkgconf=1.8.1-2build1\npkgconf-bin=1.8.1-2build1\nprocps=2:4.0.4-4ubuntu3.3\npython3=3.12.3-0ubuntu2.1\npython3-minimal=3.12.3-0ubuntu2.1\npython3-packaging=24.0-1\npython3-pkg-resources=68.1.2-2ubuntu1.2\npython3-setuptools=68.1.2-2ubuntu1.2\npython3.12=3.12.3-1ubuntu0.17\npython3.12-minimal=3.12.3-1ubuntu0.17\nreadline-common=8.2-4build1\nrpcsvc-proto=1.4.2-0ubuntu7\nsed=4.9-2ubuntu0.24.04.1\nsensible-utils=0.0.22\nsession-migration=0.3.9build1\nsgml-base=1.31\nshared-mime-info=2.4-4\nsquashfs-tools=1:4.6.1-1build1\nsysvinit-utils=3.08-6ubuntu3\ntar=1.35+dfsg-3ubuntu0.4\ntzdata=2026f-0ubuntu0.24.04.1\nubuntu-keyring=2023.11.28.1\nubuntu-mono=24.04-0ubuntu1\nunminimize=0.2.1\nunzip=6.0-28ubuntu4.1\nutil-linux=2.39.3-9ubuntu6.6\nuuid-dev=2.39.3-9ubuntu6.6\nwayland-protocols=1.45-1~ubuntu0.24.04.2\nx11-common=1:7.7+23ubuntu3\nx11-xkb-utils=7.7+8build2\nx11proto-dev=2023.2-1\nxauth=1:1.1.2-1build1\nxdg-dbus-proxy=0.1.5-1ubuntu0.2\nxkb-data=2.41-2ubuntu1.1\nxml-core=0.19\nxorg-sgml-doctools=1:1.11-1.1\nxserver-common=2:21.1.12-1ubuntu1.9\nxtrans-dev=1.4.0-1\nxvfb=2:21.1.12-1ubuntu1.9\nxz-utils=5.6.1+really5.4.5-1ubuntu0.4\nzip=3.0-13ubuntu0.2\nzlib1g=1:1.3.dfsg-3.1ubuntu2.3\nzlib1g-dev=1:1.3.dfsg-3.1ubuntu2.3",
+          "pkg-config": "1.8.1",
+          "python3": "Python 3.12.3",
+          "vulkan-sdk": ""
+        }
+      },
+      "manifest_sha256": "4b998f8d60f8b5ea98ab05d2e79cf95b9f1fb8d88dd5259ca3d31cc6d109db07",
+      "platform": "linux-x86_64",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-linux-x86_64-fd1e23bcc1c62646213af7c9eca9d1ea32a0cb461d6315125a357c509b10abac"
+    },
+    "macos": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "61e41384642b465041ca6f6523ed5d4707138b070d49d980001a7e6ea9049c5c",
+          "size": 95316137
+        },
+        "libvlc.tar.gz": {
+          "sha256": "64549cf60042cac7163a56c1d0eb65b40b11c7ef77222f91254fabcff7860852",
+          "size": 94263373
+        },
+        "mpv.tar.gz": {
+          "sha256": "294da2dcfabba8171b5733ca7eee318998a79f6886a0d18fb22af5d637d0ebff",
+          "size": 17609641
+        },
+        "whisper.tar.gz": {
+          "sha256": "24aae334342985710bf1c9fc2ac6b4ce7db96096584353ed355a5467f79d74a2",
+          "size": 4499307
+        }
+      },
+      "build_id": "ece5c722cd5492b8ea3d3ba629af7ef6146fcb4dc1bb6a1fced53bc16c978f79",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "macos",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
+            "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/ensure_whisper_apple.sh": "878e2068301f9ab751073f31650b40038d3a9d23d10072d3b94e1cea16cdcd43",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "arm64",
+          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4",
+          "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
+          "m4": "GNU M4 1.4.6",
+          "macosx": "26B118",
+          "make": "GNU Make 3.81",
+          "meson": "1.12.1",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ninja": "1.13.2",
+          "pkg-config": "3.0.11",
+          "python3": "Python 3.15.2",
+          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "vulkan-sdk": "",
+          "xcode": "Xcode 27.2\nBuild version 27B52"
+        }
+      },
+      "manifest_sha256": "e0ebbba6d67321487b4a46862e985824d0ac507554c21c204c33b89c7740d651",
+      "platform": "macos",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-macos-ece5c722cd5492b8ea3d3ba629af7ef6146fcb4dc1bb6a1fced53bc16c978f79"
+    },
+    "tvos": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "d3c7216637d81dd8eceef2b98d73b096a40daca0e71a5bf333f2a8d920caa180",
+          "size": 91692364
+        },
+        "libvlc.tar.gz": {
+          "sha256": "2686ba9ef19f0454ffa1adc7539cd6a161b5e85c7475c6e1d094480b72c23592",
+          "size": 88402850
+        },
+        "mpv.tar.gz": {
+          "sha256": "160c517852380aa0d16e9b4c66a9d16e54c32485ec8fdfba9e26772a0dd760b8",
+          "size": 10400497
+        },
+        "whisper.tar.gz": {
+          "sha256": "c2893231d2bc23f0ad853961d323938ad1305d47fa1e91d649d5740f2b5eadfc",
+          "size": 4331901
+        }
+      },
+      "build_id": "fdb1eeb65e23f8295aee92729a8b7a2ee31f8a1c5d202565875c934a057234cf",
+      "identity": {
+        "packager_sha256": "f59d3b7baa73af5221e0466e0166dde9ee875b942c87d4f160608723be8924d5",
+        "platform": "tvos",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
+            "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/ensure_whisper_apple.sh": "878e2068301f9ab751073f31650b40038d3a9d23d10072d3b94e1cea16cdcd43",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "appletvos": "24K122",
+          "appletvsimulator": "24K122",
+          "bison": "bison (GNU Bison) 2.3",
+          "build-host-architecture": "arm64",
+          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "cmake": "cmake version 4.4.0",
+          "flex": "flex 2.6.4",
+          "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
+          "m4": "GNU M4 1.4.6",
+          "make": "GNU Make 3.81",
+          "meson": "1.12.1",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "ninja": "1.13.2",
+          "pkg-config": "3.0.11",
+          "python3": "Python 3.15.2",
+          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "vulkan-sdk": "",
+          "xcode": "Xcode 27.2\nBuild version 27B52"
+        }
+      },
+      "manifest_sha256": "f934be396624a6776e37f43e7daa22582a44a72f23dc043ad27cd9558e50b57b",
+      "platform": "tvos",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-tvos-fdb1eeb65e23f8295aee92729a8b7a2ee31f8a1c5d202565875c934a057234cf"
+    },
+    "windows-x86_64": {
+      "assets": {
+        "ffmpeg.tar.gz": {
+          "sha256": "d98003f30315c8ff3467bf82567a8afc139d9a394c184e8c5f619951353b4179",
+          "size": 39415183
+        },
+        "libvlc.tar.gz": {
+          "sha256": "dbede13ffc98dd24d985d677e3035cacec827aeb2ab4825fab8692090651a1f8",
+          "size": 201621386
+        },
+        "mpv.tar.gz": {
+          "sha256": "9f1b1aaed2fbcb944cc3d35194992edf463b2d02636d5b946cb699bfa06d0bc2",
+          "size": 13307548
+        },
+        "whisper.tar.gz": {
+          "sha256": "e5519df699255743df54d3f3e305f958601e289d693b20a4d6bf652a74b96a47",
+          "size": 2023832
+        }
+      },
+      "build_id": "915b2ba8a3bc281af2c7b39f84c98f2886a5da78fbc846b757c2ee6a3f5120b1",
+      "identity": {
+        "packager_sha256": "33c3017e479c0f9a60fb09251c8c93ffe89486135a8f3c33d359284507e236c5",
+        "platform": "windows-x86_64",
+        "recipes": {
+          "ffmpeg": {
+            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
+            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
+            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
+            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          },
+          "libvlc": {
+            "tool/build_fingerprint.sh": "5d28acf12ba712b3c0efbe549b63c0c2eae26fe8dd7d9aba586bd9ca81434283",
+            "tool/build_libvlc.sh": "0f11cb2dde2e032fb2c4e34f5cc5da7258ee4ef5af0af1a184c9788b92455383",
+            "tool/check_vlc_contrib.py": "635f41ad668eee49ff2111f67d11d8ef7c7261a5ba487572674a0af342671848",
+            "tool/fix_vlc_config.py": "8f8fac07311d08f48a0c32a5de335e1ee19cc602c47f1b57176b2135e586f81b",
+            "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patch_vlc_contrib.py": "5c4b880cc00ab37847abf8119e3433190103f79dda8cf04e3a3027cf9315dddb",
+            "tool/patch_vlc_vmem.py": "51d32f2a4fe5df8621556bc71195debe63d823fb608981d8179240e41c5720e5",
+            "tool/stage_libvlc.py": "59b997b0f1dc5ab7abd261b2489cb3db4050d8bdb48462412801586ab7ea9a85",
+            "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
+            "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
+          },
+          "mpv": {
+            "tool/build_mpv.sh": "67b4649d3c35ad7481dcec9584106445248ace7a8d956258eabbbbebf2e72a3e",
+            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/mpv-d3d-hwaccel-helpers.patch": "457ed94f31b96b6edbfec2d84345b1ce24736dbdb521416d3922b7ec6545556f",
+            "tool/patches/mpv-mkv-unknown-cluster-size.patch": "3e05d958fa070b25807331a2fbd8796b48e93c4a0f169a4d13cd5fc08b0a15a4"
+          },
+          "whisper": {
+            "tool/build_whisper.sh": "67e0b01826efb1016c54f9b7ffe3710359c67c758cdbe33a1d49b09431b51793",
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+          }
+        },
+        "schema_version": 1,
+        "toolchain": {
+          "bison": "bison (GNU Bison) 3.8.2",
+          "build-host-architecture": "AMD64",
+          "cmake": "cmake version 3.31.6-msvc6",
+          "flex": "flex 2.6.4",
+          "g++": "g++ (Rev7, Built by MSYS2 project) 16.2.0",
+          "gcc": "gcc (Rev7, Built by MSYS2 project) 16.2.0",
+          "glslc": "2026.4\n3~1.4.363.0\n16.3.0\n\nTarget: SPIR-V 1.0",
+          "m4": "m4 (GNU M4) 1.4.21",
+          "make": "GNU Make 4.4.1",
+          "meson": "1.12.1",
+          "mingw-packages": "autoconf-wrapper 20260320-3\nautoconf2.69 2.69-4\nautoconf2.71 2.71-4\nautoconf2.72 2.72-4\nautoconf2.73 2.73-1\nautomake-wrapper 20260320-3\nautomake1.15 1.15.1-4\nautomake1.16 1.16.5-1\nautomake1.17 1.17-2\nautomake1.18 1.18.1-2\nautomake1.19 1.19-1\nbase 2022.06-1\nbash 5.3.20-3\nbash-completion 2.18.0-1\nbinutils 2.47-1\nbison 3.8.2-5\nbrotli 1.2.1-1\nbsdtar 3.8.11-3\nbzip2 1.0.8-4\nca-certificates 20260816-5\ncoreutils 9.0-1\ncurl 8.23.0-2\ndash 0.5.13.5-1\ndiffutils 3.12-1\nfile 5.48-2\nfilesystem 2026.10.18-3\nfindutils 4.11.0-2\nflex 2.6.4-5\ngawk 5.4.2-1\ngcc-libs 16.2.0-1\ngetent 2.18.90-6\ngettext 0.22.5-1\ngettext-devel 0.22.5-1\ngmp 6.3.0-2\ngnupg 2.4.9-3\ngperf 3.3-1\ngrep 1~3.0-7\ngzip 1.15-1\niconv 1.19.1-1\ninetutils 2.8-1\ninfo 7.2-4\nless 710-1\nlibargp 20260115-1\nlibasprintf 0.22.5-1\nlibassuan 3.0.2-1\nlibbz2 1.0.8-4\nlibcurl 8.23.0-2\nlibexpat 2.10.0-1\nlibffi 3.8.1-1\nlibgcrypt 1.12.4-1\nlibgettextpo 0.22.5-1\nlibgnutls 3.8.14-1\nlibgpg-error 1.61-1\nlibhogweed 4.0-1\nlibiconv 1.19.1-1\nlibiconv-devel 1.19.1-1\nlibidn2 2.3.8-1\nlibintl 0.22.5-1\nlibksba 1.8.1-1\nlibltdl 2.6.2-2\nliblz4 1.11.1-1\nliblzma 5.8.4-1\nlibnettle 4.0-1\nlibnghttp2 1.71.0-2\nlibnghttp3 1.19.0-1\nlibngtcp2 1.26.0-2\nlibnpth 1.8-1\nlibopenssl 4.1.0-1\nlibp11-kit 0.26.6-1\nlibpcre 8.45-5\nlibpcre2_8 10.49-1\nlibpsl 0.23.2-2\nlibreadline 8.3.006-2\nlibsqlite 3.54.1-1\nlibssh2 1.11.1-2\nlibtasn1 4.21.0-1\nlibtool 2.6.2-2\nlibunistring 1.5-1\nlibutil-linux 2.42.4-1\nlibxcrypt 4.5.2-1\nlibzstd 1.5.7-1\nm4 1.4.21-1\nmake 4.4.1-3\nmingw-w64-x86_64-abseil-cpp 20260817.0-1\nmingw-w64-x86_64-aom 3.15.3-1\nmingw-w64-x86_64-binutils 2.47-5\nmingw-w64-x86_64-brotli 1.2.1-1\nmingw-w64-x86_64-bzip2 1.0.8-4\nmingw-w64-x86_64-ca-certificates 20260816-6\nmingw-w64-x86_64-cairo 1.18.6-2\nmingw-w64-x86_64-cc-libs 16.2.0-7\nmingw-w64-x86_64-crt 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-curl 8.23.0-3\nmingw-w64-x86_64-dav1d 1.5.5-1\nmingw-w64-x86_64-expat 2.10.0-1\nmingw-w64-x86_64-ffmpeg 9.1-1\nmingw-w64-x86_64-fontconfig 2.18.4-1\nmingw-w64-x86_64-freetype 2.15.0-1\nmingw-w64-x86_64-frei0r-plugins 3.7.1-1\nmingw-w64-x86_64-fribidi 1.0.18-1\nmingw-w64-x86_64-gcc 16.2.0-7\nmingw-w64-x86_64-gdk-pixbuf2 2.44.8-1\nmingw-w64-x86_64-gettext-runtime 1.0-1\nmingw-w64-x86_64-ggml 1.0.0-1\nmingw-w64-x86_64-giflib 6.1.3-1\nmingw-w64-x86_64-glib2 2.90.1-1\nmingw-w64-x86_64-glslang 16.6.0-1\nmingw-w64-x86_64-gmp 6.3.0-2\nmingw-w64-x86_64-gnutls 3.8.14-1\nmingw-w64-x86_64-graphite2 1.3.15-1\nmingw-w64-x86_64-gsm 1.0.24-1\nmingw-w64-x86_64-harfbuzz 15.2.0-1\nmingw-w64-x86_64-headers 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-highway 1.4.0-3\nmingw-w64-x86_64-imath 3.2.3-3\nmingw-w64-x86_64-isl 0.28-1\nmingw-w64-x86_64-jbigkit 2.1-6\nmingw-w64-x86_64-lame 4.0-1\nmingw-w64-x86_64-lcms2 2.20-1\nmingw-w64-x86_64-lerc 4.1.1-1\nmingw-w64-x86_64-libass 0.17.5-1\nmingw-w64-x86_64-libbluray 1.5.0-1\nmingw-w64-x86_64-libcaca 0.99.beta20-8\nmingw-w64-x86_64-libdatrie 0.2.14-1\nmingw-w64-x86_64-libdeflate 1.26-1\nmingw-w64-x86_64-libdovi 3.4.0-1\nmingw-w64-x86_64-libexif 0.6.26-1\nmingw-w64-x86_64-libffi 3.8.1-1\nmingw-w64-x86_64-libgcc 16.2.0-7\nmingw-w64-x86_64-libgfortran 16.2.0-7\nmingw-w64-x86_64-libgme 0.6.5-3\nmingw-w64-x86_64-libgomp 16.2.0-7\nmingw-w64-x86_64-libiconv 1.19.1-1\nmingw-w64-x86_64-libidn2 2.3.8-5\nmingw-w64-x86_64-libjpeg-turbo 3.2.1-1\nmingw-w64-x86_64-libjxl 0.13.0-1\nmingw-w64-x86_64-liblc3 1.1.3-1\nmingw-w64-x86_64-libmodplug 0.8.9.2-1\nmingw-w64-x86_64-libmysofa 1.3.5-1\nmingw-w64-x86_64-libogg 1.3.6-1\nmingw-w64-x86_64-libplacebo 7.387.0-1\nmingw-w64-x86_64-libpng 1.6.59-2\nmingw-w64-x86_64-libpsl 0.21.5-3\nmingw-w64-x86_64-libquadmath 16.2.0-7\nmingw-w64-x86_64-librsvg 2.63.4-1\nmingw-w64-x86_64-libsoxr 0.1.3-6\nmingw-w64-x86_64-libssh 0.12.2-2\nmingw-w64-x86_64-libssh2 1.11.1-4\nmingw-w64-x86_64-libstdc++ 16.2.0-7\nmingw-w64-x86_64-libsystre 1.0.2-3\nmingw-w64-x86_64-libtasn1 4.21.0-2\nmingw-w64-x86_64-libthai 0.1.30-1\nmingw-w64-x86_64-libtheora 1.2.0-2\nmingw-w64-x86_64-libtiff 4.7.2-2\nmingw-w64-x86_64-libtre 0.9.0-2\nmingw-w64-x86_64-libunibreak 7.0-1\nmingw-w64-x86_64-libunistring 1.5-1\nmingw-w64-x86_64-libva 2.24.1-1\nmingw-w64-x86_64-libvorbis 1.3.7-3\nmingw-w64-x86_64-libvpl 2.17.0-1\nmingw-w64-x86_64-libvpx 1.17.0-1\nmingw-w64-x86_64-libwebp 1.6.0-1\nmingw-w64-x86_64-libwinpthread 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-libx264 0.165.r3222.b35605a-3\nmingw-w64-x86_64-libxml2 2.15.4-3\nmingw-w64-x86_64-llama.cpp 1~1.0.0-2\nmingw-w64-x86_64-lzo2 2.10-3\nmingw-w64-x86_64-make 4.4.1-7\nmingw-w64-x86_64-meson 1.12.1-2\nmingw-w64-x86_64-mpc 1.4.1-1\nmingw-w64-x86_64-mpdecimal 4.0.1-3\nmingw-w64-x86_64-mpfr 4.2.2-3\nmingw-w64-x86_64-mpg123 1.33.7-1\nmingw-w64-x86_64-nasm 3.02-1\nmingw-w64-x86_64-ncurses 6.6-4\nmingw-w64-x86_64-nettle 4.0-1\nmingw-w64-x86_64-nghttp2 1.71.0-1\nmingw-w64-x86_64-nghttp3 1.19.0-1\nmingw-w64-x86_64-ngtcp2 1.26.0-3\nmingw-w64-x86_64-ninja 1.13.2-1\nmingw-w64-x86_64-openal 1.25.2-1\nmingw-w64-x86_64-openblas 0.3.34-1\nmingw-w64-x86_64-opencl-icd 2026.05.29-1\nmingw-w64-x86_64-opencore-amr 0.1.6-1\nmingw-w64-x86_64-openexr 3.5.4-2\nmingw-w64-x86_64-openjpeg2 2.5.4-2\nmingw-w64-x86_64-openjph 0.33.0-1\nmingw-w64-x86_64-openssl 4.1.0-1\nmingw-w64-x86_64-opus 1.6.1-2\nmingw-w64-x86_64-p11-kit 0.26.6-1\nmingw-w64-x86_64-pango 1.58.2-1\nmingw-w64-x86_64-pcre2 10.49-2\nmingw-w64-x86_64-pixman 0.46.4-3\nmingw-w64-x86_64-pkgconf 1~3.0.11-2\nmingw-w64-x86_64-protobuf 36.2-2\nmingw-w64-x86_64-python 3.14.10-4\nmingw-w64-x86_64-python-packaging 26.3-1\nmingw-w64-x86_64-rav1e 0.8.1-1\nmingw-w64-x86_64-rtmpdump 2.6-2\nmingw-w64-x86_64-sdl2-compat 2.32.74-5\nmingw-w64-x86_64-sdl3 3.4.20-1\nmingw-w64-x86_64-shaderc 2026.4-1\nmingw-w64-x86_64-speex 1.2.1-1\nmingw-w64-x86_64-speexdsp 1.2.1-2\nmingw-w64-x86_64-spirv-cross 1~1.4.363.0-1\nmingw-w64-x86_64-spirv-tools 3~1.4.363.0-1\nmingw-w64-x86_64-sqlite 3.54.1-2\nmingw-w64-x86_64-srt 1.5.7-2\nmingw-w64-x86_64-svt-av1 4.3.0-1\nmingw-w64-x86_64-tcl 8.6.18-1\nmingw-w64-x86_64-tk 8.6.18-1\nmingw-w64-x86_64-tzdata 2026f-1\nmingw-w64-x86_64-vid.stab 1.1.2-1\nmingw-w64-x86_64-vulkan-loader 1~1.4.363.0-1\nmingw-w64-x86_64-whisper.cpp 1~1.9.5.r334.g5922450fb-1\nmingw-w64-x86_64-windows-default-manifest 20260815-1\nmingw-w64-x86_64-wineditline 2.208-1\nmingw-w64-x86_64-winpthreads 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-x265 4.3-1\nmingw-w64-x86_64-xvidcore 1.3.7-5\nmingw-w64-x86_64-xz 5.8.4-1\nmingw-w64-x86_64-zimg 3.0.6-3\nmingw-w64-x86_64-zlib 1.4-2\nmingw-w64-x86_64-zstd 1.5.7-2\nmingw-w64-x86_64-zvbi 0.2.46-1\nmintty 1~3.8.3-1\nmpdecimal 4.0.1-1\nmpfr 4.2.2-1\nmsys2-keyring 1~20260814-1\nmsys2-launcher 1.5-3\nmsys2-runtime 3.6.12-1\nnano 9.3-1\nnasm 3.02-1\nncurses 6.6-2\nnettle 4.0-1\nopenssl 4.1.0-1\np11-kit 0.26.6-1\npacman 6.1.0-30\npacman-contrib 1.13.1-2\npacman-mirrors 20260129-1\npatch 2.8.1-1\nperl 5.44.0-1\npinentry 1.3.3-1\npkgconf 3.0.11-1\npython 3.14.10-3\nrebase 4.6.6-1\nsed 4.10-1\ntar 1.35-3\ntime 1.10-1\ntzcode 2026f-1\nunzip 6.0-7\nutil-linux 2.42.4-1\nwget 1.25.0-6\nwhich 2.25-1\nxz 5.8.4-1\nyasm 1.3.0-3\nzlib 1.4-1\nzstd 1.5.7-1",
+          "mode": "release; no sanitizers; package recipe defaults",
+          "msvc": "14.44.35207",
+          "nasm": "NASM version 3.02 compiled on Jul  4 2026",
+          "ninja": "1.13.2",
+          "pkg-config": "3.0.11",
+          "python3": "Python 3.14.10",
+          "visual-studio": "17.14.37906.3",
+          "vlc-build-environment": {
+            "BUILDCC": "gcc -std=gnu17",
+            "MSYSTEM": "MINGW64",
+            "cmake_search": "target-contrib-first",
+            "ffmpeg_link": "explicit-owner-dll-imports",
+            "git_core_autocrlf": false,
+            "midi": "fluidlite-static"
+          },
+          "vulkan-sdk": "",
+          "windows-sdk": [
+            "10.0.26100.0"
+          ]
+        }
+      },
+      "manifest_sha256": "2692ce1954cbdfc8b2b7df469e39c10535bae167a3850443e8e5c57bd68c7503",
+      "platform": "windows-x86_64",
+      "repository": "openplayx/native-sdks",
+      "tag": "native-sdk-v1-windows-x86_64-915b2ba8a3bc281af2c7b39f84c98f2886a5da78fbc846b757c2ee6a3f5120b1"
+    }
+  },
+  "schema_version": 1
+}
