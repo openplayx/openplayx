@@ -1739,5 +1739,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "connectorBindTitle": "绑定 Connector",
+  "connectorBindHint": "在 Connector 网页生成配对码，扫描二维码或在这里输入配对码，即可绑定到当前空间，无需邮箱账号。",
+  "connectorBindConfirm": "将“{name}”绑定到当前空间？\n\n空间：{space}\n配对码：{code}\n\n此空间的设备将可以访问该 Connector 发布的媒体服务。",
+  "connectorBindApprove": "核对并绑定",
+  "connectorBindScan": "扫描 Connector 二维码",
+  "connectorBindDone": "已批准绑定，Connector 将自动完成连接。",
+  "connectorBindInvalid": "请输入有效的 10 位 Connector 配对码，或扫描其二维码。",
+  "connectorBindExpired": "配对码已过期或已使用，请在 Connector 网页重新生成。",
+  "connectorBindFailed": "未能绑定 Connector，请检查网络，并确认本设备是空间管理员。",
+  "connectorBindAdminRequired": "需要空间管理员批准 Connector 绑定。"
 }

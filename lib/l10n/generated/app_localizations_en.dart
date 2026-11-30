@@ -5297,4 +5297,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateOpenFailed => 'Could not open the update page.';
+
+  @override
+  String get connectorBindTitle => 'Bind a Connector';
+
+  @override
+  String get connectorBindHint =>
+      'On the Connector webpage, create a pairing code. Scan its QR code or enter the code here to bind it to this Space. No email account is needed.';
+
+  @override
+  String connectorBindConfirm(String name, String space, String code) {
+    return 'Bind “$name” to this Space?\n\nSpace: $space\nPairing code: $code\n\nDevices in this Space will be able to access the media services published by this Connector.';
+  }
+
+  @override
+  String get connectorBindApprove => 'Review and bind';
+
+  @override
+  String get connectorBindScan => 'Scan Connector QR code';
+
+  @override
+  String get connectorBindDone =>
+      'Binding approved. The Connector will finish connecting automatically.';
+
+  @override
+  String get connectorBindInvalid =>
+      'Enter a valid 10-character Connector pairing code or scan its QR code.';
+
+  @override
+  String get connectorBindExpired =>
+      'This pairing code has expired or was already used. Create a new code on the Connector.';
+
+  @override
+  String get connectorBindFailed =>
+      'Could not bind this Connector. Check your connection and make sure this device is a Space administrator.';
+
+  @override
+  String get connectorBindAdminRequired =>
+      'A Space administrator must approve Connector bindings.';
 }

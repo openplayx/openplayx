@@ -4932,6 +4932,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateOpenFailed => '无法打开更新页面。';
+
+  @override
+  String get connectorBindTitle => '绑定 Connector';
+
+  @override
+  String get connectorBindHint =>
+      '在 Connector 网页生成配对码，扫描二维码或在这里输入配对码，即可绑定到当前空间，无需邮箱账号。';
+
+  @override
+  String connectorBindConfirm(String name, String space, String code) {
+    return '将“$name”绑定到当前空间？\n\n空间：$space\n配对码：$code\n\n此空间的设备将可以访问该 Connector 发布的媒体服务。';
+  }
+
+  @override
+  String get connectorBindApprove => '核对并绑定';
+
+  @override
+  String get connectorBindScan => '扫描 Connector 二维码';
+
+  @override
+  String get connectorBindDone => '已批准绑定，Connector 将自动完成连接。';
+
+  @override
+  String get connectorBindInvalid => '请输入有效的 10 位 Connector 配对码，或扫描其二维码。';
+
+  @override
+  String get connectorBindExpired => '配对码已过期或已使用，请在 Connector 网页重新生成。';
+
+  @override
+  String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
+
+  @override
+  String get connectorBindAdminRequired => '需要空间管理员批准 Connector 绑定。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9861,6 +9894,39 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get updateOpenFailed => '无法打开更新页面。';
+
+  @override
+  String get connectorBindTitle => '绑定 Connector';
+
+  @override
+  String get connectorBindHint =>
+      '在 Connector 网页生成配对码，扫描二维码或在这里输入配对码，即可绑定到当前空间，无需邮箱账号。';
+
+  @override
+  String connectorBindConfirm(String name, String space, String code) {
+    return '将“$name”绑定到当前空间？\n\n空间：$space\n配对码：$code\n\n此空间的设备将可以访问该 Connector 发布的媒体服务。';
+  }
+
+  @override
+  String get connectorBindApprove => '核对并绑定';
+
+  @override
+  String get connectorBindScan => '扫描 Connector 二维码';
+
+  @override
+  String get connectorBindDone => '已批准绑定，Connector 将自动完成连接。';
+
+  @override
+  String get connectorBindInvalid => '请输入有效的 10 位 Connector 配对码，或扫描其二维码。';
+
+  @override
+  String get connectorBindExpired => '配对码已过期或已使用，请在 Connector 网页重新生成。';
+
+  @override
+  String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
+
+  @override
+  String get connectorBindAdminRequired => '需要空间管理员批准 Connector 绑定。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14790,4 +14856,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get updateOpenFailed => '無法開啟更新頁面。';
+
+  @override
+  String get connectorBindTitle => '綁定 Connector';
+
+  @override
+  String get connectorBindHint =>
+      '在 Connector 網頁產生配對碼，掃描 QR 碼或在這裡輸入配對碼，即可綁定到目前空間，無需電子郵件帳號。';
+
+  @override
+  String connectorBindConfirm(String name, String space, String code) {
+    return '將「$name」綁定到目前空間？\n\n空間：$space\n配對碼：$code\n\n此空間的裝置將可以存取該 Connector 發布的媒體服務。';
+  }
+
+  @override
+  String get connectorBindApprove => '核對並綁定';
+
+  @override
+  String get connectorBindScan => '掃描 Connector QR 碼';
+
+  @override
+  String get connectorBindDone => '已批准綁定，Connector 將自動完成連線。';
+
+  @override
+  String get connectorBindInvalid => '請輸入有效的 10 位 Connector 配對碼，或掃描其 QR 碼。';
+
+  @override
+  String get connectorBindExpired => '配對碼已過期或已使用，請在 Connector 網頁重新產生。';
+
+  @override
+  String get connectorBindFailed => '無法綁定 Connector，請檢查網路，並確認本裝置是空間管理員。';
+
+  @override
+  String get connectorBindAdminRequired => '需要空間管理員批准 Connector 綁定。';
 }

@@ -15,6 +15,7 @@ import '../../ui/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
 import 'platform_register_page.dart';
 import 'sync_space_page.dart';
+import 'connector_binding_page.dart';
 
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({
@@ -43,6 +44,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   Future<void> _load() async {
     await widget.sources.load();
+    if (!mounted) return;
+    final owner = sync.accountId;
+    if (owner != null && sync.usesSpaceSession) {
+      await _run(() => sync.registerDevice(owner));
+    }
     if (mounted) setState(() {});
   }
 
@@ -448,6 +454,34 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                               ),
                             ),
                       child: Text(l.syncSpaceApprove),
+                    ),
+                  ),
+                if (sync.spaceAdmin)
+                  SettingsRow(
+                    key: const ValueKey('space-bind-connector'),
+                    title: l.connectorBindTitle,
+                    description: l.connectorBindHint,
+                    control: OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              final bound = await Navigator.of(context)
+                                  .push<bool>(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ConnectorBindingPage(sync: sync),
+                                    ),
+                                  );
+                              if (bound == true && context.mounted) {
+                                showAppToast(
+                                  context,
+                                  AppLocalizations.of(context)
+                                      .connectorBindDone,
+                                  kind: FeedbackKind.success,
+                                );
+                              }
+                            },
+                      child: Text(l.connectorBindTitle),
                     ),
                   ),
                 if (sync.spaceAdmin)

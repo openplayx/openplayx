@@ -16,6 +16,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../l10n/l10n.dart';
 import 'remote_config.dart';
 import 'discovered_source.dart';
+import 'connector_binding.dart';
 
 class RelayApiException implements Exception {
   const RelayApiException(this.code, this.status);
@@ -494,6 +495,22 @@ class RelaySubscription {
       return value;
     });
   }
+
+  Future<Map<String, dynamic>> connectorBinding(
+    String code, {
+    required String expectedSpace,
+    bool approve = false,
+  }) => _serial(() async {
+    final value = await _authenticated(
+      '/v1/remote-access/account/connector-bindings/${approve ? 'approve' : 'lookup'}',
+      method: 'POST',
+      body: {'userCode': ConnectorBindingCode.parse(code)},
+      expectedAccount: expectedSpace,
+    );
+    load();
+    if (!_matchesIdentity(expectedSpace)) throw StateError('account_changed');
+    return value;
+  });
 
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
     load();

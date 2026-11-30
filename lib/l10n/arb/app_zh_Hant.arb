@@ -1739,5 +1739,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "connectorBindTitle": "綁定 Connector",
+  "connectorBindHint": "在 Connector 網頁產生配對碼，掃描 QR 碼或在這裡輸入配對碼，即可綁定到目前空間，無需電子郵件帳號。",
+  "connectorBindConfirm": "將「{name}」綁定到目前空間？\n\n空間：{space}\n配對碼：{code}\n\n此空間的裝置將可以存取該 Connector 發布的媒體服務。",
+  "connectorBindApprove": "核對並綁定",
+  "connectorBindScan": "掃描 Connector QR 碼",
+  "connectorBindDone": "已批准綁定，Connector 將自動完成連線。",
+  "connectorBindInvalid": "請輸入有效的 10 位 Connector 配對碼，或掃描其 QR 碼。",
+  "connectorBindExpired": "配對碼已過期或已使用，請在 Connector 網頁重新產生。",
+  "connectorBindFailed": "無法綁定 Connector，請檢查網路，並確認本裝置是空間管理員。",
+  "connectorBindAdminRequired": "需要空間管理員批准 Connector 綁定。"
 }

@@ -9434,6 +9434,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the update page.'**
   String get updateOpenFailed;
+
+  /// No description provided for @connectorBindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind a Connector'**
+  String get connectorBindTitle;
+
+  /// No description provided for @connectorBindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Connector webpage, create a pairing code. Scan its QR code or enter the code here to bind it to this Space. No email account is needed.'**
+  String get connectorBindHint;
+
+  /// No description provided for @connectorBindConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind “{name}” to this Space?\n\nSpace: {space}\nPairing code: {code}\n\nDevices in this Space will be able to access the media services published by this Connector.'**
+  String connectorBindConfirm(String name, String space, String code);
+
+  /// No description provided for @connectorBindApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and bind'**
+  String get connectorBindApprove;
+
+  /// No description provided for @connectorBindScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Connector QR code'**
+  String get connectorBindScan;
+
+  /// No description provided for @connectorBindDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding approved. The Connector will finish connecting automatically.'**
+  String get connectorBindDone;
+
+  /// No description provided for @connectorBindInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-character Connector pairing code or scan its QR code.'**
+  String get connectorBindInvalid;
+
+  /// No description provided for @connectorBindExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This pairing code has expired or was already used. Create a new code on the Connector.'**
+  String get connectorBindExpired;
+
+  /// No description provided for @connectorBindFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not bind this Connector. Check your connection and make sure this device is a Space administrator.'**
+  String get connectorBindFailed;
+
+  /// No description provided for @connectorBindAdminRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A Space administrator must approve Connector bindings.'**
+  String get connectorBindAdminRequired;
 }
 
 class _AppLocalizationsDelegate

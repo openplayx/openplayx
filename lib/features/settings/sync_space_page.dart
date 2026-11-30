@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import 'pairing_scan_page.dart';
 
 import '../../data/remote_access/relay_subscription.dart';
 import '../../data/sync/space_crypto.dart';
@@ -552,7 +553,9 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
                   : () async {
                       final code = await Navigator.of(context).push<String>(
                         MaterialPageRoute(
-                          builder: (_) => const _ScanPairingPage(),
+                          builder: (_) => PairingScanPage(
+                            validate: SyncSpaceIdentity.pairingCode,
+                          ),
                         ),
                       );
                       if (mounted && code != null) {
@@ -569,73 +572,6 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
             child: Text(l.syncSpaceApprove),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ScanPairingPage extends StatefulWidget {
-  const _ScanPairingPage();
-  @override
-  State<_ScanPairingPage> createState() => _ScanPairingPageState();
-}
-
-class _ScanPairingPageState extends State<_ScanPairingPage>
-    with WidgetsBindingObserver {
-  final _controller = MobileScannerController(formats: [BarcodeFormat.qrCode]);
-  bool _done = false;
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.hasCameraPermission) return;
-    if (state == AppLifecycleState.resumed && !_done) {
-      unawaited(_controller.start().catchError((Object _) {}));
-    } else if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      unawaited(_controller.stop().catchError((Object _) {}));
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    unawaited(_controller.dispose());
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.syncSpaceScan)),
-      body: MobileScanner(
-        controller: _controller,
-        errorBuilder: (_, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(l.syncSpaceCameraFallback),
-          ),
-        ),
-        onDetect: (capture) {
-          if (_done) return;
-          for (final barcode in capture.barcodes) {
-            try {
-              final raw = barcode.rawValue ?? '';
-              SyncSpaceIdentity.pairingCode(raw);
-              _done = true;
-              // The whole QR: it also carries the joining device's key.
-              Navigator.pop(context, raw);
-              return;
-            } on FormatException {
-              continue;
-            }
-          }
-        },
       ),
     );
   }
