@@ -5334,5 +5334,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorBindAdminRequired =>
-      'A Space administrator must approve Connector bindings.';
+      'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.';
 }

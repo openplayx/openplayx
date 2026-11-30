@@ -4964,7 +4964,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
 
   @override
-  String get connectorBindAdminRequired => '需要空间管理员批准 Connector 绑定。';
+  String get connectorBindAdminRequired =>
+      '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9926,7 +9927,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
 
   @override
-  String get connectorBindAdminRequired => '需要空间管理员批准 Connector 绑定。';
+  String get connectorBindAdminRequired =>
+      '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14888,5 +14890,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorBindFailed => '無法綁定 Connector，請檢查網路，並確認本裝置是空間管理員。';
 
   @override
-  String get connectorBindAdminRequired => '需要空間管理員批准 Connector 綁定。';
+  String get connectorBindAdminRequired =>
+      '請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。';
 }

@@ -2438,7 +2438,7 @@
   "connectorBindInvalid": "Enter a valid 10-character Connector pairing code or scan its QR code.",
   "connectorBindExpired": "This pairing code has expired or was already used. Create a new code on the Connector.",
   "connectorBindFailed": "Could not bind this Connector. Check your connection and make sure this device is a Space administrator.",
-  "connectorBindAdminRequired": "A Space administrator must approve Connector bindings.",
+  "connectorBindAdminRequired": "Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.",
   "@connectorBindConfirm": {
     "placeholders": {
       "name": {

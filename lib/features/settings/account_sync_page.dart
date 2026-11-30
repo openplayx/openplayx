@@ -456,34 +456,32 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                       child: Text(l.syncSpaceApprove),
                     ),
                   ),
-                if (sync.spaceAdmin)
-                  SettingsRow(
-                    key: const ValueKey('space-bind-connector'),
-                    title: l.connectorBindTitle,
-                    description: l.connectorBindHint,
-                    control: OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              final bound = await Navigator.of(context)
-                                  .push<bool>(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ConnectorBindingPage(sync: sync),
-                                    ),
-                                  );
-                              if (bound == true && context.mounted) {
-                                showAppToast(
-                                  context,
-                                  AppLocalizations.of(context)
-                                      .connectorBindDone,
-                                  kind: FeedbackKind.success,
+                SettingsRow(
+                  key: const ValueKey('space-bind-connector'),
+                  title: l.connectorBindTitle,
+                  description: l.connectorBindHint,
+                  control: OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final bound = await Navigator.of(context)
+                                .push<bool>(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ConnectorBindingPage(sync: sync),
+                                  ),
                                 );
-                              }
-                            },
-                      child: Text(l.connectorBindTitle),
-                    ),
+                            if (bound == true && context.mounted) {
+                              showAppToast(
+                                context,
+                                AppLocalizations.of(context).connectorBindDone,
+                                kind: FeedbackKind.success,
+                              );
+                            }
+                          },
+                    child: Text(l.connectorBindTitle),
                   ),
+                ),
                 if (sync.spaceAdmin)
                   SettingsRow(
                     title: l.syncSpaceRecoveryKey,
