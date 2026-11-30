@@ -2,6 +2,12 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openplayx/data/remote_access/relay_subscription.dart';
+
+import '../remote_access/relay_subscription_test.dart' show profile, joinSpace;
+
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
@@ -16,21 +22,27 @@ void main() {
     'runtime SMB provider retains resolved Relay route and never dials LAN',
     () async {
       final configuration = SourceConfigurationService(sqlite3.openInMemory());
-      final remote = RemoteAccessService.memory();
-      await remote.importPairing(
-        jsonEncode({
-          'outbound': {
-            'type': 'vless',
-            'server': 'relay.test',
-            'server_port': 443,
-            'uuid': '11111111-1111-4111-8111-111111111111',
-            'tls': {'enabled': true, 'server_name': 'relay.test'},
-          },
-          'proxies': [
-            {'name': 'smb', 'remotePort': 18445},
-          ],
-        }),
+      final response = profile(readyNode: 'node_a');
+      response['services'] = [
+        {'serviceId': 'smb', 'remotePort': 18445},
+      ];
+      response['serviceStatus'] = [
+        {
+          'serviceId': 'smb',
+          'readyNodeIds': ['node_a'],
+        },
+      ];
+      final remote = RemoteAccessService(
+        configuration.db,
+        spaceSubscription: RelaySubscription(
+          configuration.db,
+          namespace: 'sync_space',
+          client: MockClient(
+            (_) async => http.Response(jsonEncode(response), 200),
+          ),
+        ),
       );
+      await joinSpace(remote);
       final manager = SourceManager(
         configuration: configuration,
         remoteAccess: remote,

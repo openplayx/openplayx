@@ -53,41 +53,12 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'binding requires verification and saves an explicit root mapping',
+    'sources join automatically and a catalog upload shows numeric progress',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      Map<String, dynamic>? registration;
       final h = setup((req) async {
-        if (req.url.path.endsWith('/sources')) {
-          return http.Response(
-            jsonEncode({
-              'items': [
-                {
-                  'source_uid': source,
-                  'name': 'Shared NAS',
-                  'protocol': 'smb',
-                  'namespace': 'movies',
-                },
-                {
-                  'source_uid': 'deleted',
-                  'name': 'Deleted',
-                  'protocol': 'smb',
-                  'deleted': true,
-                },
-              ],
-            }),
-            200,
-          );
-        }
-        if (req.url.path.endsWith('/sources/register')) {
-          registration = jsonDecode(req.body) as Map<String, dynamic>;
-          return http.Response(
-            jsonEncode({...registration!, 'source_uid': source}),
-            200,
-          );
-        }
         if (req.url.path.endsWith('/devices/register')) {
           return http.Response('{"device_id":"phone"}', 200);
         }
@@ -110,27 +81,29 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('关联来源'));
-      await _settle(tester);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, '保存'))
-            .onPressed,
-        isNull,
-      );
-      await tester.enterText(find.byType(TextField).at(0), 'movies');
-      await tester.enterText(find.byType(TextField).at(1), '/Media');
-      await tester.tap(find.byType(CheckboxListTile));
+      expect(find.text('关联来源'), findsNothing);
+      expect(find.textContaining('自动加入同步空间'), findsOneWidget);
+      expect(find.byKey(const ValueKey('sync-catalog-progress')), findsNothing);
+      h.sync.catalogProgress = (done: 50, total: 2322);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      h.sync.notifyListeners();
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, '保存'));
-      await _settle(tester);
-      expect(registration?['namespace'], 'movies');
-      expect(registration?['protocol'], 'smb');
-      expect(h.sync.sourceBindings().single['root'], '/Media');
+      expect(find.text('正在上传媒体目录：50 / 2322'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.descendant(
+          of: find.byKey(const ValueKey('sync-catalog-progress')),
+          matching: find.byType(LinearProgressIndicator),
+        ),
+      );
+      expect(bar.value, closeTo(50 / 2322, 1e-9));
+      h.sync.catalogProgress = null;
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      h.sync.notifyListeners();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('sync-catalog-progress')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
-
   testWidgets(
     'source rules trim lines and media overrides save then discard cancellation',
     (tester) async {
@@ -251,5 +224,95 @@ void main() {
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(h.sync.enabled, isFalse);
+  });
+  testWidgets('device list puts this device first and labels it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final h = setup((req) async {
+      if (req.url.path.endsWith('/devices/register')) {
+        return http.Response('{"device_id":"phone"}', 200);
+      }
+      if (req.url.path.endsWith('/devices')) {
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},
+              {'device_id': 'phone', 'name': 'My phone', 'platform': 'ios'},
+            ],
+          }),
+          200,
+        );
+      }
+      if (req.url.path.endsWith('/changes')) {
+        return http.Response('{"items":[],"cursor":0,"until":0}', 200);
+      }
+      return http.Response('{}', 200);
+    });
+    h.sync.store.put('a', 'meta', 'device', {'device_id': 'phone'});
+    h.sync.store.put('a', 'meta', 'devices', {
+      'items': [
+        {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},
+        {'device_id': 'phone', 'name': 'My phone', 'platform': 'ios'},
+      ],
+    });
+    final sources = _Sources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await sources.dispose();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+      ),
+    );
+    await _settle(tester);
+    expect(h.sync.localDeviceId, 'phone');
+    expect(find.text('本机 · ios'), findsOneWidget);
+    expect(find.text('android'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('My phone')).dy,
+      lessThan(tester.getTopLeft(find.text('Living room')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('a device without the space key is offered to fetch it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(828, 1792);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final h = setup((req) async {
+      if (req.url.path.endsWith('/devices/register')) {
+        return http.Response('{"device_id":"phone"}', 200);
+      }
+      if (req.url.path.endsWith('/devices')) {
+        return http.Response('{"items":[]}', 200);
+      }
+      if (req.url.path.endsWith('/changes')) {
+        return http.Response('{"items":[],"cursor":0,"until":0}', 200);
+      }
+      return http.Response('{}', 200);
+    });
+    final sources = _Sources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await sources.dispose();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('sync-space-key-missing')), findsNothing);
+    h.sync.spaceKeyMissing = true;
+    h.sync.accountChanged();
+    await _settle(tester);
+    expect(find.text('本设备还未同步密码'), findsOneWidget);
+    expect(find.text('从已有设备获取'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

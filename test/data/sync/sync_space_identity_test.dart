@@ -9,6 +9,7 @@ import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/configuration/source_secure_store.dart';
 import 'package:openplayx/data/library/library_repository.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_space_identity.dart';
 
 class SpaceSecrets implements SourceSecureStore {
@@ -68,6 +69,7 @@ spaceFixture(Future<http.Response> Function(http.Request) handler) {
   return (db: db, account: account, space: identity, secrets: secrets);
 }
 
+String? owner;
 void main() {
   test(
     'create, reopen, recover and rotate use SQLite without system storage',
@@ -140,10 +142,11 @@ void main() {
   test(
     'an old pending create migrates without changing request or recovery proof',
     () async {
+      final proof = await SpaceCrypto.recoveryProof('k' * 43);
       final f = spaceFixture((req) async {
         final body = jsonDecode(req.body) as Map;
         expect(body['requestId'], spaceUid);
-        expect(body['recoverySecret'], 'k' * 43);
+        expect(body['recoverySecret'], proof);
         return http.Response(jsonEncode(spaceSession()), 200);
       });
       const ref = 'opx.sync-space.create.pending';
@@ -187,8 +190,11 @@ void main() {
     final key = await f.space.rotateRecovery();
     expect(bodies, hasLength(2));
     expect(bodies.first, bodies.last);
-    final proof = jsonDecode(bodies.last)['recoverySecret'];
-    expect(key, 'OPX1.$spaceUid.$proof');
+    final secret = key.split('.').last;
+    expect(
+      jsonDecode(bodies.last)['recoverySecret'],
+      await SpaceCrypto.recoveryProof(secret),
+    );
     expect(
       ConfigurationDatabase.readSetting(f.db, 'sync_space_ops', 'rotate'),
       isNull,
@@ -205,7 +211,7 @@ void main() {
         'sync_space_recovery_keys',
         saved['ref'] as String,
       ),
-      proof,
+      secret,
     );
     expect(f.secrets.values, isEmpty);
   });
@@ -219,15 +225,28 @@ void main() {
     await expectLater(f.space.create(), throwsA(isA<http.ClientException>()));
     await f.space.create();
     expect(bodies[0], bodies[1]);
-    final proof = jsonDecode(bodies[0])['recoverySecret'] as String;
-    expect(proof.length, 43);
+    final key = (await f.space.recoveryKey())!, secret = key.split('.').last;
+    expect(key, startsWith('OPX1.$spaceUid.'));
+    final sent = jsonDecode(bodies[0]) as Map;
+    // The API gets a proof derived from the recovery key, never the key.
+    expect(sent['recoverySecret'], await SpaceCrypto.recoveryProof(secret));
+    expect(bodies[0], isNot(contains(secret)));
     expect(
       f.db
           .select('SELECT value_json FROM settings')
-          .any((r) => (r['value_json'] as String).contains(proof)),
+          .any((r) => (r['value_json'] as String).contains(secret)),
       isTrue,
     );
-    expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.$proof');
+    // The backup the API stores opens with the recovery key alone.
+    final restored = await SpaceCrypto.openBackup(
+      Map<String, dynamic>.from(sent['keyBackup'] as Map),
+      secret,
+      'space_${sent['requestId']}',
+    );
+    expect(
+      restored.bytes,
+      (await f.space.spaceKey('space_${sent['requestId']}'))!.bytes,
+    );
     expect(f.space.userId, 'space_$spaceUid');
     expect(
       ConfigurationDatabase.readSetting(f.db, 'relay_account', 'session'),
@@ -381,4 +400,160 @@ void main() {
       throwsFormatException,
     );
   });
+  test(
+    'pairing hands over the space key sealed to the scanned public key',
+    () async {
+      String? published;
+      Map<String, dynamic>? envelope;
+      final bodies = <String>[];
+      Future<http.Response> server(http.Request req) async {
+        bodies.add(req.body);
+        final path = req.url.path,
+            body = req.body.isEmpty
+                ? <String, dynamic>{}
+                : jsonDecode(req.body) as Map<String, dynamic>;
+        if (path.endsWith('/create')) {
+          return http.Response(
+            jsonEncode(spaceSession(body['requestId'] as String)),
+            200,
+          );
+        }
+        if (path.endsWith('/start')) {
+          published = body['publicKey'] as String;
+          return http.Response(
+            jsonEncode({
+              'pairingId': spaceUid,
+              'code': 'ABCDEFGH23',
+              'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/lookup')) {
+          return http.Response(
+            jsonEncode({'code': 'ABCDEFGH23', 'publicKey': published}),
+            200,
+          );
+        }
+        if (path.endsWith('/approve')) {
+          envelope = Map<String, dynamic>.from(body['keyEnvelope'] as Map);
+          return http.Response('{"status":"approved"}', 200);
+        }
+        if (path.endsWith('/claim')) {
+          return http.Response(
+            jsonEncode({
+              ...spaceSession(owner!.substring(6)),
+              'keyEnvelope': envelope,
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }
+
+      final a = spaceFixture(server), b = spaceFixture(server);
+      await a.space.create();
+      owner = a.space.userId;
+      final pair = await b.space.startPairing();
+      final qr = SyncSpaceIdentity.pairingQr(
+        pair['code'] as String,
+        pair['public_key'] as String,
+      );
+      final scanned = SyncSpaceIdentity.pairingKey(qr);
+      expect(scanned, published);
+      final looked = await a.space.lookup(qr);
+      expect(looked['public_key'], scanned);
+      await a.space.approve(qr, publicKey: scanned);
+      expect(await b.space.claimPairing(), isTrue);
+      final key = (await a.space.spaceKey())!;
+      expect((await b.space.spaceKey())!.bytes, key.bytes);
+      expect(bodies.join(), isNot(contains(SpaceCrypto.encode(key.bytes))));
+      // The pairing private key is gone once the key has been received.
+      expect(b.secrets.values, isEmpty);
+    },
+  );
+
+  test('a space from before end-to-end keys recovers with the old proof and upgrades without changing the saved key', () async {
+    final raw = 'k' * 43, recovery = 'OPX1.$spaceUid.$raw';
+    var version = 1;
+    String? keyId;
+    Map<String, dynamic>? rotated;
+    final f = spaceFixture((req) async {
+      final path = req.url.path,
+          body = req.body.isEmpty
+              ? <String, dynamic>{}
+              : jsonDecode(req.body) as Map<String, dynamic>;
+      if (path.endsWith('/recover')) {
+        if (body['recoverySecret'] != raw) {
+          return http.Response(
+            '{"error":{"code":"invalid_recovery_key"}}',
+            401,
+          );
+        }
+        return http.Response(
+          jsonEncode({...spaceSession(), 'recoveryVersion': version}),
+          200,
+        );
+      }
+      if (path.endsWith('/current')) {
+        return http.Response(
+          jsonEncode({
+            'spaceId': 'space_$spaceUid',
+            'recoveryVersion': version,
+            'keyId': keyId,
+            'hasKeyBackup': rotated?['keyBackup'] != null,
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/keys/establish')) {
+        keyId = body['keyId'] as String;
+        return http.Response(jsonEncode({'keyId': keyId}), 200);
+      }
+      if (path.endsWith('/recovery/rotate')) {
+        rotated = body;
+        version++;
+        return http.Response(jsonEncode({'recoveryVersion': version}), 200);
+      }
+      return http.Response('{}', 404);
+    });
+    await f.space.recover(recovery);
+    expect(await f.space.spaceKey(), isNull);
+    expect(await f.space.ensureSpaceKey(), isTrue);
+    final key = (await f.space.spaceKey())!;
+    expect(key.id, keyId);
+    expect(rotated!['recoverySecret'], await SpaceCrypto.recoveryProof(raw));
+    final restored = await SpaceCrypto.openBackup(
+      Map<String, dynamic>.from(rotated!['keyBackup'] as Map),
+      raw,
+      'space_$spaceUid',
+    );
+    expect(restored.bytes, key.bytes);
+    // The user's saved recovery key keeps working.
+    expect(await f.space.recoveryKey(), recovery);
+    final calls = rotated;
+    expect(await f.space.ensureSpaceKey(), isTrue);
+    expect(identical(rotated, calls), isTrue);
+  });
+
+  test(
+    'a device that loses the race for the space key waits to receive it',
+    () async {
+      final f = spaceFixture((req) async {
+        if (req.url.path.endsWith('/current')) {
+          return http.Response(
+            jsonEncode({'spaceId': 'space_$spaceUid', 'keyId': null}),
+            200,
+          );
+        }
+        if (req.url.path.endsWith('/keys/establish')) {
+          return http.Response('{"error":{"code":"space_key_exists"}}', 409);
+        }
+        return http.Response('{}', 404);
+      });
+      f.account.adoptSpaceSession(spaceSession());
+      expect(await f.space.ensureSpaceKey(), isFalse);
+      expect(await f.space.spaceKey(), isNull);
+    },
+  );
 }

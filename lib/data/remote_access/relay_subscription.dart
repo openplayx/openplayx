@@ -48,12 +48,24 @@ class RelaySubscription {
       (_session?['spaceId'] ?? _session?['syncSpaceId']) as String?;
   bool _matchesIdentity(String expected) =>
       userId == expected || syncSpaceId == expected;
-  void rememberSyncSpace(String spaceId, {required String expectedAccount}) {
+  void rememberSyncSpace(
+    String spaceId, {
+    required String expectedAccount,
+    bool activate = false,
+  }) {
     load();
     if (!_matchesIdentity(expectedAccount) || !spaceId.startsWith('space_')) {
       throw StateError('account_changed');
     }
     _session!['syncSpaceId'] = spaceId;
+    if (activate && namespace != 'sync_space') {
+      ConfigurationDatabase.writeSetting(
+        db,
+        'remote_access',
+        'identity',
+        'email_space',
+      );
+    }
     _save();
   }
 
@@ -484,6 +496,9 @@ class RelaySubscription {
   }
 
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
+    load();
+    if (syncSpaceId == null)
+      throw const RelayApiException('space_required', 403);
     try {
       Map<String, dynamic> data;
       try {
@@ -494,16 +509,13 @@ class RelaySubscription {
           rethrow;
         try {
           await _authenticated(
-            namespace == 'sync_space'
-                ? '/v1/spaces/devices/register'
-                : '/v1/remote-access/app/devices',
+            '/v1/spaces/devices/register',
             method: 'POST',
             body: {
-              if (namespace == 'sync_space') 'mutation_id': _operationId(),
-              if (namespace == 'sync_space') 'install_id': installId,
+              'mutation_id': _operationId(),
+              'install_id': installId,
               'name': 'OpenPlayX ${Platform.operatingSystem}',
               'platform': Platform.operatingSystem,
-              if (namespace != 'sync_space') 'installId': installId,
             },
           );
         } on RelayApiException catch (e) {
@@ -522,9 +534,7 @@ class RelaySubscription {
         throw StateError('account_changed');
       }
       load();
-      if (userId != null &&
-          userId != profile.userId &&
-          syncSpaceId != profile.userId) {
+      if (syncSpaceId != profile.userId) {
         throw const FormatException('Relay account mismatch');
       }
       if (data['spaceId'] is String) {
@@ -557,20 +567,6 @@ class RelaySubscription {
     (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
 
-  Future<void> migrateRemoteServices({RelaySubscription? space}) async {
-    final token = space == null
-        ? null
-        : await _serial(() => _accountToken(null));
-    final transport = space ?? this;
-    await transport._serial(
-      () => transport._authenticated(
-        '/v1/remote-access/account/space-migration',
-        method: 'POST',
-        body: {if (token != null) 'accountAccessToken': token},
-      ),
-    );
-  }
-
   /// A random ID for this App install, kept across sign-ins, so signing in
   /// again replaces this install's device instead of taking another slot.
   String get installId {
@@ -590,36 +586,6 @@ class RelaySubscription {
     ConfigurationDatabase.writeSetting(db, namespace, 'install_id', id);
     return id;
   }
-
-  /// The account's enabled devices, for freeing a slot on device_limit.
-  Future<RelayDeviceList> listDevices() => _serial(() async {
-    final devices = <RelayDevice>[];
-    String? cursor;
-    late String revision;
-    for (var page = 0; page < 20; page++) {
-      final data = await _authenticated(
-        '/v1/remote-access/account/devices?limit=100'
-        '${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
-      );
-      revision = data['revision'] as String;
-      for (final item
-          in (data['items'] as List).whereType<Map<Object?, Object?>>()) {
-        if (item['status'] == 'enabled') devices.add(RelayDevice.parse(item));
-      }
-      cursor = data['nextCursor'] as String?;
-      if (cursor == null) break;
-    }
-    return RelayDeviceList(devices, revision);
-  });
-
-  Future<void> removeDevice(String deviceId, String revision) =>
-      _serial(() async {
-        await _authenticated(
-          '/v1/remote-access/account/devices/${Uri.encodeComponent(deviceId)}',
-          method: 'DELETE',
-          headers: {'If-Match': '"$revision"'},
-        );
-      });
 
   Future<void> logout() {
     final expected = userId;
@@ -646,26 +612,6 @@ class RelaySubscription {
   }
 
   void close() => _client.close();
-}
-
-class RelayDevice {
-  const RelayDevice(this.id, this.name, this.platform, this.createdAt);
-  factory RelayDevice.parse(Map<Object?, Object?> item) => RelayDevice(
-    item['deviceId'] as String,
-    item['name'] as String,
-    item['platform'] as String? ?? 'other',
-    DateTime.tryParse(item['createdAt'] as String? ?? ''),
-  );
-  final String id;
-  final String name;
-  final String platform;
-  final DateTime? createdAt;
-}
-
-class RelayDeviceList {
-  const RelayDeviceList(this.devices, this.revision);
-  final List<RelayDevice> devices;
-  final String revision;
 }
 
 class RelayDeviceProfile {

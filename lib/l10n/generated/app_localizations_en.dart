@@ -43,6 +43,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dark => 'Dark';
 
   @override
+  String get themeAppleTv => 'Apple TV';
+
+  @override
+  String get themeBlueRadiance => 'Blue Radiance';
+
+  @override
+  String get themePurpleHaze => 'Purple Haze';
+
+  @override
+  String get themeWmc => 'WMC';
+
+  @override
   String get appearance => 'Appearance';
 
   @override
@@ -1302,7 +1314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteNoProxies =>
-      'No proxies available yet: import the App configuration from your Relay in Settings → Remote access first.';
+      'No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.';
 
   @override
   String remoteProxyMissing(String name) {
@@ -2314,14 +2326,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteAvailableServicesFooter =>
-      'Registered on Relay by Home. Pick one for a source under “Edit source → Home remote access”.';
+      'Services are provided by the current Space. Choose one under Edit source → Home remote access.';
 
   @override
   String get remoteNeedsAttention => 'Needs attention';
 
   @override
   String get remoteSourceProxyMissing =>
-      'Its remote access service is not in the current configuration, so remote connection is unavailable.';
+      'This service is unavailable in the current Space. Remote connection is unavailable.';
 
   @override
   String get statusConfigured => 'Configured';
@@ -3079,7 +3091,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSourceProxyMissing =>
-      'The remote access service this source uses is no longer in the App configuration. Import the App configuration from Relay in Settings → Remote access.';
+      'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.';
 
   @override
   String get errReloadBeforeTest => 'Reload the configuration before testing.';
@@ -4945,7 +4957,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncConsent =>
-      'Choose sources to share after enabling. Existing local watch records are not imported automatically.';
+      'Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.';
 
   @override
   String syncPending(int count) {
@@ -4953,31 +4965,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String syncFailure(String code) {
-    return 'Sync could not finish ($code). Cached data is retained.';
+  String syncCatalogProgress(int done, int total) {
+    return 'Uploading media catalog: $done / $total';
   }
 
   @override
-  String get syncBindSource => 'Associate a source';
-
-  @override
-  String get syncLocalConnection => 'This device’s connection';
-
-  @override
-  String get syncNewSource => 'Register a new logical source';
-
-  @override
-  String get syncVerifiedSource => 'Existing verified source';
-
-  @override
-  String get syncNamespace => 'Source namespace / share';
-
-  @override
-  String get syncRoot => 'This connection’s root mapping';
-
-  @override
-  String get syncVerify =>
-      'I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.';
+  String syncFailure(String code) {
+    return 'Sync could not finish ($code). Cached data is retained.';
+  }
 
   @override
   String get syncSources => 'Shared sources';
@@ -5020,7 +5015,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEmpty =>
-      'No shared records yet. Associate a source, then sync its scanned resources.';
+      'No shared records yet. This device\'s network sources join automatically; their scanned media follows.';
 
   @override
   String get syncOnlyEpisode => 'Subtitle choice: this resource only';
@@ -5102,11 +5097,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncDevices => 'Sync devices';
 
   @override
+  String get syncThisDevice => 'This device';
+
+  @override
   String get syncSpaceTitle => 'Sync space';
 
   @override
   String get syncSpaceDescription =>
       'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.';
+
+  @override
+  String get syncSpaceCreating => 'Creating your Space…';
+
+  @override
+  String get syncSpacePreparingDevice =>
+      'Preparing this device for sync and remote access…';
 
   @override
   String get syncSpaceCreate => 'Create a sync space';
@@ -5151,6 +5156,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncSpaceExpires =>
       'Valid for 5 minutes. No data is shared until an existing device approves.';
+
+  @override
+  String syncSpaceSafetyCode(String code) {
+    return 'Safety code $code';
+  }
+
+  @override
+  String get syncSpaceKeyWaiting =>
+      'On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.';
+
+  @override
+  String get syncSpaceKeyMissing =>
+      'Passwords are not synced to this device yet';
+
+  @override
+  String get syncSpaceKeyMissingDescription =>
+      'Synced connections arrive without their passwords until a device that has the space key approves this one.';
+
+  @override
+  String get syncSpaceGetKey => 'Get from another device';
 
   @override
   String get syncSpaceApprove => 'Connect a device';
@@ -5209,14 +5234,67 @@ class AppLocalizationsEn extends AppLocalizations {
       'Join a space in Settings to automatically access its remote media services.';
 
   @override
-  String get remoteSpaceMigration =>
-      'Move existing remote services into this space';
+  String get userFeedback => 'User feedback';
 
   @override
-  String get remoteSpaceMigrationWarning =>
-      'All devices in this space will gain access to your existing remote media services, including services added later. Continue?';
+  String get userFeedbackPlaceholder =>
+      'What happened? What did you expect? Please avoid passwords or other sensitive information.';
 
   @override
-  String get remoteSpaceMigrationDone =>
-      'Remote services moved into this space.';
+  String get userFeedbackName => 'Name (optional)';
+
+  @override
+  String get userFeedbackEmail => 'Email (optional)';
+
+  @override
+  String get userFeedbackSubmit => 'Send feedback';
+
+  @override
+  String get userFeedbackSuccess => 'Thank you for your feedback!';
+
+  @override
+  String get userFeedbackError => 'Unable to send feedback. Please try again.';
+
+  @override
+  String get userFeedbackRequired => 'Please enter a description.';
+
+  @override
+  String get userFeedbackRequiredLabel => ' (Required)';
+
+  @override
+  String get userFeedbackUnavailable =>
+      'Feedback is currently unavailable. Please try again later.';
+
+  @override
+  String get userFeedbackMessage => 'Description';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String updateAvailable(String version) {
+    return 'A new version $version is available';
+  }
+
+  @override
+  String get updateViewRelease => 'View update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateIgnore => 'Ignore this version';
+
+  @override
+  String get updateCurrent => 'You’re using the latest available version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not check for updates. Please try again.';
+
+  @override
+  String get updateOpenFailed => 'Could not open the update page.';
 }

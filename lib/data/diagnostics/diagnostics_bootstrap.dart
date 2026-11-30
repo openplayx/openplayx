@@ -67,6 +67,10 @@ Future<void> runWithDiagnostics(
             );
             return event;
           }
+          // Feedback is not an exception and must bypass the analytics hook.
+          ..beforeSendFeedback = (event, hint) {
+            return event;
+          }
           ..dsn = dsn
           ..environment = _environment
           ..release = _release.isEmpty ? null : _release

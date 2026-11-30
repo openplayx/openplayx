@@ -215,9 +215,25 @@ abstract final class DebugSeed {
     }
     if (seed['remoteAccess'] case final Map<Object?, Object?> r) {
       await item('remoteAccess', () async {
-        final pairing = r['pairing'];
-        await RemoteAccessService(db)
-            .importPairing(pairing is String ? pairing : jsonEncode(pairing));
+        if (r.containsKey('pairing')) {
+          throw const FormatException(
+            'Remote connections are managed by Space',
+          );
+        }
+        final policy = r['policy'] as Map<Object?, Object?>? ?? const {};
+        final remote = RemoteAccessService(db);
+        try {
+          await remote.savePolicy(
+            RemoteNetwork(
+              probeTimeoutMs: policy['probeTimeoutMs'] as int? ?? 2000,
+              stabilitySeconds: policy['stabilitySeconds'] as int? ?? 30,
+              reconnectAttempts: policy['reconnectAttempts'] as int? ?? 2,
+              reconnectDelayMs: policy['reconnectDelayMs'] as int? ?? 1000,
+            ),
+          );
+        } finally {
+          remote.dispose();
+        }
       });
     }
     if (seed['appearance'] case final Map<Object?, Object?> a) {

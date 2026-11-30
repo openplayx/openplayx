@@ -13,8 +13,11 @@ import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/features/settings/remote_access_settings_page.dart';
+import 'package:openplayx/features/settings/platform_register_page.dart';
+import 'package:openplayx/features/settings/platform_login_page.dart';
 
-import '../../data/remote_access/relay_subscription_test.dart' show profile;
+import '../../data/remote_access/relay_subscription_test.dart'
+    show profile, joinSpace;
 
 void main() {
   testWidgets('registration finishes in the App and then opens sign-in', (
@@ -22,32 +25,7 @@ void main() {
   ) async {
     final requests = <http.Request>[];
     final db = sqlite3.openInMemory();
-    final remote = RemoteAccessService(
-      db,
-      subscription: RelaySubscription(
-        db,
-        client: MockClient((req) async {
-          requests.add(req);
-          if (req.url.path == '/v1/auth/registrations/complete') {
-            final code = jsonDecode(req.body)['code'];
-            return code == '123456'
-                ? http.Response(
-                    '{"status":"registered","email":"owner@example.com"}',
-                    200,
-                  )
-                : http.Response('{"error":{"code":"invalid_code"}}', 400);
-          }
-          return http.Response('{"status":"accepted"}', 202);
-        }),
-      ),
-    );
-    final config = SourceConfigurationService(sqlite3.openInMemory());
-    final manager = SourceManager(configuration: config, remoteAccess: remote);
-    addTearDown(() async {
-      await manager.dispose();
-      config.close();
-      db.close();
-    });
+    addTearDown(db.close);
     Finder field(String key) => find.descendant(
       of: find.byKey(ValueKey(key)),
       matching: find.byType(EditableText),
@@ -61,14 +39,52 @@ void main() {
       }
     }
 
+    final registration = RelaySubscription(
+      db,
+      client: MockClient((req) async {
+        requests.add(req);
+        if (req.url.path == '/v1/auth/registrations/complete') {
+          return jsonDecode(req.body)['code'] == '123456'
+              ? http.Response(
+                  '{"status":"registered","email":"owner@example.com"}',
+                  200,
+                )
+              : http.Response('{"error":{"code":"invalid_code"}}', 400);
+        }
+        return http.Response('{"status":"accepted"}', 202);
+      }),
+    );
+    addTearDown(registration.close);
     await tester.pumpWidget(
-      TestApp(home: RemoteAccessSettingsPage(sources: manager)),
+      TestApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              final email = await Navigator.of(context).push<String>(
+                MaterialPageRoute(
+                  builder: (_) => PlatformRegisterPage(
+                    request: registration.requestRegistration,
+                    complete: registration.completeRegistration,
+                  ),
+                ),
+              );
+              if (email != null && context.mounted)
+                await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => PlatformLoginPage(
+                      email: email,
+                      login: registration.login,
+                    ),
+                  ),
+                );
+            },
+            child: const Text('Register'),
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('relay-platform-register')),
-    );
-    await tester.tap(find.byKey(const ValueKey('relay-platform-register')));
+    await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
     await tester.enterText(
       field('relay-registration-email'),
@@ -128,7 +144,9 @@ void main() {
     );
     int javaHash(String s) =>
         s.codeUnits.fold(0, (h, c) => (h * 31 + c).toSigned(32));
-    final hashes = [for (final f in fields) javaHash(f['uniqueIdentifier'] as String)];
+    final hashes = [
+      for (final f in fields) javaHash(f['uniqueIdentifier'] as String),
+    ];
     expect(hashes, [...hashes]..sort());
     expect(
       (client['autofill'] as Map)['uniqueIdentifier'],
@@ -205,7 +223,7 @@ void main() {
       'password': 'owner-password-123',
     });
     // Registration does not sign in; the sign-in page opens prefilled.
-    expect(remote.account.signedIn, isFalse);
+    expect(registration.signedIn, isFalse);
     expect(find.byKey(const ValueKey('relay-login-submit')), findsOne);
     expect(
       tester.widget<EditableText>(field('relay-account-email')).controller.text,
@@ -242,32 +260,19 @@ void main() {
       await tester.runAsync(() async {
         remote = RemoteAccessService(
           db,
-          subscription: RelaySubscription(db, client: client),
+          spaceSubscription: RelaySubscription(
+            db,
+            namespace: 'sync_space',
+            client: client,
+          ),
         );
-        await remote.loginPlatform('test@example.com', 'fixture-only');
+        await joinSpace(remote);
         await remote.refreshPlatform();
-        // A saved local import, not in use.
-        await remote.importPairing(
-          jsonEncode({
-            'outbound': {
-              'type': 'vless',
-              'server': 'custom.relay.test',
-              'server_port': 443,
-              'uuid': '11111111-1111-4111-8111-111111111111',
-              'tls': {'enabled': true, 'server_name': 'custom.relay.test'},
-            },
-            'proxies': [
-              {'name': 'smb', 'remotePort': 18445},
-            ],
-          }),
-        );
-        await remote.selectPlatform();
       });
       final config = SourceConfigurationService(sqlite3.openInMemory());
       final manager = SourceManager(
         configuration: config,
         remoteAccess: remote,
-        remoteCoreValidator: (_, _) async {},
       );
       addTearDown(() async {
         await manager.dispose();
@@ -289,38 +294,10 @@ void main() {
       expect(find.text('a.relay.test:443'), findsOneWidget);
       expect(find.byKey(const ValueKey('relay-platform-test')), findsOneWidget);
       expect(tester.takeException(), isNull);
-      // The cloud tab is in use, so it offers no switch.
-      expect(find.byKey(const ValueKey('remote-enable-cloud')), findsNothing);
-      // A saved local import can be switched to, after a confirmation that
-      // the cloud configuration stops working.
-      await tester.tap(find.text('本地导入'));
-      await tester.pumpAndSettle();
-      // Each mode starts with a compact overview; opening cloud details does
-      // not expose local details or the destructive clear action.
-      expect(find.text('custom.relay.test:443'), findsNothing);
-      expect(find.byKey(const ValueKey('remote-clear')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('remote-enable-local')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('云端配置将失效'), findsWidgets);
-      expect(remote.usePlatform, isTrue);
-      await tester.tap(find.text('切换').last);
-      await tester.pumpAndSettle();
-      expect(remote.usePlatform, isFalse);
-      expect(remote.network.outbound!['server'], 'custom.relay.test');
-      // And back to the cloud side.
-      await tester.tap(find.text('云端'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('remote-enable-cloud')),
-      );
-      await tester.tap(find.byKey(const ValueKey('remote-enable-cloud')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('本地导入配置将失效'), findsWidgets);
-      await tester.tap(find.text('切换').last);
-      await tester.pumpAndSettle();
-      expect(remote.usePlatform, isTrue);
+      expect(find.byKey(const ValueKey('remote-mode-tabs')), findsNothing);
+      expect(find.byKey(const ValueKey('remote-import')), findsNothing);
+      expect(find.byKey(const ValueKey('remote-enable-local')), findsNothing);
       expect(remote.network.outbound!['server'], 'a.relay.test');
-      expect(tester.takeException(), isNull);
     });
   }
 }

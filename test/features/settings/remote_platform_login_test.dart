@@ -10,7 +10,6 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/settings/remote_access_settings_page.dart';
 
 import 'package:openplayx/features/settings/platform_login_page.dart';
 
@@ -71,6 +70,31 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Space email registration returns to login with the registered address',
+    (tester) async {
+      await tester.pumpWidget(
+        TestApp(
+          home: PlatformLoginPage(
+            login: (_, _) async {},
+            register: () async => 'registered@example.com',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('space-email-register')));
+      await tester.pumpAndSettle();
+      final field = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('relay-account-email')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(field.controller.text, 'registered@example.com');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final rejected in [false, true]) {
     testWidgets(
       'login form submission reports ${rejected ? 'failure' : 'success'}',
@@ -81,49 +105,43 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final requests = <http.Request>[];
         final db = sqlite3.openInMemory();
-        final remote = RemoteAccessService(
+        final account = RelaySubscription(
           db,
-          subscription: RelaySubscription(
-            db,
-            client: MockClient((req) async {
-              requests.add(req);
-              if (req.url.path == '/v1/auth/sessions/login') {
-                return http.Response(
-                  jsonEncode(
-                    rejected
-                        ? {
-                            'error': {'code': 'invalid_login'},
-                          }
-                        : {
-                            'accessToken': 'fixture-access',
-                            'refreshToken': 'fixture-refresh',
-                            'expiresIn': 900,
-                          },
-                  ),
-                  rejected ? 401 : 200,
-                );
-              }
-              return http.Response(jsonEncode(profile()), 200);
-            }),
-          ),
+          client: MockClient((req) async {
+            requests.add(req);
+            if (req.url.path == '/v1/auth/sessions/login') {
+              return http.Response(
+                jsonEncode(
+                  rejected
+                      ? {
+                          'error': {'code': 'invalid_login'},
+                        }
+                      : {
+                          'accessToken': 'fixture-access',
+                          'refreshToken': 'fixture-refresh',
+                          'expiresIn': 900,
+                        },
+                ),
+                rejected ? 401 : 200,
+              );
+            }
+            return http.Response(jsonEncode(profile()), 200);
+          }),
         );
         final config = SourceConfigurationService(sqlite3.openInMemory());
         final manager = SourceManager(
           configuration: config,
-          remoteAccess: remote,
+          remoteAccess: RemoteAccessService(db),
         );
         addTearDown(() async {
+          account.close();
           await manager.dispose();
           config.close();
           db.close();
         });
         await tester.pumpWidget(
-          TestApp(home: RemoteAccessSettingsPage(sources: manager)),
+          TestApp(home: PlatformLoginPage(login: account.login)),
         );
-        await tester.pumpAndSettle();
-        final entry = find.byKey(const ValueKey('relay-platform-login'));
-        await tester.ensureVisible(entry);
-        await tester.tap(entry);
         await tester.pumpAndSettle();
         for (final field in [
           ('relay-account-email', 'owner@example.com'),
@@ -150,7 +168,7 @@ void main() {
           requests.where((r) => r.url.path == '/v1/auth/sessions/login'),
           hasLength(1),
         );
-        expect(remote.account.signedIn, !rejected);
+        expect(account.signedIn, !rejected);
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('relay-account-password')),

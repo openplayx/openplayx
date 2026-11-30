@@ -34,6 +34,8 @@ import '../capabilities/library/library_service.dart';
 import '../capabilities/metadata/metadata_runtime.dart';
 import 'app_navigation.dart';
 import '../features/settings/settings_page.dart';
+import '../features/settings/app_update_widgets.dart';
+import '../data/updates/app_update_service.dart';
 import '../features/settings/app_theme_controller.dart';
 import '../capabilities/web_playback/web_playback_service.dart';
 import '../capabilities/web_playback/web_playback_catalog.dart';
@@ -141,12 +143,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
+    unawaited(AppUpdateService.instance.check());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _sources.networkChanged();
+      unawaited(AppUpdateService.instance.check());
       unawaited(_library?.sync.synchronize());
     }
   }
@@ -855,6 +859,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           Expanded(
                             child: Column(
                               children: [
+                                if (_destination == 0 &&
+                                    _depths[0].depth <= 1 &&
+                                    !(_playerWindows?.hasActive ?? false))
+                                  AppUpdateReminder(
+                                    service: AppUpdateService.instance,
+                                    visible: !_showPlayer,
+                                  ),
                                 Expanded(
                                   child: _withAssistant(
                                     IndexedStack(

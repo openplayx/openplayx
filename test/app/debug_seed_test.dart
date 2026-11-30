@@ -71,19 +71,7 @@ Map<String, Object?> seed({String smbName = '211 NAS'}) => {
   },
   'metadata': {'language': 'zh-CN', 'tmdbToken': 'tmdb-token'},
   'remoteAccess': {
-    'pairing': {
-      'outbound': {
-        'type': 'vless',
-        'tag': 'relay',
-        'server': 'relay.example',
-        'server_port': 443,
-        'uuid': uuid,
-        'tls': {'enabled': true, 'server_name': 'relay.example'},
-      },
-      'proxies': [
-        {'name': 'smb', 'remotePort': 18445},
-      ],
-    },
+    'policy': {'stabilitySeconds': 45},
   },
   'appearance': {'themeMode': 'dark', 'developerMode': true},
 };
@@ -182,8 +170,9 @@ void main() {
 
       final remote = RemoteAccessService(db);
       await remote.load();
-      expect(remote.network.credential, {'uuid': uuid});
-      expect(remote.network.proxies.single.name, 'smb');
+      expect(remote.network.configured, isFalse);
+      expect(remote.network.stabilitySeconds, 45);
+      remote.dispose();
     });
 
     test(

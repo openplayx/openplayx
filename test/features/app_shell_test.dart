@@ -301,6 +301,8 @@ void main() {
       expect(find.byKey(const ValueKey('plugin-group-model')), findsOneWidget);
       // Phone settings is a category menu; categories open sub-pages.
       expect(find.text('扫描的文件后缀'), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('settings-来源')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('settings-来源')));
       await tester.pumpAndSettle();
       expect(find.text('扫描的文件后缀'), findsOneWidget);

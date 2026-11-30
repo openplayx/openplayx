@@ -13,6 +13,46 @@ import 'account_sync_test.dart' show session;
 import 'sync_space_identity_test.dart' show spaceSession, spaceUid;
 
 void main() {
+  test('email sign-in from Space management can explicitly rejoin after leaving a paired Space', () async {
+    final config = sqlite3.openInMemory(), library = sqlite3.openInMemory();
+    ConfigurationDatabase.initialize(config);
+    LibraryDatabase.initialize(library);
+    session(config, 'email-user');
+    ConfigurationDatabase.writeSetting(
+      config,
+      'remote_access',
+      'identity',
+      'space',
+    );
+    final email = RelaySubscription(
+      config,
+      client: MockClient((request) async {
+        if (request.url.path == '/v1/spaces/current')
+          return http.Response(
+            '{"spaceId":"space_email","accountLinked":true}',
+            200,
+          );
+        if (request.url.path.endsWith('/devices/register'))
+          return http.Response('{"deviceId":"device_email"}', 200);
+        return http.Response('{"error":{"code":"offline"}}', 503);
+      }),
+    );
+    final sync = AccountSyncService(config, library, platformAccount: email);
+    addTearDown(() {
+      sync.dispose();
+      email.close();
+      config.close();
+      library.close();
+    });
+    expect(ConfigurationDatabase.remoteSpaceId(config), isNull);
+    await sync.enable();
+    expect(ConfigurationDatabase.remoteSpaceId(config), 'space_email');
+    expect(
+      ConfigurationDatabase.readSetting(config, 'remote_access', 'identity'),
+      'email_space',
+    );
+  });
+
   for (final interrupted in [false, true]) {
     test(
       'email cache migrates to space ownership without losing pending writes (interrupted=$interrupted)',

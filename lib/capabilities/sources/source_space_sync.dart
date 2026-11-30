@@ -1,0 +1,291 @@
+import 'dart:convert';
+
+import '../../data/sources/source_config.dart';
+import '../../data/sync/space_crypto.dart';
+import '../../data/sync/sync_service.dart';
+import 'source_manager.dart';
+
+/// Keeps this device's network source connections and the space in step.
+///
+/// * Every eligible local connection joins the space automatically; one that
+///   reaches the same server and account as a space source reuses it.
+/// * Space sources this device lacks are created locally.
+/// * Passwords travel only sealed with the space key. Without the key the
+///   connection still syncs and the password is entered on the device.
+/// * Each side's last agreed state decides direction: a local edit is
+///   uploaded, a remote edit is applied, and the space wins a double edit.
+/// * Deleting a synced connection on a device keeps it off that device; it is
+///   never deleted from the space or from other devices.
+class SourceSpaceSync {
+  SourceSpaceSync(this.sync, this.sources);
+  final AccountSyncService sync;
+  final SourceManager sources;
+
+  /// Folder grants are per device and sign-in tokens rotate, so only
+  /// address-and-password connections are shared.
+  static const kinds = {
+    SourceKind.smb,
+    SourceKind.webdav,
+    SourceKind.ftp,
+    SourceKind.sftp,
+  };
+
+  static bool eligible(SourceConfig c) =>
+      kinds.contains(c.kind) && c.remote == null && c.presetId == null;
+
+  static Map<String, dynamic> connectionOf(SourceConfig c) => {
+    'kind': c.kind.name,
+    'address': c.address.trim(),
+    'username': c.username,
+    'domain': c.domain,
+    if (c.browseMode != null) 'browse_mode': c.browseMode,
+  };
+
+  static String _canonical(Map<String, dynamic> value) => jsonEncode({
+    for (final key in value.keys.toList()..sort()) key: value[key],
+  });
+
+  /// Same server and account, whatever the spelling of the address.
+  static String _identity(Map<dynamic, dynamic> connection) {
+    var address = (connection['address'] as String? ?? '').trim().toLowerCase();
+    while (address.endsWith('/')) {
+      address = address.substring(0, address.length - 1);
+    }
+    return '${connection['kind']}|$address|${connection['username'] ?? ''}';
+  }
+
+  Map<String, dynamic> _values(String uid) =>
+      Map<String, dynamic>.from(sync.config('source:$uid')['values'] as Map);
+
+  Map<String, dynamic>? _connection(String uid) {
+    final value = _values(uid)['connection'];
+    return value is Map ? Map<String, dynamic>.from(value) : null;
+  }
+
+  /// Returns whether any binding changed.
+  Future<bool> run(String owner) async {
+    await sources.load();
+    final store = sync.store, key = await sync.spaces.spaceKey(owner);
+    var changed = false;
+    final bindings = {
+      for (final b in store.all(owner, 'source_binding'))
+        b['local_id'] as String: b,
+    };
+    final locals = {for (final c in sources.configs) c.id: c};
+    final dismissed = {
+      for (final d in store.all(owner, 'source_dismissed'))
+        d['source_uid'] as String,
+    };
+
+    for (final binding in bindings.values.toList()) {
+      final local = binding['local_id'] as String;
+      if (locals.containsKey(local)) continue;
+      final uid = binding['source_uid'] as String;
+      store.transaction(() {
+        store.remove(owner, 'source_binding', local);
+        store.remove(owner, 'source_sync', local);
+        store.put(owner, 'source_dismissed', uid, {'source_uid': uid});
+      });
+      bindings.remove(local);
+      dismissed.add(uid);
+      changed = true;
+    }
+
+    final shared = [
+      for (final s in store.all(owner, 'source'))
+        if (s['deleted'] != true) s,
+    ];
+    for (final config in locals.values.where(eligible)) {
+      var uid = bindings[config.id]?['source_uid'] as String?;
+      if (uid == null) {
+        final bound = {for (final b in bindings.values) b['source_uid']};
+        final identity = _identity(connectionOf(config));
+        final match = shared.where((s) {
+          final connection = _connection(s['source_uid'] as String);
+          return !bound.contains(s['source_uid']) &&
+              s['protocol'] == config.kind.name &&
+              connection != null &&
+              _identity(connection) == identity;
+        }).firstOrNull;
+        uid = await sync.registerSource(
+          config.id,
+          name: match?['name'] as String? ?? config.titleName,
+          protocol: config.kind.name,
+          namespace: match?['namespace'] as String? ?? 'connection',
+          sourceUid: match?['source_uid'] as String?,
+        );
+        store.remove(owner, 'source_dismissed', uid);
+        bindings[config.id] = {'local_id': config.id, 'source_uid': uid};
+        changed = true;
+      }
+      await _reconcile(owner, config, uid, key);
+    }
+
+    final bound = {for (final b in bindings.values) b['source_uid']};
+    for (final source in shared) {
+      final uid = source['source_uid'] as String;
+      if (bound.contains(uid) || dismissed.contains(uid)) continue;
+      if (await _adopt(owner, source, key, locals.keys.toSet())) {
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  Future<String?> _openSecret(
+    String owner,
+    String uid,
+    Object? sealed,
+    SpaceKey? key,
+  ) async {
+    if (key == null || sealed is! Map) return null;
+    try {
+      return await SpaceCrypto.openSecret(
+        key,
+        Map<String, dynamic>.from(sealed),
+        owner,
+        uid,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Creates a space source on this device.
+  Future<bool> _adopt(
+    String owner,
+    Map<String, dynamic> source,
+    SpaceKey? key,
+    Set<String> taken,
+  ) async {
+    final uid = source['source_uid'] as String, values = _values(uid);
+    final connection = values['connection'];
+    if (connection is! Map) return false;
+    final kind = SourceKind.values.asNameMap()[connection['kind']];
+    if (kind == null || !kinds.contains(kind)) return false;
+    var stamp = DateTime.now().microsecondsSinceEpoch;
+    while (taken.contains('$stamp')) {
+      stamp++;
+    }
+    final config = SourceConfig(
+      id: '$stamp',
+      name: values['name'] as String? ?? '',
+      kind: kind,
+      address: connection['address'] as String,
+      username: connection['username'] as String? ?? '',
+      domain: connection['domain'] as String? ?? '',
+      browseMode: connection['browse_mode'] as String?,
+    );
+    final secret = await _openSecret(owner, uid, values['secret'], key);
+    try {
+      await sources.save(config, secret ?? '');
+    } on Object {
+      return false;
+    }
+    taken.add(config.id);
+    await sync.registerSource(
+      config.id,
+      name: source['name'] as String,
+      protocol: source['protocol'] as String,
+      namespace: source['namespace'] as String,
+      sourceUid: uid,
+    );
+    sync.store.put(owner, 'source_sync', config.id, {
+      'connection': _canonical(connectionOf(config)),
+      'secret': key == null || secret == null
+          ? null
+          : await SpaceCrypto.digest(key, secret),
+    });
+    return true;
+  }
+
+  Future<void> _reconcile(
+    String owner,
+    SourceConfig config,
+    String uid,
+    SpaceKey? key,
+  ) async {
+    final document = 'source:$uid', values = _values(uid);
+    final state = sync.store.get(owner, 'source_sync', config.id);
+    final patch = <String, dynamic>{};
+
+    final local = connectionOf(config), localText = _canonical(local);
+    final remote = values['connection'] is Map
+        ? Map<String, dynamic>.from(values['connection'] as Map)
+        : null;
+    var connectionState = localText;
+    Map<String, dynamic>? applyConnection;
+    if (remote == null) {
+      patch['connection'] = local;
+    } else if (_canonical(remote) != localText) {
+      final localUnchanged = state == null || state['connection'] == localText;
+      if (localUnchanged && remote['kind'] == config.kind.name) {
+        applyConnection = remote;
+        connectionState = _canonical(remote);
+      } else {
+        patch['connection'] = local;
+      }
+    }
+
+    var secretState = state?['secret'] as String?;
+    String? applySecret;
+    final sealed = values['secret'];
+    final remoteSecret = await _openSecret(owner, uid, sealed, key);
+    // A secret sealed by another key stays untouched until this device has
+    // that key.
+    if (key != null && (sealed == null || remoteSecret != null)) {
+      final localSecret = await sources.storedSecret(config.id) ?? '';
+      final localDigest = await SpaceCrypto.digest(key, localSecret);
+      Future<void> upload() async {
+        if (localSecret.isNotEmpty) {
+          patch['secret'] = await SpaceCrypto.sealSecret(
+            key,
+            localSecret,
+            owner,
+            uid,
+          );
+        }
+        secretState = localDigest;
+      }
+
+      if (remoteSecret == null) {
+        await upload();
+      } else {
+        final remoteDigest = await SpaceCrypto.digest(key, remoteSecret);
+        if (remoteDigest == localDigest) {
+          secretState = localDigest;
+        } else if (state == null || state['secret'] == localDigest) {
+          applySecret = remoteSecret;
+          secretState = remoteDigest;
+        } else {
+          await upload();
+        }
+      }
+    }
+
+    if (patch.isNotEmpty) {
+      try {
+        await sync.patchConfig(document, patch);
+      } on SyncConflict {
+        // Another device wrote first; the next sync starts from its values.
+        sync.discardProposal(document, patch);
+        return;
+      }
+    }
+    if (applyConnection != null || applySecret != null) {
+      final next = applyConnection == null
+          ? config
+          : config.copyWith(
+              address: applyConnection['address'] as String,
+              username: applyConnection['username'] as String? ?? '',
+              domain: applyConnection['domain'] as String? ?? '',
+              browseMode: applyConnection['browse_mode'] as String?,
+            );
+      await sources.save(next, applySecret ?? '');
+    }
+    sync.store.put(owner, 'source_sync', config.id, {
+      'connection': connectionState,
+      'secret': secretState,
+    });
+  }
+}

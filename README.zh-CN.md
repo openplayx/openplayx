@@ -80,7 +80,7 @@
 
 将每台设备的连接关联到已核对的共享来源和根目录。同步共享所选目录元数据、偏好、字幕规则及观看历史，不上传凭据、系统授权或媒体字节。原有本机观看记录需要明确导入；离线队列持久保存，冲突需人工处理，历史恢复会启动新会话。切换身份不会合并历史。详见[用户指南](https://openplayx.com/docs/zh-Hans/library/account-sync/)与 [API 及部署要求](docs/implement/account_sync.md)。当前空间身份与设备 API 位于 `/v1/spaces`，同步数据位于 `/v1/data`，已移除的旧 URL 没有兼容别名，App 与 API 需配套发布。
 
-加入 Space 后自动获得空间内托管 Relay 媒体服务的访问权，无需再次登录邮箱；每台设备使用独立网络凭据，撤销时同时收回同步与 Relay 权限。空间管理员负责批准加入及绑定 Connector。旧账号服务保持原有归属，显式确认后才迁入空间。自建导入连接继续保留。请先更新 Relay 与 Connector，再部署配套 API 和 App；空间节点策略要求 schemaVersion 2。见 [Connector 设置](https://openplayx.com/docs/zh-Hans/remote-access/connector/)。
+加入 Space 后自动获得空间内托管 Relay 媒体服务的访问权，无需再次登录邮箱；每台设备使用独立网络凭据，撤销时同时收回同步与 Relay 权限。空间管理员负责批准加入及绑定 Connector。邮箱登录、注册和退出统一在同步空间管理；远程访问页只显示空间服务、连接状态与网络设置，并提供空间管理入口。远程访问统一使用 Space 下发的配置，不再提供 Cloud/Local 模式选择或手动连接导入。请先更新 Relay 与 Connector，再部署配套 API 和 App；空间节点策略要求 schemaVersion 2。见 [Connector 设置](https://openplayx.com/docs/zh-Hans/remote-access/connector/)。
 
 ## 浏览器与电视客户端
 

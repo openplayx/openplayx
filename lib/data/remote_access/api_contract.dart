@@ -39,6 +39,12 @@ abstract final class ApiContract {
     "scan_roots": "scanRoots",
     "scan_exclusions": "scanExclusions",
     "scan_enabled": "scanEnabled",
+    "key_id": "keyId",
+    "key_backup": "keyBackup",
+    "public_key": "publicKey",
+    "key_envelope": "keyEnvelope",
+    "browse_mode": "browseMode",
+    "has_key_backup": "hasKeyBackup",
   };
   static Object? _map(Object? value, Map<String, String> names) {
     if (value is List) return value.map((v) => _map(v, names)).toList();

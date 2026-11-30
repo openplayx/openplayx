@@ -17,6 +17,7 @@ import '../l10n/shad_localizations_delegate.dart';
 import 'app_shell.dart';
 import '../features/design_system/component_gallery_page.dart';
 import '../ui/theme/app_theme.dart';
+import '../ui/theme/app_background.dart';
 import '../features/settings/app_theme_controller.dart';
 import '../ui/theme/material_theme_adapter.dart';
 import '../ui/theme/system_ui.dart';
@@ -91,7 +92,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
               child: Listener(
                 onPointerUp: (event) =>
                     AnalyticsService.instance.interaction(event.position),
-                child: DecoratedBox(
+                child: AppBackground(
                   decoration: BoxDecoration(
                     color: ShadTheme.of(context).colorScheme.background,
                     gradient: _appearance.palette.backdrop == null

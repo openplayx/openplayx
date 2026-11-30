@@ -1,5 +1,8 @@
 # S1–S3 account sync
 
+> 当前身份入口（2026-11-30）：邮箱登录、注册与退出统一位于同步空间管理。Remote Access 不提供独立账号入口，不再用未关联 Space 的旧账号会话登记 Relay 设备；空间设备登记统一使用 `/v1/spaces/devices/register`。匿名 Space 和已关联 Space 的邮箱身份均可自动获取空间服务。退出已配对空间后保留的旧邮箱不会接管远程访问。本文早期版本记录中的独立 Relay 身份描述不再代表当前行为。
+
+
 Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployment; source implementation and local tests are not production or physical-device acceptance.
 
 ## Using it
@@ -115,3 +118,18 @@ Run relevant Flutter tests and static analysis before packaging; API publication
 ## 统一空间归属
 
 同步服务与 API 统一使用 spaceId。邮箱账号是空间的可选关联；App 通过 /v1/sync/spaces/current 获取可信映射，升级时复制本地缓存、离线队列及历史到空间分区，完成标记支持中断重试和重新登录。保留旧缓存作恢复副本，发生目标冲突时停止。同步空间页面提供关联邮箱入口，需最近一次邮箱登录和当前有效设备的双重证明；账号已有其他空间时不自动合并。API 表结构及物理存储寻址迁移见 ../api/docs/storage.md（同级 API 仓库）。
+
+## 来源连接同步与端到端加密（2026-11-30）
+
+启用同步后，SMB / WebDAV / FTP / SFTP 连接自动进入空间，无需手动“关联来源”；其他设备自动创建同一连接。已有相同服务器与账号的本机连接会被复用，不会重复创建。本地文件夹、OAuth 网盘、媒体服务器和 Connector 提供的来源不参与。连接信息（类型、地址、用户名、域、浏览方式）以明文同步；密码只以空间密钥加密后的形式同步，API 无法解密。双方以“上次一致状态”判断方向：本机修改上传，远端修改应用，同时修改以空间为准。某设备删除已同步连接只影响该设备，不删除空间和其他设备上的连接。实现见 `capabilities/sources/source_space_sync.dart`。
+
+空间密钥（32 字节随机值）由设备生成，保存在本机 SQLite（与恢复密钥同级，恢复密钥本身即可解开它）。分发方式：
+
+- 创建空间：API 只收到由恢复密钥派生的认证值，以及用恢复密钥派生的另一把密钥加密的空间密钥备份。恢复时先认证、再在本机解开备份。
+- 配对：新设备生成 X25519 密钥对，公钥放进二维码。已有设备扫码后直接拿到公钥（与 API 转发的公钥比对，不一致即终止），将空间密钥加密给它。手动输入配对码时，两端显示由公钥计算的 6 位安全码供核对。
+- 已在空间但没有密钥的设备：账号同步页显示“从已有设备获取”，再走一次配对。
+- 旧空间升级：持有恢复密钥的设备在同步时登记空间密钥，并用同一恢复密钥轮换为派生认证值和备份。用户保存的恢复密钥保持不变。旧客户端恢复时先尝试派生值，失败后回退为原值。
+
+加密原语见 `data/sync/space_crypto.dart`：HKDF-SHA256、AES-256-GCM（附加数据绑定空间、来源与密钥 ID）、X25519。API 侧新增 `/v1/spaces/keys/establish`（首个登记者胜出）、配对 `publicKey` / `keyEnvelope`、创建与轮换的 `keyId` / `keyBackup`，以及来源配置文档的 `connection` / `secret`。
+
+已知限制：停用设备后不会轮换空间密钥（被停用设备已无法访问 API，但仍持有旧密钥）；仅以邮箱会话使用同步的设备不获取空间密钥，只同步连接、不同步密码。

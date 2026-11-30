@@ -154,9 +154,6 @@ class RemoteNetwork {
     allowCellular: allowCellular ?? this.allowCellular,
   );
 
-  /// Resets the local remote configuration, including connection defaults.
-  RemoteNetwork cleared() => const RemoteNetwork();
-
   /// The route a source uses, or null when it has no remote access or its
   /// proxy is not (or no longer) available.
   RemoteAccessConfig? routeFor(SourceRemote? remote) {
@@ -175,17 +172,16 @@ class RemoteNetwork {
   }
 }
 
-/// Owns the App-wide network layer, stored as the `remote_access / network`
-/// settings document in configuration.sqlite3 (the credential itself is in
-/// its `secrets` table). Changes take effect when saved; there is no
-/// separate apply step.
+/// Resolves the App's remote connections from its Space device profile.
+/// Only connection policy is editable locally; saved mode choices and imported
+/// connections never determine the active route.
 class RemoteAccessService {
   RemoteAccessService(
     this.db, {
     RelaySubscription? subscription,
     RelaySubscription? spaceSubscription,
   }) {
-    _platformAccount = subscription ?? RelaySubscription(db);
+    _emailAccount = subscription ?? RelaySubscription(db);
     _spaceAccount =
         spaceSubscription ?? RelaySubscription(db, namespace: 'sync_space');
     _identitySubscription = RelaySubscription.identityChanges.listen((_) async {
@@ -211,10 +207,9 @@ class RemoteAccessService {
   RemoteAccessService.memory() : this(sqlite3.openInMemory());
 
   final Database db;
-  RemoteNetwork _custom = const RemoteNetwork();
-  late final RelaySubscription _platformAccount, _spaceAccount;
+  RemoteNetwork _policy = const RemoteNetwork();
+  late final RelaySubscription _emailAccount, _spaceAccount;
   late final StreamSubscription<void> _identitySubscription;
-  RelaySubscription get platformAccount => _platformAccount;
   RelaySubscription get account {
     _spaceAccount.load();
     if (_spaceAccount.signedIn ||
@@ -222,8 +217,12 @@ class RemoteAccessService {
             'space') {
       return _spaceAccount;
     }
-    _platformAccount.load();
-    return _platformAccount;
+    _emailAccount.load();
+    // Email login is managed by Space settings. An unassociated legacy
+    // account session must never enroll this device into Relay.
+    return ConfigurationDatabase.remoteSpaceId(db) != null
+        ? _emailAccount
+        : _spaceAccount;
   }
 
   String? _observedIdentity;
@@ -232,8 +231,6 @@ class RemoteAccessService {
     return '${transport.namespace}:${transport.syncSpaceId ?? transport.userId}';
   }
 
-  bool get usesSpace => account.namespace == 'sync_space';
-  bool usePlatform = true;
   RelayDeviceProfile? platformProfile;
   String? platformError;
   Future<void> Function()? onChanged;
@@ -241,15 +238,12 @@ class RemoteAccessService {
   Future<void>? _syncing;
   bool _closed = false;
 
-  RemoteNetwork get network => usePlatform ? platformNetwork : _custom;
+  RemoteNetwork get network => platformNetwork;
 
   List<DiscoveredSource> get discoveredSources {
-    if (!usePlatform || !account.signedIn) return const [];
+    if (!account.signedIn) return const [];
     final profile = platformProfile;
-    if (profile == null ||
-        account.userId != null &&
-            account.userId != profile.userId &&
-            account.syncSpaceId != profile.userId) {
+    if (profile == null || account.syncSpaceId != profile.userId) {
       return const [];
     }
     return profile.sources;
@@ -322,8 +316,7 @@ class RemoteAccessService {
 
   bool ownsSource(SourceRemote? source) =>
       source?.accountId == null ||
-      usePlatform &&
-          account.signedIn &&
+      account.signedIn &&
           platformProfile?.userId == source!.accountId &&
           (account.userId == null ||
               account.userId == source.accountId ||
@@ -341,12 +334,10 @@ class RemoteAccessService {
 
   RemoteAccessConfig? routeFor(SourceRemote? source) {
     if (source == null) return null;
-    if (!usePlatform) {
-      return source.accountId == null ? _custom.routeFor(source) : null;
-    }
     final profile = platformProfile;
     if (!account.signedIn ||
         profile == null ||
+        profile.userId != account.syncSpaceId ||
         !profile.valid ||
         source.accountId != null && !sourceAuthorized(source)) {
       return null;
@@ -413,20 +404,14 @@ class RemoteAccessService {
     );
   }
 
-  /// The locally imported configuration, whether or not it is in use.
-  RemoteNetwork get customNetwork => _custom;
-
-  /// The configuration the platform account provides, whether or not it is
-  /// in use.
+  /// Connection details issued to this device by its Space.
   RemoteNetwork get platformNetwork {
     final p = platformProfile;
-    if (p == null ||
-        !account.signedIn ||
-        (p.userId != account.userId && p.userId != account.syncSpaceId)) {
-      return const RemoteNetwork();
+    if (p == null || !account.signedIn || p.userId != account.syncSpaceId) {
+      return _policy;
     }
     final node = activeNode;
-    if (node == null) return const RemoteNetwork();
+    if (node == null) return _policy;
     return RemoteNetwork(
       outbound: {
         'type': 'vless',
@@ -436,10 +421,10 @@ class RemoteAccessService {
       },
       credential: {'uuid': p.uuid},
       proxies: p.proxies,
-      probeTimeoutMs: _custom.probeTimeoutMs,
-      stabilitySeconds: _custom.stabilitySeconds,
-      reconnectAttempts: _custom.reconnectAttempts,
-      reconnectDelayMs: _custom.reconnectDelayMs,
+      probeTimeoutMs: _policy.probeTimeoutMs,
+      stabilitySeconds: _policy.stabilitySeconds,
+      reconnectAttempts: _policy.reconnectAttempts,
+      reconnectDelayMs: _policy.reconnectDelayMs,
     );
   }
 
@@ -458,13 +443,6 @@ class RemoteAccessService {
   /// True when [activeNode] comes from a Connector report.
   bool get followsConnector => platformProfile?.activeNodeId != null;
 
-  void _preferences() => ConfigurationDatabase.writeSetting(
-    db,
-    _namespace,
-    'platform',
-    {'enabled': usePlatform},
-  );
-
   void startSubscription() {
     if (_closed || _refreshTimer != null || !account.signedIn) return;
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -479,9 +457,16 @@ class RemoteAccessService {
     final transport = account;
     final expected = transport.syncSpaceId ?? transport.userId;
     try {
-      account.load();
+      transport.load();
+      if (!transport.signedIn) {
+        platformProfile = null;
+        platformError = null;
+        _refreshTimer?.cancel();
+        _refreshTimer = null;
+        ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
+        return;
+      }
       if (platformProfile != null &&
-          platformProfile!.userId != account.userId &&
           platformProfile!.userId != account.syncSpaceId) {
         platformProfile = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
@@ -525,47 +510,6 @@ class RemoteAccessService {
     }
   }
 
-  Future<void> loginPlatform(String email, String password) async {
-    await load();
-    // Serialize with an in-flight refresh before replacing the account.
-    try {
-      await _syncing;
-    } catch (_) {}
-    await _platformAccount.login(email, password);
-    _spaceAccount.load();
-    if (!_spaceAccount.signedIn) {
-      ConfigurationDatabase.writeSetting(db, _namespace, 'identity', 'account');
-    }
-    platformProfile = null;
-    ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
-    try {
-      await refreshPlatform();
-    } finally {
-      startSubscription();
-    }
-  }
-
-  Future<void> selectPlatform() async {
-    await load();
-    usePlatform = true;
-    _preferences();
-    _configureTransport();
-    await onChanged?.call();
-  }
-
-  /// Switches back to the locally imported configuration; the platform
-  /// configuration stops being used.
-  Future<void> selectCustom() async {
-    await load();
-    if (!_custom.configured) {
-      throw const FormatException('No imported configuration');
-    }
-    usePlatform = false;
-    _preferences();
-    _configureTransport();
-    await onChanged?.call();
-  }
-
   final Map<String, int?> nodeLatencyMs = {};
 
   Future<void> testPlatformNodes({
@@ -594,27 +538,11 @@ class RemoteAccessService {
     }
   }
 
-  Future<void> logoutPlatform() async {
-    try {
-      await _syncing;
-    } catch (_) {}
-    try {
-      await account.logout();
-    } finally {
-      platformProfile = null;
-      _refreshTimer?.cancel();
-      _refreshTimer = null;
-      ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
-      _configureTransport();
-      await onChanged?.call();
-    }
-  }
-
   void dispose() {
     _closed = true;
     _refreshTimer?.cancel();
     unawaited(_identitySubscription.cancel());
-    _platformAccount.close();
+    _emailAccount.close();
     _spaceAccount.close();
   }
 
@@ -631,22 +559,21 @@ class RemoteAccessService {
     final value = ConfigurationDatabase.readSetting(db, _namespace, _key);
     if (value is Map) {
       try {
-        _custom = RemoteNetwork.fromJson(Map<String, dynamic>.from(value));
+        final saved = RemoteNetwork.fromJson(Map<String, dynamic>.from(value));
+        _policy = RemoteNetwork(
+          probeTimeoutMs: saved.probeTimeoutMs,
+          stabilitySeconds: saved.stabilitySeconds,
+          reconnectAttempts: saved.reconnectAttempts,
+          reconnectDelayMs: saved.reconnectDelayMs,
+          allowCellular: saved.allowCellular,
+        );
       } catch (_) {
         // Unreadable or incompatible settings are dropped: remote access
         // starts unconfigured.
-        _custom = const RemoteNetwork();
+        _policy = const RemoteNetwork();
       }
     }
     account.load();
-    final preference = ConfigurationDatabase.readSetting(
-      db,
-      _namespace,
-      'platform',
-    );
-    usePlatform = preference is Map
-        ? preference['enabled'] != false
-        : !_custom.configured;
     try {
       final cached = ConfigurationDatabase.readSetting(
         db,
@@ -658,8 +585,7 @@ class RemoteAccessService {
           : null;
       if (account.signedIn &&
           cached is Map &&
-          (cachedOwner == account.userId ||
-              cachedOwner == account.syncSpaceId)) {
+          cachedOwner == account.syncSpaceId) {
         platformProfile = RelayDeviceProfile.parse(
           Map<String, dynamic>.from(cached),
         );
@@ -683,47 +609,14 @@ class RemoteAccessService {
   Future<void> _write(RemoteNetwork next) async {
     next.validate();
     ConfigurationDatabase.writeSetting(db, _namespace, _key, next.toJson());
-    _custom = next;
+    _policy = next;
     _configureTransport();
-  }
-
-  /// Replaces the Relay connection with the App file exported by Relay
-  /// (`{"outbound", "proxies"}`). [check] may verify the outbound (with
-  /// `uuid`) before anything is saved.
-  Future<RemoteNetwork> importPairing(
-    String text, {
-    Future<void> Function(Map<String, dynamic> outbound, int port)? check,
-  }) async {
-    await load();
-    final pair = RemotePairing.parse(text.trim());
-    await check?.call(pair.outbound, pair.proxies.first.remotePort);
-    await _write(
-      RemoteNetwork(
-        outbound: {...pair.outbound}..remove('uuid'),
-        credential: {'uuid': pair.outbound['uuid']},
-        proxies: pair.proxies,
-      ),
-    );
-    usePlatform = false;
-    _preferences();
-    _configureTransport();
-    return network;
-  }
-
-  /// Removes the Relay connection and its credential, resetting local defaults.
-  Future<RemoteNetwork> clear() async {
-    await load();
-    await _write(_custom.cleared());
-    usePlatform = true;
-    _preferences();
-    _configureTransport();
-    return network;
   }
 
   Future<RemoteNetwork> savePolicy(RemoteNetwork next) async {
     await load();
     await _write(
-      _custom.copyWith(
+      _policy.copyWith(
         probeTimeoutMs: next.probeTimeoutMs,
         stabilitySeconds: next.stabilitySeconds,
         reconnectAttempts: next.reconnectAttempts,

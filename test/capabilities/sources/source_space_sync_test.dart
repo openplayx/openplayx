@@ -1,0 +1,246 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/capabilities/sources/source_space_sync.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
+import 'package:openplayx/data/remote_access/api_contract.dart';
+import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
+import 'package:openplayx/data/sync/sync_service.dart';
+
+import '../../data/sync/account_sync_test.dart' show setup;
+
+class _Sources extends SourceManager {
+  final list = <SourceConfig>[];
+  final secrets = <String, String>{};
+  @override
+  Future<void> load() async {}
+  @override
+  List<SourceConfig> get configs => List.unmodifiable(list);
+  @override
+  Future<String?> storedSecret(String id) async => secrets[id];
+  @override
+  Future<void> save(SourceConfig config, String secret) async {
+    list.removeWhere((c) => c.id == config.id);
+    list.add(config.copyWith(revision: config.revision + 1));
+    if (secret.isNotEmpty) secrets[config.id] = secret;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    list.removeWhere((c) => c.id == id);
+    secrets.remove(id);
+  }
+}
+
+/// The sync API's source and config documents, shared by both devices.
+class _Space {
+  final sources = <String, Map<String, dynamic>>{};
+  final configs = <String, Map<String, dynamic>>{};
+  final changes = <Map<String, dynamic>>[];
+  final wire = <String>[];
+
+  http.Response _json(Object value, String path) => http.Response.bytes(
+    utf8.encode(
+      jsonEncode(
+        ApiContract.request(Map<String, dynamic>.from(value as Map), path),
+      ),
+    ),
+    200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  void _changed(String kind, String id, Map<String, dynamic> data) => changes
+      .add({'seq': changes.length + 1, 'kind': kind, 'id': id, 'data': data});
+
+  Future<http.Response> handle(http.Request req) async {
+    wire.add(req.body);
+    final path = req.url.path;
+    final body = req.body.isEmpty
+        ? <String, dynamic>{}
+        : ApiContract.response(
+            jsonDecode(req.body) as Map<String, dynamic>,
+            path,
+          );
+    if (path == '/v1/data/sources/register') {
+      final uid = body['source_uid'] as String;
+      final source = sources[uid] ??= {
+        'source_uid': uid,
+        'name': body['name'],
+        'protocol': body['protocol'],
+        'namespace': body['namespace'],
+        'version': 1,
+      };
+      _changed('source', uid, source);
+      return _json(source, path);
+    }
+    if (path.startsWith('/v1/data/configs/')) {
+      final id = Uri.decodeComponent(
+        path.substring('/v1/data/configs/'.length),
+      );
+      final old =
+          configs[id] ??
+          {'id': id, 'version': 0, 'values': <String, dynamic>{}};
+      if (req.method == 'GET') return _json(old, path);
+      final values = Map<String, dynamic>.from(old['values'] as Map)
+        ..addAll(Map<String, dynamic>.from(body['patch'] as Map));
+      final next = configs[id] = {
+        'id': id,
+        'version': (old['version'] as int) + 1,
+        'values': values,
+      };
+      _changed('config', id, next);
+      return _json(next, path);
+    }
+    if (path == '/v1/data/changes') {
+      final cursor = int.parse(req.url.queryParameters['cursor'] ?? '0');
+      final items = changes.where((c) => (c['seq'] as int) > cursor).toList();
+      return _json({
+        'items': items,
+        'cursor': changes.length,
+        'until': changes.length,
+        'has_more': false,
+      }, path);
+    }
+    return http.Response('{}', 200);
+  }
+}
+
+typedef _Device = ({
+  AccountSyncService sync,
+  _Sources sources,
+  SourceSpaceSync runner,
+});
+
+_Device _device(_Space space, SpaceKey? key) {
+  final h = setup(space.handle);
+  if (key != null) {
+    ConfigurationDatabase.writeSetting(
+      h.configuration,
+      'sync_space_keys',
+      'a',
+      key.toJson(),
+    );
+  }
+  final sources = _Sources();
+  addTearDown(sources.dispose);
+  return (
+    sync: h.sync,
+    sources: sources,
+    runner: SourceSpaceSync(h.sync, sources),
+  );
+}
+
+const _nas = SourceConfig(
+  id: 'a-nas',
+  name: '',
+  kind: SourceKind.smb,
+  address: 'smb://192.168.1.211',
+  username: 'zyl',
+);
+
+void main() {
+  test('a connection joins the space with its password sealed and appears on the other device', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, key);
+    a.sources.list.add(_nas);
+    a.sources.secrets['a-nas'] = 'hunter2';
+    expect(await a.runner.run('a'), isTrue);
+
+    final uid = space.sources.keys.single;
+    final values = space.configs['source:$uid']!['values'] as Map;
+    expect(values['connection'], {
+      'kind': 'smb',
+      'address': 'smb://192.168.1.211',
+      'username': 'zyl',
+      'domain': '',
+    });
+    expect(space.wire.join(), isNot(contains('hunter2')));
+
+    await b.sync.pull('a');
+    expect(await b.runner.run('a'), isTrue);
+    final created = b.sources.list.single;
+    expect(created.address, 'smb://192.168.1.211');
+    expect(created.username, 'zyl');
+    expect(b.sources.secrets[created.id], 'hunter2');
+    expect(b.sync.sourceBindings().single['source_uid'], uid);
+    // Settled: nothing more to upload or apply.
+    final writes = space.changes.length;
+    expect(await a.runner.run('a'), isFalse);
+    await b.sync.pull('a');
+    expect(await b.runner.run('a'), isFalse);
+    expect(space.changes.length, writes);
+  });
+
+  test(
+    'an existing matching connection is reused and only receives the password',
+    () async {
+      final space = _Space(), key = SpaceKey.generate();
+      final a = _device(space, key), b = _device(space, key);
+      a.sources.list.add(_nas);
+      a.sources.secrets['a-nas'] = 'hunter2';
+      await a.runner.run('a');
+      b.sources.list.add(
+        const SourceConfig(
+          id: 'b-nas',
+          name: 'Mac VM',
+          kind: SourceKind.smb,
+          address: 'SMB://192.168.1.211/',
+          username: 'zyl',
+        ),
+      );
+      await b.sync.pull('a');
+      await b.runner.run('a');
+      expect(b.sources.list.single.id, 'b-nas');
+      expect(b.sources.secrets['b-nas'], 'hunter2');
+      expect(
+        b.sync.sourceBindings().single['source_uid'],
+        space.sources.keys.single,
+      );
+    },
+  );
+
+  test(
+    'a device without the space key gets the connection but not the password',
+    () async {
+      final space = _Space(), key = SpaceKey.generate();
+      final a = _device(space, key), b = _device(space, null);
+      a.sources.list.add(_nas);
+      a.sources.secrets['a-nas'] = 'hunter2';
+      await a.runner.run('a');
+      await b.sync.pull('a');
+      await b.runner.run('a');
+      expect(b.sources.list.single.address, 'smb://192.168.1.211');
+      expect(b.sources.secrets, isEmpty);
+      // It never overwrites the sealed password it cannot open.
+      final sealed = (space.configs.values.single['values'] as Map)['secret'];
+      b.sources.secrets[b.sources.list.single.id] = 'typed-on-b';
+      await b.runner.run('a');
+      expect((space.configs.values.single['values'] as Map)['secret'], sealed);
+    },
+  );
+
+  test('a changed password travels to the other device; a deleted connection stays deleted there', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, key);
+    a.sources.list.add(_nas);
+    a.sources.secrets['a-nas'] = 'hunter2';
+    await a.runner.run('a');
+    await b.sync.pull('a');
+    await b.runner.run('a');
+
+    a.sources.secrets['a-nas'] = 'correct horse';
+    await a.runner.run('a');
+    await b.sync.pull('a');
+    await b.runner.run('a');
+    expect(b.sources.secrets[b.sources.list.single.id], 'correct horse');
+
+    await b.sources.remove(b.sources.list.single.id);
+    await b.runner.run('a');
+    await b.runner.run('a');
+    expect(b.sources.list, isEmpty);
+    expect(a.sources.list, hasLength(1));
+  });
+}

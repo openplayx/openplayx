@@ -98,6 +98,9 @@ class AccountSyncService extends ChangeNotifier {
   final RelaySubscription? _injectedAccount;
   final RelaySubscription _platformAccount, _spaceAccount;
   late final SyncSpaceIdentity spaces;
+
+  /// Optional email proof is owned by Space management, not Remote Access.
+  RelaySubscription get emailAccount => _platformAccount;
   RelaySubscription get account {
     if (_injectedAccount != null) return _injectedAccount;
     _spaceAccount.load();
@@ -121,7 +124,29 @@ class AccountSyncService extends ChangeNotifier {
   bool _closed = false;
   final String _runtime = SyncStore.newId();
   String? error;
+
+  /// The space has an end-to-end key that this device has not received yet;
+  /// synced passwords stay sealed until another device approves it.
+  bool spaceKeyMissing = false;
+  bool _spaceKeyChecked = false;
+
+  /// Syncs the device's own source connections with the space. Set by the
+  /// library once it follows a source manager. Returns whether bindings
+  /// changed.
+  Future<bool> Function(String owner)? sourceSync;
   bool get busy => _running != null;
+
+  /// Catalog upload in progress: entries handled so far and to handle in
+  /// this run, or null when no upload is running.
+  ({int done, int total})? catalogProgress;
+  void _catalogStep({int done = 0, int total = 0}) {
+    final current = catalogProgress ?? (done: 0, total: 0);
+    catalogProgress = (
+      done: current.done + done,
+      total: current.total + total,
+    );
+    if (!_closed) notifyListeners();
+  }
   String? get accountId {
     account.load();
     return account.syncSpaceId ?? account.userId;
@@ -241,8 +266,9 @@ class AccountSyncService extends ChangeNotifier {
         space,
       );
     }
-    if (space is String)
-      account.rememberSyncSpace(space, expectedAccount: owner);
+    if (space is String) {
+      account.rememberSyncSpace(space, expectedAccount: owner, activate: true);
+    }
     store.put(accountId!, 'meta', 'space', profile);
     notifyListeners();
   }
@@ -351,11 +377,16 @@ class AccountSyncService extends ChangeNotifier {
     try {
       await registerDevice(owner);
       store.put(owner, 'meta', 'devices', await request(owner, '/devices'));
+      await _checkSpaceKey();
       await flush(owner);
       await catalog(owner);
       materializeOfflineSessions(owner);
       if (store.pending(owner).isNotEmpty) await flush(owner);
       await pull(owner);
+      if (await _syncSources(owner)) {
+        await catalog(owner);
+        if (store.pending(owner).isNotEmpty) await flush(owner);
+      }
       await projectCatalogBatched(owner);
       await replayProgress(owner);
       error = store.all(owner, 'unmapped_sample').isEmpty
@@ -367,6 +398,36 @@ class AccountSyncService extends ChangeNotifier {
           : e is StateError
           ? 'account_changed'
           : 'sync_unavailable';
+    }
+  }
+
+  /// Once per run, or until the key arrives: a failure here never stops the
+  /// rest of the sync.
+  Future<void> _checkSpaceKey() async {
+    if (!usesSpaceSession || (_spaceKeyChecked && !spaceKeyMissing)) return;
+    try {
+      spaceKeyMissing = !await spaces.ensureSpaceKey();
+      _spaceKeyChecked = true;
+    } on Object {
+      // Retried on the next sync.
+    }
+  }
+
+  /// Forgets the key check, e.g. after another device has just approved
+  /// this one.
+  void spaceKeyChanged() {
+    _spaceKeyChecked = false;
+    spaceKeyMissing = false;
+  }
+
+  Future<bool> _syncSources(String owner) async {
+    final run = sourceSync;
+    if (run == null) return false;
+    try {
+      return await run(owner);
+    } on Object {
+      // A source that cannot be reconciled must not block playback sync.
+      return false;
     }
   }
 
@@ -731,6 +792,27 @@ class AccountSyncService extends ChangeNotifier {
     String? sourceUid,
     String root = '',
   }) async {
+    await registerSource(
+      localId,
+      name: name,
+      protocol: protocol,
+      namespace: namespace,
+      sourceUid: sourceUid,
+      root: root,
+    );
+    await synchronize();
+  }
+
+  /// Registers and binds a source without starting a sync, for callers that
+  /// already run inside one. Returns the space source UID.
+  Future<String> registerSource(
+    String localId, {
+    required String name,
+    required String protocol,
+    required String namespace,
+    String? sourceUid,
+    String root = '',
+  }) async {
     if (!enabled) throw StateError('sync_not_enabled');
     final owner = accountId!, uid = sourceUid ?? SyncStore.newId();
     final source = await mutation(owner, '/sources/register', 'bind:$localId', {
@@ -747,7 +829,7 @@ class AccountSyncService extends ChangeNotifier {
         'root': root,
       });
     });
-    await synchronize();
+    return source['source_uid'] as String;
   }
 
   String canonicalItem(
@@ -799,11 +881,16 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<void> catalog(String owner) async {
     final worker = executor?.call();
-    if (worker != null) {
-      await _catalogInWorker(owner, worker);
-      return;
+    try {
+      if (worker != null) {
+        await _catalogInWorker(owner, worker);
+      } else {
+        await _catalogInline(owner);
+      }
+    } finally {
+      catalogProgress = null;
+      if (!_closed) notifyListeners();
     }
-    await _catalogInline(owner);
   }
 
   Future<void> _catalogInWorker(
@@ -844,12 +931,13 @@ class AccountSyncService extends ChangeNotifier {
         'sftp',
         'local',
       ].contains(definition?['protocol']);
-      await worker.request('catalogStart', {
+      final total = await worker.request('catalogStart', {
         'token': token,
         'source': source,
         'after': after,
         'until': revision,
       });
+      if (total is int && total > 0) _catalogStep(total: total);
       try {
         var last = '';
         while (true) {
@@ -873,6 +961,9 @@ class AccountSyncService extends ChangeNotifier {
           }
 
           final fresh = rows.where((r) => r['mapping'] == null).toList();
+          if (rows.length > fresh.length) {
+            _catalogStep(done: rows.length - fresh.length);
+          }
           for (var offset = 0; offset < fresh.length;) {
             final payload = <Map<String, dynamic>>[],
                 batch = <Map<String, Object?>>[];
@@ -926,6 +1017,7 @@ class AccountSyncService extends ChangeNotifier {
                 local['mapping'] = mapping;
               }
             });
+            _catalogStep(done: batch.length);
           }
           for (final row in rows) {
             final mapping = row['mapping'] as Map?, key = keyFor(row);
@@ -1034,6 +1126,7 @@ class AccountSyncService extends ChangeNotifier {
       }
 
       final fresh = rows.where((r) => !mappings.containsKey(r['id'])).toList();
+      _catalogStep(total: rows.length, done: rows.length - fresh.length);
       for (var offset = 0; offset < fresh.length;) {
         final batch = <Row>[], payload = <Map<String, dynamic>>[];
         while (offset < fresh.length && batch.length < 25) {
@@ -1080,6 +1173,7 @@ class AccountSyncService extends ChangeNotifier {
           store.put(owner, 'resource_binding', local['id'] as String, mapping);
           mappings[local['id'] as String] = mapping;
         }
+        _catalogStep(done: batch.length);
       }
       for (final row in rows) {
         final local = row['id'] as String,
@@ -1979,6 +2073,13 @@ class AccountSyncService extends ChangeNotifier {
                 .firstOrNull?['name']
             as String? ??
         id;
+  }
+
+  /// The server-assigned id of this install's device in the current space.
+  String? get localDeviceId {
+    final owner = accountId;
+    if (owner == null) return null;
+    return store.get(owner, 'meta', 'device')?['device_id'] as String?;
   }
 
   List<Map<String, dynamic>> get devices {

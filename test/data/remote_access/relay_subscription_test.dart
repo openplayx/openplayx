@@ -12,8 +12,6 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 
-import 'remote_access_service_test.dart' show appFile;
-
 Map<String, dynamic> profile({
   String revision = '1',
   int minutes = 30,
@@ -25,7 +23,8 @@ Map<String, dynamic> profile({
   'validUntil': DateTime.now()
       .add(Duration(minutes: minutes))
       .toIso8601String(),
-  'userId': 'user_a',
+  'spaceId': 'space_a',
+  'userId': 'space_a',
   'deviceId': 'device_a',
   'credential': {
     'type': 'vless',
@@ -64,6 +63,19 @@ Map<String, dynamic> profile({
     },
   ],
 };
+Future<void> joinSpace(RemoteAccessService remote) async {
+  remote.account.adoptSpaceSession({
+    'identityType': 'sync-space',
+    'userId': 'space_a',
+    'spaceId': 'space_a',
+    'accessToken': 'opxs_a_test',
+    'refreshToken': 'opxs_r_test',
+    'expiresIn': 900,
+  });
+  await remote.load();
+  await remote.refreshPlatform();
+}
+
 void main() {
   late Database db;
   late RemoteAccessService remote;
@@ -97,18 +109,16 @@ void main() {
           200,
         );
       }
-      expect(request.headers['Authorization'], 'Bearer access');
-      if (path == '/v1/auth/accounts/current') {
-        return http.Response(
-          '{"userId":"user_a","email":"user@example.com"}',
-          200,
-        );
+      expect(request.headers['Authorization'], 'Bearer opxs_a_test');
+      if (path == '/v1/auth/accounts/current' ||
+          path == '/v1/spaces/sessions/current') {
+        return http.Response('{"userId":"space_a","spaceId":"space_a"}', 200);
       }
-      if (path == '/v1/remote-access/app/devices') {
+      if (path == '/v1/spaces/devices/register') {
         bound = true;
         return http.Response('{"device":{"deviceId":"device_a"}}', 201);
       }
-      if (path == '/v1/auth/sessions/logout') return http.Response('{}', 200);
+      if (path == '/v1/spaces/sessions/logout') return http.Response('{}', 200);
       if (denied) {
         return http.Response('{"error":{"code":"relay_device_revoked"}}', 401);
       }
@@ -122,7 +132,11 @@ void main() {
     });
     remote = RemoteAccessService(
       db,
-      subscription: RelaySubscription(db, client: client),
+      spaceSubscription: RelaySubscription(
+        db,
+        namespace: 'sync_space',
+        client: client,
+      ),
     );
   });
   tearDown(() {
@@ -132,10 +146,11 @@ void main() {
   test(
     'late Relay response cannot replace a different persisted account',
     () async {
-      await remote.loginPlatform('user@example.com', 'password');
+      await joinSpace(remote);
       final started = Completer<void>(), response = Completer<http.Response>();
       final client = RelaySubscription(
         db,
+        namespace: 'sync_space',
         client: MockClient((request) async {
           started.complete();
           return response.future;
@@ -145,18 +160,20 @@ void main() {
       final pending = client.fetchProfile();
       final rejected = expectLater(pending, throwsStateError);
       await started.future;
-      ConfigurationDatabase.writeSetting(db, 'relay_account', 'session', {
-        'userId': 'user_b',
+      ConfigurationDatabase.writeSetting(db, 'sync_space', 'session', {
+        'userId': 'space_b',
+        'spaceId': 'space_b',
         'accessToken': 'access_b',
         'refreshToken': 'refresh_b',
         'expiresAt': DateTime.now()
             .add(const Duration(minutes: 15))
             .toIso8601String(),
       });
+      expect(remote.routeFor(const SourceRemote(proxy: 'service_a')), isNull);
       response.complete(http.Response(jsonEncode(profile()), 200));
       await rejected;
       remote.account.load();
-      expect(remote.account.userId, 'user_b');
+      expect(remote.account.userId, 'space_b');
     },
   );
   test('registration requests email setup without creating an authenticated session', () async {
@@ -167,9 +184,8 @@ void main() {
   });
   test('platform defaults load on login, register once, sort nodes and preserve service identities', () async {
     await remote.load();
-    expect(remote.usePlatform, isTrue);
     expect(remote.network.configured, isFalse);
-    await remote.loginPlatform('user@example.com', 'private-password');
+    await joinSpace(remote);
     expect(remote.network.outbound!['server'], 'a.relay.test');
     expect(remote.network.proxies.single.name, 'service_a');
     expect(
@@ -180,9 +196,7 @@ void main() {
     );
     await remote.refreshPlatform();
     expect(
-      requests
-          .where((r) => r.url.path == '/v1/remote-access/app/devices')
-          .length,
+      requests.where((r) => r.url.path == '/v1/spaces/devices/register').length,
       1,
     );
     responseProfile = profile(revision: '2');
@@ -197,35 +211,23 @@ void main() {
     await remote.refreshPlatform();
     expect(remote.followsConnector, isTrue);
     expect(remote.network.outbound!['server'], 'a.relay.test');
-    await remote.selectPlatform();
     expect(remote.network.outbound!['server'], 'a.relay.test');
   });
-  test('custom import remains authoritative during platform refresh; restore keeps the custom document', () async {
-    await remote.importPairing(appFile());
-    await remote.loginPlatform('user@example.com', 'password');
-    expect(remote.usePlatform, isFalse);
-    expect(remote.network.outbound!['server'], 'relay.example');
-    responseProfile = profile(revision: '2');
-    await remote.refreshPlatform();
-    expect(remote.network.outbound!['server'], 'relay.example');
-    await remote.selectPlatform();
-    expect(remote.network.outbound!['server'], 'a.relay.test');
-    final saved =
-        db
-                .select(
-                  "SELECT value_json FROM settings WHERE namespace='remote_access' AND key='network'",
-                )
-                .single['value_json']
-            as String;
-    expect(saved, contains('relay.example'));
-    final reopened = RemoteAccessService(db);
-    await reopened.load();
-    expect(reopened.usePlatform, isTrue);
-    expect(reopened.network.outbound!['server'], 'a.relay.test');
-    reopened.dispose();
-  });
+  test(
+    'the Space profile remains available after reopening the service',
+    () async {
+      await joinSpace(remote);
+      responseProfile = profile(revision: '2');
+      await remote.refreshPlatform();
+      final reopened = RemoteAccessService(db);
+      await reopened.load();
+      expect(reopened.network.outbound!['server'], 'a.relay.test');
+      expect(reopened.platformProfile!.revision, BigInt.two);
+      reopened.dispose();
+    },
+  );
   test('expired freshness keeps a fixed route; withdrawn nodes and revoked devices remove it', () async {
-    await remote.loginPlatform('user@example.com', 'password');
+    await joinSpace(remote);
     responseProfile = profile(revision: '2', empty: true);
     await remote.refreshPlatform();
     expect(remote.network.configured, isFalse);
@@ -249,12 +251,12 @@ void main() {
       (await remote.account.requestAccount(
         '/v1/auth/accounts/current',
       ))['userId'],
-      'user_a',
+      'space_a',
     );
     expect(remote.network.configured, isFalse);
   });
   test('transient failures retain the lease; rollback is rejected; sign out clears platform credentials', () async {
-    await remote.loginPlatform('user@example.com', 'password');
+    await joinSpace(remote);
     responseProfile = profile(revision: '5');
     await remote.refreshPlatform();
     responseProfile = profile(revision: '4');
@@ -267,13 +269,14 @@ void main() {
     );
     expect(remote.network.configured, isTrue);
     offline = false;
-    await remote.logoutPlatform();
+    await remote.account.logout();
+    await remote.refreshPlatform();
     expect(remote.account.signedIn, isFalse);
     expect(remote.network.configured, isFalse);
   });
   test('devices follow the Connector node; a removed node falls back until the next report', () async {
     responseProfile = profile(readyNode: 'node_b');
-    await remote.loginPlatform('user@example.com', 'password');
+    await joinSpace(remote);
     await remote.testPlatformNodes(
       probe: (node) async {
         if (node['nodeId'] == 'node_b') {

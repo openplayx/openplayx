@@ -46,8 +46,15 @@ void main() {
           ['r$i', 'm$i', 'nas', '/Media/movie$i.mp4', 'Movie $i'],
         );
       }
+      final progress = <({int done, int total})>[];
+      h.sync.addListener(() {
+        if (h.sync.catalogProgress case final p?) progress.add(p);
+      });
       await h.sync.catalog('a');
       expect(batches.map((b) => b.length), [25, 1]);
+      expect(progress.first, (done: 0, total: 26));
+      expect(progress.map((p) => p.done), [0, 25, 26]);
+      expect(h.sync.catalogProgress, isNull, reason: 'cleared when done');
       expect(batches.first.first['itemId'], startsWith('movie'));
       expect(h.sync.store.all('a', 'resource_binding'), hasLength(26));
       await h.sync.catalog('a');

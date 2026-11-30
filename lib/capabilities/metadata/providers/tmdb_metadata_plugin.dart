@@ -472,8 +472,9 @@ class TmdbMetadataPlugin implements Plugin, MetadataCapability {
     }
     final children = <MetadataRecord>[];
     if (details && kind == MediaKind.series) {
-      for (final s in (j['seasons'] as List? ?? const <dynamic>[])
-          .cast<Map<String, dynamic>>()) {
+      for (final s
+          in (j['seasons'] as List? ?? const <dynamic>[])
+              .cast<Map<String, dynamic>>()) {
         children.add(
           _record(
             s,
@@ -490,8 +491,9 @@ class TmdbMetadataPlugin implements Plugin, MetadataCapability {
         );
       }
     } else if (details && kind == MediaKind.season) {
-      for (final e in (j['episodes'] as List? ?? const <dynamic>[])
-          .cast<Map<String, dynamic>>()) {
+      for (final e
+          in (j['episodes'] as List? ?? const <dynamic>[])
+              .cast<Map<String, dynamic>>()) {
         children.add(
           _record(
             e,

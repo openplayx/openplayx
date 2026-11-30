@@ -11,6 +11,10 @@
   "system": "System",
   "light": "Light",
   "dark": "Dark",
+  "themeAppleTv": "Apple TV",
+  "themeBlueRadiance": "Blue Radiance",
+  "themePurpleHaze": "Purple Haze",
+  "themeWmc": "WMC",
   "appearance": "Appearance",
   "themeMode": "Theme",
   "themeDescription": "Apply now and restore on launch",
@@ -568,7 +572,7 @@
   "localLibrary": "Local library",
   "remoteHomeAccess": "Home remote access",
   "remoteProxy": "Service (frpc proxy)",
-  "remoteNoProxies": "No proxies available yet: import the App configuration from your Relay in Settings → Remote access first.",
+  "remoteNoProxies": "No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.",
   "remoteProxyMissing": "{name} (not in the current App configuration)",
   "@remoteProxyMissing": {
     "placeholders": {
@@ -1141,9 +1145,9 @@
   "remoteRelayServer": "Relay server",
   "remoteRelayFooter": "The whole App shares this connection. Credentials are kept in system secure storage.",
   "remoteAvailableServices": "Available services",
-  "remoteAvailableServicesFooter": "Registered on Relay by Home. Pick one for a source under “Edit source → Home remote access”.",
+  "remoteAvailableServicesFooter": "Services are provided by the current Space. Choose one under Edit source → Home remote access.",
   "remoteNeedsAttention": "Needs attention",
-  "remoteSourceProxyMissing": "Its remote access service is not in the current configuration, so remote connection is unavailable.",
+  "remoteSourceProxyMissing": "This service is unavailable in the current Space. Remote connection is unavailable.",
   "statusConfigured": "Configured",
   "statusNotConfigured": "Not configured",
   "statusAvailable": "Available",
@@ -1575,7 +1579,7 @@
   "errAttachmentsUnsupported": "This source does not support reading attachments",
   "errWriteUnsupported": "This source does not support writing.",
   "errWriteTimeout": "Writing timed out. Temporary files starting with .openplayx- may remain on the server.",
-  "errSourceProxyMissing": "The remote access service this source uses is no longer in the App configuration. Import the App configuration from Relay in Settings → Remote access.",
+  "errSourceProxyMissing": "This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.",
   "errReloadBeforeTest": "Reload the configuration before testing.",
   "errTestTimeout": "Connection test timed out.",
   "errTestFailed": "Connection test failed. Check the address, permissions and credentials.",
@@ -2286,8 +2290,10 @@
   "syncNow": "Sync now",
   "syncEnabled": "Space sync enabled",
   "syncDisabled": "Space sync paused",
-  "syncConsent": "Choose sources to share after enabling. Existing local watch records are not imported automatically.",
+  "syncConsent": "Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.",
   "syncPending": "Pending uploads: {count}",
+  "syncCatalogProgress": "Uploading media catalog: {done} / {total}",
+  "@syncCatalogProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "@syncPending": {
     "placeholders": {
       "count": {
@@ -2303,13 +2309,6 @@
       }
     }
   },
-  "syncBindSource": "Associate a source",
-  "syncLocalConnection": "This device’s connection",
-  "syncNewSource": "Register a new logical source",
-  "syncVerifiedSource": "Existing verified source",
-  "syncNamespace": "Source namespace / share",
-  "syncRoot": "This connection’s root mapping",
-  "syncVerify": "I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.",
   "syncSources": "Shared sources",
   "syncResources": "Resources and watch history",
   "syncHistory": "Watch history",
@@ -2322,7 +2321,7 @@
   "syncCandidates": "Offline resume candidates",
   "syncImportLocal": "Import local watch records",
   "syncImportConfirm": "Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.",
-  "syncEmpty": "No shared records yet. Associate a source, then sync its scanned resources.",
+  "syncEmpty": "No shared records yet. This device's network sources join automatically; their scanned media follows.",
   "syncOnlyEpisode": "Subtitle choice: this resource only",
   "syncWholeSeries": "Subtitle choice: whole series",
   "syncReplace": "Confirm content replacement",
@@ -2348,8 +2347,11 @@
   "syncRevokeConfirm": "Revoke sync access for this device? Its cached data stays local. Account sign-in and Relay access are independent.",
   "syncReactivate": "Sign in again to restore this device",
   "syncDevices": "Sync devices",
+  "syncThisDevice": "This device",
   "syncSpaceTitle": "Sync space",
   "syncSpaceDescription": "Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.",
+  "syncSpaceCreating": "Creating your Space…",
+  "syncSpacePreparingDevice": "Preparing this device for sync and remote access…",
   "syncSpaceCreate": "Create a sync space",
   "syncSpaceJoin": "Join from a new device",
   "syncSpaceEmail": "Use an email account instead",
@@ -2363,6 +2365,18 @@
   "syncSpaceRotateWarning": "The previous recovery key will stop working. Paired devices remain connected. Save the replacement key.",
   "syncSpaceWaiting": "On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.",
   "syncSpaceExpires": "Valid for 5 minutes. No data is shared until an existing device approves.",
+  "syncSpaceSafetyCode": "Safety code {code}",
+  "@syncSpaceSafetyCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSpaceKeyWaiting": "On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.",
+  "syncSpaceKeyMissing": "Passwords are not synced to this device yet",
+  "syncSpaceKeyMissingDescription": "Synced connections arrive without their passwords until a device that has the space key approves this one.",
+  "syncSpaceGetKey": "Get from another device",
   "syncSpaceApprove": "Connect a device",
   "syncSpaceVerify": "Check that the device and code match. Approving gives this device access to this space’s data and remote media services.",
   "syncSpaceReject": "Reject",
@@ -2379,7 +2393,31 @@
   "syncSpaceAccountConflict": "This account or space is already linked. Use the existing space; data from different spaces is not merged automatically.",
   "remoteSpaceHint": "Remote access is granted by your space. Manage devices and access in Space settings.",
   "remoteSpaceJoinHint": "Join a space in Settings to automatically access its remote media services.",
-  "remoteSpaceMigration": "Move existing remote services into this space",
-  "remoteSpaceMigrationWarning": "All devices in this space will gain access to your existing remote media services, including services added later. Continue?",
-  "remoteSpaceMigrationDone": "Remote services moved into this space."
+  "userFeedback": "User feedback",
+  "userFeedbackPlaceholder": "What happened? What did you expect? Please avoid passwords or other sensitive information.",
+  "userFeedbackName": "Name (optional)",
+  "userFeedbackEmail": "Email (optional)",
+  "userFeedbackSubmit": "Send feedback",
+  "userFeedbackSuccess": "Thank you for your feedback!",
+  "userFeedbackError": "Unable to send feedback. Please try again.",
+  "userFeedbackRequired": "Please enter a description.",
+  "userFeedbackRequiredLabel": " (Required)",
+  "userFeedbackUnavailable": "Feedback is currently unavailable. Please try again later.",
+  "userFeedbackMessage": "Description",
+  "updateCheck": "Check for updates",
+  "updateChecking": "Checking…",
+  "updateAvailable": "A new version {version} is available",
+  "updateViewRelease": "View update",
+  "updateLater": "Later",
+  "updateIgnore": "Ignore this version",
+  "updateCurrent": "You’re using the latest available version.",
+  "updateCheckFailed": "Could not check for updates. Please try again.",
+  "updateOpenFailed": "Could not open the update page.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

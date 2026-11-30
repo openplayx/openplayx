@@ -29,7 +29,6 @@ import '../../data/sources/network_file_sources.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/remote_access/remote_transport.dart';
 import '../../data/remote_access/remote_access_service.dart';
-import '../../data/remote_access/remote_native.dart';
 import '../../data/remote_access/discovered_source.dart';
 import '../../data/remote_access/remote_config.dart';
 
@@ -131,8 +130,6 @@ class SourceManager {
     SourceStateStore? sourceState,
     SourceSecureStore? secureStore,
     RemoteAccessService? remoteAccess,
-    Future<void> Function(Map<String, dynamic> outbound, int port)?
-    remoteCoreValidator,
   }) : _configuration = configuration,
        _ownsConfiguration = configuration == null,
        // An injected configuration (tests) gets a throwaway state store.
@@ -145,7 +142,6 @@ class SourceManager {
       () => _configuration!,
       secureStore: secureStore,
     );
-    _remoteCoreValidator = remoteCoreValidator ?? _checkRemoteCore;
     _remote =
         remoteAccess ??
         (configuration == null ? null : RemoteAccessService.memory());
@@ -157,19 +153,6 @@ class SourceManager {
   SourceStateStore? _state;
   bool _ownsState = false;
   late final SourceCredentialBroker _credentials;
-  late final Future<void> Function(Map<String, dynamic> outbound, int port)
-  _remoteCoreValidator;
-
-  /// Starts and stops the embedded sing-box core once with an imported
-  /// outbound, so a broken App file is rejected before it is saved.
-  static Future<void> _checkRemoteCore(
-    Map<String, dynamic> outbound,
-    int port,
-  ) async {
-    final core = RemoteNative.instance;
-    core.stop(core.start(outbound, port));
-  }
-
   RemoteAccessService? _remote;
   Future<RemoteAccessService>? _openingRemote;
   Future<RemoteAccessService> get remoteSettings =>
@@ -201,11 +184,8 @@ class SourceManager {
   );
   bool get platformSignedIn => _remote?.account.signedIn ?? false;
 
-  /// Whether connector sources are synced at all: platform mode is on and an
-  /// account is signed in. Remote access is optional; without it the Sources
-  /// page shows no connector UI.
-  bool get syncsDiscoveredSources =>
-      (_remote?.usePlatform ?? false) && platformSignedIn;
+  /// Space membership enables the Connector service directory.
+  bool get syncsDiscoveredSources => platformSignedIn;
   String? get sourceSyncError => _remote?.platformError;
   List<DiscoveredSource> get discoveredSources =>
       _remote?.discoveredSources ?? const [];
@@ -244,7 +224,7 @@ class SourceManager {
   Future<void> syncDiscoveredSources() async {
     await load();
     final remote = await remoteSettings;
-    if (remote.usePlatform && remote.account.signedIn) {
+    if (remote.account.signedIn) {
       await remote.refreshPlatform();
     }
   }
@@ -309,7 +289,7 @@ class SourceManager {
   }
 
   void _migrateDiscoveredSources(RemoteAccessService remote) {
-    if (!remote.usePlatform || remote.platformProfile?.valid != true) return;
+    if (remote.platformProfile?.valid != true) return;
     for (final c in _configuration!.load()) {
       final link = c.remote;
       if (link == null) continue;
@@ -317,10 +297,6 @@ class SourceManager {
           !remote.ownsSource(link) &&
           !remote.canMigrateSource(link))
         continue;
-      if (link.accountId == null &&
-          remote.customNetwork.proxy(link.proxy) != null) {
-        continue;
-      }
       final entry = remote.discoveredSources
           .where(
             (s) =>
@@ -1067,18 +1043,6 @@ class SourceManager {
       clearRemoteAccess: route == null,
       remoteRuntimePolicy: network.runtimePolicy,
     );
-  }
-
-  /// Imports the App file exported by Relay and re-resolves every source.
-  Future<void> importRemotePairing(String text) async {
-    final remote = await remoteSettings;
-    await remote.importPairing(text, check: _remoteCoreValidator);
-    await _reattach();
-  }
-
-  Future<void> clearRemoteNetwork() async {
-    await (await remoteSettings).clear();
-    await _reattach();
   }
 
   Future<void> saveRemotePolicy(RemoteNetwork policy) async {

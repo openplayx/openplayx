@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../data/remote_access/relay_subscription.dart';
+import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/sync/sync_space_identity.dart';
 import '../../l10n/l10n.dart';
@@ -17,9 +18,11 @@ import '../../ui/components/settings/settings_section.dart';
 
 Future<void> showSyncRecoveryKey(
   BuildContext context,
-  AccountSyncService sync,
-) async {
-  final owner = sync.accountId, key = await sync.spaces.recoveryKey();
+  AccountSyncService sync, {
+  String? initialKey,
+}) async {
+  final owner = sync.accountId;
+  final key = initialKey ?? await sync.spaces.recoveryKey();
   if (!context.mounted || sync.accountId != owner) return;
   await showDialog<void>(
     context: context,
@@ -177,6 +180,7 @@ class SyncSpaceSetupPage extends StatefulWidget {
 
 class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
   bool _busy = false, _failed = false;
+  String? _stage, _createdKey, _createdOwner;
   Future<void> _run(Future<bool> Function() action) async {
     if (_busy) return;
     setState(() {
@@ -188,7 +192,12 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _stage = null;
+        });
+      }
     }
   }
 
@@ -202,7 +211,16 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
         children: [
           Text(l.syncSpaceDescription),
           const SizedBox(height: 20),
-          if (_busy) const LinearProgressIndicator(),
+          if (_busy) ...[
+            const LinearProgressIndicator(),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _stage ?? l.loading,
+                key: const ValueKey('sync-space-progress'),
+              ),
+            ),
+          ],
           if (_failed) Text(l.syncSpaceRequestFailed),
           SettingsSection(
             title: l.syncSpaceTitle,
@@ -214,14 +232,26 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
                   onPressed: _busy
                       ? null
                       : () => _run(() async {
-                          await widget.sync.spaces.create();
-                          await widget.sync.registerDevice(
-                            widget.sync.accountId!,
-                          );
+                          if (_createdKey == null) {
+                            setState(() => _stage = l.syncSpaceCreating);
+                            _createdKey = await widget.sync.spaces.create();
+                            _createdOwner = SyncSpaceIdentity.parseRecovery(
+                              _createdKey!,
+                            ).$1;
+                          }
+                          if (!mounted) return false;
+                          setState(() => _stage = l.syncSpacePreparingDevice);
+                          widget.sync.checkAccount(_createdOwner!);
+                          await widget.sync.registerDevice(_createdOwner!);
+                          widget.sync.checkAccount(_createdOwner!);
                           widget.sync.accountChanged();
                           if (!mounted) return false;
                           setState(() => _busy = false);
-                          await showSyncRecoveryKey(this.context, widget.sync);
+                          await showSyncRecoveryKey(
+                            this.context,
+                            widget.sync,
+                            initialKey: _createdKey,
+                          );
                           return true;
                         }),
                   child: Text(l.syncSpaceCreate),
@@ -272,14 +302,22 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
 }
 
 class SyncSpaceJoinPage extends StatefulWidget {
-  const SyncSpaceJoinPage({super.key, required this.sync});
+  const SyncSpaceJoinPage({
+    super.key,
+    required this.sync,
+    this.keyOnly = false,
+  });
   final AccountSyncService sync;
+
+  /// A device already in the space asks another device for the space key.
+  final bool keyOnly;
   @override
   State<SyncSpaceJoinPage> createState() => _SyncSpaceJoinPageState();
 }
 
 class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
   Map<String, dynamic>? _pair;
+  String? _safety;
   Timer? _timer;
   bool _polling = false, _failed = false, _done = false;
   @override
@@ -290,13 +328,18 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 
   Future<void> _start() async {
     try {
-      final pair = await widget.sync.spaces.startPairing();
+      final pair = await widget.sync.spaces.startPairing(
+        keyOnly: widget.keyOnly,
+      );
+      final key = pair['public_key'] as String?;
+      final safety = key == null ? null : await SpaceCrypto.safetyCode(key);
       if (!mounted) {
         await widget.sync.spaces.cancelPairing();
         return;
       }
       setState(() {
         _pair = pair;
+        _safety = safety;
         _failed = false;
       });
       _timer = Timer.periodic(
@@ -316,7 +359,9 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
         await widget.sync.registerDevice(widget.sync.accountId!);
         _done = true;
         _timer?.cancel();
+        widget.sync.spaceKeyChanged();
         widget.sync.accountChanged();
+        if (widget.keyOnly) unawaited(widget.sync.synchronize());
         if (mounted) Navigator.pop(context, true);
       }
     } catch (_) {
@@ -344,7 +389,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
       pageContext: const PageContextData(pageType: 'sync_space_join'),
       body: SettingsListView(
         children: [
-          Text(l.syncSpaceWaiting),
+          Text(widget.keyOnly ? l.syncSpaceKeyWaiting : l.syncSpaceWaiting),
           const SizedBox(height: 24),
           if (code != null)
             Center(
@@ -354,7 +399,10 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                     color: Colors.white,
                     padding: const EdgeInsets.all(16),
                     child: QrImageView(
-                      data: SyncSpaceIdentity.pairingQr(code),
+                      data: SyncSpaceIdentity.pairingQr(
+                        code,
+                        _pair?['public_key'] as String?,
+                      ),
                       size: 200,
                     ),
                   ),
@@ -363,6 +411,13 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                     '${code.substring(0, 5)} ${code.substring(5)}',
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
+                  if (_safety != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l.syncSpaceSafetyCode(_safety!),
+                      key: const ValueKey('sync-space-safety-code'),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(l.syncSpaceExpires),
                 ],
@@ -416,6 +471,9 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
     super.dispose();
   }
 
+  /// The joining device's key as the scanned QR shows it.
+  String? _scannedKey;
+
   Future<void> _lookup() async {
     if (_busy) return;
     setState(() {
@@ -424,6 +482,12 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
     });
     try {
       final pair = await widget.sync.spaces.lookup(_input.text);
+      final key = pair['public_key'] as String?;
+      // The API must forward the key this device scanned, or nothing at all.
+      if (_scannedKey != null && key != _scannedKey) {
+        throw StateError('pairing_key_mismatch');
+      }
+      final safety = key == null ? null : await SpaceCrypto.safetyCode(key);
       if (!mounted || widget.sync.accountId != _owner) return;
       final l = AppLocalizations.of(context);
       setState(() => _busy = false);
@@ -431,13 +495,17 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
         context,
         title: l.syncSpaceApprove,
         message:
-            '${l.syncSpaceVerify}\n\n${pair['name']} (${pair['platform']})\n${pair['code']}',
+            '${l.syncSpaceVerify}\n\n${pair['name']} (${pair['platform']})\n${pair['code']}'
+            '${safety == null ? '' : '\n${l.syncSpaceSafetyCode(safety)}'}',
         confirmLabel: l.syncSpaceApprove,
         cancelLabel: l.syncSpaceReject,
       );
       if (widget.sync.accountId != _owner) return;
       if (confirmed) {
-        await widget.sync.spaces.approve(pair['code'] as String);
+        await widget.sync.spaces.approve(
+          pair['code'] as String,
+          publicKey: key,
+        );
       } else {
         await widget.sync.spaces.reject(pair['code'] as String);
       }
@@ -469,6 +537,7 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
           TextField(
             key: const ValueKey('sync-space-pair-code'),
             controller: _input,
+            onChanged: (_) => _scannedKey = null,
             autocorrect: false,
             enableSuggestions: false,
             textCapitalization: TextCapitalization.characters,
@@ -487,7 +556,8 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
                         ),
                       );
                       if (mounted && code != null) {
-                        _input.text = code;
+                        _input.text = SyncSpaceIdentity.pairingCode(code);
+                        _scannedKey = SyncSpaceIdentity.pairingKey(code);
                         await _lookup();
                       }
                     },
@@ -555,11 +625,11 @@ class _ScanPairingPageState extends State<_ScanPairingPage>
           if (_done) return;
           for (final barcode in capture.barcodes) {
             try {
-              final code = SyncSpaceIdentity.pairingCode(
-                barcode.rawValue ?? '',
-              );
+              final raw = barcode.rawValue ?? '';
+              SyncSpaceIdentity.pairingCode(raw);
               _done = true;
-              Navigator.pop(context, code);
+              // The whole QR: it also carries the joining device's key.
+              Navigator.pop(context, raw);
               return;
             } on FormatException {
               continue;

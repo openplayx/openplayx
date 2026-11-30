@@ -67,36 +67,40 @@ class _Wash extends StatelessWidget {
       );
     }
     return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(
-              sigmaX: 70,
-              sigmaY: 70,
-              tileMode: TileMode.mirror,
-            ),
-            child: MetadataArtwork(
-              service: service,
-              artwork: art!,
-              cacheWidth: 96,
-              fadeIn: true,
-              placeholder: ColoredBox(color: _C.base(context)),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  _C.base(context).withValues(alpha: .78),
-                  _C.base(context).withValues(alpha: .94),
-                ],
+      // Blur paints beyond its layout bounds. Keep the wash (including its
+      // tint) inside the page while an interactive back gesture translates it.
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: 70,
+                sigmaY: 70,
+                tileMode: TileMode.mirror,
+              ),
+              child: MetadataArtwork(
+                service: service,
+                artwork: art!,
+                cacheWidth: 96,
+                fadeIn: true,
+                placeholder: ColoredBox(color: _C.base(context)),
               ),
             ),
-          ),
-        ],
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    _C.base(context).withValues(alpha: .78),
+                    _C.base(context).withValues(alpha: .94),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

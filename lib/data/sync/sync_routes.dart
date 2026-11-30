@@ -18,6 +18,7 @@ abstract final class SyncRoutes {
     '/me': '/sessions/current',
     '/logout': '/sessions/logout',
     '/recovery/rotate': '/recovery/rotate',
+    '/keys/establish': '/keys/establish',
   };
   static String space(String path) {
     if (path.startsWith('/pairings/')) return '/v1/spaces/devices$path';

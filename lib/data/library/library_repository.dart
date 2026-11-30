@@ -219,21 +219,7 @@ class LibraryRepository {
       final remote = config['remote'];
       final owner = remote is Map ? remote['accountId'] : null;
       if (owner == null) return true;
-      final session = ConfigurationDatabase.readSetting(
-        configuration,
-        'relay_account',
-        'session',
-      );
-      final platform = ConfigurationDatabase.readSetting(
-        configuration,
-        'remote_access',
-        'platform',
-      );
-      return session is Map &&
-          session['accessToken'] is String &&
-          session['refreshToken'] is String &&
-          session['userId'] == owner &&
-          !(platform is Map && platform['enabled'] == false);
+      return ConfigurationDatabase.remoteSpaceId(configuration) == owner;
     } catch (_) {
       return false;
     }

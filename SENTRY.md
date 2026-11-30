@@ -48,7 +48,9 @@ For each event reaching this hook it asynchronously calls
 exception type (falling back to `Exception`) and `engine_role`. The analytics
 service applies its own sanitization, context enrichment and readiness checks;
 it does not receive the original exception message or stack through this hook.
-The hook returns the original Sentry event unchanged, without filtering or
+Feedback uses a separate `beforeSendFeedback` hook that returns the feedback
+event unchanged, so user feedback does not produce a PostHog `$exception`.
+The error hook returns the original Sentry event unchanged, without filtering or
 redacting it. This hook is not evidence that every native crash produces a
 matching analytics event.
 
@@ -57,6 +59,26 @@ Caught playback command and metadata batch failures send the original exception 
 handled by SDK integrations. SDK defaults (including default PII behavior) and
 Sentry project-side processing still apply; raw error messages, paths and
 breadcrumb data are no longer removed by an application allowlist.
+
+## User feedback
+
+Settings → Application → User feedback opens the SDK's `SentryFeedbackForm`.
+The form follows the app language (English, Simplified Chinese, Traditional
+Chinese), requires a description, and accepts an optional name and email.
+General feedback is not associated with the last error event. Screenshot
+capture and automatic Sentry user prefill are disabled. Submission errors keep
+the entered text available for retry. When Sentry is disabled, the entry shows
+an unavailable message instead of opening the form.
+
+The widget tests use a synthetic DSN and an in-memory transport:
+
+```sh
+flutter test --dart-define=SENTRY_DSN= test/features/settings/user_feedback_test.dart
+```
+
+These verify navigation, required description, feedback envelopes, submission
+failure/retry, and the disabled SDK message. Production feedback ingestion
+still needs verification in the Sentry project from an actual application build.
 
 ## Platform configuration
 

@@ -11,9 +11,15 @@ import '../../ui/components/settings/settings_section.dart';
 
 /// Keep the form visible until authentication finishes, including failures.
 class PlatformLoginPage extends StatefulWidget {
-  const PlatformLoginPage({super.key, this.email, required this.login});
+  const PlatformLoginPage({
+    super.key,
+    this.email,
+    required this.login,
+    this.register,
+  });
 
   final String? email;
+  final Future<String?> Function()? register;
   final Future<void> Function(String email, String password) login;
 
   @override
@@ -110,6 +116,23 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
               ),
               FormActions(
                 [
+                  if (widget.register != null)
+                    FormAction(
+                      l.remotePlatformRegister,
+                      _busy
+                          ? null
+                          : () async {
+                              final email = await widget.register!();
+                              if (email != null && mounted) {
+                                setState(() {
+                                  _email.text = email;
+                                  _password.clear();
+                                  _error = null;
+                                });
+                              }
+                            },
+                      key: const ValueKey('space-email-register'),
+                    ),
                   FormAction.primary(
                     l.remotePlatformLogin,
                     _busy ? null : _submit,

@@ -74,7 +74,7 @@ iOS 真机没有可写入的位置，用 `make run-seeded` 或 `make ios-install
 | `asr` | `id`、`kind`、`name`、`url`、`modelId`、`language`、`allowInsecureHttp`、`uploadConsent`、`token` | `uploadConsent: true` 视为已同意上传音频 |
 | `assistant` | `usePlatform`、`endpoint`、`model`、`cloudAllowed`、`toolsSupported`、`maxTokens`、`apiKey` | |
 | `metadata` | `language`、`tmdbMode`、`tmdbToken` | |
-| `remoteAccess` | `pairing`：Relay 导出的 App 配置（JSON 对象或字符串） | |
+| `remoteAccess` | `policy`：连接策略（probeTimeoutMs、stabilitySeconds、reconnectAttempts、reconnectDelayMs）；连接由 Space 下发 | |
 | `appearance` | `themeMode`、`language`、`developerMode` | |
 
 不需要的段直接省略。

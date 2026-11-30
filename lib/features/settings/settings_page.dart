@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_theme_controller.dart';
+import 'app_update_widgets.dart';
+import '../../data/updates/app_update_service.dart';
 import '../../ui/theme/app_palette.dart';
 import 'account_sync_page.dart';
+import 'user_feedback.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/adaptive/app_page.dart';
 import '../../ui/components/feedback/app_feedback.dart';
@@ -71,7 +74,8 @@ class SettingsPage extends StatelessWidget {
     void openRemote() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'RemoteAccessSettingsPage'),
-        builder: (_) => RemoteAccessSettingsPage(sources: sources!),
+        builder: (_) =>
+            RemoteAccessSettingsPage(sources: sources!, library: library),
       ),
     );
     void openAi(PluginGroup group) => Navigator.of(context).push(
@@ -258,6 +262,12 @@ class SettingsPage extends StatelessWidget {
       ]),
       _SettingsGroup(l.settingsApplication, [
         _Category(
+          rowKey: const ValueKey('settings-user-feedback'),
+          icon: AppIcons.chat,
+          title: l.userFeedback,
+          onOpen: () => openUserFeedback(context),
+        ),
+        _Category(
           icon: AppIcons.preferences,
           title: l.developerMode,
           sections: [_DeveloperSection(key: const ValueKey('developer'))],
@@ -340,7 +350,15 @@ class _AppearanceSection extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final modes = {
       for (final palette in AppPalette.values)
-        palette: palette == AppPalette.system ? l.system : palette.label,
+        palette: switch (palette) {
+          AppPalette.dark => l.dark,
+          AppPalette.light => l.light,
+          AppPalette.appletv => l.themeAppleTv,
+          AppPalette.blueradiance => l.themeBlueRadiance,
+          AppPalette.purplehaze => l.themePurpleHaze,
+          AppPalette.wmc => l.themeWmc,
+          AppPalette.system => l.system,
+        },
     };
     final languages = {
       'system': l.system,
@@ -414,6 +432,7 @@ class _AboutSection extends StatelessWidget {
             builder: (context, snapshot) => Text(snapshot.data?.version ?? ''),
           ),
         ),
+        AppUpdateSettings(service: AppUpdateService.instance),
       ],
     );
   }

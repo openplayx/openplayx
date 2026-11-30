@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../icons/app_icons.dart';
 import '../tokens/app_spacing.dart';
+import '../theme/app_background.dart';
 import 'assistant_action.dart';
 import 'app_experience.dart';
 import 'page_context_scope.dart';
@@ -57,98 +58,103 @@ class AppPage extends StatelessWidget {
         entity: pageContext.entity,
         state: pageContext.state,
       ),
-      child: Scaffold(
-        body: SafeArea(
-          bottom: bottomSafeArea,
-          child: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.fromLTRB(
-                  television ? 48 : AppSpacing.page(context).left,
-                  AppSpacing.md,
-                  television ? 48 : AppSpacing.page(context).right,
-                  AppSpacing.md,
-                ),
-                decoration: television
-                    ? null
-                    : BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: theme.colorScheme.border),
-                        ),
-                      ),
-                // One header height for every page: controls placed in the
-                // header use a compact button size so they never grow it.
-                child: ShadTheme(
-                  data: _compactHeaderTheme(theme),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: headerHeight),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, box) => Wrap(
-                              spacing: AppSpacing.lg,
-                              runSpacing: AppSpacing.sm,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (Navigator.of(context).canPop())
-                                      Tooltip(
-                                        message: MaterialLocalizations.of(
-                                          context,
-                                        ).backButtonTooltip,
-                                        child: Semantics(
-                                          label: MaterialLocalizations.of(
-                                            context,
-                                          ).backButtonTooltip,
-                                          button: true,
-                                          child: ShadIconButton.ghost(
-                                            icon: const Icon(AppIcons.back),
-                                            onPressed: () =>
-                                                Navigator.of(context)
-                                                    .maybePop(),
-                                          ),
-                                        ),
-                                      ),
-                                    Flexible(
-                                      child: DefaultTextStyle(
-                                        style: theme.textTheme.h4.copyWith(
-                                          color: theme.colorScheme.foreground,
-                                        ),
-                                        child: title,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (actions.isNotEmpty)
-                                  Wrap(
-                                    spacing: AppSpacing.xs,
-                                    runSpacing: AppSpacing.xs,
-                                    children: actions,
-                                  ),
-                              ],
-                            ),
+      child: AppBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            bottom: bottomSafeArea,
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(
+                    television ? 48 : AppSpacing.page(context).left,
+                    AppSpacing.md,
+                    television ? 48 : AppSpacing.page(context).right,
+                    AppSpacing.md,
+                  ),
+                  decoration: television
+                      ? null
+                      : BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: theme.colorScheme.border),
                           ),
                         ),
-                        for (final widget in trailing) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          widget,
+                  // One header height for every page: controls placed in the
+                  // header use a compact button size so they never grow it.
+                  child: ShadTheme(
+                    data: _compactHeaderTheme(theme),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: headerHeight,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (context, box) => Wrap(
+                                spacing: AppSpacing.lg,
+                                runSpacing: AppSpacing.sm,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (Navigator.of(context).canPop())
+                                        Tooltip(
+                                          message: MaterialLocalizations.of(
+                                            context,
+                                          ).backButtonTooltip,
+                                          child: Semantics(
+                                            label: MaterialLocalizations.of(
+                                              context,
+                                            ).backButtonTooltip,
+                                            button: true,
+                                            child: ShadIconButton.ghost(
+                                              icon: const Icon(AppIcons.back),
+                                              onPressed: () =>
+                                                  Navigator.of(context)
+                                                      .maybePop(),
+                                            ),
+                                          ),
+                                        ),
+                                      Flexible(
+                                        child: DefaultTextStyle(
+                                          style: theme.textTheme.h4.copyWith(
+                                            color: theme.colorScheme.foreground,
+                                          ),
+                                          child: title,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (actions.isNotEmpty)
+                                    Wrap(
+                                      spacing: AppSpacing.xs,
+                                      runSpacing: AppSpacing.xs,
+                                      children: actions,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          for (final widget in trailing) ...[
+                            const SizedBox(width: AppSpacing.xs),
+                            widget,
+                          ],
+                          // Part of the page, so it slides with route transitions.
+                          if (AssistantAction.maybeOf(context) != null) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            const AssistantButton(size: headerHeight),
+                          ],
                         ],
-                        // Part of the page, so it slides with route transitions.
-                        if (AssistantAction.maybeOf(context) != null) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          const AssistantButton(size: headerHeight),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(child: body),
-            ],
+                Expanded(child: body),
+              ],
+            ),
           ),
         ),
       ),

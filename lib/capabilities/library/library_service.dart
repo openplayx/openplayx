@@ -19,6 +19,7 @@ import 'library_work_executor.dart';
 import '../../data/library/scan_status.dart';
 import '../../data/library/library_repository.dart';
 import '../sources/source_manager.dart';
+import '../sources/source_space_sync.dart';
 import 'file_source.dart';
 import 'media_models.dart';
 import '../../data/sources/source_config.dart';
@@ -86,6 +87,7 @@ class LibraryService {
   /// switched on or off shows or hides its media.
   void followSources(SourceManager sources) {
     repository.connectionVisible = sources.sourceVisibleToAccount;
+    sync.sourceSync ??= SourceSpaceSync(sync, sources).run;
     _followed[sources] ??= sources.changes.listen((change) {
       if (_closeRequested) return;
       switch (change) {

@@ -36,6 +36,30 @@ abstract final class ConfigurationDatabase {
     return null;
   }
 
+  /// Remote resources belong to a Space, including when email proves access.
+  static String? remoteSpaceId(Database db) {
+    final space = readSetting(db, 'sync_space', 'session');
+    bool valid(dynamic value) =>
+        value is Map &&
+        value['accessToken'] is String &&
+        value['refreshToken'] is String;
+    if (space is Map && valid(space)) {
+      final id = space['spaceId'] ?? space['userId'];
+      return id is String && id.startsWith('space_') ? id : null;
+    }
+    if (readSetting(db, 'remote_access', 'identity') == 'space') return null;
+    final email = readSetting(db, 'relay_account', 'session');
+    if (email is! Map || !valid(email)) return null;
+    final id =
+        email['syncSpaceId'] ??
+        readSetting(
+          db,
+          'sync_space_migrations',
+          email['userId'] as String? ?? '',
+        );
+    return id is String && id.startsWith('space_') ? id : null;
+  }
+
   static const fileName = 'configuration.sqlite3';
   static const version = 4;
 

@@ -6,7 +6,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/remote_access/relay_subscription.dart';
-import '../../data/sources/source_config.dart';
 import '../../data/sync/sync_service.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/adaptive/app_page.dart';
@@ -14,6 +13,7 @@ import '../../ui/components/settings/settings_section.dart';
 import '../../ui/components/settings/settings_adaptive.dart';
 import '../../ui/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
+import 'platform_register_page.dart';
 import 'sync_space_page.dart';
 
 class AccountSyncPage extends StatefulWidget {
@@ -77,6 +77,27 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     }
   }
 
+  Future<bool> _loginWithEmail() async {
+    return await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PlatformLoginPage(
+              email: sync.emailAccount.email,
+              login: sync.emailAccount.login,
+              register: () => Navigator.of(context).push<String>(
+                MaterialPageRoute(
+                  builder: (_) => PlatformRegisterPage(
+                    email: sync.emailAccount.email,
+                    request: sync.emailAccount.requestRegistration,
+                    complete: sync.emailAccount.completeRegistration,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ) ??
+        false;
+  }
+
   Future<void> _enable() async {
     final l = AppLocalizations.of(context);
     final confirmed = await showSettingsConfirm(
@@ -90,21 +111,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (sync.accountId == null) {
       final connected = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SyncSpaceSetupPage(
-            sync: sync,
-            loginWithEmail: () async {
-              final remote = await widget.sources.remoteSettings;
-              if (!mounted) return false;
-              return await Navigator.of(this.context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => PlatformLoginPage(
-                        login: remote.platformAccount.login,
-                      ),
-                    ),
-                  ) ??
-                  false;
-            },
-          ),
+          builder: (_) =>
+              SyncSpaceSetupPage(sync: sync, loginWithEmail: _loginWithEmail),
         ),
       );
       if (connected != true || sync.accountId == null) return;
@@ -123,141 +131,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     // Text fields still use their controllers during the exit transition.
     await route.completed;
     return result;
-  }
-
-  Future<void> _bind() async {
-    final l = AppLocalizations.of(context), configs = widget.sources.configs;
-    if (configs.isEmpty) return;
-    await _run(() async {
-      final shared = await sync.sources();
-      if (!mounted) return;
-      SourceConfig selected = configs.first;
-      String? existing;
-      bool verified = false;
-      final namespace = TextEditingController(), root = TextEditingController();
-      final result = await _showEditor<bool>(
-        builder: (c) => StatefulBuilder(
-          builder: (c, update) => AlertDialog(
-            title: Text(l.syncBindSource),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selected.id,
-                    decoration: InputDecoration(
-                      labelText: l.syncLocalConnection,
-                    ),
-                    items: configs
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s.id,
-                            child: Text(s.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => update(() {
-                      selected = configs.firstWhere((s) => s.id == v);
-                      existing = null;
-                    }),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(selected.id),
-                    initialValue: 'new',
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l.syncVerifiedSource,
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'new',
-                        child: Text(l.syncNewSource),
-                      ),
-                      ...shared
-                          .where(
-                            (s) =>
-                                (s['protocol'] == selected.kind.name ||
-                                    (const [
-                                          'smb',
-                                          'webdav',
-                                          'ftp',
-                                          'sftp',
-                                          'local',
-                                        ].contains(s['protocol']) &&
-                                        const [
-                                          'smb',
-                                          'webdav',
-                                          'ftp',
-                                          'sftp',
-                                          'local',
-                                        ].contains(selected.kind.name))) &&
-                                s['deleted'] != true,
-                          )
-                          .map(
-                            (s) => DropdownMenuItem(
-                              value: s['source_uid'] as String,
-                              child: Text(s['name'] as String),
-                            ),
-                          ),
-                    ],
-                    onChanged: (v) =>
-                        update(() => existing = v == 'new' ? null : v),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: namespace,
-                    onChanged: (_) => update(() {}),
-                    decoration: InputDecoration(labelText: l.syncNamespace),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: root,
-                    decoration: InputDecoration(labelText: l.syncRoot),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: verified,
-                    onChanged: (v) => update(() => verified = v == true),
-                    title: Text(l.syncVerify),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(l.cancel),
-              ),
-              FilledButton(
-                onPressed:
-                    verified &&
-                        (existing != null || namespace.text.trim().isNotEmpty)
-                    ? () => Navigator.pop(c, true)
-                    : null,
-                child: Text(l.save),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (result == true) {
-        final old = shared
-            .where((s) => s['source_uid'] == existing)
-            .firstOrNull;
-        await sync.bindSource(
-          selected.id,
-          name: old?['name'] as String? ?? selected.name,
-          protocol: old?['protocol'] as String? ?? selected.kind.name,
-          namespace: old?['namespace'] as String? ?? namespace.text.trim(),
-          sourceUid: existing,
-          root: root.text.trim(),
-        );
-      }
-      namespace.dispose();
-      root.dispose();
-    });
   }
 
   Future<void> _editConfig(String doc, Map<String, dynamic> patch) async {
@@ -444,7 +317,20 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         children: [
           Text(l.syncDescription),
           const SizedBox(height: 20),
-          if (_busy) const LinearProgressIndicator(),
+          if (sync.catalogProgress case final progress? when progress.total > 0)
+            Column(
+              key: const ValueKey('sync-catalog-progress'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(
+                  value: (progress.done / progress.total).clamp(0.0, 1.0),
+                ),
+                const SizedBox(height: 6),
+                Text(l.syncCatalogProgress(progress.done, progress.total)),
+              ],
+            )
+          else if (_busy)
+            const LinearProgressIndicator(),
           if (_error != null || sync.error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -484,17 +370,48 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         onPressed: _busy ? null : sync.disable,
                         child: Text(l.syncDisable),
                       ),
-                    if (sync.enabled)
-                      ShadButton.outline(
-                        onPressed: _busy ? null : _bind,
-                        child: Text(l.syncBindSource),
-                      ),
                   ],
                 ),
               ),
               SettingsRow(title: l.syncPending(sync.pendingCount)),
+              if (sync.enabled && sync.spaceKeyMissing)
+                SettingsRow(
+                  key: const ValueKey('sync-space-key-missing'),
+                  title: l.syncSpaceKeyMissing,
+                  description: l.syncSpaceKeyMissingDescription,
+                  control: ShadButton.outline(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<bool>(
+                              builder: (_) =>
+                                  SyncSpaceJoinPage(sync: sync, keyOnly: true),
+                            ),
+                          ),
+                    child: Text(l.syncSpaceGetKey),
+                  ),
+                ),
             ],
           ),
+          if (owner != null && !sync.usesSpaceSession)
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  title: sync.emailAccount.email ?? l.remotePlatformEmail,
+                  control: TextButton(
+                    key: const ValueKey('space-email-logout'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            sync.disable();
+                            await sync.emailAccount.logout();
+                            sync.accountChanged();
+                          }),
+                    child: Text(l.remotePlatformLogout),
+                  ),
+                ),
+              ],
+            ),
           if (sync.usesSpaceSession)
             SettingsSection(
               title: l.syncSpaceTitle,
@@ -510,64 +427,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                           onPressed: _busy
                               ? null
                               : () async {
-                                  final remote =
-                                      await widget.sources.remoteSettings;
                                   if (!mounted) return;
-                                  final connected =
-                                      await Navigator.of(
-                                        this.context,
-                                      ).push<bool>(
-                                        MaterialPageRoute(
-                                          builder: (_) => PlatformLoginPage(
-                                            login: remote.platformAccount.login,
-                                          ),
-                                        ),
-                                      );
+                                  final connected = await _loginWithEmail();
                                   if (connected == true && mounted)
                                     await _run(sync.linkEmailAccount);
                                 },
                           child: Text(l.syncSpaceLinkAccount),
                         ),
                 ),
-                if (sync.spaceAdmin && sync.hasLinkedAccount)
-                  SettingsRow(
-                    title: l.remoteSpaceMigration,
-                    onTap: _busy
-                        ? null
-                        : () => _run(() async {
-                            final confirmed = await showSettingsConfirm(
-                              context,
-                              title: l.remoteSpaceMigration,
-                              message: l.remoteSpaceMigrationWarning,
-                              confirmLabel: l.remoteSpaceMigration,
-                              cancelLabel: l.cancel,
-                            );
-                            if (!confirmed) return;
-                            final remote = await widget.sources.remoteSettings;
-                            if (!remote.platformAccount.signedIn) {
-                              if (!mounted) return;
-                              final loggedIn = await Navigator.of(this.context)
-                                  .push<bool>(
-                                    MaterialPageRoute(
-                                      builder: (_) => PlatformLoginPage(
-                                        login: remote.platformAccount.login,
-                                      ),
-                                    ),
-                                  );
-                              if (loggedIn != true) return;
-                            }
-                            await remote.platformAccount.migrateRemoteServices(
-                              space: sync.spaces.transport,
-                            );
-                            await remote.refreshPlatform();
-                            if (mounted) {
-                              showAppToast(
-                                this.context,
-                                l.remoteSpaceMigrationDone,
-                              );
-                            }
-                          }),
-                  ),
                 if (sync.spaceAdmin)
                   SettingsRow(
                     title: l.syncSpaceApprove,
@@ -626,16 +493,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         await recoverSyncSpace(context, sync, reactivate: true);
                         return;
                       }
-                      final remote = await widget.sources.remoteSettings;
                       if (!context.mounted) return;
-                      final signedIn = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute(
-                          builder: (_) => PlatformLoginPage(
-                            login: (email, password) =>
-                                remote.platformAccount.login(email, password),
-                          ),
-                        ),
-                      );
+                      final signedIn = await _loginWithEmail();
                       if (signedIn == true) await sync.reactivateDevice();
                     }),
               child: Text(l.syncReactivate),
@@ -643,35 +502,44 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           if (sync.devices.isNotEmpty)
             SettingsSection(
               title: l.syncDevices,
-              children: sync.devices
-                  .map(
-                    (device) => SettingsRow(
-                      title: device['name'] as String,
-                      description: device['platform'] as String,
-                      control: device['revoked'] == true
-                          ? Text(l.syncDisabled)
-                          : ShadButton.outline(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _run(() async {
-                                      final ok = await showSettingsConfirm(
-                                        context,
-                                        title: l.syncRevoke,
-                                        message: l.syncRevokeConfirm,
-                                        confirmLabel: l.syncRevoke,
-                                        cancelLabel: l.cancel,
-                                      );
-                                      if (ok) {
-                                        await sync.revokeDevice(
-                                          device['device_id'] as String,
-                                        );
-                                      }
-                                    }),
-                              child: Text(l.syncRevoke),
-                            ),
-                    ),
-                  )
-                  .toList(),
+              children:
+                  ([...sync.devices]..sort(
+                        (a, b) =>
+                            (b['device_id'] == sync.localDeviceId ? 1 : 0) -
+                            (a['device_id'] == sync.localDeviceId ? 1 : 0),
+                      ))
+                      .map(
+                        (device) => SettingsRow(
+                          key: ValueKey('sync-device-${device['device_id']}'),
+                          title: device['name'] as String,
+                          accent: device['device_id'] == sync.localDeviceId,
+                          description: device['device_id'] == sync.localDeviceId
+                              ? '${l.syncThisDevice} · ${device['platform']}'
+                              : device['platform'] as String,
+                          control: device['revoked'] == true
+                              ? Text(l.syncDisabled)
+                              : ShadButton.outline(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _run(() async {
+                                          final ok = await showSettingsConfirm(
+                                            context,
+                                            title: l.syncRevoke,
+                                            message: l.syncRevokeConfirm,
+                                            confirmLabel: l.syncRevoke,
+                                            cancelLabel: l.cancel,
+                                          );
+                                          if (ok) {
+                                            await sync.revokeDevice(
+                                              device['device_id'] as String,
+                                            );
+                                          }
+                                        }),
+                                  child: Text(l.syncRevoke),
+                                ),
+                        ),
+                      )
+                      .toList(),
             ),
           if (sync.enabled)
             SettingsSection(
@@ -763,7 +631,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         widget.sources.configs
                             .where((s) => s.id == b['local_id'])
                             .firstOrNull
-                            ?.name ??
+                            ?.titleName ??
                         b['local_id'] as String,
                     description: b['source_uid'] as String,
                     onTap: _busy ? null : () => _sourceRules(b),

@@ -277,7 +277,10 @@ class _SourcePageState extends State<SourcePage> {
   Future<void> _accountSettings() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => RemoteAccessSettingsPage(sources: widget.manager),
+        builder: (_) => RemoteAccessSettingsPage(
+          sources: widget.manager,
+          library: widget.library,
+        ),
       ),
     );
     if (mounted) await _load();

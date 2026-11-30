@@ -153,6 +153,11 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
                   'INSERT INTO catalog_exports SELECT ?,r.id FROM sync_resource_changes c JOIN resources r ON r.id=c.resource_id WHERE r.source=? AND c.revision>? AND c.revision<=?',
                   [a['token'], a['source'], a['after'], a['until']],
                 );
+                // The number of entries to export, for upload progress.
+                value = db.select(
+                  'SELECT count(*) AS n FROM catalog_exports WHERE token=?',
+                  [a['token']],
+                ).single['n'];
               case 'catalogPage':
                 final rows = db.select(
                   'SELECT r.*,s.association FROM catalog_exports e JOIN resources r ON r.id=e.id LEFT JOIN metadata_state s ON s.media_id=r.media_id WHERE e.token=? AND e.id>? ORDER BY e.id LIMIT 200',

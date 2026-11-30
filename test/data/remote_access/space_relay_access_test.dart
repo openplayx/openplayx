@@ -88,7 +88,7 @@ void main() {
       'expiresIn': 900,
     });
     await ready.future.timeout(const Duration(seconds: 3));
-    expect(remote.usesSpace, isTrue);
+    expect(remote.account.syncSpaceId, 'space_a');
     expect(remote.platformProfile!.userId, 'space_a');
     expect(paths, contains('/v1/spaces/devices/register'));
     expect(
@@ -117,10 +117,107 @@ void main() {
   });
 
   test(
+    'a retained email login without Space membership cannot enable Relay',
+    () async {
+      final db = sqlite3.openInMemory();
+      ConfigurationDatabase.initialize(db);
+      ConfigurationDatabase.writeSetting(db, 'relay_account', 'session', {
+        'userId': 'old_user',
+        'accessToken': 'old_access',
+        'refreshToken': 'old_refresh',
+      });
+      ConfigurationDatabase.writeSetting(
+        db,
+        'remote_access',
+        'profile',
+        profile(),
+      );
+      var requests = 0;
+      final remote = RemoteAccessService(
+        db,
+        subscription: RelaySubscription(
+          db,
+          client: MockClient((_) async {
+            requests++;
+            return http.Response(jsonEncode(profile()), 200);
+          }),
+        ),
+      );
+      await remote.load();
+      remote.startSubscription();
+      await remote.refreshPlatform();
+      expect(requests, 0);
+      expect(remote.account.signedIn, isFalse);
+      expect(remote.platformProfile, isNull);
+      expect(remote.platformNetwork.configured, isFalse);
+      expect(ConfigurationDatabase.remoteSpaceId(db), isNull);
+      remote.dispose();
+      db.dispose();
+    },
+  );
+
+  test('Space-associated email uses Space device enrollment without a separate Relay login', () async {
+    final db = sqlite3.openInMemory();
+    ConfigurationDatabase.initialize(db);
+    ConfigurationDatabase.writeSetting(db, 'relay_account', 'session', {
+      'userId': 'email_user',
+      'syncSpaceId': 'space_a',
+      'accessToken': 'email_access',
+      'refreshToken': 'email_refresh',
+      'expiresAt': DateTime.now()
+          .add(const Duration(minutes: 15))
+          .toIso8601String(),
+    });
+    final paths = <String>[];
+    var registered = false;
+    final remote = RemoteAccessService(
+      db,
+      subscription: RelaySubscription(
+        db,
+        client: MockClient((request) async {
+          paths.add(request.url.path);
+          expect(request.headers['Authorization'], 'Bearer email_access');
+          if (request.url.path == '/v1/spaces/devices/register') {
+            final body = jsonDecode(request.body) as Map;
+            expect(body['installId'], isNotEmpty);
+            expect(body['mutationId'], isNotEmpty);
+            registered = true;
+            return http.Response('{"deviceId":"space_device"}', 200);
+          }
+          if (!registered)
+            return http.Response(
+              '{"error":{"code":"sync_device_required"}}',
+              403,
+            );
+          return http.Response(jsonEncode(profile()), 200);
+        }),
+      ),
+    );
+    await remote.load();
+    await remote.refreshPlatform();
+    expect(remote.platformNetwork.configured, isTrue);
+    expect(remote.platformProfile!.userId, 'space_a');
+    expect(paths, [
+      '/v1/remote-access/app/config',
+      '/v1/spaces/devices/register',
+      '/v1/remote-access/app/config',
+    ]);
+    expect(ConfigurationDatabase.remoteSpaceId(db), 'space_a');
+    remote.dispose();
+    db.dispose();
+  });
+
+  test(
     'late config from a Space cannot restore routes after leaving it',
     () async {
       final db = sqlite3.openInMemory();
       ConfigurationDatabase.initialize(db);
+      ConfigurationDatabase.writeSetting(db, 'relay_account', 'session', {
+        'userId': 'old_email_user',
+        'syncSpaceId': 'space_old',
+        'accessToken': 'old_access',
+        'refreshToken': 'old_refresh',
+      });
       final pending = Completer<http.Response>(), sent = Completer<void>();
       final space = RelaySubscription(
         db,
@@ -150,8 +247,8 @@ void main() {
       expect(remote.platformProfile, isNull);
       expect(remote.platformNetwork.configured, isFalse);
       expect(
-        remote.usesSpace,
-        isTrue,
+        remote.account.namespace,
+        'sync_space',
       ); // A retained email login must not silently take over.
       remote.dispose();
       db.dispose();

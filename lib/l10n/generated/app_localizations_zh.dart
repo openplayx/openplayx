@@ -43,6 +43,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dark => '深色';
 
   @override
+  String get themeAppleTv => 'Apple TV';
+
+  @override
+  String get themeBlueRadiance => '蓝色光辉';
+
+  @override
+  String get themePurpleHaze => '紫色迷雾';
+
+  @override
+  String get themeWmc => 'WMC';
+
+  @override
   String get appearance => '外观';
 
   @override
@@ -1241,7 +1253,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteProxy => '服务（frpc proxy）';
 
   @override
-  String get remoteNoProxies => '还没有可用的 proxy：请先在 设置 → 远程访问 导入 Relay 的 App 配置。';
+  String get remoteNoProxies => '暂无可用的远程服务，请在“设置 → 同步空间”加入空间后刷新服务。';
 
   @override
   String remoteProxyMissing(String name) {
@@ -2217,14 +2229,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteAvailableServices => '可用服务';
 
   @override
-  String get remoteAvailableServicesFooter =>
-      '由 Home 注册在 Relay 上。来源在“编辑来源 → 家庭远程访问”中选择其中一个。';
+  String get remoteAvailableServicesFooter => '服务由当前空间提供，可在“编辑来源 → 家庭远程访问”中选择。';
 
   @override
   String get remoteNeedsAttention => '需要处理';
 
   @override
-  String get remoteSourceProxyMissing => '使用的远程访问服务不在当前配置中，远程连接不可用。';
+  String get remoteSourceProxyMissing => '当前空间中没有此服务，远程连接不可用。';
 
   @override
   String get statusConfigured => '已配置';
@@ -2898,8 +2909,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errWriteTimeout => '写入超时，服务器上可能残留以 .openplayx- 开头的临时文件。';
 
   @override
-  String get errSourceProxyMissing =>
-      '此来源使用的远程访问服务已不在当前 App 配置中；请在设置 → 远程访问导入 Relay 的 App 配置。';
+  String get errSourceProxyMissing => '当前空间中没有此远程服务，请检查服务状态并在“设置 → 远程访问”刷新。';
 
   @override
   String get errReloadBeforeTest => '请重新加载配置后测试。';
@@ -4604,7 +4614,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncDisabled => '空间同步未启用';
 
   @override
-  String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
+  String get syncConsent =>
+      '本机的网络来源（SMB、WebDAV、FTP、SFTP）会自动加入同步空间，并上传已扫描的媒体目录。现有本机观看记录不会自动导入。';
 
   @override
   String syncPending(int count) {
@@ -4612,30 +4623,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String syncFailure(String code) {
-    return '同步未完成（$code），缓存数据已保留。';
+  String syncCatalogProgress(int done, int total) {
+    return '正在上传媒体目录：$done / $total';
   }
 
   @override
-  String get syncBindSource => '关联来源';
-
-  @override
-  String get syncLocalConnection => '本设备连接';
-
-  @override
-  String get syncNewSource => '登记新逻辑来源';
-
-  @override
-  String get syncVerifiedSource => '已有的已核验来源';
-
-  @override
-  String get syncNamespace => '来源命名空间／共享';
-
-  @override
-  String get syncRoot => '此连接的根目录映射';
-
-  @override
-  String get syncVerify => '我已核对服务器、账号命名空间和共享根目录。仅名称或地址相似不足以关联。';
+  String syncFailure(String code) {
+    return '同步未完成（$code），缓存数据已保留。';
+  }
 
   @override
   String get syncSources => '共享来源';
@@ -4674,7 +4669,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
 
   @override
-  String get syncEmpty => '暂无共享记录。关联来源后，同步已扫描资源。';
+  String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
 
   @override
   String get syncOnlyEpisode => '字幕选择：仅本集／资源';
@@ -4752,11 +4747,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncDevices => '同步设备';
 
   @override
+  String get syncThisDevice => '本机';
+
+  @override
   String get syncSpaceTitle => '同步空间';
 
   @override
   String get syncSpaceDescription =>
       '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
+
+  @override
+  String get syncSpaceCreating => '正在创建空间…';
+
+  @override
+  String get syncSpacePreparingDevice => '正在为此设备准备同步和远程访问权限…';
 
   @override
   String get syncSpaceCreate => '创建同步空间';
@@ -4798,6 +4802,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
+
+  @override
+  String syncSpaceSafetyCode(String code) {
+    return '安全码 $code';
+  }
+
+  @override
+  String get syncSpaceKeyWaiting =>
+      '请在已能同步密码的设备上打开“同步空间 → 连接新设备”，扫描此二维码并批准。本设备会继续留在空间中。';
+
+  @override
+  String get syncSpaceKeyMissing => '本设备还未同步密码';
+
+  @override
+  String get syncSpaceKeyMissingDescription =>
+      '同步过来的连接暂时没有密码。由持有空间密钥的设备批准后，密码会自动同步。';
+
+  @override
+  String get syncSpaceGetKey => '从已有设备获取';
 
   @override
   String get syncSpaceApprove => '连接新设备';
@@ -4849,14 +4872,66 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteSpaceJoinHint => '在设置中加入空间，即可自动获得空间媒体服务的远程访问权限。';
 
   @override
-  String get remoteSpaceMigration => '将已有远程服务迁入此空间';
+  String get userFeedback => '用户反馈';
 
   @override
-  String get remoteSpaceMigrationWarning =>
-      '此空间的所有设备都将获得已有远程媒体服务的访问权限，以后新增的服务也会自动共享。是否继续？';
+  String get userFeedbackPlaceholder => '发生了什么？你期望的结果是什么？请勿填写密码等敏感信息。';
 
   @override
-  String get remoteSpaceMigrationDone => '远程服务已迁入此空间。';
+  String get userFeedbackName => '姓名（选填）';
+
+  @override
+  String get userFeedbackEmail => '邮箱（选填）';
+
+  @override
+  String get userFeedbackSubmit => '发送反馈';
+
+  @override
+  String get userFeedbackSuccess => '感谢你的反馈！';
+
+  @override
+  String get userFeedbackError => '反馈发送失败，请重试。';
+
+  @override
+  String get userFeedbackRequired => '请填写问题描述。';
+
+  @override
+  String get userFeedbackRequiredLabel => '（必填）';
+
+  @override
+  String get userFeedbackUnavailable => '反馈功能暂不可用，请稍后重试。';
+
+  @override
+  String get userFeedbackMessage => '问题描述';
+
+  @override
+  String get updateCheck => '检查更新';
+
+  @override
+  String get updateChecking => '正在检查…';
+
+  @override
+  String updateAvailable(String version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String get updateViewRelease => '查看更新';
+
+  @override
+  String get updateLater => '稍后';
+
+  @override
+  String get updateIgnore => '忽略此版本';
+
+  @override
+  String get updateCurrent => '当前已是最新可用版本。';
+
+  @override
+  String get updateCheckFailed => '检查更新失败，请重试。';
+
+  @override
+  String get updateOpenFailed => '无法打开更新页面。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -4897,6 +4972,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get dark => '深色';
 
   @override
+  String get themeAppleTv => 'Apple TV';
+
+  @override
+  String get themeBlueRadiance => '蓝色光辉';
+
+  @override
+  String get themePurpleHaze => '紫色迷雾';
+
+  @override
+  String get themeWmc => 'WMC';
+
+  @override
   String get appearance => '外观';
 
   @override
@@ -6095,7 +6182,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteProxy => '服务（frpc proxy）';
 
   @override
-  String get remoteNoProxies => '还没有可用的 proxy：请先在 设置 → 远程访问 导入 Relay 的 App 配置。';
+  String get remoteNoProxies => '暂无可用的远程服务，请在“设置 → 同步空间”加入空间后刷新服务。';
 
   @override
   String remoteProxyMissing(String name) {
@@ -7071,14 +7158,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteAvailableServices => '可用服务';
 
   @override
-  String get remoteAvailableServicesFooter =>
-      '由 Home 注册在 Relay 上。来源在“编辑来源 → 家庭远程访问”中选择其中一个。';
+  String get remoteAvailableServicesFooter => '服务由当前空间提供，可在“编辑来源 → 家庭远程访问”中选择。';
 
   @override
   String get remoteNeedsAttention => '需要处理';
 
   @override
-  String get remoteSourceProxyMissing => '使用的远程访问服务不在当前配置中，远程连接不可用。';
+  String get remoteSourceProxyMissing => '当前空间中没有此服务，远程连接不可用。';
 
   @override
   String get statusConfigured => '已配置';
@@ -7752,8 +7838,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errWriteTimeout => '写入超时，服务器上可能残留以 .openplayx- 开头的临时文件。';
 
   @override
-  String get errSourceProxyMissing =>
-      '此来源使用的远程访问服务已不在当前 App 配置中；请在设置 → 远程访问导入 Relay 的 App 配置。';
+  String get errSourceProxyMissing => '当前空间中没有此远程服务，请检查服务状态并在“设置 → 远程访问”刷新。';
 
   @override
   String get errReloadBeforeTest => '请重新加载配置后测试。';
@@ -9458,7 +9543,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncDisabled => '空间同步未启用';
 
   @override
-  String get syncConsent => '启用后选择要关联的来源，现有本机观看记录不会自动导入。';
+  String get syncConsent =>
+      '本机的网络来源（SMB、WebDAV、FTP、SFTP）会自动加入同步空间，并上传已扫描的媒体目录。现有本机观看记录不会自动导入。';
 
   @override
   String syncPending(int count) {
@@ -9466,30 +9552,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String syncFailure(String code) {
-    return '同步未完成（$code），缓存数据已保留。';
+  String syncCatalogProgress(int done, int total) {
+    return '正在上传媒体目录：$done / $total';
   }
 
   @override
-  String get syncBindSource => '关联来源';
-
-  @override
-  String get syncLocalConnection => '本设备连接';
-
-  @override
-  String get syncNewSource => '登记新逻辑来源';
-
-  @override
-  String get syncVerifiedSource => '已有的已核验来源';
-
-  @override
-  String get syncNamespace => '来源命名空间／共享';
-
-  @override
-  String get syncRoot => '此连接的根目录映射';
-
-  @override
-  String get syncVerify => '我已核对服务器、账号命名空间和共享根目录。仅名称或地址相似不足以关联。';
+  String syncFailure(String code) {
+    return '同步未完成（$code），缓存数据已保留。';
+  }
 
   @override
   String get syncSources => '共享来源';
@@ -9528,7 +9598,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
 
   @override
-  String get syncEmpty => '暂无共享记录。关联来源后，同步已扫描资源。';
+  String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
 
   @override
   String get syncOnlyEpisode => '字幕选择：仅本集／资源';
@@ -9606,11 +9676,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncDevices => '同步设备';
 
   @override
+  String get syncThisDevice => '本机';
+
+  @override
   String get syncSpaceTitle => '同步空间';
 
   @override
   String get syncSpaceDescription =>
       '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
+
+  @override
+  String get syncSpaceCreating => '正在创建空间…';
+
+  @override
+  String get syncSpacePreparingDevice => '正在为此设备准备同步和远程访问权限…';
 
   @override
   String get syncSpaceCreate => '创建同步空间';
@@ -9652,6 +9731,25 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
+
+  @override
+  String syncSpaceSafetyCode(String code) {
+    return '安全码 $code';
+  }
+
+  @override
+  String get syncSpaceKeyWaiting =>
+      '请在已能同步密码的设备上打开“同步空间 → 连接新设备”，扫描此二维码并批准。本设备会继续留在空间中。';
+
+  @override
+  String get syncSpaceKeyMissing => '本设备还未同步密码';
+
+  @override
+  String get syncSpaceKeyMissingDescription =>
+      '同步过来的连接暂时没有密码。由持有空间密钥的设备批准后，密码会自动同步。';
+
+  @override
+  String get syncSpaceGetKey => '从已有设备获取';
 
   @override
   String get syncSpaceApprove => '连接新设备';
@@ -9703,14 +9801,66 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteSpaceJoinHint => '在设置中加入空间，即可自动获得空间媒体服务的远程访问权限。';
 
   @override
-  String get remoteSpaceMigration => '将已有远程服务迁入此空间';
+  String get userFeedback => '用户反馈';
 
   @override
-  String get remoteSpaceMigrationWarning =>
-      '此空间的所有设备都将获得已有远程媒体服务的访问权限，以后新增的服务也会自动共享。是否继续？';
+  String get userFeedbackPlaceholder => '发生了什么？你期望的结果是什么？请勿填写密码等敏感信息。';
 
   @override
-  String get remoteSpaceMigrationDone => '远程服务已迁入此空间。';
+  String get userFeedbackName => '姓名（选填）';
+
+  @override
+  String get userFeedbackEmail => '邮箱（选填）';
+
+  @override
+  String get userFeedbackSubmit => '发送反馈';
+
+  @override
+  String get userFeedbackSuccess => '感谢你的反馈！';
+
+  @override
+  String get userFeedbackError => '反馈发送失败，请重试。';
+
+  @override
+  String get userFeedbackRequired => '请填写问题描述。';
+
+  @override
+  String get userFeedbackRequiredLabel => '（必填）';
+
+  @override
+  String get userFeedbackUnavailable => '反馈功能暂不可用，请稍后重试。';
+
+  @override
+  String get userFeedbackMessage => '问题描述';
+
+  @override
+  String get updateCheck => '检查更新';
+
+  @override
+  String get updateChecking => '正在检查…';
+
+  @override
+  String updateAvailable(String version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String get updateViewRelease => '查看更新';
+
+  @override
+  String get updateLater => '稍后';
+
+  @override
+  String get updateIgnore => '忽略此版本';
+
+  @override
+  String get updateCurrent => '当前已是最新可用版本。';
+
+  @override
+  String get updateCheckFailed => '检查更新失败，请重试。';
+
+  @override
+  String get updateOpenFailed => '无法打开更新页面。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -9749,6 +9899,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dark => '深色';
+
+  @override
+  String get themeAppleTv => 'Apple TV';
+
+  @override
+  String get themeBlueRadiance => '藍色光輝';
+
+  @override
+  String get themePurpleHaze => '紫色迷霧';
+
+  @override
+  String get themeWmc => 'WMC';
 
   @override
   String get appearance => '外觀';
@@ -10949,7 +11111,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteProxy => '服務（frpc proxy）';
 
   @override
-  String get remoteNoProxies => '還沒有可用的 proxy：請先在 設定 → 遠端存取 匯入 Relay 的 App 設定。';
+  String get remoteNoProxies => '暫無可用的遠端服務，請在「設定 → 同步空間」加入空間後重新整理服務。';
 
   @override
   String remoteProxyMissing(String name) {
@@ -11925,14 +12087,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteAvailableServices => '可用服務';
 
   @override
-  String get remoteAvailableServicesFooter =>
-      '由 Home 註冊在 Relay 上。來源在「編輯來源 → 家庭遠端存取」中選擇其中一個。';
+  String get remoteAvailableServicesFooter => '服務由目前空間提供，可在「編輯來源 → 家庭遠端存取」中選擇。';
 
   @override
   String get remoteNeedsAttention => '需要處理';
 
   @override
-  String get remoteSourceProxyMissing => '使用的遠端存取服務不在目前設定中，遠端連線無法使用。';
+  String get remoteSourceProxyMissing => '目前空間中沒有此服務，遠端連線無法使用。';
 
   @override
   String get statusConfigured => '已設定';
@@ -12606,8 +12767,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errWriteTimeout => '寫入逾時，伺服器上可能殘留以 .openplayx- 開頭的暫存檔。';
 
   @override
-  String get errSourceProxyMissing =>
-      '此來源使用的遠端存取服務已不在目前 App 設定中；請在 設定 → 遠端存取 匯入 Relay 的 App 設定。';
+  String get errSourceProxyMissing => '目前空間中沒有此遠端服務，請檢查服務狀態並在「設定 → 遠端存取」重新整理。';
 
   @override
   String get errReloadBeforeTest => '請重新載入設定後再測試。';
@@ -14312,7 +14472,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncDisabled => '空間同步未啟用';
 
   @override
-  String get syncConsent => '啟用後選擇要關聯的來源，現有本機觀看記錄不會自動匯入。';
+  String get syncConsent =>
+      '本機的網路來源（SMB、WebDAV、FTP、SFTP）會自動加入同步空間，並上傳已掃描的媒體目錄。現有本機觀看記錄不會自動匯入。';
 
   @override
   String syncPending(int count) {
@@ -14320,30 +14481,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String syncFailure(String code) {
-    return '同步未完成（$code），快取資料已保留。';
+  String syncCatalogProgress(int done, int total) {
+    return '正在上傳媒體目錄：$done / $total';
   }
 
   @override
-  String get syncBindSource => '關聯來源';
-
-  @override
-  String get syncLocalConnection => '本裝置連線';
-
-  @override
-  String get syncNewSource => '登記新邏輯來源';
-
-  @override
-  String get syncVerifiedSource => '已有的已核驗來源';
-
-  @override
-  String get syncNamespace => '來源命名空間／共享';
-
-  @override
-  String get syncRoot => '此連線的根目錄對映';
-
-  @override
-  String get syncVerify => '我已核對伺服器、帳號命名空間和共享根目錄。僅名稱或位址相似不足以關聯。';
+  String syncFailure(String code) {
+    return '同步未完成（$code），快取資料已保留。';
+  }
 
   @override
   String get syncSources => '共享來源';
@@ -14382,7 +14527,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncImportConfirm => '僅匯入已關聯來源的本機觀看記錄？已有雲端狀態和重設記錄會受到保護。';
 
   @override
-  String get syncEmpty => '暫無共享記錄。關聯來源後，同步已掃描資源。';
+  String get syncEmpty => '暫無共享記錄。本機的網路來源會自動加入，掃描後的資源隨後同步。';
 
   @override
   String get syncOnlyEpisode => '字幕選擇：僅本集／資源';
@@ -14460,11 +14605,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncDevices => '同步裝置';
 
   @override
+  String get syncThisDevice => '本機';
+
+  @override
   String get syncSpaceTitle => '同步空間';
 
   @override
   String get syncSpaceDescription =>
       '建立空間或與現有裝置配對即可，無需電郵。加入後，此裝置會自動獲得空間內媒體服務的遠端存取權限。';
+
+  @override
+  String get syncSpaceCreating => '正在建立空間…';
+
+  @override
+  String get syncSpacePreparingDevice => '正在為此裝置準備同步及遠端存取權限…';
 
   @override
   String get syncSpaceCreate => '建立同步空間';
@@ -14506,6 +14660,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceExpires => '配對碼 5 分鐘有效，現有裝置確認前不會共享資料。';
+
+  @override
+  String syncSpaceSafetyCode(String code) {
+    return '安全碼 $code';
+  }
+
+  @override
+  String get syncSpaceKeyWaiting =>
+      '請在已能同步密碼的裝置上開啟「同步空間 → 連接新裝置」，掃描此 QR 碼並批准。本裝置會繼續留在空間中。';
+
+  @override
+  String get syncSpaceKeyMissing => '本裝置尚未同步密碼';
+
+  @override
+  String get syncSpaceKeyMissingDescription =>
+      '同步過來的連線暫時沒有密碼。由持有空間金鑰的裝置批准後，密碼會自動同步。';
+
+  @override
+  String get syncSpaceGetKey => '從現有裝置取得';
 
   @override
   String get syncSpaceApprove => '連接新裝置';
@@ -14557,12 +14730,64 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteSpaceJoinHint => '在設定中加入空間，即可自動獲得空間媒體服務的遠端存取權限。';
 
   @override
-  String get remoteSpaceMigration => '將現有遠端服務移入此空間';
+  String get userFeedback => '使用者回饋';
 
   @override
-  String get remoteSpaceMigrationWarning =>
-      '此空間的所有裝置都將獲得現有遠端媒體服務的存取權限，之後新增的服務亦會自動共享。是否繼續？';
+  String get userFeedbackPlaceholder => '發生了什麼？你期望的結果是什麼？請勿填寫密碼等敏感資訊。';
 
   @override
-  String get remoteSpaceMigrationDone => '遠端服務已移入此空間。';
+  String get userFeedbackName => '姓名（選填）';
+
+  @override
+  String get userFeedbackEmail => '電子郵件（選填）';
+
+  @override
+  String get userFeedbackSubmit => '傳送回饋';
+
+  @override
+  String get userFeedbackSuccess => '感謝你的回饋！';
+
+  @override
+  String get userFeedbackError => '回饋傳送失敗，請重試。';
+
+  @override
+  String get userFeedbackRequired => '請填寫問題描述。';
+
+  @override
+  String get userFeedbackRequiredLabel => '（必填）';
+
+  @override
+  String get userFeedbackUnavailable => '回饋功能暫時無法使用，請稍後重試。';
+
+  @override
+  String get userFeedbackMessage => '問題描述';
+
+  @override
+  String get updateCheck => '檢查更新';
+
+  @override
+  String get updateChecking => '正在檢查…';
+
+  @override
+  String updateAvailable(String version) {
+    return '發現新版本 $version';
+  }
+
+  @override
+  String get updateViewRelease => '查看更新';
+
+  @override
+  String get updateLater => '稍後';
+
+  @override
+  String get updateIgnore => '忽略此版本';
+
+  @override
+  String get updateCurrent => '目前已是最新可用版本。';
+
+  @override
+  String get updateCheckFailed => '檢查更新失敗，請重試。';
+
+  @override
+  String get updateOpenFailed => '無法開啟更新頁面。';
 }

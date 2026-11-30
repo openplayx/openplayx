@@ -37,7 +37,7 @@ Map<String, dynamic> profile({
       : <Object>[];
   data['sourceCatalog'] = {
     'schemaVersion': 1,
-    'userId': 'user_a',
+    'spaceId': 'space_a',
     'revision': revision,
     'items': [item],
   };
@@ -59,6 +59,7 @@ void main() {
     offline = false;
     final subscription = RelaySubscription(
       db,
+      namespace: 'sync_space',
       client: MockClient((request) async {
         if (offline) throw http.ClientException('offline');
         if (request.url.path == '/v1/auth/sessions/login')
@@ -70,14 +71,14 @@ void main() {
             }),
             200,
           );
-        if (request.url.path == '/v1/auth/sessions/logout')
+        if (request.url.path == '/v1/spaces/sessions/logout')
           return http.Response('{}', 200);
         return http.Response(jsonEncode(response), 200);
       }),
     );
-    remote = RemoteAccessService(db, subscription: subscription);
+    remote = RemoteAccessService(db, spaceSubscription: subscription);
     await remote.load();
-    await remote.loginPlatform('a@example.test', 'password');
+    await fixtures.joinSpace(remote);
     manager = SourceManager(configuration: config, remoteAccess: remote);
     await manager.load();
     await remote.refreshPlatform();
@@ -123,7 +124,7 @@ void main() {
     final migrated = manager.configs.single;
     expect(migrated.id, 'legacy');
     expect(migrated.address, 'smb://host/media');
-    expect(migrated.remote!.accountId, 'user_a');
+    expect(migrated.remote!.accountId, 'space_a');
     expect(migrated.remote!.mode, RemoteConnectionMode.remoteOnly);
     expect(await manager.storedSecret('legacy'), 'password');
     expect(manager.pendingDiscoveredSources, isEmpty);
@@ -160,7 +161,8 @@ void main() {
     library.followSources(manager);
     library.addFileSource(id, root: '/private', name: 'Private');
     expect(library.fileSourceList(), hasLength(1));
-    await remote.logoutPlatform();
+    await remote.account.logout();
+    await remote.refreshPlatform();
     expect(manager.configs, isEmpty);
     expect(manager.discoveredSources, isEmpty);
     expect(library.fileSourceList(), isEmpty);
@@ -222,14 +224,20 @@ void main() {
       expect(library.fileSourceList(), isEmpty);
       ConfigurationDatabase.writeSetting(
         library.configuration,
-        'relay_account',
+        'sync_space',
         'session',
-        {'userId': 'user_a', 'accessToken': 'a', 'refreshToken': 'r'},
+        {'spaceId': 'space_a', 'accessToken': 'a', 'refreshToken': 'r'},
+      );
+      ConfigurationDatabase.writeSetting(
+        library.configuration,
+        'remote_access',
+        'platform',
+        {'enabled': false},
       );
       expect(library.fileSourceList(), hasLength(1));
       ConfigurationDatabase.writeSetting(
         library.configuration,
-        'relay_account',
+        'sync_space',
         'session',
         {'userId': 'other', 'accessToken': 'a', 'refreshToken': 'r'},
       );
@@ -277,7 +285,7 @@ void main() {
     expect(draft.remote!.mode, RemoteConnectionMode.automatic);
     expect(draft.remote!.managedLocal, isTrue);
     final malformed = profile(revision: '2');
-    (malformed['sourceCatalog'] as Map)['userId'] = 'other';
+    (malformed['sourceCatalog'] as Map)['spaceId'] = 'other';
     response = malformed;
     await expectLater(manager.syncDiscoveredSources(), throwsFormatException);
     expect(remote.platformProfile!.revision, BigInt.one);

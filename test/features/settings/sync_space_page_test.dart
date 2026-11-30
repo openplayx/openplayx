@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/library/library_database.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/features/settings/sync_space_page.dart';
 
@@ -56,6 +58,62 @@ AccountSyncService fixture(
 }
 
 void main() {
+  testWidgets(
+    'slow creation keeps visible progress and registration retry reuses the created Space',
+    (tester) async {
+      final created = Completer<http.Response>(),
+          registered = Completer<http.Response>();
+      final paths = <String>[];
+      var registrations = 0;
+      final sync = fixture(tester, (request) async {
+        paths.add(request.url.path);
+        if (request.url.path.endsWith('/spaces/create')) return created.future;
+        if (request.url.path.endsWith('/devices/register')) {
+          registrations++;
+          return registrations == 1
+              ? registered.future
+              : http.Response('{}', 200);
+        }
+        throw StateError('First creation must not reread the recovery key');
+      });
+      await tester.pumpWidget(
+        TestApp(
+          home: SyncSpaceSetupPage(
+            sync: sync,
+            loginWithEmail: () async => false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('sync-space-create'));
+      await tester.tap(button);
+      await tester.pump();
+      expect(find.text('正在创建空间…'), findsOneWidget);
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      created.complete(http.Response(jsonEncode(spaceSession()), 200));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('正在为此设备准备同步和远程访问权限…'), findsOneWidget);
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      registered.complete(
+        http.Response('{"error":{"code":"temporarily_unavailable"}}', 503),
+      );
+      await settle(tester);
+      expect(find.textContaining('暂时无法完成'), findsOneWidget);
+      await tester.tap(button);
+      await settle(tester);
+      expect(paths.where((p) => p.endsWith('/spaces/create')), hasLength(1));
+      expect(paths.where((p) => p.endsWith('/devices/register')), hasLength(2));
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(sync.anonymous, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final revoked in [false, true]) {
     testWidgets(
       'rotate during setup registers only a missing device (revoked=$revoked)',
@@ -128,9 +186,11 @@ void main() {
           ]);
           expect(rotations, hasLength(2));
           expect(rotations[0], rotations[1]);
+          expect(displayed, startsWith('OPX1.$spaceUid.'));
+          // The API receives a proof derived from the shown key, never it.
           expect(
-            displayed,
-            'OPX1.$spaceUid.${rotations.last['recoverySecret']}',
+            rotations.last['recoverySecret'],
+            await SpaceCrypto.recoveryProof(displayed.split('.').last),
           );
           expect(displayed, isNot(original));
           expect(find.textContaining('暂时无法完成'), findsNothing);
@@ -167,11 +227,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await settle(tester);
-      expect(paths, [
-        '/v1/spaces/create',
-        '/v1/spaces/devices/register',
-        '/v1/spaces/sessions/current',
-      ]);
+      expect(paths, ['/v1/spaces/create', '/v1/spaces/devices/register']);
       expect(emailOpened, isFalse);
       expect(sync.anonymous, isTrue);
       expect(sync.enabled, isFalse);

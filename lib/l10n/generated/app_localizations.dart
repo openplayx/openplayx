@@ -166,6 +166,30 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get dark;
 
+  /// No description provided for @themeAppleTv.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple TV'**
+  String get themeAppleTv;
+
+  /// No description provided for @themeBlueRadiance.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue Radiance'**
+  String get themeBlueRadiance;
+
+  /// No description provided for @themePurpleHaze.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple Haze'**
+  String get themePurpleHaze;
+
+  /// No description provided for @themeWmc.
+  ///
+  /// In en, this message translates to:
+  /// **'WMC'**
+  String get themeWmc;
+
   /// No description provided for @appearance.
   ///
   /// In en, this message translates to:
@@ -2472,7 +2496,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteNoProxies.
   ///
   /// In en, this message translates to:
-  /// **'No proxies available yet: import the App configuration from your Relay in Settings → Remote access first.'**
+  /// **'No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.'**
   String get remoteNoProxies;
 
   /// No description provided for @remoteProxyMissing.
@@ -4284,7 +4308,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteAvailableServicesFooter.
   ///
   /// In en, this message translates to:
-  /// **'Registered on Relay by Home. Pick one for a source under “Edit source → Home remote access”.'**
+  /// **'Services are provided by the current Space. Choose one under Edit source → Home remote access.'**
   String get remoteAvailableServicesFooter;
 
   /// No description provided for @remoteNeedsAttention.
@@ -4296,7 +4320,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteSourceProxyMissing.
   ///
   /// In en, this message translates to:
-  /// **'Its remote access service is not in the current configuration, so remote connection is unavailable.'**
+  /// **'This service is unavailable in the current Space. Remote connection is unavailable.'**
   String get remoteSourceProxyMissing;
 
   /// No description provided for @statusConfigured.
@@ -5526,7 +5550,7 @@ abstract class AppLocalizations {
   /// No description provided for @errSourceProxyMissing.
   ///
   /// In en, this message translates to:
-  /// **'The remote access service this source uses is no longer in the App configuration. Import the App configuration from Relay in Settings → Remote access.'**
+  /// **'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.'**
   String get errSourceProxyMissing;
 
   /// No description provided for @errReloadBeforeTest.
@@ -8808,7 +8832,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncConsent.
   ///
   /// In en, this message translates to:
-  /// **'Choose sources to share after enabling. Existing local watch records are not imported automatically.'**
+  /// **'Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.'**
   String get syncConsent;
 
   /// No description provided for @syncPending.
@@ -8817,53 +8841,17 @@ abstract class AppLocalizations {
   /// **'Pending uploads: {count}'**
   String syncPending(int count);
 
+  /// No description provided for @syncCatalogProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading media catalog: {done} / {total}'**
+  String syncCatalogProgress(int done, int total);
+
   /// No description provided for @syncFailure.
   ///
   /// In en, this message translates to:
   /// **'Sync could not finish ({code}). Cached data is retained.'**
   String syncFailure(String code);
-
-  /// No description provided for @syncBindSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Associate a source'**
-  String get syncBindSource;
-
-  /// No description provided for @syncLocalConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'This device’s connection'**
-  String get syncLocalConnection;
-
-  /// No description provided for @syncNewSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Register a new logical source'**
-  String get syncNewSource;
-
-  /// No description provided for @syncVerifiedSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Existing verified source'**
-  String get syncVerifiedSource;
-
-  /// No description provided for @syncNamespace.
-  ///
-  /// In en, this message translates to:
-  /// **'Source namespace / share'**
-  String get syncNamespace;
-
-  /// No description provided for @syncRoot.
-  ///
-  /// In en, this message translates to:
-  /// **'This connection’s root mapping'**
-  String get syncRoot;
-
-  /// No description provided for @syncVerify.
-  ///
-  /// In en, this message translates to:
-  /// **'I verified the server, account namespace and shared root. Matching names or addresses alone are insufficient.'**
-  String get syncVerify;
 
   /// No description provided for @syncSources.
   ///
@@ -8940,7 +8928,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No shared records yet. Associate a source, then sync its scanned resources.'**
+  /// **'No shared records yet. This device\'s network sources join automatically; their scanned media follows.'**
   String get syncEmpty;
 
   /// No description provided for @syncOnlyEpisode.
@@ -9093,6 +9081,12 @@ abstract class AppLocalizations {
   /// **'Sync devices'**
   String get syncDevices;
 
+  /// No description provided for @syncThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncThisDevice;
+
   /// No description provided for @syncSpaceTitle.
   ///
   /// In en, this message translates to:
@@ -9104,6 +9098,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.'**
   String get syncSpaceDescription;
+
+  /// No description provided for @syncSpaceCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating your Space…'**
+  String get syncSpaceCreating;
+
+  /// No description provided for @syncSpacePreparingDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing this device for sync and remote access…'**
+  String get syncSpacePreparingDevice;
 
   /// No description provided for @syncSpaceCreate.
   ///
@@ -9182,6 +9188,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Valid for 5 minutes. No data is shared until an existing device approves.'**
   String get syncSpaceExpires;
+
+  /// No description provided for @syncSpaceSafetyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety code {code}'**
+  String syncSpaceSafetyCode(String code);
+
+  /// No description provided for @syncSpaceKeyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.'**
+  String get syncSpaceKeyWaiting;
+
+  /// No description provided for @syncSpaceKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords are not synced to this device yet'**
+  String get syncSpaceKeyMissing;
+
+  /// No description provided for @syncSpaceKeyMissingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced connections arrive without their passwords until a device that has the space key approves this one.'**
+  String get syncSpaceKeyMissingDescription;
+
+  /// No description provided for @syncSpaceGetKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Get from another device'**
+  String get syncSpaceGetKey;
 
   /// No description provided for @syncSpaceApprove.
   ///
@@ -9279,23 +9315,125 @@ abstract class AppLocalizations {
   /// **'Join a space in Settings to automatically access its remote media services.'**
   String get remoteSpaceJoinHint;
 
-  /// No description provided for @remoteSpaceMigration.
+  /// No description provided for @userFeedback.
   ///
   /// In en, this message translates to:
-  /// **'Move existing remote services into this space'**
-  String get remoteSpaceMigration;
+  /// **'User feedback'**
+  String get userFeedback;
 
-  /// No description provided for @remoteSpaceMigrationWarning.
+  /// No description provided for @userFeedbackPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'All devices in this space will gain access to your existing remote media services, including services added later. Continue?'**
-  String get remoteSpaceMigrationWarning;
+  /// **'What happened? What did you expect? Please avoid passwords or other sensitive information.'**
+  String get userFeedbackPlaceholder;
 
-  /// No description provided for @remoteSpaceMigrationDone.
+  /// No description provided for @userFeedbackName.
   ///
   /// In en, this message translates to:
-  /// **'Remote services moved into this space.'**
-  String get remoteSpaceMigrationDone;
+  /// **'Name (optional)'**
+  String get userFeedbackName;
+
+  /// No description provided for @userFeedbackEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get userFeedbackEmail;
+
+  /// No description provided for @userFeedbackSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get userFeedbackSubmit;
+
+  /// No description provided for @userFeedbackSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for your feedback!'**
+  String get userFeedbackSuccess;
+
+  /// No description provided for @userFeedbackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to send feedback. Please try again.'**
+  String get userFeedbackError;
+
+  /// No description provided for @userFeedbackRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a description.'**
+  String get userFeedbackRequired;
+
+  /// No description provided for @userFeedbackRequiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **' (Required)'**
+  String get userFeedbackRequiredLabel;
+
+  /// No description provided for @userFeedbackUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback is currently unavailable. Please try again later.'**
+  String get userFeedbackUnavailable;
+
+  /// No description provided for @userFeedbackMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get userFeedbackMessage;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version {version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateViewRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'View update'**
+  String get updateViewRelease;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore this version'**
+  String get updateIgnore;
+
+  /// No description provided for @updateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re using the latest available version.'**
+  String get updateCurrent;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Please try again.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the update page.'**
+  String get updateOpenFailed;
 }
 
 class _AppLocalizationsDelegate
