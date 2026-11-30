@@ -180,8 +180,27 @@ class RemoteNetwork {
 /// its `secrets` table). Changes take effect when saved; there is no
 /// separate apply step.
 class RemoteAccessService {
-  RemoteAccessService(this.db, {RelaySubscription? subscription}) {
-    account = subscription ?? RelaySubscription(db);
+  RemoteAccessService(
+    this.db, {
+    RelaySubscription? subscription,
+    RelaySubscription? spaceSubscription,
+  }) {
+    _platformAccount = subscription ?? RelaySubscription(db);
+    _spaceAccount =
+        spaceSubscription ?? RelaySubscription(db, namespace: 'sync_space');
+    _identitySubscription = RelaySubscription.identityChanges.listen((_) async {
+      if (_closed) return;
+      platformProfile = null;
+      ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
+      _configureTransport();
+      await onChanged?.call();
+      try {
+        await _syncing;
+      } catch (_) {}
+      if (_closed) return;
+      startSubscription();
+      unawaited(refreshPlatform().catchError((Object _) {}));
+    });
     ConfigurationDatabase.initialize(db);
   }
 
@@ -190,7 +209,21 @@ class RemoteAccessService {
 
   final Database db;
   RemoteNetwork _custom = const RemoteNetwork();
-  late final RelaySubscription account;
+  late final RelaySubscription _platformAccount, _spaceAccount;
+  late final StreamSubscription<void> _identitySubscription;
+  RelaySubscription get platformAccount => _platformAccount;
+  RelaySubscription get account {
+    _spaceAccount.load();
+    if (_spaceAccount.signedIn ||
+        ConfigurationDatabase.readSetting(db, _namespace, 'identity') ==
+            'space') {
+      return _spaceAccount;
+    }
+    _platformAccount.load();
+    return _platformAccount;
+  }
+
+  bool get usesSpace => account.namespace == 'sync_space';
   bool usePlatform = true;
   RelayDeviceProfile? platformProfile;
   String? platformError;
@@ -205,11 +238,21 @@ class RemoteAccessService {
     if (!usePlatform || !account.signedIn) return const [];
     final profile = platformProfile;
     if (profile == null ||
-        account.userId != null && account.userId != profile.userId) {
+        account.userId != null &&
+            account.userId != profile.userId &&
+            account.syncSpaceId != profile.userId) {
       return const [];
     }
     return profile.sources;
   }
+
+  bool canMigrateSource(SourceRemote source) => discoveredSources.any(
+    (entry) =>
+        entry.serviceId == source.proxy &&
+        entry.connectorId == source.connectorId &&
+        source.accountId != null &&
+        entry.migratedFromAccountId == source.accountId,
+  );
 
   bool isSourceHidden(DiscoveredSource source) {
     final value = ConfigurationDatabase.readSetting(
@@ -217,7 +260,16 @@ class RemoteAccessService {
       'source_discovery',
       'hidden:${source.accountId}',
     );
-    return value is List && value.contains(source.identity);
+    if (value is List && value.contains(source.identity)) return true;
+    final previous = source.migratedFromAccountId;
+    if (previous == null) return false;
+    final old = ConfigurationDatabase.readSetting(
+      db,
+      'source_discovery',
+      'hidden:$previous',
+    );
+    return old is List &&
+        old.contains('$previous/${source.connectorId}/${source.serviceId}');
   }
 
   Future<void> setSourceHidden(DiscoveredSource source, bool hidden) async {
@@ -235,6 +287,27 @@ class RemoteAccessService {
       key,
       ids.toList(),
     );
+    if (!hidden && source.migratedFromAccountId != null) {
+      final previous = source.migratedFromAccountId!;
+      final old = ConfigurationDatabase.readSetting(
+        db,
+        'source_discovery',
+        'hidden:$previous',
+      );
+      if (old is List) {
+        ConfigurationDatabase.writeSetting(
+          db,
+          'source_discovery',
+          'hidden:$previous',
+          old
+              .where(
+                (id) =>
+                    id != '$previous/${source.connectorId}/${source.serviceId}',
+              )
+              .toList(),
+        );
+      }
+    }
     await onChanged?.call();
   }
 
@@ -243,7 +316,9 @@ class RemoteAccessService {
       usePlatform &&
           account.signedIn &&
           platformProfile?.userId == source!.accountId &&
-          (account.userId == null || account.userId == source.accountId);
+          (account.userId == null ||
+              account.userId == source.accountId ||
+              account.syncSpaceId == source.accountId);
 
   bool sourceAuthorized(SourceRemote source) =>
       ownsSource(source) &&
@@ -336,7 +411,9 @@ class RemoteAccessService {
   /// in use.
   RemoteNetwork get platformNetwork {
     final p = platformProfile;
-    if (p == null || !account.signedIn) {
+    if (p == null ||
+        !account.signedIn ||
+        (p.userId != account.userId && p.userId != account.syncSpaceId)) {
       return const RemoteNetwork();
     }
     final node = activeNode;
@@ -380,7 +457,7 @@ class RemoteAccessService {
   );
 
   void startSubscription() {
-    if (_closed || _refreshTimer != null || !account.signedIn) return;
+    if (_closed || _refreshTimer != null) return;
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       unawaited(refreshPlatform().catchError((Object _) {}));
     });
@@ -390,15 +467,22 @@ class RemoteAccessService {
   Future<void> refreshPlatform() =>
       _syncing ??= _refreshPlatform().whenComplete(() => _syncing = null);
   Future<void> _refreshPlatform() async {
+    final transport = account;
+    final expected = transport.syncSpaceId ?? transport.userId;
     try {
       account.load();
       if (platformProfile != null &&
-          platformProfile!.userId != account.userId) {
+          platformProfile!.userId != account.userId &&
+          platformProfile!.userId != account.syncSpaceId) {
         platformProfile = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
       }
-      final next = await account.fetchProfile();
-      if (_closed) return;
+      final next = await transport.fetchProfile();
+      if (_closed ||
+          !identical(transport, account) ||
+          expected != (transport.syncSpaceId ?? transport.userId)) {
+        return;
+      }
       final old = platformProfile;
       if (old != null &&
           (next.userId != old.userId ||
@@ -412,7 +496,12 @@ class RemoteAccessService {
     } catch (e) {
       platformError = e is RelayApiException ? e.code : 'profile_unavailable';
       if (!account.signedIn ||
-          (e is RelayApiException && e.code == 'relay_device_revoked')) {
+          (e is RelayApiException &&
+              const [
+                'relay_device_revoked',
+                'sync_device_revoked',
+                'unauthorized',
+              ].contains(e.code))) {
         platformProfile = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
         _refreshTimer?.cancel();
@@ -433,7 +522,11 @@ class RemoteAccessService {
     try {
       await _syncing;
     } catch (_) {}
-    await account.login(email, password);
+    await _platformAccount.login(email, password);
+    _spaceAccount.load();
+    if (!_spaceAccount.signedIn) {
+      ConfigurationDatabase.writeSetting(db, _namespace, 'identity', 'account');
+    }
     platformProfile = null;
     ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
     try {
@@ -511,7 +604,9 @@ class RemoteAccessService {
   void dispose() {
     _closed = true;
     _refreshTimer?.cancel();
-    account.close();
+    unawaited(_identitySubscription.cancel());
+    _platformAccount.close();
+    _spaceAccount.close();
   }
 
   bool _loaded = false;
@@ -549,7 +644,13 @@ class RemoteAccessService {
         _namespace,
         'profile',
       );
-      if (account.signedIn && cached is Map) {
+      final cachedOwner = cached is Map
+          ? cached['spaceId'] ?? cached['userId']
+          : null;
+      if (account.signedIn &&
+          cached is Map &&
+          (cachedOwner == account.userId ||
+              cachedOwner == account.syncSpaceId)) {
         platformProfile = RelayDeviceProfile.parse(
           Map<String, dynamic>.from(cached),
         );

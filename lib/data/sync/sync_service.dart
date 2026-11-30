@@ -109,6 +109,9 @@ class AccountSyncService extends ChangeNotifier {
   bool get hasLinkedAccount =>
       accountId != null &&
       store.get(accountId!, 'meta', 'space')?['accountLinked'] == true;
+  bool get spaceAdmin =>
+      accountId != null &&
+      store.get(accountId!, 'meta', 'device')?['role'] == 'admin';
   bool get anonymous => usesSpaceSession && !hasLinkedAccount;
   String? get spaceId => account.syncSpaceId;
 

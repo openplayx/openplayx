@@ -4755,7 +4755,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '无需邮箱或密码，创建空间或与已有设备配对即可。';
+  String get syncSpaceDescription =>
+      '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
 
   @override
   String get syncSpaceCreate => '创建同步空间';
@@ -4802,7 +4803,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceApprove => '连接新设备';
 
   @override
-  String get syncSpaceVerify => '请核对设备名称及配对码与新设备屏幕一致，只允许你认识的设备加入。';
+  String get syncSpaceVerify => '请核对设备名称及配对码。批准后，该设备将获得本空间的数据同步和媒体服务远程访问权限。';
 
   @override
   String get syncSpaceReject => '拒绝';
@@ -4827,7 +4828,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceLeave => '断开本空间';
 
   @override
-  String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
+  String get syncSpaceLeaveWarning => '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，本机缓存仍保留在此空间。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -4840,6 +4841,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
+
+  @override
+  String get remoteSpaceHint => '远程访问权限由空间自动授予，请在空间设置中管理设备与权限。';
+
+  @override
+  String get remoteSpaceJoinHint => '在设置中加入空间，即可自动获得空间媒体服务的远程访问权限。';
+
+  @override
+  String get remoteSpaceMigration => '将已有远程服务迁入此空间';
+
+  @override
+  String get remoteSpaceMigrationWarning =>
+      '此空间的所有设备都将获得已有远程媒体服务的访问权限，以后新增的服务也会自动共享。是否继续？';
+
+  @override
+  String get remoteSpaceMigrationDone => '远程服务已迁入此空间。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9592,7 +9609,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '无需邮箱或密码，创建空间或与已有设备配对即可。';
+  String get syncSpaceDescription =>
+      '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
 
   @override
   String get syncSpaceCreate => '创建同步空间';
@@ -9639,7 +9657,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceApprove => '连接新设备';
 
   @override
-  String get syncSpaceVerify => '请核对设备名称及配对码与新设备屏幕一致，只允许你认识的设备加入。';
+  String get syncSpaceVerify => '请核对设备名称及配对码。批准后，该设备将获得本空间的数据同步和媒体服务远程访问权限。';
 
   @override
   String get syncSpaceReject => '拒绝';
@@ -9664,7 +9682,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceLeave => '断开本空间';
 
   @override
-  String get syncSpaceLeaveWarning => '断开前请保存恢复密钥。本空间的本机缓存会保留，不会自动并入其他账号。';
+  String get syncSpaceLeaveWarning => '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，本机缓存仍保留在此空间。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -9677,6 +9695,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
+
+  @override
+  String get remoteSpaceHint => '远程访问权限由空间自动授予，请在空间设置中管理设备与权限。';
+
+  @override
+  String get remoteSpaceJoinHint => '在设置中加入空间，即可自动获得空间媒体服务的远程访问权限。';
+
+  @override
+  String get remoteSpaceMigration => '将已有远程服务迁入此空间';
+
+  @override
+  String get remoteSpaceMigrationWarning =>
+      '此空间的所有设备都将获得已有远程媒体服务的访问权限，以后新增的服务也会自动共享。是否继续？';
+
+  @override
+  String get remoteSpaceMigrationDone => '远程服务已迁入此空间。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14429,7 +14463,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空間';
 
   @override
-  String get syncSpaceDescription => '無需電郵或密碼，建立空間或與現有裝置配對即可。';
+  String get syncSpaceDescription =>
+      '建立空間或與現有裝置配對即可，無需電郵。加入後，此裝置會自動獲得空間內媒體服務的遠端存取權限。';
 
   @override
   String get syncSpaceCreate => '建立同步空間';
@@ -14476,7 +14511,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceApprove => '連接新裝置';
 
   @override
-  String get syncSpaceVerify => '請核對裝置名稱及配對碼與新裝置螢幕一致，只允許你認識的裝置加入。';
+  String get syncSpaceVerify => '請核對裝置名稱及配對碼。批准後，此裝置將獲得本空間的資料同步及媒體服務遠端存取權限。';
 
   @override
   String get syncSpaceReject => '拒絕';
@@ -14501,7 +14536,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceLeave => '中斷本空間';
 
   @override
-  String get syncSpaceLeaveWarning => '中斷前請儲存復原金鑰。本空間的本機快取會保留，不會自動併入其他帳號。';
+  String get syncSpaceLeaveWarning => '離開前請儲存復原金鑰。此裝置將失去同步與遠端存取權限，本機快取仍保留在此空間。';
 
   @override
   String get syncSpaceLinkAccount => '關聯電郵帳號';
@@ -14514,4 +14549,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceAccountConflict => '該電郵或空間已建立關聯，請使用原空間。兩個空間的資料不會自動合併。';
+
+  @override
+  String get remoteSpaceHint => '遠端存取權限由空間自動授予，請在空間設定中管理裝置與權限。';
+
+  @override
+  String get remoteSpaceJoinHint => '在設定中加入空間，即可自動獲得空間媒體服務的遠端存取權限。';
+
+  @override
+  String get remoteSpaceMigration => '將現有遠端服務移入此空間';
+
+  @override
+  String get remoteSpaceMigrationWarning =>
+      '此空間的所有裝置都將獲得現有遠端媒體服務的存取權限，之後新增的服務亦會自動共享。是否繼續？';
+
+  @override
+  String get remoteSpaceMigrationDone => '遠端服務已移入此空間。';
 }

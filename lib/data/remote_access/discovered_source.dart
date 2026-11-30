@@ -12,6 +12,7 @@ class DiscoveredSource {
     required this.type,
     required this.status,
     this.descriptor,
+    this.migratedFromAccountId,
   });
   final String accountId,
       connectorId,
@@ -21,6 +22,7 @@ class DiscoveredSource {
       type,
       status;
   final Map<String, dynamic>? descriptor;
+  final String? migratedFromAccountId;
   SourceKind? get kind => switch (type) {
     'smb' => SourceKind.smb,
     'jellyfin' => SourceKind.jellyfin,
@@ -67,7 +69,7 @@ class DiscoveredSource {
   }
 
   static List<DiscoveredSource> parseCatalog(Map<String, dynamic> profile) {
-    final user = profile['userId'] as String;
+    final user = (profile['spaceId'] ?? profile['userId']) as String;
     final catalog = profile['sourceCatalog'];
     final List<Object?> raw;
     if (catalog == null) {
@@ -75,7 +77,7 @@ class DiscoveredSource {
     } else {
       if (catalog is! Map ||
           catalog['schemaVersion'] != 1 ||
-          catalog['userId'] != user ||
+          (catalog['spaceId'] ?? catalog['userId']) != user ||
           catalog['revision'] != profile['revision'] ||
           catalog['items'] is! List) {
         throw const FormatException('Invalid source catalog');
@@ -112,6 +114,7 @@ class DiscoveredSource {
       result.add(
         DiscoveredSource(
           accountId: user,
+          migratedFromAccountId: item['migratedFromAccountId'] as String?,
           connectorId: item['connectorId'] as String,
           serviceId: item['serviceId'] as String,
           name: item['name'] as String,

@@ -5106,7 +5106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceDescription =>
-      'No email or password needed. Create a space or pair with an existing device.';
+      'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.';
 
   @override
   String get syncSpaceCreate => 'Create a sync space';
@@ -5157,7 +5157,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceVerify =>
-      'Check that the device and code match the screen you are pairing. Only approve a device you recognize.';
+      'Check that the device and code match. Approving gives this device access to this space’s data and remote media services.';
 
   @override
   String get syncSpaceReject => 'Reject';
@@ -5184,7 +5184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.';
+      'Keep your recovery key before leaving. This device will lose sync and remote access. Local caches stay with this space.';
 
   @override
   String get syncSpaceLinkAccount => 'Link an email account';
@@ -5199,4 +5199,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncSpaceAccountConflict =>
       'This account or space is already linked. Use the existing space; data from different spaces is not merged automatically.';
+
+  @override
+  String get remoteSpaceHint =>
+      'Remote access is granted by your space. Manage devices and access in Space settings.';
+
+  @override
+  String get remoteSpaceJoinHint =>
+      'Join a space in Settings to automatically access its remote media services.';
+
+  @override
+  String get remoteSpaceMigration =>
+      'Move existing remote services into this space';
+
+  @override
+  String get remoteSpaceMigrationWarning =>
+      'All devices in this space will gain access to your existing remote media services, including services added later. Continue?';
+
+  @override
+  String get remoteSpaceMigrationDone =>
+      'Remote services moved into this space.';
 }

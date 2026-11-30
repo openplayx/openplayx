@@ -313,7 +313,10 @@ class SourceManager {
     for (final c in _configuration!.load()) {
       final link = c.remote;
       if (link == null) continue;
-      if (link.accountId != null && !remote.ownsSource(link)) continue;
+      if (link.accountId != null &&
+          !remote.ownsSource(link) &&
+          !remote.canMigrateSource(link))
+        continue;
       if (link.accountId == null &&
           remote.customNetwork.proxy(link.proxy) != null) {
         continue;
@@ -323,7 +326,8 @@ class SourceManager {
             (s) =>
                 s.serviceId == link.proxy &&
                 (link.accountId == null ||
-                    link.accountId == s.accountId &&
+                    (link.accountId == s.accountId ||
+                            link.accountId == s.migratedFromAccountId) &&
                         link.connectorId == s.connectorId),
           )
           .firstOrNull;

@@ -101,6 +101,12 @@ void main() {
         final original = tester
             .widget<SelectableText>(find.byType(SelectableText))
             .data!;
+        expect(
+          registered,
+          isTrue,
+        ); // Creation now registers the shared Space/Relay identity.
+        registered =
+            false; // Simulate a missing/revoked server binding before rotation.
         paths.clear();
         await tester.tap(find.text('更换恢复密钥'));
         await tester.pumpAndSettle();
@@ -161,7 +167,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await settle(tester);
-      expect(paths, ['/v1/spaces/create', '/v1/spaces/sessions/current']);
+      expect(paths, [
+        '/v1/spaces/create',
+        '/v1/spaces/devices/register',
+        '/v1/spaces/sessions/current',
+      ]);
       expect(emailOpened, isFalse);
       expect(sync.anonymous, isTrue);
       expect(sync.enabled, isFalse);

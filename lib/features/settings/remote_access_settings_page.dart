@@ -262,9 +262,15 @@ class _RemoteAccessSettingsPageState extends State<RemoteAccessSettingsPage> {
     final profile = service.platformProfile;
     final active = service.activeNode;
     return SettingsSection(
-      footer: service.account.signedIn ? null : l.remotePlatformHint,
+      footer: service.usesSpace
+          ? l.remoteSpaceHint
+          : service.account.signedIn
+          ? null
+          : l.remoteSpaceJoinHint,
       children: [
-        if (service.account.signedIn)
+        if (service.usesSpace && service.account.signedIn)
+          SettingsRow(title: l.syncSpaceTitle),
+        if (service.account.signedIn && !service.usesSpace)
           SettingsMenuRow(
             title: service.account.email ?? l.remotePlatformEmail,
             enabled: !_busy,

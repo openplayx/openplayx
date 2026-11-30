@@ -9102,7 +9102,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceDescription.
   ///
   /// In en, this message translates to:
-  /// **'No email or password needed. Create a space or pair with an existing device.'**
+  /// **'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.'**
   String get syncSpaceDescription;
 
   /// No description provided for @syncSpaceCreate.
@@ -9192,7 +9192,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceVerify.
   ///
   /// In en, this message translates to:
-  /// **'Check that the device and code match the screen you are pairing. Only approve a device you recognize.'**
+  /// **'Check that the device and code match. Approving gives this device access to this space’s data and remote media services.'**
   String get syncSpaceVerify;
 
   /// No description provided for @syncSpaceReject.
@@ -9240,7 +9240,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceLeaveWarning.
   ///
   /// In en, this message translates to:
-  /// **'Keep your recovery key before disconnecting. Local caches stay with this space and will not be merged into another account.'**
+  /// **'Keep your recovery key before leaving. This device will lose sync and remote access. Local caches stay with this space.'**
   String get syncSpaceLeaveWarning;
 
   /// No description provided for @syncSpaceLinkAccount.
@@ -9266,6 +9266,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account or space is already linked. Use the existing space; data from different spaces is not merged automatically.'**
   String get syncSpaceAccountConflict;
+
+  /// No description provided for @remoteSpaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote access is granted by your space. Manage devices and access in Space settings.'**
+  String get remoteSpaceHint;
+
+  /// No description provided for @remoteSpaceJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a space in Settings to automatically access its remote media services.'**
+  String get remoteSpaceJoinHint;
+
+  /// No description provided for @remoteSpaceMigration.
+  ///
+  /// In en, this message translates to:
+  /// **'Move existing remote services into this space'**
+  String get remoteSpaceMigration;
+
+  /// No description provided for @remoteSpaceMigrationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'All devices in this space will gain access to your existing remote media services, including services added later. Continue?'**
+  String get remoteSpaceMigrationWarning;
+
+  /// No description provided for @remoteSpaceMigrationDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote services moved into this space.'**
+  String get remoteSpaceMigrationDone;
 }
 
 class _AppLocalizationsDelegate

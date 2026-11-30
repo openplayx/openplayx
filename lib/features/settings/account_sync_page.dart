@@ -97,8 +97,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               if (!mounted) return false;
               return await Navigator.of(this.context).push<bool>(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          PlatformLoginPage(login: remote.account.login),
+                      builder: (_) => PlatformLoginPage(
+                        login: remote.platformAccount.login,
+                      ),
                     ),
                   ) ??
                   false;
@@ -513,42 +514,86 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                                       await widget.sources.remoteSettings;
                                   if (!mounted) return;
                                   final connected =
-                                      await Navigator.of(this.context)
-                                          .push<bool>(
-                                            MaterialPageRoute(
-                                              builder: (_) => PlatformLoginPage(
-                                                login: remote.account.login,
-                                              ),
-                                            ),
-                                          );
+                                      await Navigator.of(
+                                        this.context,
+                                      ).push<bool>(
+                                        MaterialPageRoute(
+                                          builder: (_) => PlatformLoginPage(
+                                            login: remote.platformAccount.login,
+                                          ),
+                                        ),
+                                      );
                                   if (connected == true && mounted)
                                     await _run(sync.linkEmailAccount);
                                 },
                           child: Text(l.syncSpaceLinkAccount),
                         ),
                 ),
-                SettingsRow(
-                  title: l.syncSpaceApprove,
-                  control: OutlinedButton(
-                    onPressed: _busy
+                if (sync.spaceAdmin && sync.hasLinkedAccount)
+                  SettingsRow(
+                    title: l.remoteSpaceMigration,
+                    onTap: _busy
                         ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => SyncSpaceApprovePage(sync: sync),
+                        : () => _run(() async {
+                            final confirmed = await showSettingsConfirm(
+                              context,
+                              title: l.remoteSpaceMigration,
+                              message: l.remoteSpaceMigrationWarning,
+                              confirmLabel: l.remoteSpaceMigration,
+                              cancelLabel: l.cancel,
+                            );
+                            if (!confirmed) return;
+                            final remote = await widget.sources.remoteSettings;
+                            if (!remote.platformAccount.signedIn) {
+                              if (!mounted) return;
+                              final loggedIn = await Navigator.of(this.context)
+                                  .push<bool>(
+                                    MaterialPageRoute(
+                                      builder: (_) => PlatformLoginPage(
+                                        login: remote.platformAccount.login,
+                                      ),
+                                    ),
+                                  );
+                              if (loggedIn != true) return;
+                            }
+                            await remote.platformAccount.migrateRemoteServices(
+                              space: sync.spaces.transport,
+                            );
+                            await remote.refreshPlatform();
+                            if (mounted) {
+                              showAppToast(
+                                this.context,
+                                l.remoteSpaceMigrationDone,
+                              );
+                            }
+                          }),
+                  ),
+                if (sync.spaceAdmin)
+                  SettingsRow(
+                    title: l.syncSpaceApprove,
+                    control: OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    SyncSpaceApprovePage(sync: sync),
+                              ),
                             ),
-                          ),
-                    child: Text(l.syncSpaceApprove),
+                      child: Text(l.syncSpaceApprove),
+                    ),
                   ),
-                ),
-                SettingsRow(
-                  title: l.syncSpaceRecoveryKey,
-                  control: OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _run(() => showSyncRecoveryKey(context, sync)),
-                    child: Text(l.syncSpaceRecoveryKey),
+                if (sync.spaceAdmin)
+                  SettingsRow(
+                    title: l.syncSpaceRecoveryKey,
+                    control: OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () =>
+                                _run(() => showSyncRecoveryKey(context, sync)),
+                      child: Text(l.syncSpaceRecoveryKey),
+                    ),
                   ),
-                ),
                 SettingsRow(
                   title: l.syncSpaceLeave,
                   control: TextButton(
@@ -587,7 +632,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         MaterialPageRoute(
                           builder: (_) => PlatformLoginPage(
                             login: (email, password) =>
-                                remote.account.login(email, password),
+                                remote.platformAccount.login(email, password),
                           ),
                         ),
                       );

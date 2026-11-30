@@ -40,6 +40,8 @@ class RelaySubscription {
   Map<String, dynamic>? _session;
   // All product clients in this isolate share the refresh queue.
   static Future<void>? _tail;
+  static final _identityChanges = StreamController<void>.broadcast();
+  static Stream<void> get identityChanges => _identityChanges.stream;
   static final _origin = Uri.parse('https://api.openplayx.com');
   String? get userId => _session?['userId'] as String?;
   String? get syncSpaceId =>
@@ -91,8 +93,31 @@ class RelaySubscription {
     }
   }
 
-  void _save() =>
-      ConfigurationDatabase.writeSetting(db, namespace, 'session', _session);
+  void _save() {
+    final previous = ConfigurationDatabase.readSetting(
+      db,
+      namespace,
+      'session',
+    );
+    ConfigurationDatabase.writeSetting(db, namespace, 'session', _session);
+    if (namespace == 'sync_space' && _session != null) {
+      ConfigurationDatabase.writeSetting(
+        db,
+        'remote_access',
+        'identity',
+        'space',
+      );
+    }
+    if ((previous is Map
+            ? (previous['spaceId'] ??
+                  previous['syncSpaceId'] ??
+                  previous['userId'])
+            : null) !=
+        (syncSpaceId ?? userId)) {
+      _identityChanges.add(null);
+    }
+  }
+
   Future<T> _serial<T>(Future<T> Function() run) async {
     final previous = _tail;
     final done = Completer<void>();
@@ -464,15 +489,21 @@ class RelaySubscription {
       try {
         data = await _authenticated('/v1/remote-access/app/config');
       } on RelayApiException catch (e) {
-        if (e.code != 'device_session_required') rethrow;
+        if (e.code != 'device_session_required' &&
+            e.code != 'sync_device_required')
+          rethrow;
         try {
           await _authenticated(
-            '/v1/remote-access/app/devices',
+            namespace == 'sync_space'
+                ? '/v1/spaces/devices/register'
+                : '/v1/remote-access/app/devices',
             method: 'POST',
             body: {
+              if (namespace == 'sync_space') 'mutation_id': _operationId(),
+              if (namespace == 'sync_space') 'install_id': installId,
               'name': 'OpenPlayX ${Platform.operatingSystem}',
               'platform': Platform.operatingSystem,
-              'installId': installId,
+              if (namespace != 'sync_space') 'installId': installId,
             },
           );
         } on RelayApiException catch (e) {
@@ -491,10 +522,16 @@ class RelaySubscription {
         throw StateError('account_changed');
       }
       load();
-      if (userId != null && userId != profile.userId) {
+      if (userId != null &&
+          userId != profile.userId &&
+          syncSpaceId != profile.userId) {
         throw const FormatException('Relay account mismatch');
       }
-      _session!['userId'] = profile.userId;
+      if (data['spaceId'] is String) {
+        _session!['syncSpaceId'] = data['spaceId'];
+      } else {
+        _session!['userId'] = profile.userId;
+      }
       _save();
       return profile;
     } on RelayApiException catch (e) {
@@ -514,6 +551,25 @@ class RelaySubscription {
       rethrow;
     }
   });
+
+  static String _operationId() => List.generate(
+    16,
+    (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+
+  Future<void> migrateRemoteServices({RelaySubscription? space}) async {
+    final token = space == null
+        ? null
+        : await _serial(() => _accountToken(null));
+    final transport = space ?? this;
+    await transport._serial(
+      () => transport._authenticated(
+        '/v1/remote-access/account/space-migration',
+        method: 'POST',
+        body: {if (token != null) 'accountAccessToken': token},
+      ),
+    );
+  }
 
   /// A random ID for this App install, kept across sign-ins, so signing in
   /// again replaces this install's device instead of taking another slot.

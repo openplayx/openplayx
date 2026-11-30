@@ -90,9 +90,8 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
                       key = await widget.sync.spaces.rotateRecovery();
                     } on RelayApiException catch (error) {
                       if (error.code != 'sync_device_required') rethrow;
-                      // Setup shows this dialog before enable() registers the
-                      // device. Register only the identity, without enabling
-                      // background sync or changing the user's consent.
+                      // Older persisted sessions may not have registered a device.
+                      // Repair the binding without enabling background sync.
                       widget.sync.checkAccount(_owner!);
                       await widget.sync.registerDevice(_owner);
                       key = await widget.sync.spaces.rotateRecovery();
@@ -153,7 +152,11 @@ Future<bool> recoverSyncSpace(
     }
     await sync.spaces.recover(key);
     sync.accountChanged();
-    if (reactivate) await sync.reactivateDevice();
+    if (reactivate) {
+      await sync.reactivateDevice();
+    } else {
+      await sync.registerDevice(sync.accountId!);
+    }
     return true;
   } finally {
     input.dispose();
@@ -212,6 +215,9 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
                       ? null
                       : () => _run(() async {
                           await widget.sync.spaces.create();
+                          await widget.sync.registerDevice(
+                            widget.sync.accountId!,
+                          );
                           widget.sync.accountChanged();
                           if (!mounted) return false;
                           setState(() => _busy = false);
@@ -307,6 +313,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     _polling = true;
     try {
       if (await widget.sync.spaces.claimPairing()) {
+        await widget.sync.registerDevice(widget.sync.accountId!);
         _done = true;
         _timer?.cancel();
         widget.sync.accountChanged();
