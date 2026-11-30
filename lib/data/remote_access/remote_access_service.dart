@@ -190,6 +190,9 @@ class RemoteAccessService {
         spaceSubscription ?? RelaySubscription(db, namespace: 'sync_space');
     _identitySubscription = RelaySubscription.identityChanges.listen((_) async {
       if (_closed) return;
+      final identity = _currentIdentity;
+      if (_observedIdentity == identity) return;
+      _observedIdentity = identity;
       platformProfile = null;
       ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
       _configureTransport();
@@ -221,6 +224,12 @@ class RemoteAccessService {
     }
     _platformAccount.load();
     return _platformAccount;
+  }
+
+  String? _observedIdentity;
+  String get _currentIdentity {
+    final transport = account;
+    return '${transport.namespace}:${transport.syncSpaceId ?? transport.userId}';
   }
 
   bool get usesSpace => account.namespace == 'sync_space';
@@ -457,7 +466,7 @@ class RemoteAccessService {
   );
 
   void startSubscription() {
-    if (_closed || _refreshTimer != null) return;
+    if (_closed || _refreshTimer != null || !account.signedIn) return;
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       unawaited(refreshPlatform().catchError((Object _) {}));
     });
@@ -659,6 +668,7 @@ class RemoteAccessService {
       platformProfile = null;
     }
     _configureTransport();
+    _observedIdentity = _currentIdentity;
     _loaded = true;
   }
 
