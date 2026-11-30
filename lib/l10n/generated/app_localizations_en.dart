@@ -5335,4 +5335,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get connectorBindAdminRequired =>
       'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.';
+
+  @override
+  String get syncCurrentDeviceRole => 'This device’s role';
+
+  @override
+  String get syncDeviceRoleAdmin => 'Administrator (primary)';
+
+  @override
+  String get syncDeviceRoleMember => 'Member (secondary)';
+
+  @override
+  String get syncDeviceRoleUnknown => 'Not confirmed — sync to check';
+
+  @override
+  String get syncDeviceRolesHint =>
+      'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.';
 }

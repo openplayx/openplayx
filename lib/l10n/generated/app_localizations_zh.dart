@@ -4966,6 +4966,22 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get connectorBindAdminRequired =>
       '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
+
+  @override
+  String get syncCurrentDeviceRole => '当前设备角色';
+
+  @override
+  String get syncDeviceRoleAdmin => '管理员（主设备）';
+
+  @override
+  String get syncDeviceRoleMember => '成员（次设备）';
+
+  @override
+  String get syncDeviceRoleUnknown => '尚未确认，请同步后查看';
+
+  @override
+  String get syncDeviceRolesHint =>
+      '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9929,6 +9945,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get connectorBindAdminRequired =>
       '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
+
+  @override
+  String get syncCurrentDeviceRole => '当前设备角色';
+
+  @override
+  String get syncDeviceRoleAdmin => '管理员（主设备）';
+
+  @override
+  String get syncDeviceRoleMember => '成员（次设备）';
+
+  @override
+  String get syncDeviceRoleUnknown => '尚未确认，请同步后查看';
+
+  @override
+  String get syncDeviceRolesHint =>
+      '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14892,4 +14924,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get connectorBindAdminRequired =>
       '請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。';
+
+  @override
+  String get syncCurrentDeviceRole => '目前裝置角色';
+
+  @override
+  String get syncDeviceRoleAdmin => '管理員（主裝置）';
+
+  @override
+  String get syncDeviceRoleMember => '成員（次裝置）';
+
+  @override
+  String get syncDeviceRoleUnknown => '尚未確認，請同步後查看';
+
+  @override
+  String get syncDeviceRolesHint =>
+      '一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。';
 }

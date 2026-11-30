@@ -9494,6 +9494,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.'**
   String get connectorBindAdminRequired;
+
+  /// No description provided for @syncCurrentDeviceRole.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s role'**
+  String get syncCurrentDeviceRole;
+
+  /// No description provided for @syncDeviceRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator (primary)'**
+  String get syncDeviceRoleAdmin;
+
+  /// No description provided for @syncDeviceRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member (secondary)'**
+  String get syncDeviceRoleMember;
+
+  /// No description provided for @syncDeviceRoleUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed — sync to check'**
+  String get syncDeviceRoleUnknown;
+
+  /// No description provided for @syncDeviceRolesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.'**
+  String get syncDeviceRolesHint;
 }
 
 class _AppLocalizationsDelegate

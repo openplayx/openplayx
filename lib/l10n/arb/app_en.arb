@@ -2451,5 +2451,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "syncCurrentDeviceRole": "This device’s role",
+  "syncDeviceRoleAdmin": "Administrator (primary)",
+  "syncDeviceRoleMember": "Member (secondary)",
+  "syncDeviceRoleUnknown": "Not confirmed — sync to check",
+  "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media."
 }

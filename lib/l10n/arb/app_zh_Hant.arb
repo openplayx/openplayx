@@ -1749,5 +1749,10 @@
   "connectorBindInvalid": "請輸入有效的 10 位 Connector 配對碼，或掃描其 QR 碼。",
   "connectorBindExpired": "配對碼已過期或已使用，請在 Connector 網頁重新產生。",
   "connectorBindFailed": "無法綁定 Connector，請檢查網路，並確認本裝置是空間管理員。",
-  "connectorBindAdminRequired": "請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。"
+  "connectorBindAdminRequired": "請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。",
+  "syncCurrentDeviceRole": "目前裝置角色",
+  "syncDeviceRoleAdmin": "管理員（主裝置）",
+  "syncDeviceRoleMember": "成員（次裝置）",
+  "syncDeviceRoleUnknown": "尚未確認，請同步後查看",
+  "syncDeviceRolesHint": "一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。"
 }

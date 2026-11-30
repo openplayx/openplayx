@@ -357,6 +357,21 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 title: sync.enabled ? l.syncEnabled : l.syncDisabled,
                 description: sync.spaceId ?? owner ?? l.syncSpaceDescription,
               ),
+              if (owner != null)
+                SettingsRow(
+                  key: const ValueKey('sync-current-device-role'),
+                  title: l.syncCurrentDeviceRole,
+                  description: l.syncDeviceRolesHint,
+                  control: Text(switch (sync.store.get(
+                    owner,
+                    'meta',
+                    'device',
+                  )?['role']) {
+                    'admin' => l.syncDeviceRoleAdmin,
+                    'member' => l.syncDeviceRoleMember,
+                    _ => _busy ? l.loading : l.syncDeviceRoleUnknown,
+                  }),
+                ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Wrap(

@@ -1749,5 +1749,10 @@
   "connectorBindInvalid": "请输入有效的 10 位 Connector 配对码，或扫描其二维码。",
   "connectorBindExpired": "配对码已过期或已使用，请在 Connector 网页重新生成。",
   "connectorBindFailed": "未能绑定 Connector，请检查网络，并确认本设备是空间管理员。",
-  "connectorBindAdminRequired": "请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。"
+  "connectorBindAdminRequired": "请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。",
+  "syncCurrentDeviceRole": "当前设备角色",
+  "syncDeviceRoleAdmin": "管理员（主设备）",
+  "syncDeviceRoleMember": "成员（次设备）",
+  "syncDeviceRoleUnknown": "尚未确认，请同步后查看",
+  "syncDeviceRolesHint": "一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。"
 }
