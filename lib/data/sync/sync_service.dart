@@ -880,6 +880,41 @@ class AccountSyncService extends ChangeNotifier {
     return '${a['provider']}:${a['kind']}:${a['id']}';
   }
 
+  /// Metadata can finish independently on several devices. A stale resource
+  /// version is harmless when another device already applied this identity;
+  /// refresh the binding without creating a second resource or timeline.
+  Future<Map<String, dynamic>> _identifyResource(
+    String owner,
+    Map mapping,
+    String key,
+    String name,
+  ) async {
+    final path = '/resources/${mapping['resource_uid']}';
+    Future<Map<String, dynamic>> update(Map base) => request(
+      owner,
+      path,
+      method: 'PATCH',
+      body: {
+        'mutation_id': SyncStore.newId(),
+        'base_version': base['version'],
+        'metadata_key': key,
+        'name': name,
+      },
+    );
+    try {
+      return await update(mapping);
+    } on RelayApiException catch (e) {
+      if (e.code != 'version_conflict') rethrow;
+      final current = await request(owner, path);
+      if (current['deleted'] == true) rethrow;
+      if (current['metadata_key'] == key) return current;
+      // Rebase an unrelated edit (e.g. scan availability) once. A concurrent
+      // different identification remains a conflict instead of being replaced.
+      if (current['metadata_key'] != mapping['metadata_key']) rethrow;
+      return update(current);
+    }
+  }
+
   Future<void> catalog(String owner) async {
     final worker = executor?.call();
     try {
@@ -1026,16 +1061,11 @@ class AccountSyncService extends ChangeNotifier {
                 key == null ||
                 mapping['metadata_key'] == key)
               continue;
-            final remote = await request(
+            final remote = await _identifyResource(
               owner,
-              "/resources/${mapping['resource_uid']}",
-              method: 'PATCH',
-              body: {
-                'mutation_id': SyncStore.newId(),
-                'base_version': mapping['version'],
-                'metadata_key': key,
-                'name': row['name'],
-              },
+              mapping,
+              key,
+              row['name'] as String,
             );
             store.transaction(() {
               store.put(
@@ -1284,16 +1314,11 @@ class AccountSyncService extends ChangeNotifier {
         if (mapping == null || key == null || mapping['metadata_key'] == key) {
           continue;
         }
-        final remote = await request(
+        final remote = await _identifyResource(
           owner,
-          '/resources/${mapping['resource_uid']}',
-          method: 'PATCH',
-          body: {
-            'mutation_id': SyncStore.newId(),
-            'base_version': mapping['version'],
-            'metadata_key': key,
-            'name': row['name'],
-          },
+          mapping,
+          key,
+          row['name'] as String,
         );
         store.put(owner, 'resource', remote['resource_uid'] as String, remote);
         store.put(owner, 'resource_binding', local, {
