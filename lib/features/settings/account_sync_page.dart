@@ -661,7 +661,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                               l.syncThisDevice,
                             if (device['role'] case 'admin' || 'member')
                               _roleLabel(l, device['role']),
-                            '${device['platform']}',
+                            ..._deviceDetails(device),
                           ].join(' · '),
                           control: device['revoked'] == true
                               ? Text(l.syncSpaceDeviceRevoked)
@@ -1061,4 +1061,33 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
       ),
     );
   }
+}
+
+const _platformNames = {
+  'ios': 'iOS',
+  'ipados': 'iPadOS',
+  'tvos': 'tvOS',
+  'macos': 'macOS',
+  'android': 'Android',
+  'windows': 'Windows',
+  'linux': 'Linux',
+};
+
+/// "iPhone 15 Pro · iOS 18.2 · v0.4.1"; the model is skipped when it is
+/// already the device name, and older registrations show just the platform.
+List<String> _deviceDetails(Map device) {
+  String? text(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
+  final model = text(device['model']);
+  final platform = text(device['platform']);
+  final os = [
+    if (platform != null) _platformNames[platform] ?? platform,
+    ?text(device['os_version']),
+  ].join(' ');
+  final app = text(device['app_version']);
+  return [
+    if (model != null && model != device['name']) model,
+    if (os.isNotEmpty) os,
+    if (app != null) 'v$app',
+  ];
 }

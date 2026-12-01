@@ -242,7 +242,14 @@ void main() {
           jsonEncode({
             'items': [
               {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},
-              {'device_id': 'phone', 'name': 'My phone', 'platform': 'ios'},
+              {
+                'device_id': 'phone',
+                'name': 'My phone',
+                'platform': 'ios',
+                'model': 'iPhone 15 Pro',
+                'os_version': '18.2',
+                'app_version': '0.4.1',
+              },
             ],
           }),
           200,
@@ -257,7 +264,14 @@ void main() {
     h.sync.store.put('a', 'meta', 'devices', {
       'items': [
         {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},
-        {'device_id': 'phone', 'name': 'My phone', 'platform': 'ios'},
+        {
+          'device_id': 'phone',
+          'name': 'My phone',
+          'platform': 'ios',
+          'model': 'iPhone 15 Pro',
+          'os_version': '18.2',
+          'app_version': '0.4.1',
+        },
       ],
     });
     final sources = _Sources();
@@ -272,8 +286,8 @@ void main() {
     );
     await _settle(tester);
     expect(h.sync.localDeviceId, 'phone');
-    expect(find.text('本机 · ios'), findsOneWidget);
-    expect(find.text('android'), findsOneWidget);
+    expect(find.text('本机 · iPhone 15 Pro · iOS 18.2 · v0.4.1'), findsOneWidget);
+    expect(find.text('Android'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('My phone')).dy,
       lessThan(tester.getTopLeft(find.text('Living room')).dy),
@@ -420,8 +434,8 @@ void main() {
       expect(find.text('1 个服务'), findsOneWidget);
       expect(find.text('Movies'), findsOneWidget);
       expect(find.text('smb · Home NAS'), findsOneWidget);
-      expect(find.text('本机 · 管理员（主设备） · ios'), findsOneWidget);
-      expect(find.text('成员（次设备） · android'), findsOneWidget);
+      expect(find.text('本机 · 管理员（主设备） · iOS'), findsOneWidget);
+      expect(find.text('成员（次设备） · Android'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('sync-progress-uploads')),
         findsOneWidget,

@@ -17,6 +17,7 @@ import 'sync_routes.dart';
 import 'sync_space_identity.dart';
 import '../configuration/source_secure_store.dart';
 import '../configuration/configuration_database.dart';
+import 'device_descriptor.dart';
 
 part 'sync_local_data.dart';
 part 'sync_data_upload.dart';
@@ -361,14 +362,14 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   Future<void> registerDevice(String owner) async {
+    final descriptor = await DeviceDescriptor.current();
     final result = await request(
       owner,
       '/devices/register',
       body: {
         'mutation_id': SyncStore.newId(),
         'install_id': account.installId,
-        'name': 'OpenPlayX ${Platform.operatingSystem}',
-        'platform': Platform.operatingSystem,
+        ...descriptor.registration,
       },
     );
     store.put(owner, 'meta', 'device', result);

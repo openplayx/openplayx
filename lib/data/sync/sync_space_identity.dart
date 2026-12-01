@@ -10,6 +10,7 @@ import '../remote_access/relay_subscription.dart';
 import 'space_crypto.dart';
 import 'sync_store.dart';
 import 'sync_routes.dart';
+import 'device_descriptor.dart';
 
 /// Anonymous identity is separate from the optional platform/Relay account.
 /// Recovery secrets live in local SQLite; pairing proofs use OS secure storage.
@@ -355,7 +356,8 @@ class SyncSpaceIdentity {
     final result = await transport.requestSpacePublic('/pairings/start', {
       'request_id': proof['request_id'],
       'join_secret': proof['secret'],
-      'name': 'OpenPlayX ${Platform.operatingSystem}',
+      // Pairing only carries name/platform (name ≤ 80 chars).
+      'name': _pairingName(await DeviceDescriptor.current()),
       'platform': Platform.operatingSystem,
       'public_key': keys.publicKey,
     });
@@ -488,4 +490,7 @@ class SyncSpaceIdentity {
       body: {'code': pairingCode(code)},
     );
   }
+
+  static String _pairingName(DeviceDescriptor d) =>
+      d.name.length > 80 ? d.name.substring(0, 80) : d.name;
 }

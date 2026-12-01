@@ -2,7 +2,6 @@ import 'api_contract.dart';
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -18,6 +17,7 @@ import '../../l10n/l10n.dart';
 import 'remote_config.dart';
 import 'discovered_source.dart';
 import 'connector_binding.dart';
+import '../sync/device_descriptor.dart';
 
 class RelayApiException implements Exception {
   const RelayApiException(this.code, this.status);
@@ -564,8 +564,7 @@ class RelaySubscription {
             body: {
               'mutation_id': _operationId(),
               'install_id': installId,
-              'name': 'OpenPlayX ${Platform.operatingSystem}',
-              'platform': Platform.operatingSystem,
+              ...(await DeviceDescriptor.current()).registration,
             },
           );
         } on RelayApiException catch (e) {

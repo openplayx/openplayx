@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/data/sync/device_descriptor.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  // Device registration would otherwise query device_info/package_info
+  // platform channels; tests register as the plain `OpenPlayX <os>` device.
+  DeviceDescriptor.debugOverride = DeviceDescriptor.fallback();
   // Device sensors are supplied by native hosts, which widget tests do not run.
   setUp(() {
     // Only install the mock when the suite already needs a Flutter binding.
