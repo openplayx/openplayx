@@ -9524,6 +9524,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.'**
   String get syncDeviceRolesHint;
+
+  /// No description provided for @serverEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Server environment'**
+  String get serverEnvironment;
+
+  /// No description provided for @serverProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Production server'**
+  String get serverProduction;
+
+  /// No description provided for @serverTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test server (api-local)'**
+  String get serverTest;
+
+  /// No description provided for @serverEnvironmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Active server below. A saved change takes effect after restarting the app.'**
+  String get serverEnvironmentDescription;
+
+  /// No description provided for @serverSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change server on next launch?'**
+  String get serverSwitchTitle;
+
+  /// No description provided for @serverSwitchDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Each server has separate local data and credentials. The first visit to the test server starts empty. Switching back restores your production data. Media files are not deleted. Fully quit all app windows and reopen to apply the change.'**
+  String get serverSwitchDescription;
+
+  /// No description provided for @serverRestartRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart required'**
+  String get serverRestartRequired;
+
+  /// No description provided for @serverRestartDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The selection is saved. Fully quit all app windows and reopen. Until then, this app continues using its current server and data.'**
+  String get serverRestartDescription;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/metadata/providers/tmdb_metadata_plugin.dart';
+import 'package:openplayx/data/configuration/server_environment.dart';
 
 import '../data/sources/cloud_sources_test.dart' show Client, Response;
 
@@ -12,6 +13,26 @@ class _Client extends Client {
 }
 
 void main() {
+  tearDown(ServerEnvironment.resetForTesting);
+  test(
+    'test server receives platform TMDB requests without custom credentials',
+    () async {
+      ServerEnvironment.resetForTesting(active: ServerTarget.test);
+      final client = _Client();
+      final transport = TmdbTransport.platform(client: client);
+      try {
+        await transport.get('/search/movie', {'query': 'Arrival'});
+        expect(
+          client.requests.single.uri.toString(),
+          'https://api-local.openplayx.com/v1/tmdb/search/movie?query=Arrival',
+        );
+        expect(client.requests.single.headers.value('Authorization'), isNull);
+        expect(client.requests.single.followRedirects, false);
+      } finally {
+        transport.close();
+      }
+    },
+  );
   test(
     'cloud uses public API without credentials; local uses direct TMDB bearer',
     () async {

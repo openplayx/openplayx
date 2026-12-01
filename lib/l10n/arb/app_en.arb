@@ -2456,5 +2456,13 @@
   "syncDeviceRoleAdmin": "Administrator (primary)",
   "syncDeviceRoleMember": "Member (secondary)",
   "syncDeviceRoleUnknown": "Not confirmed — sync to check",
-  "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media."
+  "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.",
+  "serverEnvironment": "Server environment",
+  "serverProduction": "Production server",
+  "serverTest": "Test server (api-local)",
+  "serverEnvironmentDescription": "Active server below. A saved change takes effect after restarting the app.",
+  "serverSwitchTitle": "Change server on next launch?",
+  "serverSwitchDescription": "Each server has separate local data and credentials. The first visit to the test server starts empty. Switching back restores your production data. Media files are not deleted. Fully quit all app windows and reopen to apply the change.",
+  "serverRestartRequired": "Restart required",
+  "serverRestartDescription": "The selection is saved. Fully quit all app windows and reopen. Until then, this app continues using its current server and data."
 }

@@ -9,7 +9,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
-import 'package:path_provider/path_provider.dart';
+
+import '../../data/storage/app_directories.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
@@ -108,9 +109,8 @@ class ArtworkService {
   bool _closed = false;
   static const maxBytes = 20 * 1024 * 1024;
   static const videoCoverPrefix = 'video-cover-one-fifth:';
-  Future<Directory> _root() async => _directory ??= Directory(
-    '${(await getApplicationCacheDirectory()).path}/artwork',
-  );
+  Future<Directory> _root() async =>
+      _directory ??= Directory('${(await appCacheDirectory()).path}/artwork');
 
   /// Background work retains its request until completion.
   Future<File> load(ArtworkDescriptor artwork) =>

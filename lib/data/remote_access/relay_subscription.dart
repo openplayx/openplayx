@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart' show sha256;
 
 import '../configuration/configuration_database.dart';
+import '../configuration/server_environment.dart';
 import '../sync/sync_routes.dart';
 
 import 'package:sqlite3/sqlite3.dart';
@@ -43,7 +44,7 @@ class RelaySubscription {
   static Future<void>? _tail;
   static final _identityChanges = StreamController<void>.broadcast();
   static Stream<void> get identityChanges => _identityChanges.stream;
-  static final _origin = Uri.parse('https://api.openplayx.com');
+  static Uri get _origin => ServerEnvironment.origin;
   String? get userId => _session?['userId'] as String?;
   String? get syncSpaceId =>
       (_session?['spaceId'] ?? _session?['syncSpaceId']) as String?;

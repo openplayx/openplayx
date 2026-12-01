@@ -4982,6 +4982,32 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get syncDeviceRolesHint =>
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
+
+  @override
+  String get serverEnvironment => '服务器环境';
+
+  @override
+  String get serverProduction => '正式服务器';
+
+  @override
+  String get serverTest => '测试服务器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+
+  @override
+  String get serverSwitchTitle => '下次启动时切换服务器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。';
+
+  @override
+  String get serverRestartRequired => '需要重启 App';
+
+  @override
+  String get serverRestartDescription =>
+      '选择已保存。请完全退出所有 App 窗口，再重新打开。在此之前，App 仍使用当前服务器和数据。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9961,6 +9987,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get syncDeviceRolesHint =>
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
+
+  @override
+  String get serverEnvironment => '服务器环境';
+
+  @override
+  String get serverProduction => '正式服务器';
+
+  @override
+  String get serverTest => '测试服务器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+
+  @override
+  String get serverSwitchTitle => '下次启动时切换服务器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。';
+
+  @override
+  String get serverRestartRequired => '需要重启 App';
+
+  @override
+  String get serverRestartDescription =>
+      '选择已保存。请完全退出所有 App 窗口，再重新打开。在此之前，App 仍使用当前服务器和数据。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14940,4 +14992,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get syncDeviceRolesHint =>
       '一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。';
+
+  @override
+  String get serverEnvironment => '伺服器環境';
+
+  @override
+  String get serverProduction => '正式伺服器';
+
+  @override
+  String get serverTest => '測試伺服器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
+
+  @override
+  String get serverSwitchTitle => '下次啟動時切換伺服器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
+
+  @override
+  String get serverRestartRequired => '需要重新啟動 App';
+
+  @override
+  String get serverRestartDescription =>
+      '選擇已儲存。請完全結束所有 App 視窗，再重新開啟。在此之前，App 仍使用目前的伺服器和資料。';
 }

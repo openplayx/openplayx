@@ -1,5 +1,7 @@
 import 'data/diagnostics/diagnostics_bootstrap.dart';
 import 'data/analytics/analytics_service.dart';
+import 'data/storage/app_directories.dart';
+import 'data/configuration/server_environment.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -16,6 +18,10 @@ Future<void> main(List<String> args) async {
       ? DiagnosticRole.player
       : DiagnosticRole.main;
   await runWithDiagnostics(role, () async {
+    await ServerEnvironment.initialize(
+      await appRootSupportDirectory(),
+      activeOverride: playerWindowServerTarget(args),
+    );
     if (await runPlayerWindowIfRequested(args)) return;
     WidgetsFlutterBinding.ensureInitialized();
     await AppExperience.initialize();

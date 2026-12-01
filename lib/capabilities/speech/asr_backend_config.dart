@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/capabilities/speech_recognition_capability.dart';
 import '../../data/configuration/configuration_database.dart';
+import '../../data/configuration/server_environment.dart';
 import 'asr_model_store.dart';
 import 'embedded_whisper_backend.dart';
 import 'http_asr_backend.dart';
@@ -108,11 +109,11 @@ class AsrBackendRegistry {
     }
   }
 
-  static const platform = AsrBackendConfig(
+  static AsrBackendConfig get platform => AsrBackendConfig(
     id: 'platform',
     kind: 'platform',
     name: 'Groq',
-    url: 'https://api.openplayx.com/v1/subtitles/transcriptions',
+    url: '${ServerEnvironment.origin}/v1/subtitles/transcriptions',
     modelId: 'whisper-large-v3',
     protocol: 'openai',
   );

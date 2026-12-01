@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_theme_controller.dart';
+import 'server_environment_settings.dart';
 import 'app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
 import '../../ui/theme/app_palette.dart';
@@ -411,6 +412,7 @@ class _DeveloperSection extends StatelessWidget {
             onChanged: appearance.setDeveloperMode,
           ),
         ),
+        if (appearance.developerMode) const ServerEnvironmentSettings(),
       ],
     );
   }

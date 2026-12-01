@@ -5,6 +5,7 @@ import 'dart:io';
 import '../../../core/capabilities/metadata_capability.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../l10n/l10n.dart';
+import '../../../data/configuration/server_environment.dart';
 
 typedef TmdbRequest = Future<Map<String, dynamic>> Function(
   String path,
@@ -41,7 +42,10 @@ class TmdbTransport {
             await (() async {
               final request = await _client.getUrl(
                 _platform
-                    ? Uri.https('api.openplayx.com', '/v1/tmdb$path', query)
+                    ? ServerEnvironment.origin.replace(
+                        path: '/v1/tmdb$path',
+                        queryParameters: query,
+                      )
                     : Uri.https('api.themoviedb.org', '/3$path', query),
               );
               activeRequest = request;

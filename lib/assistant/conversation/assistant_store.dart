@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/models/text_model.dart';
 import '../../data/configuration/configuration_database.dart';
+import '../../data/configuration/server_environment.dart';
 import '../plugins/tools/tool_registry.dart';
 import '../../l10n/l10n.dart';
 
@@ -26,7 +27,7 @@ class AssistantConfig {
   static const exampleEndpoint = 'https://api.example.com/v1';
   static const exampleModel = 'your-model';
 
-  static const platformEndpoint = 'https://api.openplayx.com/v1/llm';
+  static String get platformEndpoint => '${ServerEnvironment.origin}/v1/llm';
   static const platformModel = 'llm';
 
   final bool usePlatform;

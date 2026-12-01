@@ -5351,4 +5351,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncDeviceRolesHint =>
       'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.';
+
+  @override
+  String get serverEnvironment => 'Server environment';
+
+  @override
+  String get serverProduction => 'Production server';
+
+  @override
+  String get serverTest => 'Test server (api-local)';
+
+  @override
+  String get serverEnvironmentDescription =>
+      'Active server below. A saved change takes effect after restarting the app.';
+
+  @override
+  String get serverSwitchTitle => 'Change server on next launch?';
+
+  @override
+  String get serverSwitchDescription =>
+      'Each server has separate local data and credentials. The first visit to the test server starts empty. Switching back restores your production data. Media files are not deleted. Fully quit all app windows and reopen to apply the change.';
+
+  @override
+  String get serverRestartRequired => 'Restart required';
+
+  @override
+  String get serverRestartDescription =>
+      'The selection is saved. Fully quit all app windows and reopen. Until then, this app continues using its current server and data.';
 }

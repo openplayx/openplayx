@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/capabilities/source_capability.dart';
+import '../data/configuration/server_environment.dart';
 import '../capabilities/sources/source_manager.dart';
 import '../features/player/view/player_page.dart';
 import '../features/player/adapters/player_engines.dart';
@@ -54,6 +55,14 @@ bool get supportsPlayerWindow =>
     !kIsWeb &&
     (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
     playbackEngineSupported;
+
+/// Keep new playback engines on the main process environment until restart.
+ServerTarget? playerWindowServerTarget(List<String> args) {
+  if (args.length < 3 || args.first != playerWindowEntryArgument) return null;
+  final target = (jsonDecode(args[2]) as Map)['serverEnvironment'];
+  if (target == null) return null;
+  return ServerTarget.values.firstWhere((value) => value.name == target);
+}
 
 /// Entry point for engines that desktop_multi_window created for playback.
 Future<bool> runPlayerWindowIfRequested(List<String> args) async {
@@ -133,10 +142,10 @@ class PlayerWindows {
     final window = _active;
     if (window == null) throw StateError('staleSession');
     try {
-      final raw = await window.invokeMethod<Map<Object?, Object?>>('assistant_control', {
-        'command': command,
-        'arguments': args,
-      });
+      final raw = await window.invokeMethod<Map<Object?, Object?>>(
+        'assistant_control',
+        {'command': command, 'arguments': args},
+      );
       if (_active != window || raw == null) throw StateError('staleSession');
       return lastSnapshot = Map<String, dynamic>.from(raw);
     } on WindowChannelException catch (e) {
@@ -157,6 +166,7 @@ class PlayerWindows {
         WindowConfiguration(
           hiddenAtLaunch: true,
           arguments: jsonEncode({
+            'serverEnvironment': ServerEnvironment.active.name,
             if (_analyticsOwner != null) 'analyticsOwner': _analyticsOwner,
             'uri': selection.stream.uri.toString(),
             'name': selection.name,

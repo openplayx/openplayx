@@ -1,6 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../data/configuration/configuration_database.dart';
+import '../../data/configuration/server_environment.dart';
 import '../../data/configuration/source_secure_store.dart';
 import '../conversation/assistant_store.dart';
 
@@ -10,7 +11,7 @@ class VoiceConfig {
     this.endpoint = 'https://api.openai.com/v1',
     this.model = 'whisper-1',
   });
-  static const platformEndpoint = 'https://api.openplayx.com/v1';
+  static String get platformEndpoint => '${ServerEnvironment.origin}/v1';
   static const platformModel = 'whisper-1';
   final bool usePlatform;
   final String endpoint, model;
