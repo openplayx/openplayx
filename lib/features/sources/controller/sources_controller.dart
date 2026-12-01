@@ -59,8 +59,15 @@ class SourcesController extends ChangeNotifier {
   List<SourceConfig> get connections => sources.configs;
   List<ConfigurationIssue> get issues => sources.configurationIssues;
 
-  List<FileSource> fileSourcesOf(String connection) => [
+  /// Folders the user added. The `sync:` rows are internal holders for
+  /// catalog entries synced from the space; they are not folders to manage.
+  List<FileSource> get _userFileSources => [
     for (final f in library?.fileSourceList() ?? const <FileSource>[])
+      if (!f.id.startsWith('sync:')) f,
+  ];
+
+  List<FileSource> fileSourcesOf(String connection) => [
+    for (final f in _userFileSources)
       if (f.connectionId == connection) f,
   ];
 
@@ -68,7 +75,7 @@ class SourcesController extends ChangeNotifier {
   List<FileSource> get orphanFileSources {
     final known = {for (final c in sources.configs) c.id};
     return [
-      for (final f in library?.fileSourceList() ?? const <FileSource>[])
+      for (final f in _userFileSources)
         if (!known.contains(f.connectionId) &&
             sources.sourceVisibleToAccount(f.connectionId))
           f,
@@ -79,7 +86,7 @@ class SourcesController extends ChangeNotifier {
   SourceImpact impact(String connection) {
     final i = sources.impact(connection);
     return SourceImpact(
-      fileSources: library?.fileSourcesOf(connection).length ?? 0,
+      fileSources: fileSourcesOf(connection).length,
       playing: i.playing,
       running: i.running,
     );

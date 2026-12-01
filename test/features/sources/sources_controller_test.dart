@@ -52,6 +52,19 @@ void main() {
     expect(controller.fileSourcesOf('nas'), isEmpty);
   });
 
+  test('space catalog holders are not listed as folders', () {
+    final synced = _SyncedLibrary(sqlite3.openInMemory());
+    final c = SourcesController(sources: sources, library: synced);
+    addTearDown(() {
+      c.dispose();
+      synced.close();
+    });
+    synced.addFileSource('nas', root: '/media', name: 'Films');
+    expect(c.fileSourcesOf('nas').map((f) => f.name), ['Films']);
+    expect(c.impact('nas').fileSources, 1);
+    expect(c.orphanFileSources, isEmpty);
+  });
+
   test('browsing opens folders, plays files and goes back out', () async {
     controller.browse(sources.saved.single);
     await pumpEventQueue();
@@ -151,4 +164,24 @@ void main() {
     expect(selection, isNull);
     expect(sources.releases, 1);
   });
+}
+
+/// Adds the `sync:` rows that space catalog projection creates.
+class _SyncedLibrary extends LibraryService {
+  _SyncedLibrary(super.db);
+
+  @override
+  List<Map<String, Object?>> fileSources() => [
+    ...super.fileSources(),
+    for (final source in ['nas', 'gone'])
+      {
+        'id': 'sync:a:uid:$source',
+        'source': source,
+        'root': null,
+        'name': 'Account sync',
+        'enabled': 1,
+        'status': 'pending',
+        'error': null,
+      },
+  ];
 }
