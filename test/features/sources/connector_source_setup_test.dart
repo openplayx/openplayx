@@ -27,6 +27,26 @@ class DiscoveredSources extends MemorySources {
 }
 
 void main() {
+  testWidgets('a Connector Plex server asks only for its token', (
+    tester,
+  ) async {
+    final sources = _PlexSources();
+    final library = LibraryService(sqlite3.openInMemory());
+    addTearDown(library.close);
+    await tester.pumpWidget(
+      TestApp(
+        home: SourcePage(manager: sources, library: library),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('家庭 Plex'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('访问令牌')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plex-manual')), findsNothing);
+    expect(find.byKey(const ValueKey('用户名')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'discovered NAS goes straight to login and explicit scope without choosing a remote service',
     (tester) async {
@@ -118,4 +138,19 @@ void main() {
       expect(find.text('家庭 NAS'), findsNothing);
     },
   );
+}
+
+class _PlexSources extends MemorySources {
+  @override
+  List<DiscoveredSource> get discoveredSources => const [
+    DiscoveredSource(
+      accountId: 'user_a',
+      connectorId: 'connector_a',
+      serviceId: 'service_0f0e0d0c-0b0a-4908-8706-050403020100',
+      name: '家庭 Plex',
+      connectorName: '家庭 Connector',
+      type: 'plex',
+      status: 'enabled',
+    ),
+  ];
 }

@@ -57,8 +57,16 @@ class SourceFormController extends ChangeNotifier {
         SourceKind.plex => manualToken,
         _ => null,
       };
+      // A Connector-published Plex server keeps its relay address, so it
+      // signs in with a token rather than picking a server from plex.tv.
+      if (initial.kind == SourceKind.plex &&
+          initial.remote?.accountId != null &&
+          !initial.hasSecret) {
+        _manualPlex = true;
+      }
       if (initialSecret != null && initialSecret.isNotEmpty) {
-        password.text = initialSecret;
+        (initial.kind == SourceKind.plex ? manualToken : password).text =
+            initialSecret;
       } else {
         unawaited(field?.loadStored(() => manager.storedSecret(initial.id)));
       }
@@ -654,7 +662,7 @@ class SourceFormController extends ChangeNotifier {
           }
         case SourceKind.plex:
           secret = _manualPlex ? manualToken.edited : _plexToken ?? '';
-          if (initial == null && secret.isEmpty) {
+          if (initial?.hasSecret != true && secret.isEmpty) {
             throw PluginException(
               'authRequired',
               _manualPlex ? appStrings.enterToken : appStrings.signInPlexFirst,

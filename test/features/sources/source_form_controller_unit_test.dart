@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/data/remote_access/discovered_source.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
@@ -100,5 +101,36 @@ void main() {
       edit.changeKind(k);
       expect(edit.kind, k);
     }
+  });
+
+  test('Connector Plex drafts sign in with the published token', () {
+    const entry = DiscoveredSource(
+      accountId: 'space_a',
+      connectorId: 'connector_a',
+      serviceId: 'service_0f0e0d0c-0b0a-4908-8706-050403020100',
+      name: 'Plex',
+      connectorName: 'NAS',
+      type: 'plex',
+      status: 'enabled',
+    );
+    expect(entry.kind, SourceKind.plex);
+    final withToken = SourceFormController(
+      manager: _TestManager(),
+      initial: entry.draft(),
+      initialSecret: 'plex-token',
+      onFailure: (_) {},
+    );
+    addTearDown(withToken.dispose);
+    expect(withToken.manualPlex, isTrue);
+    expect(withToken.manualToken.text, 'plex-token');
+    expect(withToken.manualToken.edited, 'plex-token');
+    expect(withToken.password.text, isEmpty);
+    final withoutToken = SourceFormController(
+      manager: _TestManager(),
+      initial: entry.draft(),
+      onFailure: (_) {},
+    );
+    addTearDown(withoutToken.dispose);
+    expect(withoutToken.manualPlex, isTrue);
   });
 }

@@ -605,7 +605,22 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                       _field(_c.name, l.optionalName, hint: _nameHint),
                     ],
                   ),
-                if (_managed)
+                // A Connector-published Plex server signs in with a token;
+                // the relay already fixes its address.
+                if (_managed && _c.kind == SourceKind.plex)
+                  SettingsSection(
+                    children: [
+                      _field(
+                        _c.manualToken,
+                        l.accessToken,
+                        password: true,
+                        help: _c.initial?.hasSecret == true
+                            ? l.keepCredentials
+                            : null,
+                      ),
+                    ],
+                  )
+                else if (_managed)
                   SettingsSection(
                     footer: l.connectorSourceLoginHelp,
                     children: [

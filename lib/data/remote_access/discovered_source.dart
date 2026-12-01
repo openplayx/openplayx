@@ -29,6 +29,7 @@ class DiscoveredSource {
     'jellyfin' => SourceKind.jellyfin,
     'emby' => SourceKind.emby,
     'webdav' => SourceKind.webdav,
+    'plex' => SourceKind.plex,
     _ => null,
   };
   bool get enabled => status == 'enabled';
