@@ -817,11 +817,22 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   Future<(SSHClient, SftpClient)> _connect() async {
     if (connector != null) return connector!();
     final uri = Uri.parse(config.address);
-    final socket = await SSHSocket.connect(
-      uri.host,
-      uri.hasPort ? uri.port : 22,
-      timeout: timeout,
-    );
+    final host = uri.host, port = uri.hasPort ? uri.port : 22;
+    // Through a Connector the SSH stream rides the Relay's loopback port, the
+    // way SMB does; each SSH client holds its own path lease until it closes.
+    final path = config.remoteAccess == null
+        ? null
+        : await RemoteTransport.acquire(config);
+    Future<SSHSocket> open() => SSHSocket.connect(host, port, timeout: timeout);
+    final SSHSocket socket;
+    try {
+      socket = path == null
+          ? await open()
+          : await path.runWithTcp(open, logicalHost: host, logicalPort: port);
+    } catch (_) {
+      path?.close();
+      rethrow;
+    }
     final client = SSHClient(
       socket,
       username: config.username,
@@ -830,6 +841,13 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         for (final _ in request.prompts) _password,
       ],
     );
+    if (path != null) {
+      unawaited(
+        client.done
+            .then((_) {}, onError: (Object _) {})
+            .whenComplete(path.close),
+      );
+    }
     try {
       await client.authenticated.timeout(timeout);
     } catch (_) {

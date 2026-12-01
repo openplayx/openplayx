@@ -148,12 +148,13 @@ class RemoteAccessConfig {
 
   static Uri endpoint(String address) {
     final u = Uri.parse(address);
-    if (!['http', 'https', 'smb'].contains(u.scheme) ||
+    // SMB and SFTP imply their standard port; HTTP always resolves one.
+    if (!['http', 'https', 'smb', 'sftp'].contains(u.scheme) ||
         u.host.isEmpty ||
         u.userInfo.isNotEmpty ||
         u.hasQuery ||
         u.hasFragment ||
-        (u.scheme != 'smb' && u.port < 1) ||
+        (u.scheme != 'smb' && u.scheme != 'sftp' && u.port < 1) ||
         u.port > 65535 ||
         u.pathSegments.any((p) => p == '.' || p == '..' || p.contains('\\'))) {
       throw FormatException(appStrings.errRemoteEndpoint);

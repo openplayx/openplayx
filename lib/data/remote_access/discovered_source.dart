@@ -30,13 +30,14 @@ class DiscoveredSource {
     'emby' => SourceKind.emby,
     'webdav' => SourceKind.webdav,
     'plex' => SourceKind.plex,
+    'sftp' => SourceKind.sftp,
     _ => null,
   };
   bool get enabled => status == 'enabled';
   String get identity => '$accountId/$connectorId/$serviceId';
   Map<String, dynamic>? get localAccess =>
       descriptor?['localAccess'] as Map<String, dynamic>?;
-  bool get supportsLocal => kind != SourceKind.smb && localAccess != null;
+  bool get supportsLocal => kind?.remoteOnly == false && localAccess != null;
 
   /// The media account the Connector publishes, in the shape of source sync's
   /// connection: username and domain in the clear, the password only as a
@@ -74,7 +75,7 @@ class DiscoveredSource {
     final k = kind!;
     final app = descriptor?['application'] as Map<String, dynamic>?;
     final scheme =
-        app?['scheme'] as String? ?? (k == SourceKind.smb ? 'smb' : 'http');
+        app?['scheme'] as String? ?? (k.remoteOnly ? k.scheme! : 'http');
     final address = Uri(
       scheme: scheme,
       host:
@@ -174,9 +175,8 @@ class DiscoveredSource {
       throw const FormatException('Invalid source descriptor');
     }
     final app = value['application'] as Map;
-    if (!(type == 'smb' ? {'smb'} : {'http', 'https'}).contains(
-      app['scheme'],
-    )) {
+    if (!(type == 'smb' || type == 'sftp' ? {type} : {'http', 'https'})
+        .contains(app['scheme'])) {
       throw const FormatException('Invalid source scheme');
     }
     final path = app['basePath'] ?? '';
@@ -213,6 +213,7 @@ class DiscoveredSource {
     final local = value['localAccess'];
     if (local != null) {
       if (type == 'smb' ||
+          type == 'sftp' ||
           local is! Map ||
           local['mode'] != 'direct_https' ||
           local['endpoint'] is! String ||

@@ -321,8 +321,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           ],
           if (_c.kind != SourceKind.s3) _pathField(),
           if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
-          if (_c.kind.mediaBrowser || _c.kind == SourceKind.smb)
-            ..._remoteRows(),
+          if (_c.kind.mediaBrowser || _c.kind.remoteOnly) ..._remoteRows(),
         ],
       ],
     ),
@@ -517,10 +516,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       SettingsChoiceRow<RemoteConnectionMode>(
         title: l.remoteConnectionMode,
         value: _c.connectionMode,
-        enabled: !_c.busy && _c.kind != SourceKind.smb,
+        enabled: !_c.busy && !_c.kind.remoteOnly,
         options: {
           for (final mode
-              in _c.kind == SourceKind.smb
+              in _c.kind.remoteOnly
                   ? [RemoteConnectionMode.remoteOnly]
                   : RemoteConnectionMode.values)
             mode: _modeLabel(mode),

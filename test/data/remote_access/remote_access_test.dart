@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/data/remote_access/discovered_source.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/remote_access/remote_transport.dart';
 import 'package:openplayx/data/sources/source_config.dart';
@@ -317,6 +320,67 @@ void main() {
     path.close();
     await server.close();
   });
+  test(
+    'SFTP rides the Relay port inside its zone and stays remote-only',
+    () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final greeting = Completer<List<int>>();
+      server.listen((s) {
+        s.done.then((_) {}, onError: (Object _) {});
+        s.add(utf8.encode('SSH-2.0-fixture\r\n'));
+        s.listen((data) {
+          if (!greeting.isCompleted) greeting.complete(data);
+        }, onError: (Object _) {});
+      });
+      final path = RemotePathLease(
+        Uri.parse('sftp://source-x.opx.invalid'),
+        loopbackPort: server.port,
+      );
+      final socket = await path.runWithTcp(
+        () => SSHSocket.connect('source-x.opx.invalid', 22),
+        logicalHost: 'source-x.opx.invalid',
+        logicalPort: 22,
+      );
+      socket.sink.add(utf8.encode('SSH-2.0-client\r\n'));
+      expect(utf8.decode(await greeting.future), startsWith('SSH-2.0-client'));
+      socket.destroy();
+      path.close();
+      await server.close();
+
+      const entry = DiscoveredSource(
+        accountId: 'space_a',
+        connectorId: 'connector_a',
+        serviceId: 'service_0f0e0d0c-0b0a-4908-8706-050403020100',
+        name: 'NAS SFTP',
+        connectorName: 'NAS',
+        type: 'sftp',
+        status: 'enabled',
+        descriptor: {
+          'schemaVersion': 1,
+          'kind': 'sftp',
+          'application': {'scheme': 'sftp'},
+          'connection': {'username': 'alice'},
+        },
+      );
+      final draft = entry.draft();
+      expect(draft.kind, SourceKind.sftp);
+      expect(Uri.parse(draft.address).scheme, 'sftp');
+      expect(draft.username, 'alice');
+      expect(draft.remote!.mode, RemoteConnectionMode.remoteOnly);
+      draft.validate();
+      expect(
+        () => draft
+            .copyWith(
+              remote: const SourceRemote(
+                proxy: 'service_x',
+                mode: RemoteConnectionMode.automatic,
+              ),
+            )
+            .validate(),
+        throwsFormatException,
+      );
+    },
+  );
   test(
     'network policy is rechecked before opening any replacement TCP socket',
     () async {

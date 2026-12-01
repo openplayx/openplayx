@@ -46,8 +46,7 @@ Future<bool> setupConnectorSource(
                           source: id,
                           forHome: true,
                           requireFolder:
-                              entry.kind == SourceKind.smb ||
-                              !entry.kind!.files,
+                              entry.kind!.remoteOnly || !entry.kind!.files,
                         ),
                       ),
                     );

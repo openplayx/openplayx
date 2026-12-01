@@ -55,6 +55,17 @@ enum SourceKind {
 
   /// Jellyfin and Emby share the same server API.
   bool get mediaBrowser => this == jellyfin || this == emby;
+
+  /// Reachable through a Connector over the Relay.
+  bool get remoteCapable =>
+      mediaBrowser ||
+      this == plex ||
+      this == smb ||
+      this == webdav ||
+      this == sftp;
+
+  /// Raw TCP protocols without a trusted LAN path: always via the Relay.
+  bool get remoteOnly => this == smb || this == sftp;
 }
 
 enum ScanMode { manual, disabled }
@@ -376,16 +387,13 @@ class SourceConfig {
       throw FormatException(appStrings.errInvalidServerAddress);
     }
     if (remote != null) {
-      if (!kind.mediaBrowser &&
-          kind != SourceKind.plex &&
-          kind != SourceKind.smb &&
-          kind != SourceKind.webdav) {
+      if (!kind.remoteCapable) {
         throw FormatException(appStrings.errRemoteKinds);
       }
       remote!.validate();
       final remoteUri = RemoteAccessConfig.endpoint(address);
       if (!kind.schemes.contains(remoteUri.scheme) ||
-          (kind == SourceKind.smb &&
+          (kind.remoteOnly &&
               remote!.mode != RemoteConnectionMode.remoteOnly)) {
         throw FormatException(appStrings.errRemoteProtocolMismatch);
       }

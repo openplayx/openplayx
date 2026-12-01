@@ -457,7 +457,7 @@ class _SourcePageState extends State<SourcePage> {
                       ),
                       onTap: () => update(() => mode = option),
                     ),
-                if (source.kind == SourceKind.smb)
+                if (source.kind.remoteOnly)
                   Text(l.connectorSourceRemoteOnlyHelp),
               ],
             ),
