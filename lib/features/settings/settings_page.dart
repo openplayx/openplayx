@@ -274,6 +274,16 @@ class SettingsPage extends StatelessWidget {
           sections: [_DeveloperSection(key: const ValueKey('developer'))],
         ),
         _Category(
+          rowKey: const ValueKey('settings-server-environment'),
+          icon: AppIcons.server,
+          title: l.serverEnvironment,
+          sections: [
+            _ServerEnvironmentSection(
+              key: const ValueKey('server-environment-section'),
+            ),
+          ],
+        ),
+        _Category(
           icon: AppIcons.info,
           title: l.about,
           sections: [_AboutSection(key: const ValueKey('about'))],
@@ -412,8 +422,19 @@ class _DeveloperSection extends StatelessWidget {
             onChanged: appearance.setDeveloperMode,
           ),
         ),
-        if (appearance.developerMode) const ServerEnvironmentSettings(),
       ],
+    );
+  }
+}
+
+class _ServerEnvironmentSection extends StatelessWidget {
+  const _ServerEnvironmentSection({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return SettingsSection(
+      title: l.serverEnvironment,
+      children: const [ServerEnvironmentSettings()],
     );
   }
 }
