@@ -5009,13 +5009,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncCandidates => 'Offline resume candidates';
 
   @override
-  String get syncImportLocal => 'Import local watch records';
-
-  @override
-  String get syncImportConfirm =>
-      'Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.';
-
-  @override
   String get syncEmpty =>
       'No shared records yet. This device\'s network sources join automatically; their scanned media follows.';
 
@@ -5122,6 +5115,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSpaceJoin => 'Join from a new device';
 
   @override
+  String get syncSpaceCreateHint =>
+      'Media sources and watch history already on this device move into the new space.';
+
+  @override
+  String get syncSpaceJoinHint =>
+      'This device\'s existing media sources and watch history stay out of the space and come back if you leave it.';
+
+  @override
   String get syncSpaceEmail => 'Use an email account instead';
 
   @override
@@ -5211,7 +5212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      'Keep your recovery key before leaving. This device will lose sync and remote access. Local caches stay with this space.';
+      'Keep your recovery key before leaving. This device will lose sync and remote access, and this space\'s media sources, watch history and settings will be removed from it. What this device had before joining comes back.';
 
   @override
   String get syncSpaceLinkAccount => 'Link an email account';

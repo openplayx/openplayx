@@ -191,11 +191,31 @@ class SourceManager {
   final _creating = <String, Future<_SourceRuntime>>{};
   final _cloudSessions = <String, (int, CloudTokenSession)>{};
   final _openingCloudSessions = <String, Future<CloudTokenSession>>{};
-  List<SourceConfig> get configs => List.unmodifiable(
-    _configs.where(
-      (c) => _remote?.ownsSource(c.remote) ?? c.remote?.accountId == null,
-    ),
-  );
+  List<SourceConfig> get configs =>
+      List.unmodifiable(_configs.where(_visibleToAccount));
+
+  /// The data partition in use (see [ConfigurationDatabase.dataOwner]).
+  /// Read each time: identity listeners may run in any order.
+  String? get partition {
+    final configuration = _configuration;
+    return configuration == null
+        ? null
+        : ConfigurationDatabase.dataOwner(configuration.db);
+  }
+
+  /// Connections belong to one data partition; a Connector-managed one also
+  /// to the Space that published it.
+  bool _visibleToAccount(SourceConfig c) {
+    final owner = _configuration?.ownerOf(c.id);
+    if (owner != null && owner != partition) return false;
+    return _remote?.ownsSource(c.remote) ?? c.remote?.accountId == null;
+  }
+
+  /// The connections of data partition [owner], visible or not.
+  List<SourceConfig> configsOwnedBy(String owner) => [
+    for (final c in _configs)
+      if (_configuration?.ownerOf(c.id) == owner) c,
+  ];
   bool get platformSignedIn => _remote?.account.signedIn ?? false;
 
   /// Space membership enables the Connector service directory.
@@ -256,9 +276,7 @@ class SourceManager {
 
   bool sourceVisibleToAccount(String id) {
     final config = _configs.where((c) => c.id == id).firstOrNull;
-    return config == null ||
-        (_remote?.ownsSource(config.remote) ??
-            config.remote?.accountId == null);
+    return config == null || _visibleToAccount(config);
   }
 
   /// The shared configuration service once [load] completed.

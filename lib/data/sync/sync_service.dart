@@ -68,6 +68,22 @@ void _copyLibrarySpace(LibraryWriteScope scope, (String, String) a) {
   }
 }
 
+// A Space created from this device takes the local partition along.
+void _moveLibraryPartition(LibraryWriteScope scope, (String, String) a) {
+  for (final table in ['account_progress', 'account_subtitle_choices']) {
+    scope.library.execute(
+      'UPDATE OR REPLACE $table SET account_id=? WHERE account_id=?',
+      [a.$2, a.$1],
+    );
+  }
+}
+
+void _deleteLibraryPartition(LibraryWriteScope scope, String owner) {
+  for (final table in ['account_progress', 'account_subtitle_choices']) {
+    scope.library.execute('DELETE FROM $table WHERE account_id=?', [owner]);
+  }
+}
+
 void _copySpacePartition(
   Database db,
   String table,
@@ -387,6 +403,78 @@ class AccountSyncService extends ChangeNotifier {
     await registerDevice(owner);
     store.put(owner, 'meta', 'consent', {'enabled': true});
     start();
+    // Progress saved in this Space's partition before sync was enabled,
+    // e.g. moved over from the local partition, is uploaded once.
+    unawaited(importLocalProgress().catchError((Object _) {}));
+  }
+
+  /// Removes the connections of a Space this device leaves; set by the
+  /// library, which also removes what their file sources brought in.
+  Future<void> Function(String owner)? removeSpaceSources;
+
+  /// Moves the local partition (connections, progress, subtitle choices and
+  /// per-user settings) into [space], which this device just created.
+  Future<void> adoptLocalPartition(String space) async {
+    if (!space.startsWith('space_')) throw StateError('space_required');
+    const local = ConfigurationDatabase.localOwner;
+    ConfigurationDatabase.initialize(configuration);
+    configuration.execute('BEGIN IMMEDIATE');
+    try {
+      configuration.execute(
+        'UPDATE plugin_instance_configs SET owner=? WHERE owner=?',
+        [space, local],
+      );
+      configuration.execute(
+        "UPDATE OR REPLACE settings SET owner_id=? WHERE scope='user' AND owner_id=?",
+        [space, local],
+      );
+      configuration.execute('COMMIT');
+    } catch (_) {
+      configuration.execute('ROLLBACK');
+      rethrow;
+    }
+    await writeLibrary(_moveLibraryPartition, (local, space));
+    notifyListeners();
+  }
+
+  /// Deletes everything of [space] on this device before leaving it: its
+  /// connections with their passwords and scan results, its sync cache and
+  /// queue, progress, subtitle choices, settings and Space key.
+  Future<void> forgetSpace(String space) async {
+    if (!space.startsWith('space_')) throw StateError('space_required');
+    await removeSpaceSources?.call(space);
+    ConfigurationDatabase.initialize(configuration);
+    configuration.execute('BEGIN IMMEDIATE');
+    try {
+      // Connections the library did not remove (e.g. not loaded yet).
+      configuration.execute(
+        'DELETE FROM file_sources WHERE source_id IN '
+        '(SELECT instance_id FROM plugin_instance_configs WHERE owner=?)',
+        [space],
+      );
+      configuration.execute(
+        'DELETE FROM plugin_instance_configs WHERE owner=?',
+        [space],
+      );
+      for (final table in ['account_sync', 'account_sync_outbox']) {
+        configuration.execute('DELETE FROM $table WHERE account=?', [space]);
+      }
+      configuration.execute(
+        "DELETE FROM settings WHERE scope='user' AND owner_id=?",
+        [space],
+      );
+      ConfigurationDatabase.writeSetting(
+        configuration,
+        'sync_space_keys',
+        space,
+        null,
+      );
+      configuration.execute('COMMIT');
+    } catch (_) {
+      configuration.execute('ROLLBACK');
+      rethrow;
+    }
+    await writeLibrary(_deleteLibraryPartition, space);
   }
 
   void disable() {
@@ -2934,17 +3022,13 @@ class AccountSyncService extends ChangeNotifier {
     for (final mapping in store.all(owner, 'resource_binding')) {
       final local = mapping['local_id'] as String;
       if (store.get(owner, 'imported', local) != null) continue;
-      // Watching while space sync is paused still saves into this space's
-      // local partition. Prefer it over pre-space, unclaimed history, and
-      // never import another space's progress.
-      final row =
-          library.select(
-            'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
-            [owner, local],
-          ).firstOrNull ??
-          library.select('SELECT * FROM progress WHERE resource_id=?', [
-            local,
-          ]).firstOrNull;
+      // Only this Space's partition: progress saved while sync was paused or
+      // moved from the local partition when this device created the Space.
+      // Another partition is never imported.
+      final row = library.select(
+        'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
+        [owner, local],
+      ).firstOrNull;
       if (row == null || (row['duration'] as int) <= 0) continue;
       final resource = mapping['resource_uid'] as String,
           session = SyncStore.newId();

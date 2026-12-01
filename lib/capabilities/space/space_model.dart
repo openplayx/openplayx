@@ -157,8 +157,16 @@ class SpaceModel extends ChangeNotifier {
 
   Future<String?> recoveryKey() => _service.spaces.recoveryKey();
   Future<String> createSpace() => _service.spaces.create();
-  Future<void> prepareCreatedSpace(String key) =>
-      prepareDevice(recoverySpaceId(key));
+
+  /// Moves the local partition into the created Space, then registers this
+  /// device. Both are idempotent, so a failed attempt can be retried.
+  Future<void> prepareCreatedSpace(String key) async {
+    final space = recoverySpaceId(key);
+    _service.checkAccount(space);
+    await _service.adoptLocalPartition(space);
+    await prepareDevice(space);
+  }
+
   Future<void> prepareDevice([String? expectedOwner]) async {
     final owner = expectedOwner ?? accountId!;
     _service.checkAccount(owner);
@@ -193,8 +201,12 @@ class SpaceModel extends ChangeNotifier {
     _service.accountChanged();
   }
 
+  /// Leaves the Space and deletes its data here; the device goes back to
+  /// the local partition.
   Future<void> leaveSpace() async {
     disable();
+    final space = _service.spaces.userId;
+    if (space != null) await _service.forgetSpace(space);
     await _service.spaces.transport.logout();
     _service.accountChanged();
   }

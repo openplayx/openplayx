@@ -126,10 +126,10 @@ void main() {
         .where((item) => (item['path'] as String).endsWith('/report'))
         .map((item) => jsonDecode(item['body'] as String) as Map)
         .toList();
-    expect(
-      reports.map((r) => r['position_ms']),
-      unorderedEquals([21000, 5000]),
-    );
+    // Only this Space's partition: pre-partition history (`progress`) and
+    // other partitions are never imported.
+    expect(reports.map((r) => r['position_ms']), [21000]);
+    expect(h.sync.store.get('a', 'imported', 'legacy'), isNull);
     expect(h.sync.store.get('a', 'imported', 'foreign'), isNull);
     final count = h.sync.store.pending('a').length;
     await h.sync.importLocalProgress();
@@ -156,9 +156,12 @@ void main() {
     expect(repo.checkpoint('local').single['position'], 400);
     session(config, null);
     expect(repo.checkpoint('local').single['position'], 100);
+    // Without a Space, progress lives in the local partition.
     expect(
-      db.select('SELECT COUNT(*) AS n FROM account_progress').single['n'],
-      2,
+      db
+          .select('SELECT account_id FROM account_progress ORDER BY 1')
+          .map((r) => r['account_id']),
+      ['a', 'b', 'local'],
     );
   });
   test('version 5 upgrade preserves progress and adds account tables', () {
@@ -369,8 +372,8 @@ void main() {
     final h = setup((req) async => http.Response('{}', 200));
     for (final local in ['nas-lan', 'nas-vpn']) {
       h.configuration.execute(
-        'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
-        [local, 'smb', '{}', 2, 1, 1, null],
+        'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret,owner) VALUES (?,?,?,?,?,?,?,?)',
+        [local, 'smb', '{}', 2, 1, 1, null, 'a'],
       );
       h.sync.store.put('a', 'source_binding', local, {
         'local_id': local,
@@ -405,7 +408,7 @@ void main() {
   test('rootless SMB projection and scanning reuse the same file identity', () {
     final h = setup((req) async => http.Response('{}', 200));
     h.configuration.execute(
-      'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+      'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
       ['nas', 'smb', '{}', 2, 1, 1, null],
     );
     h.sync.store.put('a', 'source_binding', 'nas', {
@@ -452,7 +455,7 @@ void main() {
     );
     expect(h.sync.resourceBinding('original')?['resource_uid'], resource);
     h.configuration.execute(
-      'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+      'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
       ['nas-vpn', 'smb', '{}', 2, 1, 1, null],
     );
     h.sync.store.put('a', 'source_binding', 'nas-vpn', {

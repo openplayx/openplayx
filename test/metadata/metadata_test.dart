@@ -788,7 +788,7 @@ void main() {
           library.db.select('SELECT * FROM resources'),
           hasLength(resources),
         );
-        expect(library.db.select('SELECT * FROM progress'), hasLength(1));
+        expect(library.db.select('SELECT * FROM account_progress'), hasLength(1));
         expect(library.db.select('PRAGMA foreign_key_check'), isEmpty);
         // Everything is queued for scraping again.
         expect(

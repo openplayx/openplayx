@@ -23,6 +23,15 @@ import '../../l10n/l10n.dart';
 /// read in one place. Opening is idempotent; each owner (sources, ASR,
 /// external services, …) may call [initialize] on the connection it gets.
 abstract final class ConfigurationDatabase {
+  /// The data partition used while the device belongs to no Space. Local
+  /// data lives in the same Space-keyed tables as Space data, so code never
+  /// branches on "no Space". Never sent to the API.
+  static const localOwner = 'local';
+
+  /// The partition data is read from and written to: the signed-in Space,
+  /// else [localOwner].
+  static String dataOwner(Database db) => dataAccount(db) ?? localOwner;
+
   static String? dataAccount(Database db) {
     for (final namespace in ['sync_space', 'relay_account']) {
       final session = readSetting(db, namespace, 'session');
@@ -61,7 +70,7 @@ abstract final class ConfigurationDatabase {
   }
 
   static const fileName = 'configuration.sqlite3';
-  static const version = 4;
+  static const version = 5;
 
   static Future<Database> open() async {
     final directory = await appSupportDirectory();
@@ -102,11 +111,12 @@ abstract final class ConfigurationDatabase {
       }
     }
     // Media source instances (SMB, WebDAV, Plex, …) with their password or
-    // token in [secret].
+    // token in [secret]. [owner] is the data partition (see [dataOwner]) the
+    // connection belongs to; its file sources and scan results follow it.
     db.execute('''CREATE TABLE IF NOT EXISTS plugin_instance_configs (
       instance_id TEXT PRIMARY KEY, plugin_id TEXT NOT NULL, config_json TEXT NOT NULL,
       config_version INTEGER NOT NULL, revision INTEGER NOT NULL, enabled_desired INTEGER NOT NULL,
-      secret TEXT)''');
+      secret TEXT, owner TEXT NOT NULL DEFAULT 'local')''');
     // Typed settings documents: appearance, scanning, plugin policy, speech
     // recognition backends, assistant model, metadata, remote access, …
     db.execute('''CREATE TABLE IF NOT EXISTS settings (
@@ -131,6 +141,29 @@ abstract final class ConfigurationDatabase {
     db.execute('''CREATE TABLE IF NOT EXISTS file_sources (
       id TEXT PRIMARY KEY, source_id TEXT NOT NULL, root TEXT, name TEXT,
       enabled INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)''');
+    if (!db
+        .select('PRAGMA table_info(plugin_instance_configs)')
+        .any((c) => c['name'] == 'owner')) {
+      // Version 4: existing connections belong to whatever partition the
+      // device uses now. Checked by column so concurrent openers agree.
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        if (!db
+            .select('PRAGMA table_info(plugin_instance_configs)')
+            .any((c) => c['name'] == 'owner')) {
+          db.execute(
+            "ALTER TABLE plugin_instance_configs ADD COLUMN owner TEXT NOT NULL DEFAULT 'local'",
+          );
+          db.execute('UPDATE plugin_instance_configs SET owner=?', [
+            dataOwner(db),
+          ]);
+        }
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
     if (current != version) db.execute('PRAGMA user_version = $version');
   }
 

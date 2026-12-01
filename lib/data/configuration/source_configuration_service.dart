@@ -64,12 +64,20 @@ class SourceConfigurationService {
     }
   }
 
+  final _owners = <String, String>{};
+
+  /// The data partition connection [id] belongs to, as of the last [load] or
+  /// [save]; see [ConfigurationDatabase.dataOwner].
+  String? ownerOf(String id) => _owners[id];
+
   List<SourceConfig> load() {
     issues.clear();
+    _owners.clear();
     final configs = <SourceConfig>[];
     for (final row in _db.select(
       'SELECT * FROM plugin_instance_configs ORDER BY rowid',
     )) {
+      _owners[row['instance_id'] as String] = row['owner'] as String;
       try {
         if (row['config_version'] != 2) {
           throw FormatException(appStrings.errConfigVersionKept);
@@ -107,7 +115,7 @@ class SourceConfigurationService {
     SourceSchemas.validate(config);
     return _transaction(() {
       final rows = _db.select(
-        'SELECT revision, config_version, secret FROM plugin_instance_configs WHERE instance_id=?',
+        'SELECT revision, config_version, secret, owner FROM plugin_instance_configs WHERE instance_id=?',
         [config.id],
       );
       if (rows.isNotEmpty && rows.first['config_version'] != 2) {
@@ -126,8 +134,14 @@ class SourceConfigurationService {
         revision: revision + 1,
         hasSecret: stored != null,
       );
+      // A new connection joins the partition in use; an edit keeps its own.
+      final owner = rows.isEmpty
+          ? ConfigurationDatabase.dataOwner(_db)
+          : rows.first['owner'] as String;
       _db.execute(
-        'INSERT OR REPLACE INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+        'INSERT OR REPLACE INTO plugin_instance_configs '
+        '(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret,owner) '
+        'VALUES (?,?,?,?,?,?,?,?)',
         [
           saved.id,
           saved.providerId,
@@ -136,8 +150,10 @@ class SourceConfigurationService {
           saved.revision,
           saved.enabled ? 1 : 0,
           stored,
+          owner,
         ],
       );
+      _owners[saved.id] = owner;
       if (!saved.enabled) _removeBindings(saved.id);
       return saved;
     });
@@ -156,6 +172,7 @@ class SourceConfigurationService {
     _db.execute('DELETE FROM plugin_instance_configs WHERE instance_id=?', [
       id,
     ]);
+    _owners.remove(id);
   });
   SourceBindings bindings() {
     final rows = _db.select(

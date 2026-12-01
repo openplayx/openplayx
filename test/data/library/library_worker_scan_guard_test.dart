@@ -33,8 +33,8 @@ void main() {
         session(configuration, 'account');
         final scope = service.addFileSource('nas', name: 'Movies');
         configuration.execute('''INSERT INTO plugin_instance_configs
-           (instance_id,plugin_id,config_json,config_version,revision,enabled_desired)
-           VALUES ('nas','smb','{}',2,1,1)''');
+           (instance_id,plugin_id,config_json,config_version,revision,enabled_desired,owner)
+           VALUES ('nas','smb','{}',2,1,1,'account')''');
         const source = SourceConfig(
           id: 'nas',
           name: 'NAS',

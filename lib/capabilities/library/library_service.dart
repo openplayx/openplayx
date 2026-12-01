@@ -186,6 +186,11 @@ class LibraryService {
     if (!identical(writer, localWriter)) sources.libraryWriter = writer;
     repository.connectionVisible = sources.sourceVisibleToAccount;
     _sync.sourceSync ??= SourceSpaceSync(_sync, sources).run;
+    _sync.removeSpaceSources ??= (owner) async {
+      for (final config in sources.configsOwnedBy(owner)) {
+        await sources.remove(config.id);
+      }
+    };
     _followed[sources] ??= sources.changes.listen((change) {
       if (_closeRequested) return;
       switch (change) {

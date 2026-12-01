@@ -133,16 +133,19 @@ void main() {
 
   test('a source credential is kept on its row and unknown or damaged rows '
       'are isolated', () async {
-    void insert(String id, String plugin, Map<String, dynamic> data) => db
-        .execute('INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)', [
-          id,
-          plugin,
-          jsonEncode(data),
-          data['configVersion'] is int ? data['configVersion'] : 2,
-          1,
-          1,
-          id == 'legacy' ? 'legacy-secret' : null,
-        ]);
+    void insert(String id, String plugin, Map<String, dynamic> data) =>
+        db.execute(
+          'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
+          [
+            id,
+            plugin,
+            jsonEncode(data),
+            data['configVersion'] is int ? data['configVersion'] : 2,
+            1,
+            1,
+            id == 'legacy' ? 'legacy-secret' : null,
+          ],
+        );
     insert('legacy', 'source.plex', {
       ...plex.copyWith(revision: 1).toJson(),
       'id': 'legacy',

@@ -445,10 +445,9 @@ extension LocalSpaceData on AccountSyncService {
     final owner = accountId;
     if (owner == null) throw StateError('space_required');
     final rows = library.select(
-      '''SELECT r.id,coalesce(a.position,p.position) AS position,
-      coalesce(a.duration,p.duration) AS duration,coalesce(a.completed,p.completed) AS completed
-      FROM resources r LEFT JOIN account_progress a ON a.resource_id=r.id AND a.account_id=?
-      LEFT JOIN progress p ON p.resource_id=r.id WHERE coalesce(a.duration,p.duration,0)>0''',
+      '''SELECT r.id,a.position,a.duration,a.completed
+      FROM resources r JOIN account_progress a ON a.resource_id=r.id AND a.account_id=?
+      WHERE a.duration>0''',
       [owner],
     );
     store.transaction(() {

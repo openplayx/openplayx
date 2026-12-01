@@ -8919,18 +8919,6 @@ abstract class AppLocalizations {
   /// **'Offline resume candidates'**
   String get syncCandidates;
 
-  /// No description provided for @syncImportLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Import local watch records'**
-  String get syncImportLocal;
-
-  /// No description provided for @syncImportConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Import watch records only for sources associated with this account? Existing cloud state and reset records will be protected.'**
-  String get syncImportConfirm;
-
   /// No description provided for @syncEmpty.
   ///
   /// In en, this message translates to:
@@ -9129,6 +9117,18 @@ abstract class AppLocalizations {
   /// **'Join from a new device'**
   String get syncSpaceJoin;
 
+  /// No description provided for @syncSpaceCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Media sources and watch history already on this device move into the new space.'**
+  String get syncSpaceCreateHint;
+
+  /// No description provided for @syncSpaceJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s existing media sources and watch history stay out of the space and come back if you leave it.'**
+  String get syncSpaceJoinHint;
+
   /// No description provided for @syncSpaceEmail.
   ///
   /// In en, this message translates to:
@@ -9282,7 +9282,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceLeaveWarning.
   ///
   /// In en, this message translates to:
-  /// **'Keep your recovery key before leaving. This device will lose sync and remote access. Local caches stay with this space.'**
+  /// **'Keep your recovery key before leaving. This device will lose sync and remote access, and this space\'s media sources, watch history and settings will be removed from it. What this device had before joining comes back.'**
   String get syncSpaceLeaveWarning;
 
   /// No description provided for @syncSpaceLinkAccount.

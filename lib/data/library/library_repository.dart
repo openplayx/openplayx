@@ -218,10 +218,11 @@ class LibraryRepository {
   bool connectionVisibleToAccount(String id) {
     if (connectionVisible?.call(id) == false) return false;
     final row = configuration.select(
-      'SELECT config_json FROM plugin_instance_configs WHERE instance_id=?',
+      'SELECT config_json,owner FROM plugin_instance_configs WHERE instance_id=?',
       [id],
     ).firstOrNull;
     if (row == null) return true;
+    if (row['owner'] != activeAccount) return false;
     try {
       final config = jsonDecode(row['config_json'] as String) as Map;
       final remote = config['remote'];
@@ -233,12 +234,12 @@ class LibraryRepository {
     }
   }
 
-  String? get activeAccount => ConfigurationDatabase.dataAccount(configuration);
+  /// The data partition progress and subtitle choices belong to: the
+  /// signed-in Space, or [ConfigurationDatabase.localOwner] without one.
+  String get activeAccount => ConfigurationDatabase.dataOwner(configuration);
 
   String get progressRelation {
-    final account = activeAccount;
-    if (account == null) return 'progress';
-    final escaped = account.replaceAll("'", "''");
+    final escaped = activeAccount.replaceAll("'", "''");
     return "(SELECT resource_id,session,position,duration,updated_at,completed FROM account_progress WHERE account_id='$escaped')";
   }
 
@@ -528,13 +529,15 @@ class LibraryRepository {
       for (final r in db.select('SELECT * FROM file_source_state'))
         r['file_source_id'] as String: r,
     };
+    // A file source belongs to its connection's data partition.
     return [
       for (final c in configuration.select(
-        'SELECT * FROM file_sources ORDER BY created, id',
+        'SELECT f.* FROM file_sources f WHERE NOT EXISTS (SELECT 1 FROM plugin_instance_configs c '
+        'WHERE c.instance_id=f.source_id AND c.owner<>?) ORDER BY created, id',
+        [activeAccount],
       ))
         if (!(c['id'] as String).startsWith('sync:') ||
-            (activeAccount != null &&
-                (c['id'] as String).startsWith('sync:$activeAccount:')))
+            (c['id'] as String).startsWith('sync:$activeAccount:'))
           _fileSource(c, states[c['id']]),
     ];
   }
@@ -570,8 +573,7 @@ class LibraryRepository {
     ))
       if (connectionVisibleToAccount(r['source_id'] as String) &&
           (!(r['id'] as String).startsWith('sync:') ||
-              (activeAccount != null &&
-                  (r['id'] as String).startsWith('sync:$activeAccount:'))))
+              (r['id'] as String).startsWith('sync:$activeAccount:')))
         r['id'] as String,
   ];
 
@@ -644,6 +646,14 @@ class LibraryRepository {
           'DELETE FROM $table WHERE resource_id IN (SELECT id FROM removed_resources)',
         );
       }
+      // Space progress outlives a scan scope; local progress goes with
+      // its files, as before there was a local partition.
+      for (final table in ['account_progress', 'account_subtitle_choices']) {
+        db.execute(
+          'DELETE FROM $table WHERE account_id=? AND resource_id IN (SELECT id FROM removed_resources)',
+          [ConfigurationDatabase.localOwner],
+        );
+      }
       db.execute(
         'DELETE FROM resources WHERE id IN (SELECT id FROM removed_resources)',
       );
@@ -697,6 +707,14 @@ class LibraryRepository {
       ]) {
         db.execute(
           'DELETE FROM $table WHERE resource_id IN (SELECT id FROM removed_resources)',
+        );
+      }
+      // Space progress outlives a scan scope; local progress goes with
+      // its files, as before there was a local partition.
+      for (final table in ['account_progress', 'account_subtitle_choices']) {
+        db.execute(
+          'DELETE FROM $table WHERE account_id=? AND resource_id IN (SELECT id FROM removed_resources)',
+          [ConfigurationDatabase.localOwner],
         );
       }
       db.execute(
@@ -1072,47 +1090,22 @@ class LibraryRepository {
     'SELECT * FROM $progressRelation WHERE resource_id=?',
     [resource],
   );
-  ResultSet subtitleChoice(String resource) {
-    final owner = activeAccount;
-    return owner == null
-        ? db.select('SELECT choice FROM subtitle_choices WHERE resource_id=?', [
-            resource,
-          ])
-        : db.select(
-            'SELECT choice FROM account_subtitle_choices WHERE account_id=? AND resource_id=?',
-            [owner, resource],
-          );
-  }
+  ResultSet subtitleChoice(String resource) => db.select(
+    'SELECT choice FROM account_subtitle_choices WHERE account_id=? AND resource_id=?',
+    [activeAccount, resource],
+  );
 
-  void saveSubtitleChoice(String resource, String choice, int timestamp) {
-    final owner = activeAccount;
-    if (owner == null) {
-      db.execute(
-        'INSERT INTO subtitle_choices VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET choice=excluded.choice,updated_at=excluded.updated_at',
-        [resource, choice, timestamp],
-      );
-    } else {
+  void saveSubtitleChoice(String resource, String choice, int timestamp) =>
       db.execute(
         'INSERT INTO account_subtitle_choices VALUES (?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET choice=excluded.choice,updated_at=excluded.updated_at',
-        [owner, resource, choice, timestamp],
+        [activeAccount, resource, choice, timestamp],
       );
-    }
-  }
 
-  void beginSession(String resource, String session, int timestamp) {
-    final owner = activeAccount;
-    if (owner == null) {
-      db.execute(
-        'INSERT INTO progress(resource_id,session,updated_at) VALUES (?,?,?) ON CONFLICT(resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at',
-        [resource, session, timestamp],
-      );
-    } else {
+  void beginSession(String resource, String session, int timestamp) =>
       db.execute(
         'INSERT INTO account_progress(account_id,resource_id,session,updated_at) VALUES (?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at',
-        [owner, resource, session, timestamp],
+        [activeAccount, resource, session, timestamp],
       );
-    }
-  }
 
   void saveProgress(
     int position,
@@ -1121,25 +1114,31 @@ class LibraryRepository {
     int completed,
     String resource,
     String session,
-  ) {
-    final owner = activeAccount;
-    db.execute(
-      'UPDATE ${owner == null ? 'progress' : 'account_progress'} SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=?${owner == null ? '' : ' AND account_id=?'}',
-      [position, duration, timestamp, completed, resource, session, ?owner],
-    );
-  }
+  ) => db.execute(
+    'UPDATE account_progress SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=? AND account_id=?',
+    [
+      position,
+      duration,
+      timestamp,
+      completed,
+      resource,
+      session,
+      activeAccount,
+    ],
+  );
 
   ResultSet continueWatching(int limit, [int offset = 0]) {
+    // Only a Space maps files to shared resources; the local partition has
+    // no bindings (and possibly no sync tables).
     final owner = activeAccount;
-    final bindings = owner == null
-        ? <Map<String, Object?>>[]
-        : [
-            for (final row in configuration.select(
-              "SELECT id,json_extract(data,'\$.resource_uid') AS uid FROM account_sync WHERE account=? AND kind='resource_binding'",
-              [owner],
-            ))
-              {'id': row['id'], 'uid': row['uid']},
-          ];
+    final bindings = [
+      if (owner != ConfigurationDatabase.localOwner)
+        for (final row in configuration.select(
+          "SELECT id,json_extract(data,'\$.resource_uid') AS uid FROM account_sync WHERE account=? AND kind='resource_binding'",
+          [owner],
+        ))
+          {'id': row['id'], 'uid': row['uid']},
+    ];
     return db.select(
       """WITH $_enabledSourcesCte,
       bindings AS (SELECT json_extract(value,'\$.id') AS id,json_extract(value,'\$.uid') AS uid FROM json_each(?)),

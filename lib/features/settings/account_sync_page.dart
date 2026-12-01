@@ -764,21 +764,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     chevron: true,
                   ),
                 ),
-                ShadButton.outline(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() async {
-                          final ok = await showSettingsConfirm(
-                            context,
-                            title: l.syncImportLocal,
-                            message: l.syncImportConfirm,
-                            confirmLabel: l.syncImportLocal,
-                            cancelLabel: l.cancel,
-                          );
-                          if (ok) await sync.importLocalProgress();
-                        }),
-                  child: Text(l.syncImportLocal),
-                ),
               ],
             ),
           if (owner != null)

@@ -51,7 +51,7 @@ void main() {
     'scanning a rooted SMB path reuses a legacy cloud locator and records size',
     () {
       service.repository.configuration.execute(
-        'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+        'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
         ['nas', 'smb', '{}', 2, 1, 1, null],
       );
       final original = service.register(
@@ -330,7 +330,7 @@ void main() {
       );
       // The connection `s` as the source page saves it, disabled.
       service.repository.configuration.execute(
-        'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+        'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
         ['s', 'source.local', '{}', 1, 1, 0, null],
       );
       expect(service.query(), isEmpty);

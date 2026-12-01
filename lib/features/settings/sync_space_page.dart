@@ -206,6 +206,7 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
             children: [
               SettingsRow(
                 title: l.syncSpaceCreate,
+                description: l.syncSpaceCreateHint,
                 control: FilledButton(
                   key: const ValueKey('sync-space-create'),
                   onPressed: _busy
@@ -232,6 +233,7 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
               ),
               SettingsRow(
                 title: l.syncSpaceJoin,
+                description: l.syncSpaceJoinHint,
                 control: OutlinedButton(
                   key: const ValueKey('sync-space-join'),
                   onPressed: _busy

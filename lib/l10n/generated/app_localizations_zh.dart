@@ -4664,12 +4664,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncCandidates => '离线续播候选';
 
   @override
-  String get syncImportLocal => '导入本机观看记录';
-
-  @override
-  String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
-
-  @override
   String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
 
   @override
@@ -4770,6 +4764,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceJoin => '新设备加入';
 
   @override
+  String get syncSpaceCreateHint => '本机已有的媒体源和观看记录会一并移入新空间。';
+
+  @override
+  String get syncSpaceJoinHint => '本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
+
+  @override
   String get syncSpaceEmail => '使用邮箱账号';
 
   @override
@@ -4852,7 +4852,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceLeave => '断开本空间';
 
   @override
-  String get syncSpaceLeaveWarning => '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，本机缓存仍保留在此空间。';
+  String get syncSpaceLeaveWarning =>
+      '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -9779,12 +9780,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncCandidates => '离线续播候选';
 
   @override
-  String get syncImportLocal => '导入本机观看记录';
-
-  @override
-  String get syncImportConfirm => '仅导入已关联来源的本机观看记录？已有云端状态和重置记录会受到保护。';
-
-  @override
   String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
 
   @override
@@ -9885,6 +9880,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceJoin => '新设备加入';
 
   @override
+  String get syncSpaceCreateHint => '本机已有的媒体源和观看记录会一并移入新空间。';
+
+  @override
+  String get syncSpaceJoinHint => '本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
+
+  @override
   String get syncSpaceEmail => '使用邮箱账号';
 
   @override
@@ -9967,7 +9968,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceLeave => '断开本空间';
 
   @override
-  String get syncSpaceLeaveWarning => '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，本机缓存仍保留在此空间。';
+  String get syncSpaceLeaveWarning =>
+      '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -14894,12 +14896,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncCandidates => '離線續播候選';
 
   @override
-  String get syncImportLocal => '匯入本機觀看記錄';
-
-  @override
-  String get syncImportConfirm => '僅匯入已關聯來源的本機觀看記錄？已有雲端狀態和重設記錄會受到保護。';
-
-  @override
   String get syncEmpty => '暫無共享記錄。本機的網路來源會自動加入，掃描後的資源隨後同步。';
 
   @override
@@ -15000,6 +14996,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceJoin => '新裝置加入';
 
   @override
+  String get syncSpaceCreateHint => '本機已有的媒體來源和觀看記錄會一併移入新空間。';
+
+  @override
+  String get syncSpaceJoinHint => '本機原有的媒體來源和觀看記錄不會帶入空間，離開空間後恢復。';
+
+  @override
   String get syncSpaceEmail => '使用電郵帳號';
 
   @override
@@ -15082,7 +15084,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceLeave => '中斷本空間';
 
   @override
-  String get syncSpaceLeaveWarning => '離開前請儲存復原金鑰。此裝置將失去同步與遠端存取權限，本機快取仍保留在此空間。';
+  String get syncSpaceLeaveWarning =>
+      '離開前請儲存復原金鑰。此裝置將失去同步與遠端存取權限，並刪除此空間在此裝置上的媒體來源、觀看記錄和設定；加入空間前本機保留的內容會恢復。';
 
   @override
   String get syncSpaceLinkAccount => '關聯電郵帳號';
