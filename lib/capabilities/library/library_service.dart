@@ -903,6 +903,7 @@ class LibraryService {
       resource,
       session,
     );
+    sync.recordLocalCheckpoint(resource, session);
   }
 
   Future<List<Map<String, Object?>>> continueWatchingAsync({

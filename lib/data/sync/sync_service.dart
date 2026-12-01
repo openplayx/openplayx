@@ -410,6 +410,7 @@ class AccountSyncService extends ChangeNotifier {
       await registerDevice(owner);
       store.put(owner, 'meta', 'devices', await request(owner, '/devices'));
       await _checkSpaceKey();
+      _queueLocalCheckpoints(owner);
       await flush(owner);
       await catalog(owner);
       materializeOfflineSessions(owner);
@@ -560,6 +561,10 @@ class AccountSyncService extends ChangeNotifier {
               }
             }
           }
+          store.ack(owner, row['id'] as String);
+          if (result['accepted'] == true && savedSession != null) {
+            _ackLocalCheckpoint(owner, savedSession, body);
+          }
           if (result['current'] case final Map<String, dynamic> current) {
             cacheProgress(owner, current);
             if (result['accepted'] == false) {
@@ -573,7 +578,6 @@ class AccountSyncService extends ChangeNotifier {
               });
             }
           }
-          store.ack(owner, row['id'] as String);
         });
       } on RelayApiException catch (e) {
         if (e.code == 'resource_not_found' || e.code == 'sync_device_revoked') {
@@ -589,7 +593,100 @@ class AccountSyncService extends ChangeNotifier {
     }
   }
 
-  void cacheProgress(String owner, Map<String, dynamic> current) {
+  /// Written after the local player checkpoint, independently of upload timing.
+  /// Device clocks and playback position magnitude do not decide ownership.
+  void recordLocalCheckpoint(String local, String localSession) {
+    if (!enabled) return;
+    final owner = accountId!;
+    final row = library.select(
+      'SELECT position,duration,completed FROM account_progress WHERE account_id=? AND resource_id=? AND session=?',
+      [owner, local, localSession],
+    ).firstOrNull;
+    if (row == null)
+      return; // Ignore saves fenced out by a newer player session.
+    store.put(owner, 'local_checkpoint', local, {
+      'local_id': local,
+      'local_session': localSession,
+      'position_ms': row['position'],
+      'duration_ms': row['duration'],
+      'completed': row['completed'] == 1,
+    });
+  }
+
+  bool _hasLocalCheckpoint(String owner, String local, String resource) =>
+      store.get(owner, 'local_checkpoint', local) != null ||
+      configuration.select(
+        'SELECT 1 FROM account_sync_outbox WHERE account=? AND path=? LIMIT 1',
+        [owner, '/playback/$resource/report'],
+      ).isNotEmpty ||
+      store.all(owner, 'unmapped_sample').any((s) => s['local_id'] == local);
+
+  void _ackLocalCheckpoint(String owner, Map session, Map sample) {
+    final local = session['local_id'] as String?;
+    if (local == null) return;
+    final checkpoint = store.get(owner, 'local_checkpoint', local);
+    if (checkpoint == null ||
+        checkpoint['local_session'] != session['local_session'])
+      return;
+    if ([
+      'position_ms',
+      'duration_ms',
+      'completed',
+    ].every((k) => checkpoint[k] == sample[k])) {
+      store.remove(owner, 'local_checkpoint', local);
+    }
+  }
+
+  /// A crash or closing the player can leave a local tail after the last
+  /// periodic upload sample. Queue it in its original session before opening
+  /// a new one; never convert an old offline write into a fresh online claim.
+  void _queueLocalCheckpoints(String owner) {
+    for (final checkpoint in store.all(owner, 'local_checkpoint')) {
+      final local = checkpoint['local_id'] as String;
+      final active = store.get(owner, 'active', local);
+      if (active == null ||
+          active['local_session'] != checkpoint['local_session'])
+        continue;
+      final alreadyQueued =
+          store.pending(owner).any((row) {
+            if (!(row['path'] as String).endsWith('/report')) return false;
+            final sample = jsonDecode(row['body'] as String) as Map;
+            return sample['session_id'] == active['session_id'] &&
+                [
+                  'position_ms',
+                  'duration_ms',
+                  'completed',
+                ].every((k) => checkpoint[k] == sample[k]);
+          }) ||
+          store
+              .all(owner, 'unmapped_sample')
+              .any(
+                (sample) =>
+                    sample['session_id'] == active['session_id'] &&
+                    [
+                      'position_ms',
+                      'duration_ms',
+                      'completed',
+                    ].every((k) => checkpoint[k] == sample[k]),
+              );
+      if (!alreadyQueued)
+        _sample(
+          local,
+          checkpoint['local_session'] as String,
+          checkpoint['position_ms'] as int,
+          checkpoint['duration_ms'] as int,
+          completed: checkpoint['completed'] as bool,
+          allowClosed: true,
+          flush: false,
+        );
+    }
+  }
+
+  void cacheProgress(
+    String owner,
+    Map<String, dynamic> current, {
+    bool localAction = false,
+  }) {
     final previous = store.get(
       owner,
       'progress',
@@ -606,6 +703,16 @@ class AccountSyncService extends ChangeNotifier {
       current['resource_uid'] as String,
     )) {
       final local = mapping['local_id'] as String;
+      if (!localAction &&
+          _hasLocalCheckpoint(owner, local, current['resource_uid'] as String))
+        continue;
+      final opening = store.get(owner, 'opening_playback', local);
+      if (!localAction &&
+          opening != null &&
+          DateTime.now().millisecondsSinceEpoch -
+                  (opening['active_at'] as int) <
+              45000)
+        continue;
       final active = store.get(owner, 'active', local);
       if (active != null &&
           active['closed'] != true &&
@@ -1914,11 +2021,20 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<Map<String, dynamic>?> begin(String local, String localSession) async {
     if (!enabled) return null;
+    final owner = accountId!;
     final deadline = _PlaybackStartDeadline();
+    store.put(owner, 'opening_playback', local, {
+      'local_session': localSession,
+      'active_at': DateTime.now().millisecondsSinceEpoch,
+    });
     try {
       return await _beginPlayback(local, localSession, deadline);
     } finally {
       deadline.close();
+      if (store.get(owner, 'opening_playback', local)?['local_session'] ==
+          localSession) {
+        store.remove(owner, 'opening_playback', local);
+      }
     }
   }
 
@@ -1964,6 +2080,15 @@ class AccountSyncService extends ChangeNotifier {
     }
     if (binding == null) return null;
     final resource = binding['resource_uid'] as String;
+    // Also protect outboxes written by older App versions, before durable
+    // local_checkpoint markers existed. Opening may already have fenced this
+    // row with the new local player session; its saved position is still valid.
+    final localBeforeUpload = _hasLocalCheckpoint(owner, local, resource)
+        ? library.select(
+            'SELECT position,duration,completed FROM account_progress WHERE account_id=? AND resource_id=?',
+            [owner, local],
+          ).firstOrNull
+        : null;
     var baseline =
         store.get(owner, 'progress', resource) ??
         {'version': 0, 'position_ms': 0, 'duration_ms': 0, 'completed': false};
@@ -1972,6 +2097,10 @@ class AccountSyncService extends ChangeNotifier {
     var timedOut = false;
     final startId = SyncStore.newId();
     try {
+      if (_hasLocalCheckpoint(owner, local, resource)) {
+        _queueLocalCheckpoints(owner);
+        await deadline.run(() => flush(owner, playbackOnly: true));
+      }
       baseline = await deadline.run(
         () => request(owner, '/playback/$resource'),
       );
@@ -2050,10 +2179,17 @@ class AccountSyncService extends ChangeNotifier {
       }
     });
     // Null leaves the player on its local checkpoint after the time budget.
-    if (timedOut) return null;
-    return response == null
+    if (timedOut || _hasLocalCheckpoint(owner, local, resource)) return null;
+    final current = response == null
         ? baseline
         : Map<String, dynamic>.from(response['current'] as Map);
+    if (localBeforeUpload != null &&
+        (localBeforeUpload['position'] != current['position_ms'] ||
+            localBeforeUpload['duration'] != current['duration_ms'] ||
+            (localBeforeUpload['completed'] == 1) != current['completed'])) {
+      return null;
+    }
+    return current;
   }
 
   void sample(
@@ -2063,13 +2199,31 @@ class AccountSyncService extends ChangeNotifier {
     int duration, {
     String? event,
     bool completed = false,
+  }) => _sample(
+    local,
+    localSession,
+    position,
+    duration,
+    event: event,
+    completed: completed,
+  );
+
+  void _sample(
+    String local,
+    String localSession,
+    int position,
+    int duration, {
+    String? event,
+    bool completed = false,
+    bool allowClosed = false,
+    bool flush = true,
   }) {
     if (!enabled || duration <= 0) return;
     final owner = accountId!;
     final active = store.get(owner, 'active', local);
     if (active == null ||
         active['local_session'] != localSession ||
-        active['closed'] == true) {
+        (active['closed'] == true && !allowClosed)) {
       return;
     }
     store.transaction(() {
@@ -2101,7 +2255,7 @@ class AccountSyncService extends ChangeNotifier {
       }
       store.put(owner, 'active', local, active);
     });
-    unawaited(synchronizeProgress());
+    if (flush) unawaited(synchronizeProgress());
   }
 
   void end(String local, String localSession) {
@@ -2136,6 +2290,16 @@ class AccountSyncService extends ChangeNotifier {
     return items;
   }
 
+  void _applyLocalProgressAction(String owner, Map<String, dynamic> current) {
+    final resource = current['resource_uid'] as String;
+    closeActiveFor(owner, resource);
+    for (final binding in store.bindingsFor(owner, resource)) {
+      store.remove(owner, 'local_checkpoint', binding['local_id'] as String);
+    }
+    // Explicit clear/restore/resume is a user decision, unlike background pull.
+    cacheProgress(owner, current, localAction: true);
+  }
+
   Future<void> restore(
     String resource,
     String checkpoint,
@@ -2152,8 +2316,10 @@ class AccountSyncService extends ChangeNotifier {
         'checkpoint_id': checkpoint,
       },
     );
-    closeActiveFor(owner, resource);
-    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    _applyLocalProgressAction(
+      owner,
+      Map<String, dynamic>.from(result['current'] as Map),
+    );
     notifyListeners();
   }
 
@@ -2172,11 +2338,10 @@ class AccountSyncService extends ChangeNotifier {
         'state': state,
       },
     );
-    final active = store.get(owner, 'active', local);
-    if (active != null) {
-      store.put(owner, 'active', local, {...active, 'closed': true});
-    }
-    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    _applyLocalProgressAction(
+      owner,
+      Map<String, dynamic>.from(result['current'] as Map),
+    );
     notifyListeners();
   }
 
@@ -2431,8 +2596,10 @@ class AccountSyncService extends ChangeNotifier {
       },
     );
     store.remove(owner, 'candidate', candidate['session_id'] as String);
-    closeActiveFor(owner, resource);
-    cacheProgress(owner, Map<String, dynamic>.from(result['current'] as Map));
+    _applyLocalProgressAction(
+      owner,
+      Map<String, dynamic>.from(result['current'] as Map),
+    );
     notifyListeners();
   }
 
