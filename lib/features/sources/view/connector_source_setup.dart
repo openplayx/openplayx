@@ -23,12 +23,17 @@ Future<bool> setupConnectorSource(
             c.remote?.proxy == entry.serviceId,
       )
       .firstOrNull;
+  // First setup starts from the Connector's account; its password fills in
+  // when this device holds the space key it was sealed with.
+  final secret = existing == null ? await sources.connectorSecret(entry) : null;
+  if (!context.mounted) return false;
   return await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           settings: const RouteSettings(name: 'ConnectorSourceSetup'),
           builder: (_) => SourceInstanceForm(
             manager: sources,
             initial: existing ?? entry.draft(),
+            initialSecret: secret,
             onAddToHome: library == null
                 ? null
                 : (id) async {

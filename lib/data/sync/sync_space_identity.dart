@@ -45,7 +45,12 @@ class SyncSpaceIdentity {
   /// work where OS secure storage is unavailable.
   Future<SpaceKey?> spaceKey([String? space]) async {
     space ??= userId;
-    if (space == null) return null;
+    return space == null ? null : storedSpaceKey(db, space);
+  }
+
+  /// The saved space key in any connection to the configuration database,
+  /// e.g. to open a password a Connector sealed for this space.
+  static SpaceKey? storedSpaceKey(Database db, String space) {
     final raw = ConfigurationDatabase.readSetting(
       db,
       _spaceKeyNamespace,

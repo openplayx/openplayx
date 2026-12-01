@@ -13,6 +13,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
 
 import 'relay_subscription_test.dart' as fixtures;
 
@@ -106,6 +107,102 @@ void main() {
     expect(manager.configs.single.id, id);
     await manager.hideDiscoveredSource(entry, false);
     expect(manager.visibleConfigs.single.id, id);
+  });
+
+  test('Connector accounts prefill the draft; the password opens only with the space key', () async {
+    const uuid = '0f0e0d0c-0b0a-4908-8706-050403020100';
+    final key = SpaceKey.generate();
+    final sealed = await SpaceCrypto.sealSecret(
+      key,
+      'nas-pässword',
+      'space_a',
+      uuid,
+    );
+    response = profile();
+    for (final item in [
+      ...(response['services'] as List),
+      ...(response['sourceCatalog']['items'] as List),
+    ]) {
+      (item as Map)['serviceId'] = 'service_$uuid';
+      item['sourceDescriptor'] = {
+        'schemaVersion': 1,
+        'kind': 'smb',
+        'application': {'scheme': 'smb'},
+        'connection': {
+          'username': 'alice',
+          'domain': 'WORKGROUP',
+          'secret': sealed,
+        },
+      };
+    }
+    await remote.refreshPlatform();
+    final entry = manager.pendingDiscoveredSources.single;
+    expect(entry.draft().username, 'alice');
+    expect(entry.draft().domain, 'WORKGROUP');
+    expect(await manager.connectorSecret(entry), isNull);
+    ConfigurationDatabase.writeSetting(
+      db,
+      'sync_space_keys',
+      'space_a',
+      SpaceKey.generate().toJson(),
+    );
+    expect(await manager.connectorSecret(entry), isNull);
+    ConfigurationDatabase.writeSetting(
+      db,
+      'sync_space_keys',
+      'space_a',
+      key.toJson(),
+    );
+    expect(await manager.connectorSecret(entry), 'nas-pässword');
+    // A value sealed for another service never opens here.
+    final moved = await SpaceCrypto.sealSecret(
+      key,
+      'other',
+      'space_a',
+      'another-uuid',
+    );
+    expect(
+      await DiscoveredSource.parseCatalog({
+        ...response,
+        'sourceCatalog': {
+          ...response['sourceCatalog'] as Map<String, dynamic>,
+          'items': [
+            {
+              ...(response['sourceCatalog']['items'] as List).single
+                  as Map<String, dynamic>,
+              'sourceDescriptor': {
+                'schemaVersion': 1,
+                'kind': 'smb',
+                'application': {'scheme': 'smb'},
+                'connection': {'username': 'alice', 'secret': moved},
+              },
+            },
+          ],
+        },
+      }).single.openSecret(key),
+      isNull,
+    );
+    expect(
+      () => DiscoveredSource.parseCatalog({
+        ...response,
+        'sourceCatalog': {
+          ...response['sourceCatalog'] as Map<String, dynamic>,
+          'items': [
+            {
+              ...(response['sourceCatalog']['items'] as List).single
+                  as Map<String, dynamic>,
+              'sourceDescriptor': {
+                'schemaVersion': 1,
+                'kind': 'smb',
+                'application': {'scheme': 'smb'},
+                'connection': {'username': 'alice', 'secret': 'plain'},
+              },
+            },
+          ],
+        },
+      }),
+      throwsFormatException,
+    );
   });
 
   test('exact legacy IDs migrate without losing credentials, ranges or explicit mode', () async {

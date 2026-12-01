@@ -1,4 +1,5 @@
 import '../sources/source_config.dart';
+import '../sync/space_crypto.dart';
 import 'remote_config.dart';
 
 /// A directory entry, never a runnable connection until the user signs in.
@@ -36,6 +37,38 @@ class DiscoveredSource {
       descriptor?['localAccess'] as Map<String, dynamic>?;
   bool get supportsLocal => kind != SourceKind.smb && localAccess != null;
 
+  /// The media account the Connector publishes, in the shape of source sync's
+  /// connection: username and domain in the clear, the password only as a
+  /// value sealed with the space key.
+  Map<String, dynamic>? get connection =>
+      descriptor?['connection'] as Map<String, dynamic>?;
+  String get username => connection?['username'] as String? ?? '';
+  String get domain => connection?['domain'] as String? ?? '';
+
+  /// The service's space-scoped source identity (`service_<uuid>`), which the
+  /// Connector binds its sealed password to.
+  String? get sourceUid => RegExp(
+    r'^service_([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$',
+    caseSensitive: false,
+  ).firstMatch(serviceId)?[1]?.toLowerCase();
+
+  /// The Connector's password for this service; null without one, without
+  /// this space's key, or when it was sealed with another key.
+  Future<String?> openSecret(SpaceKey? key) async {
+    final sealed = connection?['secret'], uid = sourceUid;
+    if (key == null || sealed is! Map || uid == null) return null;
+    try {
+      return await SpaceCrypto.openSecret(
+        key,
+        Map<String, dynamic>.from(sealed),
+        accountId,
+        uid,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
   SourceConfig draft({String? id}) {
     final k = kind!;
     final app = descriptor?['application'] as Map<String, dynamic>?;
@@ -53,6 +86,8 @@ class DiscoveredSource {
       kind: k,
       name: name,
       address: address,
+      username: username,
+      domain: k == SourceKind.smb ? domain : '',
       remote: SourceRemote(
         proxy: serviceId,
         accountId: accountId,
@@ -156,6 +191,23 @@ class DiscoveredSource {
             !RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9.-]*$')
                 .hasMatch(app['tlsServerName'] as String))) {
       throw const FormatException('Invalid source TLS identity');
+    }
+    final connection = value['connection'];
+    if (connection != null) {
+      bool text(Object? v) =>
+          v is String && v.length <= 256 && !RegExp(r'[\x00-\x1f]').hasMatch(v);
+      final secret = connection is Map ? connection['secret'] : null;
+      if (connection is! Map ||
+          !text(connection['username']) ||
+          connection['domain'] != null && !text(connection['domain']) ||
+          secret != null &&
+              (secret is! Map ||
+                  secret['v'] != 1 ||
+                  secret['kid'] is! String ||
+                  secret['n'] is! String ||
+                  secret['c'] is! String)) {
+        throw const FormatException('Invalid source connection');
+      }
     }
     final local = value['localAccess'];
     if (local != null) {

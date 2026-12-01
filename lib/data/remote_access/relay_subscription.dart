@@ -501,11 +501,15 @@ class RelaySubscription {
     String code, {
     required String expectedSpace,
     bool approve = false,
+    Map<String, dynamic>? keyEnvelope,
   }) => _serial(() async {
     final value = await _authenticated(
       '/v1/remote-access/account/connector-bindings/${approve ? 'approve' : 'lookup'}',
       method: 'POST',
-      body: {'userCode': ConnectorBindingCode.parse(code)},
+      body: {
+        'userCode': ConnectorBindingCode.parse(code),
+        if (approve && keyEnvelope != null) 'keyEnvelope': keyEnvelope,
+      },
       expectedAccount: expectedSpace,
     );
     load();

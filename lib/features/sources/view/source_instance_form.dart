@@ -30,6 +30,7 @@ class SourceInstanceForm extends StatefulWidget {
     super.key,
     required this.manager,
     this.initial,
+    this.initialSecret,
     this.initialKind,
     this.signIn,
     this.openBrowser,
@@ -41,6 +42,10 @@ class SourceInstanceForm extends StatefulWidget {
   /// Saves the confirmed scope and schedules indexing before dismissing.
   final Future<bool> Function(String id)? onAddToHome;
   final SourceConfig? initial;
+
+  /// A password supplied with [initial] (a Connector's published account);
+  /// shown as typed, so saving stores it.
+  final String? initialSecret;
 
   /// Preselected type for a new instance (Settings → plugin → add instance).
   final SourceKind? initialKind;
@@ -58,6 +63,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   late final SourceFormController _c = SourceFormController(
     manager: widget.manager,
     initial: widget.initial,
+    initialSecret: widget.initialSecret,
     initialKind: widget.initialKind,
     signIn: widget.signIn,
     openBrowser: widget.openBrowser,

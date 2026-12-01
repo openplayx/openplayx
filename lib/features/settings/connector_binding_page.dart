@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/remote_access/connector_binding.dart';
 import '../../data/remote_access/relay_subscription.dart';
+import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/adaptive/app_experience.dart';
@@ -24,6 +25,10 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
   bool _busy = false, _loading = false;
   String? _error;
 
+  /// The last scanned QR code; its public key is used while the field still
+  /// holds that code.
+  ({String code, String? publicKey})? _scanned;
+
   @override
   void dispose() {
     _input.dispose();
@@ -44,19 +49,42 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
       _error = null;
     });
     try {
-      final code = ConnectorBindingCode.parse(_input.text);
+      final read = ConnectorBindingCode.read(_input.text);
+      final code = read.code;
+      final publicKey =
+          read.publicKey ??
+          (_scanned?.code == code ? _scanned?.publicKey : null);
       final details = await widget.sync.account.connectorBinding(
         code,
         expectedSpace: space,
       );
+      // The Connector's QR public key receives the space key, so it can seal
+      // the passwords of the services it publishes.
+      final keyRequest = details['purpose'] == 'space_key';
+      final key = publicKey == null
+          ? null
+          : await widget.sync.spaces.spaceKey(space);
       if (!mounted || !_current) return;
       setState(() => _loading = false);
       final l = AppLocalizations.of(context);
+      if (keyRequest && (publicKey == null || key == null)) {
+        setState(
+          () => _error = publicKey == null
+              ? l.connectorKeyNeedsScan
+              : l.connectorKeyMissing,
+        );
+        return;
+      }
+      final name = details['name'] as String;
       final confirmed = await showSettingsConfirm(
         context,
-        title: l.connectorBindTitle,
-        message: l.connectorBindConfirm(details['name'] as String, space, code),
-        confirmLabel: l.connectorBindApprove,
+        title: keyRequest ? l.connectorKeyTitle : l.connectorBindTitle,
+        message: keyRequest
+            ? l.connectorKeyConfirm(name)
+            : l.connectorBindConfirm(name, space, code),
+        confirmLabel: keyRequest
+            ? l.connectorKeyApprove
+            : l.connectorBindApprove,
         cancelLabel: l.cancel,
       );
       if (!confirmed || !mounted || !_current) return;
@@ -65,6 +93,9 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
         code,
         expectedSpace: space,
         approve: true,
+        keyEnvelope: key == null || publicKey == null
+            ? null
+            : await SpaceCrypto.envelope(key, publicKey, space),
       );
       if (mounted && _current) Navigator.pop(context, true);
     } catch (e) {
@@ -94,7 +125,8 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
       ),
     );
     if (!mounted || raw == null || !_current) return;
-    _input.text = ConnectorBindingCode.parse(raw);
+    _scanned = ConnectorBindingCode.read(raw);
+    _input.text = _scanned!.code;
     await _bind();
   }
 

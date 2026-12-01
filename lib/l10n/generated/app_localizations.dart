@@ -9495,6 +9495,36 @@ abstract class AppLocalizations {
   /// **'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.'**
   String get connectorBindAdminRequired;
 
+  /// No description provided for @connectorKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize password sync'**
+  String get connectorKeyTitle;
+
+  /// No description provided for @connectorKeyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Let “{name}” sync media passwords?\n\nThe Space key is encrypted for this Connector only. It then encrypts the passwords of the services it publishes so devices in this Space can sign in, and it could also open other passwords saved in this Space.'**
+  String connectorKeyConfirm(String name);
+
+  /// No description provided for @connectorKeyApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize'**
+  String get connectorKeyApprove;
+
+  /// No description provided for @connectorKeyNeedsScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.'**
+  String get connectorKeyNeedsScan;
+
+  /// No description provided for @connectorKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not have the Space key yet, so it cannot authorize password sync. Recover the Space on this device first.'**
+  String get connectorKeyMissing;
+
   /// No description provided for @syncCurrentDeviceRole.
   ///
   /// In en, this message translates to:

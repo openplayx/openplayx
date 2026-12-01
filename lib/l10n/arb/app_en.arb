@@ -2439,6 +2439,18 @@
   "connectorBindExpired": "This pairing code has expired or was already used. Create a new code on the Connector.",
   "connectorBindFailed": "Could not bind this Connector. Check your connection and make sure this device is a Space administrator.",
   "connectorBindAdminRequired": "Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.",
+  "connectorKeyTitle": "Authorize password sync",
+  "connectorKeyConfirm": "Let “{name}” sync media passwords?\n\nThe Space key is encrypted for this Connector only. It then encrypts the passwords of the services it publishes so devices in this Space can sign in, and it could also open other passwords saved in this Space.",
+  "connectorKeyApprove": "Authorize",
+  "connectorKeyNeedsScan": "Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.",
+  "connectorKeyMissing": "This device does not have the Space key yet, so it cannot authorize password sync. Recover the Space on this device first.",
+  "@connectorKeyConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@connectorBindConfirm": {
     "placeholders": {
       "name": {

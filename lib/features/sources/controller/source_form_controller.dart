@@ -23,6 +23,7 @@ class SourceFormController extends ChangeNotifier {
   SourceFormController({
     required this.manager,
     this.initial,
+    String? initialSecret,
     SourceKind? initialKind,
     SourceSignIn? signIn,
     this.openBrowser,
@@ -56,7 +57,11 @@ class SourceFormController extends ChangeNotifier {
         SourceKind.plex => manualToken,
         _ => null,
       };
-      unawaited(field?.loadStored(() => manager.storedSecret(initial.id)));
+      if (initialSecret != null && initialSecret.isNotEmpty) {
+        password.text = initialSecret;
+      } else {
+        unawaited(field?.loadStored(() => manager.storedSecret(initial.id)));
+      }
     }
     // DLNA validates the address live; the name hint follows the address.
     address.addListener(_notify);

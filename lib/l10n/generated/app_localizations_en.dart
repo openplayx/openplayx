@@ -5337,6 +5337,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.';
 
   @override
+  String get connectorKeyTitle => 'Authorize password sync';
+
+  @override
+  String connectorKeyConfirm(String name) {
+    return 'Let “$name” sync media passwords?\n\nThe Space key is encrypted for this Connector only. It then encrypts the passwords of the services it publishes so devices in this Space can sign in, and it could also open other passwords saved in this Space.';
+  }
+
+  @override
+  String get connectorKeyApprove => 'Authorize';
+
+  @override
+  String get connectorKeyNeedsScan =>
+      'Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.';
+
+  @override
+  String get connectorKeyMissing =>
+      'This device does not have the Space key yet, so it cannot authorize password sync. Recover the Space on this device first.';
+
+  @override
   String get syncCurrentDeviceRole => 'This device’s role';
 
   @override
@@ -5358,7 +5377,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serverProduction => 'Production server';
 
-  @override
   @override
   String get syncSpaceOverview => 'Space details';
 
@@ -5439,6 +5457,7 @@ class AppLocalizationsEn extends AppLocalizations {
     return '$_temp0';
   }
 
+  @override
   String get serverTest => 'Test server (api-local)';
 
   @override

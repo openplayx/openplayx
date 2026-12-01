@@ -4968,6 +4968,23 @@ class AppLocalizationsZh extends AppLocalizations {
       '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
 
   @override
+  String get connectorKeyTitle => '授权密码同步';
+
+  @override
+  String connectorKeyConfirm(String name) {
+    return '允许“$name”同步媒体密码？\n\n空间密钥会只为此 Connector 加密传送。之后它会用该密钥加密所发布服务的密码，让空间内的设备直接登录；它也能解开此空间中保存的其他密码。';
+  }
+
+  @override
+  String get connectorKeyApprove => '授权';
+
+  @override
+  String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
+
+  @override
+  String get connectorKeyMissing => '本设备还没有空间密钥，无法授权密码同步。请先在本设备恢复空间。';
+
+  @override
   String get syncCurrentDeviceRole => '当前设备角色';
 
   @override
@@ -10045,6 +10062,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
 
   @override
+  String get connectorKeyTitle => '授权密码同步';
+
+  @override
+  String connectorKeyConfirm(String name) {
+    return '允许“$name”同步媒体密码？\n\n空间密钥会只为此 Connector 加密传送。之后它会用该密钥加密所发布服务的密码，让空间内的设备直接登录；它也能解开此空间中保存的其他密码。';
+  }
+
+  @override
+  String get connectorKeyApprove => '授权';
+
+  @override
+  String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
+
+  @override
+  String get connectorKeyMissing => '本设备还没有空间密钥，无法授权密码同步。请先在本设备恢复空间。';
+
+  @override
   String get syncCurrentDeviceRole => '当前设备角色';
 
   @override
@@ -10065,12 +10099,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get serverProduction => '正式服务器';
-
-  @override
-  String get serverTest => '测试服务器（api-local）';
-
-  @override
-  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
 
   @override
   String get syncSpaceOverview => '空间信息';
@@ -10143,6 +10171,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String syncSpaceServiceCount(int count) {
     return '$count 个服务';
   }
+
+  @override
+  String get serverTest => '测试服务器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -15122,6 +15156,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。';
 
   @override
+  String get connectorKeyTitle => '授權密碼同步';
+
+  @override
+  String connectorKeyConfirm(String name) {
+    return '允許「$name」同步媒體密碼？\n\n空間金鑰只會為此 Connector 加密傳送。之後它會用該金鑰加密所發布服務的密碼，讓空間內的裝置直接登入；它也能解開此空間中儲存的其他密碼。';
+  }
+
+  @override
+  String get connectorKeyApprove => '授權';
+
+  @override
+  String get connectorKeyNeedsScan => '請掃描 Connector 上的 QR 碼。手動輸入配對碼無法傳遞加密金鑰。';
+
+  @override
+  String get connectorKeyMissing => '本裝置還沒有空間金鑰，無法授權密碼同步。請先在本裝置復原空間。';
+
+  @override
   String get syncCurrentDeviceRole => '目前裝置角色';
 
   @override
@@ -15143,18 +15194,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get serverProduction => '正式伺服器';
 
-  @override
-  String get serverTest => '測試伺服器（api-local）';
-
-  @override
-  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
-
-  @override
-  String get serverSwitchTitle => '下次啟動時切換伺服器？';
-
-  @override
-  String get serverSwitchDescription =>
-      '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
   @override
   String get syncSpaceOverview => '空間資訊';
 
@@ -15227,6 +15266,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '$count 個服務';
   }
 
+  @override
+  String get serverTest => '測試伺服器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
+
+  @override
+  String get serverSwitchTitle => '下次啟動時切換伺服器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
 
   @override
   String get serverRestartRequired => '需要重新啟動 App';

@@ -30,6 +30,7 @@ import '../../data/sources/source_config.dart';
 import '../../data/remote_access/remote_transport.dart';
 import '../../data/remote_access/remote_access_service.dart';
 import '../../data/remote_access/discovered_source.dart';
+import '../../data/sync/sync_space_identity.dart';
 import '../../data/remote_access/remote_config.dart';
 
 import 'dart:convert';
@@ -197,6 +198,17 @@ class SourceManager {
             s.connectorId == source.remote?.connectorId,
       )
       .firstOrNull;
+
+  /// The password a Connector published for [source], opened with this
+  /// space's key; null when there is none or this device lacks the key.
+  Future<String?> connectorSecret(DiscoveredSource source) async {
+    if (source.connection?['secret'] == null) return null;
+    final remote = await remoteSettings;
+    return source.openSecret(
+      SyncSpaceIdentity.storedSpaceKey(remote.db, source.accountId),
+    );
+  }
+
   bool sourceHidden(DiscoveredSource source) =>
       _remote?.isSourceHidden(source) ?? false;
   List<SourceConfig> get visibleConfigs => configs.where((c) {
