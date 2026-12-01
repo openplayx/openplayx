@@ -2459,6 +2459,55 @@
   "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.",
   "serverEnvironment": "Server environment",
   "serverProduction": "Production server",
+  "syncSpaceOverview": "Space details",
+  "syncSpaceOverviewHint": "Everything associated with this Space: account, devices, Connectors, services and shared resources.",
+  "syncSpaceId": "Space ID",
+  "syncSpaceLinkedEmail": "Linked email",
+  "syncSpaceNoEmail": "Not linked",
+  "syncSpaceE2eeKey": "End-to-end key",
+  "syncSpaceKeyReady": "Established",
+  "syncSpaceKeyBackedUp": "Established · recoverable with the recovery key",
+  "syncSpaceKeyNone": "Not set up",
+  "syncSpaceRecoveryVersion": "Recovery key version",
+  "syncSpaceRoles": "Roles",
+  "syncSpaceRoleCounts": "Admins {admins} · Members {members}",
+  "@syncSpaceRoleCounts": {
+    "placeholders": {
+      "admins": {
+        "type": "int"
+      },
+      "members": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSpaceResourceSummary": "Resources",
+  "syncSpaceResourceCounts": "Shared sources {sources} · Resources {resources}",
+  "@syncSpaceResourceCounts": {
+    "placeholders": {
+      "sources": {
+        "type": "int"
+      },
+      "resources": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSpaceConnectors": "Bound Connectors",
+  "syncSpaceNoConnectors": "No Connector is bound to this Space.",
+  "syncSpaceServices": "Media services",
+  "syncSpaceNoServices": "No media services yet.",
+  "syncSpaceStatusEnabled": "Enabled",
+  "syncSpaceStatusDisabled": "Disabled",
+  "syncSpaceDeviceRevoked": "Revoked",
+  "syncSpaceServiceCount": "{count, plural, =1{1 service} other{{count} services}}",
+  "@syncSpaceServiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "serverTest": "Test server (api-local)",
   "serverEnvironmentDescription": "Active server below. A saved change takes effect after restarting the app.",
   "serverSwitchTitle": "Change server on next launch?",

@@ -5359,6 +5359,86 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverProduction => 'Production server';
 
   @override
+  @override
+  String get syncSpaceOverview => 'Space details';
+
+  @override
+  String get syncSpaceOverviewHint =>
+      'Everything associated with this Space: account, devices, Connectors, services and shared resources.';
+
+  @override
+  String get syncSpaceId => 'Space ID';
+
+  @override
+  String get syncSpaceLinkedEmail => 'Linked email';
+
+  @override
+  String get syncSpaceNoEmail => 'Not linked';
+
+  @override
+  String get syncSpaceE2eeKey => 'End-to-end key';
+
+  @override
+  String get syncSpaceKeyReady => 'Established';
+
+  @override
+  String get syncSpaceKeyBackedUp =>
+      'Established · recoverable with the recovery key';
+
+  @override
+  String get syncSpaceKeyNone => 'Not set up';
+
+  @override
+  String get syncSpaceRecoveryVersion => 'Recovery key version';
+
+  @override
+  String get syncSpaceRoles => 'Roles';
+
+  @override
+  String syncSpaceRoleCounts(int admins, int members) {
+    return 'Admins $admins · Members $members';
+  }
+
+  @override
+  String get syncSpaceResourceSummary => 'Resources';
+
+  @override
+  String syncSpaceResourceCounts(int sources, int resources) {
+    return 'Shared sources $sources · Resources $resources';
+  }
+
+  @override
+  String get syncSpaceConnectors => 'Bound Connectors';
+
+  @override
+  String get syncSpaceNoConnectors => 'No Connector is bound to this Space.';
+
+  @override
+  String get syncSpaceServices => 'Media services';
+
+  @override
+  String get syncSpaceNoServices => 'No media services yet.';
+
+  @override
+  String get syncSpaceStatusEnabled => 'Enabled';
+
+  @override
+  String get syncSpaceStatusDisabled => 'Disabled';
+
+  @override
+  String get syncSpaceDeviceRevoked => 'Revoked';
+
+  @override
+  String syncSpaceServiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count services',
+      one: '1 service',
+    );
+    return '$_temp0';
+  }
+
   String get serverTest => 'Test server (api-local)';
 
   @override

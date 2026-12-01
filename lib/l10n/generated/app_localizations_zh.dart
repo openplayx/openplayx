@@ -4990,6 +4990,78 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverProduction => '正式服务器';
 
   @override
+  String get syncSpaceOverview => '空间信息';
+
+  @override
+  String get syncSpaceOverviewHint => '此空间关联的全部信息：账号、设备、Connector、媒体服务与共享资源。';
+
+  @override
+  String get syncSpaceId => '空间 ID';
+
+  @override
+  String get syncSpaceLinkedEmail => '关联邮箱';
+
+  @override
+  String get syncSpaceNoEmail => '未关联';
+
+  @override
+  String get syncSpaceE2eeKey => '端到端密钥';
+
+  @override
+  String get syncSpaceKeyReady => '已建立';
+
+  @override
+  String get syncSpaceKeyBackedUp => '已建立 · 可用恢复密钥找回';
+
+  @override
+  String get syncSpaceKeyNone => '未建立';
+
+  @override
+  String get syncSpaceRecoveryVersion => '恢复密钥版本';
+
+  @override
+  String get syncSpaceRoles => '角色';
+
+  @override
+  String syncSpaceRoleCounts(int admins, int members) {
+    return '管理员 $admins · 成员 $members';
+  }
+
+  @override
+  String get syncSpaceResourceSummary => '资源';
+
+  @override
+  String syncSpaceResourceCounts(int sources, int resources) {
+    return '共享来源 $sources · 资源 $resources';
+  }
+
+  @override
+  String get syncSpaceConnectors => '绑定的 Connector';
+
+  @override
+  String get syncSpaceNoConnectors => '此空间尚未绑定 Connector。';
+
+  @override
+  String get syncSpaceServices => '媒体服务';
+
+  @override
+  String get syncSpaceNoServices => '暂无媒体服务。';
+
+  @override
+  String get syncSpaceStatusEnabled => '已启用';
+
+  @override
+  String get syncSpaceStatusDisabled => '已停用';
+
+  @override
+  String get syncSpaceDeviceRevoked => '已撤销';
+
+  @override
+  String syncSpaceServiceCount(int count) {
+    return '$count 个服务';
+  }
+
+  @override
   String get serverTest => '测试服务器（api-local）';
 
   @override
@@ -9999,6 +10071,78 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+
+  @override
+  String get syncSpaceOverview => '空间信息';
+
+  @override
+  String get syncSpaceOverviewHint => '此空间关联的全部信息：账号、设备、Connector、媒体服务与共享资源。';
+
+  @override
+  String get syncSpaceId => '空间 ID';
+
+  @override
+  String get syncSpaceLinkedEmail => '关联邮箱';
+
+  @override
+  String get syncSpaceNoEmail => '未关联';
+
+  @override
+  String get syncSpaceE2eeKey => '端到端密钥';
+
+  @override
+  String get syncSpaceKeyReady => '已建立';
+
+  @override
+  String get syncSpaceKeyBackedUp => '已建立 · 可用恢复密钥找回';
+
+  @override
+  String get syncSpaceKeyNone => '未建立';
+
+  @override
+  String get syncSpaceRecoveryVersion => '恢复密钥版本';
+
+  @override
+  String get syncSpaceRoles => '角色';
+
+  @override
+  String syncSpaceRoleCounts(int admins, int members) {
+    return '管理员 $admins · 成员 $members';
+  }
+
+  @override
+  String get syncSpaceResourceSummary => '资源';
+
+  @override
+  String syncSpaceResourceCounts(int sources, int resources) {
+    return '共享来源 $sources · 资源 $resources';
+  }
+
+  @override
+  String get syncSpaceConnectors => '绑定的 Connector';
+
+  @override
+  String get syncSpaceNoConnectors => '此空间尚未绑定 Connector。';
+
+  @override
+  String get syncSpaceServices => '媒体服务';
+
+  @override
+  String get syncSpaceNoServices => '暂无媒体服务。';
+
+  @override
+  String get syncSpaceStatusEnabled => '已启用';
+
+  @override
+  String get syncSpaceStatusDisabled => '已停用';
+
+  @override
+  String get syncSpaceDeviceRevoked => '已撤销';
+
+  @override
+  String syncSpaceServiceCount(int count) {
+    return '$count 个服务';
+  }
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -15011,6 +15155,78 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get serverSwitchDescription =>
       '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
+  @override
+  String get syncSpaceOverview => '空間資訊';
+
+  @override
+  String get syncSpaceOverviewHint => '此空間關聯的全部資訊：帳號、裝置、Connector、媒體服務與共用資源。';
+
+  @override
+  String get syncSpaceId => '空間 ID';
+
+  @override
+  String get syncSpaceLinkedEmail => '關聯電郵';
+
+  @override
+  String get syncSpaceNoEmail => '未關聯';
+
+  @override
+  String get syncSpaceE2eeKey => '端對端金鑰';
+
+  @override
+  String get syncSpaceKeyReady => '已建立';
+
+  @override
+  String get syncSpaceKeyBackedUp => '已建立 · 可用復原金鑰找回';
+
+  @override
+  String get syncSpaceKeyNone => '未建立';
+
+  @override
+  String get syncSpaceRecoveryVersion => '復原金鑰版本';
+
+  @override
+  String get syncSpaceRoles => '角色';
+
+  @override
+  String syncSpaceRoleCounts(int admins, int members) {
+    return '管理員 $admins · 成員 $members';
+  }
+
+  @override
+  String get syncSpaceResourceSummary => '資源';
+
+  @override
+  String syncSpaceResourceCounts(int sources, int resources) {
+    return '共用來源 $sources · 資源 $resources';
+  }
+
+  @override
+  String get syncSpaceConnectors => '綁定的 Connector';
+
+  @override
+  String get syncSpaceNoConnectors => '此空間尚未綁定 Connector。';
+
+  @override
+  String get syncSpaceServices => '媒體服務';
+
+  @override
+  String get syncSpaceNoServices => '暫無媒體服務。';
+
+  @override
+  String get syncSpaceStatusEnabled => '已啟用';
+
+  @override
+  String get syncSpaceStatusDisabled => '已停用';
+
+  @override
+  String get syncSpaceDeviceRevoked => '已撤銷';
+
+  @override
+  String syncSpaceServiceCount(int count) {
+    return '$count 個服務';
+  }
+
 
   @override
   String get serverRestartRequired => '需要重新啟動 App';

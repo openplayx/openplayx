@@ -2288,6 +2288,78 @@ class AccountSyncService extends ChangeNotifier {
         .toList();
   }
 
+  /// The space as the server last described it (`/v1/spaces/current`).
+  Map<String, dynamic> get spaceProfile {
+    final owner = accountId;
+    if (owner == null) return const {};
+    return store.get(owner, 'meta', 'space') ?? const {};
+  }
+
+  /// Email of the account linked to this space, when the server reports it.
+  String? get linkedEmail =>
+      spaceProfile['accountEmail'] as String? ??
+      (hasLinkedAccount || !usesSpaceSession ? emailAccount.email : null);
+
+  List<Map<String, dynamic>> _metaItems(String key) {
+    final owner = accountId;
+    if (owner == null) return [];
+    return (store.get(owner, 'meta', key)?['items'] as List? ?? [])
+        .map((v) => Map<String, dynamic>.from(v as Map))
+        .toList();
+  }
+
+  /// Connectors bound to the space (Remote Access).
+  List<Map<String, dynamic>> get spaceConnectors => _metaItems('connectors');
+
+  /// Media services published by the space's connectors.
+  List<Map<String, dynamic>> get spaceServices => _metaItems('services');
+
+  /// Refreshes everything the space page lists: the space profile, devices,
+  /// connectors and services. Each part fails on its own so one unavailable
+  /// list never hides the others; the first error is rethrown at the end.
+  Future<void> loadSpaceOverview() async {
+    if (accountId == null) return;
+    Object? failure;
+    Future<void> part(Future<void> Function() load) async {
+      try {
+        await load();
+      } catch (e) {
+        if (e is StateError && e.message == 'account_changed') rethrow;
+        failure ??= e;
+      }
+    }
+
+    await part(() => _resolveSpace(force: true));
+    // The first resolve can move an account-keyed cache to the space id.
+    final owner = accountId;
+    if (owner == null) return;
+    await part(() async {
+      final list = await request(owner, '/devices');
+      store.put(owner, 'meta', 'devices', list);
+      // The list names the caller's own device, so its role is known even
+      // before a full sync has registered it here.
+      final self = (list['items'] as List? ?? [])
+          .whereType<Map>()
+          .where((d) => d['device_id'] == list['device_id'])
+          .firstOrNull;
+      if (self != null) {
+        store.put(owner, 'meta', 'device', {
+          ...?store.get(owner, 'meta', 'device'),
+          ...Map<String, dynamic>.from(self),
+        });
+      }
+    });
+    for (final kind in ['connectors', 'services']) {
+      await part(() async {
+        final items = await account.spaceResources(kind, expectedSpace: owner);
+        checkAccount(owner);
+        store.put(owner, 'meta', kind, {'items': items});
+      });
+    }
+    notifyListeners();
+    if (failure != null) throw failure!;
+  }
+
   Future<void> revokeDevice(String id) async {
     final owner = accountId!;
     await mutation(owner, '/devices/$id/revoke', 'revoke:$id', {});

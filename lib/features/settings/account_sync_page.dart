@@ -49,6 +49,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (owner != null && sync.usesSpaceSession) {
       await _run(() => sync.registerDevice(owner));
     }
+    if (owner != null && mounted) await _run(sync.loadSpaceOverview);
     if (mounted) setState(() {});
   }
 
@@ -309,6 +310,130 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     });
   }
 
+  String _roleLabel(AppLocalizations l, Object? role) => switch (role) {
+    'admin' => l.syncDeviceRoleAdmin,
+    'member' => l.syncDeviceRoleMember,
+    _ => l.syncDeviceRoleUnknown,
+  };
+
+  String _statusLabel(AppLocalizations l, Object? status) => switch (status) {
+    'enabled' => l.syncSpaceStatusEnabled,
+    'disabled' => l.syncSpaceStatusDisabled,
+    _ => '${status ?? ''}',
+  };
+
+  /// Everything associated with the space: account, key, roles, resource
+  /// counts, bound Connectors and the media services they publish.
+  List<Widget> _overview(AppLocalizations l, int resourceCount) {
+    final profile = sync.spaceProfile,
+        devices = sync.devices.where((d) => d['revoked'] != true).toList(),
+        admins = devices.where((d) => d['role'] == 'admin').length,
+        connectors = sync.spaceConnectors,
+        services = sync.spaceServices,
+        email = sync.linkedEmail,
+        keyId = profile['key_id'] ?? profile['keyId'],
+        backup = profile['has_key_backup'] ?? profile['hasKeyBackup'],
+        spaceId = sync.spaceId ?? profile['spaceId'] as String?;
+    String connectorName(Object? id) =>
+        connectors.where((c) => c['connectorId'] == id).firstOrNull?['name']
+            as String? ??
+        '${id ?? ''}';
+    return [
+      SettingsSection(
+        key: const ValueKey('sync-space-overview'),
+        title: l.syncSpaceOverview,
+        footer: l.syncSpaceOverviewHint,
+        children: [
+          if (spaceId != null)
+            SettingsRow(
+              title: l.syncSpaceId,
+              description: spaceId,
+              control: IconButton(
+                tooltip: l.refresh,
+                icon: const Icon(Icons.refresh),
+                onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
+              ),
+            ),
+          SettingsRow(
+            key: const ValueKey('sync-space-linked-email'),
+            title: l.syncSpaceLinkedEmail,
+            description: email ?? l.syncSpaceNoEmail,
+          ),
+          SettingsRow(
+            title: l.syncSpaceRoles,
+            description: l.syncSpaceRoleCounts(admins, devices.length - admins),
+            control: Text(
+              _roleLabel(
+                l,
+                sync.store.get(sync.accountId!, 'meta', 'device')?['role'],
+              ),
+            ),
+          ),
+          if (profile.isNotEmpty) ...[
+            SettingsRow(
+              title: l.syncSpaceE2eeKey,
+              description: keyId == null
+                  ? l.syncSpaceKeyNone
+                  : backup == true
+                  ? l.syncSpaceKeyBackedUp
+                  : l.syncSpaceKeyReady,
+            ),
+            if (profile['recoveryVersion'] case final int version
+                when version > 0)
+              SettingsRow(
+                title: l.syncSpaceRecoveryVersion,
+                control: Text('$version'),
+              ),
+          ],
+          SettingsRow(
+            title: l.syncSpaceResourceSummary,
+            description: l.syncSpaceResourceCounts(
+              sync.sourceBindings().length,
+              resourceCount,
+            ),
+          ),
+        ],
+      ),
+      SettingsSection(
+        key: const ValueKey('sync-space-connectors'),
+        title: l.syncSpaceConnectors,
+        children: [
+          if (connectors.isEmpty) SettingsRow(title: l.syncSpaceNoConnectors),
+          ...connectors.map(
+            (c) => SettingsRow(
+              key: ValueKey('sync-connector-${c['connectorId']}'),
+              title: c['name'] as String? ?? '${c['connectorId']}',
+              description: l.syncSpaceServiceCount(
+                services
+                    .where((s) => s['connectorId'] == c['connectorId'])
+                    .length,
+              ),
+              control: Text(_statusLabel(l, c['status'])),
+            ),
+          ),
+        ],
+      ),
+      SettingsSection(
+        key: const ValueKey('sync-space-services'),
+        title: l.syncSpaceServices,
+        children: [
+          if (services.isEmpty) SettingsRow(title: l.syncSpaceNoServices),
+          ...services.map(
+            (s) => SettingsRow(
+              key: ValueKey('sync-service-${s['serviceId']}'),
+              title: s['name'] as String? ?? '${s['serviceId']}',
+              description: [
+                if (s['type'] != null) '${s['type']}',
+                connectorName(s['connectorId']),
+              ].join(' · '),
+              control: Text(_statusLabel(l, s['status'])),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
@@ -441,7 +566,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                   title: sync.hasLinkedAccount
                       ? l.syncSpaceAccountLinked
                       : l.syncSpaceLinkAccount,
-                  description: l.syncSpaceAccountDescription,
+                  description: sync.hasLinkedAccount && sync.linkedEmail != null
+                      ? sync.linkedEmail
+                      : l.syncSpaceAccountDescription,
                   control: sync.hasLinkedAccount
                       ? null
                       : OutlinedButton(
@@ -531,6 +658,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 ),
               ],
             ),
+          if (owner != null) ..._overview(l, resources.length),
           if (sync.error == 'sync_device_revoked')
             ShadButton.outline(
               onPressed: _busy
@@ -560,11 +688,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                           key: ValueKey('sync-device-${device['device_id']}'),
                           title: device['name'] as String,
                           accent: device['device_id'] == sync.localDeviceId,
-                          description: device['device_id'] == sync.localDeviceId
-                              ? '${l.syncThisDevice} · ${device['platform']}'
-                              : device['platform'] as String,
+                          description: [
+                            if (device['device_id'] == sync.localDeviceId)
+                              l.syncThisDevice,
+                            if (device['role'] case 'admin' || 'member')
+                              _roleLabel(l, device['role']),
+                            '${device['platform']}',
+                          ].join(' · '),
                           control: device['revoked'] == true
-                              ? Text(l.syncDisabled)
+                              ? Text(l.syncSpaceDeviceRevoked)
                               : ShadButton.outline(
                                   onPressed: _busy
                                       ? null

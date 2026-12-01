@@ -9537,6 +9537,138 @@ abstract class AppLocalizations {
   /// **'Production server'**
   String get serverProduction;
 
+  /// No description provided for @syncSpaceOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Space details'**
+  String get syncSpaceOverview;
+
+  /// No description provided for @syncSpaceOverviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything associated with this Space: account, devices, Connectors, services and shared resources.'**
+  String get syncSpaceOverviewHint;
+
+  /// No description provided for @syncSpaceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Space ID'**
+  String get syncSpaceId;
+
+  /// No description provided for @syncSpaceLinkedEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked email'**
+  String get syncSpaceLinkedEmail;
+
+  /// No description provided for @syncSpaceNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get syncSpaceNoEmail;
+
+  /// No description provided for @syncSpaceE2eeKey.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end key'**
+  String get syncSpaceE2eeKey;
+
+  /// No description provided for @syncSpaceKeyReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Established'**
+  String get syncSpaceKeyReady;
+
+  /// No description provided for @syncSpaceKeyBackedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Established · recoverable with the recovery key'**
+  String get syncSpaceKeyBackedUp;
+
+  /// No description provided for @syncSpaceKeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get syncSpaceKeyNone;
+
+  /// No description provided for @syncSpaceRecoveryVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery key version'**
+  String get syncSpaceRecoveryVersion;
+
+  /// No description provided for @syncSpaceRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles'**
+  String get syncSpaceRoles;
+
+  /// No description provided for @syncSpaceRoleCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins {admins} · Members {members}'**
+  String syncSpaceRoleCounts(int admins, int members);
+
+  /// No description provided for @syncSpaceResourceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources'**
+  String get syncSpaceResourceSummary;
+
+  /// No description provided for @syncSpaceResourceCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared sources {sources} · Resources {resources}'**
+  String syncSpaceResourceCounts(int sources, int resources);
+
+  /// No description provided for @syncSpaceConnectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound Connectors'**
+  String get syncSpaceConnectors;
+
+  /// No description provided for @syncSpaceNoConnectors.
+  ///
+  /// In en, this message translates to:
+  /// **'No Connector is bound to this Space.'**
+  String get syncSpaceNoConnectors;
+
+  /// No description provided for @syncSpaceServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Media services'**
+  String get syncSpaceServices;
+
+  /// No description provided for @syncSpaceNoServices.
+  ///
+  /// In en, this message translates to:
+  /// **'No media services yet.'**
+  String get syncSpaceNoServices;
+
+  /// No description provided for @syncSpaceStatusEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get syncSpaceStatusEnabled;
+
+  /// No description provided for @syncSpaceStatusDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get syncSpaceStatusDisabled;
+
+  /// No description provided for @syncSpaceDeviceRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get syncSpaceDeviceRevoked;
+
+  /// No description provided for @syncSpaceServiceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 service} other{{count} services}}'**
+  String syncSpaceServiceCount(int count);
+
   /// No description provided for @serverTest.
   ///
   /// In en, this message translates to:

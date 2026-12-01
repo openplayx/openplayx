@@ -315,4 +315,112 @@ void main() {
     expect(find.text('从已有设备获取'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'space details list the linked email, roles, connectors and services',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final h = setup((req) async {
+        final path = req.url.path;
+        if (path.endsWith('/spaces/current')) {
+          return http.Response(
+            jsonEncode({
+              'spaceId': 'space_1',
+              'accountLinked': true,
+              'accountId': 'a',
+              'accountEmail': 'owner@example.test',
+              'recoveryVersion': 2,
+              'keyId': 'k' * 22,
+              'hasKeyBackup': true,
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/devices/register')) {
+          return http.Response('{"device_id":"phone","role":"admin"}', 200);
+        }
+        if (path.endsWith('/devices')) {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'device_id': 'phone',
+                  'name': 'My phone',
+                  'platform': 'ios',
+                  'role': 'admin',
+                },
+                {
+                  'device_id': 'tv',
+                  'name': 'Living room',
+                  'platform': 'android',
+                  'role': 'member',
+                },
+              ],
+              'device_id': 'phone',
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/account/connectors')) {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'connectorId': 'connector_1',
+                  'name': 'Home NAS',
+                  'status': 'enabled',
+                },
+              ],
+              'nextCursor': null,
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/account/services')) {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'serviceId': 'service_1',
+                  'connectorId': 'connector_1',
+                  'name': 'Movies',
+                  'type': 'smb',
+                  'status': 'enabled',
+                },
+              ],
+              'nextCursor': null,
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+      final sources = _Sources();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        await sources.dispose();
+      });
+      await tester.pumpWidget(
+        TestApp(
+          home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+        ),
+      );
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('sync-space-overview')), findsOneWidget);
+      expect(find.text('owner@example.test'), findsOneWidget);
+      expect(find.text('space_1'), findsWidgets);
+      expect(find.text('管理员 1 · 成员 1'), findsOneWidget);
+      expect(h.sync.spaceAdmin, isTrue);
+      expect(find.text('已建立 · 可用恢复密钥找回'), findsOneWidget);
+      expect(find.text('Home NAS'), findsOneWidget);
+      expect(find.text('1 个服务'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('smb · Home NAS'), findsOneWidget);
+      expect(find.text('本机 · 管理员（主设备） · ios'), findsOneWidget);
+      expect(find.text('成员（次设备） · android'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

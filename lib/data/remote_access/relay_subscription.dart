@@ -513,6 +513,34 @@ class RelaySubscription {
     return value;
   });
 
+  /// Connectors or media services bound to the current space, all pages.
+  Future<List<Map<String, dynamic>>> spaceResources(
+    String kind, {
+    required String expectedSpace,
+  }) => _serial(() async {
+    if (kind != 'connectors' && kind != 'services') {
+      throw ArgumentError.value(kind, 'kind');
+    }
+    final items = <Map<String, dynamic>>[];
+    String? cursor;
+    do {
+      final value = await _authenticated(
+        '/v1/remote-access/account/$kind'
+        '${cursor == null ? '' : '?cursor=${Uri.encodeQueryComponent(cursor)}'}',
+        expectedAccount: expectedSpace,
+      );
+      items.addAll(
+        (value['items'] as List? ?? []).map(
+          (v) => Map<String, dynamic>.from(v as Map),
+        ),
+      );
+      cursor = value['nextCursor'] as String?;
+    } while (cursor != null && items.length < 1000);
+    load();
+    if (!_matchesIdentity(expectedSpace)) throw StateError('account_changed');
+    return items;
+  });
+
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
     load();
     if (syncSpaceId == null)
