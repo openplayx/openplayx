@@ -31,6 +31,30 @@ String _canonical(Object? value) {
   return jsonEncode(sorted(value));
 }
 
+/// One budget for the entire foreground resume lookup, including catalog,
+/// credentials, subtitle rules and start. Late HTTP replies may finish, but
+/// cannot resume this chain or replace the fallback playback session.
+class _PlaybackStartDeadline {
+  _PlaybackStartDeadline() {
+    _timer = Timer(const Duration(seconds: 2), () => _expired.complete());
+  }
+  final _expired = Completer<void>();
+  late final Timer _timer;
+  Future<T> run<T>(Future<T> Function() action) {
+    if (_expired.isCompleted) {
+      return Future<T>.error(TimeoutException('playback_start_timeout'));
+    }
+    return Future.any([
+      Future<T>.sync(action),
+      _expired.future.then<T>(
+        (_) => throw TimeoutException('playback_start_timeout'),
+      ),
+    ]);
+  }
+
+  void close() => _timer.cancel();
+}
+
 // Copy first so a crash between the two databases never strands an old
 // client's consent/outbox. Equal retry copies are harmless; conflicts fail closed.
 void _copySpacePartition(
@@ -1882,11 +1906,24 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<Map<String, dynamic>?> begin(String local, String localSession) async {
     if (!enabled) return null;
+    final deadline = _PlaybackStartDeadline();
+    try {
+      return await _beginPlayback(local, localSession, deadline);
+    } finally {
+      deadline.close();
+    }
+  }
+
+  Future<Map<String, dynamic>?> _beginPlayback(
+    String local,
+    String localSession,
+    _PlaybackStartDeadline deadline,
+  ) async {
     final owner = accountId!;
     var binding = resourceBinding(local);
     if (binding == null) {
       try {
-        await catalog(owner);
+        await deadline.run(() => catalog(owner));
       } catch (e) {
         checkAccount(owner);
         if (e is RelayApiException && e.status < 500 && e.status != 429) {
@@ -1924,16 +1961,19 @@ class AccountSyncService extends ChangeNotifier {
         {'version': 0, 'position_ms': 0, 'duration_ms': 0, 'completed': false};
     final session = SyncStore.newId();
     Map<String, dynamic>? response;
+    var timedOut = false;
     final startId = SyncStore.newId();
     try {
-      baseline = await request(owner, '/playback/$resource');
-      await ensureSeries(local);
+      baseline = await deadline.run(
+        () => request(owner, '/playback/$resource'),
+      );
+      await deadline.run(() => ensureSeries(local));
       for (final doc in [
         'subtitle:resource:$resource',
         if (seriesDocument(local) != null) seriesDocument(local)!,
         'subtitle:default',
       ]) {
-        await readConfig(doc);
+        await deadline.run(() => readConfig(doc));
       }
       final body = {
         'mutation_id': startId,
@@ -1941,7 +1981,9 @@ class AccountSyncService extends ChangeNotifier {
         'base_version': baseline['version'],
       };
       store.put(owner, 'pending_start', session, body);
-      response = await request(owner, '/playback/$resource/start', body: body);
+      response = await deadline.run(
+        () => request(owner, '/playback/$resource/start', body: body),
+      );
     } on RelayApiException catch (e) {
       if (e.code == 'version_conflict') {
         store.remove(owner, 'pending_start', session);
@@ -1949,6 +1991,7 @@ class AccountSyncService extends ChangeNotifier {
         rethrow;
       }
     } on TimeoutException {
+      timedOut = true;
       /* Keep exact pending start if commit status is unknown. */
     } on http.ClientException {
       /* Connection unavailable; preserve baseline. */
@@ -1998,6 +2041,8 @@ class AccountSyncService extends ChangeNotifier {
         store.remove(owner, 'pending_start', session);
       }
     });
+    // Null leaves the player on its local checkpoint after the time budget.
+    if (timedOut) return null;
     return response == null
         ? baseline
         : Map<String, dynamic>.from(response['current'] as Map);
