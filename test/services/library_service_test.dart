@@ -48,6 +48,59 @@ void main() {
   });
   tearDown(() => service.close());
   test(
+    'scanning a rooted SMB path reuses a legacy cloud locator and records size',
+    () {
+      service.repository.configuration.execute(
+        'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+        ['nas', 'smb', '{}', 2, 1, 1, null],
+      );
+      final original = service.register(
+        const SourceEntry(
+          ResourceRef('nas', 'share/film.mp4'),
+          'King.of.Beggars',
+          isFolder: false,
+        ),
+      );
+      final scanned = service.register(
+        const SourceEntry(
+          ResourceRef('nas', '/share/film.mp4'),
+          '武状元苏乞儿',
+          isFolder: false,
+          size: 1234,
+        ),
+      );
+      expect(scanned, original);
+      expect(service.db.select('SELECT * FROM resources'), hasLength(1));
+      expect(
+        service.db.select('SELECT size FROM resources').single['size'],
+        1234,
+      );
+      expect(
+        service.db.select('SELECT * FROM resource_locators'),
+        hasLength(2),
+      );
+      // Opaque source IDs retain their exact identity.
+      expect(
+        service.register(
+          const SourceEntry(
+            ResourceRef('opaque', '/share/film.mp4'),
+            'Same name',
+            isFolder: false,
+          ),
+        ),
+        isNot(
+          service.register(
+            const SourceEntry(
+              ResourceRef('opaque', 'share/film.mp4'),
+              'Same name',
+              isFolder: false,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  test(
     'ordinary unchanged rescan preserves completed metadata tasks',
     () async {
       final scope = service.addFileSource('s');

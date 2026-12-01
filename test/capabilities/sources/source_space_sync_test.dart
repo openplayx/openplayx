@@ -6,6 +6,7 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/sources/source_space_sync.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/remote_access/api_contract.dart';
+import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
@@ -142,6 +143,71 @@ const _nas = SourceConfig(
 );
 
 void main() {
+  test('Connector catalogs share a stable identity without sharing login or routes', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, key);
+    const uid = '33333333-3333-4333-8333-333333333333';
+    const remote = SourceRemote(
+      accountId: 'a',
+      connectorId: 'connector-test',
+      proxy: 'service_$uid',
+    );
+    final config = _nas.copyWith(
+      address: 'smb://source-test.opx.invalid',
+      remote: remote,
+    );
+    a.sources.list.add(config);
+    a.sources.secrets[config.id] = 'device-only-password';
+    expect(await a.runner.run('a'), isTrue);
+    expect(a.sync.sourceBindings().single['source_uid'], uid);
+    expect(space.configs, isEmpty);
+    expect(space.wire.join(), isNot(contains('device-only-password')));
+    expect(space.wire.join(), isNot(contains('.opx.invalid')));
+
+    await b.sync.pull('a');
+    expect(await b.runner.run('a'), isFalse);
+    expect(b.sources.list, isEmpty);
+    b.sources.list.add(
+      const SourceConfig(
+        id: 'b-connector',
+        name: 'SMB on device B',
+        kind: SourceKind.smb,
+        address: 'smb://source-test.opx.invalid',
+        remote: remote,
+      ),
+    );
+    expect(await b.runner.run('a'), isTrue);
+    expect(b.sync.sourceBindings().single['source_uid'], uid);
+    expect(space.sources, hasLength(1));
+    expect(await a.runner.run('a'), isFalse);
+  });
+
+  test(
+    'foreign-space and unmanaged remote sources do not become shared bindings',
+    () async {
+      final space = _Space(), a = _device(space, null);
+      a.sources.list.addAll([
+        _nas.copyWith(
+          remote: const SourceRemote(
+            accountId: 'another-space',
+            connectorId: 'connector-test',
+            proxy: 'service_33333333-3333-4333-8333-333333333333',
+          ),
+        ),
+        const SourceConfig(
+          id: 'legacy-proxy',
+          name: 'Legacy proxy',
+          kind: SourceKind.smb,
+          address: 'smb://legacy.invalid',
+          remote: SourceRemote(proxy: 'custom-proxy'),
+        ),
+      ]);
+      expect(await a.runner.run('a'), isFalse);
+      expect(a.sync.sourceBindings(), isEmpty);
+      expect(space.sources, isEmpty);
+    },
+  );
+
   test('a connection joins the space with its password sealed and appears on the other device', () async {
     final space = _Space(), key = SpaceKey.generate();
     final a = _device(space, key), b = _device(space, key);

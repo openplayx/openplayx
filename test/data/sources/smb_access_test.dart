@@ -25,6 +25,7 @@ class _FakeConnect implements SmbConnect {
   final File? media;
   bool closed = false;
   int echoes = 0;
+  final requestedPaths = <String>[];
 
   /// A half-open socket: requests are sent but never answered.
   bool silent = false;
@@ -36,6 +37,7 @@ class _FakeConnect implements SmbConnect {
 
   @override
   Future<SmbFile> file(String path) async {
+    requestedPaths.add(path);
     final size = media?.lengthSync() ?? 0;
     return SmbFile(path, path, 'share', 0, 0, 0, 0, size, true);
   }
@@ -86,6 +88,70 @@ void main() {
       },
     );
   });
+
+  for (final address in ['smb://nas.test', 'smb://nas.test/share']) {
+    test(
+      'plays a space history path without a leading slash ($address)',
+      () async {
+        final folder = await Directory.systemTemp.createTemp('smb-history-');
+        addTearDown(() => folder.delete(recursive: true));
+        final media = File('${folder.path}/movie.mp4');
+        await media.writeAsBytes([1, 2, 3, 4]);
+        final connection = _FakeConnect(0, media);
+        final sourceConfig = config.copyWith(address: address);
+        final plugin = SmbPlugin.withAccess(
+          sourceConfig,
+          SmbAccess(sourceConfig, 'secret', connector: (_) async => connection),
+        );
+        addTearDown(plugin.dispose);
+        final stream = await plugin.resolve(
+          const ResolveRequest(ResourceRef('smb-1', 'share/电影/movie.mp4')),
+          CallContext.forInstance('smb-1'),
+        );
+        addTearDown(stream.release);
+        expect(connection.requestedPaths, ['/share/电影/movie.mp4']);
+        final client = HttpClient();
+        addTearDown(client.close);
+        final response = await (await client.getUrl(stream.uri)).close();
+        expect(response.statusCode, 200);
+        expect(await response.fold<List<int>>([], (a, b) => a..addAll(b)), [
+          1,
+          2,
+          3,
+          4,
+        ]);
+      },
+    );
+  }
+
+  test(
+    'space paths still enforce the configured share and reject traversal',
+    () async {
+      final plugin = SmbPlugin.withAccess(config, access);
+      addTearDown(plugin.dispose);
+      for (final path in [
+        'other/movie.mp4',
+        'share/../other/movie.mp4',
+        'share/./movie.mp4',
+        r'share\movie.mp4',
+      ]) {
+        await expectLater(
+          plugin.resolve(
+            ResolveRequest(ResourceRef('smb-1', path)),
+            CallContext.forInstance('smb-1'),
+          ),
+          throwsA(
+            isA<PluginException>().having(
+              (e) => e.code,
+              'code',
+              'permissionDenied',
+            ),
+          ),
+        );
+      }
+      expect(opened, isEmpty);
+    },
+  );
 
   test('reuses one live connection', () async {
     expect(await access.run((c) async => (c as _FakeConnect).id), 0);

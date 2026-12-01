@@ -66,6 +66,67 @@ Map<String, dynamic> progress({
 }
 
 void main() {
+  test('import prepares source bindings and uses only the current space local history', () async {
+    final h = setup((_) async => http.Response('{}', 503));
+    h.library.execute('INSERT INTO media VALUES (?,?)', ['m', 'Movie']);
+    for (final id in ['local', 'legacy', 'foreign']) {
+      h.library.execute(
+        'INSERT INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
+        [id, 'm', 'test-source', id, 'Movie'],
+      );
+    }
+    for (final id in ['local', 'legacy']) {
+      h.library.execute(
+        'INSERT INTO progress(resource_id,session,position,duration,updated_at) VALUES (?,?,?,?,?)',
+        [id, 'old-session', 5000, 60000, 1],
+      );
+    }
+    h.library.execute('INSERT INTO account_progress VALUES (?,?,?,?,?,?,?)', [
+      'a',
+      'local',
+      'paused-session',
+      21000,
+      60000,
+      2,
+      0,
+    ]);
+    h.library.execute('INSERT INTO account_progress VALUES (?,?,?,?,?,?,?)', [
+      'b',
+      'foreign',
+      'foreign-session',
+      40000,
+      60000,
+      3,
+      0,
+    ]);
+    var prepared = false;
+    h.sync.sourceSync = (owner) async {
+      prepared = true;
+      for (final id in ['local', 'legacy', 'foreign']) {
+        h.sync.store.put(owner, 'resource_binding', id, {
+          'local_id': id,
+          'resource_uid': id == 'local' ? resource : '$resource-$id',
+        });
+      }
+      return true;
+    };
+    await h.sync.importLocalProgress();
+    expect(prepared, isTrue);
+    final reports = h.sync.store
+        .pending('a')
+        .where((item) => (item['path'] as String).endsWith('/report'))
+        .map((item) => jsonDecode(item['body'] as String) as Map)
+        .toList();
+    expect(
+      reports.map((r) => r['position_ms']),
+      unorderedEquals([21000, 5000]),
+    );
+    expect(h.sync.store.get('a', 'imported', 'foreign'), isNull);
+    final count = h.sync.store.pending('a').length;
+    await h.sync.importLocalProgress();
+    expect(h.sync.store.pending('a'), hasLength(count));
+  });
+
   test('account progress is isolated; old local records stay unclaimed; scan GC retains account state', () {
     final config = sqlite3.openInMemory(), db = sqlite3.openInMemory();
     final repo = LibraryRepository(db, configuration: config);
@@ -362,6 +423,109 @@ void main() {
     session(h.configuration, 'b');
     expect(repo.fileSources(), isEmpty);
     expect(repo.enabledFileSourceIds(), isEmpty);
+  });
+  test('rootless SMB projection and scanning reuse the same file identity', () {
+    final h = setup((req) async => http.Response('{}', 200));
+    h.configuration.execute(
+      'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+      ['nas', 'smb', '{}', 2, 1, 1, null],
+    );
+    h.sync.store.put('a', 'source_binding', 'nas', {
+      'local_id': 'nas',
+      'source_uid': source,
+      'root': '',
+    });
+    h.sync.store.put('a', 'resource', resource, {
+      'resource_uid': resource,
+      'media_uid': 'movie',
+      'source_uid': source,
+      'item_id': 'share/King.of.Beggars.mkv',
+      'name': 'King.of.Beggars',
+      'generation': 'initial',
+      'version': 1,
+    });
+    h.sync.store.put('a', 'locator', 'locator', {
+      'source_uid': source,
+      'item_id': 'share/King.of.Beggars.mkv',
+      'resource_uid': resource,
+      'version': 1,
+    });
+    final repo = LibraryRepository.reader(h.library, h.configuration);
+    repo.insertMedia('scraped', '武状元苏乞儿');
+    repo.insertResource(
+      'original',
+      'scraped',
+      'nas',
+      '/share/King.of.Beggars.mkv',
+      'King.of.Beggars',
+    );
+    repo.insertLocator('nas', '/share/King.of.Beggars.mkv', 'original');
+    h.sync.projectCatalog('a');
+    expect(h.library.select('SELECT * FROM resources'), hasLength(1));
+    expect(
+      repo.resourceFor('nas', 'share/King.of.Beggars.mkv').single['id'],
+      'original',
+    );
+    expect(
+      repo
+          .mediaForLocator('nas', '/share/King.of.Beggars.mkv')
+          .single['media_id'],
+      'scraped',
+    );
+    expect(h.sync.resourceBinding('original')?['resource_uid'], resource);
+    h.configuration.execute(
+      'INSERT INTO plugin_instance_configs VALUES (?,?,?,?,?,?,?)',
+      ['nas-vpn', 'smb', '{}', 2, 1, 1, null],
+    );
+    h.sync.store.put('a', 'source_binding', 'nas-vpn', {
+      'local_id': 'nas-vpn',
+      'source_uid': source,
+      'root': '',
+    });
+    h.sync.projectCatalog('a');
+    expect(h.library.select('SELECT * FROM resources'), hasLength(1));
+    expect(
+      repo.resourceFor('nas-vpn', '/share/King.of.Beggars.mkv').single['id'],
+      'original',
+    );
+  });
+
+  test('continue watching collapses legacy cloud aliases before paging and prefers scraped metadata', () {
+    final h = setup((req) async => http.Response('{}', 200));
+    final repo = LibraryRepository.reader(h.library, h.configuration);
+    repo.insertFileSource('files', 'nas', null, null);
+    for (final id in ['raw', 'scraped', 'other']) {
+      repo.insertMedia(id, id == 'scraped' ? '武状元苏乞儿' : 'King.of.Beggars');
+      repo.insertResource(id, id, 'nas', id, id);
+      repo.observeResource('files', id, 'scan');
+      repo.beginSession(id, 'session-$id', 1);
+      repo.saveProgress(53000, 600000, 2, 0, id, 'session-$id');
+      h.sync.store.put('a', 'resource_binding', id, {
+        'local_id': id,
+        'media_id': id,
+        'resource_uid': id == 'other' ? 'another-resource' : resource,
+      });
+    }
+    h.library.execute(
+      'INSERT INTO metadata_state(media_id,fallback_title,association) VALUES (?,?,?)',
+      [
+        'scraped',
+        '武状元苏乞儿',
+        jsonEncode({'provider': 'tmdb', 'kind': 'movie', 'id': '5813'}),
+      ],
+    );
+    expect(repo.continueWatching(20).map((r) => r['id']), ['other', 'scraped']);
+    expect(repo.continueWatching(1, 1).single['id'], 'scraped');
+    // A later completion must not resurrect a stale alias's resume point.
+    repo.saveProgress(600000, 600000, 3, 1, 'raw', 'session-raw');
+    expect(repo.continueWatching(20).map((r) => r['id']), ['other']);
+    // A different account's mappings cannot collapse this account's files.
+    session(h.configuration, 'b');
+    for (final id in ['raw', 'scraped']) {
+      repo.beginSession(id, 'b-$id', 3);
+      repo.saveProgress(100, 1000, 4, 0, id, 'b-$id');
+    }
+    expect(repo.continueWatching(20), hasLength(2));
   });
   test('same-field conflict still requires a choice after background cache changed during transport retry', () async {
     var writes = 0;

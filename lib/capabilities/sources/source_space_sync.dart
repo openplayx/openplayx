@@ -95,6 +95,36 @@ class SourceSpaceSync {
       for (final s in store.all(owner, 'source'))
         if (s['deleted'] != true) s,
     ];
+    // Connector discovery already supplies a space-scoped, stable service
+    // identity. Bind its catalog without publishing a synthetic .invalid
+    // address or copying this device's login into a direct connection.
+    for (final config in locals.values) {
+      final remote = config.remote;
+      if (!kinds.contains(config.kind) ||
+          remote == null ||
+          remote.accountId != owner ||
+          remote.connectorId?.isNotEmpty != true) {
+        continue;
+      }
+      final match = RegExp(
+        r'^service_([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$',
+        caseSensitive: false,
+      ).firstMatch(remote.proxy);
+      if (match == null) continue;
+      final uid = match[1]!.toLowerCase();
+      if (bindings[config.id]?['source_uid'] == uid) continue;
+      await sync.registerSource(
+        config.id,
+        name: config.name.isNotEmpty
+            ? config.name
+            : remote.serviceName ?? config.kind.label,
+        protocol: config.kind.name,
+        namespace: 'connector:${remote.connectorId}:${remote.proxy}',
+        sourceUid: uid,
+      );
+      bindings[config.id] = {'local_id': config.id, 'source_uid': uid};
+      changed = true;
+    }
     for (final config in locals.values.where(eligible)) {
       var uid = bindings[config.id]?['source_uid'] as String?;
       if (uid == null) {
@@ -254,7 +284,9 @@ class SourceSpaceSync {
         final remoteDigest = await SpaceCrypto.digest(key, remoteSecret);
         if (remoteDigest == localDigest) {
           secretState = localDigest;
-        } else if (state == null || state['secret'] == localDigest) {
+        } else if (state == null ||
+            state['secret'] == null ||
+            state['secret'] == localDigest) {
           applySecret = remoteSecret;
           secretState = remoteDigest;
         } else {

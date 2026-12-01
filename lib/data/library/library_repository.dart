@@ -768,10 +768,8 @@ class LibraryRepository {
     [jsonEncode(enabledFileSourceIds()), media, media, limit, offset],
   );
 
-  ResultSet mediaForLocator(String source, String item) => db.select(
-    'SELECT r.media_id FROM resource_locators l JOIN resources r ON r.id=l.resource_id WHERE l.source=? AND l.item=?',
-    [source, item],
-  );
+  ResultSet mediaForLocator(String source, String item) =>
+      resourceFor(source, item);
 
   ResultSet localResource(String path) => db.select(
     'SELECT r.* FROM local_identity l JOIN resources r ON r.id=l.resource_id WHERE l.path=?',
@@ -964,10 +962,31 @@ class LibraryRepository {
           ).first['n']
           as int;
 
-  ResultSet resourceFor(String source, String item) => db.select(
-    'SELECT r.id,r.media_id,l.source,l.item,r.name FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE l.source=? AND l.item=?',
-    [source, item],
-  );
+  ResultSet resourceFor(String source, String item) {
+    const query =
+        'SELECT r.id,r.media_id,l.source,l.item,r.name '
+        'FROM resources r JOIN resource_locators l ON l.resource_id=r.id '
+        'WHERE l.source=? AND ';
+    final exact = db.select('${query}l.item=?', [source, item]);
+    if (exact.isNotEmpty) return exact;
+    final protocol = configuration.select(
+      'SELECT plugin_id FROM plugin_instance_configs WHERE instance_id=?',
+      [source],
+    ).firstOrNull?['plugin_id'];
+    // These sources root their paths at the server. Cloud item IDs omit
+    // the leading slash; metadata and display titles never define identity.
+    final kind = protocol is String
+        ? protocol.replaceFirst(RegExp(r'^source\.'), '')
+        : protocol;
+    if (!const ['smb', 'webdav', 'ftp', 'sftp'].contains(kind)) {
+      return exact;
+    }
+    return db.select('${query}l.item IN (?,?) ORDER BY r.id LIMIT 1', [
+      source,
+      '/${item.replaceFirst(RegExp(r'^/+'), '')}',
+      item.replaceFirst(RegExp(r'^/+'), ''),
+    ]);
+  }
 
   ResultSet checkpoint(String resource) => db.select(
     'SELECT * FROM $progressRelation WHERE resource_id=?',
@@ -1030,15 +1049,35 @@ class LibraryRepository {
     );
   }
 
-  ResultSet continueWatching(int limit, [int offset = 0]) => db.select(
-    """WITH $_enabledSourcesCte, ranked AS (SELECT m.*,r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
-    -- One entry per version group: the version played last.
-    ROW_NUMBER() OVER(PARTITION BY ${_versionGroup('m.id')} ORDER BY p.updated_at DESC,r.id) AS rank
-    FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
-    WHERE ${_visibleMedia('m.id')} AND ${_availableResource('r.id')})
-    SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
-    [jsonEncode(enabledFileSourceIds()), limit, offset],
-  );
+  ResultSet continueWatching(int limit, [int offset = 0]) {
+    final owner = activeAccount;
+    final bindings = owner == null
+        ? <Map<String, Object?>>[]
+        : [
+            for (final row in configuration.select(
+              "SELECT id,json_extract(data,'\$.resource_uid') AS uid FROM account_sync WHERE account=? AND kind='resource_binding'",
+              [owner],
+            ))
+              {'id': row['id'], 'uid': row['uid']},
+          ];
+    return db.select(
+      """WITH $_enabledSourcesCte,
+      bindings AS (SELECT json_extract(value,'\$.id') AS id,json_extract(value,'\$.uid') AS uid FROM json_each(?)),
+      resources_ranked AS (SELECT m.*,r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
+      ${_versionGroup('m.id')} AS version_group,
+      ROW_NUMBER() OVER(PARTITION BY COALESCE('cloud:'||b.uid,'local:'||r.id)
+        ORDER BY p.updated_at DESC,
+        EXISTS(SELECT 1 FROM metadata_state ms WHERE ms.media_id=m.id AND ms.association IS NOT NULL) DESC,r.id) AS resource_rank
+      FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
+      LEFT JOIN bindings b ON b.id=r.id
+      WHERE ${_visibleMedia('m.id')} AND ${_availableResource('r.id')}),
+      -- Resolve aliases before metadata version grouping and pagination.
+      ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY updated_at DESC,resource_id) AS rank
+        FROM resources_ranked WHERE resource_rank=1)
+      SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
+      [jsonEncode(enabledFileSourceIds()), jsonEncode(bindings), limit, offset],
+    );
+  }
 
   ResultSet resourceObservations(String resource) => db.select(
     'SELECT available FROM evidence WHERE resource_id=?',

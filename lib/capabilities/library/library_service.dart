@@ -468,6 +468,11 @@ class LibraryService {
     );
     if (existing.isNotEmpty) {
       final media = existing.first['media_id'] as String;
+      repository.ensureLocator(
+        entry.ref.instanceId,
+        entry.ref.id,
+        existing.first['id'] as String,
+      );
       _serverMetadata(media, entry);
       return media;
     }

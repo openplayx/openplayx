@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../remote_access/relay_subscription.dart';
 import '../metadata/metadata_queue.dart';
 import '../library/library_database.dart';
+import '../library/library_repository.dart';
 import '../library/library_work_executor.dart';
 import 'sync_store.dart';
 import 'sync_routes.dart';
@@ -141,12 +142,10 @@ class AccountSyncService extends ChangeNotifier {
   ({int done, int total})? catalogProgress;
   void _catalogStep({int done = 0, int total = 0}) {
     final current = catalogProgress ?? (done: 0, total: 0);
-    catalogProgress = (
-      done: current.done + done,
-      total: current.total + total,
-    );
+    catalogProgress = (done: current.done + done, total: current.total + total);
     if (!_closed) notifyListeners();
   }
+
   String? get accountId {
     account.load();
     return account.syncSpaceId ?? account.userId;
@@ -1346,7 +1345,7 @@ class AccountSyncService extends ChangeNotifier {
           final source = binding['local_id'] as String,
               sourceUid = binding['source_uid'] as String;
           final config = configuration.select(
-            'SELECT instance_id FROM plugin_instance_configs WHERE instance_id=?',
+            'SELECT instance_id,plugin_id FROM plugin_instance_configs WHERE instance_id=?',
             [source],
           ).firstOrNull;
           if (config == null) continue;
@@ -1393,14 +1392,33 @@ class AccountSyncService extends ChangeNotifier {
                 root = binding['root'] as String? ?? '',
                 item = remote['item_id'] as String;
             final localItem = root.isEmpty
-                ? item
+                ? (const ['smb', 'webdav', 'ftp', 'sftp'].contains(
+                        (config['plugin_id'] as String).replaceFirst(
+                          RegExp(r'^source\.'),
+                          '',
+                        ),
+                      )
+                      ? '/$item'
+                      : item)
                 : root.endsWith('/')
                 ? '$root$item'
                 : '$root/$item';
-            final existing = library.select(
-              'SELECT r.* FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE l.source=? AND l.item=?',
-              [source, localItem],
-            ).firstOrNull;
+            final existing = LibraryRepository.reader(
+              library,
+              configuration,
+            ).resourceFor(source, localItem).firstOrNull;
+            final boundResource = existing == null
+                ? store
+                      .bindingsFor(owner, uid)
+                      .map(
+                        (mapping) => library.select(
+                          'SELECT * FROM resources WHERE id=?',
+                          [mapping['local_id']],
+                        ).firstOrNull,
+                      )
+                      .whereType<Row>()
+                      .firstOrNull
+                : null;
             final oldMapping = existing == null
                 ? null
                 : store.get(
@@ -1415,6 +1433,9 @@ class AccountSyncService extends ChangeNotifier {
                 (oldMapping == null || oldMapping['resource_uid'] == uid)) {
               local = existing['id'] as String;
               media = existing['media_id'] as String;
+            } else if (existing == null && boundResource != null) {
+              local = boundResource['id'] as String;
+              media = boundResource['media_id'] as String;
             } else {
               local = 'sync-$uid';
               media = 'sync-${remote['media_uid']}';
@@ -1429,12 +1450,12 @@ class AccountSyncService extends ChangeNotifier {
                     '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
                     existing['id'],
                     source,
-                    localItem,
+                    existing['item'],
                   ],
                 );
                 library.execute(
-                  'DELETE FROM resource_locators WHERE source=? AND item=?',
-                  [source, localItem],
+                  'DELETE FROM resource_locators WHERE source=? AND item IN (?,?)',
+                  [source, existing['item'], localItem],
                 );
                 library.execute(
                   'UPDATE evidence SET available=0 WHERE resource_id=?',
@@ -1450,6 +1471,10 @@ class AccountSyncService extends ChangeNotifier {
                 [source, localItem, local],
               );
             }
+            library.execute(
+              'INSERT OR IGNORE INTO resource_locators VALUES (?,?,?)',
+              [source, localItem, local],
+            );
             library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
               media,
               DateTime.now().millisecondsSinceEpoch,
@@ -2161,13 +2186,23 @@ class AccountSyncService extends ChangeNotifier {
   Future<void> importLocalProgress() async {
     if (!enabled) return;
     final owner = accountId!;
+    await _syncSources(owner);
+    checkAccount(owner);
     await catalog(owner);
     for (final mapping in store.all(owner, 'resource_binding')) {
       final local = mapping['local_id'] as String;
       if (store.get(owner, 'imported', local) != null) continue;
-      final row = library.select('SELECT * FROM progress WHERE resource_id=?', [
-        local,
-      ]).firstOrNull;
+      // Watching while space sync is paused still saves into this space's
+      // local partition. Prefer it over pre-space, unclaimed history, and
+      // never import another space's progress.
+      final row =
+          library.select(
+            'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
+            [owner, local],
+          ).firstOrNull ??
+          library.select('SELECT * FROM progress WHERE resource_id=?', [
+            local,
+          ]).firstOrNull;
       if (row == null || (row['duration'] as int) <= 0) continue;
       final resource = mapping['resource_uid'] as String,
           session = SyncStore.newId();

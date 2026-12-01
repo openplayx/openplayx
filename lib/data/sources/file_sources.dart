@@ -249,6 +249,9 @@ class SmbPlugin
       '/${Uri.parse(config.address).pathSegments.where((s) => s.isNotEmpty).join('/')}';
   String _path(String? path, {bool directory = false}) {
     path ??= _root;
+    // Space locators omit the leading slash. SMB paths are rooted at the
+    // server (including the share), even when the connection has a share root.
+    if (!path.startsWith('/')) path = '/$path';
     if (path.contains('\\') ||
         path.split('/').any((s) => s == '..' || s == '.') ||
         (path != _root && !path.startsWith(_root == '/' ? '/' : '$_root/'))) {
