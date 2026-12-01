@@ -9,6 +9,8 @@ import 'package:openplayx_ffmpeg/openplayx_ffmpeg.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../data/library/library_task_tables.dart';
+import '../../data/library/library_work_executor.dart';
 import '../sources/source_manager.dart';
 import '../capability_switches.dart';
 
@@ -39,20 +41,18 @@ class MediaProcessingService {
     MediaProcessor? processor,
     this.switches,
     this.quotaBytes = 5 * 1024 * 1024 * 1024,
-  }) : processor = processor ?? sharedProcessor {
-    db.execute('''CREATE TABLE IF NOT EXISTS processing_tasks (
-      id TEXT PRIMARY KEY, operation TEXT NOT NULL, preset_id TEXT NOT NULL,
-      preset_revision INTEGER NOT NULL, resource_source TEXT NOT NULL,
-      resource_item TEXT NOT NULL, resource_name TEXT NOT NULL,
-      params TEXT NOT NULL, state TEXT NOT NULL, error TEXT, reason TEXT,
-      processed_ms INTEGER NOT NULL DEFAULT 0, total_ms INTEGER,
-      output TEXT, artifact_id TEXT, attempt_of TEXT,
-      created INTEGER NOT NULL, updated INTEGER NOT NULL)''');
-    db.execute('''CREATE TABLE IF NOT EXISTS media_artifacts (
-      id TEXT PRIMARY KEY, task_id TEXT NOT NULL, kind TEXT NOT NULL,
-      path TEXT NOT NULL, name TEXT NOT NULL, bytes INTEGER NOT NULL,
-      created INTEGER NOT NULL)''');
+    LibraryWriter? writer,
+  }) : processor = processor ?? sharedProcessor,
+       writer = writer ?? InlineLibraryWriter.of(db) {
+    // The library schema has the tables; a bare connection writes its own.
+    if (writer == null) LibraryTaskTables.ensure(db);
   }
+
+  /// Writes the task tables: the library's writer, or [db] itself.
+  final LibraryWriter writer;
+
+  Future<void> _write(String sql, List<Object?> parameters) =>
+      writer.write(LibraryStatements.execute, (sql, parameters));
 
   /// The app's instance, set by the shell once the library is open. Used by
   /// the detail page's snapshot debug entry; null when unavailable.
@@ -264,11 +264,13 @@ class MediaProcessingService {
   Future<void> deleteArtifact(String artifactId) async {
     final path = artifactPath(artifactId);
     if (path == null) return;
-    db.execute('DELETE FROM media_artifacts WHERE id=?', [artifactId]);
-    db.execute(
-      'UPDATE processing_tasks SET artifact_id=NULL WHERE artifact_id=?',
-      [artifactId],
-    );
+    await writer.write(LibraryStatements.all, [
+      ('DELETE FROM media_artifacts WHERE id=?', [artifactId]),
+      (
+        'UPDATE processing_tasks SET artifact_id=NULL WHERE artifact_id=?',
+        [artifactId],
+      ),
+    ]);
     try {
       await File(path).delete();
     } catch (_) {}
@@ -315,9 +317,9 @@ class MediaProcessingService {
     };
   }
 
-  void _update(String id, Map<String, Object?> values) {
+  Future<void> _update(String id, Map<String, Object?> values) async {
     final keys = values.keys.toList();
-    db.execute(
+    await _write(
       'UPDATE processing_tasks SET ${keys.map((k) => '$k=?').join(',')},updated=? WHERE id=?',
       [...keys.map((k) => values[k]), _now, id],
     );
@@ -332,7 +334,7 @@ class MediaProcessingService {
 
   /// Validates the preset and persists a queued task, then returns at once;
   /// probing, planning and encoding continue in the background.
-  Map<String, dynamic> submit({
+  Future<Map<String, dynamic>> submit({
     required ResourceRef ref,
     required String resourceName,
     required String presetId,
@@ -340,7 +342,7 @@ class MediaProcessingService {
     required MediaOperation operation,
     PlanRequest request = const PlanRequest(),
     String? attemptOf,
-  }) {
+  }) async {
     final preset = MediaPreset.byId(presetId);
     if (preset == null || preset.operation != operation) {
       throw const MediaException(MediaErrorCode.invalidArgument, 'preset');
@@ -371,7 +373,7 @@ class MediaProcessingService {
     );
     if (active.isNotEmpty) return task(active.first['id'] as String)!;
     final id = _id('task');
-    db.execute(
+    await _write(
       '''INSERT INTO processing_tasks (id,operation,preset_id,preset_revision,
          resource_source,resource_item,resource_name,params,state,attempt_of,
          created,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
@@ -402,7 +404,7 @@ class MediaProcessingService {
   ) async {
     _Input? input;
     try {
-      _update(id, {'state': 'preparing'});
+      await _update(id, {'state': 'preparing'});
       input = await _open(ref);
       if (_cancelled.contains(id)) {
         throw const MediaException(MediaErrorCode.cancelled);
@@ -415,7 +417,7 @@ class MediaProcessingService {
       final plan = MediaPlanner.plan(preset, probe, caps, request);
       final dir = await (await _artifacts).create(recursive: true);
       final output = '${dir.path}/$id.${plan.extension}';
-      _update(id, {'output': output});
+      await _update(id, {'output': output});
       final job = _jobs[id] = processor.submit(
         plan,
         input: input.location,
@@ -431,31 +433,33 @@ class MediaProcessingService {
           return; // rate-limited progress persistence
         }
         lastWrite = now;
-        _update(id, {
-          if (!p.state.terminal) 'state': p.state.name,
-          'processed_ms': p.processed.inMilliseconds,
-          'total_ms': p.total?.inMilliseconds,
-        });
+        unawaited(
+          _update(id, {
+            if (!p.state.terminal) 'state': p.state.name,
+            'processed_ms': p.processed.inMilliseconds,
+            'total_ms': p.total?.inMilliseconds,
+          }).catchError((Object _) {}),
+        );
       });
       final result = await job.done;
       await sub.cancel();
       if (!result.succeeded) {
-        _update(id, {
+        await _update(id, {
           'state': result.state.name,
           'error': (result.error ?? MediaErrorCode.nativeFailure).name,
         });
         return;
       }
-      _publish(id, preset, result.outputPath!, result.bytes ?? 0);
+      await _publish(id, preset, result.outputPath!, result.bytes ?? 0);
     } on MediaException catch (e) {
       final cancelled = e.code == MediaErrorCode.cancelled;
-      _update(id, {
+      await _update(id, {
         'state': cancelled ? 'cancelled' : 'failed',
         'error': e.code.name,
         'reason': e.reason,
       });
     } catch (_) {
-      _update(id, {
+      await _update(id, {
         'state': 'failed',
         'error': MediaErrorCode.nativeFailure.name,
       });
@@ -466,7 +470,12 @@ class MediaProcessingService {
     }
   }
 
-  void _publish(String taskId, MediaPreset preset, String path, int bytes) {
+  Future<void> _publish(
+    String taskId,
+    MediaPreset preset,
+    String path,
+    int bytes,
+  ) async {
     final artifact = _id('artifact');
     final ext = path.split('.').last;
     final kind = switch (preset.operation) {
@@ -481,26 +490,17 @@ class MediaProcessingService {
     final base = row.isEmpty
         ? 'media'
         : _safeName(row.first['resource_name'] as String);
-    db.execute('BEGIN');
-    try {
-      db.execute('INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)', [
-        artifact,
-        taskId,
-        kind,
-        path,
-        '$base.${preset.id}.$ext',
-        bytes,
-        _now,
-      ]);
-      db.execute(
+    // One transaction; if it fails recover() registers the file next start.
+    await writer.write(LibraryStatements.all, [
+      (
+        'INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)',
+        [artifact, taskId, kind, path, '$base.${preset.id}.$ext', bytes, _now],
+      ),
+      (
         "UPDATE processing_tasks SET state='succeeded',artifact_id=?,processed_ms=COALESCE(total_ms,processed_ms),updated=? WHERE id=?",
         [artifact, _now, taskId],
-      );
-      db.execute('COMMIT');
-    } catch (_) {
-      db.execute('ROLLBACK');
-      rethrow; // recover() registers the file on next start
-    }
+      ),
+    ]);
     if (!_changes.isClosed) _changes.add(taskId);
   }
 
@@ -514,7 +514,7 @@ class MediaProcessingService {
     return stem.substring(0, min(60, stem.length));
   }
 
-  Map<String, dynamic> cancel(String id) {
+  Future<Map<String, dynamic>> cancel(String id) async {
     final t = task(id);
     if (t == null) {
       throw const MediaException(MediaErrorCode.invalidArgument, 'task');
@@ -533,15 +533,17 @@ class MediaProcessingService {
     if (job != null) {
       job.cancel();
       // Stays `cancelling` until native work really stops.
-      if (!job.current.state.terminal) _update(id, {'state': 'cancelling'});
+      if (!job.current.state.terminal) {
+        await _update(id, {'state': 'cancelling'});
+      }
     } else {
-      _update(id, {'state': 'cancelling'});
+      await _update(id, {'state': 'cancelling'});
     }
     return task(id)!;
   }
 
   /// A new attempt re-checks resource, preset, quota and device capability.
-  Map<String, dynamic> retry(String id) {
+  Future<Map<String, dynamic>> retry(String id) {
     final rows = db.select('SELECT * FROM processing_tasks WHERE id=?', [id]);
     if (rows.isEmpty) {
       throw const MediaException(MediaErrorCode.invalidArgument, 'task');
@@ -580,7 +582,7 @@ class MediaProcessingService {
   /// published but not registered are registered (or removed), temporary
   /// and debug files are cleaned. No resumable transcoding is promised.
   Future<void> recover() async {
-    db.execute(
+    await _write(
       '''UPDATE processing_tasks SET state='interrupted',error='interrupted',updated=?
          WHERE state IN ('queued','preparing','running','finalizing','cancelling')''',
       [_now],
@@ -592,11 +594,13 @@ class MediaProcessingService {
     }
     for (final row in db.select('SELECT id,path FROM media_artifacts')) {
       if (!File(row['path'] as String).existsSync()) {
-        db.execute('DELETE FROM media_artifacts WHERE id=?', [row['id']]);
-        db.execute(
-          'UPDATE processing_tasks SET artifact_id=NULL WHERE artifact_id=?',
-          [row['id']],
-        );
+        await writer.write(LibraryStatements.all, [
+          ('DELETE FROM media_artifacts WHERE id=?', [row['id']]),
+          (
+            'UPDATE processing_tasks SET artifact_id=NULL WHERE artifact_id=?',
+            [row['id']],
+          ),
+        ]);
       }
     }
     final artifacts = await _artifacts;
@@ -623,7 +627,7 @@ class MediaProcessingService {
         await entity.delete();
       } else {
         // Renamed into place but not registered before exit: compensate.
-        _publish(
+        await _publish(
           rows.first['id'] as String,
           preset,
           path,

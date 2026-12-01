@@ -123,7 +123,7 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
     // Let the progress indicator paint before the synchronous database work.
     await Future<void>.delayed(const Duration(milliseconds: 50));
     try {
-      widget.library.metadata.clearScraped();
+      await widget.library.clearScrapedMetadata();
       try {
         await _artwork.clear();
       } catch (_) {

@@ -312,15 +312,15 @@ class MediaProcessingTools {
       },
     );
 
-    Map<String, dynamic> submit(
+    Future<Map<String, dynamic>> submit(
       Map<String, dynamic> a,
       MediaOperation operation,
-    ) {
+    ) async {
       if (!_active) throw const ToolFailure('cancelled');
       final (ref, name) = _resource(a['resource_ref'] as String);
       Duration? ms(String k) =>
           a[k] == null ? null : Duration(milliseconds: a[k] as int);
-      final t = service.submit(
+      final t = await service.submit(
         ref: ref,
         resourceName: name,
         presetId: a['preset_id'] as String,
@@ -354,7 +354,7 @@ class MediaProcessingTools {
         'wait_seconds': TaskWait.field,
       },
       (a) async =>
-          _wait(submit(a, MediaOperation.transcode), a['wait_seconds']),
+          _wait(await submit(a, MediaOperation.transcode), a['wait_seconds']),
       readOnly: false,
       timeout: TaskWait.toolTimeout,
     );
@@ -370,8 +370,10 @@ class MediaProcessingTools {
         'end_ms': _ms,
         'wait_seconds': TaskWait.field,
       },
-      (a) async =>
-          _wait(submit(a, MediaOperation.extractAudio), a['wait_seconds']),
+      (a) async => _wait(
+        await submit(a, MediaOperation.extractAudio),
+        a['wait_seconds'],
+      ),
       readOnly: false,
       timeout: TaskWait.toolTimeout,
     );

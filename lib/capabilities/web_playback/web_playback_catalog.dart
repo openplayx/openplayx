@@ -51,8 +51,8 @@ abstract interface class WebPlaybackCatalog {
   List<WebMedia> list(Set<String> shared, {String search = '', int offset = 0});
   WebMedia? find(Set<String> shared, String id);
   Future<PlayableStream> open(WebMedia media);
-  String beginProgress(WebMedia media);
-  void saveProgress(
+  Future<String> beginProgress(WebMedia media);
+  Future<void> saveProgress(
     WebMedia media,
     String session,
     int positionMs,
@@ -196,17 +196,18 @@ class LibraryWebPlaybackCatalog
   }
 
   @override
-  String beginProgress(WebMedia media) => library.beginSession(media.id);
+  Future<String> beginProgress(WebMedia media) =>
+      library.beginSessionAsync(media.id);
 
   @override
-  void saveProgress(
+  Future<void> saveProgress(
     WebMedia media,
     String session,
     int positionMs,
     int durationMs,
     bool completed,
-  ) {
-    library.saveProgress(
+  ) async {
+    await library.saveProgressAsync(
       media.id,
       session,
       Duration(milliseconds: positionMs),

@@ -174,6 +174,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         }
         final media = _mediaProcessing = MediaProcessingService(
           db: library.db,
+          writer: library.writer,
           sources: _sources,
           root: MediaProcessingService.defaultRoot(),
           switches: _sources.switches,
@@ -183,6 +184,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         try {
           final subtitles = _subtitles = SubtitleGenerationService(
             db: library.db,
+            writer: library.writer,
             media: media,
             backends: AsrBackendRegistry(
               db: library.configuration,

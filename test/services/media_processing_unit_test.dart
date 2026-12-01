@@ -107,7 +107,7 @@ void main() {
     final probe = await service.probe(ref);
     expect(probe.duration, const Duration(seconds: 120));
 
-    final created = service.submit(
+    final created = await service.submit(
       ref: ref,
       resourceName: 'Test Movie.mp4',
       presetId: MediaPreset.mobile720p.id,
@@ -213,7 +213,7 @@ void main() {
     final ref = ResourceRef('@local', sampleFile.path);
     final hold = Completer<void>();
     processor.holdNextJob = hold;
-    final t1 = service.submit(
+    final t1 = await service.submit(
       ref: ref,
       resourceName: 'm.mp4',
       presetId: MediaPreset.speechWav.id,
@@ -221,7 +221,7 @@ void main() {
       operation: MediaOperation.extractAudio,
     );
     // Duplicate active request returns the same task id.
-    final t2 = service.submit(
+    final t2 = await service.submit(
       ref: ref,
       resourceName: 'm.mp4',
       presetId: MediaPreset.speechWav.id,
@@ -232,18 +232,21 @@ void main() {
 
     // Let t1 reach processor.submit so it consumes holdNextJob.
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    final cancelling = service.cancel(t1['task_id'] as String);
+    final cancelling = await service.cancel(t1['task_id'] as String);
     expect(cancelling['status'], 'cancelling');
     final cancelled = await waitDone(t1['task_id'] as String);
     expect(cancelled['status'], 'cancelled');
 
     // Retry creates a new attempt linked via attempt_of.
-    final retried = service.retry(t1['task_id'] as String);
+    final retried = await service.retry(t1['task_id'] as String);
     expect(retried['attempt_of'], t1['task_id']);
     final done = await waitDone(retried['task_id'] as String);
     expect(done['status'], 'succeeded');
     // Cancelling already-terminal task is a no-op.
-    expect(service.cancel(retried['task_id'] as String)['status'], 'succeeded');
+    expect(
+      (await service.cancel(retried['task_id'] as String))['status'],
+      'succeeded',
+    );
     // Retrying succeeded task throws.
     expect(
       () => service.retry(retried['task_id'] as String),

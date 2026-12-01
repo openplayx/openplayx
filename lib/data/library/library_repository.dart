@@ -654,6 +654,62 @@ class LibraryRepository {
     }
   }
 
+  /// Removes up to [limit] files only file source [id] found, with what
+  /// they leave unreferenced; returns whether any were left to remove. The
+  /// caller commits each batch on its own and calls [deleteFileSourceData]
+  /// last, so no transaction grows with the size of the file source.
+  bool deleteFileSourceBatch(String id, {int limit = 2000}) {
+    db.execute(
+      'CREATE TEMP TABLE IF NOT EXISTS removed_resources(id TEXT PRIMARY KEY)',
+    );
+    db.execute(
+      'CREATE TEMP TABLE IF NOT EXISTS removed_media(id TEXT PRIMARY KEY)',
+    );
+    db.execute('DELETE FROM removed_resources');
+    db.execute('DELETE FROM removed_media');
+    try {
+      db.execute(
+        '''INSERT INTO removed_resources SELECT resource_id FROM evidence e
+        WHERE file_source_id=? AND NOT EXISTS (SELECT 1 FROM evidence o
+          WHERE o.resource_id=e.resource_id AND o.file_source_id<>?)
+        LIMIT ?''',
+        [id, id, limit],
+      );
+      final found =
+          db.select('SELECT COUNT(*) AS n FROM removed_resources').first['n']
+              as int;
+      if (found == 0) return false;
+      db.execute(
+        '''INSERT OR IGNORE INTO removed_media
+        SELECT media_id FROM resources WHERE id IN (SELECT id FROM removed_resources)''',
+      );
+      db.execute(
+        'DELETE FROM media_evidence WHERE file_source_id=? '
+        'AND media_id IN (SELECT id FROM removed_media)',
+        [id],
+      );
+      for (final table in [
+        'progress',
+        'subtitle_choices',
+        'local_identity',
+        'resource_locators',
+        'evidence',
+      ]) {
+        db.execute(
+          'DELETE FROM $table WHERE resource_id IN (SELECT id FROM removed_resources)',
+        );
+      }
+      db.execute(
+        'DELETE FROM resources WHERE id IN (SELECT id FROM removed_resources)',
+      );
+      _deleteMediaWithoutFiles();
+      return true;
+    } finally {
+      db.execute('DROP TABLE removed_resources');
+      db.execute('DROP TABLE removed_media');
+    }
+  }
+
   /// Deletes the media in `removed_media` that have no files and no other
   /// file source's evidence left, then their series and seasons that are left
   /// without children, files or server items.
@@ -941,17 +997,21 @@ class LibraryRepository {
       'AND resource_id IN (SELECT r.id FROM resources r WHERE $_sourceVisibility)',
       [fileSource, batch],
     );
+    // Resources by media, then their evidence by resource (index
+    // evidence_resource): driving the check from this file source's
+    // evidence instead scans all of it per row, quadratic in its size.
     final removed = db.select(
       '''DELETE FROM media_evidence WHERE file_source_id=?
       AND EXISTS (SELECT 1 FROM resources r WHERE r.media_id=media_evidence.media_id)
-      AND NOT EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id
-        WHERE r.media_id=media_evidence.media_id AND e.file_source_id=? AND e.available=1)
+      AND NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=media_evidence.media_id
+        AND EXISTS (SELECT 1 FROM evidence e WHERE e.resource_id=r.id
+          AND e.available=1 AND e.file_source_id=?))
       RETURNING media_id''',
       [fileSource, fileSource],
     );
-    for (final row in removed) {
-      pruneUnobservedMembership(row['media_id'] as String);
-    }
+    pruneUnobservedMemberships([
+      for (final row in removed) row['media_id'] as String,
+    ]);
   }
 
   void removeScanTask(String fileSource) =>
@@ -1116,9 +1176,16 @@ class LibraryRepository {
 
   /// Drops [media] from the poster wall unless another file source still
   /// found it.
-  void pruneUnobservedMembership(String media) => db.execute(
-    'DELETE FROM memberships WHERE media_id=? '
-    'AND NOT EXISTS (SELECT 1 FROM media_evidence WHERE media_id=?)',
-    [media, media],
-  );
+  void pruneUnobservedMembership(String media) =>
+      pruneUnobservedMemberships([media]);
+
+  /// [pruneUnobservedMembership] for many media in one statement.
+  void pruneUnobservedMemberships(List<String> media) {
+    if (media.isEmpty) return;
+    db.execute(
+      'DELETE FROM memberships WHERE media_id IN (SELECT value FROM json_each(?)) '
+      'AND NOT EXISTS (SELECT 1 FROM media_evidence e WHERE e.media_id=memberships.media_id)',
+      [jsonEncode(media)],
+    );
+  }
 }

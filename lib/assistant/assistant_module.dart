@@ -38,7 +38,11 @@ class AssistantModule {
     PluginManager? plugins,
     Future<TextModelCapability> Function()? model,
   }) {
-    store = AssistantStore(library.db, configuration: library.configuration);
+    store = AssistantStore(
+      library.db,
+      configuration: library.configuration,
+      writer: library.writer,
+    );
     bool accepting() => _coordinator?.acceptingActions ?? false;
     final launcher = PlaybackLauncher(sources);
     final tools = mediaTools = MediaTools(
@@ -60,6 +64,7 @@ class AssistantModule {
     );
     transfers = ExternalFileTransfers(
       db: library.db,
+      writer: library.writer,
       services: externalRegistry,
       sources: sources,
       access: plugins,

@@ -83,7 +83,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
         );
         if (scope == null || !mounted) return false;
       }
-      final binding = widget.library.addToHome(
+      final binding = await widget.library.addToHomeAsync(
         id,
         root: scope?.ref.id,
         name: scope == null || scope.ref.id.isEmpty

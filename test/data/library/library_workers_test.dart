@@ -94,7 +94,7 @@ void main() {
     );
     await writer.request('cacheProgress', {'owner': 'a'});
     await writer.request('projectCatalog', {'owner': 'a', 'ids': <String>[]});
-    await expectLater(writer.request('unknown', {}), throwsStateError);
+    await expectLater(writer.request('unknown', {}), throwsArgumentError);
     await expectLater(
       writer.request('scanBatch', {'config': source, 'scope': 'deleted'}),
       throwsStateError,

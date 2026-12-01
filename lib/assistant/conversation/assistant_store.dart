@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -7,6 +8,8 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/models/text_model.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/configuration/server_environment.dart';
+import '../../data/library/library_task_tables.dart';
+import '../../data/library/library_work_executor.dart';
 import '../plugins/tools/tool_registry.dart';
 import '../../l10n/l10n.dart';
 
@@ -99,21 +102,37 @@ class AssistantConfig {
 class AssistantStore implements ToolJournal {
   /// [db] holds conversations and tool records (library database);
   /// [configuration] holds the model settings (`configuration.sqlite3`).
-  AssistantStore(this.db, {required this.configuration}) {
+  ///
+  /// Writes go to [writer], the library's single writer, in order; what
+  /// this store reads back right after writing (the active conversation,
+  /// drafts, conversations created this session) is also kept here.
+  AssistantStore(this.db, {required this.configuration, LibraryWriter? writer})
+    : writer = writer ?? InlineLibraryWriter.of(db) {
     ConfigurationDatabase.initialize(configuration);
-    db.execute(
-      'CREATE TABLE IF NOT EXISTS assistant_operations (id TEXT PRIMARY KEY, result TEXT NOT NULL)',
-    );
-    db.execute('''CREATE TABLE IF NOT EXISTS assistant_turns (
-      id TEXT PRIMARY KEY, status TEXT NOT NULL, messages TEXT NOT NULL,
-      error TEXT, tokens INTEGER, created INTEGER NOT NULL)''');
+    // The library schema has the tables; a bare connection writes its own.
+    if (writer == null) LibraryTaskTables.ensure(db);
+    for (final row in db.select('SELECT key,value FROM assistant_chat_state')) {
+      _state[row['key'] as String] = row['value'] as String;
+    }
     _ensureConversations();
-    db.execute(
+    _write(
       "UPDATE assistant_turns SET status='interrupted' WHERE status IN ('running','waiting')",
+      const [],
     );
   }
   final Database db;
   final Database configuration;
+  final LibraryWriter writer;
+  final _state = <String, String>{};
+  final _created = <Map<String, Object?>>[];
+
+  void _write(String sql, List<Object?> parameters) => unawaited(
+    writer.write(LibraryStatements.execute, (sql, parameters)).catchError((
+      Object _,
+    ) {
+      // Conversation history is best effort; the session goes on.
+    }),
+  );
   bool _closed = false;
   void close() {
     _closed = true;
@@ -143,7 +162,7 @@ class AssistantStore implements ToolJournal {
   @override
   void record(String operation, ToolResult result) {
     if (_closed) return;
-    db.execute('INSERT OR REPLACE INTO assistant_operations VALUES (?,?)', [
+    _write('INSERT OR REPLACE INTO assistant_operations VALUES (?,?)', [
       operation,
       jsonEncode(result.toJson()),
     ]);
@@ -206,86 +225,69 @@ class AssistantStore implements ToolJournal {
   }
 
   void _ensureConversations() {
-    db.execute(
-      'CREATE TABLE IF NOT EXISTS assistant_conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, created INTEGER NOT NULL)',
-    );
-    db.execute(
-      'CREATE TABLE IF NOT EXISTS assistant_chat_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-    );
-    if (!db
-        .select('PRAGMA table_info(assistant_turns)')
-        .any((r) => r['name'] == 'conversation_id')) {
-      db.execute(
-        "ALTER TABLE assistant_turns ADD COLUMN conversation_id TEXT NOT NULL DEFAULT 'legacy'",
-      );
-    }
-    if (db.select('SELECT 1 FROM assistant_conversations').isEmpty) {
+    if (conversations.isEmpty) {
       final hasLegacy = db
           .select('SELECT 1 FROM assistant_turns LIMIT 1')
           .isNotEmpty;
-      final id = hasLegacy ? 'legacy' : newId();
-      db.execute('INSERT INTO assistant_conversations VALUES (?,?,?)', [
-        id,
-        '',
-        DateTime.now().microsecondsSinceEpoch,
-      ]);
+      _addConversation(hasLegacy ? 'legacy' : newId());
     }
-    if (db
-        .select("SELECT 1 FROM assistant_chat_state WHERE key='active'")
-        .isEmpty) {
-      _setLocal(
-        'active',
-        db
-                .select(
-                  'SELECT id FROM assistant_conversations ORDER BY created DESC LIMIT 1',
-                )
-                .first['id']
-            as String,
-      );
+    if (_state['active'] == null) {
+      _setLocal('active', conversations.first['id'] as String);
     }
   }
 
-  void _setLocal(String key, String value) => db.execute(
-    'INSERT INTO assistant_chat_state VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-    [key, value],
-  );
-  String get conversationId =>
-      db
-              .select(
-                "SELECT value FROM assistant_chat_state WHERE key='active'",
-              )
-              .first['value']
-          as String;
-  List<Row> get conversations =>
-      db.select('SELECT * FROM assistant_conversations ORDER BY created DESC');
-  String get draft {
-    final rows = db.select(
-      'SELECT value FROM assistant_chat_state WHERE key=?',
-      ['draft:$conversationId'],
-    );
-    return rows.isEmpty ? '' : rows.first['value'] as String;
+  void _addConversation(String id) {
+    final created = DateTime.now().microsecondsSinceEpoch;
+    _created.add({'id': id, 'title': '', 'created': created});
+    _write('INSERT INTO assistant_conversations VALUES (?,?,?)', [
+      id,
+      '',
+      created,
+    ]);
   }
+
+  void _setLocal(String key, String value) {
+    _state[key] = value;
+    _write(
+      'INSERT INTO assistant_chat_state VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+      [key, value],
+    );
+  }
+
+  String get conversationId => _state['active']!;
+
+  /// Saved conversations, newest first, with those still being written.
+  List<Map<String, Object?>> get conversations {
+    final saved = [
+      for (final row in db.select(
+        'SELECT * FROM assistant_conversations ORDER BY created DESC',
+      ))
+        Map<String, Object?>.of(row),
+    ];
+    final ids = {for (final row in saved) row['id']};
+    final pending = [
+      for (final row in _created)
+        if (!ids.contains(row['id'])) row,
+    ];
+    if (pending.isEmpty) return saved;
+    return [...pending, ...saved]
+      ..sort((a, b) => (b['created'] as int).compareTo(a['created'] as int));
+  }
+
+  String get draft => _state['draft:$conversationId'] ?? '';
 
   void saveDraft(String value) {
     if (!_closed) _setLocal('draft:$conversationId', value);
   }
 
   void selectConversation(String id) {
-    if (db.select('SELECT 1 FROM assistant_conversations WHERE id=?', [
-      id,
-    ]).isEmpty) {
-      return;
-    }
+    if (!conversations.any((c) => c['id'] == id)) return;
     _setLocal('active', id);
   }
 
   String createConversation() {
     final id = newId();
-    db.execute('INSERT INTO assistant_conversations VALUES (?,?,?)', [
-      id,
-      '',
-      DateTime.now().microsecondsSinceEpoch,
-    ]);
+    _addConversation(id);
     selectConversation(id);
     return id;
   }
@@ -320,7 +322,7 @@ class AssistantStore implements ToolJournal {
     String? error,
     int? tokens,
   }) {
-    db.execute(
+    _write(
       'INSERT INTO assistant_turns (id,status,messages,error,tokens,created,conversation_id) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) '
       'DO UPDATE SET status=excluded.status,messages=excluded.messages,error=excluded.error,tokens=excluded.tokens',
       [
@@ -335,9 +337,15 @@ class AssistantStore implements ToolJournal {
     );
     final title = messages.where((m) => m.role == 'user').firstOrNull?.text;
     if (title != null) {
-      db.execute(
+      final short = title.substring(0, min(60, title.length));
+      for (final row in _created) {
+        if (row['id'] == conversationId && row['title'] == '') {
+          row['title'] = short;
+        }
+      }
+      _write(
         "UPDATE assistant_conversations SET title=? WHERE id=? AND title=''",
-        [title.substring(0, min(60, title.length)), conversationId],
+        [short, conversationId],
       );
     }
   }

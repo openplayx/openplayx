@@ -253,8 +253,8 @@ class MediaDetailController extends ChangeNotifier {
 
   /// Watched can be marked once something can be played.
   bool get canMarkWatched => service.playableResources(id).isNotEmpty;
-  void toggleWatched() {
-    service.setWatched(id, !watched);
+  Future<void> toggleWatched() async {
+    await service.setWatchedAsync(id, !watched);
     _notify();
   }
 

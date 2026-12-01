@@ -6,6 +6,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/configuration/server_environment.dart';
 import '../../data/library/library_database.dart';
+import '../library/library_work_executor.dart';
 import '../../data/storage/app_directories.dart';
 import '../../data/sync/sync_service.dart';
 import '../sources/source_manager.dart';
@@ -94,16 +95,28 @@ Future<bool> runSpaceUploadTask(Map<String, dynamic>? input) async {
   await ServerEnvironment.initialize(await appRootSupportDirectory());
   if (input?['environment'] != ServerEnvironment.active.name) return true;
   Database? config, library;
+  LibraryWriteWorker? writer;
   SourceManager? sources;
   SpaceUploadAttempt? attempt;
   try {
     config = await ConfigurationDatabase.open();
     library = await LibraryDatabase.open(_libraryName);
-    LibraryDatabase.initialize(library, recoverInterrupted: false);
-    final sync = AccountSyncService(config, library);
+    // The engine's one library writer, shared with a metadata task that may
+    // run beside this one; this connection only reads.
+    final libraryWriter = writer = LibraryWriteWorker.shared(
+      library.select('PRAGMA database_list').first['file'] as String,
+      config.select('PRAGMA database_list').first['file'] as String,
+    );
+    await libraryWriter.request('initialize', {'recover': false});
+    final sync = AccountSyncService(
+      config,
+      library,
+      executor: () => libraryWriter,
+      writer: () => libraryWriter,
+    );
     attempt = _activeUpload = SpaceUploadAttempt(sync);
     if (!sync.enabled) return true;
-    sources = SourceManager();
+    sources = SourceManager()..libraryWriter = libraryWriter;
     sync.sourceSync = SourceSpaceSync(sync, sources).run;
     final started = DateTime.now().toUtc().toIso8601String();
     final before = sync.pendingCount;
@@ -129,6 +142,7 @@ Future<bool> runSpaceUploadTask(Map<String, dynamic>? input) async {
     if (identical(_activeUpload, attempt)) _activeUpload = null;
     attempt?.stop();
     await sources?.dispose();
+    writer?.close();
     library?.close();
     config?.close();
   }

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../sources/source_manager.dart';
 import 'providers/nfo_metadata_plugin.dart';
@@ -166,10 +168,11 @@ class MetadataService {
 
   /// Files a bonus clip under [host] so it leaves the top-level library and
   /// shows in the host's extras instead.
-  void attachExtra(String media, String host) => library.db.execute(
-    'INSERT INTO metadata_relations VALUES (?,?) ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
-    [host, media],
-  );
+  Future<void> attachExtra(String media, String host) =>
+      library.write(LibraryStatements.execute, (
+        'INSERT INTO metadata_relations VALUES (?,?) ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
+        [host, media],
+      ));
 
   /// Files a bonus clip under a TMDB series found by search job [id]; the
   /// series row is the same one its episodes are grouped under.
@@ -177,7 +180,7 @@ class MetadataService {
     final job = repository.job(id);
     final media = job['media_id'] as String;
     await _run(id, () async {
-      repository.stage(id, 'fetching');
+      await _stage(id, 'fetching');
       final show = (await registry.lookup(
         'tmdb',
         MetadataRequest(
@@ -190,15 +193,27 @@ class MetadataService {
       await _validate(id);
       final source =
           library.resources(media).firstOrNull?['source'] as String? ?? 'local';
-      library.transaction(() {
-        _check(id);
-        repository.stage(id, 'applying');
-        repository.attachHierarchy(media, [
-          (scope: 'tmdb:$source:${show.ref.key}', record: show),
-        ], operationId: id);
-        repository.stage(id, 'completed');
-      });
+      _check(id);
+      await library.write(_attachSeries, (
+        id,
+        media,
+        'tmdb:$source:${show.ref.key}',
+        show,
+      ));
     });
+  }
+
+  static void _attachSeries(
+    LibraryWriteScope scope,
+    (String id, String media, String scope, MetadataRecord show) a,
+  ) {
+    final repository = _metadataOf(scope);
+    _checkRevision(repository, a.$1);
+    repository.stage(a.$1, 'applying');
+    repository.attachHierarchy(a.$2, [
+      (scope: a.$3, record: a.$4),
+    ], operationId: a.$1);
+    repository.stage(a.$1, 'completed');
   }
 
   bool _current(String id) =>
@@ -215,9 +230,45 @@ class MetadataService {
     }
   }
 
+  static MetadataRepository _metadataOf(LibraryWriteScope scope) =>
+      scope.get<LibraryService>().metadata;
+
+  /// The writer's half of [_check], atomic with the write it guards: the job
+  /// still matches its media's revision.
+  static void _checkRevision(MetadataRepository repository, String id) {
+    final job = repository.job(id);
+    if (job['revision'] != repository.revision(job['media_id'] as String)) {
+      throw PluginException('cancelled', appStrings.errQueryStale);
+    }
+  }
+
+  /// [MetadataRepository.stage] on the library writer.
+  Future<void> _stage(
+    String id,
+    String stage, {
+    String? error,
+    List<MetadataRecord>? candidates,
+  }) => library.write(_stageJob, (id, stage, error, candidates));
+
+  static void _stageJob(
+    LibraryWriteScope scope,
+    (String, String, String?, List<MetadataRecord>?) a,
+  ) => _metadataOf(scope).stage(a.$1, a.$2, error: a.$3, candidates: a.$4);
+
+  /// [MetadataRepository.createJob] on the library writer.
+  Future<String> _createJob(String media, Map<String, dynamic> input) =>
+      library.write(_newJob, (media, input));
+
+  static String _newJob(
+    LibraryWriteScope scope,
+    (String, Map<String, dynamic>) a,
+  ) => _metadataOf(scope).createJob(a.$1, a.$2);
+
   void cancel(String id) {
     _cancelled.add(id);
-    if (!library.isClosing) repository.stage(id, 'cancelled');
+    if (!library.isClosing) {
+      unawaited(_stage(id, 'cancelled').catchError((Object _) {}));
+    }
   }
 
   Future<T> _run<T>(String id, Future<T> Function() action) async {
@@ -228,11 +279,15 @@ class MetadataService {
       return await action();
     } catch (error) {
       final code = error is PluginException ? error.code : 'invalidMetadata';
-      repository.stage(
-        id,
-        code == 'cancelled' || code == 'conflict' ? 'cancelled' : 'failed',
-        error: code,
-      );
+      try {
+        await _stage(
+          id,
+          code == 'cancelled' || code == 'conflict' ? 'cancelled' : 'failed',
+          error: code,
+        );
+      } catch (_) {
+        // The library is closing; the job stays in its last stage.
+      }
       rethrow;
     } finally {
       _active.remove(id);
@@ -251,7 +306,7 @@ class MetadataService {
     if (_providerRevision != repository.setting('tmdbRevision')) {
       throw PluginException('cancelled', appStrings.errTmdbConfigChanged);
     }
-    final id = repository.createJob(media, {
+    final id = await _createJob(media, {
       ..._snapshot(media),
       'query': query,
       'kind': kind.name,
@@ -261,7 +316,7 @@ class MetadataService {
       'providerId': providerId,
     });
     await _run(id, () async {
-      repository.stage(id, 'searching');
+      await _stage(id, 'searching');
       final result = await registry.lookup(
         'tmdb',
         providerId == null
@@ -284,11 +339,14 @@ class MetadataService {
       final input = jsonDecode(
         repository.job(id)['input'] as String,
       ) as Map<String, dynamic>;
-      library.db.execute('UPDATE metadata_jobs SET input=? WHERE id=?', [
-        jsonEncode({...input, 'nextPage': result.nextPage}),
-        id,
-      ]);
-      repository.stage(
+      await library.write(LibraryStatements.execute, (
+        'UPDATE metadata_jobs SET input=? WHERE id=?',
+        [
+          jsonEncode({...input, 'nextPage': result.nextPage}),
+          id,
+        ],
+      ));
+      await _stage(
         id,
         result.records.isEmpty ? 'unmatched' : 'awaitingSelection',
         candidates: result.records,
@@ -393,7 +451,7 @@ class MetadataService {
       );
     }
     await _run(id, () async {
-      repository.stage(id, 'fetching');
+      await _stage(id, 'fetching');
       final result = await registry.lookup(
         'tmdb',
         MetadataRequest(
@@ -414,27 +472,124 @@ class MetadataService {
       final media = job['media_id'] as String;
       final ancestors = await _onlineAncestors(media, selected);
       await _validate(id);
-      library.transaction(() {
-        _check(id);
-        repository.stage(id, 'applying');
-        repository.apply(
-          media,
-          result.records.single,
-          sourceKey: 'tmdb',
-          authority: 100,
-          expectedRevision: job['revision'] as int,
-          operationId: id,
-          select: true,
-          userConfirmed: userConfirmed,
-        );
-        library.db.execute('DELETE FROM metadata_relations WHERE child_id=?', [
-          media,
-        ]);
-        repository.attachHierarchy(media, ancestors, operationId: id);
-        repository.stage(id, 'completed');
-      });
+      _check(id);
+      await library.write(_confirmMatch, (
+        id,
+        media,
+        result.records.single,
+        job['revision'] as int,
+        userConfirmed,
+        ancestors,
+      ));
     });
   }
+
+  static void _confirmMatch(
+    LibraryWriteScope scope,
+    (
+      String id,
+      String media,
+      MetadataRecord record,
+      int revision,
+      bool userConfirmed,
+      List<({String scope, MetadataRecord record})> ancestors,
+    )
+    a,
+  ) {
+    final (id, media, record, revision, userConfirmed, ancestors) = a;
+    final repository = _metadataOf(scope);
+    _checkRevision(repository, id);
+    repository.stage(id, 'applying');
+    repository.apply(
+      media,
+      record,
+      sourceKey: 'tmdb',
+      authority: 100,
+      expectedRevision: revision,
+      operationId: id,
+      select: true,
+      userConfirmed: userConfirmed,
+    );
+    scope.library.execute('DELETE FROM metadata_relations WHERE child_id=?', [
+      media,
+    ]);
+    repository.attachHierarchy(media, ancestors, operationId: id);
+    repository.stage(id, 'completed');
+  }
+
+  // ---- Manual edits, committed by the library writer.
+
+  /// Locks [field] of [media] to [value]; null restores the matched value.
+  Future<void> overrideField(
+    String media,
+    String field,
+    Object? value, {
+    required int expectedRevision,
+  }) => library.write(_overrideField, (media, field, value, expectedRevision));
+
+  static void _overrideField(
+    LibraryWriteScope scope,
+    (String, String, Object?, int) a,
+  ) =>
+      _metadataOf(scope)
+          .overrideField(a.$1, a.$2, a.$3, expectedRevision: a.$4);
+
+  /// Restores [field] of [media] to its matched value.
+  Future<void> restoreField(String media, String field) =>
+      library.write(_restoreField, (media, field));
+
+  static void _restoreField(LibraryWriteScope scope, (String, String) a) {
+    final repository = _metadataOf(scope);
+    repository.overrideField(
+      a.$1,
+      a.$2,
+      null,
+      expectedRevision: repository.revision(a.$1),
+    );
+  }
+
+  Future<void> selectArtwork(String media, ArtworkDescriptor artwork) =>
+      library.write(_selectArtwork, (media, artwork));
+
+  static void _selectArtwork(
+    LibraryWriteScope scope,
+    (String, ArtworkDescriptor) a,
+  ) {
+    final repository = _metadataOf(scope);
+    repository.selectArtwork(
+      a.$1,
+      a.$2,
+      expectedRevision: repository.revision(a.$1),
+    );
+  }
+
+  /// Unlocks every locked artwork type of [media].
+  Future<void> unlockArtwork(String media) =>
+      library.write(_unlockArtwork, media);
+
+  static void _unlockArtwork(LibraryWriteScope scope, String media) {
+    final repository = _metadataOf(scope);
+    for (final type in const ['poster', 'backdrop', 'thumbnail']) {
+      if (repository.artworkLocked(media, type: type)) {
+        repository.unlockArtwork(
+          media,
+          type: type,
+          expectedRevision: repository.revision(media),
+        );
+      }
+    }
+  }
+
+  /// Forgets the match and scraped data of [media].
+  Future<void> reset(String media, {required int expectedRevision}) =>
+      library.write(_reset, (
+        media,
+        expectedRevision,
+        'reset:${DateTime.now().microsecondsSinceEpoch}',
+      ));
+
+  static void _reset(LibraryWriteScope scope, (String, int, String) a) =>
+      _metadataOf(scope).reset(a.$1, expectedRevision: a.$2, operationId: a.$3);
 
   Future<void> chooseLocal(String id, int index) async {
     final job = repository.job(id);
@@ -455,22 +610,35 @@ class MetadataService {
     await _run(id, () async {
       final media = job['media_id'] as String;
       final record = records[index];
-      library.transaction(() {
-        _check(id);
-        repository.apply(
-          media,
-          record,
-          sourceKey: 'nfo:${record.ref.provider.substring(4)}:${record.ref.id}',
-          authority: 200,
-          expectedRevision: job['revision'] as int,
-          operationId: id,
-          select: true,
-          userConfirmed: true,
-          selectedRef: record.externalIds.firstOrNull ?? record.ref,
-        );
-        repository.stage(id, 'completed');
-      });
+      _check(id);
+      await library.write(_chooseLocal, (
+        id,
+        media,
+        record,
+        job['revision'] as int,
+      ));
     });
+  }
+
+  static void _chooseLocal(
+    LibraryWriteScope scope,
+    (String id, String media, MetadataRecord record, int revision) a,
+  ) {
+    final (id, media, record, revision) = a;
+    final repository = _metadataOf(scope);
+    _checkRevision(repository, id);
+    repository.apply(
+      media,
+      record,
+      sourceKey: 'nfo:${record.ref.provider.substring(4)}:${record.ref.id}',
+      authority: 200,
+      expectedRevision: revision,
+      operationId: id,
+      select: true,
+      userConfirmed: true,
+      selectedRef: record.externalIds.firstOrNull ?? record.ref,
+    );
+    repository.stage(id, 'completed');
   }
 
   Future<void> children(String id, MetadataRef selected) async {
@@ -483,7 +651,7 @@ class MetadataService {
       throw PluginException('invalidInput', appStrings.errChooseSeriesFirst);
     }
     await _run(id, () async {
-      repository.stage(id, 'fetching');
+      await _stage(id, 'fetching');
       final result = await registry.lookup(
         'tmdb',
         MetadataRequest(
@@ -494,7 +662,7 @@ class MetadataService {
         ),
       );
       await _validate(id);
-      repository.stage(
+      await _stage(
         id,
         result.records.isEmpty ? 'unmatched' : 'awaitingSelection',
         candidates: result.records,
@@ -516,7 +684,7 @@ class MetadataService {
       return;
     }
     final source = server ? ref.provider.substring(7) : null;
-    final id = repository.createJob(media, {
+    final id = await _createJob(media, {
       ..._snapshot(media),
       'refresh': ref.toJson(),
       if (source != null)
@@ -525,7 +693,7 @@ class MetadataService {
         },
     });
     await _run(id, () async {
-      repository.stage(id, 'fetching');
+      await _stage(id, 'fetching');
       final request = MetadataRequest(
         action: MetadataAction.details,
         kind: ref.kind,
@@ -543,20 +711,35 @@ class MetadataService {
           appStrings.errDetailIdentityMismatch,
         );
       }
-      library.transaction(() {
-        _check(id);
-        repository.stage(id, 'applying');
-        repository.apply(
-          media,
-          result.records.single,
-          sourceKey: server ? 'server:$source' : 'tmdb',
-          authority: server ? 300 : 100,
-          expectedRevision: repository.job(id)['revision'] as int,
-          operationId: id,
-        );
-        repository.stage(id, 'completed');
-      });
+      _check(id);
+      await library.write(_applyRefresh, (
+        id,
+        media,
+        result.records.single,
+        server ? 'server:$source' : 'tmdb',
+        server ? 300 : 100,
+      ));
     });
+  }
+
+  static void _applyRefresh(
+    LibraryWriteScope scope,
+    (String id, String media, MetadataRecord record, String key, int authority)
+    a,
+  ) {
+    final (id, media, record, key, authority) = a;
+    final repository = _metadataOf(scope);
+    _checkRevision(repository, id);
+    repository.stage(id, 'applying');
+    repository.apply(
+      media,
+      record,
+      sourceKey: key,
+      authority: authority,
+      expectedRevision: repository.job(id)['revision'] as int,
+      operationId: id,
+    );
+    repository.stage(id, 'completed');
   }
 
   Future<List<SourceEntry>> _directory(ResourceRef parent) async {
@@ -813,12 +996,12 @@ class MetadataService {
           ? await sources.parent(ResourceRef(source, item))
           : ResourceRef(source, item.substring(0, slash + 1));
       if (directory == null) continue;
-      final id = repository.createJob(media, {
+      final id = await _createJob(media, {
         'sidecars': source,
         'sourceRevision': config.revision,
       });
       await _run(id, () async {
-        repository.stage(id, 'collecting');
+        await _stage(id, 'collecting');
         final entries = await _directory(directory);
         final stem = (resource['name'] as String).replaceFirst(
           RegExp(r'\.[^.]+$'),
@@ -892,12 +1075,7 @@ class MetadataService {
         _check(id);
         if (records.isEmpty) {
           // Keep last imported fields, visibly mark vanished NFO sources.
-          for (final row in library.db.select(
-            "SELECT source_key FROM metadata_observations WHERE media_id=? AND source_key LIKE 'nfo:%'",
-            [media],
-          )) {
-            repository.markMissing(media, row['source_key'] as String);
-          }
+          await library.write(_markNfoMissing, media);
           final parsed = evidence(media);
           final selected = repository.association(media);
           final fallback = MetadataRecord(
@@ -922,7 +1100,7 @@ class MetadataService {
           final parents = await _localAncestors(media, enriched, directory);
           _check(id);
           if (enriched.artwork.isEmpty && parents.isEmpty) {
-            repository.stage(id, 'unmatched');
+            await _stage(id, 'unmatched');
             return;
           }
           records.add(enriched);
@@ -949,7 +1127,7 @@ class MetadataService {
                 !repository.compatible(record, selected) &&
                 !(selected.provider.startsWith('nfo:') &&
                     !repository.confirmed(media)))) {
-          repository.stage(
+          await _stage(
             id,
             'awaitingSelection',
             error: 'identityConflict',
@@ -971,28 +1149,62 @@ class MetadataService {
           throw PluginException('cancelled', appStrings.errSourceConfigChanged);
         }
         _check(id);
-        library.transaction(() {
-          _check(id);
-          if (selected == null ||
-              selected.provider.startsWith('nfo:') &&
-                  !repository.confirmed(media)) {
-            library.db.execute(
-              'UPDATE metadata_state SET association=? WHERE media_id=?',
-              [jsonEncode(identity.toJson()), media],
-            );
-          }
-          repository.apply(
-            media,
-            record,
-            sourceKey: keys.first,
-            authority: keys.first.startsWith('filename:') ? 0 : 200,
-            expectedRevision: repository.job(id)['revision'] as int,
-            operationId: id,
-          );
-          repository.attachHierarchy(media, ancestors, operationId: id);
-          repository.stage(id, 'completed', candidates: [record]);
-        });
+        await library.write(_applySidecars, (
+          id,
+          media,
+          selected,
+          identity,
+          record,
+          keys.first,
+          ancestors,
+        ));
       });
+    }
+  }
+
+  static void _applySidecars(
+    LibraryWriteScope scope,
+    (
+      String id,
+      String media,
+      MetadataRef? selected,
+      MetadataRef identity,
+      MetadataRecord record,
+      String key,
+      List<({String scope, MetadataRecord record})> ancestors,
+    )
+    a,
+  ) {
+    final (id, media, selected, identity, record, key, ancestors) = a;
+    final repository = _metadataOf(scope);
+    _checkRevision(repository, id);
+    if (selected == null ||
+        selected.provider.startsWith('nfo:') && !repository.confirmed(media)) {
+      repository.ensure(media);
+      scope.library.execute(
+        'UPDATE metadata_state SET association=? WHERE media_id=?',
+        [jsonEncode(identity.toJson()), media],
+      );
+    }
+    repository.apply(
+      media,
+      record,
+      sourceKey: key,
+      authority: key.startsWith('filename:') ? 0 : 200,
+      expectedRevision: repository.job(id)['revision'] as int,
+      operationId: id,
+    );
+    repository.attachHierarchy(media, ancestors, operationId: id);
+    repository.stage(id, 'completed', candidates: [record]);
+  }
+
+  static void _markNfoMissing(LibraryWriteScope scope, String media) {
+    final repository = _metadataOf(scope);
+    for (final row in scope.library.select(
+      "SELECT source_key FROM metadata_observations WHERE media_id=? AND source_key LIKE 'nfo:%'",
+      [media],
+    )) {
+      repository.markMissing(media, row['source_key'] as String);
     }
   }
 

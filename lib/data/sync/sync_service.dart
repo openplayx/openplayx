@@ -62,6 +62,12 @@ class _PlaybackStartDeadline {
 
 // Copy first so a crash between the two databases never strands an old
 // client's consent/outbox. Equal retry copies are harmless; conflicts fail closed.
+void _copyLibrarySpace(LibraryWriteScope scope, (String, String) a) {
+  for (final table in ['account_progress', 'account_subtitle_choices']) {
+    _copySpacePartition(scope.library, table, 'account_id', a.$1, a.$2);
+  }
+}
+
 void _copySpacePartition(
   Database db,
   String table,
@@ -102,6 +108,7 @@ class AccountSyncService extends ChangeNotifier {
     RelaySubscription? platformAccount,
     SourceSecureStore? spaceSecrets,
     this.executor,
+    this.writer,
   }) : store = SyncStore(configuration),
        _injectedAccount = account,
        _platformAccount =
@@ -119,6 +126,44 @@ class AccountSyncService extends ChangeNotifier {
   }
   final Database configuration, library;
   final LibraryWorkExecutor? Function()? executor;
+
+  /// The engine's library writer when it is another connection; null when
+  /// [library] itself writes (the writer isolate, in-memory libraries).
+  final LibraryWriter? Function()? writer;
+  late final _localScope = LibraryWriteScope(library, configuration)
+    ..register<AccountSyncService>(this);
+
+  /// Runs [operation] on the library writer, here when [library] writes.
+  Future<R> writeLibrary<A, R>(LibraryWrite<A, R> operation, A arguments) {
+    final target = writer?.call();
+    if (target == null) {
+      return Future.value(
+        LibraryDatabase.transaction(
+          library,
+          () => operation(_localScope, arguments),
+        ),
+      );
+    }
+    return target.write(operation, arguments);
+  }
+
+  /// A library projection write that callers need not wait for: it runs at
+  /// once when [library] writes, else in order on the writer.
+  void _queueLibrary(String sql, List<Object?> parameters) {
+    final target = writer?.call();
+    if (target == null) {
+      library.execute(sql, parameters);
+      return;
+    }
+    unawaited(
+      target.write(LibraryStatements.execute, (sql, parameters)).catchError((
+        Object _,
+      ) {
+        // A projection: the next pull or restore writes it again.
+      }),
+    );
+  }
+
   final SyncStore store;
   final RelaySubscription? _injectedAccount;
   final RelaySubscription _platformAccount, _spaceAccount;
@@ -305,16 +350,7 @@ class AccountSyncService extends ChangeNotifier {
         configuration.execute('ROLLBACK');
         rethrow;
       }
-      library.execute('BEGIN IMMEDIATE');
-      try {
-        for (final table in ['account_progress', 'account_subtitle_choices']) {
-          _copySpacePartition(library, table, 'account_id', owner, space);
-        }
-        library.execute('COMMIT');
-      } catch (_) {
-        library.execute('ROLLBACK');
-        rethrow;
-      }
+      await writeLibrary(_copyLibrarySpace, (owner, space));
       ConfigurationDatabase.writeSetting(
         configuration,
         'sync_space_migrations',
@@ -812,7 +848,7 @@ class AccountSyncService extends ChangeNotifier {
               45000) {
         continue;
       }
-      library.execute(
+      _queueLibrary(
         '''INSERT INTO account_progress(account_id,resource_id,session,position,duration,updated_at,completed)
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET
         session=excluded.session,position=excluded.position,duration=excluded.duration,completed=excluded.completed,updated_at=excluded.updated_at

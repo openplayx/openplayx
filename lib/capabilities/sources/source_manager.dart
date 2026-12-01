@@ -21,6 +21,7 @@ import '../../data/sources/onedrive_source.dart';
 import '../../data/sources/dropbox_source.dart';
 import '../../data/sources/baidu_source.dart';
 import '../../data/library/library_database.dart';
+import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
 import '../../data/sources/file_sources.dart';
 import '../../data/sources/dlna_source.dart';
@@ -155,6 +156,15 @@ class SourceManager {
 
   /// Runtime state per instance (`source_state` in library.sqlite3).
   SourceStateStore? _state;
+
+  /// Writes runtime state through the library's single writer from now on;
+  /// until then the state store's own connection writes it.
+  set libraryWriter(LibraryWriter? writer) {
+    _libraryWriter = writer;
+    _state?.writer = writer;
+  }
+
+  LibraryWriter? _libraryWriter;
   bool _ownsState = false;
   late final SourceCredentialBroker _credentials;
   RemoteAccessService? _remote;
@@ -287,7 +297,10 @@ class SourceManager {
   Future<void> _load() async {
     _configuration ??= await SourceConfigurationService.open();
     if (_state == null) {
-      _state = SourceStateStore(await LibraryDatabase.open('library.sqlite3'));
+      _state = SourceStateStore(
+        await LibraryDatabase.open('library.sqlite3'),
+        writer: _libraryWriter,
+      );
       _ownsState = true;
     }
     final remote = await remoteSettings;

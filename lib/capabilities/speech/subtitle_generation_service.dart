@@ -1,3 +1,5 @@
+import '../../data/library/library_task_tables.dart';
+import '../../data/library/library_work_executor.dart';
 import '../../data/storage/app_directories.dart';
 
 import 'dart:async';
@@ -239,29 +241,17 @@ class SubtitleGenerationService {
     required this.backends,
     required this.root,
     this.switches,
-  }) {
-    db.execute('''CREATE TABLE IF NOT EXISTS transcription_tasks (
-      id TEXT PRIMARY KEY, caller TEXT NOT NULL, transcribe INTEGER NOT NULL,
-      resource_source TEXT NOT NULL, resource_item TEXT NOT NULL,
-      resource_name TEXT NOT NULL, fingerprint TEXT, track_ref TEXT,
-      track_index INTEGER, range_start_ms INTEGER NOT NULL, range_end_ms INTEGER,
-      whole INTEGER NOT NULL DEFAULT 0, backend_id TEXT, backend_kind TEXT,
-      model_id TEXT, model_revision TEXT, engine_version TEXT, language TEXT,
-      state TEXT NOT NULL, stage TEXT, error TEXT, stage_ms TEXT,
-      extract_task_id TEXT, audio_artifact_id TEXT, audio_sha256 TEXT,
-      audio_owned INTEGER NOT NULL DEFAULT 0, remote_job_id TEXT,
-      remote_cleanup TEXT, transcript_path TEXT, cache_key TEXT, request_key TEXT,
-      transcript_artifact_id TEXT, subtitle_artifact_id TEXT,
-      created INTEGER NOT NULL, updated INTEGER NOT NULL)''');
-    db.execute('''CREATE TABLE IF NOT EXISTS subtitle_bindings (
-      id TEXT PRIMARY KEY, task_id TEXT NOT NULL, subtitle_artifact_id TEXT NOT NULL,
-      transcript_artifact_id TEXT, resource_source TEXT NOT NULL,
-      resource_item TEXT NOT NULL, fingerprint TEXT, track_index INTEGER,
-      range_start_ms INTEGER NOT NULL, range_end_ms INTEGER NOT NULL,
-      partial INTEGER NOT NULL, language TEXT, backend TEXT, model_id TEXT,
-      model_revision TEXT, preset_revision INTEGER, format TEXT NOT NULL,
-      created INTEGER NOT NULL)''');
+    LibraryWriter? writer,
+  }) : writer = writer ?? InlineLibraryWriter.of(db) {
+    // The library schema has the tables; a bare connection writes its own.
+    if (writer == null) LibraryTaskTables.ensure(db);
   }
+
+  /// Writes the task tables: the library's writer, or [db] itself.
+  final LibraryWriter writer;
+
+  Future<void> _write(String sql, List<Object?> parameters) =>
+      writer.write(LibraryStatements.execute, (sql, parameters));
 
   static SubtitleGenerationService? current;
 
@@ -303,14 +293,18 @@ class SubtitleGenerationService {
     return Directory('${base.path}/$name').create(recursive: true);
   }
 
-  void _update(String id, Map<String, Object?> values) {
+  Future<void> _update(String id, Map<String, Object?> values) async {
     final keys = values.keys.toList();
-    db.execute(
+    await _write(
       'UPDATE transcription_tasks SET ${keys.map((k) => '$k=?').join(',')},updated=? WHERE id=?',
       [...keys.map((k) => values[k]), _now, id],
     );
     if (!_changes.isClosed) _changes.add(id);
   }
+
+  /// [_update] from synchronous code; later writes stay in order behind it.
+  void _queueUpdate(String id, Map<String, Object?> values) =>
+      unawaited(_update(id, values).catchError((Object _) {}));
 
   // ------------------------------------------------------------- inspect
 
@@ -381,18 +375,15 @@ class SubtitleGenerationService {
   /// two tasks.
   SubtitleRun? _activeFor(String key) {
     for (final run in _runs.values) {
-      final rows = db.select(
-        'SELECT request_key FROM transcription_tasks WHERE id=?',
-        [run.taskId],
-      );
-      if (rows.isNotEmpty &&
-          rows.first['request_key'] == key &&
-          !run.current.status.terminal) {
+      if (_requestKeys[run.taskId] == key && !run.current.status.terminal) {
         return run;
       }
     }
     return null;
   }
+
+  /// Request keys of [_runs], known before their rows are written.
+  final _requestKeys = <String, String>{};
 
   SubtitleRun start(SubtitleRequest r) {
     if (r.startMs < 0 ||
@@ -423,7 +414,8 @@ class SubtitleGenerationService {
     final config = r.transcribe
         ? backends.get(r.backendId ?? backends.defaultBackendId)
         : null;
-    db.execute(
+    _requestKeys[id] = key;
+    final inserted = _write(
       '''INSERT INTO transcription_tasks (id,caller,transcribe,resource_source,
          resource_item,resource_name,track_ref,range_start_ms,range_end_ms,whole,
          backend_id,backend_kind,model_id,language,state,stage,request_key,created,updated)
@@ -454,7 +446,7 @@ class SubtitleGenerationService {
       id,
       SubtitleRunState(taskId: id, status: SubtitleRunStatus.running),
     );
-    unawaited(_execute(run, r, config));
+    unawaited(_execute(run, r, config, inserted));
     return run;
   }
 
@@ -462,6 +454,7 @@ class SubtitleGenerationService {
     SubtitleRun run,
     SubtitleRequest r,
     AsrBackendConfig? config,
+    Future<void> inserted,
   ) async {
     final id = run.taskId;
     final stageMs = <String, int>{};
@@ -472,7 +465,7 @@ class SubtitleGenerationService {
         stageMs[stage.name] = (stageMs[stage.name] ?? 0) + _now - stageStart;
         stage = next;
         stageStart = _now;
-        _update(id, {'stage': next.name, 'stage_ms': jsonEncode(stageMs)});
+        _queueUpdate(id, {'stage': next.name, 'stage_ms': jsonEncode(stageMs)});
       }
       run._emit(
         run.current.copyWith(
@@ -490,6 +483,7 @@ class SubtitleGenerationService {
     }
 
     try {
+      await inserted;
       // 1. Resource, tracks and range.
       enter(AsrStage.preparing);
       final info = await inspect(r.resource);
@@ -518,7 +512,7 @@ class SubtitleGenerationService {
           end = min(end, duration);
         }
       }
-      _update(id, {
+      await _update(id, {
         'fingerprint': info.fingerprint,
         'track_ref': track.ref,
         'track_index': track.index,
@@ -544,7 +538,7 @@ class SubtitleGenerationService {
         final work = await _dir('work');
         final file = File('${work.path}/$id.transcript.json');
         await file.writeAsString(jsonEncode(transcript.toJson()));
-        _update(id, {
+        await _update(id, {
           'transcript_path': file.path,
           'model_id': transcript.modelId,
           'model_revision': transcript.modelRevision,
@@ -583,7 +577,7 @@ class SubtitleGenerationService {
       final path = media.artifactPath(audio.artifactId);
       if (path == null) throw const SubtitleException('audio_unavailable');
       final sha = (await sha256.bind(File(path).openRead()).first).toString();
-      _update(id, {'audio_sha256': sha});
+      await _update(id, {'audio_sha256': sha});
       final backend = backends.backend(config!.id);
       final status = await backend.status();
       check();
@@ -623,7 +617,7 @@ class SubtitleGenerationService {
             report: (s, {processedMs, totalMs}) =>
                 enter(s, processed: processedMs, total: totalMs),
             remoteJob: (remote) {
-              _update(id, {'remote_job_id': remote});
+              _queueUpdate(id, {'remote_job_id': remote});
               run._emit(run.current.copyWith(remoteJobId: remote));
             },
           ),
@@ -670,7 +664,7 @@ class SubtitleGenerationService {
       final work = await _dir('work');
       final file = File('${work.path}/$id.transcript.json');
       await file.writeAsString(jsonEncode(transcript.toJson()));
-      _update(id, {
+      await _update(id, {
         'transcript_path': file.path,
         'cache_key': cacheKey,
         'model_id': transcript.modelId,
@@ -695,7 +689,7 @@ class SubtitleGenerationService {
       final remote = result?.remoteJobId;
       if (remote != null && backend is HttpAsrBackend) {
         final deleted = await backend.deleteRemote(remote);
-        _update(id, {'remote_cleanup': deleted ? 'done' : 'pending'});
+        await _update(id, {'remote_cleanup': deleted ? 'done' : 'pending'});
       }
     } catch (e) {
       final code = switch (e) {
@@ -705,7 +699,7 @@ class SubtitleGenerationService {
         _ => 'internal_error',
       };
       final cancelled = code == 'cancelled' || run.cancelToken.cancelled;
-      _update(id, {'error': cancelled ? 'cancelled' : code});
+      await _update(id, {'error': cancelled ? 'cancelled' : code});
       run._emit(run.current.copyWith(error: cancelled ? 'cancelled' : code));
       _finish(
         run,
@@ -908,7 +902,7 @@ class SubtitleGenerationService {
       final part = File('$path.part');
       await part.writeAsString(content, flush: true);
       await part.rename(path);
-      db.execute('INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)', [
+      await _write('INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)', [
         artifact,
         id,
         kind,
@@ -920,7 +914,7 @@ class SubtitleGenerationService {
       return artifact;
     }
 
-    _update(id, {
+    await _update(id, {
       'transcript_artifact_id': await publish(
         'transcript',
         'json',
@@ -953,7 +947,7 @@ class SubtitleGenerationService {
             : 'failed',
       }),
     );
-    _update(run.taskId, {
+    _queueUpdate(run.taskId, {
       'state': status.name,
       'stage_ms': jsonEncode(stageMs),
     });
@@ -973,13 +967,13 @@ class SubtitleGenerationService {
       // Deletion only succeeds once the job is terminal; retry briefly.
       for (var i = 0; i < 5; i++) {
         if (await backend.deleteRemote(remote)) {
-          _update(taskId, {'remote_cleanup': 'done'});
+          await _update(taskId, {'remote_cleanup': 'done'});
           return;
         }
         await Future<void>.delayed(Duration(seconds: 2 << i));
       }
     } catch (_) {}
-    _update(taskId, {'remote_cleanup': 'pending'});
+    await _update(taskId, {'remote_cleanup': 'pending'});
   }
 
   Transcript? _cachedTranscript(String key) {
@@ -1029,13 +1023,13 @@ class SubtitleGenerationService {
       final artifact = row['audio_artifact_id'] as String;
       final path = media.artifactPath(artifact);
       if (path != null && File(path).existsSync()) {
-        _update(id, {'audio_artifact_id': artifact, 'audio_owned': 0});
+        await _update(id, {'audio_artifact_id': artifact, 'audio_owned': 0});
         return _describeAudio(artifact, path, track.index, reused: true);
       }
     }
     final Map<String, dynamic> task;
     try {
-      task = media.submit(
+      task = await media.submit(
         ref: r.resource,
         resourceName: r.resourceName,
         presetId: MediaPreset.speechWav.id,
@@ -1051,11 +1045,11 @@ class SubtitleGenerationService {
       throw SubtitleException(_mediaCode(e));
     }
     final taskId = task['task_id'] as String;
-    _update(id, {'extract_task_id': taskId});
+    await _update(id, {'extract_task_id': taskId});
     run.cancelToken.onCancel(() {
-      try {
-        media.cancel(taskId);
-      } catch (_) {}
+      unawaited(
+        media.cancel(taskId).catchError((Object _) => <String, dynamic>{}),
+      );
     });
     final finished = Completer<Map<String, dynamic>>();
     void check(String changed) {
@@ -1090,7 +1084,7 @@ class SubtitleGenerationService {
       );
     }
     final artifact = (t['artifact'] as Map)['artifact_ref'] as String;
-    _update(id, {'audio_artifact_id': artifact, 'audio_owned': 1});
+    await _update(id, {'audio_artifact_id': artifact, 'audio_owned': 1});
     final path = media.artifactPath(artifact);
     if (path == null) throw const SubtitleException('audio_unavailable');
     return _describeAudio(artifact, path, track.index, reused: false);
@@ -1233,27 +1227,32 @@ class SubtitleGenerationService {
     final label = partial
         ? '${t.rangeStartMs ~/ 1000}-${t.rangeEndMs ~/ 1000}s'
         : 'full';
-    db.execute('BEGIN');
-    try {
-      db.execute('INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)', [
-        subtitleArtifact,
-        taskId,
-        'subtitle',
-        subtitlePath,
-        '$base.${t.language}.asr.$label.${format.extension}',
-        subtitleBytes,
-        _now,
-      ]);
-      db.execute('INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)', [
-        transcriptArtifact,
-        taskId,
-        'transcript',
-        transcriptPath,
-        '$base.${t.language}.asr.$label.json',
-        transcriptBytes,
-        _now,
-      ]);
-      db.execute(
+    await writer.write(LibraryStatements.all, [
+      (
+        'INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)',
+        [
+          subtitleArtifact,
+          taskId,
+          'subtitle',
+          subtitlePath,
+          '$base.${t.language}.asr.$label.${format.extension}',
+          subtitleBytes,
+          _now,
+        ],
+      ),
+      (
+        'INSERT INTO media_artifacts VALUES (?,?,?,?,?,?,?)',
+        [
+          transcriptArtifact,
+          taskId,
+          'transcript',
+          transcriptPath,
+          '$base.${t.language}.asr.$label.json',
+          transcriptBytes,
+          _now,
+        ],
+      ),
+      (
         '''INSERT INTO subtitle_bindings (id,task_id,subtitle_artifact_id,
            transcript_artifact_id,resource_source,resource_item,fingerprint,
            track_index,range_start_ms,range_end_ms,partial,language,backend,
@@ -1279,12 +1278,8 @@ class SubtitleGenerationService {
           format.extension,
           _now,
         ],
-      );
-      db.execute('COMMIT');
-    } catch (_) {
-      db.execute('ROLLBACK');
-      rethrow;
-    }
+      ),
+    ]);
     if (!_changes.isClosed) _changes.add(taskId);
     return {
       'binding_id': bindingId,
@@ -1337,14 +1332,14 @@ class SubtitleGenerationService {
       );
       if (users.isEmpty) await media.deleteArtifact(audio);
     }
-    _update(taskId, {'transcript_path': null, 'audio_artifact_id': null});
+    await _update(taskId, {'transcript_path': null, 'audio_artifact_id': null});
   }
 
   /// Startup: unfinished tasks become interrupted (no background promise),
   /// debug leftovers are removed, unregistered saved files are deleted and
   /// pending remote deletions are retried.
   Future<void> recover() async {
-    db.execute(
+    await _write(
       "UPDATE transcription_tasks SET state='interrupted',error='interrupted',updated=? WHERE state IN ('running','cancelling')",
       [_now],
     );

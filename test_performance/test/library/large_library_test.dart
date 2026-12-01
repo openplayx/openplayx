@@ -10,9 +10,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('100k library: indexed pages, cached counts and bounded queue claims', () async {
     final root = Directory.systemTemp.createTempSync('opx-100k-');
+    // Times SQL on this connection, so it writes itself.
     final library = LibraryService(
       sqlite3.open('${root.path}/library.sqlite3'),
       configuration: sqlite3.open('${root.path}/configuration.sqlite3'),
+      ownWriter: true,
     );
     addTearDown(() {
       library.close();

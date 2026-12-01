@@ -9,6 +9,7 @@ import '../metadata/metadata_repository.dart';
 import '../metadata/metadata_queue.dart';
 import '../sources/source_state_store.dart';
 import '../../l10n/l10n.dart';
+import 'library_task_tables.dart';
 import 'scan_status.dart';
 
 /// `library.sqlite3`: what the App produces while it is used (scan results,
@@ -29,10 +30,32 @@ abstract final class LibraryDatabase {
     }
     final dir = await appSupportDirectory();
     await dir.create(recursive: true);
-    return sqlite3.open('${dir.path}${Platform.pathSeparator}$name');
+    return openPath('${dir.path}${Platform.pathSeparator}$name');
   }
 
+  /// How long a connection waits for another connection's write lock.
+  /// `busy_timeout` belongs to the connection, not the file: every
+  /// connection must set it, or contention fails at once with
+  /// `database is locked`.
+  static const busyTimeout = Duration(seconds: 5);
+
+  /// Opens a connection to an existing library file, ready to wait on locks.
+  static Database openPath(
+    String path, {
+    OpenMode mode = OpenMode.readWriteCreate,
+  }) {
+    final db = sqlite3.open(path, mode: mode);
+    configureConnection(db);
+    return db;
+  }
+
+  /// Per-connection settings every library connection needs.
+  static void configureConnection(Database db) =>
+      db.execute('PRAGMA busy_timeout=${busyTimeout.inMilliseconds}');
+
+  /// Runs [action] in a write transaction, or inside the one already open.
   static T transaction<T>(Database db, T Function() action) {
+    if (!db.autocommit) return action();
     db.execute('BEGIN IMMEDIATE');
     try {
       final result = action();
@@ -47,7 +70,7 @@ abstract final class LibraryDatabase {
   static void initialize(Database db, {bool recoverInterrupted = true}) {
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) throw StateError(appStrings.libraryDbTooNew);
-    db.execute('PRAGMA busy_timeout=5000');
+    configureConnection(db);
     db.execute('PRAGMA journal_mode=WAL');
     if (current != 0 && current < 5) {
       throw StateError(appStrings.syncLegacyDatabase);
@@ -81,6 +104,7 @@ abstract final class LibraryDatabase {
     // revision, connection result), keyed by its id in
     // `plugin_instance_configs` of configuration.sqlite3; see SourceStateStore.
     SourceStateStore.ensureTable(db);
+    LibraryTaskTables.ensure(db);
     db.execute(
       'CREATE TABLE IF NOT EXISTS scan_clocks(file_source_id TEXT PRIMARY KEY,operation_id TEXT NOT NULL,completed INTEGER NOT NULL)',
     );

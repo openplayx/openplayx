@@ -625,13 +625,20 @@ class WebPlaybackService extends ChangeNotifier {
       _json(r, 429, {'error': 'playback_limit'});
       return;
     }
+    final String progressSession;
+    try {
+      progressSession = await catalog.beginProgress(media);
+    } catch (_) {
+      await stream.release();
+      rethrow;
+    }
     final sid = _token();
     final s = WebPlaybackSession(
       id: sid,
       owner: owner,
       media: media,
       device: device.name,
-      progressSession: catalog.beginProgress(media),
+      progressSession: progressSession,
       stream: stream,
       mediaToken: packaged ? _token() : null,
     );
@@ -667,7 +674,7 @@ class WebPlaybackService extends ChangeNotifier {
     s.lastSeen = DateTime.now();
     s.positionMs = min(p, d);
     s.durationMs = d;
-    catalog.saveProgress(
+    await catalog.saveProgress(
       s.media,
       s.progressSession,
       s.positionMs,

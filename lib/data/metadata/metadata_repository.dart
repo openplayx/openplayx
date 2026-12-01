@@ -142,43 +142,48 @@ class MetadataRepository {
     'INSERT OR IGNORE INTO metadata_state(media_id,fallback_title) SELECT id,title FROM media WHERE id=?',
     [media],
   );
-  int revision(String media) {
-    ensure(media);
-    return db.select('SELECT revision FROM metadata_state WHERE media_id=?', [
-          media,
-        ]).single['revision']
-        as int;
+
+  /// The metadata state row of [media], or its defaults while none was
+  /// written: reading never writes, so pages can read on any connection.
+  /// Throws for media that does not exist.
+  Map<String, Object?> _state(String media) {
+    final row = db.select(
+      'SELECT revision,association,confirmed FROM metadata_state WHERE media_id=?',
+      [media],
+    ).firstOrNull;
+    if (row != null) return row;
+    if (db.select('SELECT 1 FROM media WHERE id=?', [media]).isEmpty) {
+      throw StateError('No media $media');
+    }
+    return const {'revision': 0, 'association': null, 'confirmed': 0};
   }
 
+  int revision(String media) => _state(media)['revision'] as int;
+
+  /// Validates [expected] before a write, creating the state row it updates.
   void check(String media, int expected) {
+    ensure(media);
     if (revision(media) != expected) {
       throw PluginException('conflict', appStrings.errInfoChangedReload);
     }
   }
 
-  void _bump(String media) => db.execute(
-    'UPDATE metadata_state SET revision=revision+1 WHERE media_id=?',
-    [media],
-  );
-  MetadataRef? association(String media) {
+  void _bump(String media) {
     ensure(media);
-    final raw =
-        db.select('SELECT association FROM metadata_state WHERE media_id=?', [
-              media,
-            ]).single['association']
-            as String?;
+    db.execute(
+      'UPDATE metadata_state SET revision=revision+1 WHERE media_id=?',
+      [media],
+    );
+  }
+
+  MetadataRef? association(String media) {
+    final raw = _state(media)['association'] as String?;
     return raw == null
         ? null
         : MetadataRef.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
-  bool confirmed(String media) {
-    ensure(media);
-    return db.select('SELECT confirmed FROM metadata_state WHERE media_id=?', [
-          media,
-        ]).single['confirmed'] ==
-        1;
-  }
+  bool confirmed(String media) => _state(media)['confirmed'] == 1;
 
   Map<String, dynamic> fields(String media) {
     final r = db.select(
@@ -611,7 +616,18 @@ class MetadataRepository {
   /// from TMDB are removed, and every item is queued for scraping again.
   /// Files, playback progress, server metadata and manual edits are untouched.
   void clearScraped() {
-    db.execute('BEGIN IMMEDIATE');
+    clearScrapedRows();
+    vacuum();
+    onChanged?.call();
+  }
+
+  /// [clearScraped] without reclaiming space, inside the caller's
+  /// transaction when one is open. Without [rebuild] the projections are
+  /// left for [rebuildBatch], so no single transaction grows with the
+  /// library.
+  void clearScrapedRows({bool rebuild = true}) {
+    final own = db.autocommit;
+    if (own) db.execute('BEGIN IMMEDIATE');
     try {
       // Series/season rows that exist only because TMDB grouped episodes.
       db.execute(
@@ -662,22 +678,46 @@ class MetadataRepository {
       db.execute(
         "UPDATE metadata_queue SET state='queued',phase=0,attempts=0,next_at=0,error_code=NULL,job_id=NULL,lease_owner=NULL,lease_until=NULL,input_key=''",
       );
-      _bulk = true;
-      for (final row in db.select('SELECT media_id FROM metadata_state')) {
-        rebuild(row['media_id'] as String);
+      if (rebuild) {
+        _bulk = true;
+        for (final row in db.select('SELECT media_id FROM metadata_state')) {
+          this.rebuild(row['media_id'] as String);
+        }
       }
-      db.execute('COMMIT');
+      if (own) db.execute('COMMIT');
     } catch (_) {
-      db.execute('ROLLBACK');
+      if (own) db.execute('ROLLBACK');
       rethrow;
     } finally {
       _bulk = false;
     }
-    // Reclaims the freed pages; the file only shrinks after a VACUUM.
+  }
+
+  /// Rebuilds the projections of up to [limit] media after [after], in
+  /// media id order; returns the last one, or null when none was left.
+  String? rebuildBatch(String after, {int limit = 500}) {
+    final ids = [
+      for (final row in db.select(
+        'SELECT media_id FROM metadata_state WHERE media_id>? ORDER BY media_id LIMIT ?',
+        [after, limit],
+      ))
+        row['media_id'] as String,
+    ];
+    _bulk = true;
+    try {
+      ids.forEach(rebuild);
+    } finally {
+      _bulk = false;
+    }
+    return ids.length < limit ? null : ids.last;
+  }
+
+  /// Reclaims freed pages; the file only shrinks after a VACUUM. Runs
+  /// outside any transaction.
+  void vacuum() {
     try {
       db.execute('VACUUM');
     } catch (_) {}
-    onChanged?.call();
   }
 
   Database get _configuration =>

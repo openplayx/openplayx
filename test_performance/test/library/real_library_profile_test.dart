@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
+import 'package:openplayx/data/library/library_work_executor.dart';
 import 'package:openplayx/data/metadata/metadata_queue.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/metadata/metadata_queue_runner.dart';
@@ -54,11 +55,9 @@ void main() {
     await t('fileSources', () async => library.fileSources());
     await t('checkExternalChanges', () async => library.checkExternalChanges());
     await t('queue.pending', () async => worker.queue.pending());
-    final q = MetadataQueue(library.db);
     await t('claim+release x20', () async {
       for (var i = 0; i < 20; i++) {
-        q.claim('p');
-        q.release('p');
+        await library.writer.write(_claimRelease, 'p');
       }
     });
     for (final online in [false, true]) {
@@ -73,4 +72,10 @@ void main() {
       }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
+}
+
+void _claimRelease(LibraryWriteScope scope, String owner) {
+  final queue = MetadataQueue(scope.library);
+  queue.claim(owner);
+  queue.release(owner);
 }

@@ -15,11 +15,32 @@ import '../../data/library/library_database.dart';
 
 /// A serialized writer connection. Only bounded business operations cross the
 /// isolate boundary; UI code never shares a native SQLite handle.
-class LibraryWriteWorker implements LibraryWorkExecutor {
+class LibraryWriteWorker implements LibraryWorkExecutor, LibraryWriter {
   LibraryWriteWorker(this.libraryPath, this.configurationPath);
+
+  /// The engine's writer of [libraryPath], shared by everything that opens
+  /// that library here (Android runs metadata and Space upload tasks side
+  /// by side in one background engine). Each user calls [close] once.
+  factory LibraryWriteWorker.shared(
+    String libraryPath,
+    String configurationPath,
+  ) {
+    final existing = _shared[libraryPath];
+    if (existing != null && !existing._closed) {
+      existing._users++;
+      return existing;
+    }
+    return _shared[libraryPath] = LibraryWriteWorker(
+      libraryPath,
+      configurationPath,
+    );
+  }
+
+  static final _shared = <String, LibraryWriteWorker>{};
   final String libraryPath, configurationPath;
   Future<SendPort>? _starting;
   bool _closed = false;
+  int _users = 1;
 
   Future<SendPort> _start() async {
     final ready = ReceivePort();
@@ -38,19 +59,35 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
   }
 
   @override
-  Future<Object?> request(
-    String operation,
-    Map<String, Object?> arguments,
-  ) async {
+  Future<Object?> request(String operation, Map<String, Object?> arguments) =>
+      _send(operation, arguments);
+
+  @override
+  Future<R> write<A, R>(
+    LibraryWrite<A, R> operation,
+    A arguments, {
+    bool transaction = true,
+  }) async => await _send(operation, arguments, transaction) as R;
+
+  Future<Object?> _send(
+    Object operation,
+    Object? arguments, [
+    bool transaction = true,
+  ]) async {
     if (_closed) throw StateError('Library writer closed');
     final port = await (_starting ??= _start());
     if (_closed) throw StateError('Library writer closed');
     final reply = ReceivePort();
     try {
-      port.send([reply.sendPort, operation, arguments]);
+      port.send([reply.sendPort, operation, arguments, transaction]);
       final response = await reply.first as Map;
-      if (response['error'] != null) {
-        throw StateError(response['error'] as String);
+      if (response.containsKey('error')) {
+        final error = response['error'];
+        final stack = StackTrace.fromString(response['stack'] as String? ?? '');
+        Error.throwWithStackTrace(
+          error is String ? StateError(error) : error as Object,
+          stack,
+        );
       }
       return response['value'];
     } finally {
@@ -60,8 +97,9 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
 
   @override
   void close() {
-    if (_closed) return;
+    if (_closed || --_users > 0) return;
     _closed = true;
+    if (identical(_shared[libraryPath], this)) _shared.remove(libraryPath);
     final starting = _starting;
     if (starting != null) {
       unawaited(
@@ -70,21 +108,58 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
     }
   }
 
-  static Future<void> _serve(List<Object> args) async {
-    Database? db, configuration;
-    LibraryService? service;
+  /// The writer isolate's own service: its writes run on this connection.
+  static LibraryService _service(Database db, Database configuration) =>
+      LibraryService(
+        db,
+        configuration: configuration,
+        initialize: false,
+        startSync: false,
+        ownWriter: true,
+      );
+
+  /// Sends the error itself when it can cross isolates, so callers can catch
+  /// its type; otherwise its description.
+  static void _replyError(SendPort reply, Object error, StackTrace stack) {
     try {
-      db = sqlite3.open(args[1] as String);
-      configuration = sqlite3.open(args[2] as String);
-      for (final connection in [db, configuration]) {
-        connection.execute('PRAGMA busy_timeout=5000');
+      reply.send({'error': error, 'stack': '$stack'});
+    } catch (_) {
+      reply.send({'error': '$error', 'stack': '$stack'});
+    }
+  }
+
+  static Future<void> _serve(List<Object> args) async {
+    Database? libraryDb, configurationDb;
+    LibraryService? shared;
+    try {
+      libraryDb = LibraryDatabase.openPath(args[1] as String);
+      configurationDb = sqlite3.open(args[2] as String);
+      for (final connection in [libraryDb, configurationDb]) {
+        LibraryDatabase.configureConnection(connection);
         connection.execute('PRAGMA foreign_keys=ON');
       }
+      final db = libraryDb, configuration = configurationDb;
       final receive = ReceivePort();
       (args[0] as SendPort).send(receive.sendPort);
-      await for (final dynamic message in receive) {
-        if (message == null) break;
+      // A write from the UI does not wait for a long batched operation to
+      // finish, only for its current batch. Every transaction is
+      // synchronous, so none interleave.
+      Future<void> handle(List<dynamic> message) async {
         final reply = message[0] as SendPort;
+        if (message[1] is Function) {
+          final service = shared ??= _service(db, configuration);
+          try {
+            final value = service.localWriter.runDynamic(
+              message[1] as Function,
+              message[2],
+              transaction: message[3] as bool,
+            );
+            reply.send({'value': value});
+          } catch (error, stack) {
+            _replyError(reply, error, stack);
+          }
+          return;
+        }
         final operation = message[1] as String;
         final a = message[2] as Map;
         try {
@@ -97,12 +172,7 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
             );
             SyncStore(configuration);
           } else {
-            service ??= LibraryService(
-              db,
-              configuration: configuration,
-              initialize: false,
-              startSync: false,
-            );
+            final service = shared ??= _service(db, configuration);
             switch (operation) {
               case 'metadataReconcile':
                 value = await MetadataReconciler.run(
@@ -195,18 +265,33 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
           }
           reply.send({'value': value});
         } catch (error, stack) {
-          reply.send({'error': '$error\n$stack'});
+          _replyError(reply, error, stack);
+        }
+      }
+
+      // Named operations keep their order among themselves; writes run as
+      // soon as they arrive.
+      var operations = Future<void>.value();
+      await for (final dynamic message in receive) {
+        if (message == null) break;
+        final request = message as List<dynamic>;
+        if (request[1] is Function) {
+          await handle(request);
+        } else {
+          operations = operations.then((_) => handle(request));
         }
       }
       receive.close();
+      await operations;
     } catch (error) {
       (args[0] as SendPort).send({'error': '$error'});
     } finally {
+      final service = shared;
       if (service != null) {
         service.close();
       } else {
-        db?.close();
-        configuration?.close();
+        libraryDb?.close();
+        configurationDb?.close();
       }
     }
   }

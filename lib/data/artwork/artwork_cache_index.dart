@@ -97,7 +97,8 @@ abstract final class ArtworkCacheIndex {
             .toSet();
         final libraryPath = request['retainedLibrary'] as String?;
         if (retained == null && libraryPath != null && libraryPath.isNotEmpty) {
-          final library = sqlite3.open(libraryPath, mode: OpenMode.readOnly);
+          final library = sqlite3.open(libraryPath, mode: OpenMode.readOnly)
+            ..execute('PRAGMA busy_timeout=5000');
           try {
             final revisions = request['revisions'] as Map;
             retained = {

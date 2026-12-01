@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -5,6 +6,7 @@ import 'tmdb_credentials.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_reconciler.dart';
 import '../sources/source_manager.dart';
@@ -150,7 +152,7 @@ class MetadataQueueRunner {
         index++
       ) {
         if (_stopped || library.isClosing) break;
-        final work = queue.claim(owner, allowOnline: allowOnline);
+        final work = await library.writer.write(_claim, (owner, allowOnline));
         if (work == null) break;
         final media = work['media_id'] as String;
         _activeMedia = media;
@@ -180,7 +182,7 @@ class MetadataQueueRunner {
                   'cancelled',
                 ].contains(failure.code);
             final attempts = queue.item(media)!['attempts'] as int;
-            queue.finish(
+            await _finish(
               media,
               owner,
               failure.code == 'authRequired'
@@ -199,7 +201,11 @@ class MetadataQueueRunner {
         }
       }
     } finally {
-      queue.release(owner);
+      try {
+        await library.writer.write(_release, owner);
+      } catch (_) {
+        // The library is closing; the lease expires and the item is retried.
+      }
       _owner = null;
       _activeMedia = null;
       library.endMetadataWork(owner);
@@ -237,30 +243,88 @@ class MetadataQueueRunner {
       return;
     }
     if (!_valid(media, owner) || metadata.revision(media) != revision) return;
-    library.transaction(() {
-      final applied = metadata.apply(
-        media,
-        MetadataRecord(
-          ref: MetadataRef('video-cover', MediaKind.movie, media),
-          fields: const {},
-          artwork: [image],
-        ),
-        sourceKey: 'video-cover',
-        authority: 0,
-        expectedRevision: revision,
-        operationId: 'video-cover:$media:$revision',
-      );
-      if (applied && pendingJob != null) {
-        // Artwork alone does not invalidate the candidates we just fetched.
-        // Rebase only this job from the exact revision used for our cover;
-        // concurrent user edits must still make a candidate job stale.
-        library.db.execute(
-          'UPDATE metadata_jobs SET revision=? WHERE id=? AND revision=?',
-          [metadata.revision(media), pendingJob, revision],
-        );
-      }
-    });
+    await library.write(_applyFallbackCover, (
+      media,
+      revision,
+      image,
+      pendingJob,
+    ));
   }
+
+  static void _applyFallbackCover(
+    LibraryWriteScope scope,
+    (String, int, ArtworkDescriptor, String?) a,
+  ) {
+    final (media, revision, image, pendingJob) = a;
+    final metadata = scope.get<LibraryService>().metadata;
+    final applied = metadata.apply(
+      media,
+      MetadataRecord(
+        ref: MetadataRef('video-cover', MediaKind.movie, media),
+        fields: const {},
+        artwork: [image],
+      ),
+      sourceKey: 'video-cover',
+      authority: 0,
+      expectedRevision: revision,
+      operationId: 'video-cover:$media:$revision',
+    );
+    if (applied && pendingJob != null) {
+      // Artwork alone does not invalidate the candidates we just fetched.
+      // Rebase only this job from the exact revision used for our cover;
+      // concurrent user edits must still make a candidate job stale.
+      scope.library.execute(
+        'UPDATE metadata_jobs SET revision=? WHERE id=? AND revision=?',
+        [metadata.revision(media), pendingJob, revision],
+      );
+    }
+  }
+
+  static Map<String, Object?>? _claim(
+    LibraryWriteScope scope,
+    (String owner, bool allowOnline) a,
+  ) {
+    final row = MetadataQueue(scope.library).claim(a.$1, allowOnline: a.$2);
+    return row == null ? null : Map.of(row);
+  }
+
+  static void _release(LibraryWriteScope scope, String owner) =>
+      MetadataQueue(scope.library).release(owner);
+
+  static bool _finishItem(
+    LibraryWriteScope scope,
+    (String, String, String, String?, String?, int?, Duration, bool) a,
+  ) => MetadataQueue(scope.library).finish(
+    a.$1,
+    a.$2,
+    a.$3,
+    error: a.$4,
+    job: a.$5,
+    phase: a.$6,
+    delay: a.$7,
+    retryable: a.$8,
+  );
+
+  /// [MetadataQueue.finish] on the library writer.
+  Future<bool> _finish(
+    String media,
+    String owner,
+    String state, {
+    String? error,
+    String? job,
+    int? phase,
+    Duration delay = Duration.zero,
+    bool retryable = false,
+  }) => library.writer.write(_finishItem, (
+    media,
+    owner,
+    state,
+    error,
+    job,
+    phase,
+    delay,
+    retryable,
+  ));
 
   Future<void> _images(String media, String owner) async {
     final selected = [
@@ -563,7 +627,7 @@ class MetadataQueueRunner {
             caseSensitive: false,
           ).hasMatch(r['name'] as String),
         )) {
-      queue.finish(media, owner, 'skipped', error: 'notFilmMedia');
+      await _finish(media, owner, 'skipped', error: 'notFilmMedia');
       return;
     }
     final service = await _metadata(allowOnline: allowOnline);
@@ -576,7 +640,7 @@ class MetadataQueueRunner {
         ),
       );
       if (!allowOnline && needsNetwork) {
-        queue.finish(media, owner, 'queued', phase: 2);
+        await _finish(media, owner, 'queued', phase: 2);
         return;
       }
       await service.importSidecars(media, skipUnreadable: true);
@@ -586,7 +650,7 @@ class MetadataQueueRunner {
           (jsonDecode(local!['input'] as String) as Map).containsKey(
             'sidecars',
           )) {
-        queue.finish(
+        await _finish(
           media,
           owner,
           'awaitingSelection',
@@ -614,7 +678,7 @@ class MetadataQueueRunner {
           (fields['overview'] == null ||
               library.metadata.selectedArtwork(media) == null)) {
         if (!allowOnline) {
-          queue.finish(media, owner, 'queued', phase: 1);
+          await _finish(media, owner, 'queued', phase: 1);
           return;
         }
         await service.refresh(media);
@@ -631,18 +695,18 @@ class MetadataQueueRunner {
                             ?.isFileSource ==
                         false,
               )) {
-        queue.finish(media, owner, 'queued', phase: 1);
+        await _finish(media, owner, 'queued', phase: 1);
         return;
       }
       if (selected.provider == 'tmdb' &&
           (fields['overview'] == null ||
               library.metadata.selectedArtwork(media) == null)) {
         if (!allowOnline) {
-          queue.finish(media, owner, 'queued', phase: 1);
+          await _finish(media, owner, 'queued', phase: 1);
           return;
         }
         if (!_configured) {
-          queue.finish(
+          await _finish(
             media,
             owner,
             'waitingConfiguration',
@@ -654,7 +718,7 @@ class MetadataQueueRunner {
         await service.refresh(media);
       }
       await _images(media, owner);
-      if (_valid(media, owner)) queue.finish(media, owner, 'completed');
+      if (_valid(media, owner)) await _finish(media, owner, 'completed');
       return;
     }
     final evidence = service.evidence(media);
@@ -663,11 +727,11 @@ class MetadataQueueRunner {
       return;
     }
     if (!allowOnline) {
-      queue.finish(media, owner, 'queued', phase: 1);
+      await _finish(media, owner, 'queued', phase: 1);
       return;
     }
     if (!_configured) {
-      queue.finish(
+      await _finish(
         media,
         owner,
         'waitingConfiguration',
@@ -680,7 +744,7 @@ class MetadataQueueRunner {
       await service.refresh(media);
       await _images(media, owner);
       if (_valid(media, owner)) {
-        queue.finish(media, owner, 'completed', phase: 1);
+        await _finish(media, owner, 'completed', phase: 1);
       }
       return;
     }
@@ -698,10 +762,13 @@ class MetadataQueueRunner {
     final jobInput = jsonDecode(
       library.metadata.job(job)['input'] as String,
     ) as Map<String, dynamic>;
-    library.db.execute('UPDATE metadata_jobs SET input=? WHERE id=?', [
-      jsonEncode({...jobInput, 'automaticMatchRule': matchRule}),
-      job,
-    ]);
+    await library.writer.write(LibraryStatements.execute, (
+      'UPDATE metadata_jobs SET input=? WHERE id=?',
+      [
+        jsonEncode({...jobInput, 'automaticMatchRule': matchRule}),
+        job,
+      ],
+    ));
     var match = await _match(job, evidence, service);
     if (!_valid(media, owner)) return;
     // Release names can carry a year the catalog does not (festival vs.
@@ -720,14 +787,17 @@ class MetadataQueueRunner {
       final retryInput = jsonDecode(
         library.metadata.job(retry)['input'] as String,
       ) as Map<String, dynamic>;
-      library.db.execute('UPDATE metadata_jobs SET input=? WHERE id=?', [
-        jsonEncode({
-          ...retryInput,
-          'automaticMatchRule': matchRule,
-          'yearRetry': evidence.year,
-        }),
-        retry,
-      ]);
+      await library.writer.write(LibraryStatements.execute, (
+        'UPDATE metadata_jobs SET input=? WHERE id=?',
+        [
+          jsonEncode({
+            ...retryInput,
+            'automaticMatchRule': matchRule,
+            'yearRetry': evidence.year,
+          }),
+          retry,
+        ],
+      ));
       match = await _match(retry, evidence, service, nearYear: evidence.year);
       if (!_valid(media, owner)) return;
       if (match != null || _candidates(retry).isNotEmpty) {
@@ -744,7 +814,7 @@ class MetadataQueueRunner {
       // candidates and awaitingSelection while supplying the artwork.
       await _fallbackCover(media, owner, pendingJob: job);
       if (!_valid(media, owner)) return;
-      queue.finish(
+      await _finish(
         media,
         owner,
         noResults ? 'unmatched' : 'awaitingSelection',
@@ -761,7 +831,7 @@ class MetadataQueueRunner {
           .where((c) => c.ref.season == evidence.season)
           .firstOrNull;
       if (season == null) {
-        queue.finish(
+        await _finish(
           media,
           owner,
           'awaitingSelection',
@@ -776,7 +846,7 @@ class MetadataQueueRunner {
         await service.children(job, season.ref);
         if (!_valid(media, owner)) return;
         if (evidence.episodes.length != 1) {
-          queue.finish(
+          await _finish(
             media,
             owner,
             'awaitingSelection',
@@ -805,7 +875,7 @@ class MetadataQueueRunner {
         if (match == null) {
           await _fallbackCover(media, owner);
           if (!_valid(media, owner)) return;
-          queue.finish(
+          await _finish(
             media,
             owner,
             'unmatched',
@@ -820,7 +890,7 @@ class MetadataQueueRunner {
     await service.confirm(job, match.ref, userConfirmed: false);
     await _images(media, owner);
     if (_valid(media, owner)) {
-      queue.finish(media, owner, 'completed', phase: 1, job: job);
+      await _finish(media, owner, 'completed', phase: 1, job: job);
     }
   }
 
@@ -836,8 +906,8 @@ class MetadataQueueRunner {
   }) async {
     final host = service.extraHost(media);
     if (host != null) {
-      service.attachExtra(media, host);
-      queue.finish(media, owner, 'skipped', phase: 1, error: 'extra');
+      await service.attachExtra(media, host);
+      await _finish(media, owner, 'skipped', phase: 1, error: 'extra');
       return;
     }
     if (allowOnline && _configured) {
@@ -853,18 +923,18 @@ class MetadataQueueRunner {
       if (match != null) {
         await service.attachExtraToSeries(job, match.ref);
         if (_valid(media, owner)) {
-          queue.finish(media, owner, 'skipped', phase: 1, error: 'extra');
+          await _finish(media, owner, 'skipped', phase: 1, error: 'extra');
         }
         return;
       }
     }
     if (!allowOnline) {
-      queue.finish(media, owner, 'queued', phase: 1);
+      await _finish(media, owner, 'queued', phase: 1);
       return;
     }
     // The movie or episodes beside it may be identified later.
     if (service.extraHostPending(media)) {
-      queue.finish(
+      await _finish(
         media,
         owner,
         'queued',
@@ -874,13 +944,18 @@ class MetadataQueueRunner {
       );
       return;
     }
-    queue.finish(media, owner, 'unmatched', phase: 1, error: 'extraNoHost');
+    await _finish(media, owner, 'unmatched', phase: 1, error: 'extraNoHost');
   }
 
   void stop() {
     _stopped = true;
     _service?.cancelActive();
-    if (_owner != null && !library.isClosing) queue.release(_owner!);
+    final owner = _owner;
+    if (owner != null && !library.isClosing) {
+      unawaited(
+        library.writer.write(_release, owner).catchError((Object _) {}),
+      );
+    }
   }
 
   Future<void> dispose() async {

@@ -57,14 +57,14 @@ void main() {
         ),
         '',
       );
-      final media = library.register(
+      final media = await library.registerAsync(
         SourceEntry(
           ResourceRef(id, '${root.path}/raw.mkv'),
           'raw.mkv',
           isFolder: false,
         ),
       );
-      addToLibrary(library, media);
+      await addToLibraryAsync(library, media);
       expect(library.query().single['title'], 'raw.mkv');
       await work.initialize(metadataCallbackDispatcher);
       await work.registerOneOffTask(id, metadataCollectTask);

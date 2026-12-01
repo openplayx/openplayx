@@ -135,18 +135,24 @@ class PlaybackHistory implements SubtitleChoiceStore {
     } catch (_) {
       if (!_disposed) onSaveFailed();
     }
-    try {
-      _library?.saveProgress(
-        resource,
-        session,
-        value.position,
-        value.duration,
-        completed: value.status == PlaybackStatus.ended,
-      );
-    } catch (_) {
-      _session = _session.detached();
-      if (!_disposed) onSaveFailed();
-    }
+    final library = _library;
+    if (library == null) return;
+    unawaited(
+      library
+          .saveProgressAsync(
+            resource,
+            session,
+            value.position,
+            value.duration,
+            completed: value.status == PlaybackStatus.ended,
+          )
+          .catchError((Object _) {
+            if (_session.sessionId == session) {
+              _session = _session.detached();
+            }
+            if (!_disposed) onSaveFailed();
+          }),
+    );
   }
 
   @override
@@ -168,7 +174,11 @@ class PlaybackHistory implements SubtitleChoiceStore {
     final resource = _session.resourceId;
     if (resource == null) return;
     try {
-      _library?.saveSubtitleChoice(resource, choice.encode());
+      final saved = _library?.saveSubtitleChoiceAsync(
+        resource,
+        choice.encode(),
+      );
+      if (saved != null) unawaited(saved.catchError((Object _) {}));
       final sync = _library?.space;
       if (sync != null && sync.enabled) {
         final rule = switch (choice) {
@@ -224,10 +234,11 @@ class PlaybackHistory implements SubtitleChoiceStore {
     try {
       final service = await ensureLibrary();
       if (_disposed || generation != _generation) return;
-      final media = service.register(
+      final media = await service.registerAsync(
         entry ?? SourceEntry(ref, name, isFolder: false),
         localPath: localPath,
       );
+      if (_disposed || generation != _generation) return;
       final resource =
           service.resourceFor(ref) ?? service.resources(media).first;
       final id = resource['id'] as String;
@@ -240,7 +251,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
           (checkpoint['position'] as int) > 0) {
         _resume = Duration(milliseconds: checkpoint['position'] as int);
       }
-      final localSession = service.beginSession(id);
+      final localSession = await service.beginSessionAsync(id);
+      if (_disposed || generation != _generation) return;
       _session = _session.copyWith(sessionId: localSession);
       try {
         final cloud = await service.space.begin(id, localSession);

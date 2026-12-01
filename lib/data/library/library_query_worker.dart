@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'library_database.dart';
 import 'library_repository.dart';
 import 'scan_status.dart';
 
@@ -67,7 +68,8 @@ class LibraryQueryWorker {
     try {
       final db = sqlite3.open(args[1] as String, mode: OpenMode.readOnly);
       final config = sqlite3.open(args[2] as String, mode: OpenMode.readOnly);
-      db.execute('PRAGMA busy_timeout=5000');
+      LibraryDatabase.configureConnection(db);
+      LibraryDatabase.configureConnection(config);
       final repository = LibraryRepository.reader(db, config);
       final receive = ReceivePort();
       (args[0] as SendPort).send(receive.sendPort);

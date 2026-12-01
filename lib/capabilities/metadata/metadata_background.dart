@@ -41,7 +41,7 @@ void metadataCallbackDispatcher() {
           databaseName: metadataDatabaseName,
           watchExternalChanges: false,
         );
-        sources = SourceManager();
+        sources = SourceManager()..libraryWriter = library.writer;
         await sources.load();
         runner = _androidRunner = MetadataQueueRunner(library, sources);
         await runner.reconcile();

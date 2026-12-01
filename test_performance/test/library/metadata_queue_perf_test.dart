@@ -41,9 +41,11 @@ void main() {
 
   setUpAll(() async {
     root = await Directory.systemTemp.createTemp('openplayx-perf-');
+    // Times SQL on this connection, so it writes itself.
     library = LibraryService(
       sqlite3.open('${root.path}/library.sqlite3'),
       watchExternalChanges: false,
+      ownWriter: true,
     );
     {
       for (var i = 0; i < items; i++) {

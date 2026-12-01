@@ -9,6 +9,8 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
+import '../../../data/library/library_task_tables.dart';
+import '../../../data/library/library_work_executor.dart';
 import '../../../data/sources/file_sources.dart';
 import '../../../data/sources/source_schema.dart';
 import '../plugin_access.dart';
@@ -181,12 +183,12 @@ class ExternalFileTransfers {
     this.issueReference,
     Future<Directory> Function()? cacheDirectory,
     Future<int?> Function()? availableBytes,
+    LibraryWriter? writer,
   }) : _cacheDirectory = cacheDirectory ?? getTemporaryDirectory,
-       _availableBytes = availableBytes ?? _diskBytes {
-    db.execute(
-      'CREATE TABLE IF NOT EXISTS external_file_tasks '
-      '(id TEXT PRIMARY KEY, data TEXT NOT NULL)',
-    );
+       _availableBytes = availableBytes ?? _diskBytes,
+       writer = writer ?? InlineLibraryWriter.of(db) {
+    // The library schema has the table; a bare connection writes its own.
+    if (writer == null) LibraryTaskTables.ensure(db);
     for (final row in db.select('SELECT id,data FROM external_file_tasks')) {
       final task = Map<String, dynamic>.from(
         jsonDecode(row['data'] as String) as Map,
@@ -203,6 +205,9 @@ class ExternalFileTransfers {
     }
   }
   final Database db;
+
+  /// Persists [_tasks] behind the in-memory state, in order.
+  final LibraryWriter writer;
   final ExternalServiceRegistry services;
   final SourceManager sources;
   final PluginAccess? access;
@@ -260,9 +265,13 @@ class ExternalFileTransfers {
 
   void _emit(String id) {
     if (_disposed) return;
-    db.execute(
-      'INSERT OR REPLACE INTO external_file_tasks(id,data) VALUES (?,?)',
-      [id, jsonEncode(_tasks[id])],
+    unawaited(
+      writer
+          .write(LibraryStatements.execute, (
+            'INSERT OR REPLACE INTO external_file_tasks(id,data) VALUES (?,?)',
+            [id, jsonEncode(_tasks[id])],
+          ))
+          .catchError((Object _) {}),
     );
     _changes.add(id);
   }

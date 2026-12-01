@@ -13,7 +13,7 @@ extension LocalSpaceData on AccountSyncService {
       if (operation['resource_uid'] != null || operation['local_id'] == null)
         continue;
       final current = operation['current'] as Map;
-      library.execute(
+      _queueLibrary(
         '''INSERT INTO account_progress(account_id,resource_id,session,position,duration,updated_at,completed)
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET session=excluded.session,
         position=excluded.position,duration=excluded.duration,updated_at=excluded.updated_at,completed=excluded.completed''',
@@ -410,7 +410,7 @@ extension LocalSpaceData on AccountSyncService {
     });
     if (resource != null) _applyLocalProgressAction(owner, current);
     if (resource == null && local != null) {
-      library.execute(
+      _queueLibrary(
         '''INSERT INTO account_progress(account_id,resource_id,session,position,duration,updated_at,completed)
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET
         session=excluded.session,position=excluded.position,duration=excluded.duration,updated_at=excluded.updated_at,completed=excluded.completed''',

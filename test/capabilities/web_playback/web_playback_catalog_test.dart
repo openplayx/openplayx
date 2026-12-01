@@ -70,15 +70,15 @@ void main() {
     library.db.execute('UPDATE evidence SET available=0');
     expect(catalog.list({a}), isEmpty);
   });
-  test('progress is written with the existing library session guard', () {
+  test('progress is written with the existing library session guard', () async {
     final a = library.addFileSource('a', name: 'Movies');
     final id = add('/a/film.mp4', a, 'a');
     final media = catalog.find({a}, id)!;
-    final session = catalog.beginProgress(media);
-    catalog.saveProgress(media, session, 1200, 6000, false);
+    final session = await catalog.beginProgress(media);
+    await catalog.saveProgress(media, session, 1200, 6000, false);
     expect(library.progressOf(id)!.position.inMilliseconds, 1200);
     final newer = library.beginSession(id);
-    catalog.saveProgress(media, session, 5000, 6000, true);
+    await catalog.saveProgress(media, session, 5000, 6000, true);
     expect(library.progressOf(id)!.position.inMilliseconds, 1200);
     library.saveProgress(
       id,

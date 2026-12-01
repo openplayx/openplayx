@@ -71,7 +71,7 @@ class FileSourceController extends ChangeNotifier {
   Future<void> add(String connection, SourceEntry scope, String name) async {
     final String id;
     try {
-      id = library.addFileSource(
+      id = await library.addFileSourceAsync(
         connection,
         root: scope.ref.id.isEmpty ? null : scope.ref.id,
         name: name,
@@ -89,7 +89,7 @@ class FileSourceController extends ChangeNotifier {
   int impact(String id) => library.fileSourceImpact(id);
 
   void rename(String id, String name) => library.renameFileSource(id, name);
-  void remove(String id) => library.removeFileSource(id);
+  Future<void> remove(String id) => library.removeFileSourceAsync(id);
   void setEnabled(String id, bool enabled) =>
       library.setFileSourceEnabled(id, enabled);
 

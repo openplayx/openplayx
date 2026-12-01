@@ -4,6 +4,7 @@ import '../../data/sync/sync_service.dart';
 import '../space/space_model.dart';
 
 import '../../data/analytics/analytics_service.dart';
+import '../../data/diagnostics/diagnostics_bootstrap.dart';
 
 import 'dart:io';
 import 'dart:math';
@@ -33,6 +34,10 @@ class LibraryService {
   /// [db] is the library database (data the App produces); [configuration]
   /// is `configuration.sqlite3` (what the user configured), in memory when
   /// omitted. The service owns and closes both.
+  ///
+  /// A library file gets a writer isolate, its only writer in this engine;
+  /// with [ownWriter] this connection writes instead (the writer isolate's
+  /// own service, benchmarks that time SQL on it).
   LibraryService(
     Database db, {
     Database? configuration,
@@ -41,6 +46,7 @@ class LibraryService {
     bool initialize = true,
     bool startSync = true,
     LibraryWorkExecutor? executor,
+    bool ownWriter = false,
   }) {
     repository = LibraryRepository(
       db,
@@ -51,7 +57,7 @@ class LibraryService {
     );
     repository.workExecutor =
         executor ??
-        (repository.backgroundQueries
+        (repository.backgroundQueries && !ownWriter
             ? LibraryWriteWorker(
                 repository.databasePath,
                 repository.configuration
@@ -64,7 +70,15 @@ class LibraryService {
       repository.configuration,
       db,
       executor: () => repository.workExecutor,
+      writer: () => identical(writer, localWriter) ? null : writer,
     );
+    writeScope = LibraryWriteScope(db, repository.configuration)
+      ..register<LibraryService>(this)
+      ..register<AccountSyncService>(_sync);
+    localWriter = InlineLibraryWriter(writeScope);
+    final worker = repository.workExecutor;
+    writer = worker is LibraryWriter ? worker as LibraryWriter : localWriter;
+    _guardConnection(ownWriter);
     _sync.restoreLocalProjections();
     space = SpaceModel(_sync);
     repository.sharedHidden = _sync.hiddenMedia;
@@ -80,6 +94,84 @@ class LibraryService {
     }
   }
   late final AccountSyncService _sync;
+
+  /// The one writer of the library in this engine: the writer isolate's
+  /// connection when the library is a file, else this connection.
+  late final LibraryWriter writer;
+
+  /// This service's own objects, as write operations see them when this
+  /// connection is the writer (the writer isolate, in-memory libraries).
+  late final LibraryWriteScope writeScope;
+  late final InlineLibraryWriter localWriter;
+
+  /// Runs [operation] on [writer] and announces the change.
+  Future<R> write<A, R>(LibraryWrite<A, R> operation, A arguments) async {
+    final result = await writer.write(operation, arguments);
+    notifyChanged();
+    return result;
+  }
+
+  static const _writeAudit = String.fromEnvironment('OPENPLAYX_WRITE_AUDIT');
+  static final _reportedStrayWrites = <String>{};
+
+  /// With a writer isolate, this connection only reads; a commit here is a
+  /// write that bypassed [writer] and contends for the file lock. Debug
+  /// builds refuse it so it is found; release builds report it once and let
+  /// it through. `--dart-define=OPENPLAYX_WRITE_AUDIT=<file>` also records
+  /// writes App code issues on an in-memory library (tests), without
+  /// refusing them.
+  void _guardConnection(bool ownWriter) {
+    if (ownWriter) return;
+    final separateWriter = !identical(writer, localWriter);
+    if (!separateWriter && _writeAudit.isEmpty) return;
+    var strict = false;
+    assert(() {
+      strict = separateWriter;
+      return true;
+    }());
+    db.commitFilter = () {
+      if (InlineLibraryWriter.active) return true;
+      final frames = [
+        for (final line in StackTrace.current.toString().split('\n'))
+          if (line.trim().isNotEmpty &&
+              !line.contains('(dart:') &&
+              !line.contains('<asynchronous suspension>') &&
+              !line.contains('package:sqlite3/') &&
+              !line.contains('_guardConnection'))
+            line.replaceFirst(RegExp(r'^#\d+\s+'), '').trim(),
+      ];
+      final layer = RegExp(
+        r'package:openplayx/(capabilities|features|app|assistant|ui|playback)/',
+      );
+      final app = frames.where(layer.hasMatch).firstOrNull;
+      // Only App code counts: a test or tool may arrange data on the file
+      // directly.
+      final issued = separateWriter
+          ? frames.any((f) => f.contains('package:openplayx/'))
+          : app != null;
+      if (!issued) return true;
+      final site = app ?? frames.firstOrNull ?? 'unknown';
+      if (_writeAudit.isNotEmpty) {
+        File(_writeAudit).writeAsStringSync(
+          '---\n${frames.take(12).join('\n')}\n',
+          mode: FileMode.append,
+        );
+      }
+      if (_reportedStrayWrites.add(site) && separateWriter) {
+        // ignore: avoid_print
+        if (strict) print('Library write outside the writer at $site');
+        unawaited(
+          reportDiagnostic(
+            StateError('Library write outside the writer at $site'),
+            DiagnosticRole.main,
+            StackTrace.current,
+          ),
+        );
+      }
+      return !strict;
+    };
+  }
+
   late final SpaceModel space;
   final _changes = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
@@ -91,13 +183,14 @@ class LibraryService {
   /// switched on or off shows or hides its media.
   void followSources(SourceManager sources) {
     sources.onLocalEdit = _sync.captureSourceEditClock;
+    if (!identical(writer, localWriter)) sources.libraryWriter = writer;
     repository.connectionVisible = sources.sourceVisibleToAccount;
     _sync.sourceSync ??= SourceSpaceSync(_sync, sources).run;
     _followed[sources] ??= sources.changes.listen((change) {
       if (_closeRequested) return;
       switch (change) {
         case SourceRemoved(:final id):
-          removeFileSourcesOf(id);
+          unawaited(removeFileSourcesOf(id).catchError((Object _) {}));
         case SourceDirectoryChanged():
         case SourceEnabledChanged():
           _sync.accountChanged();
@@ -149,10 +242,17 @@ class LibraryService {
     if (_closeRequested || _databaseClosed) return;
     final ids = mediaIds.toSet().toList();
     if (ids.isEmpty) return;
-    if (repository.prioritizeMetadata(ids) > 0 && !_priorityRequests.isClosed) {
-      _priorityRequests.add(null);
-    }
+    unawaited(
+      writer.write(_prioritize, ids).then((raised) {
+        if (raised > 0 && !_priorityRequests.isClosed) {
+          _priorityRequests.add(null);
+        }
+      }, onError: (Object _) {}),
+    );
   }
+
+  static int _prioritize(LibraryWriteScope scope, List<String> ids) =>
+      scope.get<LibraryService>().repository.prioritizeMetadata(ids);
 
   bool _notifyPending = false;
 
@@ -209,7 +309,7 @@ class LibraryService {
     Database? configuration;
     try {
       configuration = await ConfigurationDatabase.open();
-      final executor = LibraryWriteWorker(
+      final executor = LibraryWriteWorker.shared(
         db.select('PRAGMA database_list').first['file'] as String,
         configuration.select('PRAGMA database_list').first['file'] as String,
       );
@@ -243,8 +343,11 @@ class LibraryService {
     bool watchExternalChanges = true,
     bool startSync = true,
   }) async {
-    final db = sqlite3.open(libraryPath),
+    final db = LibraryDatabase.openPath(libraryPath),
         configuration = sqlite3.open(configurationPath);
+    configuration.execute(
+      'PRAGMA busy_timeout=${LibraryDatabase.busyTimeout.inMilliseconds}',
+    );
     final executor = LibraryWriteWorker(libraryPath, configurationPath);
     try {
       await executor.request('initialize', {'recover': recoverInterrupted});
@@ -335,6 +438,55 @@ class LibraryService {
     return id;
   }
 
+  /// [addFileSource] from the main isolate: the configuration is written
+  /// here, what [rootEntry] brings into the library by the writer.
+  Future<String> addFileSourceAsync(
+    String source, {
+    String? root,
+    String? name,
+    SourceEntry? rootEntry,
+  }) async {
+    final id = _id();
+    repository.insertFileSource(
+      id,
+      source,
+      root,
+      name?.trim().isEmpty == true ? null : name,
+    );
+    if (rootEntry?.media != null) {
+      await write(_observeEntry, (id, rootEntry!));
+    }
+    notifyChanged();
+    return id;
+  }
+
+  static void _observeEntry(
+    LibraryWriteScope scope,
+    (String fileSource, SourceEntry entry) a,
+  ) {
+    final library = scope.get<LibraryService>();
+    library._observe(a.$1, library.register(a.$2));
+  }
+
+  /// [addToHome] from the main isolate.
+  Future<String> addToHomeAsync(
+    String source, {
+    String? root,
+    String? name,
+    SourceEntry? entry,
+  }) async {
+    final existing = fileSourceList()
+        .where(
+          (f) => f.connectionId == source && (f.root ?? '') == (root ?? ''),
+        )
+        .firstOrNull;
+    if (existing != null) {
+      if (!existing.enabled) setFileSourceEnabled(existing.id, true);
+      return existing.id;
+    }
+    return addFileSourceAsync(source, root: root, name: name, rootEntry: entry);
+  }
+
   /// Reuses a confirmed scope, including disabled bindings, on retries.
   String addToHome(
     String source, {
@@ -363,16 +515,28 @@ class LibraryService {
     final config = sources.configs.firstWhere(
       (c) => c.id == binding.connectionId,
     );
-    transaction(() {
-      final prior = repository.scanTask(id).firstOrNull;
-      if (prior == null || prior['revision'] != config.revision) {
-        repository.removeScanTask(id);
-        repository.insertScanTask(id, _id(), config.revision);
-        repository.insertScanRoot(id, binding.root ?? '');
-      }
-      repository.markScanRunning(id);
-    });
-    unawaited(scan(id, sources).catchError((Object _) {}));
+    unawaited(
+      write(_prepareScan, (
+        id,
+        binding.root ?? '',
+        config.revision,
+      )).then((_) => scan(id, sources)).catchError((Object _) {}),
+    );
+  }
+
+  static void _prepareScan(
+    LibraryWriteScope scope,
+    (String id, String root, int revision) a,
+  ) {
+    final repository = scope.get<LibraryService>().repository;
+    final (id, root, revision) = a;
+    final prior = repository.scanTask(id).firstOrNull;
+    if (prior == null || prior['revision'] != revision) {
+      repository.removeScanTask(id);
+      repository.insertScanTask(id, _id(), revision);
+      repository.insertScanRoot(id, root);
+    }
+    repository.markScanRunning(id);
   }
 
   /// Restore interrupted traversal using its saved page cursor.
@@ -464,6 +628,16 @@ class LibraryService {
 
   List<Row> children(String media, {int offset = 0, int limit = 40}) =>
       repository.children(media, limit, offset);
+
+  /// [register] from the main isolate.
+  Future<String> registerAsync(SourceEntry entry, {String? localPath}) =>
+      write(_registerEntry, (entry, localPath));
+
+  static String _registerEntry(
+    LibraryWriteScope scope,
+    (SourceEntry, String?) a,
+  ) => scope.get<LibraryService>().register(a.$1, localPath: a.$2);
+
   String register(SourceEntry entry, {String? localPath}) => transaction(() {
     final media = _register(entry, localPath: localPath);
     final size = entry.size;
@@ -619,6 +793,13 @@ class LibraryService {
     return all.isNotEmpty && all.every((r) => checkpoint(r)?['completed'] == 1);
   }
 
+  /// [setWatched] from the main isolate.
+  Future<void> setWatchedAsync(String media, bool watched) =>
+      write(_setWatched, (media, watched));
+
+  static void _setWatched(LibraryWriteScope scope, (String, bool) a) =>
+      scope.get<LibraryService>().setWatched(a.$1, a.$2);
+
   /// Marks a movie, or every episode of a series, as watched or unwatched.
   void setWatched(String media, bool watched) => transaction(() {
     for (final resource in playableResources(media)) {
@@ -662,6 +843,28 @@ class LibraryService {
   });
   void clearIgnored() => transaction(() => repository.clearAllIgnored());
 
+  /// Clears every scraped match and reclaims the space, on the writer.
+  /// Projections are rebuilt in bounded transactions, so another engine's
+  /// writes wait at most one batch.
+  Future<void> clearScrapedMetadata() async {
+    await writer.write(_clearScraped, null);
+    String? after = '';
+    while (after != null) {
+      after = await writer.write<String, String?>(_rebuildProjections, after);
+    }
+    notifyChanged();
+    await writer.write(_vacuum, null, transaction: false);
+  }
+
+  static void _clearScraped(LibraryWriteScope scope, Null _) =>
+      scope.get<LibraryService>().metadata.clearScrapedRows(rebuild: false);
+
+  static String? _rebuildProjections(LibraryWriteScope scope, String after) =>
+      scope.get<LibraryService>().metadata.rebuildBatch(after);
+
+  static void _vacuum(LibraryWriteScope scope, Null _) =>
+      scope.get<LibraryService>().metadata.vacuum();
+
   /// Browse explicitly selected scope, preserving source identities. Only a fully
   /// successful traversal marks old observations unavailable; failures retain data.
   Future<void> scan(String fileSource, SourceManager sources) async {
@@ -687,17 +890,12 @@ class LibraryService {
         } catch (_) {}
       }
       final revision = config.revision;
-      repository.markScanRunning(fileSource);
-      final prior = repository.scanTask(fileSource).firstOrNull;
-      if (prior != null && prior['revision'] == revision) {
-        batch = prior['batch'] as String;
-      } else {
-        transaction(() {
-          repository.removeScanTask(fileSource);
-          repository.insertScanTask(fileSource, batch, revision);
-          repository.insertScanRoot(fileSource, b['root'] as String? ?? '');
-        });
-      }
+      batch = await write(_beginScan, (
+        fileSource,
+        batch,
+        revision,
+        b['root'] as String? ?? '',
+      ));
       var requests = 0;
       while (true) {
         final work = repository.nextScanNode(fileSource).firstOrNull;
@@ -730,14 +928,14 @@ class LibraryService {
           final entries = page.entries.sublist(start, end);
           final executor = repository.workExecutor;
           if (executor == null) {
-            analyticsCount += ingestScanBatch(
+            analyticsCount += await write(_ingestScanBatch, (
               entries,
               config,
               scanRoot,
               fileSource,
               batch,
               sources.scanExtensions.toList(),
-            );
+            ));
           } else {
             analyticsCount += await executor.request('scanBatch', {
               'entries': entries,
@@ -757,16 +955,16 @@ class LibraryService {
         if (next != null && next <= offset) {
           throw StateError(appStrings.errSourceCursorStuck);
         }
-        repository.advanceScanNode(
+        await write(_advanceScanNode, (
           next ?? offset,
           next == null ? 1 : 0,
           fileSource,
           nodeId,
-        );
+        ));
       }
       final executor = repository.workExecutor;
       if (executor == null) {
-        finishScan(fileSource, batch);
+        await write(_finishScan, (fileSource, batch));
       } else {
         await executor.request('finishScan', {
           'scope': fileSource,
@@ -776,10 +974,16 @@ class LibraryService {
       _sync.captureScanClock(fileSource);
       analyticsSuccess = true;
     } catch (error) {
-      repository.markScanFailed(
-        error is PluginException ? error.message : appStrings.errScanIncomplete,
-        fileSource,
-      );
+      try {
+        await write(_markScanFailed, (
+          error is PluginException
+              ? error.message
+              : appStrings.errScanIncomplete,
+          fileSource,
+        ));
+      } catch (_) {
+        // The library is closing; the interrupted scan resumes next time.
+      }
       rethrow;
     } finally {
       _running.remove(fileSource);
@@ -794,6 +998,59 @@ class LibraryService {
       if (_closeRequested && _running.isEmpty) _closeDatabase();
     }
   }
+
+  static String _beginScan(
+    LibraryWriteScope scope,
+    (String fileSource, String batch, int revision, String root) a,
+  ) {
+    final repository = scope.get<LibraryService>().repository;
+    final (fileSource, batch, revision, root) = a;
+    repository.markScanRunning(fileSource);
+    final prior = repository.scanTask(fileSource).firstOrNull;
+    if (prior != null && prior['revision'] == revision) {
+      return prior['batch'] as String;
+    }
+    repository.removeScanTask(fileSource);
+    repository.insertScanTask(fileSource, batch, revision);
+    repository.insertScanRoot(fileSource, root);
+    return batch;
+  }
+
+  static int _ingestScanBatch(
+    LibraryWriteScope scope,
+    (
+      List<SourceEntry>,
+      SourceConfig,
+      String root,
+      String fileSource,
+      String batch,
+      List<String> extensions,
+    )
+    a,
+  ) => scope.get<LibraryService>().ingestScanBatch(
+    a.$1,
+    a.$2,
+    a.$3,
+    a.$4,
+    a.$5,
+    a.$6,
+  );
+
+  static void _advanceScanNode(
+    LibraryWriteScope scope,
+    (int offset, int done, String fileSource, String node) a,
+  ) => scope.get<LibraryService>().repository.advanceScanNode(
+    a.$1,
+    a.$2,
+    a.$3,
+    a.$4,
+  );
+
+  static void _finishScan(LibraryWriteScope scope, (String, String) a) =>
+      scope.get<LibraryService>().finishScan(a.$1, a.$2);
+
+  static void _markScanFailed(LibraryWriteScope scope, (String, String) a) =>
+      scope.get<LibraryService>().repository.markScanFailed(a.$1, a.$2);
 
   void finishScan(String scope, String batch) => transaction(() {
     repository.markUnseenResourcesMissing(scope, batch);
@@ -882,12 +1139,28 @@ class LibraryService {
   String? subtitleChoice(String resource) =>
       repository.subtitleChoice(resource).firstOrNull?['choice'] as String?;
 
+  /// [saveSubtitleChoice] from the main isolate.
+  Future<void> saveSubtitleChoiceAsync(String resource, String choice) =>
+      writer.write(_saveSubtitleChoice, (resource, choice));
+
+  static void _saveSubtitleChoice(
+    LibraryWriteScope scope,
+    (String, String) a,
+  ) => scope.get<LibraryService>().saveSubtitleChoice(a.$1, a.$2);
+
   void saveSubtitleChoice(String resource, String choice) =>
       repository.saveSubtitleChoice(
         resource,
         choice,
         DateTime.now().millisecondsSinceEpoch,
       );
+
+  /// [beginSession] from the main isolate.
+  Future<String> beginSessionAsync(String resource) =>
+      writer.write(_beginSession, resource);
+
+  static String _beginSession(LibraryWriteScope scope, String resource) =>
+      scope.get<LibraryService>().beginSession(resource);
 
   String beginSession(String resource) {
     final session = _id();
@@ -898,6 +1171,35 @@ class LibraryService {
     );
     return session;
   }
+
+  /// [saveProgress] from the main isolate.
+  Future<void> saveProgressAsync(
+    String resource,
+    String session,
+    Duration position,
+    Duration duration, {
+    bool completed = false,
+  }) async {
+    if (position.isNegative || duration <= Duration.zero) return;
+    await writer.write(_saveProgress, (
+      resource,
+      session,
+      position,
+      duration,
+      completed,
+    ));
+  }
+
+  static void _saveProgress(
+    LibraryWriteScope scope,
+    (String, String, Duration, Duration, bool) a,
+  ) => scope.get<LibraryService>().saveProgress(
+    a.$1,
+    a.$2,
+    a.$3,
+    a.$4,
+    completed: a.$5,
+  );
 
   void saveProgress(
     String resource,
@@ -945,19 +1247,42 @@ class LibraryService {
 
   /// Removes every file source of the deleted connection [source], with
   /// everything they brought into the library.
-  void removeFileSourcesOf(String source) {
+  Future<void> removeFileSourcesOf(String source) async {
     for (final id in fileSourcesOf(source)) {
-      removeFileSource(id);
+      await removeFileSourceAsync(id);
     }
+  }
+
+  /// [removeFileSource] from the main isolate, its files removed in
+  /// bounded batches.
+  Future<void> removeFileSourceAsync(String fileSource) async {
+    while (await writer.write(_removeFileSourceBatch, fileSource)) {}
+    await writer.write(_removeFileSourceData, fileSource);
+    // Configuration last: if this fails the file source stays, without
+    // results, and can be scanned or removed again.
+    repository.deleteFileSource(fileSource);
+    notifyChanged();
+  }
+
+  static bool _removeFileSourceBatch(LibraryWriteScope scope, String id) =>
+      scope.get<LibraryService>().repository.deleteFileSourceBatch(id);
+
+  static void _removeFileSourceData(LibraryWriteScope scope, String id) {
+    final repository = scope.get<LibraryService>().repository;
+    final affected = repository.fileSourceMedia(id);
+    repository.deleteFileSourceData(id);
+    repository.pruneUnobservedMemberships([
+      for (final media in affected) media['media_id'] as String,
+    ]);
   }
 
   void removeFileSource(String fileSource) {
     transaction(() {
       final affected = repository.fileSourceMedia(fileSource);
       repository.deleteFileSourceData(fileSource);
-      for (final media in affected) {
-        repository.pruneUnobservedMembership(media['media_id'] as String);
-      }
+      repository.pruneUnobservedMemberships([
+        for (final media in affected) media['media_id'] as String,
+      ]);
     });
     // Configuration last: if this fails the file source stays, without
     // results, and can be scanned or removed again.
@@ -988,6 +1313,7 @@ class LibraryService {
     _externalWatch?.cancel();
     for (final entry in _followed.entries) {
       entry.key.onLocalEdit = null;
+      entry.key.libraryWriter = null;
       unawaited(entry.value.cancel());
     }
     _followed.clear();

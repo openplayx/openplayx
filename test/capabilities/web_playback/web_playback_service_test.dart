@@ -60,15 +60,15 @@ class TestCatalog implements WebPlaybackCatalog, WebPlaybackArtworkCatalog {
         )
       : await opening!();
   @override
-  String beginProgress(WebMedia media) => 'progress-session';
+  Future<String> beginProgress(WebMedia media) async => 'progress-session';
   @override
-  void saveProgress(
+  Future<void> saveProgress(
     WebMedia media,
     String session,
     int positionMs,
     int durationMs,
     bool completed,
-  ) {
+  ) async {
     savedPosition = positionMs;
     this.completed = completed;
   }

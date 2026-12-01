@@ -50,7 +50,7 @@ Future<bool> setupConnectorSource(
                       ),
                     );
                     if (scope == null || !context.mounted) return false;
-                    final binding = library.addToHome(
+                    final binding = await library.addToHomeAsync(
                       id,
                       root: scope.ref.id,
                       name: scope.name,

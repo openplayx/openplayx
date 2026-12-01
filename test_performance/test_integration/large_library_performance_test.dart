@@ -367,8 +367,8 @@ void main() {
           report['playback_position_ms'] =
               backend.value.position.inMilliseconds;
           await measure('local_progress_write_ms', () async {
-            final session = service.beginSession('rm100000');
-            service.saveProgress(
+            final session = await service.beginSessionAsync('rm100000');
+            await service.saveProgressAsync(
               'rm100000',
               session,
               const Duration(seconds: 4),

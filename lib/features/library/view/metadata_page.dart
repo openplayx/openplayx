@@ -243,13 +243,11 @@ class _MetadataPageState extends State<MetadataPage> {
       if (field == 'year' && parsed == null) {
         throw PluginException('invalidInput', appStrings.errInvalidYear);
       }
-      widget.library.transaction(
-        () => repository.overrideField(
-          widget.media,
-          field,
-          parsed,
-          expectedRevision: revision,
-        ),
+      await _service.overrideField(
+        widget.media,
+        field,
+        parsed,
+        expectedRevision: revision,
       );
     });
   }
@@ -560,16 +558,12 @@ class _MetadataPageState extends State<MetadataPage> {
                     trailing: locks.contains(entry.key)
                         ? ShadButton.ghost(
                             enabled: !_busy,
-                            onPressed: () => _run(() async {
-                              widget.library.transaction(
-                                () => repo.overrideField(
-                                  widget.media,
-                                  entry.key,
-                                  null,
-                                  expectedRevision: repo.revision(widget.media),
-                                ),
-                              );
-                            }),
+                            onPressed: () => _run(
+                              () => _service.restoreField(
+                                widget.media,
+                                entry.key,
+                              ),
+                            ),
                             child: Text(l.metadataRestore),
                           )
                         : null,
@@ -620,17 +614,12 @@ class _MetadataPageState extends State<MetadataPage> {
                             ),
                             ShadButton.outline(
                               enabled: !_busy,
-                              onPressed: () => _run(() async {
-                                widget.library.transaction(
-                                  () => repo.selectArtwork(
-                                    widget.media,
-                                    artwork,
-                                    expectedRevision: repo.revision(
-                                      widget.media,
-                                    ),
-                                  ),
-                                );
-                              }),
+                              onPressed: () => _run(
+                                () => _service.selectArtwork(
+                                  widget.media,
+                                  artwork,
+                                ),
+                              ),
                               child: Text(
                                 repo
                                             .selectedArtwork(
@@ -661,26 +650,8 @@ class _MetadataPageState extends State<MetadataPage> {
                     ))
                       ShadButton.ghost(
                         enabled: !_busy,
-                        onPressed: () => _run(() async {
-                          widget.library.transaction(() {
-                            for (final type in [
-                              'poster',
-                              'backdrop',
-                              'thumbnail',
-                            ]) {
-                              if (repo.artworkLocked(
-                                widget.media,
-                                type: type,
-                              )) {
-                                repo.unlockArtwork(
-                                  widget.media,
-                                  type: type,
-                                  expectedRevision: repo.revision(widget.media),
-                                );
-                              }
-                            }
-                          });
-                        }),
+                        onPressed: () =>
+                            _run(() => _service.unlockArtwork(widget.media)),
                         child: Text(l.metadataRestore),
                       ),
                     ShadButton.ghost(
@@ -710,16 +681,12 @@ class _MetadataPageState extends State<MetadataPage> {
                           ),
                         );
                         if (yes == true && mounted) {
-                          await _run(() async {
-                            widget.library.transaction(
-                              () => repo.reset(
-                                widget.media,
-                                expectedRevision: expectedRevision,
-                                operationId:
-                                    'reset:${DateTime.now().microsecondsSinceEpoch}',
-                              ),
-                            );
-                          });
+                          await _run(
+                            () => _service.reset(
+                              widget.media,
+                              expectedRevision: expectedRevision,
+                            ),
+                          );
                         }
                       },
                       child: Text(l.metadataReset),

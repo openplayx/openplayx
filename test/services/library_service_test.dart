@@ -342,7 +342,7 @@ void main() {
       expect(service.continueWatching().single['id'], media);
 
       expect(service.fileSourcesOf('s'), [a]);
-      service.removeFileSourcesOf('s');
+      await service.removeFileSourcesOf('s');
       expect(service.fileSources(), isEmpty);
       expect(service.db.select('SELECT * FROM media'), isEmpty);
     },
