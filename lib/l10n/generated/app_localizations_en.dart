@@ -4960,11 +4960,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.';
 
   @override
-  String syncPending(int count) {
-    return 'Pending uploads: $count';
-  }
-
-  @override
   String syncCatalogProgress(int done, int total) {
     return 'Uploading media catalog: $done / $total';
   }
@@ -5372,12 +5367,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.';
 
   @override
-  String get serverEnvironment => 'Server environment';
-
-  @override
-  String get serverProduction => 'Production server';
-
-  @override
   String get syncSpaceOverview => 'Space details';
 
   @override
@@ -5463,6 +5452,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serverEnvironmentDescription =>
       'Active server below. A saved change takes effect after restarting the app.';
+
+  @override
+  String get syncProgressUploads => 'Playback progress uploads';
+
+  @override
+  String get syncProgressQueued => 'Waiting to upload';
+
+  @override
+  String get syncProgressQueuedHint =>
+      'Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.';
+
+  @override
+  String get syncProgressUnmapped => 'Waiting for media registration';
+
+  @override
+  String get syncProgressUnmappedHint =>
+      'Progress for media not yet registered as a shared resource. It stays on this device and moves to the upload queue once the media is registered.';
+
+  @override
+  String get syncProgressUploadsFooter =>
+      'Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.';
+
+  @override
+  String get serverEnvironment => 'Server environment';
+
+  @override
+  String get serverProduction => 'Production server';
 
   @override
   String get serverSwitchTitle => 'Change server on next launch?';

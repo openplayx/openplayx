@@ -4618,11 +4618,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '本机的网络来源（SMB、WebDAV、FTP、SFTP）会自动加入同步空间，并上传已扫描的媒体目录。现有本机观看记录不会自动导入。';
 
   @override
-  String syncPending(int count) {
-    return '待上传记录：$count';
-  }
-
-  @override
   String syncCatalogProgress(int done, int total) {
     return '正在上传媒体目录：$done / $total';
   }
@@ -5001,12 +4996,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
 
   @override
-  String get serverEnvironment => '服务器环境';
-
-  @override
-  String get serverProduction => '正式服务器';
-
-  @override
   String get syncSpaceOverview => '空间信息';
 
   @override
@@ -5083,6 +5072,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+
+  @override
+  String get syncProgressUploads => '播放进度上传';
+
+  @override
+  String get syncProgressQueued => '等待上传';
+
+  @override
+  String get syncProgressQueuedHint =>
+      '本机已记录、但还没发送到服务器的播放进度（开始播放、播放中的进度点、暂停或退出时的位置）。网络恢复或下次同步时会自动上传。';
+
+  @override
+  String get syncProgressUnmapped => '等待资源登记';
+
+  @override
+  String get syncProgressUnmappedHint => '影片还没登记为共享资源时，进度先保存在本机；登记完成后会转入上传队列。';
+
+  @override
+  String get syncProgressUploadsFooter =>
+      '这里只统计播放进度。媒体目录上传看页面顶部的进度条；来源、字幕等设置修改会直接保存到服务器，不会在这里排队。';
+
+  @override
+  String get serverEnvironment => '服务器环境';
+
+  @override
+  String get serverProduction => '正式服务器';
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -9712,11 +9727,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '本机的网络来源（SMB、WebDAV、FTP、SFTP）会自动加入同步空间，并上传已扫描的媒体目录。现有本机观看记录不会自动导入。';
 
   @override
-  String syncPending(int count) {
-    return '待上传记录：$count';
-  }
-
-  @override
   String syncCatalogProgress(int done, int total) {
     return '正在上传媒体目录：$done / $total';
   }
@@ -10095,12 +10105,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
 
   @override
-  String get serverEnvironment => '服务器环境';
-
-  @override
-  String get serverProduction => '正式服务器';
-
-  @override
   String get syncSpaceOverview => '空间信息';
 
   @override
@@ -10184,6 +10188,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get serverSwitchDescription =>
       '各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。';
+  @override
+  String get syncProgressUploads => '播放进度上传';
+
+  @override
+  String get syncProgressQueued => '等待上传';
+
+  @override
+  String get syncProgressQueuedHint =>
+      '本机已记录、但还没发送到服务器的播放进度（开始播放、播放中的进度点、暂停或退出时的位置）。网络恢复或下次同步时会自动上传。';
+
+  @override
+  String get syncProgressUnmapped => '等待资源登记';
+
+  @override
+  String get syncProgressUnmappedHint => '影片还没登记为共享资源时，进度先保存在本机；登记完成后会转入上传队列。';
+
+  @override
+  String get syncProgressUploadsFooter =>
+      '这里只统计播放进度。媒体目录上传看页面顶部的进度条；来源、字幕等设置修改会直接保存到服务器，不会在这里排队。';
+
+  @override
+  String get serverEnvironment => '服务器环境';
+
+  @override
+  String get serverProduction => '正式服务器';
+
 
   @override
   String get serverRestartRequired => '需要重启 App';
@@ -14806,11 +14836,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '本機的網路來源（SMB、WebDAV、FTP、SFTP）會自動加入同步空間，並上傳已掃描的媒體目錄。現有本機觀看記錄不會自動匯入。';
 
   @override
-  String syncPending(int count) {
-    return '待上傳記錄：$count';
-  }
-
-  @override
   String syncCatalogProgress(int done, int total) {
     return '正在上傳媒體目錄：$done / $total';
   }
@@ -15189,12 +15214,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。';
 
   @override
-  String get serverEnvironment => '伺服器環境';
-
-  @override
-  String get serverProduction => '正式伺服器';
-
-  @override
   String get syncSpaceOverview => '空間資訊';
 
   @override
@@ -15284,5 +15303,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get serverRestartDescription =>
+  @override
+  String get syncProgressUploads => '播放進度上傳';
+
+  @override
+  String get syncProgressQueued => '等待上傳';
+
+  @override
+  String get syncProgressQueuedHint =>
+      '本機已記錄、但還沒傳送到伺服器的播放進度（開始播放、播放中的進度點、暫停或退出時的位置）。網路恢復或下次同步時會自動上傳。';
+
+  @override
+  String get syncProgressUnmapped => '等待資源登記';
+
+  @override
+  String get syncProgressUnmappedHint => '影片還沒登記為共用資源時，進度先儲存在本機；登記完成後會轉入上傳佇列。';
+
+  @override
+  String get syncProgressUploadsFooter =>
+      '這裡只統計播放進度。媒體目錄上傳看頁面頂部的進度列；來源、字幕等設定修改會直接儲存到伺服器，不會在這裡排隊。';
+
+  @override
+  String get serverEnvironment => '伺服器環境';
+
+  @override
+  String get serverProduction => '正式伺服器';
+
       '選擇已儲存。請完全結束所有 App 視窗，再重新開啟。在此之前，App 仍使用目前的伺服器和資料。';
 }

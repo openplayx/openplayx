@@ -181,10 +181,18 @@ class AccountSyncService extends ChangeNotifier {
     return id != null && store.get(id, 'meta', 'consent')?['enabled'] == true;
   }
 
-  int get pendingCount => accountId == null
-      ? 0
-      : store.pending(accountId!).length +
-            store.all(accountId!, 'unmapped_sample').length;
+  /// Playback progress waiting in the upload queue (starts and reports).
+  int get pendingProgressUploads =>
+      accountId == null ? 0 : store.pending(accountId!).length;
+
+  /// Playback progress kept locally until its media is registered as a
+  /// shared resource; it then moves to the upload queue.
+  int get pendingProgressUnmapped =>
+      accountId == null ? 0 : store.all(accountId!, 'unmapped_sample').length;
+
+  /// All playback progress not yet on the server. Only playback progress
+  /// queues locally; catalog, source and setting changes are sent directly.
+  int get pendingCount => pendingProgressUploads + pendingProgressUnmapped;
   List<Map<String, dynamic>> get candidates =>
       accountId == null ? [] : store.all(accountId!, 'candidate');
   List<Map<String, dynamic>> get proposals {

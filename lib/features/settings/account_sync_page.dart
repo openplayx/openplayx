@@ -519,7 +519,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                   ],
                 ),
               ),
-              SettingsRow(title: l.syncPending(sync.pendingCount)),
               if (sync.enabled && sync.spaceKeyMissing)
                 SettingsRow(
                   key: const ValueKey('sync-space-key-missing'),
@@ -866,6 +865,26 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     ),
                   )
                   .toList(),
+            ),
+          if (owner != null)
+            SettingsSection(
+              key: const ValueKey('sync-progress-uploads'),
+              title: l.syncProgressUploads,
+              footer: l.syncProgressUploadsFooter,
+              children: [
+                SettingsRow(
+                  key: const ValueKey('sync-progress-queued'),
+                  title: l.syncProgressQueued,
+                  description: l.syncProgressQueuedHint,
+                  control: Text('${sync.pendingProgressUploads}'),
+                ),
+                SettingsRow(
+                  key: const ValueKey('sync-progress-unmapped'),
+                  title: l.syncProgressUnmapped,
+                  description: l.syncProgressUnmappedHint,
+                  control: Text('${sync.pendingProgressUnmapped}'),
+                ),
+              ],
             ),
           SettingsSection(
             title: l.syncResources,

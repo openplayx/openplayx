@@ -1619,15 +1619,7 @@
   "syncEnabled": "空間同步已啟用",
   "syncDisabled": "空間同步未啟用",
   "syncConsent": "本機的網路來源（SMB、WebDAV、FTP、SFTP）會自動加入同步空間，並上傳已掃描的媒體目錄。現有本機觀看記錄不會自動匯入。",
-  "syncPending": "待上傳記錄：{count}",
   "syncCatalogProgress": "正在上傳媒體目錄：{done} / {total}",
-  "@syncPending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "syncFailure": "同步未完成（{code}），快取資料已保留。",
   "@syncFailure": {
     "placeholders": {
@@ -1760,8 +1752,6 @@
   "syncDeviceRoleMember": "成員（次裝置）",
   "syncDeviceRoleUnknown": "尚未確認，請同步後查看",
   "syncDeviceRolesHint": "一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。",
-  "serverEnvironment": "伺服器環境",
-  "serverProduction": "正式伺服器",
   "syncSpaceOverview": "空間資訊",
   "syncSpaceOverviewHint": "此空間關聯的全部資訊：帳號、裝置、Connector、媒體服務與共用資源。",
   "syncSpaceId": "空間 ID",
@@ -1786,6 +1776,14 @@
   "syncSpaceServiceCount": "{count} 個服務",
   "serverTest": "測試伺服器（api-local）",
   "serverEnvironmentDescription": "下方顯示目前的伺服器。變更將在重新啟動 App 後生效。",
+  "syncProgressUploads": "播放進度上傳",
+  "syncProgressQueued": "等待上傳",
+  "syncProgressQueuedHint": "本機已記錄、但還沒傳送到伺服器的播放進度（開始播放、播放中的進度點、暫停或退出時的位置）。網路恢復或下次同步時會自動上傳。",
+  "syncProgressUnmapped": "等待資源登記",
+  "syncProgressUnmappedHint": "影片還沒登記為共用資源時，進度先儲存在本機；登記完成後會轉入上傳佇列。",
+  "syncProgressUploadsFooter": "這裡只統計播放進度。媒體目錄上傳看頁面頂部的進度列；來源、字幕等設定修改會直接儲存到伺服器，不會在這裡排隊。",
+  "serverEnvironment": "伺服器環境",
+  "serverProduction": "正式伺服器",
   "serverSwitchTitle": "下次啟動時切換伺服器？",
   "serverSwitchDescription": "各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。",
   "serverRestartRequired": "需要重新啟動 App",

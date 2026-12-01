@@ -2291,7 +2291,6 @@
   "syncEnabled": "Space sync enabled",
   "syncDisabled": "Space sync paused",
   "syncConsent": "Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.",
-  "syncPending": "Pending uploads: {count}",
   "syncCatalogProgress": "Uploading media catalog: {done} / {total}",
   "@syncCatalogProgress": {
     "placeholders": {
@@ -2299,13 +2298,6 @@
         "type": "int"
       },
       "total": {
-        "type": "int"
-      }
-    }
-  },
-  "@syncPending": {
-    "placeholders": {
-      "count": {
         "type": "int"
       }
     }
@@ -2469,8 +2461,6 @@
   "syncDeviceRoleMember": "Member (secondary)",
   "syncDeviceRoleUnknown": "Not confirmed — sync to check",
   "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.",
-  "serverEnvironment": "Server environment",
-  "serverProduction": "Production server",
   "syncSpaceOverview": "Space details",
   "syncSpaceOverviewHint": "Everything associated with this Space: account, devices, Connectors, services and shared resources.",
   "syncSpaceId": "Space ID",
@@ -2522,6 +2512,14 @@
   },
   "serverTest": "Test server (api-local)",
   "serverEnvironmentDescription": "Active server below. A saved change takes effect after restarting the app.",
+  "syncProgressUploads": "Playback progress uploads",
+  "syncProgressQueued": "Waiting to upload",
+  "syncProgressQueuedHint": "Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.",
+  "syncProgressUnmapped": "Waiting for media registration",
+  "syncProgressUnmappedHint": "Progress for media not yet registered as a shared resource. It stays on this device and moves to the upload queue once the media is registered.",
+  "syncProgressUploadsFooter": "Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.",
+  "serverEnvironment": "Server environment",
+  "serverProduction": "Production server",
   "serverSwitchTitle": "Change server on next launch?",
   "serverSwitchDescription": "Each server has separate local data and credentials. The first visit to the test server starts empty. Switching back restores your production data. Media files are not deleted. Fully quit all app windows and reopen to apply the change.",
   "serverRestartRequired": "Restart required",

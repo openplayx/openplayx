@@ -420,6 +420,13 @@ void main() {
       expect(find.text('smb · Home NAS'), findsOneWidget);
       expect(find.text('本机 · 管理员（主设备） · ios'), findsOneWidget);
       expect(find.text('成员（次设备） · android'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sync-progress-uploads')),
+        findsOneWidget,
+      );
+      expect(find.text('等待上传'), findsOneWidget);
+      expect(find.text('等待资源登记'), findsOneWidget);
+      expect(find.textContaining('待上传记录'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

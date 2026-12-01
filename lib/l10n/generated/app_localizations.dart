@@ -8835,12 +8835,6 @@ abstract class AppLocalizations {
   /// **'Network sources on this device (SMB, WebDAV, FTP, SFTP) join the space automatically and their scanned media is uploaded. Existing local watch records are not imported automatically.'**
   String get syncConsent;
 
-  /// No description provided for @syncPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending uploads: {count}'**
-  String syncPending(int count);
-
   /// No description provided for @syncCatalogProgress.
   ///
   /// In en, this message translates to:
@@ -9555,18 +9549,6 @@ abstract class AppLocalizations {
   /// **'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.'**
   String get syncDeviceRolesHint;
 
-  /// No description provided for @serverEnvironment.
-  ///
-  /// In en, this message translates to:
-  /// **'Server environment'**
-  String get serverEnvironment;
-
-  /// No description provided for @serverProduction.
-  ///
-  /// In en, this message translates to:
-  /// **'Production server'**
-  String get serverProduction;
-
   /// No description provided for @syncSpaceOverview.
   ///
   /// In en, this message translates to:
@@ -9710,6 +9692,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Active server below. A saved change takes effect after restarting the app.'**
   String get serverEnvironmentDescription;
+
+  /// No description provided for @syncProgressUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback progress uploads'**
+  String get syncProgressUploads;
+
+  /// No description provided for @syncProgressQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to upload'**
+  String get syncProgressQueued;
+
+  /// No description provided for @syncProgressQueuedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.'**
+  String get syncProgressQueuedHint;
+
+  /// No description provided for @syncProgressUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for media registration'**
+  String get syncProgressUnmapped;
+
+  /// No description provided for @syncProgressUnmappedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress for media not yet registered as a shared resource. It stays on this device and moves to the upload queue once the media is registered.'**
+  String get syncProgressUnmappedHint;
+
+  /// No description provided for @syncProgressUploadsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.'**
+  String get syncProgressUploadsFooter;
+
+  /// No description provided for @serverEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Server environment'**
+  String get serverEnvironment;
+
+  /// No description provided for @serverProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Production server'**
+  String get serverProduction;
 
   /// No description provided for @serverSwitchTitle.
   ///
