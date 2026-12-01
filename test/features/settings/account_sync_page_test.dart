@@ -12,6 +12,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/features/settings/account_sync_page.dart';
 
+import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/account_sync_test.dart'
     show session, progress, resource;
@@ -41,8 +42,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('启用空间同步'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
-      expect(library.sync.enabled, isFalse);
-      expect(library.sync.pendingCount, 0);
+      expect(library.space.enabled, isFalse);
+      expect(library.space.pendingCount, 0);
       expect(tester.takeException(), isNull);
     });
   }
@@ -60,6 +61,12 @@ void main() {
       final account = RelaySubscription(
         library.configuration,
         client: MockClient((req) async {
+          if (req.url.path.endsWith('/changes')) {
+            return http.Response(
+              '{"items":[],"cursor":0,"until":0,"has_more":false}',
+              200,
+            );
+          }
           if (req.url.path.endsWith('/history')) {
             return http.Response(
               jsonEncode({
@@ -124,7 +131,7 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           home: SyncHistoryPage(
-            sync: sync,
+            space: spaceTestModel(sync),
             resource: {'resource_uid': resource, 'name': 'Movie'},
             onResume: (_) async {
               resumed = true;
@@ -139,10 +146,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('恢复到这里').last);
       await settle();
-      expect(restoreBody?['baseVersion'], 3);
-      expect(restoreBody?['checkpointId'], 'checkpoint_111111111');
+      expect(restoreBody, isNull);
+      final pending = sync.store.all('a', 'data_operation').single;
+      expect(pending['body']['base_version'], 3);
+      expect(pending['body']['checkpoint_id'], 'checkpoint_111111111');
+      expect(sync.localProgress(resource)['position_ms'], 30000);
       expect(resumed, isTrue);
-      expect(current['position_ms'], 30000);
+      expect(current['position_ms'], 60000);
       expect(tester.takeException(), isNull);
     },
   );

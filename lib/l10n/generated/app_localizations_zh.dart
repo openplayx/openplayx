@@ -4637,6 +4637,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncHistory => '播放历史';
 
   @override
+  String get syncHistoryNotSynced => '此影片尚未加入同步，暂时无法查看共享播放历史。请在设置中检查来源和同步状态。';
+
+  @override
+  String get syncHistoryEmpty => '暂无播放历史。';
+
+  @override
   String get syncRestore => '恢复到这里';
 
   @override
@@ -5068,12 +5074,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get serverTest => '测试服务器（api-local）';
-
-  @override
-  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
-
-  @override
   String get syncProgressUploads => '播放进度上传';
 
   @override
@@ -5098,6 +5098,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serverProduction => '正式服务器';
+
+  @override
+  String get serverTest => '测试服务器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -9746,6 +9752,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncHistory => '播放历史';
 
   @override
+  String get syncHistoryNotSynced => '此影片尚未加入同步，暂时无法查看共享播放历史。请在设置中检查来源和同步状态。';
+
+  @override
+  String get syncHistoryEmpty => '暂无播放历史。';
+
+  @override
   String get syncRestore => '恢复到这里';
 
   @override
@@ -10177,18 +10189,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get serverTest => '测试服务器（api-local）';
-
-  @override
-  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
-
-  @override
-  String get serverSwitchTitle => '下次启动时切换服务器？';
-
-  @override
-  String get serverSwitchDescription =>
-      '各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。';
-  @override
   String get syncProgressUploads => '播放进度上传';
 
   @override
@@ -10214,6 +10214,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get serverProduction => '正式服务器';
 
+  @override
+  String get serverTest => '测试服务器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+
+  @override
+  String get serverSwitchTitle => '下次启动时切换服务器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。';
 
   @override
   String get serverRestartRequired => '需要重启 App';
@@ -14855,6 +14867,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncHistory => '播放歷史';
 
   @override
+  String get syncHistoryNotSynced => '此影片尚未加入同步，暫時無法查看共享播放歷史。請在設定中檢查來源和同步狀態。';
+
+  @override
+  String get syncHistoryEmpty => '暫無播放歷史。';
+
+  @override
   String get syncRestore => '恢復到這裡';
 
   @override
@@ -15286,24 +15304,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get serverTest => '測試伺服器（api-local）';
-
-  @override
-  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
-
-  @override
-  String get serverSwitchTitle => '下次啟動時切換伺服器？';
-
-  @override
-  String get serverSwitchDescription =>
-      '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
-
-  @override
-  String get serverRestartRequired => '需要重新啟動 App';
-
-  @override
-  String get serverRestartDescription =>
-  @override
   String get syncProgressUploads => '播放進度上傳';
 
   @override
@@ -15329,5 +15329,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get serverProduction => '正式伺服器';
 
+  @override
+  String get serverTest => '測試伺服器（api-local）';
+
+  @override
+  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
+
+  @override
+  String get serverSwitchTitle => '下次啟動時切換伺服器？';
+
+  @override
+  String get serverSwitchDescription =>
+      '各伺服器使用獨立的本機資料和憑證。首次進入測試伺服器時為空白狀態，切回正式伺服器後原有資料仍在，不會刪除影片檔案。儲存後請完全結束所有 App 視窗，再重新開啟。';
+
+  @override
+  String get serverRestartRequired => '需要重新啟動 App';
+
+  @override
+  String get serverRestartDescription =>
       '選擇已儲存。請完全結束所有 App 視窗，再重新開啟。在此之前，App 仍使用目前的伺服器和資料。';
 }

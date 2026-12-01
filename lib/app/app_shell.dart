@@ -151,7 +151,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _sources.networkChanged();
       unawaited(AppUpdateService.instance.check());
-      unawaited(_library?.sync.synchronize());
+      unawaited(_library?.space.refresh());
     }
   }
 
@@ -263,7 +263,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // mounting/building, including when tests provide a library synchronously.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_library, library)) {
-        AppAppearance.maybeOf(context)?.bindSync(library.sync);
+        AppAppearance.maybeOf(context)?.bindSpace(library.space);
       }
     });
     try {

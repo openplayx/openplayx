@@ -43,7 +43,7 @@ class MediaDetailController extends ChangeNotifier {
                 )
                 .single['revision']
             as int;
-    final overlay = service.sync.store.mediaRevision;
+    final overlay = service.space.mediaRevision;
     final external =
         service.configuration.select('PRAGMA data_version').single.values.single
             as int;

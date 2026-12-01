@@ -8,6 +8,7 @@ import 'package:openplayx/data/remote_access/connector_binding.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/features/settings/connector_binding_page.dart';
 
+import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart'
     show spaceSession, spaceUid;
@@ -79,7 +80,7 @@ void main() {
         sync.spaces.transport.adoptSpaceSession(spaceSession());
         sync.store.put('space_$spaceUid', 'meta', 'device', {'role': 'admin'});
         await tester.pumpWidget(
-          TestApp(home: ConnectorBindingPage(sync: sync)),
+          TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
         );
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -142,7 +143,7 @@ void main() {
           key.toJson(),
         );
         await tester.pumpWidget(
-          TestApp(home: ConnectorBindingPage(sync: sync)),
+          TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
         );
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -184,7 +185,9 @@ void main() {
     });
     sync.spaces.transport.adoptSpaceSession(spaceSession());
     sync.store.put('space_$spaceUid', 'meta', 'device', {'role': 'member'});
-    await tester.pumpWidget(TestApp(home: ConnectorBindingPage(sync: sync)));
+    await tester.pumpWidget(
+      TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
+    );
     await tester.pumpAndSettle();
     final button = tester.widget<FilledButton>(
       find.byKey(const ValueKey('connector-binding-review')),

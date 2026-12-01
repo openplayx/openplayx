@@ -31,6 +31,8 @@ import '../../data/remote_access/remote_transport.dart';
 import '../../data/remote_access/remote_access_service.dart';
 import '../../data/remote_access/discovered_source.dart';
 import '../../data/sync/sync_space_identity.dart';
+import '../../data/sync/sync_store.dart';
+import '../../data/configuration/configuration_database.dart';
 import '../../data/remote_access/remote_config.dart';
 
 import 'dart:convert';
@@ -149,6 +151,7 @@ class SourceManager {
   }
   SourceConfigurationService? _configuration;
   final bool _ownsConfiguration;
+  void Function(String operationId, int occurredAt)? onLocalEdit;
 
   /// Runtime state per instance (`source_state` in library.sqlite3).
   SourceStateStore? _state;
@@ -462,6 +465,15 @@ class SourceManager {
     } else {
       _configs[index] = saved;
     }
+    final clockId = SyncStore.newId(),
+        occurredAt = DateTime.now().millisecondsSinceEpoch;
+    ConfigurationDatabase.writeSetting(
+      _configuration!.db,
+      'source_edit_clocks',
+      saved.id,
+      {'id': clockId, 'time': occurredAt},
+    );
+    onLocalEdit?.call(clockId, occurredAt);
     await _retire(saved.id);
   }
 

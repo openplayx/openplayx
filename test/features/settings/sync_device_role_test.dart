@@ -3,20 +3,22 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/features/settings/account_sync_page.dart';
 
+import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart' show spaceSession;
 import 'sync_space_page_test.dart' show fixture, settle;
 
 class _Library implements LibraryService {
-  _Library(this.sync);
+  _Library(AccountSyncService sync) : space = spaceTestModel(sync);
   @override
-  final AccountSyncService sync;
+  final SpaceModel space;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

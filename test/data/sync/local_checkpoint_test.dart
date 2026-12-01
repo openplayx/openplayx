@@ -221,6 +221,6 @@ void main() {
           .single['session'],
       'new-player',
     );
-    expect(h.sync.store.all('a', 'candidate'), hasLength(1));
+    expect(h.sync.store.all('a', 'candidate'), isEmpty);
   });
 }

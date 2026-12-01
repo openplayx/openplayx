@@ -28,6 +28,16 @@ const _allowed = <String, Set<String>>{
 /// reason).
 const _forbidden = [
   (
+    'features/',
+    'data/sync/',
+    'screens and controllers use SpaceModel; sync infrastructure is private',
+  ),
+  (
+    'assistant/',
+    'data/sync/',
+    'AI features use the same Space business boundary as screens',
+  ),
+  (
     'capabilities/sources/',
     'capabilities/library/',
     'sources do not know the library; the library refers to sources',
@@ -66,6 +76,27 @@ Iterable<(String, String)> _imports() sync* {
 }
 
 void main() {
+  test('foreground Space commands cannot call data transports or upload APIs', () {
+    final local = File('lib/data/sync/sync_local_data.dart').readAsStringSync();
+    expect(
+      RegExp(
+        r'\b(?:request|mutation|patchConfig|retryConfig|ensureSeries|catalog|synchronize)\s*\(',
+      ).hasMatch(local),
+      isFalse,
+      reason:
+          'Local commands may only persist data and schedule background work.',
+    );
+    final model = File('lib/capabilities/space/space_model.dart')
+        .readAsStringSync();
+    expect(
+      RegExp(
+        r'_service\.(?:patchConfig|retryConfig|begin|sample|restore|setStateFor|replaceResource|importLocalProgress|acceptCandidate|saveSubtitleRule|readConfig)\s*\(',
+      ).hasMatch(model),
+      isFalse,
+      reason: 'Use the local command APIs; only registration may await a write request.',
+    );
+  });
+
   test('every lib/ file belongs to a known layer', () {
     final unknown = {
       for (final (from, _) in _imports())

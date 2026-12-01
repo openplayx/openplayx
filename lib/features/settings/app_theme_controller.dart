@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
-import '../../data/sync/sync_service.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../ui/theme/app_palette.dart';
 
 /// Observes presentation preferences; never owns playback or source lifetimes.
@@ -23,9 +23,9 @@ class AppThemeController extends ChangeNotifier {
   bool _followSystemOrientation = true;
   bool get followSystemOrientation => _followSystemOrientation;
   String? _saveError;
-  AccountSyncService? _sync;
+  SpaceModel? _sync;
   String? _syncOwner;
-  void bindSync(AccountSyncService sync) {
+  void bindSpace(SpaceModel sync) {
     if (identical(_sync, sync)) return;
     _sync?.removeListener(_sharedChanged);
     _sync = sync;
@@ -103,11 +103,11 @@ class AppThemeController extends ChangeNotifier {
         _configuration = await SourceConfigurationService.open();
         _ownsConfiguration = true;
       }
-      if (_sync?.enabled == true &&
+      _configuration!.saveAppearance(key, value);
+      if (_sync?.accountId != null &&
           const ['themeMode', 'language'].contains(key)) {
         await _sync!.patchConfig('appearance', {key: value});
       }
-      _configuration!.saveAppearance(key, value);
       _saveError = null;
       return true;
     } catch (_) {

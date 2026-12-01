@@ -126,14 +126,18 @@ class SyncStore {
     if (db.updatedRows > 0) _changed(account, kind, null);
   }
 
-  void enqueue(String account, String path, Map<String, dynamic> body) =>
-      db.execute('INSERT INTO account_sync_outbox VALUES (?,?,?,?,?)', [
-        account,
-        body['mutation_id'],
-        path,
-        jsonEncode(body),
-        DateTime.now().microsecondsSinceEpoch,
-      ]);
+  void enqueue(
+    String account,
+    String path,
+    Map<String, dynamic> body, {
+    int? created,
+  }) => db.execute('INSERT INTO account_sync_outbox VALUES (?,?,?,?,?)', [
+    account,
+    body['mutation_id'],
+    path,
+    jsonEncode(body),
+    created ?? DateTime.now().microsecondsSinceEpoch,
+  ]);
   List<Row> pending(String account) => db.select(
     'SELECT * FROM account_sync_outbox WHERE account=? ORDER BY created,id',
     [account],

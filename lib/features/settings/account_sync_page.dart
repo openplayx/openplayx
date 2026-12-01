@@ -5,8 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
-import '../../data/remote_access/relay_subscription.dart';
-import '../../data/sync/sync_service.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/adaptive/app_page.dart';
 import '../../ui/components/settings/settings_section.dart';
@@ -32,7 +31,7 @@ class AccountSyncPage extends StatefulWidget {
 }
 
 class _AccountSyncPageState extends State<AccountSyncPage> {
-  AccountSyncService get sync => widget.library.sync;
+  SpaceModel get sync => widget.library.space;
   bool _busy = false;
   String? _error;
   @override
@@ -47,7 +46,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (!mounted) return;
     final owner = sync.accountId;
     if (owner != null && sync.usesSpaceSession) {
-      await _run(() => sync.registerDevice(owner));
+      await _run(() => sync.prepareDevice(owner));
     }
     if (owner != null && mounted) await _run(sync.loadSpaceOverview);
     if (mounted) setState(() {});
@@ -73,11 +72,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       await action();
     } catch (e) {
       if (mounted) {
-        _error = e is RelayApiException
-            ? e.code
-            : e is StateError
-            ? e.message.toString()
-            : 'sync_unavailable';
+        _error = SpaceModel.failureCode(e);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -88,14 +83,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     return await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder: (_) => PlatformLoginPage(
-              email: sync.emailAccount.email,
-              login: sync.emailAccount.login,
+              email: sync.email,
+              login: sync.login,
               register: () => Navigator.of(context).push<String>(
                 MaterialPageRoute(
                   builder: (_) => PlatformRegisterPage(
-                    email: sync.emailAccount.email,
-                    request: sync.emailAccount.requestRegistration,
-                    complete: sync.emailAccount.completeRegistration,
+                    email: sync.email,
+                    request: sync.requestRegistration,
+                    complete: sync.completeRegistration,
                   ),
                 ),
               ),
@@ -119,7 +114,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       final connected = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) =>
-              SyncSpaceSetupPage(sync: sync, loginWithEmail: _loginWithEmail),
+              SyncSpaceSetupPage(space: sync, loginWithEmail: _loginWithEmail),
         ),
       );
       if (connected != true || sync.accountId == null) return;
@@ -141,24 +136,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   Future<void> _editConfig(String doc, Map<String, dynamic> patch) async {
-    try {
-      await sync.patchConfig(doc, patch);
-    } on SyncConflict catch (conflict) {
-      if (!mounted) return;
-      final l = AppLocalizations.of(context);
-      final keep = await showSettingsConfirm(
-        context,
-        title: l.syncConflict,
-        message: '${l.syncConflictDescription}\n${conflict.latest['values']}',
-        confirmLabel: l.syncKeepMine,
-        cancelLabel: l.syncKeepCloud,
-      );
-      if (keep) {
-        await sync.patchConfig(doc, patch, resolve: true);
-      } else {
-        sync.discardProposal(doc, patch);
-      }
-    }
+    await sync.patchConfig(doc, patch);
   }
 
   Future<void> _sourceRules(Map<String, dynamic> binding) async {
@@ -362,12 +340,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           SettingsRow(
             title: l.syncSpaceRoles,
             description: l.syncSpaceRoleCounts(admins, devices.length - admins),
-            control: Text(
-              _roleLabel(
-                l,
-                sync.store.get(sync.accountId!, 'meta', 'device')?['role'],
-              ),
-            ),
+            control: Text(_roleLabel(l, sync.deviceRole)),
           ),
           if (profile.isNotEmpty) ...[
             SettingsRow(
@@ -438,9 +411,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
         owner = sync.accountId,
-        resources = owner == null
-            ? <Map<String, dynamic>>[]
-            : sync.store.all(owner, 'resource_binding');
+        resources = owner == null ? <Map<String, dynamic>>[] : sync.resources;
     return AppPage(
       title: Text(l.syncTitle),
       pageContext: const PageContextData(pageType: 'account_sync'),
@@ -482,16 +453,18 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 title: sync.enabled ? l.syncEnabled : l.syncDisabled,
                 description: sync.spaceId ?? owner ?? l.syncSpaceDescription,
               ),
+              if (sync.pendingCount > 0)
+                SettingsRow(
+                  key: const ValueKey('space-data-pending'),
+                  title: l.syncProgressQueued,
+                  control: Text('${sync.pendingCount}'),
+                ),
               if (owner != null)
                 SettingsRow(
                   key: const ValueKey('sync-current-device-role'),
                   title: l.syncCurrentDeviceRole,
                   description: l.syncDeviceRolesHint,
-                  control: Text(switch (sync.store.get(
-                    owner,
-                    'meta',
-                    'device',
-                  )?['role']) {
+                  control: Text(switch (sync.deviceRole) {
                     'admin' => l.syncDeviceRoleAdmin,
                     'member' => l.syncDeviceRoleMember,
                     _ => _busy ? l.loading : l.syncDeviceRoleUnknown,
@@ -507,7 +480,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                       onPressed: _busy
                           ? null
                           : sync.enabled
-                          ? () => _run(sync.synchronize)
+                          ? () => _run(sync.refresh)
                           : _enable,
                       child: Text(sync.enabled ? l.syncNow : l.syncEnable),
                     ),
@@ -530,7 +503,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         : () => Navigator.of(context).push(
                             MaterialPageRoute<bool>(
                               builder: (_) =>
-                                  SyncSpaceJoinPage(sync: sync, keyOnly: true),
+                                  SyncSpaceJoinPage(space: sync, keyOnly: true),
                             ),
                           ),
                     child: Text(l.syncSpaceGetKey),
@@ -542,15 +515,13 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             SettingsSection(
               children: [
                 SettingsRow(
-                  title: sync.emailAccount.email ?? l.remotePlatformEmail,
+                  title: sync.email ?? l.remotePlatformEmail,
                   control: TextButton(
                     key: const ValueKey('space-email-logout'),
                     onPressed: _busy
                         ? null
                         : () => _run(() async {
-                            sync.disable();
-                            await sync.emailAccount.logout();
-                            sync.accountChanged();
+                            await sync.logoutEmail();
                           }),
                     child: Text(l.remotePlatformLogout),
                   ),
@@ -591,7 +562,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                           : () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
-                                    SyncSpaceApprovePage(sync: sync),
+                                    SyncSpaceApprovePage(space: sync),
                               ),
                             ),
                       child: Text(l.syncSpaceApprove),
@@ -609,7 +580,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                                 .push<bool>(
                                   MaterialPageRoute(
                                     builder: (_) =>
-                                        ConnectorBindingPage(sync: sync),
+                                        ConnectorBindingPage(space: sync),
                                   ),
                                 );
                             if (bound == true && context.mounted) {
@@ -648,9 +619,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                               cancelLabel: l.cancel,
                             );
                             if (!confirmed) return;
-                            sync.disable();
-                            await sync.spaces.transport.logout();
-                            sync.accountChanged();
+                            await sync.leaveSpace();
                           }),
                     child: Text(l.syncSpaceLeave),
                   ),
@@ -777,27 +746,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 ),
               ],
             ),
-          if (sync.proposals.isNotEmpty)
-            SettingsSection(
-              title: l.syncConflict,
-              children: sync.proposals
-                  .map(
-                    (proposal) => SettingsRow(
-                      title: proposal['document'] == 'appearance'
-                          ? l.appearance
-                          : l.syncConflict,
-                      description: l.syncConflictDescription,
-                      onTap: () => _run(
-                        () => _editConfig(
-                          proposal['document'] as String,
-                          Map<String, dynamic>.from(proposal['patch'] as Map),
-                        ),
-                      ),
-                      chevron: true,
-                    ),
-                  )
-                  .toList(),
-            ),
           if (sync.enabled)
             SettingsSection(
               title: l.syncSources,
@@ -833,39 +781,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 ),
               ],
             ),
-          if (sync.candidates.isNotEmpty)
-            SettingsSection(
-              title: l.syncCandidates,
-              children: sync.candidates
-                  .map(
-                    (c) => SettingsRow(
-                      title: _time(c['position_ms'] as int),
-                      description: c['resource_uid'] as String,
-                      onTap: () => _run(() async {
-                        final latest = await sync.currentProgress(
-                          c['resource_uid'] as String,
-                        );
-                        if (!context.mounted) return;
-                        final confirmed = await showSettingsConfirm(
-                          context,
-                          title: l.syncRestore,
-                          message:
-                              '${l.syncCurrent}: ${_time(latest['position_ms'] as int)}\n${l.syncRestoreConfirm}',
-                          confirmLabel: l.syncRestore,
-                          cancelLabel: l.cancel,
-                        );
-                        if (confirmed) {
-                          await sync.acceptCandidate(
-                            c,
-                            latest['version'] as int,
-                          );
-                        }
-                      }),
-                      chevron: true,
-                    ),
-                  )
-                  .toList(),
-            ),
           if (owner != null)
             SettingsSection(
               key: const ValueKey('sync-progress-uploads'),
@@ -900,7 +815,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => SyncHistoryPage(
-                            sync: sync,
+                            space: sync,
                             resource: r,
                             editMetadata: () => _media(r),
                             onResume: widget.onResume,
@@ -926,12 +841,12 @@ String _time(int ms) {
 class SyncHistoryPage extends StatefulWidget {
   const SyncHistoryPage({
     super.key,
-    required this.sync,
+    required this.space,
     required this.resource,
     this.editMetadata,
     this.onResume,
   });
-  final AccountSyncService sync;
+  final SpaceModel space;
   final Map<String, dynamic> resource;
   final Future<void> Function()? editMetadata;
   final Future<void> Function(Map<String, dynamic>)? onResume;
@@ -949,16 +864,24 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
   @override
   void initState() {
     super.initState();
-    _owner = widget.sync.accountId;
+    _owner = widget.space.accountId;
     unawaited(_load());
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = true}) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _current = widget.space.cachedProgress(uid);
+      _history = widget.space.cachedHistory(uid);
+    });
     try {
-      final current = await widget.sync.currentProgress(uid),
-          history = await widget.sync.history(uid);
+      final current = refresh
+              ? await widget.space.currentProgress(uid)
+              : widget.space.cachedProgress(uid),
+          history = refresh
+              ? await widget.space.history(uid)
+              : widget.space.cachedHistory(uid);
       if (mounted) {
         setState(() {
           _current = current;
@@ -968,9 +891,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(
-          () => _error = e is RelayApiException ? e.code : 'sync_unavailable',
-        );
+        setState(() => _error = SpaceModel.failureCode(e));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -990,19 +911,17 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
     );
     if (!ok) return;
     try {
-      await widget.sync.restore(uid, point['checkpoint_id'] as String, base);
-      await _load();
+      await widget.space.restore(uid, point['checkpoint_id'] as String, base);
+      await _load(refresh: false);
       await widget.onResume?.call(widget.resource);
     } catch (e) {
-      await _load();
+      await _load(refresh: false);
       if (mounted) {
         showAppToast(
           context,
-          e is RelayApiException && e.code == 'version_conflict'
+          SpaceModel.failureCode(e) == 'version_conflict'
               ? l.syncConflictDescription
-              : l.syncFailure(
-                  e is RelayApiException ? e.code : 'sync_unavailable',
-                ),
+              : l.syncFailure(SpaceModel.failureCode(e)),
           kind: FeedbackKind.error,
         );
       }
@@ -1020,7 +939,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    if (widget.sync.accountId != _owner) {
+    if (widget.space.accountId != _owner) {
       return AppPage(
         title: Text(l.syncHistory),
         pageContext: const PageContextData(pageType: 'sync_history'),
@@ -1068,20 +987,16 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                       ? null
                       : () async {
                           try {
-                            await widget.sync.setStateFor(
+                            await widget.space.setStateFor(
                               widget.resource['local_id'] as String,
                               entry.$1,
                             );
-                            await _load();
+                            await _load(refresh: false);
                           } catch (e) {
                             if (context.mounted) {
                               showAppToast(
                                 context,
-                                l.syncFailure(
-                                  e is RelayApiException
-                                      ? e.code
-                                      : 'sync_unavailable',
-                                ),
+                                l.syncFailure(SpaceModel.failureCode(e)),
                                 kind: FeedbackKind.error,
                               );
                             }
@@ -1101,7 +1016,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                   );
                   if (ok) {
                     try {
-                      await widget.sync.replaceResource(
+                      await widget.space.replaceResource(
                         widget.resource['local_id'] as String,
                       );
                       if (context.mounted) Navigator.pop(context);
@@ -1121,9 +1036,11 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
             ],
           ),
           const SizedBox(height: 24),
+          if (!_busy && _error == null && _history.isEmpty)
+            AppAlert(title: l.syncHistoryEmpty),
           ..._groups().entries.map(
             (group) => SettingsSection(
-              title: widget.sync.deviceName(
+              title: widget.space.deviceName(
                 group.value.first['device_id'] as String,
               ),
               children: group.value

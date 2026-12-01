@@ -18,6 +18,10 @@ import 'sync_space_identity.dart';
 import '../configuration/source_secure_store.dart';
 import '../configuration/configuration_database.dart';
 
+part 'sync_local_data.dart';
+part 'sync_data_upload.dart';
+part 'sync_operation_clock.dart';
+
 String _canonical(Object? value) {
   Object? sorted(Object? v) {
     if (v is Map) {
@@ -86,12 +90,6 @@ void _copySpacePartition(
   );
 }
 
-class SyncConflict implements Exception {
-  const SyncConflict(this.document, this.latest, this.patch);
-  final String document;
-  final Map<String, dynamic> latest, patch;
-}
-
 /// Shared per-library sync coordinator. Only explicitly bound sources participate.
 /// All delayed work captures its account; it never reassigns queued mutations.
 class AccountSyncService extends ChangeNotifier {
@@ -145,7 +143,9 @@ class AccountSyncService extends ChangeNotifier {
   String? get spaceId => account.syncSpaceId;
 
   final bool _ownsAccount, _ownsSpaceAccount;
-  Timer? _timer;
+  Timer? _timer, _dataSyncTimer;
+  int _dataRevision = 0;
+  final _clockRequests = <(String, String), Future<void>>{};
   Future<void>? _running, _progressRunning, _flushRunning;
   bool _closed = false;
   final String _runtime = SyncStore.newId();
@@ -161,6 +161,10 @@ class AccountSyncService extends ChangeNotifier {
   /// changed.
   Future<bool> Function(String owner)? sourceSync;
   bool get busy => _running != null;
+
+  void _notifyDataChanged() {
+    if (!_closed) notifyListeners();
+  }
 
   /// Catalog upload in progress: entries handled so far and to handle in
   /// this run, or null when no upload is running.
@@ -190,9 +194,24 @@ class AccountSyncService extends ChangeNotifier {
   int get pendingProgressUnmapped =>
       accountId == null ? 0 : store.all(accountId!, 'unmapped_sample').length;
 
-  /// All playback progress not yet on the server. Only playback progress
-  /// queues locally; catalog, source and setting changes are sent directly.
-  int get pendingCount => pendingProgressUploads + pendingProgressUnmapped;
+  /// Locally saved configuration writes still awaiting remote confirmation.
+  int get pendingConfigUploads =>
+      accountId == null ? 0 : store.all(accountId!, 'proposal').length;
+
+  int get pendingDataUploads => accountId == null
+      ? 0
+      : [
+          'data_operation',
+          'subtitle_edit',
+          'replacement',
+          'import_pending',
+        ].fold<int>(0, (n, kind) => n + store.all(accountId!, kind).length);
+
+  int get pendingCount =>
+      pendingProgressUploads +
+      pendingProgressUnmapped +
+      pendingConfigUploads +
+      pendingDataUploads;
   List<Map<String, dynamic>> get candidates =>
       accountId == null ? [] : store.all(accountId!, 'candidate');
   List<Map<String, dynamic>> get proposals {
@@ -203,6 +222,7 @@ class AccountSyncService extends ChangeNotifier {
         .map(
           (p) => {
             'document': p['document'],
+            'conflict': p['conflict'] == true,
             ...Map<String, dynamic>.from(p['body'] as Map),
           },
         )
@@ -212,13 +232,16 @@ class AccountSyncService extends ChangeNotifier {
   void discardProposal(String document, Map<String, dynamic> patch) {
     final owner = accountId;
     if (owner == null) return;
-    for (final p in proposals.where(
-      (p) =>
-          p['document'] == document &&
-          _canonical(p['patch']) == _canonical(patch),
-    )) {
-      store.remove(owner, 'proposal', p['mutation_id'] as String);
-    }
+    store.transaction(() {
+      for (final p in proposals.where(
+        (p) =>
+            p['document'] == document &&
+            _canonical(p['patch']) == _canonical(patch),
+      )) {
+        store.remove(owner, 'proposal', p['mutation_id'] as String);
+      }
+      _projectConfig(owner, document);
+    });
     notifyListeners();
   }
 
@@ -327,7 +350,6 @@ class AccountSyncService extends ChangeNotifier {
     await registerDevice(owner);
     store.put(owner, 'meta', 'consent', {'enabled': true});
     start();
-    await synchronize();
   }
 
   void disable() {
@@ -410,9 +432,11 @@ class AccountSyncService extends ChangeNotifier {
       await registerDevice(owner);
       store.put(owner, 'meta', 'devices', await request(owner, '/devices'));
       await _checkSpaceKey();
+      await _uploadConfigurations(owner);
       _queueLocalCheckpoints(owner);
       await flush(owner);
       await catalog(owner);
+      _materializeImports(owner);
       materializeOfflineSessions(owner);
       if (store.pending(owner).isNotEmpty) await flush(owner);
       await pull(owner);
@@ -420,9 +444,12 @@ class AccountSyncService extends ChangeNotifier {
         await catalog(owner);
         if (store.pending(owner).isNotEmpty) await flush(owner);
       }
+      await _uploadDeferredData(owner);
+      await _uploadConfigurations(owner);
       if (await _syncAvailability(owner)) await pull(owner);
       await projectCatalogBatched(owner);
       await replayProgress(owner);
+      _collectOperationClocks(owner);
       error = store.all(owner, 'unmapped_sample').isEmpty
           ? null
           : 'content_confirmation_required';
@@ -488,7 +515,48 @@ class AccountSyncService extends ChangeNotifier {
       if (playbackOnly && !(row['path'] as String).startsWith('/playback/'))
         continue;
       checkAccount(owner);
-      final body = jsonDecode(row['body'] as String) as Map<String, dynamic>;
+      final playbackResource = RegExp(r'^/playback/([^/]+)/')
+          .firstMatch(row['path'] as String)
+          ?.group(1);
+      if (playbackResource != null &&
+          _pendingActions(owner, playbackResource).any(
+            (operation) =>
+                (operation['created'] as int) < (row['created'] as int),
+          ))
+        continue;
+      final body = await _clockedBody(
+        owner,
+        jsonDecode(row['body'] as String) as Map<String, dynamic>,
+        created: row['created'] as int,
+      );
+      configuration.execute(
+        'UPDATE account_sync_outbox SET body=? WHERE account=? AND id=?',
+        [jsonEncode(body), owner, row['id']],
+      );
+      final dependency = store.get(
+        owner,
+        'playback_dependency',
+        row['id'] as String,
+      );
+      final ack = dependency == null
+          ? null
+          : store.get(owner, 'data_ack', dependency['operation_id'] as String);
+      if (dependency != null &&
+          dependency['prepared'] != true &&
+          ack != null &&
+          (row['path'] as String).endsWith('/start')) {
+        body['base_version'] = ack['version'];
+        store.transaction(() {
+          configuration.execute(
+            'UPDATE account_sync_outbox SET body=? WHERE account=? AND id=?',
+            [jsonEncode(body), owner, row['id']],
+          );
+          store.put(owner, 'playback_dependency', row['id'] as String, {
+            ...dependency,
+            'prepared': true,
+          });
+        });
+      }
       try {
         final savedSession = store.get(
           owner,
@@ -562,12 +630,27 @@ class AccountSyncService extends ChangeNotifier {
             }
           }
           store.ack(owner, row['id'] as String);
-          if (result['accepted'] == true && savedSession != null) {
+          store.remove(owner, 'playback_dependency', row['id'] as String);
+          store.remove(
+            owner,
+            'operation_clock_alias',
+            body['mutation_id'] as String,
+          );
+          if ((result['accepted'] == true || body['write_clock'] != null) &&
+              savedSession != null) {
             _ackLocalCheckpoint(owner, savedSession, body);
           }
           if (result['current'] case final Map<String, dynamic> current) {
+            if (result['accepted'] == true ||
+                result['session'] is Map &&
+                    current['session_id'] == body['session_id']) {
+              store.put(owner, 'data_ack', row['id'] as String, {
+                'id': row['id'],
+                'version': current['version'],
+              });
+            }
             cacheProgress(owner, current);
-            if (result['accepted'] == false) {
+            if (result['accepted'] == false && body['write_clock'] == null) {
               store.put(owner, 'candidate', body['session_id'] as String, {
                 'resource_uid': current['resource_uid'],
                 'position_ms': body['position_ms'],
@@ -687,11 +770,18 @@ class AccountSyncService extends ChangeNotifier {
     Map<String, dynamic> current, {
     bool localAction = false,
   }) {
-    final previous = store.get(
-      owner,
-      'progress',
-      current['resource_uid'] as String,
-    );
+    final resourceId = current['resource_uid'] as String;
+    if (!localAction &&
+        (store.get(owner, 'progress_local', resourceId) != null ||
+            _pendingActions(owner, resourceId).isNotEmpty)) {
+      final old = store.get(owner, 'progress_remote', resourceId);
+      if (old == null ||
+          (old['version'] as int) <= (current['version'] as int)) {
+        store.put(owner, 'progress_remote', resourceId, current);
+      }
+      return;
+    }
+    final previous = store.get(owner, 'progress', resourceId);
     if (previous != null &&
         (previous['version'] as int) > (current['version'] as int)) {
       return;
@@ -816,8 +906,55 @@ class AccountSyncService extends ChangeNotifier {
               {'id': document, 'version': 0, 'values': <String, dynamic>{}};
   }
 
-  Future<Map<String, dynamic>> readConfig(String document) async {
-    final owner = accountId!;
+  Map<String, dynamic> _remoteConfig(String owner, String document) =>
+      store.get(owner, 'config_remote', document) ??
+      store.get(owner, 'config', document) ??
+      {'id': document, 'version': 0, 'values': <String, dynamic>{}};
+
+  List<Map<String, dynamic>> _configProposals(String owner, String document) {
+    final rows = store
+        .all(owner, 'proposal')
+        .where((p) => p['document'] == document)
+        .toList();
+    rows.sort((a, b) {
+      final order = ((a['created'] as int?) ?? 0).compareTo(
+        (b['created'] as int?) ?? 0,
+      );
+      return order != 0
+          ? order
+          : ((a['body'] as Map)['mutation_id'] as String).compareTo(
+              (b['body'] as Map)['mutation_id'] as String,
+            );
+    });
+    return rows;
+  }
+
+  /// `config` is the durable local view. Confirmed remote values are kept
+  /// separately so pulls cannot overwrite edits whose save has not completed.
+  void _projectConfig(String owner, String document) {
+    final remote = _remoteConfig(owner, document);
+    final values = Map<String, dynamic>.from(remote['values'] as Map);
+    for (final row in _configProposals(owner, document)) {
+      final patch = (row['body'] as Map)['patch'] as Map;
+      for (final key in patch.keys.cast<String>()) {
+        if (patch[key] == null) {
+          values.remove(key);
+        } else {
+          values[key] = patch[key];
+        }
+      }
+    }
+    store.put(owner, 'config', document, {
+      'id': document,
+      ...remote,
+      'values': values,
+    });
+  }
+
+  Future<Map<String, dynamic>> _fetchConfig(
+    String owner,
+    String document,
+  ) async {
     final result = await request(
       owner,
       '/configs/${Uri.encodeComponent(document)}',
@@ -826,89 +963,202 @@ class AccountSyncService extends ChangeNotifier {
     return result;
   }
 
-  void cacheConfig(String owner, String document, Map<String, dynamic> value) {
-    final previous = store.get(owner, 'config', document);
-    if (previous != null &&
-        (previous['version'] as int) > (value['version'] as int)) {
-      return;
-    }
-    store.put(owner, 'config', document, {'id': document, ...value});
+  Future<Map<String, dynamic>> readConfig(String document) async {
+    final owner = accountId!;
+    await _fetchConfig(owner, document);
+    return config(document);
   }
 
+  void cacheConfig(String owner, String document, Map<String, dynamic> value) {
+    final previous = _remoteConfig(owner, document);
+    if ((previous['version'] as int) > (value['version'] as int)) return;
+    store.put(owner, 'config_remote', document, {'id': document, ...value});
+    _projectConfig(owner, document);
+  }
+
+  final _configWrites = <(String, String), Future<void>>{};
+
+  /// Commit the local value and retry identity before any network I/O. The
+  /// returned Future succeeds only after the remote server confirms the write.
   Future<void> patchConfig(
     String document,
     Map<String, dynamic> patch, {
     bool resolve = false,
-  }) async {
-    if (!enabled) throw StateError('sync_not_enabled');
-    final owner = accountId!, base = config(document);
-    final matches = store
-        .all(owner, 'proposal')
-        .where(
-          (p) =>
-              p['document'] == document &&
-              _canonical((p['body'] as Map)['patch']) == _canonical(patch),
-        )
-        .toList();
-    var baseline = base;
-    Map<String, dynamic> body = {
-      'mutation_id': SyncStore.newId(),
-      'base_version': base['version'],
-      'patch': patch,
-    };
-    if (!resolve && matches.isNotEmpty) {
-      final saved = matches.last;
-      body = Map<String, dynamic>.from(saved['body'] as Map);
-      baseline = Map<String, dynamic>.from(saved['baseline'] as Map);
-    } else if (resolve) {
-      for (final saved in matches) {
-        store.remove(
-          owner,
-          'proposal',
-          (saved['body'] as Map)['mutation_id'] as String,
-        );
-      }
-    }
-    void persist() => store.put(
-      owner,
-      'proposal',
-      body['mutation_id'] as String,
-      {'document': document, 'body': body, 'baseline': baseline},
+    int? occurredAt,
+    String? clockId,
+  }) {
+    if (!enabled) return Future.error(StateError('sync_not_enabled'));
+    final (owner, target) = _stageConfig(
+      document,
+      patch,
+      resolve: resolve,
+      occurredAt: occurredAt,
+      clockId: clockId,
     );
-    persist();
-    for (var attempt = 0; attempt < 2; attempt++) {
-      try {
-        final value = await request(
+    final key = (owner, document), previous = _configWrites[(owner, document)];
+    late final Future<void> current;
+    current =
+        (() async {
+          try {
+            await previous;
+          } catch (_) {
+            // The next save retries the durable local write before proceeding.
+          }
+          checkAccount(owner);
+          if (!enabled) throw StateError('sync_not_enabled');
+          // Stop at this caller's write; later saves have their own completion.
+          if (!_configProposals(owner, document).any(
+            (p) =>
+                (p['operation_id'] ?? (p['body'] as Map)['mutation_id']) ==
+                target,
+          )) {
+            return;
+          }
+          for (final row in _configProposals(owner, document)) {
+            await _sendConfigProposal(owner, row);
+            if ((row['operation_id'] ?? (row['body'] as Map)['mutation_id']) ==
+                target) {
+              break;
+            }
+          }
+        })().whenComplete(() {
+          if (identical(_configWrites[key], current)) _configWrites.remove(key);
+        });
+    _configWrites[key] = current;
+    notifyListeners();
+    return current;
+  }
+
+  (String owner, String operation) _stageConfig(
+    String document,
+    Map<String, dynamic> patch, {
+    bool resolve = false,
+    bool latestOnly = false,
+    int? occurredAt,
+    String? clockId,
+  }) {
+    if (_closed || accountId == null) throw StateError('space_required');
+    final owner = accountId!;
+    final rows = _configProposals(owner, document);
+    final matches =
+        (latestOnly && !resolve && rows.isNotEmpty ? [rows.last] : rows)
+            .where(
+              (p) =>
+                  _canonical((p['body'] as Map)['patch']) == _canonical(patch),
+            )
+            .toList();
+    late String target;
+    var isNew = false;
+    final localTime = occurredAt ?? DateTime.now().millisecondsSinceEpoch;
+    store.transaction(() {
+      if (store.get(owner, 'config_remote', document) == null) {
+        store.put(
           owner,
-          '/configs/${Uri.encodeComponent(document)}',
-          method: 'PATCH',
-          body: body,
+          'config_remote',
+          document,
+          _remoteConfig(owner, document),
         );
-        cacheConfig(owner, document, value);
-        store.remove(owner, 'proposal', body['mutation_id'] as String);
-        notifyListeners();
-        return;
-      } on RelayApiException catch (e) {
-        if (e.code != 'version_conflict') rethrow;
-        final latest = await readConfig(document),
-            oldValues = baseline['values'] as Map,
-            newValues = latest['values'] as Map;
-        if (patch.keys.any(
-          (k) => _canonical(oldValues[k]) != _canonical(newValues[k]),
-        )) {
-          throw SyncConflict(document, latest, patch);
-        }
-        store.remove(owner, 'proposal', body['mutation_id'] as String);
-        baseline = latest;
-        body = {
-          'mutation_id': SyncStore.newId(),
-          'base_version': latest['version'],
-          'patch': patch,
-        };
-        persist();
       }
+      if (matches.isNotEmpty &&
+          !(resolve && matches.last['conflict'] == true)) {
+        target =
+            (matches.last['operation_id'] ??
+                    (matches.last['body'] as Map)['mutation_id'])
+                as String;
+      } else {
+        final saved = matches.isEmpty ? null : matches.last;
+        final baseline = resolve
+            ? _remoteConfig(owner, document)
+            : config(document);
+        final lastOrder = rows.fold<int>(
+          0,
+          (n, p) => ((p['created'] as int?) ?? 0) > n ? p['created'] as int : n,
+        );
+        final now = DateTime.now().microsecondsSinceEpoch;
+        final created = resolve && saved != null
+            ? saved['created'] ?? 0
+            : (now > lastOrder ? now : lastOrder + 1);
+        if (resolve && saved != null) {
+          store.remove(
+            owner,
+            'proposal',
+            (saved['body'] as Map)['mutation_id'] as String,
+          );
+        }
+        target = SyncStore.newId();
+        isNew = true;
+        store.put(owner, 'proposal', target, {
+          'document': document,
+          'operation_id': target,
+          'clock_id': clockId ?? target,
+          'created': created,
+          'baseline': baseline,
+          'body': {
+            'mutation_id': target,
+            'base_version': baseline['version'],
+            'patch': patch,
+          },
+        });
+      }
+      _projectConfig(owner, document);
+    });
+    if (isNew)
+      _captureClock(
+        owner,
+        clockId ?? target,
+        localTime,
+        online: occurredAt == null,
+      );
+    return (owner, target);
+  }
+
+  /// Retry saved edits in local write order, not mutation UUID order.
+  Future<void> retryConfig(String document) async {
+    final owner = accountId!;
+    while (true) {
+      checkAccount(owner);
+      final rows = _configProposals(owner, document);
+      if (rows.isEmpty) return;
+      await patchConfig(
+        document,
+        Map<String, dynamic>.from((rows.first['body'] as Map)['patch'] as Map),
+      );
     }
-    throw SyncConflict(document, config(document), patch);
+  }
+
+  Future<void> _sendConfigProposal(
+    String owner,
+    Map<String, dynamic> proposal,
+  ) async {
+    proposal = {
+      ...proposal,
+      'operation_id':
+          proposal['operation_id'] ?? (proposal['body'] as Map)['mutation_id'],
+    };
+    final document = proposal['document'] as String;
+    final body = await _clockedBody(
+      owner,
+      Map<String, dynamic>.from(proposal['body'] as Map),
+      created: proposal['created'] as int?,
+      clockId: proposal['clock_id'] as String?,
+    );
+    store.put(owner, 'proposal', body['mutation_id'] as String, {
+      ...proposal,
+      'body': body,
+      'conflict': false,
+    });
+    final value = await request(
+      owner,
+      '/configs/${Uri.encodeComponent(document)}',
+      method: 'PATCH',
+      body: body,
+    );
+    store.transaction(() {
+      cacheConfig(owner, document, value);
+      store.remove(owner, 'proposal', body['mutation_id'] as String);
+      _projectConfig(owner, document);
+    });
+    notifyListeners();
   }
 
   List<Map<String, dynamic>> sourceBindings() {
@@ -1238,8 +1488,9 @@ class AccountSyncService extends ChangeNotifier {
     final observations = library.select(
       '''
       SELECT e.resource_id, MAX(e.available) AS available,
-        json_group_array(json_array(e.file_source_id,e.seen,e.available)) AS observation
+        json_group_array(json_array(e.file_source_id,e.seen,e.available,c.operation_id)) AS observation
       FROM evidence e LEFT JOIN file_source_state s ON s.file_source_id=e.file_source_id
+      LEFT JOIN scan_clocks c ON c.file_source_id=e.file_source_id
       WHERE e.file_source_id NOT LIKE 'sync:%'
       GROUP BY e.resource_id
       HAVING MIN(CASE WHEN s.status=? THEN 1 ELSE 0 END)=1
@@ -1299,18 +1550,28 @@ class AccountSyncService extends ChangeNotifier {
       );
       if (remote == null || remote['deleted'] == true) continue;
       final available = row['available'] == 1;
-      if ((remote['available'] ?? true) == available) {
-        store.put(owner, 'availability_observation', local, {
-          'value': observation,
-        });
-        continue;
-      }
+      final scanClock = library.select(
+        'SELECT operation_id,completed FROM scan_clocks WHERE file_source_id IN (SELECT file_source_id FROM evidence WHERE resource_id=?) ORDER BY completed DESC LIMIT 1',
+        [local],
+      ).firstOrNull;
+      final persisted = store.get(owner, 'availability_clock', local);
+      final clockId =
+          scanClock?['operation_id'] as String? ??
+          persisted?['id'] as String? ??
+          SyncStore.newId();
+      final clockTime = scanClock?['completed'] as int? ?? 0;
+      _captureClock(owner, clockId, clockTime, online: false);
+      store.put(owner, 'availability_clock', local, {'id': clockId});
+      final stamp = (await _clockedBody(owner, {
+        'mutation_id': clockId,
+      }, created: clockTime * 1000))['write_clock'];
       final item = <String, dynamic>{
         'source_uid': remote['source_uid'],
         'item_id': remote['item_id'],
         'generation': remote['generation'],
         'name': remote['name'],
         'available': available,
+        'write_clock': stamp,
       };
       // Registration batches share the API's 64 KiB request limit.
       if (batch.isNotEmpty &&
@@ -1495,6 +1756,11 @@ class AccountSyncService extends ChangeNotifier {
               .toList()
             ..sort((a, b) => (a['seq'] as int).compareTo(b['seq'] as int));
       if (samples.isEmpty) continue;
+      final sampleTimes =
+          samples.map((s) => s['created']).whereType<int>().toList()..sort();
+      final started =
+          session['created'] as int? ??
+          (sampleTimes.isEmpty ? null : sampleTimes.first - 1);
       store.transaction(() {
         final resource = mapping['resource_uid'] as String;
         store.enqueue(owner, '/playback/$resource/start', {
@@ -1502,10 +1768,17 @@ class AccountSyncService extends ChangeNotifier {
           'session_id': session['session_id'],
           'base_version': 0,
           'offline': true,
-        });
+        }, created: started);
         for (final sample in samples) {
-          final wire = {...sample}..remove('local_id');
-          store.enqueue(owner, '/playback/$resource/report', wire);
+          final wire = {...sample}
+            ..remove('local_id')
+            ..remove('created');
+          store.enqueue(
+            owner,
+            '/playback/$resource/report',
+            wire,
+            created: sample['created'] as int?,
+          );
           store.remove(
             owner,
             'unmapped_sample',
@@ -2226,12 +2499,14 @@ class AccountSyncService extends ChangeNotifier {
         (active['closed'] == true && !allowClosed)) {
       return;
     }
+    final mutationId = SyncStore.newId();
+    final recordedTime = DateTime.now().millisecondsSinceEpoch;
     store.transaction(() {
       final seq = (active['seq'] as int) + 1;
       active['seq'] = seq;
       active['active_at'] = DateTime.now().millisecondsSinceEpoch;
       final body = {
-        'mutation_id': SyncStore.newId(),
+        'mutation_id': mutationId,
         'session_id': active['session_id'],
         'playback_epoch': active['playback_epoch'],
         'seq': seq,
@@ -2244,6 +2519,7 @@ class AccountSyncService extends ChangeNotifier {
       if (active['resource_uid'] == null) {
         store.put(owner, 'unmapped_sample', '${active['session_id']}:$seq', {
           'local_id': local,
+          'created': DateTime.now().microsecondsSinceEpoch,
           ...body,
         });
       } else {
@@ -2255,6 +2531,7 @@ class AccountSyncService extends ChangeNotifier {
       }
       store.put(owner, 'active', local, active);
     });
+    _captureClock(owner, mutationId, recordedTime);
     if (flush) unawaited(synchronizeProgress());
   }
 
@@ -2286,6 +2563,14 @@ class AccountSyncService extends ChangeNotifier {
         a['playback_epoch'] as int? ?? -1,
       );
       return epoch != 0 ? epoch : (b['seq'] as int).compareTo(a['seq'] as int);
+    });
+    store.transaction(() {
+      for (final point in items) {
+        store.put(owner, 'checkpoint', point['checkpoint_id'] as String, {
+          'resource_uid': resource,
+          ...point,
+        });
+      }
     });
     return items;
   }
@@ -2552,7 +2837,7 @@ class AccountSyncService extends ChangeNotifier {
     if (id == null) throw StateError('sync_device_required');
     await mutation(owner, '/devices/$id/restore', 'device-restore:$id', {});
     await registerDevice(owner);
-    await synchronize();
+    unawaited(synchronize());
   }
 
   Future<Map<String, dynamic>> currentProgress(String resource) async {
@@ -2666,6 +2951,7 @@ class AccountSyncService extends ChangeNotifier {
     }
     _closed = true;
     _timer?.cancel();
+    _dataSyncTimer?.cancel();
     if (_ownsSpaceAccount) _spaceAccount.close();
     if (_ownsAccount) _platformAccount.close();
     super.dispose();

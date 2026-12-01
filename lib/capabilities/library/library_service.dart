@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../data/sync/sync_service.dart';
+import '../space/space_model.dart';
 
 import '../../data/analytics/analytics_service.dart';
 
@@ -59,15 +60,17 @@ class LibraryService {
                     as String,
               )
             : null);
-    sync = AccountSyncService(
+    _sync = AccountSyncService(
       repository.configuration,
       db,
       executor: () => repository.workExecutor,
     );
-    repository.sharedHidden = sync.hiddenMedia;
-    repository.metadata.sharedOverrides = sync.mediaOverrides;
-    sync.addListener(notifyChanged);
-    if (startSync) sync.start();
+    _sync.restoreLocalProjections();
+    space = SpaceModel(_sync);
+    repository.sharedHidden = _sync.hiddenMedia;
+    repository.metadata.sharedOverrides = _sync.mediaOverrides;
+    _sync.addListener(notifyChanged);
+    if (startSync) _sync.start();
     _dataVersion = repository.dataVersion;
     if (watchExternalChanges) {
       _externalWatch = Timer.periodic(
@@ -76,7 +79,8 @@ class LibraryService {
       );
     }
   }
-  late final AccountSyncService sync;
+  late final AccountSyncService _sync;
+  late final SpaceModel space;
   final _changes = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
   Timer? _externalWatch;
@@ -86,8 +90,9 @@ class LibraryService {
   /// its file sources and what only they brought in along; a connection
   /// switched on or off shows or hides its media.
   void followSources(SourceManager sources) {
+    sources.onLocalEdit = _sync.captureSourceEditClock;
     repository.connectionVisible = sources.sourceVisibleToAccount;
-    sync.sourceSync ??= SourceSpaceSync(sync, sources).run;
+    _sync.sourceSync ??= SourceSpaceSync(_sync, sources).run;
     _followed[sources] ??= sources.changes.listen((change) {
       if (_closeRequested) return;
       switch (change) {
@@ -95,8 +100,8 @@ class LibraryService {
           removeFileSourcesOf(id);
         case SourceDirectoryChanged():
         case SourceEnabledChanged():
-          sync.accountChanged();
-          unawaited(sync.synchronize());
+          _sync.accountChanged();
+          _sync.requestDataSync();
           notifyChanged();
       }
     });
@@ -291,7 +296,13 @@ class LibraryService {
 
   void setFileSourceEnabled(String id, bool enabled) {
     repository.setFileSourceEnabled(id, enabled);
-    unawaited(sync.synchronize());
+    final source = configuration.select(
+      'SELECT source_id FROM file_sources WHERE id=?',
+      [id],
+    ).firstOrNull;
+    if (source != null)
+      _sync.captureSourceConfigurationEdit(source['source_id'] as String);
+    _sync.requestDataSync();
     notifyChanged();
   }
 
@@ -762,6 +773,7 @@ class LibraryService {
           'batch': batch,
         });
       }
+      _sync.captureScanClock(fileSource);
       analyticsSuccess = true;
     } catch (error) {
       repository.markScanFailed(
@@ -815,7 +827,7 @@ class LibraryService {
         if (config.isFileSource && config.excludedFromScan(relative)) {
           continue;
         }
-        if (!sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
+        if (!_sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
           continue;
         }
         if (entry.isFolder) {
@@ -903,7 +915,7 @@ class LibraryService {
       resource,
       session,
     );
-    sync.recordLocalCheckpoint(resource, session);
+    _sync.recordLocalCheckpoint(resource, session);
   }
 
   Future<List<Map<String, Object?>>> continueWatchingAsync({
@@ -953,13 +965,30 @@ class LibraryService {
     notifyChanged();
   }
 
+  /// Applies durable shared data in the library worker without starting sync.
+  Future<void> replaySharedProgress(String owner) =>
+      _sync.replayProgress(owner, useWorker: false);
+
+  Future<void> projectSharedCatalog(
+    String owner, {
+    Set<String>? resourceUids,
+    int batchSize = 200,
+  }) => _sync.projectCatalogBatched(
+    owner,
+    useWorker: false,
+    resourceUids: resourceUids,
+    batchSize: batchSize,
+  );
+
   void close() {
     if (_closeRequested) return;
     _closeRequested = true;
-    sync.dispose();
+    space.dispose();
+    _sync.dispose();
     _externalWatch?.cancel();
-    for (final subscription in _followed.values) {
-      unawaited(subscription.cancel());
+    for (final entry in _followed.entries) {
+      entry.key.onLocalEdit = null;
+      unawaited(entry.value.cancel());
     }
     _followed.clear();
     if (_running.isEmpty) _closeDatabase();

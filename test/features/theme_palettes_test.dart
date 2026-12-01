@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -19,6 +20,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:http/http.dart' as http;
 
+import '../space_test_model.dart';
 import '../data/sync/account_sync_test.dart' as sync_test;
 
 void main() {
@@ -56,7 +58,7 @@ void main() {
     config.saveAppearance('themeMode', 'light');
     final controller = AppThemeController(configuration: config);
     await controller.load();
-    controller.bindSync(harness.sync);
+    controller.bindSpace(spaceTestModel(harness.sync));
     await controller.setPalette(AppPalette.purplehaze);
     expect(controller.palette, AppPalette.purplehaze);
     expect(config.appearance('themePalette'), 'purplehaze');
@@ -68,14 +70,41 @@ void main() {
       'version': 2,
       'values': {'themeMode': 'dark', 'language': 'en'},
     });
-    controller.bindSync(harness.sync);
+    controller.bindSpace(spaceTestModel(harness.sync));
     final restarted = AppThemeController(configuration: config);
     await restarted.load();
-    restarted.bindSync(harness.sync);
+    restarted.bindSpace(spaceTestModel(harness.sync));
     expect(restarted.palette, AppPalette.purplehaze);
     expect(requests, 0);
     restarted.dispose();
     controller.dispose();
+  });
+
+  test('shared appearance save completes locally and upload failure is a sync error', () async {
+    final entered = Completer<void>(), reply = Completer<http.Response>();
+    final harness = sync_test.setup((request) {
+      entered.complete();
+      return reply.future;
+    });
+    final configuration = SourceConfigurationService(harness.configuration);
+    final controller = AppThemeController(configuration: configuration);
+    addTearDown(controller.dispose);
+    await controller.load();
+    controller.bindSpace(spaceTestModel(harness.sync));
+    var finished = false;
+    final save = controller.setLanguage('en').then((_) => finished = true);
+    await save;
+    expect(finished, isTrue);
+    await entered.future;
+    expect(configuration.appearance('language'), 'en');
+    expect(controller.language, 'en');
+    expect(finished, isTrue);
+    reply.complete(http.Response('{"error":{"code":"sync_unavailable"}}', 503));
+    await harness.sync.synchronize();
+    expect(controller.saveError, isNull);
+    expect(harness.sync.error, isNotNull);
+    expect(configuration.appearance('language'), 'en');
+    expect(harness.sync.pendingConfigUploads, 1);
   });
 
   test('text and primary actions stay readable across every palette', () {

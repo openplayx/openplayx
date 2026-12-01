@@ -2,9 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/remote_access/connector_binding.dart';
-import '../../data/remote_access/relay_subscription.dart';
-import '../../data/sync/space_crypto.dart';
-import '../../data/sync/sync_service.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/adaptive/app_experience.dart';
 import '../../ui/adaptive/app_page.dart';
@@ -13,15 +11,15 @@ import '../../ui/components/settings/settings_section.dart';
 import 'pairing_scan_page.dart';
 
 class ConnectorBindingPage extends StatefulWidget {
-  const ConnectorBindingPage({super.key, required this.sync});
-  final AccountSyncService sync;
+  const ConnectorBindingPage({super.key, required this.space});
+  final SpaceModel space;
   @override
   State<ConnectorBindingPage> createState() => _ConnectorBindingPageState();
 }
 
 class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
   final _input = TextEditingController();
-  late final String? _space = widget.sync.accountId;
+  late final String? _space = widget.space.accountId;
   bool _busy = false, _loading = false;
   String? _error;
 
@@ -37,8 +35,8 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
 
   bool get _current =>
       _space != null &&
-      widget.sync.accountId == _space &&
-      widget.sync.spaceAdmin;
+      widget.space.accountId == _space &&
+      widget.space.spaceAdmin;
 
   Future<void> _bind() async {
     final space = _space;
@@ -54,28 +52,24 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
       final publicKey =
           read.publicKey ??
           (_scanned?.code == code ? _scanned?.publicKey : null);
-      final details = await widget.sync.account.connectorBinding(
+      final approval = await widget.space.lookupConnectorBinding(
         code,
-        expectedSpace: space,
+        publicKey: publicKey,
       );
-      // The Connector's QR public key receives the space key, so it can seal
-      // the passwords of the services it publishes.
-      final keyRequest = details['purpose'] == 'space_key';
-      final key = publicKey == null
-          ? null
-          : await widget.sync.spaces.spaceKey(space);
+      final keyRequest = approval.keyRequest;
       if (!mounted || !_current) return;
       setState(() => _loading = false);
       final l = AppLocalizations.of(context);
-      if (keyRequest && (publicKey == null || key == null)) {
+      if (keyRequest &&
+          (approval.missingPublicKey || approval.missingSpaceKey)) {
         setState(
-          () => _error = publicKey == null
+          () => _error = approval.missingPublicKey
               ? l.connectorKeyNeedsScan
               : l.connectorKeyMissing,
         );
         return;
       }
-      final name = details['name'] as String;
+      final name = approval.name;
       final confirmed = await showSettingsConfirm(
         context,
         title: keyRequest ? l.connectorKeyTitle : l.connectorBindTitle,
@@ -89,14 +83,7 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
       );
       if (!confirmed || !mounted || !_current) return;
       setState(() => _loading = true);
-      await widget.sync.account.connectorBinding(
-        code,
-        expectedSpace: space,
-        approve: true,
-        keyEnvelope: key == null || publicKey == null
-            ? null
-            : await SpaceCrypto.envelope(key, publicKey, space),
-      );
+      await widget.space.approveConnectorBinding(approval);
       if (mounted && _current) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -104,7 +91,7 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
         setState(
           () => _error = e is FormatException
               ? l.connectorBindInvalid
-              : e is RelayApiException && e.code == 'invalid_challenge'
+              : SpaceModel.failureCode(e) == 'invalid_challenge'
               ? l.connectorBindExpired
               : l.connectorBindFailed,
         );

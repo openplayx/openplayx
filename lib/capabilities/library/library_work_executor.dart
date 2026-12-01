@@ -182,14 +182,10 @@ class LibraryWriteWorker implements LibraryWorkExecutor {
                   a['token'],
                 ]);
               case 'cacheProgress':
-                await service.sync.replayProgress(
-                  a['owner'] as String,
-                  useWorker: false,
-                );
+                await service.replaySharedProgress(a['owner'] as String);
               case 'projectCatalog':
-                await service.sync.projectCatalogBatched(
+                await service.projectSharedCatalog(
                   a['owner'] as String,
-                  useWorker: false,
                   resourceUids: (a['ids'] as List?)?.cast<String>().toSet(),
                   batchSize: a['batchSize'] as int? ?? 200,
                 );

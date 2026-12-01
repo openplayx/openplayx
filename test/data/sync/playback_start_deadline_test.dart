@@ -188,7 +188,7 @@ void main() {
     expect(h.sync.store.pending('a').single['body'], queued);
     await h.sync.flush('a');
     expect(starts, hasLength(2));
-    expect(starts.last, starts.first);
+    expect({...starts.last}..remove('writeClock'), starts.first);
     expect(h.sync.pendingCount, 0);
     expect(h.sync.store.get('a', 'active', 'local')!['report_epoch'], 4);
   });

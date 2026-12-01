@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../configuration/configuration_database.dart';
+import '../sync/sync_store.dart';
 import '../metadata/metadata_repository.dart';
 import '../metadata/metadata_queue.dart';
 import 'library_database.dart';
@@ -956,8 +957,13 @@ class LibraryRepository {
   void removeScanTask(String fileSource) =>
       db.execute('DELETE FROM scan_tasks WHERE file_source_id=?', [fileSource]);
 
-  void markScanComplete(String fileSource) =>
-      _setScanState(fileSource, ScanStatus.done, null);
+  void markScanComplete(String fileSource) {
+    _setScanState(fileSource, ScanStatus.done, null);
+    db.execute(
+      'INSERT INTO scan_clocks VALUES(?,?,?) ON CONFLICT(file_source_id) DO UPDATE SET operation_id=excluded.operation_id,completed=excluded.completed',
+      [fileSource, SyncStore.newId(), DateTime.now().millisecondsSinceEpoch],
+    );
+  }
 
   void markScanFailed(String error, String fileSource) =>
       _setScanState(fileSource, ScanStatus.failed, error);

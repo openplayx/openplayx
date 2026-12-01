@@ -7,10 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'pairing_scan_page.dart';
 
-import '../../data/remote_access/relay_subscription.dart';
-import '../../data/sync/space_crypto.dart';
-import '../../data/sync/sync_service.dart';
-import '../../data/sync/sync_space_identity.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/adaptive/app_experience.dart';
 import '../../ui/adaptive/app_page.dart';
@@ -19,21 +16,21 @@ import '../../ui/components/settings/settings_section.dart';
 
 Future<void> showSyncRecoveryKey(
   BuildContext context,
-  AccountSyncService sync, {
+  SpaceModel sync, {
   String? initialKey,
 }) async {
   final owner = sync.accountId;
-  final key = initialKey ?? await sync.spaces.recoveryKey();
+  final key = initialKey ?? await sync.recoveryKey();
   if (!context.mounted || sync.accountId != owner) return;
   await showDialog<void>(
     context: context,
-    builder: (_) => _RecoveryKeyDialog(sync: sync, initialKey: key),
+    builder: (_) => _RecoveryKeyDialog(space: sync, initialKey: key),
   );
 }
 
 class _RecoveryKeyDialog extends StatefulWidget {
-  const _RecoveryKeyDialog({required this.sync, this.initialKey});
-  final AccountSyncService sync;
+  const _RecoveryKeyDialog({required this.space, this.initialKey});
+  final SpaceModel space;
   final String? initialKey;
   @override
   State<_RecoveryKeyDialog> createState() => _RecoveryKeyDialogState();
@@ -41,7 +38,7 @@ class _RecoveryKeyDialog extends StatefulWidget {
 
 class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
   late String? _key = widget.initialKey;
-  late final String? _owner = widget.sync.accountId;
+  late final String? _owner = widget.space.accountId;
   bool _busy = false, _failed = false;
   @override
   Widget build(BuildContext context) {
@@ -81,7 +78,7 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
                   );
                   if (!confirmed ||
                       !mounted ||
-                      widget.sync.accountId != _owner) {
+                      widget.space.accountId != _owner) {
                     return;
                   }
                   setState(() {
@@ -89,18 +86,8 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
                     _failed = false;
                   });
                   try {
-                    String key;
-                    try {
-                      key = await widget.sync.spaces.rotateRecovery();
-                    } on RelayApiException catch (error) {
-                      if (error.code != 'sync_device_required') rethrow;
-                      // Older persisted sessions may not have registered a device.
-                      // Repair the binding without enabling background sync.
-                      widget.sync.checkAccount(_owner!);
-                      await widget.sync.registerDevice(_owner);
-                      key = await widget.sync.spaces.rotateRecovery();
-                    }
-                    if (mounted && widget.sync.accountId == _owner) {
+                    final key = await widget.space.rotateRecovery();
+                    if (mounted && widget.space.accountId == _owner) {
                       setState(() => _key = key);
                     }
                   } catch (_) {
@@ -122,11 +109,11 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
 
 Future<bool> recoverSyncSpace(
   BuildContext context,
-  AccountSyncService sync, {
+  SpaceModel sync, {
   bool reactivate = false,
 }) async {
   final l = AppLocalizations.of(context), input = TextEditingController();
-  final current = sync.accountId;
+  final owner = sync.accountId;
   try {
     final key = await showDialog<String>(
       context: context,
@@ -151,16 +138,7 @@ Future<bool> recoverSyncSpace(
       ),
     );
     if (key == null) return false;
-    if (reactivate && SyncSpaceIdentity.parseRecovery(key).$1 != current) {
-      throw StateError('account_changed');
-    }
-    await sync.spaces.recover(key);
-    sync.accountChanged();
-    if (reactivate) {
-      await sync.reactivateDevice();
-    } else {
-      await sync.registerDevice(sync.accountId!);
-    }
+    await sync.recover(key, reactivate: reactivate, expectedSpace: owner);
     return true;
   } finally {
     input.dispose();
@@ -170,10 +148,10 @@ Future<bool> recoverSyncSpace(
 class SyncSpaceSetupPage extends StatefulWidget {
   const SyncSpaceSetupPage({
     super.key,
-    required this.sync,
+    required this.space,
     required this.loginWithEmail,
   });
-  final AccountSyncService sync;
+  final SpaceModel space;
   final Future<bool> Function() loginWithEmail;
   @override
   State<SyncSpaceSetupPage> createState() => _SyncSpaceSetupPageState();
@@ -181,7 +159,7 @@ class SyncSpaceSetupPage extends StatefulWidget {
 
 class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
   bool _busy = false, _failed = false;
-  String? _stage, _createdKey, _createdOwner;
+  String? _stage, _createdKey;
   Future<void> _run(Future<bool> Function() action) async {
     if (_busy) return;
     setState(() {
@@ -235,22 +213,16 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
                       : () => _run(() async {
                           if (_createdKey == null) {
                             setState(() => _stage = l.syncSpaceCreating);
-                            _createdKey = await widget.sync.spaces.create();
-                            _createdOwner = SyncSpaceIdentity.parseRecovery(
-                              _createdKey!,
-                            ).$1;
+                            _createdKey = await widget.space.createSpace();
                           }
                           if (!mounted) return false;
                           setState(() => _stage = l.syncSpacePreparingDevice);
-                          widget.sync.checkAccount(_createdOwner!);
-                          await widget.sync.registerDevice(_createdOwner!);
-                          widget.sync.checkAccount(_createdOwner!);
-                          widget.sync.accountChanged();
+                          await widget.space.prepareCreatedSpace(_createdKey!);
                           if (!mounted) return false;
                           setState(() => _busy = false);
                           await showSyncRecoveryKey(
                             this.context,
-                            widget.sync,
+                            widget.space,
                             initialKey: _createdKey,
                           );
                           return true;
@@ -269,7 +241,7 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
                               await Navigator.of(context).push<bool>(
                                 MaterialPageRoute(
                                   builder: (_) =>
-                                      SyncSpaceJoinPage(sync: widget.sync),
+                                      SyncSpaceJoinPage(space: widget.space),
                                 ),
                               ) ??
                               false,
@@ -283,7 +255,7 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
                   onPressed: _busy
                       ? null
                       : () =>
-                            _run(() => recoverSyncSpace(context, widget.sync)),
+                            _run(() => recoverSyncSpace(context, widget.space)),
                   child: Text(l.syncSpaceRecover),
                 ),
               ),
@@ -305,10 +277,10 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
 class SyncSpaceJoinPage extends StatefulWidget {
   const SyncSpaceJoinPage({
     super.key,
-    required this.sync,
+    required this.space,
     this.keyOnly = false,
   });
-  final AccountSyncService sync;
+  final SpaceModel space;
 
   /// A device already in the space asks another device for the space key.
   final bool keyOnly;
@@ -329,13 +301,10 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 
   Future<void> _start() async {
     try {
-      final pair = await widget.sync.spaces.startPairing(
-        keyOnly: widget.keyOnly,
-      );
-      final key = pair['public_key'] as String?;
-      final safety = key == null ? null : await SpaceCrypto.safetyCode(key);
+      final pair = await widget.space.startPairing(keyOnly: widget.keyOnly);
+      final safety = pair['safety_code'] as String?;
       if (!mounted) {
-        await widget.sync.spaces.cancelPairing();
+        await widget.space.cancelPairing();
         return;
       }
       setState(() {
@@ -356,13 +325,9 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     if (_polling || _done || !mounted) return;
     _polling = true;
     try {
-      if (await widget.sync.spaces.claimPairing()) {
-        await widget.sync.registerDevice(widget.sync.accountId!);
+      if (await widget.space.claimPairing(keyOnly: widget.keyOnly)) {
         _done = true;
         _timer?.cancel();
-        widget.sync.spaceKeyChanged();
-        widget.sync.accountChanged();
-        if (widget.keyOnly) unawaited(widget.sync.synchronize());
         if (mounted) Navigator.pop(context, true);
       }
     } catch (_) {
@@ -377,7 +342,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
   void dispose() {
     _timer?.cancel();
     if (!_done) {
-      unawaited(widget.sync.spaces.cancelPairing().catchError((Object _) {}));
+      unawaited(widget.space.cancelPairing().catchError((Object _) {}));
     }
     super.dispose();
   }
@@ -400,7 +365,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                     color: Colors.white,
                     padding: const EdgeInsets.all(16),
                     child: QrImageView(
-                      data: SyncSpaceIdentity.pairingQr(
+                      data: SpaceModel.pairingQr(
                         code,
                         _pair?['public_key'] as String?,
                       ),
@@ -431,9 +396,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
             FilledButton(
               onPressed: () async {
                 _timer?.cancel();
-                await widget.sync.spaces.cancelPairing().catchError(
-                  (Object _) {},
-                );
+                await widget.space.cancelPairing().catchError((Object _) {});
                 if (mounted) {
                   setState(() {
                     _pair = null;
@@ -456,8 +419,8 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 }
 
 class SyncSpaceApprovePage extends StatefulWidget {
-  const SyncSpaceApprovePage({super.key, required this.sync});
-  final AccountSyncService sync;
+  const SyncSpaceApprovePage({super.key, required this.space});
+  final SpaceModel space;
   @override
   State<SyncSpaceApprovePage> createState() => _SyncSpaceApprovePageState();
 }
@@ -465,7 +428,7 @@ class SyncSpaceApprovePage extends StatefulWidget {
 class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
   final _input = TextEditingController();
   bool _busy = false, _failed = false;
-  late final String? _owner = widget.sync.accountId;
+  late final String? _owner = widget.space.accountId;
   @override
   void dispose() {
     _input.dispose();
@@ -482,14 +445,12 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
       _failed = false;
     });
     try {
-      final pair = await widget.sync.spaces.lookup(_input.text);
-      final key = pair['public_key'] as String?;
-      // The API must forward the key this device scanned, or nothing at all.
-      if (_scannedKey != null && key != _scannedKey) {
-        throw StateError('pairing_key_mismatch');
-      }
-      final safety = key == null ? null : await SpaceCrypto.safetyCode(key);
-      if (!mounted || widget.sync.accountId != _owner) return;
+      final pair = await widget.space.lookupPairing(
+        _input.text,
+        scannedKey: _scannedKey,
+      );
+      final safety = pair['safety_code'] as String?;
+      if (!mounted || widget.space.accountId != _owner) return;
       final l = AppLocalizations.of(context);
       setState(() => _busy = false);
       final confirmed = await showSettingsConfirm(
@@ -501,14 +462,14 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
         confirmLabel: l.syncSpaceApprove,
         cancelLabel: l.syncSpaceReject,
       );
-      if (widget.sync.accountId != _owner) return;
+      if (widget.space.accountId != _owner) return;
       if (confirmed) {
-        await widget.sync.spaces.approve(
+        await widget.space.approvePairing(
           pair['code'] as String,
-          publicKey: key,
+          publicKey: pair['public_key'] as String?,
         );
       } else {
-        await widget.sync.spaces.reject(pair['code'] as String);
+        await widget.space.rejectPairing(pair['code'] as String);
       }
       if (mounted) Navigator.pop(context);
     } catch (_) {
@@ -553,14 +514,13 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
                   : () async {
                       final code = await Navigator.of(context).push<String>(
                         MaterialPageRoute(
-                          builder: (_) => PairingScanPage(
-                            validate: SyncSpaceIdentity.pairingCode,
-                          ),
+                          builder: (_) =>
+                              PairingScanPage(validate: SpaceModel.pairingCode),
                         ),
                       );
                       if (mounted && code != null) {
-                        _input.text = SyncSpaceIdentity.pairingCode(code);
-                        _scannedKey = SyncSpaceIdentity.pairingKey(code);
+                        _input.text = SpaceModel.pairingCode(code);
+                        _scannedKey = SpaceModel.pairingKey(code);
                         await _lookup();
                       }
                     },

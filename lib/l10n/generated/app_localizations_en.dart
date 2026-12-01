@@ -4979,6 +4979,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncHistory => 'Watch history';
 
   @override
+  String get syncHistoryNotSynced =>
+      'This media is not synced yet. Check its source and sync status in Settings.';
+
+  @override
+  String get syncHistoryEmpty => 'No watch history yet.';
+
+  @override
   String get syncRestore => 'Restore this point';
 
   @override
@@ -5447,13 +5454,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get serverTest => 'Test server (api-local)';
-
-  @override
-  String get serverEnvironmentDescription =>
-      'Active server below. A saved change takes effect after restarting the app.';
-
-  @override
   String get syncProgressUploads => 'Playback progress uploads';
 
   @override
@@ -5479,6 +5479,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverProduction => 'Production server';
+
+  @override
+  String get serverTest => 'Test server (api-local)';
+
+  @override
+  String get serverEnvironmentDescription =>
+      'Active server below. A saved change takes effect after restarting the app.';
 
   @override
   String get serverSwitchTitle => 'Change server on next launch?';

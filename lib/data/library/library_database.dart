@@ -81,6 +81,10 @@ abstract final class LibraryDatabase {
     // revision, connection result), keyed by its id in
     // `plugin_instance_configs` of configuration.sqlite3; see SourceStateStore.
     SourceStateStore.ensureTable(db);
+    db.execute(
+      'CREATE TABLE IF NOT EXISTS scan_clocks(file_source_id TEXT PRIMARY KEY,operation_id TEXT NOT NULL,completed INTEGER NOT NULL)',
+    );
+
     // Scan state of each file source. The file sources themselves (source,
     // folder, name, switch) are configuration: `file_sources` in
     // configuration.sqlite3. Rows below are keyed by its id, without a

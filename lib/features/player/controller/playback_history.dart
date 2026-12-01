@@ -107,7 +107,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
       final previous = _lastPosition;
       if (previous != null &&
           (value.position - previous).abs().inSeconds > 20) {
-        _library?.sync.sample(
+        _library?.space.sample(
           resource,
           session,
           previous.inMilliseconds,
@@ -121,7 +121,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
           (cloudEvent != null && changedStatus) ||
           _lastCloudCheckpoint == null ||
           now.difference(_lastCloudCheckpoint!).inSeconds >= 15) {
-        _library?.sync.sample(
+        _library?.space.sample(
           resource,
           session,
           value.position.inMilliseconds,
@@ -154,7 +154,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     final resource = _session.resourceId;
     if (resource == null) return null;
     try {
-      final rule = _library?.sync.subtitleRule(resource);
+      final rule = _library?.space.subtitleRule(resource);
       if (rule != null) return SubtitleRuleChoice(rule);
       final text = _library?.subtitleChoice(resource);
       return text == null ? null : SubtitleChoice.decode(text);
@@ -169,7 +169,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     if (resource == null) return;
     try {
       _library?.saveSubtitleChoice(resource, choice.encode());
-      final sync = _library?.sync;
+      final sync = _library?.space;
       if (sync != null && sync.enabled) {
         final rule = switch (choice) {
           OffChoice() => <String, dynamic>{'enabled': false},
@@ -198,7 +198,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     checkpoint(force: true, event: 'exit');
     final resource = _session.resourceId, session = _session.sessionId;
     if (resource != null && session != null) {
-      _library?.sync.end(resource, session);
+      _library?.space.end(resource, session);
     }
     _generation++;
     _session = const PlaybackSession();
@@ -243,7 +243,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
       final localSession = service.beginSession(id);
       _session = _session.copyWith(sessionId: localSession);
       try {
-        final cloud = await service.sync.begin(id, localSession);
+        final cloud = await service.space.begin(id, localSession);
         if (_disposed || generation != _generation) return;
         if (cloud != null) {
           _resume = cloud['completed'] == true

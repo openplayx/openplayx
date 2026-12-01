@@ -171,20 +171,25 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
         ? versions.first
         : await _chooseVersion(media);
     if (selected == null || !mounted) return;
-    var binding = service.sync.resourceBinding(selected.id);
+    var binding = service.space.resourceBinding(selected.id);
     if (binding == null) {
-      await service.sync.synchronize();
-      binding = service.sync.resourceBinding(selected.id);
+      await service.space.refresh();
+      binding = service.space.resourceBinding(selected.id);
     }
     if (!mounted) return;
     if (binding == null) {
-      showAppToast(context, l.syncEmpty, kind: FeedbackKind.error);
+      final error = service.space.error;
+      showAppToast(
+        context,
+        error == null ? l.syncHistoryNotSynced : l.syncFailure(error),
+        kind: error == null ? FeedbackKind.info : FeedbackKind.error,
+      );
       return;
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncHistoryPage(
-          sync: service.sync,
+          space: service.space,
           resource: binding!,
           onResume: (_) => _play(selected),
         ),

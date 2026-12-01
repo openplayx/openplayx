@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../data/sources/source_config.dart';
 import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
+import '../../data/configuration/configuration_database.dart';
 import 'source_manager.dart';
 
 /// Keeps this device's network source connections and the space in step.
@@ -13,7 +14,7 @@ import 'source_manager.dart';
 /// * Passwords travel only sealed with the space key. Without the key the
 ///   connection still syncs and the password is entered on the device.
 /// * Each side's last agreed state decides direction: a local edit is
-///   uploaded, a remote edit is applied, and the space wins a double edit.
+///   uploaded, a remote edit is applied, and concurrent edits use their operation timestamps.
 /// * Deleting a synced connection on a device keeps it off that device; it is
 ///   never deleted from the space or from other devices.
 class SourceSpaceSync {
@@ -245,12 +246,17 @@ class SourceSpaceSync {
       patch['scan_exclusions'] = exclusions.toList()..sort();
     }
     if (patch.isNotEmpty) {
-      try {
-        await sync.patchConfig(document, patch);
-      } on SyncConflict {
-        sync.discardProposal(document, patch);
-        return;
-      }
+      final localClock = ConfigurationDatabase.readSetting(
+        sync.configuration,
+        'source_edit_clocks',
+        config.id,
+      );
+      await sync.patchConfig(
+        document,
+        patch,
+        occurredAt: localClock is Map ? localClock['time'] as int? : null,
+        clockId: localClock is Map ? localClock['id'] as String? : null,
+      );
     }
     if (config.enabled != enabled) {
       await sources.save(config.copyWith(enabled: enabled), '');
@@ -395,13 +401,17 @@ class SourceSpaceSync {
     }
 
     if (patch.isNotEmpty) {
-      try {
-        await sync.patchConfig(document, patch);
-      } on SyncConflict {
-        // Another device wrote first; the next sync starts from its values.
-        sync.discardProposal(document, patch);
-        return;
-      }
+      final localClock = ConfigurationDatabase.readSetting(
+        sync.configuration,
+        'source_edit_clocks',
+        config.id,
+      );
+      await sync.patchConfig(
+        document,
+        patch,
+        occurredAt: localClock is Map ? localClock['time'] as int? : null,
+        clockId: localClock is Map ? localClock['id'] as String? : null,
+      );
     }
     if (applyConnection != null || applySecret != null) {
       final next = applyConnection == null

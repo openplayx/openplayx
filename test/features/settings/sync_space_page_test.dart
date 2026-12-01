@@ -14,6 +14,7 @@ import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/features/settings/sync_space_page.dart';
 
+import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart'
     show SpaceSecrets, spaceSession, spaceUid;
@@ -79,7 +80,7 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           home: SyncSpaceSetupPage(
-            sync: sync,
+            space: spaceTestModel(sync),
             loginWithEmail: () async => false,
           ),
         ),
@@ -148,7 +149,7 @@ void main() {
         await tester.pumpWidget(
           TestApp(
             home: SyncSpaceSetupPage(
-              sync: sync,
+              space: spaceTestModel(sync),
               loginWithEmail: () async => false,
             ),
           ),
@@ -216,7 +217,7 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           home: SyncSpaceSetupPage(
-            sync: sync,
+            space: spaceTestModel(sync),
             loginWithEmail: () async {
               emailOpened = true;
               return false;
@@ -258,7 +259,9 @@ void main() {
           200,
         );
       });
-      await tester.pumpWidget(TestApp(home: SyncSpaceJoinPage(sync: sync)));
+      await tester.pumpWidget(
+        TestApp(home: SyncSpaceJoinPage(space: spaceTestModel(sync))),
+      );
       await settle(tester);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('ABCDE FGH23'), findsOneWidget);
@@ -292,7 +295,9 @@ void main() {
       );
     });
     sync.spaces.transport.adoptSpaceSession(spaceSession());
-    await tester.pumpWidget(TestApp(home: SyncSpaceApprovePage(sync: sync)));
+    await tester.pumpWidget(
+      TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('sync-space-pair-code')),

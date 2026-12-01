@@ -25,6 +25,7 @@ void openUserFeedback(BuildContext context) {
     ..isNameRequired = false
     ..isEmailRequired = false
     ..useSentryUser = false
+    ..showBranding = false
     ..showCaptureScreenshot = false
     ..submitButtonLabel = l.userFeedbackSubmit
     ..cancelButtonLabel = l.cancel
@@ -36,8 +37,17 @@ void openUserFeedback(BuildContext context) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: 'UserFeedbackPage'),
-      fullscreenDialog: true,
-      builder: (_) => form,
+      builder: (context) {
+        final theme = Theme.of(context);
+        // The SDK scaffold inherits our transparent app scaffold background.
+        // Give this route its own surface so settings cannot show through.
+        return Theme(
+          data: theme.copyWith(
+            scaffoldBackgroundColor: theme.colorScheme.surfaceContainerLowest,
+          ),
+          child: form,
+        );
+      },
     ),
   );
 }

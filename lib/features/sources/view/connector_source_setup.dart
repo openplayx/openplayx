@@ -4,7 +4,6 @@ import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/remote_access/discovered_source.dart';
-import '../../../data/sources/source_config.dart';
 import 'scan_scope_page.dart';
 import 'source_instance_form.dart';
 

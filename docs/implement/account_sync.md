@@ -5,6 +5,84 @@
 
 Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployment; source implementation and local tests are not production or physical-device acceptance.
 
+## Space architecture boundary (2026-12-01)
+
+Screens and feature controllers use `capabilities/space/space_model.dart` through
+`LibraryService.space`. They must not import or export `data/sync/`, access sync
+tables, call the transport, or handle Space keys. `test/architecture_test.dart`
+enforces the dependency boundary for both imports and exports.
+
+`SpaceModel` exposes business operations and detached, recursively read-only data
+snapshots. It forwards data/status change notifications without exposing the
+coordinator, store, identity manager or authenticated transport. Device setup,
+recovery, pairing verification and Connector key envelopes belong to this layer;
+screens own input, confirmation dialogs, navigation and polling lifetimes.
+Connector approvals capture their model and Space, so confirmation after an
+identity switch cannot approve a binding in a different Space.
+
+`LibraryService` privately owns `AccountSyncService`, creates the Space model and
+detaches it before closing the coordinator. Background library workers apply
+shared catalog/progress through explicit library operations. The coordinator
+continues to upload, pull and project shared changes without any screen dependency.
+
+Ordinary Space writes end at the local commit. Playback start/progress, shared
+configuration, subtitle rules, watch-state changes, history restore, imports,
+source connections, directory scans and replacement requests never wait for the
+central service. `SpaceModel` calls the local command API in
+`data/sync/sync_local_data.dart`; the architecture test rejects direct calls to
+transport/upload APIs from that command file and from the model's ordinary writes.
+
+The background uploader sends durable pending configuration and data commands,
+and derives source/catalog updates from persisted connections and scan results.
+A failed upload preserves the local save and retry identity across restarts.
+`config_remote` keeps the confirmed baseline separately from the local `config`
+projection. Pending progress actions likewise protect local values from incoming
+pulls. Ordinary concurrent edits resolve automatically by their effective operation
+clock; an older write is acknowledged and removed from the queue, with the
+server winner projected locally. Space settings no longer asks the user to choose
+between local and cloud values.
+
+Only identity and authorization operations, such as Space creation/recovery,
+pairing, Connector approval and device revocation/reactivation, wait for remote
+confirmation. Explicit refresh/history browsing may fetch remote data, but a
+post-edit UI refresh reads the local model. The existing playback protocol upload
+helpers remain internal to the data layer; foreground playback uses the local
+session/queue API rather than its online lookup path.
+
+## Operation clocks and automatic resolution (2026-12-01)
+
+Every ordinary edit keeps an operation ID and its original device timestamp.
+The local commit returns before clock or data requests. A fresh online edit
+asynchronously obtains `/v1/data/clock` with a stable `clock_<operationId>` request
+ID; the result is bound to the authenticated device. If the clock cannot be
+obtained within two seconds, the original device time remains the fallback.
+A reachable clock-service failure may request server time atomically in the data
+transaction (`prefer_server`). That clock is persisted under the same operation
+ID, so batching or retrying it cannot assign a newer time.
+
+A restarted queue never probes for fresh time merely because it is now online.
+Pending writes freeze their wire clock before sending data. Server replay lookup
+precedes clock selection, and returns the original committed result when a reply
+was lost. Existing legacy queue entries use their persisted creation time; legacy
+requests that already committed can replay with clock metadata without executing
+again. API deployment must precede the corresponding App release.
+
+The public `writeClock` contains `id`, UTC epoch milliseconds `time`, and `source`.
+`source=local` accepts the supplied device time, including incorrect future times.
+`source=server` must match the device's issued clock. `prefer_server` is a request
+policy; committed clocks are always local or server clocks. Equal timestamps use
+the random operation ID as a fixed tie-breaker, independent of delivery order.
+
+Configuration has per-field `fieldClocks`, including deletion tombstones.
+Existing fields without clocks inherit their last server update time. Playback
+position, duration and completed state form one timestamped snapshot. Newer
+reports may override watched/clear/restore actions regardless of session age,
+epoch or sequence ordering; session ownership and sample-ID deduplication remain
+enforced. Scan availability observations carry their completed scan's clock and
+preserve resource/generation identity. Version counters remain useful for change
+feeds and caching, but do not choose a winner for timestamped ordinary writes.
+Legacy clients retain their original version protocol until upgraded.
+
 ## Using it
 
 1. Open **Settings → Account sync**, confirm sharing consent, then create an anonymous space, join one from a new device, recover with a key, or optionally use the existing email account.

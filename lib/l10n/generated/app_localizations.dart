@@ -8865,6 +8865,18 @@ abstract class AppLocalizations {
   /// **'Watch history'**
   String get syncHistory;
 
+  /// No description provided for @syncHistoryNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'This media is not synced yet. Check its source and sync status in Settings.'**
+  String get syncHistoryNotSynced;
+
+  /// No description provided for @syncHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No watch history yet.'**
+  String get syncHistoryEmpty;
+
   /// No description provided for @syncRestore.
   ///
   /// In en, this message translates to:
@@ -9681,18 +9693,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 service} other{{count} services}}'**
   String syncSpaceServiceCount(int count);
 
-  /// No description provided for @serverTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Test server (api-local)'**
-  String get serverTest;
-
-  /// No description provided for @serverEnvironmentDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Active server below. A saved change takes effect after restarting the app.'**
-  String get serverEnvironmentDescription;
-
   /// No description provided for @syncProgressUploads.
   ///
   /// In en, this message translates to:
@@ -9740,6 +9740,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Production server'**
   String get serverProduction;
+
+  /// No description provided for @serverTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test server (api-local)'**
+  String get serverTest;
+
+  /// No description provided for @serverEnvironmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Active server below. A saved change takes effect after restarting the app.'**
+  String get serverEnvironmentDescription;
 
   /// No description provided for @serverSwitchTitle.
   ///

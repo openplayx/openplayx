@@ -2313,6 +2313,8 @@
   "syncSources": "Shared sources",
   "syncResources": "Resources and watch history",
   "syncHistory": "Watch history",
+  "syncHistoryNotSynced": "This media is not synced yet. Check its source and sync status in Settings.",
+  "syncHistoryEmpty": "No watch history yet.",
   "syncRestore": "Restore this point",
   "syncRestoreConfirm": "Save the current point to history and start a new session at the selected point?",
   "syncConflict": "Another device changed this data",
@@ -2510,8 +2512,6 @@
       }
     }
   },
-  "serverTest": "Test server (api-local)",
-  "serverEnvironmentDescription": "Active server below. A saved change takes effect after restarting the app.",
   "syncProgressUploads": "Playback progress uploads",
   "syncProgressQueued": "Waiting to upload",
   "syncProgressQueuedHint": "Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.",
@@ -2520,6 +2520,8 @@
   "syncProgressUploadsFooter": "Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.",
   "serverEnvironment": "Server environment",
   "serverProduction": "Production server",
+  "serverTest": "Test server (api-local)",
+  "serverEnvironmentDescription": "Active server below. A saved change takes effect after restarting the app.",
   "serverSwitchTitle": "Change server on next launch?",
   "serverSwitchDescription": "Each server has separate local data and credentials. The first visit to the test server starts empty. Switching back restores your production data. Media files are not deleted. Fully quit all app windows and reopen to apply the change.",
   "serverRestartRequired": "Restart required",

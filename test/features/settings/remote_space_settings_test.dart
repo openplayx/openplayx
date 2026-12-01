@@ -14,8 +14,22 @@ import 'package:openplayx/features/settings/account_sync_page.dart';
 import 'package:openplayx/features/settings/remote_access_settings_page.dart';
 
 import '../../app_test_host.dart';
+import '../../space_test_model.dart';
+import 'sync_space_page_test.dart' show settle;
+
+import 'package:openplayx/capabilities/space/space_model.dart';
+import 'package:openplayx/data/sync/sync_service.dart';
+
 import '../../data/remote_access/relay_subscription_test.dart'
     show profile, joinSpace;
+
+class _SpaceLibrary implements LibraryService {
+  _SpaceLibrary(this.space);
+  @override
+  final SpaceModel space;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   for (final joined in [false, true]) {
@@ -51,11 +65,20 @@ void main() {
             library.close();
           });
           if (joined) await tester.runAsync(() => joinSpace(remote));
+          // Space management uses the same mocked session as Remote Access;
+          // navigation tests must not open a real API connection.
+          final sync = AccountSyncService(
+            library.configuration,
+            library.db,
+            spaceAccount: remote.account,
+          );
+          addTearDown(sync.dispose);
+          final management = _SpaceLibrary(spaceTestModel(sync));
           await tester.pumpWidget(
             TestApp(
               home: RemoteAccessSettingsPage(
                 sources: manager,
-                library: library,
+                library: management,
               ),
             ),
           );
@@ -79,7 +102,7 @@ void main() {
           final manage = find.byKey(const ValueKey('remote-manage-space'));
           await tester.ensureVisible(manage);
           await tester.tap(manage);
-          await tester.pumpAndSettle();
+          await settle(tester);
           expect(find.byType(AccountSyncPage), findsOneWidget);
           expect(tester.takeException(), isNull);
         },

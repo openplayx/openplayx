@@ -191,7 +191,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                     ),
                                   ),
                                 ),
-                                if (service.sync.enabled)
+                                if (service.space.enabled)
                                   TvAction(
                                     onPressed: _busy ? null : _openSyncHistory,
                                     child: Text(l.syncHistory),

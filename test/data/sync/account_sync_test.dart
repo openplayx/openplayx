@@ -47,13 +47,22 @@ Map<String, dynamic> progress({
   'seq': 0,
 };
 ({Database configuration, Database library, AccountSyncService sync}) setup(
-  Future<http.Response> Function(http.Request) handler,
-) {
+  Future<http.Response> Function(http.Request) handler, {
+  Future<http.Response> Function(http.Request)? clockHandler,
+}) {
   final config = sqlite3.openInMemory(), library = sqlite3.openInMemory();
   ConfigurationDatabase.initialize(config);
   LibraryDatabase.initialize(library);
   session(config, 'a');
-  final account = RelaySubscription(config, client: MockClient(handler));
+  final account = RelaySubscription(
+    config,
+    client: MockClient(
+      (request) => request.url.path.endsWith('/clock')
+          ? (clockHandler?.call(request) ??
+                Future.value(http.Response('{}', 200)))
+          : handler(request),
+    ),
+  );
   final sync = AccountSyncService(config, library, account: account);
   sync.store.put('a', 'meta', 'consent', {'enabled': true});
   addTearDown(() {
@@ -197,68 +206,37 @@ void main() {
     expect(h.sync.config('appearance')['version'], 1);
     expect(h.sync.proposals, isEmpty);
   });
-  test('different-field conflict rebases with a NEW mutation and preserves latest fields', () async {
+  test('timestamp configuration delivery accepts stale versions and keeps unrelated cloud fields', () async {
     final writes = <Map<String, dynamic>>[];
-    final h = setup((req) async {
-      if (req.method == 'GET') {
-        return http.Response(
-          jsonEncode({
-            'id': 'appearance',
-            'version': 2,
-            'values': {'themeMode': 'light', 'language': 'en'},
-          }),
-          200,
-        );
-      }
-      writes.add(jsonDecode(req.body) as Map<String, dynamic>);
-      return writes.length == 1
-          ? http.Response('{"error":{"code":"version_conflict"}}', 409)
-          : http.Response(
-              jsonEncode({
-                'id': 'appearance',
-                'version': 3,
-                'values': {'themeMode': 'dark', 'language': 'en'},
-              }),
-              200,
-            );
+    final h = setup((r) async {
+      writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+      return http.Response(
+        '{"version":3,"values":{"themeMode":"dark","language":"en"}}',
+        200,
+      );
     });
-    h.sync.store.put('a', 'config', 'appearance', {
-      'id': 'appearance',
+    h.sync.cacheConfig('a', 'appearance', {
       'version': 1,
       'values': {'themeMode': 'light', 'language': 'zh'},
     });
     await h.sync.patchConfig('appearance', {'themeMode': 'dark'});
-    expect(writes.length, 2);
-    expect(writes.first['mutationId'], isNot(writes.last['mutationId']));
-    expect(writes.last['baseVersion'], 2);
-    expect(writes.last['patch'], {'themeMode': 'dark'});
+    expect(writes, hasLength(1));
+    expect(writes.single['writeClock'], isNotNull);
     expect(h.sync.config('appearance')['values']['language'], 'en');
   });
   test(
-    'same-field conflict preserves proposal without automatically overwriting',
+    'a cloud timestamp winner is acknowledged without a retained conflict',
     () async {
       final h = setup(
-        (req) async => req.method == 'GET'
-            ? http.Response(
-                jsonEncode({
-                  'id': 'appearance',
-                  'version': 2,
-                  'values': {'themeMode': 'light'},
-                }),
-                200,
-              )
-            : http.Response('{"error":{"code":"version_conflict"}}', 409),
+        (_) async =>
+            http.Response('{"version":2,"values":{"themeMode":"light"}}', 200),
       );
-      h.sync.store.put('a', 'config', 'appearance', {
-        'id': 'appearance',
+      h.sync.cacheConfig('a', 'appearance', {
         'version': 1,
         'values': {'themeMode': 'system'},
       });
-      await expectLater(
-        h.sync.patchConfig('appearance', {'themeMode': 'dark'}),
-        throwsA(isA<SyncConflict>()),
-      );
-      expect(h.sync.proposals.single['patch'], {'themeMode': 'dark'});
+      await h.sync.patchConfig('appearance', {'themeMode': 'dark'});
+      expect(h.sync.proposals, isEmpty);
       expect(h.sync.config('appearance')['values']['themeMode'], 'light');
     },
   );
@@ -319,7 +297,7 @@ void main() {
     await h.sync.synchronize();
     await h.sync.flush('a');
     expect(starts.length, 2);
-    expect(starts.first, starts.last);
+    expect({...starts.last}..remove('writeClock'), starts.first);
     expect(reports.single['playbackEpoch'], 4);
     expect(reports.single['seq'], 1);
     expect(h.sync.pendingCount, 0);
@@ -527,43 +505,29 @@ void main() {
     }
     expect(repo.continueWatching(20), hasLength(2));
   });
-  test('same-field conflict still requires a choice after background cache changed during transport retry', () async {
-    var writes = 0;
-    final h = setup((req) async {
-      if (req.method == 'GET') {
-        return http.Response(
-          '{"id":"appearance","version":2,"values":{"themeMode":"light"}}',
-          200,
-        );
-      }
-      writes++;
-      return http.Response(
-        writes == 1
-            ? '{"error":{"code":"sync_unavailable"}}'
-            : '{"error":{"code":"version_conflict"}}',
-        writes == 1 ? 503 : 409,
+  test(
+    'a delayed retry retains its clock and accepts a newer cloud winner',
+    () async {
+      final writes = <String>[];
+      final h = setup((r) async {
+        writes.add(r.body);
+        return writes.length == 1
+            ? http.Response('{"error":{"code":"sync_unavailable"}}', 503)
+            : http.Response(
+                '{"version":2,"values":{"themeMode":"light"}}',
+                200,
+              );
+      });
+      await expectLater(
+        h.sync.patchConfig('appearance', {'themeMode': 'dark'}),
+        throwsA(isA<RelayApiException>()),
       );
-    });
-    h.sync.store.put('a', 'config', 'appearance', {
-      'id': 'appearance',
-      'version': 1,
-      'values': {'themeMode': 'system'},
-    });
-    await expectLater(
-      h.sync.patchConfig('appearance', {'themeMode': 'dark'}),
-      throwsA(isA<RelayApiException>()),
-    );
-    h.sync.store.put('a', 'config', 'appearance', {
-      'id': 'appearance',
-      'version': 2,
-      'values': {'themeMode': 'light'},
-    });
-    await expectLater(
-      h.sync.patchConfig('appearance', {'themeMode': 'dark'}),
-      throwsA(isA<SyncConflict>()),
-    );
-    expect(writes, 2);
-  });
+      await h.sync.patchConfig('appearance', {'themeMode': 'dark'});
+      expect(writes[0], writes[1]);
+      expect(h.sync.proposals, isEmpty);
+      expect(h.sync.config('appearance')['values']['themeMode'], 'light');
+    },
+  );
   test('first offline session keeps stable samples before its resource can be registered', () async {
     final h = setup((req) async => throw http.ClientException('offline'));
     h.library.execute('INSERT INTO media VALUES (?,?)', ['m', 'Movie']);
