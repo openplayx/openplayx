@@ -11,6 +11,7 @@ import 'package:workmanager/workmanager.dart';
 import '../sources/source_manager.dart';
 import '../library/library_service.dart';
 import 'metadata_queue_runner.dart';
+import '../sync/space_upload_background.dart';
 
 const metadataDatabaseName = String.fromEnvironment(
   'OPENPLAYX_METADATA_DATABASE',
@@ -26,6 +27,7 @@ MetadataQueueRunner? _androidRunner;
 void metadataCallbackDispatcher() {
   Workmanager().executeTask(
     (task, input) async {
+      if (task == spaceUploadTask) return runSpaceUploadTask(input);
       if (task != metadataCollectTask && task != metadataOnlineTask) {
         return true;
       }
@@ -59,6 +61,7 @@ void metadataCallbackDispatcher() {
       }
     },
     onTaskStopped: (task, reason) async {
+      if (task == spaceUploadTask) stopSpaceUpload();
       _androidRunner?.stop();
     },
   );
@@ -99,6 +102,7 @@ class AndroidMetadataScheduler implements MetadataScheduler {
       backoffPolicy: BackoffPolicy.exponential,
       backoffPolicyDelay: const Duration(seconds: 30),
     );
+    await SpaceUploadScheduler(workmanager: _workmanager).registerRecovery();
   }
 
   @override

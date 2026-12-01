@@ -7,6 +7,7 @@ import '../sources/source_manager.dart';
 import '../library/library_service.dart';
 import 'metadata_background.dart';
 import 'metadata_queue_runner.dart';
+import '../sync/space_upload_runtime.dart';
 
 /// App-scoped coordinator. Android executes the queue through WorkManager;
 /// desktop executes the same queue while the application process is running.
@@ -28,6 +29,7 @@ class MetadataRuntime with WidgetsBindingObserver {
   final MetadataScheduler scheduler;
   final MetadataQueueRunner Function() _runnerFactory;
   MetadataQueueRunner? _runner;
+  SpaceUploadRuntime? _spaceUploads;
   StreamSubscription<void>? _changes, _priority;
   Timer? _debounce, _poll;
   Future<void>? _draining;
@@ -64,6 +66,13 @@ class MetadataRuntime with WidgetsBindingObserver {
     try {
       await scheduler.initialize();
       _nativeReady = scheduler.native;
+      if (_nativeReady && Platform.isAndroid && !_closed) {
+        _spaceUploads = SpaceUploadRuntime(
+          library.configuration,
+          library.changes,
+        );
+        await _spaceUploads!.start();
+      }
     } catch (_) {
       _nativeReady = false;
     }
@@ -158,6 +167,7 @@ class MetadataRuntime with WidgetsBindingObserver {
     _debounce?.cancel();
     _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    await _spaceUploads?.dispose();
     await _changes?.cancel();
     await _priority?.cancel();
     await _runner?.dispose();

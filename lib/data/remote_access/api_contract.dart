@@ -1,6 +1,10 @@
 /// Public transport names. SQLite keys and stored outbox fingerprints stay local.
 abstract final class ApiContract {
   static const fields = <String, String>{
+    "availability_clock": "availabilityClock",
+    "write_clock": "writeClock",
+    "field_clocks": "fieldClocks",
+    "operation_id": "operationId",
     "source_uid": "sourceId",
     "media_uid": "mediaId",
     "resource_uid": "resourceId",
