@@ -1844,7 +1844,7 @@ class AccountSyncService extends ChangeNotifier {
       item,
     ).replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '');
     bool matches(String rule) =>
-        relative == rule || relative.startsWith('$rule/');
+        rule.isEmpty || relative == rule || relative.startsWith('$rule/');
     if ((values['scan_exclusions'] as List? ?? []).cast<String>().any(
       matches,
     )) {

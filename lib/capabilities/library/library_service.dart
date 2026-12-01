@@ -291,6 +291,7 @@ class LibraryService {
 
   void setFileSourceEnabled(String id, bool enabled) {
     repository.setFileSourceEnabled(id, enabled);
+    unawaited(sync.synchronize());
     notifyChanged();
   }
 

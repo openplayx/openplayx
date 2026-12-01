@@ -84,6 +84,7 @@ class SourceSpaceSync {
       store.transaction(() {
         store.remove(owner, 'source_binding', local);
         store.remove(owner, 'source_sync', local);
+        store.remove(owner, 'source_visibility', local);
         store.put(owner, 'source_dismissed', uid, {'source_uid': uid});
       });
       bindings.remove(local);
@@ -159,7 +160,105 @@ class SourceSpaceSync {
         changed = true;
       }
     }
+    for (final binding in store.all(owner, 'source_binding')) {
+      final config = sources.configs
+          .where((c) => c.id == binding['local_id'])
+          .firstOrNull;
+      if (config != null) await _visibility(owner, config, binding);
+    }
     return changed;
+  }
+
+  /// Reconcile switches separately from connection/password edits. A remote
+  /// change wins a simultaneous edit; first adoption uses the Space policy.
+  Future<void> _visibility(
+    String owner,
+    SourceConfig config,
+    Map<String, dynamic> binding,
+  ) async {
+    final uid = binding['source_uid'] as String;
+    final document = 'source:$uid', values = _values(uid);
+    final previous = sync.store.get(owner, 'source_visibility', config.id);
+    final remoteEnabled = values['scan_enabled'] as bool? ?? true;
+    final oldEnabled = previous?['enabled'] as bool? ?? remoteEnabled;
+    final enabled =
+        (previous == null && values['scan_enabled'] != null) ||
+            remoteEnabled != oldEnabled
+        ? remoteEnabled
+        : config.enabled;
+    final patch = <String, dynamic>{};
+    if (enabled != remoteEnabled) {
+      patch['scan_enabled'] = enabled;
+    }
+    final exclusions = (values['scan_exclusions'] as List? ?? [])
+        .cast<String>()
+        .toSet();
+    final oldFolders = previous?['folders'] as Map? ?? {};
+    final folders = <String, bool>{};
+    for (final row in sync.configuration.select(
+      "SELECT id,root,enabled FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%'",
+      [config.id],
+    )) {
+      final raw = row['root'] as String? ?? '';
+      String path;
+      try {
+        path = raw.isEmpty
+            ? ''
+            : sync
+                  .canonicalItem(binding, raw)
+                  .replaceAll('\\', '/')
+                  .replaceFirst(RegExp(r'/+$'), '');
+      } on StateError {
+        continue; // A folder outside this binding has no shared identity.
+      }
+      final local = row['enabled'] == 1;
+      final old = oldFolders[path] as bool?;
+      final remote = !exclusions.any(
+        (r) => r.isEmpty || path == r || path.startsWith('$r/'),
+      );
+      // Only an actual switch edit modifies the shared exclusion list.
+      // New enabled scopes must never erase a remote exclusion.
+      if ((old != null && local != old && remote == old) ||
+          (old == null && !local && remote)) {
+        if (local) {
+          exclusions.remove(path);
+        } else {
+          exclusions.add(path);
+        }
+      }
+      final next = !exclusions.any(
+        (r) => r.isEmpty || path == r || path.startsWith('$r/'),
+      );
+      folders[path] = next;
+      if (next != local) {
+        sync.configuration.execute(
+          'UPDATE file_sources SET enabled=? WHERE id=?',
+          [next ? 1 : 0, row['id']],
+        );
+      }
+    }
+    final original = (values['scan_exclusions'] as List? ?? [])
+        .cast<String>()
+        .toSet();
+    if (original.length != exclusions.length ||
+        !original.containsAll(exclusions)) {
+      patch['scan_exclusions'] = exclusions.toList()..sort();
+    }
+    if (patch.isNotEmpty) {
+      try {
+        await sync.patchConfig(document, patch);
+      } on SyncConflict {
+        sync.discardProposal(document, patch);
+        return;
+      }
+    }
+    if (config.enabled != enabled) {
+      await sources.save(config.copyWith(enabled: enabled), '');
+    }
+    sync.store.put(owner, 'source_visibility', config.id, {
+      'enabled': enabled,
+      'folders': folders,
+    });
   }
 
   Future<String?> _openSecret(

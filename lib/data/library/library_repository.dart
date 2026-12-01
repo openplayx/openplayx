@@ -9,6 +9,7 @@ import 'library_database.dart';
 import 'library_query_worker.dart';
 import 'library_work_executor.dart';
 import 'scan_status.dart';
+import 'source_visibility.dart';
 
 /// Library persistence. No source connections, widgets or scan traversal live here.
 /// Multi-step business operations use [transaction] to commit atomically.
@@ -27,6 +28,7 @@ String _visibleMedia(String x) =>
     """(NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=$x)
         OR EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id
           WHERE r.media_id=$x AND substr(r.name,1,1)<>'.' AND e.available=1
+          AND r.id NOT IN (SELECT id FROM excluded_resources)
           AND e.file_source_id IN (SELECT id FROM enabled_sources)))""";
 
 /// Browsed files have no scan evidence and can still be played directly.
@@ -34,10 +36,6 @@ String _visibleMedia(String x) =>
 String _availableResource(String x) =>
     '(NOT EXISTS (SELECT 1 FROM evidence e WHERE e.resource_id=$x) '
     'OR EXISTS (SELECT 1 FROM evidence e WHERE e.resource_id=$x AND e.available=1))';
-
-/// Binds the JSON list of enabled file source ids.
-const _enabledSourcesCte =
-    'enabled_sources(id) AS (SELECT value FROM json_each(?))';
 
 /// The version group of media [x]: media identified as the same movie or the
 /// same episode are versions of one title, shown once; any other media is a
@@ -70,13 +68,21 @@ const _emptyContainer =
   AND EXISTS (SELECT 1 FROM media WHERE id=?)''';
 
 class LibraryRepository {
+  String get _sourceVisibility =>
+      SourceVisibility.predicate(configuration, activeAccount, 'r');
+
+  /// Binds enabled scope IDs; Space rules filter indexed resources in the same view.
+  String get _enabledSourcesCte =>
+      'enabled_sources(id) AS (SELECT value FROM json_each(?)), '
+      'excluded_resources(id) AS (SELECT r.id FROM resources r WHERE NOT ($_sourceVisibility))';
+
   Set<String> Function()? sharedHidden;
   String _visibleMedia(String column) {
     final hidden = sharedHidden?.call() ?? <String>{};
     final excluded = hidden.isEmpty
         ? '1'
         : "$column NOT IN (${hidden.map((v) => "'${v.replaceAll("'", "''")}'").join(',')})";
-    return "($excluded AND (NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=$column) OR EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id WHERE r.media_id=$column AND substr(r.name,1,1)<>'.' AND e.available=1 AND e.file_source_id IN (SELECT id FROM enabled_sources))))";
+    return "($excluded AND (NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=$column) OR EXISTS (SELECT 1 FROM resources r JOIN evidence e ON e.resource_id=r.id WHERE r.media_id=$column AND substr(r.name,1,1)<>'.' AND e.available=1 AND r.id NOT IN (SELECT id FROM excluded_resources) AND e.file_source_id IN (SELECT id FROM enabled_sources))))";
   }
 
   LibraryRepository(
@@ -121,6 +127,7 @@ class LibraryRepository {
     enabledFileSourceIds(),
     (sharedHidden?.call() ?? <String>{}).toList()..sort(),
     activeAccount,
+    _sourceVisibility,
   ]);
 
   Future<List<Map<String, Object?>>> queryAsync({
@@ -277,6 +284,7 @@ class LibraryRepository {
       enabled,
       hidden.toList()..sort(),
       activeAccount,
+      _sourceVisibility,
       search,
       source,
       contentType,
@@ -453,7 +461,7 @@ class LibraryRepository {
         SELECT r.id,r.media_id,r.name,r.size,l.source,l.item,m.title,1 AS rank
         FROM resources r JOIN media m ON m.id=r.media_id JOIN memberships ms ON ms.media_id=m.id
         JOIN resource_locators l ON l.resource_id=r.id
-        WHERE r.id=? AND substr(r.name,1,1)<>'.'
+        WHERE r.id=? AND ($_sourceVisibility) AND substr(r.name,1,1)<>'.'
         AND EXISTS (SELECT 1 FROM evidence e JOIN shared s ON s.id=e.file_source_id AND s.source=l.source WHERE e.resource_id=r.id AND e.available=1)
         AND (instr(lower(m.title),lower(?))>0 OR instr(lower(r.name),lower(?))>0)
         ORDER BY l.source,l.item LIMIT ? OFFSET ?""",
@@ -477,7 +485,7 @@ class LibraryRepository {
         FROM resources r JOIN media m ON m.id=r.media_id
         JOIN memberships ms ON ms.media_id=m.id
         JOIN resource_locators l ON l.resource_id=r.id
-        WHERE substr(r.name,1,1)<>'.'
+        WHERE substr(r.name,1,1)<>'.' AND ($_sourceVisibility)
           AND EXISTS (SELECT 1 FROM evidence e JOIN shared s
             ON s.id=e.file_source_id AND s.source=l.source
             WHERE e.resource_id=r.id AND e.available=1)
@@ -488,8 +496,13 @@ class LibraryRepository {
     );
   }
 
-  void close() {
+  void closeQueries() {
     _queryWorker?.close();
+    _queryWorker = null;
+  }
+
+  void close() {
+    closeQueries();
     _workExecutor?.close();
     db.close();
     configuration.close();
@@ -810,7 +823,7 @@ class LibraryRepository {
   /// Hidden dot files (macOS `._movie.mkv` sidecars kept from scans before
   /// they were filtered) are never offered for playback.
   ResultSet resources(String media) => db.select(
-    "SELECT r.id,r.media_id,l.source,l.item,r.name,r.size FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=? AND substr(r.name,1,1)<>'.' AND ${_availableResource('r.id')} ORDER BY r.id,l.source,l.item",
+    "SELECT r.id,r.media_id,l.source,l.item,r.name,r.size FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=? AND ($_sourceVisibility) AND substr(r.name,1,1)<>'.' AND ${_availableResource('r.id')} ORDER BY r.id,l.source,l.item",
     [media],
   );
 
@@ -833,7 +846,7 @@ class LibraryRepository {
     SELECT r.id,r.media_id,l.source,l.item,r.name,r.size FROM resources r
     JOIN resource_locators l ON l.resource_id=r.id
     WHERE r.media_id IN (SELECT value FROM json_each(?))
-      AND substr(r.name,1,1)<>'.' AND ${_visibleMedia('r.media_id')}
+      AND substr(r.name,1,1)<>'.' AND r.id NOT IN (SELECT id FROM excluded_resources) AND ${_visibleMedia('r.media_id')}
       AND EXISTS (SELECT 1 FROM evidence e WHERE e.resource_id=r.id
         AND e.available=1 AND e.file_source_id IN (SELECT id FROM enabled_sources))
     ORDER BY r.size IS NULL,r.size DESC,r.name,r.id,l.source,l.item''',
@@ -923,7 +936,8 @@ class LibraryRepository {
   /// stale library associations unless another file source still observes them.
   void markUnseenResourcesMissing(String fileSource, String batch) {
     db.execute(
-      'UPDATE evidence SET available=0 WHERE file_source_id=? AND seen<>?',
+      'UPDATE evidence SET available=0 WHERE file_source_id=? AND seen<>? '
+      'AND resource_id IN (SELECT r.id FROM resources r WHERE $_sourceVisibility)',
       [fileSource, batch],
     );
     final removed = db.select(
@@ -1070,7 +1084,7 @@ class LibraryRepository {
         EXISTS(SELECT 1 FROM metadata_state ms WHERE ms.media_id=m.id AND ms.association IS NOT NULL) DESC,r.id) AS resource_rank
       FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
       LEFT JOIN bindings b ON b.id=r.id
-      WHERE ${_visibleMedia('m.id')} AND ${_availableResource('r.id')}),
+      WHERE ${_visibleMedia('m.id')} AND r.id NOT IN (SELECT id FROM excluded_resources) AND ${_availableResource('r.id')}),
       -- Resolve aliases before metadata version grouping and pagination.
       ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY updated_at DESC,resource_id) AS rank
         FROM resources_ranked WHERE resource_rank=1)

@@ -180,6 +180,18 @@ void main() {
     expect(b.sync.sourceBindings().single['source_uid'], uid);
     expect(space.sources, hasLength(1));
     expect(await a.runner.run('a'), isFalse);
+    await a.sources.save(a.sources.list.single.copyWith(enabled: false), '');
+    await a.runner.run('a');
+    await b.sync.pull('a');
+    await b.runner.run('a');
+    expect(b.sources.list.single.enabled, isFalse);
+    await b.sources.save(b.sources.list.single.copyWith(enabled: true), '');
+    await b.runner.run('a');
+    await a.sync.pull('a');
+    await a.runner.run('a');
+    expect(a.sources.list.single.enabled, isTrue);
+    expect(space.wire.join(), isNot(contains('device-only-password')));
+    expect(space.wire.join(), isNot(contains('.opx.invalid')));
   });
 
   test(
