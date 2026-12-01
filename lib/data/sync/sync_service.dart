@@ -10,6 +10,7 @@ import '../remote_access/relay_subscription.dart';
 import '../metadata/metadata_queue.dart';
 import '../library/library_database.dart';
 import '../library/library_repository.dart';
+import '../library/scan_status.dart';
 import '../library/library_work_executor.dart';
 import 'sync_store.dart';
 import 'sync_routes.dart';
@@ -386,6 +387,7 @@ class AccountSyncService extends ChangeNotifier {
         await catalog(owner);
         if (store.pending(owner).isNotEmpty) await flush(owner);
       }
+      if (await _syncAvailability(owner)) await pull(owner);
       await projectCatalogBatched(owner);
       await replayProgress(owner);
       error = store.all(owner, 'unmapped_sample').isEmpty
@@ -1060,6 +1062,107 @@ class AccountSyncService extends ChangeNotifier {
     }
   }
 
+  /// Only fully completed local scans may publish missing files. Cloud
+  /// projections, failed scans and removing a connection are not deletions.
+  /// Use the existing registration batch to avoid one HTTP call per video.
+  Future<bool> _syncAvailability(String owner) async {
+    final observations = library.select(
+      '''
+      SELECT e.resource_id, MAX(e.available) AS available,
+        json_group_array(json_array(e.file_source_id,e.seen,e.available)) AS observation
+      FROM evidence e LEFT JOIN file_source_state s ON s.file_source_id=e.file_source_id
+      WHERE e.file_source_id NOT LIKE 'sync:%'
+      GROUP BY e.resource_id
+      HAVING MIN(CASE WHEN s.status=? THEN 1 ELSE 0 END)=1
+      ORDER BY e.resource_id''',
+      [ScanStatus.done],
+    );
+    final mappings = {
+      for (final m in store.all(owner, 'resource_binding'))
+        m['local_id'] as String: m,
+    };
+    final batch = <Map<String, dynamic>>[], pending = <(String, String)>[];
+    var changed = false;
+    Future<void> send() async {
+      if (batch.isEmpty) return;
+      final result = await request(
+        owner,
+        '/resources/batch',
+        body: {
+          'mutation_id': SyncStore.newId(),
+          'items': [...batch],
+        },
+      );
+      store.transaction(() {
+        for (final value in result['items'] as List) {
+          final resource = Map<String, dynamic>.from(value as Map);
+          store.put(
+            owner,
+            'resource',
+            resource['resource_uid'] as String,
+            resource,
+          );
+        }
+        for (final (local, observation) in pending) {
+          store.put(owner, 'availability_observation', local, {
+            'value': observation,
+          });
+        }
+      });
+      changed = true;
+      batch.clear();
+      pending.clear();
+    }
+
+    for (final row in observations) {
+      checkAccount(owner);
+      final local = row['resource_id'] as String,
+          observation = row['observation'] as String;
+      if (store.get(owner, 'availability_observation', local)?['value'] ==
+          observation)
+        continue;
+      final mapping = mappings[local];
+      if (mapping == null) continue;
+      final remote = store.get(
+        owner,
+        'resource',
+        mapping['resource_uid'] as String,
+      );
+      if (remote == null || remote['deleted'] == true) continue;
+      final available = row['available'] == 1;
+      if ((remote['available'] ?? true) == available) {
+        store.put(owner, 'availability_observation', local, {
+          'value': observation,
+        });
+        continue;
+      }
+      final item = <String, dynamic>{
+        'source_uid': remote['source_uid'],
+        'item_id': remote['item_id'],
+        'generation': remote['generation'],
+        'name': remote['name'],
+        'available': available,
+      };
+      // Registration batches share the API's 64 KiB request limit.
+      if (batch.isNotEmpty &&
+          (batch.length == 25 ||
+              utf8
+                      .encode(
+                        jsonEncode({
+                          'mutation_id': '00000000-0000-4000-8000-000000000000',
+                          'items': [...batch, item],
+                        }),
+                      )
+                      .length >
+                  60000))
+        await send();
+      batch.add(item);
+      pending.add((local, observation));
+    }
+    await send();
+    return changed;
+  }
+
   Future<void> _catalogInline(String owner) async {
     final mappings = <String, Map<String, dynamic>>{};
     final revision =
@@ -1376,7 +1479,7 @@ class AccountSyncService extends ChangeNotifier {
             if (projected[remote['resource_uid']] == signature &&
                 bound.contains(remote['resource_uid']))
               continue;
-            if (remote['deleted'] == true) {
+            if (remote['deleted'] == true || remote['available'] == false) {
               for (final old in store.bindingsFor(
                 owner,
                 remote['resource_uid'] as String,
