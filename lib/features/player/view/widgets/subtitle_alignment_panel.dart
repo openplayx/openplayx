@@ -129,7 +129,18 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
             key: const Key('alignment-source'),
             value: selected?.key,
             isExpanded: true,
-            hint: Text(l.alignNoSource, maxLines: 2),
+            hint: Text(
+              l.alignNoSource,
+              maxLines: 2,
+              style: const TextStyle(color: PlayerStyle.muted),
+            ),
+            // The app theme's text and focus colours are meant for light
+            // pages; the player sheet is always dark.
+            style: const TextStyle(color: PlayerStyle.fg, fontSize: 14),
+            iconEnabledColor: PlayerStyle.fg,
+            iconDisabledColor: PlayerStyle.muted,
+            focusColor: Colors.transparent,
+            underline: Container(height: 1, color: PlayerStyle.glassStroke),
             dropdownColor: PlayerStyle.glass,
             items: [
               for (final o in widget.subtitles.state.options)
