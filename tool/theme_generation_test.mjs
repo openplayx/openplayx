@@ -5,11 +5,17 @@ import {resolve, dirname, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {validateCatalog, compileDart} from '../theme/compile.mjs';
+import {validateCatalog, compileDart, compileSemanticDart} from '../theme/compile.mjs';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(app, path), 'utf8');
 const catalog = JSON.parse(read('theme/catalog.json'));
+
+test('both generated Dart artifacts match the validated catalog', () => {
+  const valid = validateCatalog(structuredClone(catalog));
+  assert.equal(compileDart(valid), read('lib/ui/theme/app_palette.dart'));
+  assert.equal(compileSemanticDart(valid), read('lib/ui/tokens/app_semantic_colors.dart'));
+});
 
 test('adding an APP palette only requires catalog data', () => {
   const config = structuredClone(catalog);

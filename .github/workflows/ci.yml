@@ -74,10 +74,29 @@ jobs:
       - name: Generate localizations
         run: flutter gen-l10n
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Check APP theme artifacts
         run: |
+          mkdir -p coverage
           node tool/generate_themes.mjs --check
-          node --test tool/theme_generation_test.mjs
+          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/theme.lcov.info tool/theme_generation_test.mjs
+
+      - name: Test coverage tooling
+        run: python3 -m unittest discover -s tool -p '*_test.py'
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: openplayx/native/remote_access/go.mod
+          cache-dependency-path: openplayx/native/remote_access/go.sum
+
+      - name: Test native remote access with coverage
+        working-directory: openplayx/native/remote_access
+        run: go test -coverprofile=../../coverage/go.out ./...
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
@@ -96,8 +115,34 @@ jobs:
         if: always()
         run: rm -f test/zz_ci_coverage_all_imports_test.dart
 
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: openplayx/coverage/
+          if-no-files-found: ignore
+
       - name: SonarQube Cloud Scan
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
         with:
           projectBaseDir: openplayx
+          args: -Dsonar.qualitygate.wait=true
+
+      - name: Require overall Sonar coverage above 80%
+        if: ${{ env.SONAR_TOKEN != '' && github.ref == 'refs/heads/main' }}
+        run: |
+          curl --fail --silent --show-error --user "$SONAR_TOKEN:" \
+            'https://sonarcloud.io/api/measures/component?component=openplayx_openplayx&metricKeys=coverage' \
+            > coverage/sonar-measures.json
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          measures = json.loads(Path('coverage/sonar-measures.json').read_text())['component']['measures']
+          coverage = float(next(m['value'] for m in measures if m['metric'] == 'coverage'))
+          print(f'SonarCloud overall coverage: {coverage:g}% (required: >80%)')
+          sys.exit(0 if coverage > 80 else 1)
+          PY

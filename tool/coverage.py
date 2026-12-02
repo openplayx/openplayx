@@ -18,16 +18,27 @@ from pathlib import Path
 import sys
 
 EXCLUDE_SUFFIXES = (".g.dart", ".freezed.dart", ".mocks.dart")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def project_path(value):
+    """Keep CLI reads and writes inside this checkout, including symlinks."""
+    path = Path(value).resolve()
+    if not path.is_relative_to(PROJECT_ROOT):
+        raise ValueError(f"Coverage paths must stay inside {PROJECT_ROOT}: {value}")
+    return path
 
 
 def imports(lib_dir, out_file, package):
+    lib_dir = project_path(lib_dir)
+    out_file = project_path(out_file)
     files = []
     for root, _, names in os.walk(lib_dir):
         for name in names:
             path = os.path.join(root, name)
             if not name.endswith(".dart") or name.endswith(EXCLUDE_SUFFIXES):
                 continue
-            src = Path(path).read_text(encoding="utf-8", errors="ignore")
+            src = project_path(path).read_text(encoding="utf-8", errors="ignore")
             if ("\n" + src).find("\npart of ") >= 0:
                 continue
             files.append(os.path.relpath(path, lib_dir).replace(os.sep, "/"))
@@ -42,7 +53,7 @@ def imports(lib_dir, out_file, package):
 
 def parse(lcov):
     out, cur = {}, None
-    for line in Path(lcov).read_text(encoding="utf-8").splitlines():
+    for line in project_path(lcov).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line.startswith("SF:"):
             cur = line[3:].replace("\\", "/")
@@ -59,14 +70,14 @@ def merge(out, inputs):
     lines = collections.OrderedDict()
     for lcov in inputs:
         cur = None
-        for line in Path(lcov).read_text(encoding="utf-8").splitlines():
+        for line in project_path(lcov).read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line.startswith("SF:"):
                 cur = lines.setdefault(line[3:].replace("\\", "/"), {})
             elif line.startswith("DA:") and cur is not None:
                 number, hits = (int(x) for x in line[3:].split(",")[:2])
                 cur[number] = max(cur.get(number, 0), hits)
-    with open(out, "w", encoding="utf-8") as f:
+    with project_path(out).open("w", encoding="utf-8") as f:
         for path, hits in lines.items():
             f.write(f"SF:{path}\n")
             f.writelines(f"DA:{n},{hits[n]}\n" for n in sorted(hits))
@@ -96,9 +107,9 @@ def report(lcov, out_dir, minimum):
     for path, (n, h) in sorted(files.items(), key=lambda x: -(x[1][0] - x[1][1]))[:15]:
         lines.append(f"  {path:66s} {100.0 * h / n if n else 0:5.1f}%  missing {n - h}")
     text = "\n".join(lines) + "\n"
-    os.makedirs(out_dir, exist_ok=True)
-    Path(out_dir, "coverage.txt").write_text(text, encoding="utf-8")
-    Path(out_dir, "coverage.json").write_text(json.dumps({"line_percent": round(pct, 2), "lines_hit": hit, "lines_total": total, "minimum": minimum,
+    project_path(out_dir).mkdir(parents=True, exist_ok=True)
+    project_path(Path(out_dir, "coverage.txt")).write_text(text, encoding="utf-8")
+    project_path(Path(out_dir, "coverage.json")).write_text(json.dumps({"line_percent": round(pct, 2), "lines_hit": hit, "lines_total": total, "minimum": minimum,
                "comparison": ">=", "passed": ok,
                "files": {k: {"lines": v[0], "hit": v[1]} for k, v in sorted(files.items())}}, indent=1), encoding="utf-8")
     print(text, end="")

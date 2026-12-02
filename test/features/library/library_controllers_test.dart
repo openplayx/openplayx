@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -65,6 +67,79 @@ void main() {
   });
 
   group('HomeController', () {
+    test(
+      'file-backed shelves refresh progress and defer hidden listing changes',
+      () async {
+        final directory = Directory.systemTemp.createTempSync(
+          'opx-home-worker-',
+        );
+        final persisted = LibraryService(
+          sqlite3.open('${directory.path}/library.sqlite3'),
+          configuration: sqlite3.open(
+            '${directory.path}/configuration.sqlite3',
+          ),
+          ownWriter: true,
+          startSync: false,
+        );
+        final id = persisted.register(
+          const SourceEntry(
+            ResourceRef('nas', '/one.mp4'),
+            'First film',
+            isFolder: false,
+          ),
+        );
+        addToLibrary(persisted, id);
+        final controller = HomeController(persisted);
+        var notifications = 0;
+        controller.addListener(() => notifications++);
+        addTearDown(() {
+          controller.dispose();
+          persisted.close();
+          directory.deleteSync(recursive: true);
+        });
+        Future<void> until(bool Function() ready) async {
+          for (var i = 0; i < 200 && !ready(); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          expect(ready(), isTrue);
+        }
+
+        await until(() => controller.shelves.recentlyAdded.length == 1);
+        expect(controller.scanStates, isNotEmpty);
+        expect(controller.hasFileSources, isTrue);
+        final resource = persisted.versionList(id).single.id;
+        persisted.saveProgress(
+          resource,
+          persisted.beginSession(resource),
+          const Duration(minutes: 2),
+          const Duration(minutes: 30),
+        );
+        persisted.notifyChanged();
+        await until(() => controller.shelves.continueWatching.isNotEmpty);
+        expect(controller.shelves.recentlyAdded.single['id'], id);
+        controller.setVisible(false);
+        final second = persisted.register(
+          const SourceEntry(
+            ResourceRef('nas', '/two.mp4'),
+            'Second film',
+            isFolder: false,
+          ),
+        );
+        addToLibrary(persisted, second);
+        persisted.notifyChanged();
+        await pumpEventQueue();
+        expect(controller.shelves.recentlyAdded, hasLength(1));
+        controller.setVisible(true);
+        await until(() => controller.shelves.recentlyAdded.length == 2);
+        final beforeReload = notifications;
+        controller.reload();
+        await until(() => notifications > beforeReload);
+        expect(
+          controller.shelves.recentlyAdded.map((m) => m['id']),
+          containsAll([id, second]),
+        );
+      },
+    );
     test('changes while hidden reload once the page is visible', () async {
       final controller = HomeController(library);
       addTearDown(controller.dispose);
