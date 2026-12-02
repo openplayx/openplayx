@@ -23,7 +23,13 @@ class _VideoProbeState extends State<_VideoProbe> {
 }
 
 class _Backend extends FakeBackend {
+  _Backend({this.pictureInPictureOutput = false});
+  final bool pictureInPictureOutput;
   int pauses = 0;
+  @override
+  bool get supportsPictureInPictureOutput => pictureInPictureOutput;
+  @override
+  Future<int?> pictureInPictureHandle() async => 1;
   @override
   Widget buildVideo() => const _VideoProbe();
   @override
@@ -50,17 +56,20 @@ void main() {
   Future<_Backend> open(
     WidgetTester tester, {
     TargetPlatform platform = TargetPlatform.android,
+    bool pictureInPictureOutput = false,
+    ValueChanged<PictureInPicturePhase>? onPictureInPicture,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final backend = _Backend();
+    final backend = _Backend(pictureInPictureOutput: pictureInPictureOutput);
     await tester.pumpWidget(
       TestApp(
         home: PlayerPage(
           backend: backend,
+          onPictureInPicture: onPictureInPicture,
           pickMedia: () async => LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
         ),
       ),
@@ -299,4 +308,46 @@ void main() {
     await open(tester, platform: TargetPlatform.iOS);
     expect(methods, isNot(contains('setAutoEnter')));
   });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    final ios = platform == TargetPlatform.iOS;
+    testWidgets('${platform.name}: the host ${ios ? 'follows' : 'never sees'} '
+        'PiP phases', (tester) async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'isSupported') return true;
+        if (call.method == 'enter') {
+          await changed(true);
+          return true;
+        }
+        return null;
+      });
+      final phases = <PictureInPicturePhase>[];
+      await open(
+        tester,
+        platform: platform,
+        pictureInPictureOutput: true,
+        onPictureInPicture: phases.add,
+      );
+      Future<void> roundTrip(String ending) async {
+        await tester.tap(find.byTooltip('画中画'));
+        await tester.pumpAndSettle();
+        await changed(false, method: ending);
+        await tester.pumpAndSettle();
+      }
+
+      await roundTrip('restoring');
+      await roundTrip('closed');
+      expect(
+        phases,
+        platform == TargetPlatform.iOS
+            ? [
+                PictureInPicturePhase.started,
+                PictureInPicturePhase.restoring,
+                PictureInPicturePhase.started,
+                PictureInPicturePhase.closed,
+              ]
+            : isEmpty,
+      );
+    });
+  }
 }

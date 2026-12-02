@@ -27,6 +27,7 @@ OLLAMA_CTX ?= 32768
 IOS_SIM ?= $(shell xcrun simctl list devices booted 2>/dev/null | grep -Eo '[0-9A-F-]{36}' | head -1)
 ANDROID_DEVICE ?= emulator-5554
 IT_MOBILE := test_integration/playback_test.dart test_integration/playback_recovery_test.dart \
+	test_integration/picture_in_picture_test.dart \
 	test_integration/ffmpeg_bridge_test.dart \
 	test_integration/whisper_bridge_test.dart test_integration/source_storage_test.dart \
 	test_integration/sources_test.dart test_integration/mobile_ai_playback_test.dart \

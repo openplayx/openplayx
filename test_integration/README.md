@@ -34,6 +34,7 @@ python3 test_integration/run.py host live/live_web_test.dart
 test_integration/
 ├── playback_test.dart
 ├── playback_recovery_test.dart
+├── picture_in_picture_test.dart
 ├── ffmpeg_bridge_test.dart
 ├── whisper_bridge_test.dart
 ├── source_storage_test.dart
@@ -109,6 +110,8 @@ make integration-android       # emulator-5554（或 ANDROID_DEVICE=<id>）
 `sources_test.dart` 验证本地文件夹及 SMB、WebDAV、FTP、SFTP、S3、Plex、Jellyfin、Emby、DLNA 的真实浏览、资源解析、完整文件/Range 读取和原生 libVLC 播放、暂停、Seek，并在播放中禁用实例，确认新请求被拒绝、已有播放句柄可继续暂停和 Seek。远程源缺少 `SOURCE_HOST` 或服务端口连不上时失败。
 
 `source_storage_test.dart` 在真实应用中验证配置持久化、系统安全存储读写和本地目录书签恢复（macOS 与 iOS 保存书签），不依赖测试服务。
+
+`picture_in_picture_test.dart` 用应用实际的播放引擎、`PlayerPage` 和原生通道进入系统画中画（iOS AVKit / Android Activity PiP），模拟应用进入后台，确认小窗期间视频仍在播放、进度推进，再退出画中画。iPhone 模拟器的 `AVPictureInPictureController.isPictureInPictureSupported()` 为 false，测试会跳过；iOS 请用 iPad 模拟器（`IOS_SIM=<iPad UDID>`）。没有系统画中画的平台（macOS 主窗口等）同样跳过。2026-12-02 在 Pixel 9 与 iPad Pro 13-inch (M5) 模拟器（iOS 26.5）通过，并分别确认撤掉「后台不暂停」与「首帧后再开始」两处修复时测试失败。
 
 ## iOS 模拟器与 Android 模拟器
 
