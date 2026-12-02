@@ -72,6 +72,11 @@ void main() {
   );
 
   test('a write waits for another engine holding the lock', () async {
+    // Establish the writer before exercising contention from another engine.
+    expect(
+      await service.writer.write(_busyTimeout, null, transaction: false),
+      LibraryDatabase.busyTimeout.inMilliseconds,
+    );
     // Another engine (Android's background task) mid-transaction.
     // Release on an independent isolate: the test isolate's timer must not
     // compete with synchronous SQLite busy waits on a loaded CI runner.
@@ -111,6 +116,9 @@ Future<void> _holdLock(String path, SendPort ready) => Isolate.run(() {
     other.close();
   }
 });
+
+int _busyTimeout(LibraryWriteScope scope, Object? _) =>
+    scope.library.select('PRAGMA busy_timeout').single.values.single as int;
 
 void _member(LibraryWriteScope scope, String media) {
   scope.library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
