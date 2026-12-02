@@ -227,7 +227,7 @@ class SettingsPage extends StatelessWidget {
       ]),
       _SettingsGroup(l.plugins, [
         if (aiGroupBuilder != null)
-          for (final group in PluginGroup.values)
+          for (final group in PluginGroup.root)
             _Category(
               rowKey: ValueKey('plugin-group-${group.name}'),
               icon: group.icon,

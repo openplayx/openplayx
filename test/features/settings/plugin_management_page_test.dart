@@ -66,17 +66,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// LLM / Whisper sit under 内部能力 → 问问高级设置.
+  Future<void> openAdvanced(WidgetTester tester) async {
+    await openGroup(tester, 'builtIn');
+    await tester.tap(find.byKey(const ValueKey('assistant-advanced-settings')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Settings lists the AI groups; each opens its model form, '
       'external or built-in page', (tester) async {
     await pump(tester);
-    // Settings lists LLM → Whisper → external → built-in top to bottom, styled like
-    // every other category: no description or value.
+    // Settings lists external → built-in top to bottom, styled like every
+    // other category: no description or value. LLM / Whisper are one level
+    // further down, under 内部能力 → 问问高级设置.
     expect(find.textContaining('内置基础能力'), findsNothing);
     final rows = [
-      for (final name in ['model', 'whisper', 'external', 'builtIn'])
+      for (final name in ['external', 'builtIn'])
         tester.getCenter(find.byKey(ValueKey('plugin-group-$name'))).dy,
     ];
     expect(rows, List.of(rows)..sort());
+    expect(find.byKey(const ValueKey('plugin-group-model')), findsNothing);
+    expect(find.byKey(const ValueKey('plugin-group-whisper')), findsNothing);
     expect(find.text('配置 Agent 使用的模型'), findsNothing);
     expect(find.byKey(const ValueKey('settings-AI')), findsNothing);
     expect(find.byKey(const ValueKey('plugin-row-model.llm')), findsNothing);
@@ -121,6 +131,15 @@ void main() {
     expect(find.byKey(const ValueKey('plugin-search')), findsNothing);
     expect(find.byKey(const ValueKey('plugin-row-source.smb')), findsOneWidget);
     expect(find.textContaining(' 个实例'), findsWidgets);
+    // 问问高级设置 heads the page and lists LLM, then Whisper.
+    expect(find.text('问问高级设置'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('assistant-advanced-settings')));
+    await tester.pumpAndSettle();
+    final advanced = [
+      for (final name in ['model', 'whisper'])
+        tester.getCenter(find.byKey(ValueKey('plugin-group-$name'))).dy,
+    ];
+    expect(advanced, List.of(advanced)..sort());
   });
 
   testWidgets('configured external services are listed with their tools', (
@@ -292,6 +311,7 @@ void main() {
       assistant: AssistantStore(db, configuration: configuration),
     );
     expect(find.byKey(const ValueKey('plugin-model-settings')), findsNothing);
+    await openAdvanced(tester);
     await openGroup(tester, 'model');
     expect(find.byKey(const ValueKey('plugin-model-settings')), findsOneWidget);
     expect(
@@ -315,7 +335,7 @@ void main() {
   });
   for (final width in [390.0, 1400.0]) {
     testWidgets(
-      'LLM and Whisper have separate Settings entries at width $width',
+      'LLM and Whisper have separate entries under 问问高级设置 at width $width',
       (tester) async {
         final db = sqlite3.openInMemory();
         final configuration = sqlite3.openInMemory();
@@ -323,6 +343,8 @@ void main() {
         addTearDown(configuration.close);
         final store = AssistantStore(db, configuration: configuration);
         await pump(tester, size: Size(width, 1000), assistant: store);
+        expect(find.text('LLM 模型'), findsNothing);
+        await openAdvanced(tester);
         expect(find.text('LLM 模型'), findsOneWidget);
         expect(find.text('Whisper 模型'), findsOneWidget);
         await openGroup(tester, 'model');

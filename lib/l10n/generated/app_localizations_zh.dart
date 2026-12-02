@@ -4281,6 +4281,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectorSourceLogin => '登录并连接';
+  @override
+  String get assistantAdvancedSettings => '问问高级设置';
+
 
   @override
   String get connectorSourceSetup => '连接服务';
@@ -9489,6 +9492,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorSourceRestore => '恢复显示';
 
   @override
+  String get assistantAdvancedSettings => '问问高级设置';
+
+  @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
 
   @override
@@ -14695,6 +14701,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get connectorSourceLoginHelp => '填寫媒體服務帳號；服務支援訪客存取時，使用者名稱和密碼均可留空。';
+  @override
+  String get assistantAdvancedSettings => '問問進階設定';
+
 
   @override
   String get connectorSourceRemoteOnlyHelp =>

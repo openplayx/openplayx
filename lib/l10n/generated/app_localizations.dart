@@ -8175,6 +8175,12 @@ abstract class AppLocalizations {
   /// **'Discovered automatically. Sign in to choose a folder.'**
   String get connectorSourceDiscovered;
 
+  /// No description provided for @assistantAdvancedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask advanced settings'**
+  String get assistantAdvancedSettings;
+
   /// No description provided for @connectorSourceLogin.
   ///
   /// In en, this message translates to:

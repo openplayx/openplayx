@@ -1509,6 +1509,7 @@
   "settingsSubtitles": "字幕",
   "connectorSources": "來自 Connector",
   "connectorSourceDiscovered": "已自動探索，登入後選擇目錄。",
+  "assistantAdvancedSettings": "問問進階設定",
   "connectorSourceLogin": "登入並連線",
   "connectorSourceSetup": "連線服務",
   "connectorSourceManaged": "服務設定由 Connector 管理，登入和目錄儲存在此裝置。",

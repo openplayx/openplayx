@@ -271,21 +271,40 @@ void main() {
       await tester.pumpAndSettle();
       // AI groups are rows on the Settings root, one tap from their pages.
       expect(find.byKey(const ValueKey('settings-AI')), findsNothing);
-      for (final group in ['model', 'external', 'builtIn']) {
+      for (final group in ['external', 'builtIn']) {
         expect(find.byKey(ValueKey('plugin-group-$group')), findsOneWidget);
       }
-      final modelSettings = find.byKey(const ValueKey('plugin-group-model'));
-      await tester.ensureVisible(modelSettings);
+      // LLM / Whisper live under 内部能力 → 问问高级设置.
+      for (final group in ['model', 'whisper']) {
+        expect(find.byKey(ValueKey('plugin-group-$group')), findsNothing);
+      }
+      final builtIn = find.byKey(const ValueKey('plugin-group-builtIn'));
+      await tester.ensureVisible(builtIn);
       await tester.pumpAndSettle();
-      await tester.tap(modelSettings);
+      await tester.tap(builtIn);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('assistant-advanced-settings')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('plugin-group-whisper')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('plugin-group-model')));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('plugin-group-page-model')),
         findsOneWidget,
       );
-      await tester.tap(find.byTooltip('返回'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('plugin-group-model')), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.byKey(const ValueKey('plugin-group-builtIn')),
+        findsOneWidget,
+      );
 
       // Chat's model shortcut opens the same configuration under Settings.
       await tester.tap(find.byKey(const ValueKey('nav-plugins')));
@@ -298,7 +317,10 @@ void main() {
       );
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('plugin-group-model')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('plugin-group-builtIn')),
+        findsOneWidget,
+      );
       // Phone settings is a category menu; categories open sub-pages.
       expect(find.text('扫描的文件后缀'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('settings-来源')));

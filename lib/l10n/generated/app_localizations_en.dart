@@ -4593,6 +4593,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectorSourceLogin => 'Sign in and connect';
 
   @override
+  String get assistantAdvancedSettings => 'Ask advanced settings';
+
+  @override
   String get connectorSourceSetup => 'Connect service';
 
   @override

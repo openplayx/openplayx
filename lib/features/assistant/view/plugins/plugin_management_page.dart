@@ -31,9 +31,9 @@ typedef PluginEditorOpener = Future<void> Function(
   String pluginId,
 );
 
-/// AI configuration groups, each a category row on the Settings root that
-/// opens its own [PluginGroupPage]: LLM, Whisper and external capabilities are the
-/// managed areas, built-in capabilities a read-only list.
+/// AI configuration groups, each opening its own [PluginGroupPage]: external
+/// and built-in capabilities are rows on the Settings root; LLM and Whisper are
+/// managed forms reached from built-in capabilities → 问问高级设置.
 enum PluginGroup {
   model,
   whisper,
@@ -53,6 +53,13 @@ enum PluginGroup {
     external => AppIcons.server,
     builtIn => AppIcons.tool,
   };
+
+  /// Rows on the Settings root; LLM and Whisper sit under 内部能力 →
+  /// 问问高级设置 instead.
+  static const root = [external, builtIn];
+
+  /// Groups reached from 问问高级设置.
+  static const advanced = [model, whisper];
 
   static PluginGroup of(PluginDefinition d) {
     if (d.category == PluginCategory.model) return model;
@@ -305,9 +312,70 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     ),
   );
 
+  /// LLM and Whisper configuration live one level below 内部能力, behind
+  /// "问问高级设置", so the Settings root lists only the two capability groups.
+  Future<void> _openAdvanced(BuildContext context) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'AssistantAdvancedSettingsPage'),
+          builder: (context) => AppPage(
+            pageContext: const PageContextData(
+              pageType: 'assistant_advanced_settings',
+            ),
+            title: Text(appStrings.assistantAdvancedSettings),
+            body: SettingsListView(
+              children: [
+                SettingsSection(
+                  children: [
+                    for (final group in PluginGroup.advanced)
+                      SettingsRow(
+                        key: ValueKey('plugin-group-${group.name}'),
+                        icon: group.icon,
+                        title: group.label,
+                        chevron: true,
+                        onTap: () => _openGroup(context, group),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _openGroup(BuildContext context, PluginGroup group) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'PluginGroupPage'),
+          builder: (_) => PluginGroupPage(
+            key: ValueKey('plugin-group-page-${group.name}'),
+            group: group,
+            manager: manager,
+            setup: _setup,
+            sources: widget.sources,
+            openEditor: widget.openEditor,
+            assistantStore: widget.assistantStore,
+          ),
+        ),
+      );
+
   List<Widget> _builtIn(BuildContext context, bool wide) {
     final visible = manager.snapshots.where(_matches).toList();
     return [
+      SettingsSection(
+        key: const ValueKey('plugin-builtin-advanced'),
+        children: [
+          SettingsRow(
+            key: const ValueKey('assistant-advanced-settings'),
+            icon: AppIcons.preferences,
+            title: appStrings.assistantAdvancedSettings,
+            description: [for (final group in PluginGroup.advanced) group.label]
+                .join(' · '),
+            chevron: true,
+            onTap: () => _openAdvanced(context),
+          ),
+        ],
+      ),
       // Counted per catalog entry: connections and tools never inflate it.
       _hint(context, appStrings.plgBuiltInHint(visible.length)),
       if (manager.snapshots.isEmpty)
