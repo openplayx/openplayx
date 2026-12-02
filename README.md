@@ -89,10 +89,8 @@ Joining a Space automatically grants access to its managed Relay media services 
 | Android TV / Google TV | Dedicated TV APK and remote interface; use the release's installation notes |
 | Apple TV | Experimental tvOS ARM64 build; use TestFlight when active or re-sign the sideload IPA; [installation and limits](docs/tvos.md) |
 | LAN browser | On macOS/Windows/Linux, enable **Settings → Web playback**, select a private IPv4 interface and shared scanned folders, then pair using the six-digit code |
-| LG webOS 6.x+ | Experimental developer-mode `.ipk`, using the running desktop's LAN player; [build and setup](docs/webos.md) |
-| Samsung Tizen 6.5+ | Experimental local widget, using the desktop LAN library; unsigned resources require your Samsung certificate to produce an installable `.wgt`; [build and setup](docs/tizen.md) |
 
-The browser/TV LAN service uses HTTP and Direct Play: codec support comes from the client, with no HLS, remuxing, transcoding or subtitle conversion. The desktop must remain awake/running; service enablement and pairing do not survive a restart. Share only on a trusted LAN. LG/Samsung physical-device acceptance is pending. See [LAN Web playback](https://openplayx.com/docs/playback/web-playback/).
+The LAN browser service uses HTTP and Direct Play: codec support comes from the client, with no HLS, remuxing, transcoding or subtitle conversion. The desktop must remain awake/running; service enablement and pairing do not survive a restart. Share only on a trusted LAN. See [LAN Web playback](https://openplayx.com/docs/playback/web-playback/).
 
 The full Flutter Web App is not supported. [openplayx.com](https://openplayx.com/) is the separate project website, and LAN Web playback is a desktop service.
 

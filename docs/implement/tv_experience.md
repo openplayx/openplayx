@@ -59,10 +59,8 @@ onboarding, search, companion-device pairing and voice input are subsequent work
 
 ## Shared television visual language
 
-Android TV and Apple TV use the same Flutter television presentation. LG webOS
-and Samsung Tizen use the same hosted/packaged LAN-player assets, with the same
-visual contract. Platform detection and playback adapters do not select different
-visual themes.
+Android TV and Apple TV use the same Flutter television presentation. Platform
+detection and playback adapters do not select different visual themes.
 
 - `ui/tv/tv_style.dart`: 1280-wide logical canvas, 48-unit content gutters,
   16-unit corners, background `#101419`, panel `#202730`, text `#f5f5f7`, muted
@@ -76,17 +74,6 @@ visual themes.
 - `TvAction`: white focus outline, restrained enlargement, translucent selection,
   and scrolling only when a control is outside its viewport. Confirmation activates
   once; Back restores the originating focus.
-- `capabilities/web_playback/web_playback_tv_assets.dart` and
-  `webos/launcher.css` use the same color and geometry values. Both TV web clients
-  share the same details scene and Back/seek/focus logic. CSS remains compatible
-  with Chromium 79; only platform API calls and connection transport differ.
-
-The web clients display artwork and metadata supplied by the host. The artwork
-endpoint accepts only a shared resource ID and a poster/backdrop type, requires
-browser pairing or packaged-TV authentication, and never exposes upstream URLs,
-source credentials or local paths. Unavailable artwork keeps a neutral placeholder.
-LG/Samsung still use the existing desktop-host connection and direct-play support;
-visual parity does not imply native Flutter feature parity.
 
 Reproducible fixture previews (synthetic artwork, not device/hardware acceptance):
 
@@ -99,8 +86,3 @@ flutter test test/features/tv_experience_test.dart \
   --dart-define=OPX_TV_PREVIEW_ART_DIR=build/reports/tv-refresh/details/art \
   --dart-define=OPX_TV_PREVIEW_FONT=/path/to/a/CJK-font.ttc
 ```
-
-The browser smoke flow covers both hosted LG and packaged Samsung paths, including
-pairing, opening details, playing, previewing/committing a seek, returning to details,
-and returning to the original tile. Real LG/Samsung devices and physical remotes
-still require hardware acceptance.

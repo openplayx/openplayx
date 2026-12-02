@@ -4,7 +4,6 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../library/library_service.dart';
 import '../sources/source_manager.dart';
-import '../artwork/artwork_service.dart';
 
 class WebMedia {
   const WebMedia({
@@ -13,28 +12,15 @@ class WebMedia {
     required this.name,
     required this.ref,
     this.positionMs = 0,
-    this.overview,
-    this.year,
-    this.rating,
-    this.hasPoster = false,
-    this.hasBackdrop = false,
   });
   final String id, title, name;
   final ResourceRef ref;
   final int positionMs;
-  final String? overview, rating;
-  final int? year;
-  final bool hasPoster, hasBackdrop;
   Map<String, Object> toJson() => {
     'id': id,
     'title': title,
     'name': name,
     'positionMs': positionMs,
-    'overview': ?overview,
-    'year': ?year,
-    'rating': ?rating,
-    if (hasPoster) 'hasPoster': true,
-    if (hasBackdrop) 'hasBackdrop': true,
   };
 }
 
@@ -61,45 +47,10 @@ abstract interface class WebPlaybackCatalog {
   );
 }
 
-abstract interface class WebPlaybackArtworkCatalog {
-  Future<File?> artwork(Set<String> shared, String id, String type);
-  void disposeArtwork();
-}
-
-class LibraryWebPlaybackCatalog
-    implements WebPlaybackCatalog, WebPlaybackArtworkCatalog {
+class LibraryWebPlaybackCatalog implements WebPlaybackCatalog {
   LibraryWebPlaybackCatalog(this.library, this.sources);
   final LibraryService library;
   final SourceManager sources;
-  ArtworkService? _artwork;
-
-  @override
-  Future<File?> artwork(Set<String> shared, String id, String type) async {
-    if (type != 'poster' && type != 'backdrop') return null;
-    if (find(shared, id) == null) return null;
-    final row = library.repository
-        .webResources(shared, resource: id, limit: 1)
-        .firstOrNull;
-    if (row == null) return null;
-    final art = library.metadata.selectedArtwork(
-      row['media_id'] as String,
-      type: type,
-    );
-    if (art == null) return null;
-    try {
-      final file = await (_artwork ??= ArtworkService(sources)).load(art);
-      // Recheck sharing after asynchronous image resolution.
-      return find(shared, id) == null ? null : file;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  void disposeArtwork() {
-    _artwork?.dispose();
-    _artwork = null;
-  }
 
   @override
   List<WebShareScope> get scopes => [
@@ -137,9 +88,6 @@ class LibraryWebPlaybackCatalog
   WebMedia _media(dynamic row) {
     final id = row['media_id'] as String;
     final fields = library.metadata.fields(id);
-    final ratings = fields['ratings'];
-    final tmdb = ratings is Map ? ratings['tmdb'] : null;
-    final score = tmdb is Map ? tmdb['value'] : null;
     return WebMedia(
       id: row['id'] as String,
       title: (fields['title'] ?? row['title']).toString(),
@@ -147,12 +95,6 @@ class LibraryWebPlaybackCatalog
       ref: ResourceRef(row['source'] as String, row['item'] as String),
       positionMs:
           library.progressOf(row['id'] as String)?.position.inMilliseconds ?? 0,
-      overview: fields['overview'] as String?,
-      year: fields['year'] is int ? fields['year'] as int : null,
-      rating: score is num && score > 0 ? score.toStringAsFixed(1) : null,
-      hasPoster: library.metadata.selectedArtwork(id, type: 'poster') != null,
-      hasBackdrop:
-          library.metadata.selectedArtwork(id, type: 'backdrop') != null,
     );
   }
 

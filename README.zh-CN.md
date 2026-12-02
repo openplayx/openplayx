@@ -89,10 +89,8 @@
 | Android TV / Google TV | 专用电视 APK 与遥控器界面；按对应版本说明安装 |
 | Apple TV | 实验性 tvOS ARM64 构建；有效时使用 TestFlight，或自行重签侧载 IPA；[安装与限制](docs/tvos.md) |
 | 局域网浏览器 | macOS/Windows/Linux 开启**设置 → Web 播放**，选择私有 IPv4 网卡和已扫描的分享目录，用六位码配对 |
-| LG webOS 6.x+ | 实验性开发者模式 `.ipk`，依赖运行中的电脑局域网播放器；[构建与设置](docs/webos.md) |
-| 三星 Tizen 6.5+ | 实验性本地 widget，使用电脑局域网媒体库；未签名资源需用自己的 Samsung 证书生成可安装 `.wgt`；[构建与设置](docs/tizen.md) |
 
-局域网浏览器和电视服务使用 HTTP 与 Direct Play，格式支持取决于客户端，无 HLS、重新封装、转码或字幕转换。电脑必须保持运行且不休眠，服务启用与配对不跨重启保留。仅在可信局域网分享；LG/三星真机验收仍待完成。见[局域网网页播放](https://openplayx.com/docs/zh-Hans/playback/web-playback/)。
+局域网浏览器服务使用 HTTP 与 Direct Play，格式支持取决于客户端，无 HLS、重新封装、转码或字幕转换。电脑必须保持运行且不休眠，服务启用与配对不跨重启保留。仅在可信局域网分享。见[局域网网页播放](https://openplayx.com/docs/zh-Hans/playback/web-playback/)。
 
 完整 Flutter Web App 尚不支持；[openplayx.com](https://openplayx.com/zh/)是独立项目官网，局域网网页播放由电脑端服务提供。
 

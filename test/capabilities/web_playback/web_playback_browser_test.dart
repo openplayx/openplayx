@@ -24,15 +24,6 @@ void main() {
         await service.shutdown();
         service.dispose();
       });
-      final prepare = await Process.run('python3', [
-        'tool/build_tizen.py',
-        '--prepare-only',
-      ]);
-      expect(
-        prepare.exitCode,
-        0,
-        reason: '${prepare.stdout}\n${prepare.stderr}',
-      );
       final child = await Process.start('node', [
         'tool/web_playback_smoke.mjs',
       ]);

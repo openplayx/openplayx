@@ -49,33 +49,6 @@ export function validateCatalog(catalog) {
   return catalog;
 }
 
-export function metadata(catalog) {
-  return {default: catalog.default, system: catalog.system, themes: Object.fromEntries([
-    ...catalog.themes.map(theme => [theme.id, {label: theme.label, brightness: theme.brightness}]),
-    [catalog.system.id, {label: catalog.system.label, brightness: 'system'}]
-  ])};
-}
-
-// The packaged TV shell maps its existing vocabulary to APP semantic roles.
-const aliases = {bg: 'background', panel: 'panel', text: 'foreground', muted: 'muted', line: 'border', accent: 'primary', onaccent: 'primaryForeground', soft: 'panel', backdrop: 'backdrop'};
-
-export function compileStyles(catalog, {defaultRoot = false} = {}) {
-  const rules = catalog.themes.map(theme => {
-    const colors = {...catalog.schemes[theme.brightness], ...theme.colors};
-    const variables = colorRoles.map(role => `--opx-theme-${kebab(role)}:${colors[role]};`).join('');
-    const backdrop = theme.backdrop.length ? `linear-gradient(135deg,${theme.backdrop.join(',')})` : 'none';
-    const selector = (defaultRoot && theme.id === catalog.default ? ':root,' : '') + `html[data-opx-theme="${theme.id}"]`;
-    return `${selector}{color-scheme:${theme.brightness};${variables}--opx-theme-backdrop:${backdrop};}`;
-  });
-  const mapping = Object.entries(aliases).map(([name, role]) => `--${name}:var(--opx-theme-${kebab(role)});`).join('');
-  rules.push(`${defaultRoot ? ':root,' : ''}html[data-opx-theme]{${mapping}}`);
-  return `/* ${generatedNotice} */\n${rules.join('\n')}\n`;
-}
-
-export function compileRuntime(catalog, runtime) {
-  return `// ${generatedNotice}\n` + runtime.replace('/* THEME_CATALOG */ null', JSON.stringify(metadata(catalog)));
-}
-
 export function compileDart(catalog) {
   const properties = [...colorRoles, 'backdrop', 'selectionAlpha'];
   const themeData = theme => {
