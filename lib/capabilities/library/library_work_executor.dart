@@ -149,11 +149,14 @@ class LibraryWriteWorker implements LibraryWorkExecutor, LibraryWriter {
         if (message[1] is Function) {
           final service = shared ??= _service(db, configuration);
           try {
-            final value = service.localWriter.runDynamic(
+            Object? run() => service.localWriter.runDynamic(
               message[1] as Function,
               message[2],
-              transaction: message[3] as bool,
+              transaction: false,
             );
+            final value = message[3] as bool
+                ? await LibraryDatabase.transactionAsync(db, run)
+                : run();
             reply.send({'value': value});
           } catch (error, stack) {
             _replyError(reply, error, stack);

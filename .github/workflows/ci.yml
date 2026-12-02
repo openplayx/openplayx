@@ -105,7 +105,7 @@ jobs:
         run: python3 tool/coverage.py imports lib test/zz_ci_coverage_all_imports_test.dart openplayx
 
       - name: Check SQLite contention and feedback delivery
-        run: flutter test test/data/library/library_single_writer_test.dart test/features/settings/user_feedback_test.dart --fail-fast
+        run: flutter test test/data/library/library_single_writer_test.dart test/data/library/library_transaction_wait_test.dart test/features/settings/user_feedback_test.dart --fail-fast
 
       - name: Run unit & widget tests with coverage
         # Opt-in performance suites live outside test/.

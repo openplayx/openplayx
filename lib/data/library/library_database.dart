@@ -67,6 +67,34 @@ abstract final class LibraryDatabase {
     }
   }
 
+  /// Acquires the writer lock even when SQLite bypasses its busy handler.
+  /// Only lock acquisition is retried; [action] and commit run once, without
+  /// yielding while the transaction is open.
+  static Future<T> transactionAsync<T>(Database db, T Function() action) async {
+    if (!db.autocommit) return action();
+    final waiting = Stopwatch()..start();
+    while (true) {
+      try {
+        db.execute('BEGIN IMMEDIATE');
+        break;
+      } on SqliteException catch (error) {
+        if (error.resultCode != SqlError.SQLITE_BUSY ||
+            waiting.elapsed >= busyTimeout) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+    try {
+      final result = action();
+      db.execute('COMMIT');
+      return result;
+    } catch (_) {
+      if (!db.autocommit) db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
   static void initialize(Database db, {bool recoverInterrupted = true}) {
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) throw StateError(appStrings.libraryDbTooNew);

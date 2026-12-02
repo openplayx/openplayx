@@ -71,27 +71,39 @@ void main() {
     },
   );
 
-  test('a write waits for another engine holding the lock', () async {
-    // Establish the writer before exercising contention from another engine.
-    expect(
-      await service.writer.write(_busyTimeout, null, transaction: false),
-      LibraryDatabase.busyTimeout.inMilliseconds,
+  for (final immediateBusy in [false, true]) {
+    test(
+      'a write waits for another engine holding the lock (immediateBusy=$immediateBusy)',
+      () async {
+        // Establish the writer before exercising contention from another engine.
+        expect(
+          await service.writer.write(_busyTimeout, null, transaction: false),
+          LibraryDatabase.busyTimeout.inMilliseconds,
+        );
+        if (immediateBusy) {
+          await service.writer.write(
+            _disableBusyTimeout,
+            null,
+            transaction: false,
+          );
+        }
+        // Another engine (Android's background task) mid-transaction.
+        // Release on an independent isolate: the test isolate's timer must not
+        // compete with synchronous SQLite busy waits on a loaded CI runner.
+        final ready = ReceivePort();
+        final readyPort = ready.sendPort;
+        final holder = _holdLock(path, readyPort);
+        try {
+          await ready.first;
+          final media = await service.registerAsync(entry);
+          expect(service.resources(media), hasLength(1));
+        } finally {
+          ready.close();
+          await holder;
+        }
+      },
     );
-    // Another engine (Android's background task) mid-transaction.
-    // Release on an independent isolate: the test isolate's timer must not
-    // compete with synchronous SQLite busy waits on a loaded CI runner.
-    final ready = ReceivePort();
-    final readyPort = ready.sendPort;
-    final holder = _holdLock(path, readyPort);
-    try {
-      await ready.first;
-      final media = await service.registerAsync(entry);
-      expect(service.resources(media), hasLength(1));
-    } finally {
-      ready.close();
-      await holder;
-    }
-  });
+  }
 
   test('a metadata lease is released on the writer', () async {
     final media = await service.registerAsync(entry);
@@ -119,6 +131,9 @@ Future<void> _holdLock(String path, SendPort ready) => Isolate.run(() {
 
 int _busyTimeout(LibraryWriteScope scope, Object? _) =>
     scope.library.select('PRAGMA busy_timeout').single.values.single as int;
+
+void _disableBusyTimeout(LibraryWriteScope scope, Object? _) =>
+    scope.library.execute('PRAGMA busy_timeout=0');
 
 void _member(LibraryWriteScope scope, String media) {
   scope.library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
