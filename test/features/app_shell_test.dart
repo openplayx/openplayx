@@ -274,18 +274,16 @@ void main() {
       for (final group in ['external', 'builtIn']) {
         expect(find.byKey(ValueKey('plugin-group-$group')), findsOneWidget);
       }
-      // LLM / Whisper live under 内部能力 → 问问高级设置.
+      // LLM / Whisper live under 高级设置, beside 外部能力 / 内部能力.
       for (final group in ['model', 'whisper']) {
         expect(find.byKey(ValueKey('plugin-group-$group')), findsNothing);
       }
-      final builtIn = find.byKey(const ValueKey('plugin-group-builtIn'));
-      await tester.ensureVisible(builtIn);
-      await tester.pumpAndSettle();
-      await tester.tap(builtIn);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('assistant-advanced-settings')),
+      final advanced = find.byKey(
+        const ValueKey('assistant-advanced-settings'),
       );
+      await tester.ensureVisible(advanced);
+      await tester.pumpAndSettle();
+      await tester.tap(advanced);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('plugin-group-whisper')),
@@ -297,7 +295,7 @@ void main() {
         find.byKey(const ValueKey('plugin-group-page-model')),
         findsOneWidget,
       );
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 2; i++) {
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
       }

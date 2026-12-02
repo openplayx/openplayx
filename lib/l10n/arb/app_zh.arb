@@ -1509,7 +1509,7 @@
   "settingsSubtitles": "字幕",
   "connectorSources": "来自 Connector",
   "connectorSourceDiscovered": "已自动发现，登录后选择目录。",
-  "assistantAdvancedSettings": "问问高级设置",
+  "assistantAdvancedSettings": "高级设置",
   "connectorSourceLogin": "登录并连接",
   "connectorSourceSetup": "连接服务",
   "connectorSourceManaged": "服务配置由 Connector 管理，登录和目录保存在此设备。",

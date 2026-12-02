@@ -8220,7 +8220,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantAdvancedSettings.
   ///
   /// In en, this message translates to:
-  /// **'Ask advanced settings'**
+  /// **'Advanced settings'**
   String get assistantAdvancedSettings;
 
   /// No description provided for @connectorSourceNoneHidden.

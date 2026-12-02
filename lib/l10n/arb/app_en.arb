@@ -2178,7 +2178,7 @@
   "connectorSourceHideHelp": "This hides the source from this list. Login and folders are kept, and existing home content remains available. Disable the connection to stop using it.",
   "connectorSourcesHidden": "Hidden sources",
   "connectorSourceRestore": "Restore",
-  "assistantAdvancedSettings": "Ask advanced settings",
+  "assistantAdvancedSettings": "Advanced settings",
   "connectorSourceNoneHidden": "No hidden sources",
   "connectorSourceDisabled": "Service disabled",
   "connectorSourceRemoved": "Service removed",

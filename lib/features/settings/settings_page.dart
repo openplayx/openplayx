@@ -238,6 +238,42 @@ class SettingsPage extends StatelessWidget {
               title: group.label,
               onOpen: () => openAi(group),
             ),
+        // LLM / Whisper sit one level down, beside 外部能力 and 内部能力.
+        if (aiGroupBuilder != null)
+          _Category(
+            rowKey: const ValueKey('assistant-advanced-settings'),
+            icon: AppIcons.preferences,
+            title: l.assistantAdvancedSettings,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(
+                  name: 'AssistantAdvancedSettingsPage',
+                ),
+                builder: (context) => AppPage(
+                  pageContext: const PageContextData(
+                    pageType: 'assistant_advanced_settings',
+                  ),
+                  title: Text(l.assistantAdvancedSettings),
+                  body: SettingsListView(
+                    children: [
+                      SettingsSection(
+                        children: [
+                          for (final group in PluginGroup.advanced)
+                            SettingsRow(
+                              key: ValueKey('plugin-group-${group.name}'),
+                              icon: group.icon,
+                              title: group.label,
+                              chevron: true,
+                              onTap: () => openAi(group),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ]),
       _SettingsGroup(l.settingsApplication, [
         _Category(

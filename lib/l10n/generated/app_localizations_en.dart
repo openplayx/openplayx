@@ -4613,7 +4613,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectorSourceRestore => 'Restore';
 
   @override
-  String get assistantAdvancedSettings => 'Ask advanced settings';
+  String get assistantAdvancedSettings => 'Advanced settings';
 
   @override
   String get connectorSourceNoneHidden => 'No hidden sources';

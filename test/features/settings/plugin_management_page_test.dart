@@ -66,9 +66,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// LLM / Whisper sit under 内部能力 → 问问高级设置.
+  /// LLM / Whisper sit under 高级设置, beside 外部能力 / 内部能力.
   Future<void> openAdvanced(WidgetTester tester) async {
-    await openGroup(tester, 'builtIn');
     await tester.tap(find.byKey(const ValueKey('assistant-advanced-settings')));
     await tester.pumpAndSettle();
   }
@@ -76,13 +75,17 @@ void main() {
   testWidgets('Settings lists the AI groups; each opens its model form, '
       'external or built-in page', (tester) async {
     await pump(tester);
-    // Settings lists external → built-in top to bottom, styled like every
-    // other category: no description or value. LLM / Whisper are one level
-    // further down, under 内部能力 → 问问高级设置.
+    // Settings lists external → built-in → 高级设置 top to bottom, styled
+    // like every other category: no description or value. LLM / Whisper are
+    // one level further down, under 高级设置.
     expect(find.textContaining('内置基础能力'), findsNothing);
     final rows = [
-      for (final name in ['external', 'builtIn'])
-        tester.getCenter(find.byKey(ValueKey('plugin-group-$name'))).dy,
+      for (final key in [
+        'plugin-group-external',
+        'plugin-group-builtIn',
+        'assistant-advanced-settings',
+      ])
+        tester.getCenter(find.byKey(ValueKey(key))).dy,
     ];
     expect(rows, List.of(rows)..sort());
     expect(find.byKey(const ValueKey('plugin-group-model')), findsNothing);
@@ -131,10 +134,15 @@ void main() {
     expect(find.byKey(const ValueKey('plugin-search')), findsNothing);
     expect(find.byKey(const ValueKey('plugin-row-source.smb')), findsOneWidget);
     expect(find.textContaining(' 个实例'), findsWidgets);
-    // 问问高级设置 heads the page and lists LLM, then Whisper.
-    expect(find.text('问问高级设置'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('assistant-advanced-settings')));
+    expect(
+      find.byKey(const ValueKey('assistant-advanced-settings')),
+      findsNothing,
+    );
+    // Back on Settings, 高级设置 lists LLM, then Whisper.
+    await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
+    expect(find.text('高级设置'), findsOneWidget);
+    await openAdvanced(tester);
     final advanced = [
       for (final name in ['model', 'whisper'])
         tester.getCenter(find.byKey(ValueKey('plugin-group-$name'))).dy,
@@ -335,7 +343,7 @@ void main() {
   });
   for (final width in [390.0, 1400.0]) {
     testWidgets(
-      'LLM and Whisper have separate entries under 问问高级设置 at width $width',
+      'LLM and Whisper have separate entries under 高级设置 at width $width',
       (tester) async {
         final db = sqlite3.openInMemory();
         final configuration = sqlite3.openInMemory();

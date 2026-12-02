@@ -4302,7 +4302,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorSourceRestore => '恢复显示';
 
   @override
-  String get assistantAdvancedSettings => '问问高级设置';
+  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
@@ -9498,7 +9498,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorSourceRestore => '恢复显示';
 
   @override
-  String get assistantAdvancedSettings => '问问高级设置';
+  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
@@ -14694,7 +14694,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorSourceRestore => '恢復顯示';
 
   @override
-  String get assistantAdvancedSettings => '問問進階設定';
+  String get assistantAdvancedSettings => '進階設定';
 
   @override
   String get connectorSourceNoneHidden => '沒有已隱藏的來源';
