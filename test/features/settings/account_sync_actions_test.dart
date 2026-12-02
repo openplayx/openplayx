@@ -84,7 +84,12 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('关联来源'), findsNothing);
-      expect(find.textContaining('管理家庭共享内容'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sync-current-device-role')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('space-nav-sync')));
+      await _settle(tester);
       expect(find.byKey(const ValueKey('sync-catalog-progress')), findsNothing);
       h.sync.catalogProgress = (done: 50, total: 2322);
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
@@ -114,6 +119,9 @@ void main() {
       addTearDown(tester.view.reset);
       final patches = <Map<String, dynamic>>[];
       final h = setup((req) async {
+        if (req.url.path.endsWith('/devices/register')) {
+          return http.Response('{"device_id":"phone","role":"admin"}', 200);
+        }
         if (req.url.path.contains('/configs/')) {
           final patch = req.method == 'PATCH'
               ? (jsonDecode(req.body) as Map<String, dynamic>)['patch']
@@ -129,6 +137,10 @@ void main() {
           return http.Response('{"items":[]}', 200);
         }
         return http.Response(jsonEncode(progress()), 200);
+      });
+      h.sync.store.put('a', 'meta', 'device', {
+        'device_id': 'phone',
+        'role': 'admin',
       });
       h.sync.store.put('a', 'source_binding', 'nas', {
         'local_id': 'nas',
@@ -249,7 +261,7 @@ void main() {
     addTearDown(tester.view.reset);
     final h = setup((req) async {
       if (req.url.path.endsWith('/devices/register')) {
-        return http.Response('{"device_id":"phone"}', 200);
+        return http.Response('{"device_id":"phone","role":"admin"}', 200);
       }
       if (req.url.path.endsWith('/devices')) {
         return http.Response(
@@ -274,7 +286,10 @@ void main() {
       }
       return http.Response('{}', 200);
     });
-    h.sync.store.put('a', 'meta', 'device', {'device_id': 'phone'});
+    h.sync.store.put('a', 'meta', 'device', {
+      'device_id': 'phone',
+      'role': 'admin',
+    });
     h.sync.store.put('a', 'meta', 'devices', {
       'items': [
         {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},

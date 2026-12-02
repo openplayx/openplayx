@@ -400,7 +400,7 @@ void main() {
         ),
       );
       await until(find.byKey(const ValueKey('asr-end')));
-      expect(find.text('Groq (free, default)'), findsOneWidget);
+      expect(find.text('Online (free, default)'), findsOneWidget);
       expect(backend.calls, 0);
       final generate = find.byKey(const ValueKey('asr-generate-whole'));
       await tester.ensureVisible(generate);

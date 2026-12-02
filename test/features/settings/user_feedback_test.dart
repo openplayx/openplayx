@@ -9,6 +9,14 @@ class _FeedbackTransport implements Transport {
   final envelopes = <SentryEnvelope>[];
   bool fail = false;
 
+  Future<void> waitForSends(int count) async {
+    await Future.doWhile(() async {
+      if (envelopes.length >= count) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      return true;
+    }).timeout(const Duration(seconds: 5));
+  }
+
   @override
   Future<SentryId?> send(SentryEnvelope envelope) async {
     envelopes.add(envelope);
@@ -77,7 +85,10 @@ void main() {
         find.byKey(const ValueKey('sentry_feedback_message_textfield')),
         '播放时字幕没有显示',
       );
-      await tester.tap(submit);
+      await tester.runAsync(() async {
+        await tester.tap(submit);
+        await transport.waitForSends(1);
+      });
       await tester.pumpAndSettle();
       expect(transport.envelopes, hasLength(1));
       final event =
@@ -101,12 +112,18 @@ void main() {
     );
     await tester.enterText(message, '字幕不同步');
     final submit = find.byKey(const ValueKey('sentry_feedback_submit_button'));
-    await tester.tap(submit);
+    await tester.runAsync(() async {
+      await tester.tap(submit);
+      await transport.waitForSends(1);
+    });
     await tester.pumpAndSettle();
     expect(find.text('反馈发送失败，请重试。'), findsOneWidget);
     expect(find.text('字幕不同步'), findsOneWidget);
     transport.fail = false;
-    await tester.tap(submit);
+    await tester.runAsync(() async {
+      await tester.tap(submit);
+      await transport.waitForSends(2);
+    });
     await tester.pumpAndSettle();
     expect(transport.envelopes, hasLength(2));
     expect(find.byType(SentryFeedbackForm), findsNothing);
