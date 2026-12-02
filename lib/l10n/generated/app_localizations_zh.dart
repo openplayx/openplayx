@@ -4982,6 +4982,15 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get syncDeviceRolesHint =>
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
+
+  @override
+  String get plInfoDynamicRange => '片源动态范围';
+
+  @override
+  String get plInfoVideoOutput => '显示输出';
+
+  @override
+  String get plInfoRenderer => '视频渲染器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9961,6 +9970,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get syncDeviceRolesHint =>
       '一个空间可以有多台管理员设备。管理员可批准设备加入及 Connector 绑定；成员可同步和播放共享媒体。';
+
+  @override
+  String get plInfoDynamicRange => '片源动态范围';
+
+  @override
+  String get plInfoVideoOutput => '显示输出';
+
+  @override
+  String get plInfoRenderer => '视频渲染器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14940,4 +14958,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get syncDeviceRolesHint =>
       '一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。';
+
+  @override
+  String get plInfoDynamicRange => '片源動態範圍';
+
+  @override
+  String get plInfoVideoOutput => '顯示輸出';
+
+  @override
+  String get plInfoRenderer => '影片渲染器';
 }

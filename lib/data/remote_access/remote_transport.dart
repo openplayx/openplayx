@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/capabilities/source_capability.dart';
@@ -323,7 +322,8 @@ class RemoteTransport {
   /// Source ids whose path was just (re)selected; reconnects can move a
   /// source between LAN and remote access in the middle of playback.
   static Stream<String> get pathChanges => _pathChanges.stream;
-  @visibleForTesting
+
+  /// Record a selected path, including updates forwarded to a player engine.
   static void selectPath(String sourceId, bool local) {
     selectedPaths[sourceId] = (local, DateTime.now());
     _pathChanges.add(sourceId);

@@ -1754,5 +1754,8 @@
   "syncDeviceRoleAdmin": "管理員（主裝置）",
   "syncDeviceRoleMember": "成員（次裝置）",
   "syncDeviceRoleUnknown": "尚未確認，請同步後查看",
-  "syncDeviceRolesHint": "一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。"
+  "syncDeviceRolesHint": "一個空間可以有多台管理員裝置。管理員可批准裝置加入及 Connector 綁定；成員可同步和播放共用媒體。",
+  "plInfoDynamicRange": "片源動態範圍",
+  "plInfoVideoOutput": "顯示輸出",
+  "plInfoRenderer": "影片渲染器"
 }

@@ -470,6 +470,20 @@ extension _PlayerPanels on PlayerPageState {
               ? formatTime(value.duration)
               : '--:--',
         ),
+        if (value.videoOutput.source != 'unknown') ...[
+          PlayerMenuRow(
+            label: l.plInfoDynamicRange,
+            value: value.videoOutput.source,
+          ),
+          PlayerMenuRow(
+            label: l.plInfoVideoOutput,
+            value: value.videoOutput.hdr ? 'HDR (EDR)' : 'SDR',
+          ),
+          PlayerMenuRow(
+            label: l.plInfoRenderer,
+            value: value.videoOutput.renderer,
+          ),
+        ],
         for (final track in info?.tracks ?? const <PlayerTrackInfo>[])
           PlayerMenuRow(
             label: switch (track.type) {

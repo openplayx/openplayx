@@ -5351,4 +5351,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncDeviceRolesHint =>
       'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.';
+
+  @override
+  String get plInfoDynamicRange => 'Source dynamic range';
+
+  @override
+  String get plInfoVideoOutput => 'Display output';
+
+  @override
+  String get plInfoRenderer => 'Video renderer';
 }
