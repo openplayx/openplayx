@@ -311,6 +311,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   final _orientationSession = PlayerOrientationSession();
   StreamSubscription<dynamic>? _deviceOrientationSubscription;
   bool _followSystemOrientation = true;
+
+  /// Last subtitle size given to the player.
+  double _subtitleScale = 1;
   PlayerScreenOrientation get _currentOrientation =>
       MediaQuery.orientationOf(context) == Orientation.landscape
       ? PlayerScreenOrientation.landscape
@@ -433,6 +436,21 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (await _audio.setDelay(delay) && mounted) {
       _flash(AppIcons.audio, '${l.plAudioDelay} ${formatDelay(delay)}');
     }
+  }
+
+  /// Saves the size for this device; [didChangeDependencies] applies it.
+  void _setSubtitleScale(double scale) {
+    final preferences = AppAppearance.maybeOf(context);
+    if (preferences != null) {
+      unawaited(preferences.setSubtitleScale(scale));
+    } else {
+      setState(() => _subtitleScale = scale);
+      unawaited(_adjust(() => _backend.setSubtitleScale(scale)));
+    }
+    _flash(
+      AppIcons.captions,
+      '${l.subtitleSize} ${formatSubtitleScale(scale)}',
+    );
   }
 
   Future<void> _setSubtitleDelay(Duration delay) async {
@@ -805,6 +823,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     super.didChangeDependencies();
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
+    final subtitleScale = AppAppearance.maybeOf(context)?.subtitleScale ?? 1;
+    if (subtitleScale != _subtitleScale) {
+      _subtitleScale = subtitleScale;
+      unawaited(_adjust(() => _backend.setSubtitleScale(subtitleScale)));
+    }
     if (_mobileDisplay) {
       unawaited(
         _adjust(

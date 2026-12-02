@@ -22,6 +22,10 @@ class AppThemeController extends ChangeNotifier {
   bool _developerMode;
   bool _followSystemOrientation = true;
   bool get followSystemOrientation => _followSystemOrientation;
+
+  /// Subtitle size factor on this device (screens differ, so not synced).
+  double _subtitleScale = 1;
+  double get subtitleScale => _subtitleScale;
   String? _saveError;
   SpaceModel? _sync;
   String? _syncOwner;
@@ -92,6 +96,9 @@ class AppThemeController extends ChangeNotifier {
       _developerMode = _configuration!.appearance('developerMode') == 'true';
       _followSystemOrientation =
           _configuration!.appearance('followSystemOrientation') != 'false';
+      _subtitleScale =
+          double.tryParse(_configuration!.appearance('subtitleScale') ?? '') ??
+          1;
     } catch (_) {
       // An unreadable preference must not prevent application startup.
     }
@@ -163,6 +170,12 @@ class AppThemeController extends ChangeNotifier {
     _followSystemOrientation = value;
     notifyListeners();
     await _save('followSystemOrientation', '$value');
+  }
+
+  Future<void> setSubtitleScale(double value) async {
+    _subtitleScale = value;
+    notifyListeners();
+    await _save('subtitleScale', '$value');
   }
 
   @override

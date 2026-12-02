@@ -17,6 +17,9 @@ class _Backend extends FakeBackend {
   final files = <Uri>[];
   bool reportFiles = true;
 
+  /// Replaces the media's own tracks when set.
+  List<PlayerSubtitleTrack>? tracks;
+
   /// Holds [addExternalSubtitle] until completed.
   Completer<void>? gate;
 
@@ -31,7 +34,7 @@ class _Backend extends FakeBackend {
 
   @override
   Future<List<PlayerSubtitleTrack>> getSubtitleTracks() async => [
-    ...await super.getSubtitleTracks(),
+    ...tracks ?? await super.getSubtitleTracks(),
     if (reportFiles)
       for (var i = 0; i < files.length; i++)
         PlayerSubtitleTrack(id: 20 + i, name: 'Track ${20 + i}'),
@@ -75,8 +78,10 @@ void main() {
   late _Repository repository;
   late SubtitleController subtitles;
   late _Choices choices;
+  var languages = <String>[];
 
   setUp(() {
+    languages = [];
     backend = _Backend();
     repository = _Repository([_saved('b1')]);
     choices = _Choices();
@@ -93,6 +98,7 @@ void main() {
       currentRef: () => const ResourceRef('@local', '/a.mkv'),
       repository: repository,
       choices: choices,
+      preferredLanguages: () => languages,
     );
   });
   tearDown(() async {
@@ -300,5 +306,112 @@ void main() {
         expect(backend.subtitleSelections, [2]);
       },
     );
+  });
+
+  group('automatic pick', () {
+    const flagged = [
+      PlayerSubtitleTrack(
+        id: 1,
+        name: 'Signs',
+        language: 'eng',
+        isDefault: false,
+        isForced: false,
+      ),
+      PlayerSubtitleTrack(
+        id: 2,
+        name: '简体',
+        language: 'chi',
+        isDefault: false,
+        isForced: false,
+      ),
+      PlayerSubtitleTrack(
+        id: 3,
+        name: 'Forced',
+        language: 'jpn',
+        isDefault: false,
+        isForced: true,
+      ),
+      PlayerSubtitleTrack(
+        id: 4,
+        name: 'Default',
+        language: 'fre',
+        isDefault: true,
+        isForced: false,
+      ),
+    ];
+
+    test('nothing remembered: the first system language with a track wins, '
+        'matching container codes', () async {
+      backend.tracks = flagged;
+      languages = ['de', 'zh', 'en'];
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections, [2]);
+      expect(subtitles.state.selected?.key, SubtitleOption.embeddedKey(2));
+      expect(choices.choice, isNull, reason: 'automatic picks stay unsaved');
+    });
+
+    test('no language match: forced, then default, else off', () async {
+      backend.tracks = flagged;
+      languages = ['de'];
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections, [3]);
+
+      subtitles.reset();
+      backend.tracks = [flagged[0], flagged[3]];
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 4);
+
+      subtitles.reset();
+      backend.tracks = [flagged[0]];
+      expect(await subtitles.restore(), isTrue);
+      expect(subtitles.state.isOff, isTrue);
+    });
+
+    test('a shared rule language replaces the system languages; follow '
+        'system uses them', () async {
+      backend.tracks = flagged;
+      languages = ['zh'];
+      choices.choice = const SubtitleRuleChoice({
+        'enabled': true,
+        'language': 'en',
+      });
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections, [1]);
+
+      subtitles.reset();
+      choices.choice = const SubtitleRuleChoice({
+        'enabled': true,
+        'language': 'ko',
+      });
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 3, reason: 'not zh: forced');
+
+      subtitles.reset();
+      choices.choice = const SubtitleRuleChoice({
+        'enabled': true,
+        'language': null,
+      });
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 2);
+    });
+
+    test('a player without flags keeps its own pick', () async {
+      backend.tracks = const [
+        PlayerSubtitleTrack(id: 1, name: 'Track 1'),
+        PlayerSubtitleTrack(id: 2, name: 'Track 2'),
+      ];
+      languages = ['zh'];
+      expect(await subtitles.restore(), isFalse);
+      expect(backend.subtitleSelections, isEmpty);
+      expect(subtitles.state.selection, isA<SubtitleDefault>());
+    });
+
+    test('a remembered choice that is gone falls back to the automatic '
+        'pick', () async {
+      backend.tracks = flagged;
+      choices.choice = const EmbeddedChoice(playerId: 9, name: 'Deutsch');
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections, [3]);
+    });
   });
 }

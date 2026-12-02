@@ -824,7 +824,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     title: l.settingsSubtitles,
     children: [
       SettingsRow(
-        title: l.language,
+        title: l.subtitleDefaultLanguage,
         control: DropdownButton<String>(
           value: (sync.config('subtitle:default')['values']['enabled'] == false
               ? 'off'

@@ -2550,5 +2550,7 @@
   "spaceAccountRecovery": "Account and recovery",
   "spaceThisViewingGroup": "This device’s group",
   "spaceSearchResources": "Search resources by name",
-  "spaceShowMore": "Show more"
+  "spaceShowMore": "Show more",
+  "subtitleSize": "Subtitle size",
+  "subtitleDefaultLanguage": "Default subtitle language"
 }

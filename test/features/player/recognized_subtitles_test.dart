@@ -166,7 +166,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('recognized-b1')));
       await tester.pumpAndSettle();
       expect(backend.added, hasLength(1));
-      expect(backend.subtitleSelections, [2, 20]);
+      // 5: English, picked automatically for the test's en system locale.
+      expect(backend.subtitleSelections, [5, 2, 20]);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -292,25 +293,27 @@ void main() {
     }
 
     await open();
-    expect(backend.subtitleSelections, isEmpty); // nothing remembered yet
+    // Nothing remembered yet: English, for the test's en system locale.
+    expect(backend.subtitleSelections, [5]);
     await tester.tap(find.byTooltip('更多播放设置'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
+    await tester.tap(find.text('简体中文').last);
     await tester.pumpAndSettle();
-    expect(backend.subtitleSelections, [5]);
+    expect(backend.subtitleSelections, [5, 2]);
     await tester.tapAt(const Offset(10, 300)); // close the sheet
     await tester.pumpAndSettle();
 
+    // The remembered choice wins over the automatic pick.
     await open();
-    expect(backend.subtitleSelections, [5, 5]);
+    expect(backend.subtitleSelections, [5, 2, 2]);
     await tester.tap(find.byTooltip('更多播放设置'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     final row = tester.widget<PlayerMenuRow>(
-      find.byKey(const ValueKey('subtitle-embedded:5')),
+      find.byKey(const ValueKey('subtitle-embedded:2')),
     );
     expect(row.selected, isTrue);
     await tester.pumpWidget(const SizedBox());

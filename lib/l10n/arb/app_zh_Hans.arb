@@ -1814,5 +1814,7 @@
   "spaceAccountRecovery": "账号与恢复",
   "spaceThisViewingGroup": "本设备所在分组",
   "spaceSearchResources": "搜索资源名称",
-  "spaceShowMore": "显示更多"
+  "spaceShowMore": "显示更多",
+  "subtitleSize": "字幕大小",
+  "subtitleDefaultLanguage": "默认字幕语言"
 }

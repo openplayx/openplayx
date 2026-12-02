@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -20,6 +22,7 @@ import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
+import '../player/model/subtitle_state.dart';
 import 'web_playback_settings_page.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../assistant/view/plugins/plugin_management_page.dart';
@@ -146,6 +149,7 @@ class SettingsPage extends StatelessWidget {
             sections: [
               SettingsSection(
                 children: [
+                  const _SubtitleSizeRow(),
                   SettingsRow(
                     key: const ValueKey('settings-speech-recognition'),
                     icon: AppIcons.mic,
@@ -479,6 +483,37 @@ PluginEditorOpener pluginEditorOpener({
       ),
     );
   };
+}
+
+/// Subtitle size on this device; the player offers the same choices.
+class _SubtitleSizeRow extends StatelessWidget {
+  const _SubtitleSizeRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final preferences = AppAppearance.of(context);
+    final l = AppLocalizations.of(context);
+    return SettingsRow(
+      icon: AppIcons.captions,
+      title: l.subtitleSize,
+      control: DropdownButton<double>(
+        key: const ValueKey('settings-subtitle-size'),
+        value: subtitleScales.contains(preferences.subtitleScale)
+            ? preferences.subtitleScale
+            : 1.0,
+        items: [
+          for (final scale in subtitleScales)
+            DropdownMenuItem(
+              value: scale,
+              child: Text(formatSubtitleScale(scale)),
+            ),
+        ],
+        onChanged: (v) {
+          if (v != null) unawaited(preferences.setSubtitleScale(v));
+        },
+      ),
+    );
+  }
 }
 
 class _PlaybackSection extends StatelessWidget {

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'subtitle_language.dart';
 import 'subtitle_state.dart';
 
 /// The subtitle the user last chose for a resource, kept across sessions
@@ -64,21 +65,11 @@ class SubtitleRuleChoice extends SubtitleChoice {
         (rule['origin'] != null && rule['origin'] != 'embedded')) {
       return null;
     }
-    String normalized(String value) {
-      final v = value.toLowerCase().replaceAll('_', '-');
-      if (['chi', 'zho', 'cmn'].contains(v)) return 'zh';
-      if (v == 'eng') return 'en';
-      return v;
-    }
-
-    final preferred = rule['language'] as String?;
+    final preferred = subtitleLanguageBase(rule['language'] as String?);
     if (preferred == null) return null;
-    final matches = options.where(
-      (o) =>
-          o.language != null &&
-          normalized(o.language!) == normalized(preferred),
-    );
-    return matches.firstOrNull;
+    return options
+        .where((o) => subtitleLanguageBase(o.language) == preferred)
+        .firstOrNull;
   }
 }
 

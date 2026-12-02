@@ -8175,12 +8175,6 @@ abstract class AppLocalizations {
   /// **'Discovered automatically. Sign in to choose a folder.'**
   String get connectorSourceDiscovered;
 
-  /// No description provided for @assistantAdvancedSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask advanced settings'**
-  String get assistantAdvancedSettings;
-
   /// No description provided for @connectorSourceLogin.
   ///
   /// In en, this message translates to:
@@ -8222,6 +8216,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore'**
   String get connectorSourceRestore;
+
+  /// No description provided for @assistantAdvancedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask advanced settings'**
+  String get assistantAdvancedSettings;
 
   /// No description provided for @connectorSourceNoneHidden.
   ///
@@ -9926,6 +9926,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show more'**
   String get spaceShowMore;
+
+  /// No description provided for @subtitleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle size'**
+  String get subtitleSize;
+
+  /// No description provided for @subtitleDefaultLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Default subtitle language'**
+  String get subtitleDefaultLanguage;
 }
 
 class _AppLocalizationsDelegate

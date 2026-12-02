@@ -34,6 +34,8 @@ class SubtitleOption {
     this.language,
     this.playerId,
     this.loading = false,
+    this.isDefault,
+    this.isForced,
   });
 
   static String embeddedKey(int playerId) => 'embedded:$playerId';
@@ -52,6 +54,11 @@ class SubtitleOption {
 
   /// Added to the player, which has not reported its track yet.
   final bool loading;
+
+  /// The media's default and forced flags of an embedded track; null when
+  /// the player cannot report them.
+  final bool? isDefault;
+  final bool? isForced;
 }
 
 /// What the user chose.
@@ -157,3 +164,8 @@ class SubtitleState {
     delay: delay ?? this.delay,
   );
 }
+
+/// Subtitle sizes offered, as factors of the normal size.
+const subtitleScales = [0.75, 1.0, 1.25, 1.5, 2.0];
+
+String formatSubtitleScale(double scale) => '${(scale * 100).round()}%';

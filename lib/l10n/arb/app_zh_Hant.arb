@@ -1814,5 +1814,7 @@
   "spaceAccountRecovery": "帳號與復原",
   "spaceThisViewingGroup": "此裝置所在分組",
   "spaceSearchResources": "搜尋資源名稱",
-  "spaceShowMore": "顯示更多"
+  "spaceShowMore": "顯示更多",
+  "subtitleSize": "字幕大小",
+  "subtitleDefaultLanguage": "預設字幕語言"
 }

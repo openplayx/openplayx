@@ -7,6 +7,7 @@ import 'package:openplayx_playback/playback.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../capabilities/speech/recognized_subtitles.dart';
 import '../model/subtitle_choice.dart';
+import '../model/subtitle_language.dart';
 import '../model/subtitle_state.dart';
 import 'player_attempt.dart';
 
@@ -46,7 +47,14 @@ class SubtitleController extends ChangeNotifier {
     required this.currentRef,
     this.repository,
     this.choices,
-  });
+    List<String> Function()? preferredLanguages,
+  }) : preferredLanguages = preferredLanguages ?? systemLanguages;
+
+  /// The system's preferred languages, most preferred first.
+  static List<String> systemLanguages() => [
+    for (final locale in PlatformDispatcher.instance.locales)
+      locale.languageCode,
+  ];
 
   final PlayerBackend backend;
   final PlayerAttempt attempt;
@@ -59,6 +67,9 @@ class SubtitleController extends ChangeNotifier {
 
   /// Where the choice is remembered; null remembers nothing.
   final SubtitleChoiceStore? choices;
+
+  /// Languages tried, in order, when nothing is remembered for the media.
+  final List<String> Function() preferredLanguages;
 
   SubtitleState _state = const SubtitleState();
   SubtitleState get state => _state;
@@ -115,6 +126,8 @@ class SubtitleController extends ChangeNotifier {
               name: t.name,
               language: t.language,
               playerId: t.id,
+              isDefault: t.isDefault,
+              isForced: t.isForced,
             ),
         for (final a in _attachments)
           if (a.source is ExternalSubtitle) attachment(a),
@@ -315,52 +328,77 @@ class SubtitleController extends ChangeNotifier {
     });
   }
 
-  /// Applies the subtitle remembered for this resource, unless the user
-  /// chose one already. Lists the player's tracks once when the choice is
-  /// one of them; call when the media plays and the resource is known.
+  /// Picks the subtitle when the media starts playing, unless the user chose
+  /// one already: the choice remembered for this resource (or the shared
+  /// rule), else the first track in [preferredLanguages], else the media's
+  /// forced track, else its default track, else none. The pick is made here
+  /// rather than left to the player, so engines agree and the panel shows
+  /// it. Players that cannot report the flags keep their own pick, which
+  /// for libVLC is the flagged track. Automatic picks are not remembered.
   Future<bool> restore() async {
+    if (_state.selection is! SubtitleDefault) return false;
     final choice = choices?.loadSubtitleChoice();
-    if (choice == null || _state.selection is! SubtitleDefault) return false;
     final media = _media;
     _restoring = true;
     try {
-      switch (choice) {
-        case SubtitleRuleChoice(:final rule):
-          if (rule['enabled'] == false) return await turnOff();
-          await refresh();
-          if (_stale(media) || _state.selection is! SubtitleDefault) {
-            return false;
-          }
-          final selected = choice.match(_state.embedded);
-          return selected == null ? false : await choose(selected.key);
-        case OffChoice():
-          return await turnOff();
-        case ExternalChoice(:final file):
-          if (file.scheme == 'file' && !File(file.toFilePath()).existsSync()) {
-            return false;
-          }
-          return await addFile(file);
-        case EmbeddedChoice() || RecognizedChoice():
-          try {
-            await refresh();
-          } catch (_) {
-            return false;
-          }
-          if (_stale(media) || _state.selection is! SubtitleDefault) {
-            return false;
-          }
-          final option = switch (choice) {
-            EmbeddedChoice() => choice.match(_state.embedded),
-            RecognizedChoice(:final bindingId) => _state.option(
-              SubtitleOption.recognizedKey(bindingId),
-            ),
-            _ => null,
-          };
-          return option == null ? false : await choose(option.key);
+      if (choice is OffChoice ||
+          (choice is SubtitleRuleChoice && choice.rule['enabled'] == false)) {
+        return await turnOff();
       }
+      if (choice is ExternalChoice) {
+        final file = choice.file;
+        if (file.scheme != 'file' || File(file.toFilePath()).existsSync()) {
+          if (await addFile(file)) return true;
+        }
+      }
+      try {
+        await refresh();
+      } catch (_) {
+        return false;
+      }
+      if (_stale(media) || _state.selection is! SubtitleDefault) return false;
+      final remembered = switch (choice) {
+        SubtitleRuleChoice() => choice.match(_state.embedded),
+        EmbeddedChoice() => choice.match(_state.embedded),
+        RecognizedChoice(:final bindingId) => _state.option(
+          SubtitleOption.recognizedKey(bindingId),
+        ),
+        _ => null,
+      };
+      if (remembered != null) return await choose(remembered.key);
+      // A rule's language stands in for the system languages ("follow
+      // system" stores none), so a missing one goes to the flags directly.
+      final ruleLanguage = choice is SubtitleRuleChoice
+          ? choice.rule['language'] as String?
+          : null;
+      return await _chooseAutomatically(
+        languages: ruleLanguage == null ? preferredLanguages() : const [],
+      );
     } finally {
       _restoring = false;
     }
+  }
+
+  Future<bool> _chooseAutomatically({required List<String> languages}) async {
+    final tracks = _state.embedded;
+    if (tracks.isEmpty) return false;
+    for (final language in languages) {
+      final base = subtitleLanguageBase(language);
+      if (base == null) continue;
+      final match = tracks
+          .where((o) => subtitleLanguageBase(o.language) == base)
+          .firstOrNull;
+      if (match != null) return choose(match.key);
+    }
+    final flagged =
+        tracks.where((o) => o.isForced == true).firstOrNull ??
+        tracks.where((o) => o.isDefault == true).firstOrNull;
+    if (flagged != null) return choose(flagged.key);
+    // No flags reported at all: the player decides (see above).
+    if (tracks.every((o) => o.isDefault == null && o.isForced == null)) {
+      return false;
+    }
+    return turnOff();
   }
 
   /// Adds [attachment]'s file to the player, which shows it at once, and

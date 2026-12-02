@@ -4281,9 +4281,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectorSourceLogin => '登录并连接';
-  @override
-  String get assistantAdvancedSettings => '问问高级设置';
-
 
   @override
   String get connectorSourceSetup => '连接服务';
@@ -4303,6 +4300,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectorSourceRestore => '恢复显示';
+
+  @override
+  String get assistantAdvancedSettings => '问问高级设置';
 
   @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
@@ -5193,6 +5193,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get spaceShowMore => '显示更多';
+
+  @override
+  String get subtitleSize => '字幕大小';
+
+  @override
+  String get subtitleDefaultLanguage => '默认字幕语言';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10383,6 +10389,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get spaceShowMore => '显示更多';
+
+  @override
+  String get subtitleSize => '字幕大小';
+
+  @override
+  String get subtitleDefaultLanguage => '默认字幕语言';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14682,6 +14694,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorSourceRestore => '恢復顯示';
 
   @override
+  String get assistantAdvancedSettings => '問問進階設定';
+
+  @override
   String get connectorSourceNoneHidden => '沒有已隱藏的來源';
 
   @override
@@ -14701,9 +14716,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get connectorSourceLoginHelp => '填寫媒體服務帳號；服務支援訪客存取時，使用者名稱和密碼均可留空。';
-  @override
-  String get assistantAdvancedSettings => '問問進階設定';
-
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
@@ -15573,4 +15585,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get spaceShowMore => '顯示更多';
+
+  @override
+  String get subtitleSize => '字幕大小';
+
+  @override
+  String get subtitleDefaultLanguage => '預設字幕語言';
 }

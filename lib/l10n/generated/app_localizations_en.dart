@@ -4593,9 +4593,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectorSourceLogin => 'Sign in and connect';
 
   @override
-  String get assistantAdvancedSettings => 'Ask advanced settings';
-
-  @override
   String get connectorSourceSetup => 'Connect service';
 
   @override
@@ -4614,6 +4611,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorSourceRestore => 'Restore';
+
+  @override
+  String get assistantAdvancedSettings => 'Ask advanced settings';
 
   @override
   String get connectorSourceNoneHidden => 'No hidden sources';
@@ -5581,4 +5581,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceShowMore => 'Show more';
+
+  @override
+  String get subtitleSize => 'Subtitle size';
+
+  @override
+  String get subtitleDefaultLanguage => 'Default subtitle language';
 }

@@ -875,6 +875,19 @@ extension _DesktopPlayer on PlayerPageState {
               '${l.plSubtitleDelay}  ${formatDelay(_subtitleState.delay)}',
               enabled ? _openSync : null,
             ),
+          if (_backend.supportsSubtitleScale)
+            item(
+              l.subtitleSize,
+              null,
+              items: [
+                for (final scale in subtitleScales)
+                  item(
+                    formatSubtitleScale(scale),
+                    () => _setSubtitleScale(scale),
+                    checked: _subtitleScale == scale,
+                  ),
+              ],
+            ),
         ],
       ),
       item(

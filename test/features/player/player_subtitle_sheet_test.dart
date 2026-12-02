@@ -17,6 +17,14 @@ class _SubtitleBackend extends FakeBackend {
   @override
   Future<void> addExternalSubtitle(Uri file) async => added.add(file);
 
+  final scales = <double>[];
+
+  @override
+  bool get supportsSubtitleScale => true;
+
+  @override
+  Future<void> setSubtitleScale(double scale) async => scales.add(scale);
+
   @override
   Future<List<PlayerSubtitleTrack>> getSubtitleTracks() async => [
     ...await super.getSubtitleTracks(),
@@ -60,6 +68,24 @@ void main() {
     await tester.pumpAndSettle();
     return backend;
   }
+
+  testWidgets('the subtitle panel sets the subtitle size', (tester) async {
+    final backend = await openPlayer(tester);
+    final sizes = find.byKey(const Key('subtitle-size'));
+    await tester.scrollUntilVisible(
+      sizes,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('panel-subtitles')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.descendant(of: sizes, matching: find.text('150%')));
+    await tester.pumpAndSettle();
+    expect(backend.scales.last, 1.5);
+  });
 
   testWidgets('subtitle handle closes on tap and downward drag', (
     tester,

@@ -193,6 +193,16 @@ extension _PlayerPanels on PlayerPageState {
           height: 48,
           onTap: () => _openPanel(PlayerPanel.alignment),
         ),
+      if (_backend.supportsSubtitleScale) ...[
+        PlayerSectionLabel(l.subtitleSize),
+        PlayerChoiceWrap<double>(
+          key: const Key('subtitle-size'),
+          options: subtitleScales,
+          selected: _subtitleScale,
+          label: formatSubtitleScale,
+          onSelected: _setSubtitleScale,
+        ),
+      ],
     ],
   );
 
