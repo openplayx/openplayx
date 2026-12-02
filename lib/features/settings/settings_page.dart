@@ -465,7 +465,7 @@ class _AboutSectionState extends State<_AboutSection> {
     final remaining = AppThemeController.developerUnlockTaps - _taps;
     if (remaining <= 0) {
       _taps = 0;
-      appearance.unlockDeveloperEntry();
+      unawaited(appearance.unlockDeveloperEntry());
       showAppToast(
         context,
         l.developerEntryUnlocked,
