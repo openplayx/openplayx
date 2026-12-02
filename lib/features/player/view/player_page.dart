@@ -332,7 +332,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final target = _targetOrientation;
     setState(() => _changingDisplay = true);
     try {
-      await _adjust(() => _orientationSession.apply(target));
+      await _adjust(() => _orientationSession.choose(target));
     } finally {
       if (mounted) setState(() => _changingDisplay = false);
     }

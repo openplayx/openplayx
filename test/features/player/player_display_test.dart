@@ -257,7 +257,7 @@ void main() {
   });
 
   test(
-    'system changes release a manual lock only when following is enabled',
+    'a manual direction overrides following the system for the session',
     () async {
       final calls = <Object?>[];
       final messenger =
@@ -278,36 +278,42 @@ void main() {
         current: PlayerScreenOrientation.portrait,
       );
       expect(calls.last, isEmpty);
-      await session.apply(PlayerScreenOrientation.landscape);
-      final lockedCalls = calls.length;
-      await session.deviceOrientationChanged('portraitUp');
-      expect(calls, hasLength(lockedCalls));
-      await session.deviceOrientationChanged('landscapeLeft');
-      expect(calls.last, isEmpty);
+      expect(session.manual, isFalse);
 
-      await session.setFollowSystem(false, PlayerScreenOrientation.landscape);
+      // The user takes over: rotating the device no longer releases it.
+      await session.choose(PlayerScreenOrientation.landscape);
+      expect(session.manual, isTrue);
+      final lockedCalls = calls.length;
+      await session.deviceOrientationChanged('landscapeLeft');
+      await session.deviceOrientationChanged('portraitUp');
+      await session.deviceOrientationChanged('landscapeRight');
+      expect(calls, hasLength(lockedCalls));
       expect(calls.last, [
         'DeviceOrientation.landscapeLeft',
         'DeviceOrientation.landscapeRight',
       ]);
-      await session.apply(PlayerScreenOrientation.portrait);
-      final manualCalls = calls.length;
+
+      // Toggling the setting mid-session keeps the manual choice too.
+      await session.setFollowSystem(false, PlayerScreenOrientation.landscape);
+      await session.setFollowSystem(true, PlayerScreenOrientation.landscape);
+      expect(calls, hasLength(lockedCalls));
+
+      // A new session (next media or replay) follows the system again.
+      await session.start(
+        followSystem: true,
+        current: PlayerScreenOrientation.landscape,
+      );
+      expect(session.manual, isFalse);
+      expect(calls.last, isEmpty);
       await session.deviceOrientationChanged('portraitUp');
-      expect(calls, hasLength(manualCalls));
-      expect(calls.last, ['DeviceOrientation.portraitUp']);
-      await session.setFollowSystem(true, PlayerScreenOrientation.portrait);
       expect(calls.last, isEmpty);
 
-      await session.apply(PlayerScreenOrientation.landscape);
+      await session.choose(PlayerScreenOrientation.portrait);
       await session.restore();
+      expect(session.manual, isFalse);
       final stoppedCalls = calls.length;
       await session.deviceOrientationChanged('landscapeRight');
       expect(calls, hasLength(stoppedCalls));
-      expect(calls.last, isEmpty);
-      await session.start(
-        followSystem: true,
-        current: PlayerScreenOrientation.portrait,
-      );
       expect(calls.last, isEmpty);
     },
   );
@@ -357,7 +363,7 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
     final session = PlayerOrientationSession();
-    final change = session.apply(PlayerScreenOrientation.landscape);
+    final change = session.choose(PlayerScreenOrientation.landscape);
     final restore = session.restore();
     await Future<void>.delayed(Duration.zero);
     expect(calls, hasLength(1));
@@ -415,7 +421,7 @@ void main() {
       );
       final session = PlayerOrientationSession();
       await expectLater(
-        session.apply(PlayerScreenOrientation.landscape),
+        session.choose(PlayerScreenOrientation.landscape),
         throwsA(isA<PlatformException>()),
       );
       await session.restore();
