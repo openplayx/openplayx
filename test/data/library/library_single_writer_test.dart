@@ -1,5 +1,5 @@
-import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -73,15 +73,19 @@ void main() {
 
   test('a write waits for another engine holding the lock', () async {
     // Another engine (Android's background task) mid-transaction.
-    final other = LibraryDatabase.openPath(path);
-    addTearDown(other.close);
-    other.execute('BEGIN IMMEDIATE');
-    final released = Timer(const Duration(milliseconds: 500), () {
-      other.execute('COMMIT');
-    });
-    addTearDown(released.cancel);
-    final media = await service.registerAsync(entry);
-    expect(service.resources(media), hasLength(1));
+    // Release on an independent isolate: the test isolate's timer must not
+    // compete with synchronous SQLite busy waits on a loaded CI runner.
+    final ready = ReceivePort();
+    final readyPort = ready.sendPort;
+    final holder = _holdLock(path, readyPort);
+    try {
+      await ready.first;
+      final media = await service.registerAsync(entry);
+      expect(service.resources(media), hasLength(1));
+    } finally {
+      ready.close();
+      await holder;
+    }
   });
 
   test('a metadata lease is released on the writer', () async {
@@ -95,6 +99,18 @@ void main() {
     expect(queue.item(media)!['state'], 'queued');
   });
 }
+
+Future<void> _holdLock(String path, SendPort ready) => Isolate.run(() {
+  final other = LibraryDatabase.openPath(path);
+  try {
+    other.execute('BEGIN IMMEDIATE');
+    ready.send(null);
+    sleep(const Duration(milliseconds: 500));
+    other.execute('COMMIT');
+  } finally {
+    other.close();
+  }
+});
 
 void _member(LibraryWriteScope scope, String media) {
   scope.library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [

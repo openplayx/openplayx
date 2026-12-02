@@ -106,7 +106,7 @@ jobs:
 
       - name: Run unit & widget tests with coverage
         # Opt-in performance suites live outside test/.
-        run: flutter test test --coverage
+        run: flutter test test --coverage --fail-fast
 
       - name: Require 81% unit test line coverage
         run: python3 tool/coverage.py report coverage/lcov.info coverage 81
