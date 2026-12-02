@@ -130,7 +130,7 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
               registry.selectDefault('platform');
               setState(() {});
             }),
-            option('embedded', l.asrLocal, l.asrModelFooter, () {
+            option('embedded', l.asrLocal, l.asrLocalHint, () {
               registry.selectDefault('embedded');
               setState(() {});
             }),

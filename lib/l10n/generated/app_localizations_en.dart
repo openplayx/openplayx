@@ -4673,21 +4673,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only this device’s login and folder configuration is cleared. The Connector service remains published. This source will be hidden; restore it to set it up again.';
 
   @override
-  String get asrPlatform => 'Groq (free, default)';
+  String get asrPlatform => 'Online (free, default)';
 
   @override
   String get asrPlatformHint =>
-      'No setup or sign-in. Selected audio is uploaded through OpenPlayX to Groq V3. Availability is subject to service limits.';
+      'No setup needed. Audio is transcribed in the cloud and may be rate-limited at peak times.';
 
   @override
-  String get asrLocal => 'Local model download';
+  String get asrLocal => 'On-device model';
+
+  @override
+  String get asrLocalHint =>
+      'Runs on this device; audio never leaves it. Download a model first.';
 
   @override
   String get asrCustom => 'Custom API';
 
   @override
   String get asrCustomHint =>
-      'Use your own OpenAI-compatible API or OpenPlayX ASR service.';
+      'Connect an OpenAI-compatible API or your own ASR service.';
 
   @override
   String get asrProtocol => 'API protocol';

@@ -8328,20 +8328,26 @@ abstract class AppLocalizations {
   /// No description provided for @asrPlatform.
   ///
   /// In en, this message translates to:
-  /// **'Groq (free, default)'**
+  /// **'Online (free, default)'**
   String get asrPlatform;
 
   /// No description provided for @asrPlatformHint.
   ///
   /// In en, this message translates to:
-  /// **'No setup or sign-in. Selected audio is uploaded through OpenPlayX to Groq V3. Availability is subject to service limits.'**
+  /// **'No setup needed. Audio is transcribed in the cloud and may be rate-limited at peak times.'**
   String get asrPlatformHint;
 
   /// No description provided for @asrLocal.
   ///
   /// In en, this message translates to:
-  /// **'Local model download'**
+  /// **'On-device model'**
   String get asrLocal;
+
+  /// No description provided for @asrLocalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on this device; audio never leaves it. Download a model first.'**
+  String get asrLocalHint;
 
   /// No description provided for @asrCustom.
   ///
@@ -8352,7 +8358,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrCustomHint.
   ///
   /// In en, this message translates to:
-  /// **'Use your own OpenAI-compatible API or OpenPlayX ASR service.'**
+  /// **'Connect an OpenAI-compatible API or your own ASR service.'**
   String get asrCustomHint;
 
   /// No description provided for @asrProtocol.

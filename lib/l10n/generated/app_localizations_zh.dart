@@ -4358,20 +4358,22 @@ class AppLocalizationsZh extends AppLocalizations {
       '仅清除此设备的登录和目录配置，Connector 服务仍保留。来源将隐藏，恢复显示后可以重新设置。';
 
   @override
-  String get asrPlatform => 'Groq（免费，默认）';
+  String get asrPlatform => '在线识别（免费，默认）';
 
   @override
-  String get asrPlatformHint =>
-      '免登录、免配置。所选音频通过 OpenPlayX 上传至 Groq V3，服务受可用性及限流约束。';
+  String get asrPlatformHint => '无需配置，音频上传至云端识别，高峰期可能限流。';
 
   @override
-  String get asrLocal => '本地下载模型';
+  String get asrLocal => '本地模型';
+
+  @override
+  String get asrLocalHint => '在本机识别，音频不出设备，需先下载模型。';
 
   @override
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '使用自己的 OpenAI 兼容接口或 OpenPlayX ASR 服务。';
+  String get asrCustomHint => '接入 OpenAI 兼容接口或自建 ASR 服务。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -9543,20 +9545,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '仅清除此设备的登录和目录配置，Connector 服务仍保留。来源将隐藏，恢复显示后可以重新设置。';
 
   @override
-  String get asrPlatform => 'Groq（免费，默认）';
+  String get asrPlatform => '在线识别（免费，默认）';
 
   @override
-  String get asrPlatformHint =>
-      '免登录、免配置。所选音频通过 OpenPlayX 上传至 Groq V3，服务受可用性及限流约束。';
+  String get asrPlatformHint => '无需配置，音频上传至云端识别，高峰期可能限流。';
 
   @override
-  String get asrLocal => '本地下载模型';
+  String get asrLocal => '本地模型';
+
+  @override
+  String get asrLocalHint => '在本机识别，音频不出设备，需先下载模型。';
 
   @override
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '使用自己的 OpenAI 兼容接口或 OpenPlayX ASR 服务。';
+  String get asrCustomHint => '接入 OpenAI 兼容接口或自建 ASR 服务。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -14728,20 +14732,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '僅清除此裝置的登入和目錄設定，Connector 服務仍保留。來源將隱藏，恢復顯示後可以重新設定。';
 
   @override
-  String get asrPlatform => 'Groq（免費，預設）';
+  String get asrPlatform => '線上辨識（免費，預設）';
 
   @override
-  String get asrPlatformHint =>
-      '免登入、免設定。所選音訊透過 OpenPlayX 上傳至 Groq V3，服務受可用性及流量限制。';
+  String get asrPlatformHint => '無需設定，音訊上傳至雲端辨識，尖峰時段可能限流。';
 
   @override
-  String get asrLocal => '本機下載模型';
+  String get asrLocal => '本機模型';
+
+  @override
+  String get asrLocalHint => '在本機辨識，音訊不離開裝置，需先下載模型。';
 
   @override
   String get asrCustom => '自訂 API';
 
   @override
-  String get asrCustomHint => '使用自己的 OpenAI 相容介面或 OpenPlayX ASR 服務。';
+  String get asrCustomHint => '接入 OpenAI 相容介面或自建 ASR 服務。';
 
   @override
   String get asrProtocol => 'API 協定';
