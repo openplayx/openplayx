@@ -2627,7 +2627,6 @@ class AccountSyncService extends ChangeNotifier {
       for (final doc in [
         'subtitle:resource:$resource',
         if (seriesDocument(local) != null) seriesDocument(local)!,
-        'subtitle:default',
       ]) {
         await deadline.run(() => readConfig(doc));
       }
@@ -2899,7 +2898,6 @@ class AccountSyncService extends ChangeNotifier {
     for (final doc in [
       'subtitle:resource:${binding['resource_uid']}',
       if (seriesDocument(local) != null) seriesDocument(local)!,
-      'subtitle:default',
     ]) {
       final values = Map<String, dynamic>.from(config(doc)['values'] as Map);
       if (values.isNotEmpty) return values;

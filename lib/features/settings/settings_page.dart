@@ -149,6 +149,7 @@ class SettingsPage extends StatelessWidget {
             sections: [
               SettingsSection(
                 children: [
+                  const _SubtitleLanguageRow(),
                   const _SubtitleSizeRow(),
                   SettingsRow(
                     key: const ValueKey('settings-speech-recognition'),
@@ -519,6 +520,37 @@ PluginEditorOpener pluginEditorOpener({
       ),
     );
   };
+}
+
+/// Subtitle shown when nothing is remembered for the media, on this device.
+class _SubtitleLanguageRow extends StatelessWidget {
+  const _SubtitleLanguageRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final preferences = AppAppearance.of(context);
+    final l = AppLocalizations.of(context);
+    final value = preferences.subtitleLanguage;
+    return SettingsRow(
+      icon: AppIcons.captions,
+      title: l.subtitleDefaultLanguage,
+      control: DropdownButton<String>(
+        key: const ValueKey('settings-subtitle-language'),
+        value: value,
+        items: [
+          DropdownMenuItem(value: 'system', child: Text(l.system)),
+          DropdownMenuItem(value: 'off', child: Text(l.subtitleOff)),
+          const DropdownMenuItem(value: 'zh', child: Text('中文')),
+          const DropdownMenuItem(value: 'en', child: Text('English')),
+          if (!const ['system', 'off', 'zh', 'en'].contains(value))
+            DropdownMenuItem(value: value, child: Text(value)),
+        ],
+        onChanged: (v) {
+          if (v != null) unawaited(preferences.setSubtitleLanguage(v));
+        },
+      ),
+    );
+  }
 }
 
 /// Subtitle size on this device; the player offers the same choices.

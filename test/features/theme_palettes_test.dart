@@ -80,31 +80,41 @@ void main() {
     controller.dispose();
   });
 
-  test('shared appearance save completes locally and upload failure is a sync error', () async {
-    final entered = Completer<void>(), reply = Completer<http.Response>();
-    final harness = sync_test.setup((request) {
-      entered.complete();
-      return reply.future;
-    });
+  test('appearance and language stay on this device, never synced', () async {
+    final harness = sync_test.setup(
+      (request) async => http.Response('{}', 200),
+    );
     final configuration = SourceConfigurationService(harness.configuration);
     final controller = AppThemeController(configuration: configuration);
     addTearDown(controller.dispose);
     await controller.load();
     controller.bindSpace(spaceTestModel(harness.sync));
-    var finished = false;
-    final save = controller.setLanguage('en').then((_) => finished = true);
-    await save;
-    expect(finished, isTrue);
-    await entered.future;
+    await controller.setLanguage('en');
+    await controller.setMode(ThemeMode.dark);
+    await controller.setSubtitleLanguage('off');
+    await harness.sync.synchronize();
     expect(configuration.appearance('language'), 'en');
     expect(controller.language, 'en');
-    expect(finished, isTrue);
-    reply.complete(http.Response('{"error":{"code":"sync_unavailable"}}', 503));
-    await harness.sync.synchronize();
-    expect(controller.saveError, isNull);
-    expect(harness.sync.error, isNotNull);
-    expect(configuration.appearance('language'), 'en');
-    expect(harness.sync.pendingConfigUploads, 1);
+    expect(controller.mode, ThemeMode.dark);
+    expect(controller.subtitleLanguage, 'off');
+    expect(harness.sync.pendingConfigUploads, 0);
+    expect(
+      harness.sync.store.get('a', 'config', 'appearance'),
+      isNull,
+      reason: 'nothing is written to the shared appearance document',
+    );
+
+    // A shared appearance document from older versions is ignored.
+    harness.sync.store.put('a', 'config', 'appearance', {
+      'version': 2,
+      'values': {'themeMode': 'light', 'language': 'zh-Hant'},
+    });
+    final restarted = AppThemeController(configuration: configuration);
+    addTearDown(restarted.dispose);
+    await restarted.load();
+    restarted.bindSpace(spaceTestModel(harness.sync));
+    expect(restarted.language, 'en');
+    expect(restarted.mode, ThemeMode.dark);
   });
 
   test('text and primary actions stay readable across every palette', () {

@@ -68,8 +68,12 @@ class SubtitleController extends ChangeNotifier {
   /// Where the choice is remembered; null remembers nothing.
   final SubtitleChoiceStore? choices;
 
-  /// Languages tried, in order, when nothing is remembered for the media.
+  /// The system languages, most preferred first.
   final List<String> Function() preferredLanguages;
+
+  /// This device's default subtitle, used when nothing is remembered for the
+  /// media: `system` ([preferredLanguages]), `off`, or a language code.
+  String defaultLanguage = 'system';
 
   SubtitleState _state = const SubtitleState();
   SubtitleState get state => _state;
@@ -329,9 +333,9 @@ class SubtitleController extends ChangeNotifier {
   }
 
   /// Picks the subtitle when the media starts playing, unless the user chose
-  /// one already: the choice remembered for this resource (or the shared
-  /// rule), else the first track in [preferredLanguages], else the media's
-  /// forced track, else its default track, else none. The pick is made here
+  /// one already: the choice remembered for this resource (or its synced
+  /// resource/series rule), else [defaultLanguage], else the media's forced
+  /// track, else its default track, else none. The pick is made here
   /// rather than left to the player, so engines agree and the panel shows
   /// it. Players that cannot report the flags keep their own pick, which
   /// for libVLC is the flagged track. Automatic picks are not remembered.
@@ -366,14 +370,15 @@ class SubtitleController extends ChangeNotifier {
         _ => null,
       };
       if (remembered != null) return await choose(remembered.key);
-      // A rule's language stands in for the system languages ("follow
-      // system" stores none), so a missing one goes to the flags directly.
-      final ruleLanguage = choice is SubtitleRuleChoice
-          ? choice.rule['language'] as String?
-          : null;
-      return await _chooseAutomatically(
-        languages: ruleLanguage == null ? preferredLanguages() : const [],
-      );
+      // A remembered language this media lacks goes to the flags directly.
+      if (choice is SubtitleRuleChoice && choice.rule['language'] != null) {
+        return await _chooseAutomatically(languages: const []);
+      }
+      return switch (defaultLanguage) {
+        'off' => await turnOff(),
+        'system' => await _chooseAutomatically(languages: preferredLanguages()),
+        final language => await _chooseAutomatically(languages: [language]),
+      };
     } finally {
       _restoring = false;
     }

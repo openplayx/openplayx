@@ -395,6 +395,35 @@ void main() {
       expect(backend.subtitleSelections.last, 2);
     });
 
+    test('the device default language: off, a language, or the system '
+        'languages', () async {
+      backend.tracks = flagged;
+      languages = ['zh'];
+      subtitles.defaultLanguage = 'off';
+      expect(await subtitles.restore(), isTrue);
+      expect(subtitles.state.isOff, isTrue);
+
+      subtitles.reset();
+      subtitles.defaultLanguage = 'en';
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 1);
+
+      subtitles.reset();
+      subtitles.defaultLanguage = 'system';
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 2);
+
+      // A resource/series rule still wins over the device default.
+      subtitles.reset();
+      subtitles.defaultLanguage = 'off';
+      choices.choice = const SubtitleRuleChoice({
+        'enabled': true,
+        'language': 'en',
+      });
+      expect(await subtitles.restore(), isTrue);
+      expect(backend.subtitleSelections.last, 1);
+    });
+
     test('a player without flags keeps its own pick', () async {
       backend.tracks = const [
         PlayerSubtitleTrack(id: 1, name: 'Track 1'),

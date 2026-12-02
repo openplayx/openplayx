@@ -820,45 +820,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         ),
     ],
   );
-  Widget _subtitleSection(AppLocalizations l) => SettingsSection(
-    title: l.settingsSubtitles,
-    children: [
-      SettingsRow(
-        title: l.subtitleDefaultLanguage,
-        control: DropdownButton<String>(
-          value: (sync.config('subtitle:default')['values']['enabled'] == false
-              ? 'off'
-              : sync.config('subtitle:default')['values']['language']
-                        as String? ??
-                    'system'),
-          items: [
-            if (sync.config('subtitle:default')['values']['language']
-                case final String language
-                when !['system', 'off', 'zh', 'en'].contains(language))
-              DropdownMenuItem(value: language, child: Text(language)),
-            DropdownMenuItem(value: 'system', child: Text(l.system)),
-            DropdownMenuItem(value: 'off', child: Text(l.subtitleOff)),
-            const DropdownMenuItem(value: 'zh', child: Text('中文')),
-            const DropdownMenuItem(value: 'en', child: Text('English')),
-          ],
-          onChanged: _busy
-              ? null
-              : (v) {
-                  if (v != null) {
-                    unawaited(
-                      _run(
-                        () => _editConfig('subtitle:default', {
-                          'enabled': v != 'off',
-                          'language': v == 'system' || v == 'off' ? null : v,
-                        }),
-                      ),
-                    );
-                  }
-                },
-        ),
-      ),
-    ],
-  );
   Widget _sourcesSection(AppLocalizations l) => SettingsSection(
     title: l.syncSources,
     children: [
@@ -1061,7 +1022,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       Text(l.syncDescription),
       const SizedBox(height: 16),
       _syncControls(l),
-      if (sync.enabled) _subtitleSection(l),
       if (sync.accountId != null) _uploadSection(l),
     ],
     SpaceSettingsSection.media => [

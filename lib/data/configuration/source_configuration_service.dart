@@ -272,31 +272,9 @@ class SourceConfigurationService {
   String get _appearanceOwner =>
       ConfigurationDatabase.dataAccount(_db) ?? 'local';
 
+  /// Appearance preferences of this device (in the current data account's
+  /// partition); they are not synced.
   String? appearance(String key) {
-    final owner = _appearanceOwner;
-    if (owner != 'local' &&
-        const ['themeMode', 'language'].contains(key) &&
-        _db
-            .select(
-              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_sync'",
-            )
-            .isNotEmpty) {
-      final consent = _db.select(
-        "SELECT data FROM account_sync WHERE account=? AND kind='meta' AND id='consent'",
-        [owner],
-      ).firstOrNull;
-      if (consent != null &&
-          jsonDecode(consent['data'] as String)['enabled'] == true) {
-        final config = _db.select(
-          "SELECT data FROM account_sync WHERE account=? AND kind='config' AND id='appearance'",
-          [owner],
-        ).firstOrNull;
-        if (config != null) {
-          final value = jsonDecode(config['data'] as String)['values'][key];
-          if (value is String) return value;
-        }
-      }
-    }
     final rows = _db.select(
       "SELECT value_json FROM settings WHERE namespace='appearance' AND scope='user' AND owner_id=? AND key=?",
       [_appearanceOwner, key],

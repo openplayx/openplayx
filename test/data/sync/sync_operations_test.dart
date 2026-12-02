@@ -226,11 +226,13 @@ void main() {
       'resource_uid': resource,
     });
     h.sync.store.put('a', 'series_binding', 'm', {'media_uid': 'series'});
+    // The default subtitle language is a device preference: a synced
+    // default document is ignored.
     h.sync.cacheConfig('a', 'subtitle:default', {
       'version': 1,
       'values': {'language': 'en'},
     });
-    expect(h.sync.subtitleRule('local')?['language'], 'en');
+    expect(h.sync.subtitleRule('local'), isNull);
     h.sync.cacheConfig('a', 'subtitle:series:series', {
       'version': 1,
       'values': {'language': 'zh'},

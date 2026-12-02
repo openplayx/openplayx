@@ -26,6 +26,11 @@ class AppThemeController extends ChangeNotifier {
   /// Subtitle size factor on this device (screens differ, so not synced).
   double _subtitleScale = 1;
   double get subtitleScale => _subtitleScale;
+
+  /// Subtitle shown when nothing is remembered for the media: `system`
+  /// (the system languages), `off`, or a language code.
+  String _subtitleLanguage = 'system';
+  String get subtitleLanguage => _subtitleLanguage;
   String? _saveError;
   SpaceModel? _sync;
   String? _syncOwner;
@@ -37,8 +42,8 @@ class AppThemeController extends ChangeNotifier {
     _sharedChanged();
   }
 
-  // Extra palettes are device-local APP preferences. The existing sync API
-  // continues to receive only its original system/light/dark themeMode values.
+  // Appearance, language and subtitle preferences belong to this device and
+  // are never synced; the Space only decides whose settings partition is read.
   AppPalette _readPalette(String? legacyMode) {
     final local = _configuration?.appearance('themePalette');
     return AppPalette.values.where((p) => p.name == local).firstOrNull ??
@@ -53,17 +58,18 @@ class AppThemeController extends ChangeNotifier {
       final modeName = _configuration?.appearance('themeMode');
       _palette = _readPalette(modeName);
       _language = _configuration?.appearance('language') ?? 'system';
+      _readSubtitlePreferences();
       notifyListeners();
     }
-    if (!sync.enabled) return;
-    final values = sync.config('appearance')['values'] as Map;
-    final palette = _readPalette(values['themeMode'] as String?);
-    final language = values['language'] as String? ?? 'system';
-    if (palette == _palette && language == _language) return;
-    _palette = palette;
-    _language = language;
-    notifyListeners();
   }
+
+  void _readSubtitlePreferences() {
+    _subtitleScale =
+        double.tryParse(_configuration?.appearance('subtitleScale') ?? '') ?? 1;
+    _subtitleLanguage =
+        _configuration?.appearance('subtitleLanguage') ?? 'system';
+  }
+
 
   ThemeMode get mode => _palette.mode;
   AppPalette get palette => _palette;
@@ -96,9 +102,7 @@ class AppThemeController extends ChangeNotifier {
       _developerMode = _configuration!.appearance('developerMode') == 'true';
       _followSystemOrientation =
           _configuration!.appearance('followSystemOrientation') != 'false';
-      _subtitleScale =
-          double.tryParse(_configuration!.appearance('subtitleScale') ?? '') ??
-          1;
+      _readSubtitlePreferences();
     } catch (_) {
       // An unreadable preference must not prevent application startup.
     }
@@ -111,10 +115,6 @@ class AppThemeController extends ChangeNotifier {
         _ownsConfiguration = true;
       }
       _configuration!.saveAppearance(key, value);
-      if (_sync?.accountId != null &&
-          const ['themeMode', 'language'].contains(key)) {
-        await _sync!.patchConfig('appearance', {key: value});
-      }
       _saveError = null;
       return true;
     } catch (_) {
@@ -125,10 +125,8 @@ class AppThemeController extends ChangeNotifier {
   }
 
   Future<void> setMode(ThemeMode value) async {
-    if (_sync?.enabled != true) {
-      _palette = AppPalette.parse(value.name);
-      notifyListeners();
-    }
+    _palette = AppPalette.parse(value.name);
+    notifyListeners();
     if (!await _save('themeMode', value.name)) return;
     if (_configuration?.appearance('themePalette')?.isNotEmpty == true &&
         !await _save('themePalette', '')) {
@@ -151,10 +149,8 @@ class AppThemeController extends ChangeNotifier {
   }
 
   Future<void> setLanguage(String value) async {
-    if (_sync?.enabled != true) {
-      _language = value;
-      notifyListeners();
-    }
+    _language = value;
+    notifyListeners();
     if (!await _save('language', value)) return;
     _language = _configuration?.appearance('language') ?? value;
     notifyListeners();
@@ -170,6 +166,12 @@ class AppThemeController extends ChangeNotifier {
     _followSystemOrientation = value;
     notifyListeners();
     await _save('followSystemOrientation', '$value');
+  }
+
+  Future<void> setSubtitleLanguage(String value) async {
+    _subtitleLanguage = value;
+    notifyListeners();
+    await _save('subtitleLanguage', value);
   }
 
   Future<void> setSubtitleScale(double value) async {
