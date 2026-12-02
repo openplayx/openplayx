@@ -30,6 +30,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // Compress native libraries inside the APK. AGP's default (minSdk >= 23) stores them
+    // uncompressed so they can be mmapped in place; that only pays off with Play's
+    // compressed delivery. Our APKs are downloaded directly from GitHub releases, where
+    // stored .so files roughly double the download (e.g. arm64 153 MB -> ~70 MB).
+    packaging.jniLibs.useLegacyPackaging = true
+
     // Package native libraries (VLC, Go core, ...) only for the ABIs Flutter builds for.
     // Without this a `--target-platform android-arm,android-arm64` APK still carries
     // x86_64 copies of plugin libraries that can never load without libflutter.so.
