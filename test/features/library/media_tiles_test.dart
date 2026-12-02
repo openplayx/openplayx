@@ -13,6 +13,68 @@ import '../../app_test_host.dart';
 import '../../support/library_test_helpers.dart';
 
 void main() {
+  testWidgets(
+    'poster grid patches title snapshots and repairs structural removals without losing its page',
+    (tester) async {
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
+      final ids = <String>[];
+      for (var i = 0; i < 70; i++) {
+        final id = library.register(
+          SourceEntry(
+            ResourceRef('nas', '$i.mp4'),
+            'Movie $i',
+            isFolder: false,
+          ),
+        );
+        ids.add(id);
+        addToLibrary(library, id);
+        library.db.execute(
+          'UPDATE memberships SET added_at=? WHERE media_id=?',
+          [1000 + i, id],
+        );
+      }
+      final fetches = <int>[];
+      await tester.pumpWidget(
+        TestApp(
+          home: LibraryGridPage(
+            title: 'Movies',
+            service: library,
+            posterQuery: true,
+            fetch: (offset, limit) async {
+              fetches.add(offset);
+              return library.queryAsync(offset: offset, limit: limit);
+            },
+            tileBuilder: (_, row) =>
+                Center(child: Text(row['title'] as String)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Movie 69'), findsOneWidget);
+      final initial = fetches.length;
+      library.rename(ids.last, 'Renamed movie');
+      await tester.pumpAndSettle();
+      expect(find.text('Renamed movie'), findsOneWidget);
+      expect(
+        fetches.length,
+        initial,
+        reason: 'A field-only change patches existing card data',
+      );
+      library.hide(ids.last);
+      await tester.pumpAndSettle();
+      expect(find.text('Renamed movie'), findsNothing);
+      expect(find.text('Movie 68'), findsOneWidget);
+      expect(library.query(limit: 100).length, 69);
+      library.hide(ids[68]);
+      await tester.pumpAndSettle();
+      expect(find.text('Movie 68'), findsNothing);
+      expect(find.text('Movie 67'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   test('tile rating and playback clocks handle absent and invalid values', () {
     expect(MediaTileInfo.rating({}), isNull);
     expect(MediaTileInfo.rating({'ratings': 'invalid'}), isNull);

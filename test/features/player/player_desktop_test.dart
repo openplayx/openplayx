@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/features/player/view/player_page.dart';
+import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/features/player/view/window_fullscreen.dart';
 import 'package:openplayx_playback/playback.dart';
 
@@ -109,6 +110,37 @@ void main() {
     );
     await tester.pump();
     expect(backend.seeks.last, const Duration(seconds: 33));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('sleep timer settings survive reopening and can be disabled', (
+    tester,
+  ) async {
+    await openDesktop(
+      tester,
+      size: const Size(390, 844),
+      platform: TargetPlatform.android,
+    );
+    final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+    Future<void> openSleep() async {
+      await tester.tap(find.byTooltip(l.morePlaybackSettings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.plSleepShort));
+      await tester.pumpAndSettle();
+    }
+
+    await openSleep();
+    await tester.tap(find.text(l.plSleepMinutes(15)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('panel-sleep')), findsNothing);
+    await openSleep();
+    await tester.tap(find.text(l.plSleepEndOfItem));
+    await tester.pumpAndSettle();
+    await openSleep();
+    await tester.tap(find.text(l.plSleepOff));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('panel-sleep')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
 

@@ -33,6 +33,23 @@ class _File implements SftpFile {
   }
 
   @override
+  Future<Uint8List> readBytes({int offset = 0, int? length}) async =>
+      Uint8List.fromList(
+        data.sublist(offset, length == null ? null : offset + length),
+      );
+  @override
+  Stream<Uint8List> read({
+    int offset = 0,
+    int? length,
+    void Function(int)? onProgress,
+    int chunkSize = 32768,
+    int maxPendingRequests = 64,
+  }) => Stream.value(
+    Uint8List.fromList(
+      data.sublist(offset, length == null ? null : offset + length),
+    ),
+  );
+  @override
   Future<void> close() async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -41,9 +58,33 @@ class _File implements SftpFile {
 class _Sftp implements SftpClient {
   final files = <String, List<int>>{};
   bool failOnceNetwork = false;
+  Object? readFailure;
+  @override
+  Future<List<SftpName>> listdir(String path) async {
+    if (readFailure != null) throw readFailure!;
+    return [
+      SftpName(filename: '.', longname: '.', attr: SftpFileAttrs()),
+      SftpName(
+        filename: 'dangling',
+        longname: '',
+        attr: SftpFileAttrs(mode: const SftpFileMode.value(0xa000)),
+      ),
+      for (final p in {...folders, ...files.keys})
+        if (p != path &&
+            p.startsWith(path == '/' ? '/' : '$path/') &&
+            !p.substring(path == '/' ? 1 : path.length + 1).contains('/'))
+          SftpName(
+            filename: p.split('/').last,
+            longname: '',
+            attr: await stat(p),
+          ),
+    ];
+  }
+
   final folders = <String>{'/'};
   @override
   Future<SftpFileAttrs> stat(String path, {bool followLink = true}) async {
+    if (readFailure != null) throw readFailure!;
     if (folders.contains(path)) {
       return SftpFileAttrs(mode: const SftpFileMode.value(0x4000));
     }
@@ -87,6 +128,88 @@ class _Sftp implements SftpClient {
 }
 
 void main() {
+  test('SFTP browse, attachments and ranged playback reuse a session and translate protocol failures', () async {
+    final fs = _Sftp()..files['/film.nfo'] = [1, 2, 3, 4];
+    fs.folders.add('/Movies');
+    var connections = 0;
+    final plugin = SftpPlugin(
+      const SourceConfig(
+        id: 's',
+        name: 'SFTP',
+        kind: SourceKind.sftp,
+        address: 'sftp://nas',
+        username: 'test',
+      ),
+      '',
+      connector: () async {
+        connections++;
+        return (_Ssh(), fs);
+      },
+    );
+    addTearDown(plugin.dispose);
+    final context = CallContext.forInstance('s');
+    final listing = await plugin.browse(const BrowseRequest(), context);
+    expect(listing.entries.map((e) => e.name).toSet(), {'Movies', 'film.nfo'});
+    expect(
+      await plugin.readAttachment(
+        const ResourceRef('s', '/film.nfo'),
+        context,
+        maxBytes: 4,
+      ),
+      [1, 2, 3, 4],
+    );
+    await expectLater(
+      plugin.read('/film.nfo', 2),
+      throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', 'quotaExceeded'),
+      ),
+    );
+    final stream = await plugin.open('/film.nfo', 'film.nfo');
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(stream.uri);
+      request.headers.set('Range', 'bytes=1-2');
+      final response = await request.close();
+      expect(response.statusCode, 206);
+      expect(await response.fold<List<int>>([], (a, b) => a..addAll(b)), [
+        2,
+        3,
+      ]);
+    } finally {
+      client.close(force: true);
+      await stream.release();
+    }
+    expect(connections, 1);
+    await expectLater(
+      plugin.open('/Movies', 'Movies'),
+      throwsA(isA<PluginException>()),
+    );
+    for (final (error, code) in [
+      (SftpStatusError(SftpStatusCode.noSuchFile, 'missing'), 'notFound'),
+      (
+        SftpStatusError(SftpStatusCode.permissionDenied, 'private'),
+        'permissionDenied',
+      ),
+      (
+        SftpStatusError(SftpStatusCode.failure, 'failure'),
+        'networkUnavailable',
+      ),
+      (StateError('disconnected'), 'networkUnavailable'),
+    ]) {
+      fs.readFailure = error;
+      for (final operation in [
+        () => plugin.list('/'),
+        () => plugin.open('/film.nfo', 'film.nfo'),
+        () => plugin.read('/film.nfo', 4),
+      ]) {
+        await expectLater(
+          operation(),
+          throwsA(isA<PluginException>().having((e) => e.code, 'code', code)),
+        );
+      }
+    }
+  });
+
   test('folder paths stay absolute and source relative', () {
     expect(writeFolder('/', null), '/OpenPlayX/Downloads');
     expect(writeFolder('/', ''), '/');

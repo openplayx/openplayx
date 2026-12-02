@@ -23,7 +23,15 @@ Future<List<int>> fetch(Uri uri, {String? range}) async {
 }
 
 /// Fake FTP server: one folder `/pub` with a folder and a 10-byte file.
-Future<ServerSocket> fakeFtp({required bool mlsd}) async {
+Future<ServerSocket> fakeFtp({
+  required bool mlsd,
+  bool epsv = true,
+  bool binary = true,
+  bool resume = true,
+  bool denyListing = false,
+  String greeting = '220 ready',
+  bool dos = false,
+}) async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final content = List.generate(10, (i) => i);
   server.listen((control) {
@@ -31,7 +39,7 @@ Future<ServerSocket> fakeFtp({required bool mlsd}) async {
     ServerSocket? data;
     var offset = 0;
     var user = '';
-    control.write('220 ready\r\n');
+    control.write('$greeting\r\n');
     Future<Socket> accept() => data!.first;
     control
         .cast<List<int>>()
@@ -51,11 +59,22 @@ Future<ServerSocket> fakeFtp({required bool mlsd}) async {
                     ? '230 ok\r\n'
                     : '530 denied\r\n',
               );
-            case 'TYPE' || 'OPTS':
+            case 'TYPE':
+              control.write(binary ? '200 ok\r\n' : '502 no\r\n');
+            case 'OPTS':
               control.write('200 ok\r\n');
+            case 'EPSV' when !epsv:
+              control.write('500 use PASV\r\n');
+            case 'PASV':
+              data = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+              control.write(
+                '227 passive (192,0,2,1,${data!.port ~/ 256},${data!.port % 256})\r\n',
+              );
             case 'EPSV':
               data = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
               control.write('229 Entering (|||${data!.port}|)\r\n');
+            case 'MLSD' when denyListing:
+              control.write('550 denied\r\n');
             case 'MLSD' when !mlsd:
               control.write('500 unknown\r\n');
             case 'MLSD' || 'LIST':
@@ -65,6 +84,8 @@ Future<ServerSocket> fakeFtp({required bool mlsd}) async {
                 verb == 'MLSD'
                     ? 'type=cdir; .\r\ntype=dir;modify=1; Movies\r\n'
                           'type=file;size=10; clip.mp4\r\n'
+                    : dos
+                    ? '01-01-24  12:00PM       <DIR> Movies\r\n01-01-24  12:00PM       10 clip.mp4\r\n'
                     : 'drwxr-xr-x 1 u g 0 Jan 01 2024 Movies\r\n'
                           '-rw-r--r-- 1 u g 10 Jan 01 10:00 clip.mp4\r\n',
               );
@@ -76,7 +97,7 @@ Future<ServerSocket> fakeFtp({required bool mlsd}) async {
               );
             case 'REST':
               offset = int.parse(arg);
-              control.write('350 ok\r\n');
+              control.write(resume ? '350 ok\r\n' : '502 no\r\n');
             case 'RETR':
               final socket = await accept();
               control.write('150 sending\r\n');
@@ -98,6 +119,79 @@ Future<ServerSocket> fakeFtp({required bool mlsd}) async {
 }
 
 void main() {
+  test('legacy FTP passive mode, DOS listings, attachment limits and command injection guards', () async {
+    final server = await fakeFtp(
+      mlsd: false,
+      epsv: false,
+      dos: true,
+      greeting: '220-Welcome\r\nfixture line\r\n220 ready',
+    );
+    addTearDown(server.close);
+    final config = SourceConfig(
+      id: 'ftp',
+      kind: SourceKind.ftp,
+      name: 'FTP',
+      address: 'ftp://127.0.0.1:${server.port}/pub',
+      username: 'viewer',
+    );
+    final plugin = FtpPlugin(config, 'secret');
+    addTearDown(plugin.dispose);
+    final files = await plugin.list('/pub');
+    expect(files.map((f) => (f.name, f.folder, f.size)), [
+      ('Movies', true, null),
+      ('clip.mp4', false, 10),
+    ]);
+    expect(await plugin.read('/pub/clip.mp4', 10), List.generate(10, (i) => i));
+    await expectLater(
+      plugin.read('/pub/clip.mp4', 9),
+      throwsA(isA<PluginException>()),
+    );
+    await expectLater(
+      plugin.open('/pub/unknown.mp4', 'unknown.mp4'),
+      throwsA(isA<PluginException>()),
+    );
+    final control = await FtpConnection.connect(config, 'secret');
+    addTearDown(control.close);
+    expect(
+      () => control.command('SIZE /pub/x\r\nDELE /pub/x'),
+      throwsA(isA<PluginException>()),
+    );
+  });
+  for (final failure in ['greeting', 'binary', 'listing', 'resume']) {
+    test('FTP $failure failure is explicit and recoverable', () async {
+      final server = await fakeFtp(
+        mlsd: true,
+        greeting: failure == 'greeting' ? '421 unavailable' : '220 ready',
+        binary: failure != 'binary',
+        denyListing: failure == 'listing',
+        resume: failure != 'resume',
+      );
+      addTearDown(server.close);
+      final config = SourceConfig(
+        id: 'ftp',
+        kind: SourceKind.ftp,
+        name: 'FTP',
+        address: 'ftp://127.0.0.1:${server.port}/pub',
+        username: 'viewer',
+      );
+      if (failure == 'greeting' || failure == 'binary') {
+        await expectLater(
+          FtpConnection.connect(config, 'secret'),
+          throwsA(isA<PluginException>()),
+        );
+      } else {
+        final control = await FtpConnection.connect(config, 'secret');
+        addTearDown(control.close);
+        await expectLater(
+          failure == 'listing'
+              ? control.list('/pub')
+              : control.retrieve('/pub/clip.mp4', 1).toList(),
+          throwsA(isA<PluginException>()),
+        );
+      }
+    });
+  }
+
   test('addresses for the new kinds keep standard ports implicit', () {
     expect(
       SourceConnection.address(SourceKind.ftp, '192.168.1.2', path: 'pub'),

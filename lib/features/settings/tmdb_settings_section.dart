@@ -185,6 +185,7 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ShadTabs<bool>(
+          scrollable: true,
           key: const ValueKey('tmdb-mode-tabs'),
           value: _cloudTab,
           onChanged: _busy

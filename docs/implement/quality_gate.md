@@ -1,9 +1,12 @@
 # CI quality gate
 
-CI enforces at least 81% Dart line coverage and waits for the SonarCloud
-quality gate. The Sonar gate continues to require 80% coverage on new code.
+CI enforces at least 87.5% Dart line coverage, at least 85.2% overall
+SonarCloud coverage on main, and waits for the SonarCloud quality gate.
+The Sonar gate continues to require 80% coverage on new code.
 All Dart libraries are imported during the coverage run so untested files
 cannot disappear from the denominator. Reports are retained as CI artifacts.
+The configured analytics lifecycle runs separately with a fixture token and a
+mocked SDK transport; its LCOV is merged with the default debug test run.
 Theme compiler LCOV and native Go coverage are uploaded alongside Dart LCOV.
 Generated Flutter plugin registrants and test suites are classified separately
 from production code.

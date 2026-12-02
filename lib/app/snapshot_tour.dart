@@ -52,16 +52,24 @@ abstract final class SnapshotTour {
       final plan = jsonDecode(
         utf8.decode(base64.decode(_encoded)),
       ) as Map<String, dynamic>;
-      final runner = _TourRunner(
+      await runPlan(
         appearance,
         plan,
         Directory('${(await appSupportDirectory()).path}/snapshot-tour'),
       );
-      await runner.run();
     } catch (error, stack) {
       _emit('${marker}_ERROR', {'error': '$error', 'stack': '$stack'});
     }
   }
+
+  /// Runs a decoded plan against the current widget tree. The caller supplies
+  /// the acknowledgement directory so tests never touch application data.
+  @visibleForTesting
+  static Future<void> runPlan(
+    AppThemeController appearance,
+    Map<String, dynamic> plan,
+    Directory acknowledgements,
+  ) => _TourRunner(appearance, plan, acknowledgements).run();
 
   static void _emit(String tag, Map<String, Object?> data) =>
       // One line per event: the host script parses stdout of `flutter run`.

@@ -99,6 +99,30 @@ class _MemorySmb implements SmbConnect {
   }
 
   @override
+  Future<List<SmbFile>> listShares() async => [
+    await file('/movie'),
+    SmbFile('/hidden\$', '/hidden\$', 'hidden\$', 0, 0, 0, 0x10, 0, true),
+  ];
+
+  @override
+  Future<List<SmbFile>> listFiles(
+    SmbFile folder, [
+    String wildcard = "*",
+  ]) async => [
+    for (final path in {...folders, ...files.keys})
+      if (path.startsWith('${folder.path}/') &&
+          !path.substring(folder.path.length + 1).contains('/'))
+        await file(path),
+  ];
+
+  @override
+  Future<Stream<Uint8List>> openRead(
+    SmbFile file, [
+    int? start,
+    int? end,
+  ]) async => Stream.value(files[file.path]!);
+
+  @override
   Future<void> echo() async {}
   @override
   Future<void> close() async => transport.isClosed = true;
@@ -114,6 +138,88 @@ void main() {
     address: 'smb://nas.test',
   );
   const near = ResourceRef('smb-1', '/movie/Film/film.mkv');
+
+  test('SMB browsing filters shares and pages files; attachments enforce existence and quotas', () async {
+    final memory = _MemorySmb();
+    memory.files['/movie/Film/film.nfo'] = Uint8List.fromList(
+      utf8.encode('<movie/>'),
+    );
+    memory.files['/movie/Film/poster.jpg'] = Uint8List.fromList([1, 2, 3]);
+    final plugin = SmbPlugin.withAccess(
+      config,
+      SmbAccess(config, '', connector: (_) async => memory),
+    );
+    addTearDown(plugin.dispose);
+    final context = CallContext.forInstance(config.id);
+    expect(plugin.manifest.id, 'source.smb');
+    final shares = await plugin.browse(const BrowseRequest(), context);
+    expect(shares.entries.map((e) => e.ref.id), ['/movie']);
+    final folders = await plugin.browse(
+      const BrowseRequest(node: ResourceRef('smb-1', '/movie')),
+      context,
+    );
+    expect(folders.entries.single.isFolder, isTrue);
+    final page = await plugin.browse(
+      const BrowseRequest(node: ResourceRef('smb-1', '/movie/Film'), limit: 1),
+      context,
+    );
+    expect(page.nextOffset, 1);
+    final rest = await plugin.browse(
+      const BrowseRequest(
+        node: ResourceRef('smb-1', '/movie/Film'),
+        offset: 1,
+        limit: 1,
+      ),
+      context,
+    );
+    expect(rest.entries, hasLength(1));
+    final attachment = const ResourceRef('smb-1', '/movie/Film/film.nfo');
+    expect(
+      utf8.decode(
+        await plugin.readAttachment(attachment, context, maxBytes: 20),
+      ),
+      '<movie/>',
+    );
+    for (final (ref, limit, code) in [
+      (attachment, 2, 'quotaExceeded'),
+      (const ResourceRef('smb-1', '/movie/Film/missing.nfo'), 20, 'notFound'),
+      (const ResourceRef('smb-1', '/movie/Film'), 20, 'invalidInput'),
+      (const ResourceRef('smb-1', '/movie/Film/film.mkv'), 20, 'invalidInput'),
+    ]) {
+      await expectLater(
+        plugin.readAttachment(ref, context, maxBytes: limit),
+        throwsA(isA<PluginException>().having((e) => e.code, 'code', code)),
+      );
+    }
+    await expectLater(
+      plugin.browse(
+        const BrowseRequest(node: ResourceRef('smb-1', '/movie/Film/film.nfo')),
+        context,
+      ),
+      throwsA(isA<PluginException>()),
+    );
+    await expectLater(
+      plugin.resolve(
+        const ResolveRequest(ResourceRef('smb-1', '/movie/missing.mkv')),
+        context,
+      ),
+      throwsA(isA<PluginException>()),
+    );
+    final restricted = config.copyWith(allowedPaths: ['Film']);
+    final scoped = SmbPlugin.withAccess(
+      restricted,
+      SmbAccess(restricted, '', connector: (_) async => _MemorySmb()),
+    );
+    addTearDown(scoped.dispose);
+    await expectLater(
+      scoped.resolve(
+        const ResolveRequest(ResourceRef('smb-1', '/private/film.mkv')),
+        context,
+      ),
+      throwsA(isA<PluginException>()),
+    );
+  });
+
   late _MemorySmb fs;
   late SmbPlugin plugin;
   late File clip;

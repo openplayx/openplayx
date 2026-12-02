@@ -1,7 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:openplayx/data/sync/device_descriptor.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('device lookup caches the result and accepts a test override without replacing it', () async {
+    PackageInfo.setMockInitialValues(
+      appName: 'App',
+      packageName: 'app',
+      version: ' 1.2.3 ',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
+    DeviceDescriptor.debugOverride = null;
+    final result = await DeviceDescriptor.current();
+    expect(result.platform, isNotEmpty);
+    expect(result.name, isNotEmpty);
+    expect(result.appVersion, '1.2.3');
+    DeviceDescriptor.debugOverride = const DeviceDescriptor(
+      name: 'Override',
+      platform: 'test',
+    );
+    expect((await DeviceDescriptor.current()).name, 'Override');
+    DeviceDescriptor.debugOverride = null;
+    expect(await DeviceDescriptor.current(), same(result));
+  });
+
   test('registration sends name and platform plus the details it has', () {
     const full = DeviceDescriptor(
       name: 'iPhone 15 Pro',

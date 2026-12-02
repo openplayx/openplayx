@@ -111,8 +111,13 @@ jobs:
         # Opt-in performance suites live outside test/.
         run: flutter test test --coverage --fail-fast
 
-      - name: Require 81% unit test line coverage
-        run: python3 tool/coverage.py report coverage/lcov.info coverage 81
+      - name: Test configured analytics lifecycle
+        run: |
+          flutter test test/analytics_lifecycle_test.dart --dart-define=POSTHOG_PROJECT_TOKEN=fixture --coverage --coverage-path=coverage/analytics.lcov.info --fail-fast
+          python3 tool/coverage.py merge coverage/lcov.info coverage/lcov.info coverage/analytics.lcov.info
+
+      - name: Require 87.5% unit test line coverage
+        run: python3 tool/coverage.py report coverage/lcov.info coverage 87.5
 
       - name: Remove generated coverage imports
         if: always()
@@ -133,7 +138,7 @@ jobs:
           projectBaseDir: openplayx
           args: -Dsonar.qualitygate.wait=true
 
-      - name: Require overall Sonar coverage above 80%
+      - name: Require overall Sonar coverage of at least 85.2%
         if: ${{ env.SONAR_TOKEN != '' && github.ref == 'refs/heads/main' }}
         run: |
           curl --fail --silent --show-error --user "$SONAR_TOKEN:" \
@@ -146,6 +151,6 @@ jobs:
 
           measures = json.loads(Path('coverage/sonar-measures.json').read_text())['component']['measures']
           coverage = float(next(m['value'] for m in measures if m['metric'] == 'coverage'))
-          print(f'SonarCloud overall coverage: {coverage:g}% (required: >80%)')
-          sys.exit(0 if coverage > 80 else 1)
+          print(f'SonarCloud overall coverage: {coverage:g}% (required: >=85.2%)')
+          sys.exit(0 if coverage >= 85.2 else 1)
           PY

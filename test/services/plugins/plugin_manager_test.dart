@@ -1,4 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
+import 'package:openplayx/capabilities/speech/asr_model_store.dart';
+import 'package:openplayx/core/capabilities/speech_recognition_capability.dart';
+
+import '../../support/fake_media_processor.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/models/text_model.dart';
@@ -75,7 +82,80 @@ Future<PluginManager> _manager({
 ModelToolCall _call(String name, [Map<String, dynamic> args = const {}]) =>
     ModelToolCall('c-$name', name, jsonEncode(args));
 
+class _StatusBackend extends FakeAsrBackend {
+  bool fail = false;
+  @override
+  Future<AsrBackendStatus> status() async {
+    if (fail) throw StateError('backend gone');
+    return AsrBackendStatus(
+      available: available,
+      reason: available ? null : 'modelMissing',
+    );
+  }
+}
+
 void main() {
+  test('plugin snapshots track local ASR readiness and expose only safe diagnostics', () async {
+    final db = sqlite3.openInMemory();
+    final root = Directory.systemTemp.createTempSync('opx_plugin_status');
+    addTearDown(db.close);
+    addTearDown(() => root.deleteSync(recursive: true));
+    final backend = _StatusBackend()..available = false;
+    final registry = AsrBackendRegistry(
+      db: db,
+      models: AsrModelStore(Future.value(root)),
+      backendFactory: (_) => backend,
+    );
+    var configured = false;
+    final manager = PluginManager(
+      sources: FakeSources(),
+      asr: () => registry,
+      tmdbConfigured: () async => configured,
+      model: () => ('Test model', configured),
+    );
+    addTearDown(manager.dispose);
+    manager.externalSummary = () => [
+      {'name': 'External fixture'},
+    ];
+    await manager.refresh();
+    final blocked = manager
+        .snapshot('asr.whisper')!
+        .instances
+        .firstWhere((i) => i.id == 'embedded');
+    expect(blocked.state, PluginRuntimeState.blocked);
+    backend.available = true;
+    configured = true;
+    await manager.refresh();
+    expect(
+      manager
+          .snapshot('asr.whisper')!
+          .instances
+          .firstWhere((i) => i.id == 'embedded')
+          .state,
+      PluginRuntimeState.ready,
+    );
+    expect(manager.diagnostics('asr.whisper')['instances'], isNotEmpty);
+    expect(manager.describeForAi()['external_capabilities'], [
+      {'name': 'External fixture'},
+    ]);
+    backend.fail = true;
+    await manager.refresh();
+    expect(
+      manager
+          .snapshot('asr.whisper')!
+          .instances
+          .firstWhere((i) => i.id == 'embedded')
+          .state,
+      PluginRuntimeState.blocked,
+    );
+    expect(manager.diagnostics('missing'), isEmpty);
+    expect(manager.impact('missing').playing, 0);
+    await expectLater(
+      Future.sync(() => manager.setSourceWrite('missing', true)),
+      throwsA(isA<PluginException>()),
+    );
+  });
+
   group('catalog', () {
     test('built-in definitions validate and match source manifests', () {
       final catalog = _catalog();
