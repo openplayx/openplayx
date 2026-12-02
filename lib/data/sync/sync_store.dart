@@ -43,7 +43,7 @@ class SyncStore {
         : id;
   }
 
-  bool inWatchGroup(String account, Map value) =>
+  bool inWatchGroup(String account, Map<Object?, Object?> value) =>
       (value['watch_group_id'] ?? 'default') == watchGroup(account);
   final Database db;
   int revision = 0;

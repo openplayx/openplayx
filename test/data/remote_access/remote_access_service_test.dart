@@ -112,9 +112,9 @@ void main() {
   test('unreadable old configuration cannot create a remote route', () async {
     ConfigurationDatabase.writeSetting(db, 'remote_access', 'network', {
       'schemaVersion': 2,
-      'outbounds': {},
-      'bindings': {},
-      'policy': {},
+      'outbounds': <String, dynamic>{},
+      'bindings': <String, dynamic>{},
+      'policy': <String, dynamic>{},
     });
     await service.load();
     expect(service.network.configured, isFalse);

@@ -1442,7 +1442,7 @@ const _platformNames = {
 
 /// "iPhone 15 Pro · iOS 18.2 · v0.4.1"; the model is skipped when it is
 /// already the device name, and older registrations show just the platform.
-List<String> _deviceDetails(Map device) {
+List<String> _deviceDetails(Map<Object?, Object?> device) {
   String? text(Object? v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;
   final model = text(device['model']);

@@ -106,11 +106,11 @@ void main() {
     expect(writes.first, writes.last);
   });
   test('persisted legacy tasks receive their original local time and never request a new server clock', () async {
-    Map? body;
+    Map<String, dynamic>? body;
     var probes = 0;
     final h = setup(
       (r) async {
-        body = jsonDecode(r.body) as Map;
+        body = jsonDecode(r.body) as Map<String, dynamic>;
         return saved();
       },
       clockHandler: (r) async {
@@ -123,7 +123,7 @@ void main() {
       'document': 'appearance',
       'created': 1234000,
       'conflict': true,
-      'baseline': {'version': 0, 'values': {}},
+      'baseline': {'version': 0, 'values': <String, dynamic>{}},
       'body': {
         'mutation_id': operation,
         'base_version': 0,
@@ -138,10 +138,10 @@ void main() {
   });
   test('a late clock response cannot replace a local fallback already used for delivery', () async {
     final gate = Completer<http.Response>(), entered = Completer<String>();
-    Map? body;
+    Map<String, dynamic>? body;
     final h = setup(
       (r) async {
-        body = jsonDecode(r.body) as Map;
+        body = jsonDecode(r.body) as Map<String, dynamic>;
         return saved();
       },
       clockHandler: (r) {

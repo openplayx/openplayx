@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/sync/sync_space_identity.dart';
+import '../../data/sync/sync_store.dart';
 import '../../data/remote_access/relay_subscription.dart';
 
 /// The application's Space boundary. Screens observe this model and submit
@@ -32,6 +33,7 @@ class SpaceModel extends ChangeNotifier {
   String? get email => _service.emailAccount.email;
   String? get localDeviceId => _service.localDeviceId;
   String get watchGroupId => _service.watchGroupId;
+  static String newWatchGroupId() => SyncStore.newId();
   List<Map<String, dynamic>> get watchGroups =>
       _snapshots(_service.watchGroups);
   Future<void> loadWatchGroups() => _service.loadWatchGroups();

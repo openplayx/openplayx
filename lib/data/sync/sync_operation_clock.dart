@@ -53,7 +53,7 @@ extension _OperationClocks on AccountSyncService {
         }
         // The immutable local fallback was committed before starting the probe.
       } finally {
-        _clockRequests.remove((owner, id));
+        unawaited(_clockRequests.remove((owner, id)));
         pending.complete();
       }
     });

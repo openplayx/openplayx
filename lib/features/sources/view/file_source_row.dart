@@ -109,7 +109,7 @@ Future<void> _remove(
       child: Text(l.removeBindingDescription(count)),
     ),
   );
-  if (confirmed == true) controller.remove(id);
+  if (confirmed == true) await controller.remove(id);
 }
 
 /// One file source, shown as a child of its connection.

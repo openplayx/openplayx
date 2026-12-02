@@ -89,9 +89,9 @@ void main() {
   test(
     'legacy offline queues remain in the default group after reassignment',
     () async {
-      final bodies = <Map>[];
+      final bodies = <Map<String, dynamic>>[];
       final h = setup((request) async {
-        bodies.add(jsonDecode(request.body) as Map);
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
         return http.Response('{}', 200);
       });
       h.configuration.execute(

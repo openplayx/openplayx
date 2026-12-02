@@ -326,7 +326,7 @@ void main() {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final greeting = Completer<List<int>>();
       server.listen((s) {
-        s.done.then((_) {}, onError: (Object _) {});
+        unawaited(s.done.then((_) {}, onError: (Object _) {}));
         s.add(utf8.encode('SSH-2.0-fixture\r\n'));
         s.listen((data) {
           if (!greeting.isCompleted) greeting.complete(data);

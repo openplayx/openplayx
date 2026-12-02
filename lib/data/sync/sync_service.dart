@@ -928,7 +928,11 @@ class AccountSyncService extends ChangeNotifier {
           .all(owner, 'unmapped_sample')
           .any((s) => s['local_id'] == local && store.inWatchGroup(owner, s));
 
-  void _ackLocalCheckpoint(String owner, Map session, Map sample) {
+  void _ackLocalCheckpoint(
+    String owner,
+    Map<Object?, Object?> session,
+    Map<Object?, Object?> sample,
+  ) {
     final local = session['local_id'] as String?;
     if (local == null) return;
     final checkpoint = store.get(owner, 'local_checkpoint', local);
@@ -1261,7 +1265,9 @@ class AccountSyncService extends ChangeNotifier {
             }
           }
         })().whenComplete(() {
-          if (identical(_configWrites[key], current)) _configWrites.remove(key);
+          if (identical(_configWrites[key], current)) {
+            unawaited(_configWrites.remove(key));
+          }
         });
     _configWrites[key] = current;
     notifyListeners();
@@ -1513,12 +1519,12 @@ class AccountSyncService extends ChangeNotifier {
   /// refresh the binding without creating a second resource or timeline.
   Future<Map<String, dynamic>> _identifyResource(
     String owner,
-    Map mapping,
+    Map<Object?, Object?> mapping,
     String key,
     String name,
   ) async {
     final path = '/resources/${mapping['resource_uid']}';
-    Future<Map<String, dynamic>> update(Map base) => request(
+    Future<Map<String, dynamic>> update(Map<Object?, Object?> base) => request(
       owner,
       path,
       method: 'PATCH',
@@ -3043,7 +3049,7 @@ class AccountSyncService extends ChangeNotifier {
       // The list names the caller's own device, so its role is known even
       // before a full sync has registered it here.
       final self = (list['items'] as List? ?? [])
-          .whereType<Map>()
+          .whereType<Map<String, dynamic>>()
           .where((d) => d['device_id'] == list['device_id'])
           .firstOrNull;
       if (self != null) {

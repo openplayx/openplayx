@@ -43,7 +43,10 @@ void main() {
       h.sync.store.put('b', 'resource_binding', 'other', {'name': 'B'});
       final snapshot = model.config('appearance');
       expect(() => snapshot['values']['nested'].add(3), throwsUnsupportedError);
-      expect(() => snapshot['values']['nested'] = [], throwsUnsupportedError);
+      expect(
+        () => snapshot['values']['nested'] = <Object?>[],
+        throwsUnsupportedError,
+      );
       expect(() => model.resources.add({}), throwsUnsupportedError);
       expect(model.resources.single['name'], 'A');
       session(h.configuration, 'b');

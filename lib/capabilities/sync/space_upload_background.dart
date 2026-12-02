@@ -92,7 +92,7 @@ void stopSpaceUpload() => _activeUpload?.stop();
 
 /// Invoked by the existing single WorkManager dispatcher, not by any page.
 Future<bool> runSpaceUploadTask(Map<String, dynamic>? input) async {
-  await ServerEnvironment.initialize(await appRootSupportDirectory());
+  await appSupportDirectory();
   if (input?['environment'] != ServerEnvironment.active.name) return true;
   Database? config, library;
   LibraryWriteWorker? writer;

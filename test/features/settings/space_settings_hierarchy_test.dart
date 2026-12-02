@@ -75,7 +75,7 @@ void main() {
           {'watchGroupId': 'family', 'name': 'Together'},
         ];
         final h = setup((req) async {
-          Object response = {'items': []};
+          Object response = {'items': <Object?>[]};
           if (req.url.path.endsWith('/spaces/current'))
             response = {'spaceId': 'space_family', 'accountId': 'a'};
           if (req.url.path.endsWith('/devices'))
@@ -173,7 +173,7 @@ void main() {
             jsonEncode(
               req.url.path.endsWith('/spaces/current')
                   ? {'spaceId': 'space_family', 'accountId': 'a'}
-                  : {'items': []},
+                  : {'items': <Object?>[]},
             ),
             200,
           ),

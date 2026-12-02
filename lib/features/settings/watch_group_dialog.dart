@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../capabilities/space/space_model.dart';
-import '../../data/sync/sync_store.dart';
 import '../../l10n/l10n.dart';
 
 Future<({String id, String? name})?> showWatchGroupDialog(
@@ -48,7 +47,7 @@ class _WatchGroupDialog extends StatefulWidget {
 class _WatchGroupDialogState extends State<_WatchGroupDialog> {
   late final _name = TextEditingController(text: widget.deviceName);
   late String _group = widget.initialGroup ?? 'new';
-  final _newId = SyncStore.newId();
+  final _newId = SpaceModel.newWatchGroupId();
   @override
   void dispose() {
     _name.dispose();

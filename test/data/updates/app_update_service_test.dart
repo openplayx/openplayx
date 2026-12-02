@@ -194,7 +194,7 @@ void main() {
         jsonEncode({
           'tag': 'v0.0.9',
           'url': 'https://example.com/update',
-          'assets': [],
+          'assets': <Object?>[],
         }),
         200,
       ),
