@@ -61,6 +61,11 @@ part 'player_tv.dart';
 /// Transient gesture feedback on mobile (design §4.3).
 enum _Feedback { none, seek, volume, brightness }
 
+/// iOS PiP plays in its own system window, so the host can leave the player
+/// while it runs: [started] once the window is up, [restoring] when the user
+/// asks for the full player back, [closed] when the window was dismissed.
+enum PictureInPicturePhase { started, restoring, closed }
+
 class PlayerPage extends StatefulWidget {
   const PlayerPage({
     super.key,
@@ -78,6 +83,7 @@ class PlayerPage extends StatefulWidget {
     this.pictureInPicture,
     this.controlsVisibility,
     this.onAssistantPressed,
+    this.onPictureInPicture,
   });
   final VoidCallback? onExit;
 
@@ -105,6 +111,10 @@ class PlayerPage extends StatefulWidget {
 
   /// Optional assistant action in the mobile top bar, after playback settings.
   final VoidCallback? onAssistantPressed;
+
+  /// iOS only: system PiP transitions the host may follow (Android PiP shows
+  /// this activity itself, so the player has to stay on screen there).
+  final ValueChanged<PictureInPicturePhase>? onPictureInPicture;
   @override
   State<PlayerPage> createState() => PlayerPageState();
 }
@@ -143,8 +153,29 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     );
   }
 
+  bool _pipWasActive = false;
+
+  void _reportPip() {
+    final callback = widget.onPictureInPicture;
+    final was = _pipWasActive;
+    _pipWasActive = _pip.active;
+    if (callback == null ||
+        !_mobileDisplay ||
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+    if (!was && _pip.active) {
+      callback(PictureInPicturePhase.started);
+    } else if (was && _pip.restoring) {
+      callback(PictureInPicturePhase.restoring);
+    } else if (was && !_pip.keepsPlaying) {
+      callback(PictureInPicturePhase.closed);
+    }
+  }
+
   void _pipChanged() {
     if (!mounted) return;
+    _reportPip();
     _syncAutoEnter();
     if (!_appAway && _pip.restoring) {
       _pip.completeRestore();
@@ -823,6 +854,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     super.didChangeDependencies();
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
+    _subtitles.defaultLanguage =
+        AppAppearance.maybeOf(context)?.subtitleLanguage ?? 'system';
     final subtitleScale = AppAppearance.maybeOf(context)?.subtitleScale ?? 1;
     if (subtitleScale != _subtitleScale) {
       _subtitleScale = subtitleScale;
@@ -1016,6 +1049,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (!mounted) {
       await selection.stream.release();
       return;
+    }
+    if (_pip.keepsPlaying) {
+      // A new title opens in the full player, not in the old PiP window.
+      try {
+        await _pip.exit();
+      } catch (error) {
+        debugPrint('Could not leave picture in picture: $error');
+      }
     }
     _endBoost();
     await _tools.speedCommands;

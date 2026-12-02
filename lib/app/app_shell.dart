@@ -136,6 +136,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   FocusNode? _playbackReturnFocus;
   bool _opening = false;
   bool _exitingPlayer = false;
+
+  /// The player is hidden because its video moved to the iOS PiP window.
+  bool _pipHidden = false;
   String? _error;
 
   @override
@@ -511,6 +514,35 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_openAssistant());
   }
 
+  /// iOS PiP: go back to the page the player was opened from while the
+  /// system window plays; bring the player back when the user restores it,
+  /// and end playback when the window is closed.
+  void _onPictureInPicture(PictureInPicturePhase phase) {
+    if (!mounted) return;
+    switch (phase) {
+      case PictureInPicturePhase.started:
+        if (!_showPlayer) return;
+        setState(() {
+          _showPlayer = false;
+          _pipHidden = true;
+        });
+        AnalyticsService.instance.tabScreen =
+            _analyticsObservers[_destination].current;
+      case PictureInPicturePhase.restoring:
+        if (!_pipHidden) return;
+        _closeAssistant();
+        setState(() {
+          _showPlayer = true;
+          _pipHidden = false;
+        });
+        AnalyticsService.instance.tabScreen = 'player';
+      case PictureInPicturePhase.closed:
+        if (!_pipHidden) return;
+        _pipHidden = false;
+        unawaited(_exitPlayer());
+    }
+  }
+
   Future<void> _exitPlayer() async {
     if (_exitingPlayer) return;
     _exitingPlayer = true;
@@ -566,6 +598,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _closeAssistant();
     setState(() {
       _showPlayer = true;
+      _pipHidden = false;
       AnalyticsService.instance.tabScreen = 'player';
       unawaited(AnalyticsService.instance.screen('player'));
     });
@@ -905,6 +938,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           libraryService: _library,
                           active: _showPlayer,
                           onExit: _exitPlayer,
+                          onPictureInPicture: _onPictureInPicture,
                           pickMedia: widget.pickMedia,
                           onFileSelected: () =>
                               setState(() => _showPlayer = true),

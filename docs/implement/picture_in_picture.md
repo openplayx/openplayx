@@ -39,6 +39,15 @@ AVSampleBufferDisplayLayer。进入 PiP 时切换为 CPU 渲染，避免后台�
 避免延迟的帧回调使旧渲染器仍占用上下文。PiP 的暂停/播放作用于同一个 mpv 实例。
 当前 iOS PiP 为线性播放控制，不提供系统快进/快退。
 
+iOS 小窗出现后，应用隐藏播放器、回到打开播放器之前的页面（如详情页），
+播放器保持挂载、继续播放；用户点小窗「还原」时重新显示播放器，点小窗关闭则结束播放。
+AVKit 在源图层里绘制「正在画中画中播放」占位图，因此小窗期间源图层缩到 1×1，
+只在还原动画前恢复为整个视图。`isPictureInPicturePossible` 在图层还没有帧时就是 true，
+此时调用 `startPictureInPicture()` 会被静默忽略，所以要等第一帧入队后再请求开始，
+未开始时每秒重试一次，直到 6 秒超时。
+media_kit `Video` 默认进后台就暂停，已关闭；是否在后台暂停只由应用判断（小窗期间不暂停）。
+Android 的系统 PiP 显示的是当前 Activity，播放器必须留在屏幕上，不做这种返回。
+
 ## 验证
 
 自动化回归位于 `test/features/player/picture_in_picture_test.dart`，覆盖：
