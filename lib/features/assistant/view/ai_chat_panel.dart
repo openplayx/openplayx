@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../../ui/theme/app_background.dart';
+
 /// Opens the assistant as a full page that slides in from the right (with
 /// edge-swipe back), above the tabs and the player.
 Future<void> showAiChatPage(
@@ -9,9 +11,11 @@ Future<void> showAiChatPage(
 }) => Navigator.of(context, rootNavigator: true).push<void>(
   CupertinoPageRoute<void>(
     settings: const RouteSettings(name: aiChatRouteName),
-    builder: (context) => Scaffold(
-      body: SafeArea(
-        child: builder(context, () => Navigator.of(context).maybePop()),
+    builder: (context) => AppBackground(
+      child: Scaffold(
+        body: SafeArea(
+          child: builder(context, () => Navigator.of(context).maybePop()),
+        ),
       ),
     ),
   ),

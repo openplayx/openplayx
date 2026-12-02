@@ -44,6 +44,7 @@ import 'player_window.dart';
 import '../ui/tokens/app_motion.dart';
 import '../ui/tokens/app_spacing.dart';
 import '../ui/theme/app_theme.dart';
+import '../ui/theme/app_background.dart';
 
 import '../assistant/plugins/library/media_tools.dart';
 import '../capabilities/speech/asr_backend_config.dart';
@@ -678,11 +679,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }),
   );
 
-  Widget _chatPage() => Scaffold(
-    body: SafeArea(
-      child: _assistant == null
-          ? ContentState(message: l.statusUnavailable)
-          : _assistantView(),
+  Widget _chatPage() => AppBackground(
+    child: Scaffold(
+      body: SafeArea(
+        child: _assistant == null
+            ? ContentState(message: l.statusUnavailable)
+            : _assistantView(),
+      ),
     ),
   );
 
