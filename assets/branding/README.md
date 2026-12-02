@@ -1,6 +1,6 @@
 # OpenPlayX 品牌资源
 
-本目录保存应用图标母版和媒体服务器标识。PNG 母版供脚本生成平台资源；三个 SVG 标识通过 `pubspec.yaml` 注册，由 [`SourceKindIcon`](../../lib/features/sources/view/widgets/source_kind_icon.dart) 在数据源界面加载。
+本目录保存应用图标母版和来源服务标识。PNG 母版供脚本生成平台资源；SVG 标识通过 `pubspec.yaml` 注册，由 [`SourceKindIcon`](../../lib/features/sources/view/widgets/source_kind_icon.dart) 在数据源界面加载。
 
 ## 文件用途
 
@@ -11,6 +11,8 @@
 | `plex.svg` | SVG | Plex 数据源标识 |
 | `jellyfin.svg` | SVG | Jellyfin 数据源标识 |
 | `emby.svg` | SVG | Emby 数据源标识 |
+| `onedrive.svg` | SVG | OneDrive 数据源标识 |
+| `dropbox.svg` | SVG | Dropbox 数据源标识 |
 
 应用图标采用配套 [design 仓库](https://github.com/openplayx/design/tree/main/assets/icon) 中的 J 橙色 X 方案，保留黑底和播放三角形留白。设计源文件位于该仓库的 `assets/icon/`，不包含在本应用仓库中。
 
@@ -52,3 +54,8 @@ swift tool/generate_tvos_icons.swift
 | `emby.svg` | [Emby](https://emby.media/) | 待核实；当前文件未附来源或许可证说明 |
 
 这些文件目前没有足以确认具体素材来源、修改过程或授权条款的随附记录，不能据此认定其属于官方原始素材或适用某项开源许可证。补充或替换标识时，应记录素材原始链接、适用条款、所作修改及要求保留的署名，并同步维护本说明和 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md)。
+
+## 网盘品牌标识
+
+- `onedrive.svg`：2026-12-02 下载自[微软产品图标 CDN](https://static2.sharepointonline.com/files/fabric/assets/brand-icons/product/svg/onedrive_48x1.svg)，保留原始路径和颜色。此品牌素材不受本项目 MIT 授权覆盖；使用遵循[微软商标与品牌指南](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)。
+- `dropbox.svg`：2026-12-02 下载自 [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/dropbox.svg)，路径未修改，仅设置蓝色填充 `#0061FF`。图形文件适用 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)，品牌使用参见 [Dropbox 指南](https://www.dropbox.com/branding)。

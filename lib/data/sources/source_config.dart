@@ -25,6 +25,11 @@ enum SourceKind {
   });
   final String _label;
 
+  /// Source types offered when adding a connection. Keep hidden types in the
+  /// enum so saved connections remain readable and editable.
+  static Iterable<SourceKind> get available =>
+      values.where((kind) => kind != baidu);
+
   /// Display name: the protocol or product name, localized for local folders.
   String get label => this == local ? appStrings.localFolder : _label;
 

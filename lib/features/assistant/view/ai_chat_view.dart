@@ -82,6 +82,7 @@ class _AiChatViewState extends State<AiChatView> {
   void _restoreAnchor() {
     if (_restoredConversation == widget.coordinator.conversationId) return;
     _restoredConversation = widget.coordinator.conversationId;
+    _messageKeys.clear();
     final anchor = _controller.takeHandoff(_surface);
     _entryAnchor = anchor;
     _atBottom = anchor?.atBottom ?? true;
@@ -116,7 +117,7 @@ class _AiChatViewState extends State<AiChatView> {
     if (turn == null || identical(turn, _followedTurn)) return;
     _followedTurn = turn;
     _restoring = false;
-    if (!_atBottom) setState(() => _atBottom = true);
+    _atBottom = true;
     _pinToEnd(frames: 3);
   }
 
@@ -135,7 +136,7 @@ class _AiChatViewState extends State<AiChatView> {
   void _scrolled() {
     if (!_scroll.hasClients || _restoring) return;
     final near = _scroll.position.extentAfter < 80;
-    if (near != _atBottom) setState(() => _atBottom = near);
+    if (near != _atBottom) _atBottom = near;
     if (!_anchorSaveScheduled) {
       _anchorSaveScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -461,10 +462,12 @@ class _AiChatViewState extends State<AiChatView> {
                           horizontal: 16,
                           vertical: 6,
                         ),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 760),
-                            child: child,
+                        child: RepaintBoundary(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: child,
+                            ),
                           ),
                         ),
                       ),
@@ -475,6 +478,7 @@ class _AiChatViewState extends State<AiChatView> {
                         insertAnimationDuration: Duration.zero,
                         removeAnimationDuration: Duration.zero,
                         shouldScrollToEndWhenSendingMessage: false,
+                        shouldScrollToEndWhenAtBottom: false,
                         scrollToBottomAppearanceThreshold: 80,
                         initialScrollToEndMode: _entryAnchor?.atBottom == false
                             ? flyer_ui.InitialScrollToEndMode.none

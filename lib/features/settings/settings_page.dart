@@ -116,7 +116,7 @@ class SettingsPage extends StatelessWidget {
         if (library != null && sources != null)
           _Category(
             rowKey: const ValueKey('settings-space'),
-            icon: AppIcons.connection,
+            icon: AppIcons.family,
             title: l.spaceManagementTitle,
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -283,21 +283,13 @@ class SettingsPage extends StatelessWidget {
           title: l.userFeedback,
           onOpen: () => openUserFeedback(context),
         ),
-        _Category(
-          icon: AppIcons.preferences,
-          title: l.developerMode,
-          sections: [_DeveloperSection(key: const ValueKey('developer'))],
-        ),
-        _Category(
-          rowKey: const ValueKey('settings-server-environment'),
-          icon: AppIcons.server,
-          title: l.serverEnvironment,
-          sections: [
-            _ServerEnvironmentSection(
-              key: const ValueKey('server-environment-section'),
-            ),
-          ],
-        ),
+        if (AppAppearance.maybeOf(context)?.developerEntryUnlocked ?? false)
+          _Category(
+            rowKey: const ValueKey('settings-developer'),
+            icon: AppIcons.preferences,
+            title: l.developerMode,
+            sections: [_DeveloperSection(key: const ValueKey('developer'))],
+          ),
         _Category(
           icon: AppIcons.info,
           title: l.about,
@@ -429,7 +421,7 @@ class _DeveloperSection extends StatelessWidget {
       title: l.developerMode,
       children: [
         SettingsRow(
-          title: l.developerMode,
+          title: l.debugToolsSwitch,
           description: l.developerModeDescription,
           control: ShadSwitch(
             key: const ValueKey('developer-mode'),
@@ -437,25 +429,53 @@ class _DeveloperSection extends StatelessWidget {
             onChanged: appearance.setDeveloperMode,
           ),
         ),
+        const ServerEnvironmentSettings(),
       ],
     );
   }
 }
 
-class _ServerEnvironmentSection extends StatelessWidget {
-  const _ServerEnvironmentSection({super.key});
+class _AboutSection extends StatefulWidget {
+  const _AboutSection({super.key});
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return SettingsSection(
-      title: l.serverEnvironment,
-      children: const [ServerEnvironmentSettings()],
-    );
-  }
+  State<_AboutSection> createState() => _AboutSectionState();
 }
 
-class _AboutSection extends StatelessWidget {
-  const _AboutSection({super.key});
+class _AboutSectionState extends State<_AboutSection> {
+  late final _version = PackageInfo.fromPlatform();
+  int _taps = 0;
+  DateTime? _lastTap;
+
+  /// Consecutive taps on the version number unlock the developer entry for
+  /// this APP version; a pause longer than two seconds starts over.
+  void _tapVersion() {
+    final appearance = AppAppearance.maybeOf(context);
+    if (appearance == null) return;
+    final l = AppLocalizations.of(context);
+    if (appearance.developerEntryUnlocked) {
+      showAppToast(context, l.developerEntryAlreadyUnlocked);
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastTap;
+    _taps = last != null && now.difference(last) < const Duration(seconds: 2)
+        ? _taps + 1
+        : 1;
+    _lastTap = now;
+    final remaining = AppThemeController.developerUnlockTaps - _taps;
+    if (remaining <= 0) {
+      _taps = 0;
+      appearance.unlockDeveloperEntry();
+      showAppToast(
+        context,
+        l.developerEntryUnlocked,
+        kind: FeedbackKind.success,
+      );
+    } else if (remaining <= 4) {
+      showAppToast(context, l.developerUnlockRemaining(remaining));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -465,9 +485,15 @@ class _AboutSection extends StatelessWidget {
         SettingsRow(
           title: 'OpenPlayX',
           description: l.aboutDescription,
-          control: FutureBuilder<PackageInfo>(
-            future: PackageInfo.fromPlatform(),
-            builder: (context, snapshot) => Text(snapshot.data?.version ?? ''),
+          control: GestureDetector(
+            key: const ValueKey('about-version'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _tapVersion,
+            child: FutureBuilder<PackageInfo>(
+              future: _version,
+              builder: (context, snapshot) =>
+                  Text(snapshot.data?.version ?? ''),
+            ),
           ),
         ),
         AppUpdateSettings(service: AppUpdateService.instance),

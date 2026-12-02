@@ -62,6 +62,7 @@ abstract final class AppIcons {
   static const scan = LucideIcons.scanSearch;
   static const warning = LucideIcons.triangleAlert;
   static const connection = LucideIcons.wifi;
+  static const family = LucideIcons.usersRound;
   static const error = LucideIcons.circleAlert;
   static const loading = LucideIcons.loaderCircle;
   static const success = LucideIcons.circleCheck;

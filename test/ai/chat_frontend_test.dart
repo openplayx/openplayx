@@ -9,6 +9,7 @@ import 'package:openplayx/core/models/text_model.dart';
 import 'package:openplayx/features/assistant/controller/ai_chat_controller.dart';
 import 'package:openplayx/features/assistant/view/ai_chat_view.dart';
 import 'package:openplayx/features/assistant/adapters/flyer_chat_adapter.dart';
+import 'package:openplayx/features/assistant/model/ai_chat_part.dart';
 import 'package:openplayx/features/assistant/view/widgets/ai_text_message.dart';
 import 'package:openplayx/features/assistant/view/widgets/ai_tool_execution_card.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
@@ -38,6 +39,17 @@ Widget host(Widget child, {ThemeMode mode = ThemeMode.light}) => ShadApp.custom(
     home: Scaffold(body: child),
   ),
 );
+
+class CountingChatAdapter extends FlyerChatAdapter {
+  CountingChatAdapter(super.coordinator) : super(smooth: true);
+  int projections = 0;
+
+  @override
+  List<AiChatPart> project() {
+    projections++;
+    return super.project();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +81,79 @@ void main() {
     onSettings: () {},
     onOpenMedia: onOpen,
   );
+
+  testWidgets(
+    'reveal frames leave history and composer presentation untouched',
+    (tester) async {
+      store.saveTurn('history', 'completed', [
+        const ModelMessage(
+          'assistant',
+          'An earlier reply',
+          id: 'history-message',
+        ),
+      ]);
+      final events = StreamController<ModelDelta>();
+      final c = coordinator(FakeModel((_) => events.stream));
+      final ui = AiChatController(c);
+      final adapter = CountingChatAdapter(c);
+      var presentationChanges = 0;
+      ui.addListener(() => presentationChanges++);
+      unawaited(c.send('Question', toolsEnabled: false));
+      await tester.pump();
+      final changesAfterSend = presentationChanges;
+      events.add(
+        const ModelTextDelta('A reply that arrives as one large burst.'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final projections = adapter.projections;
+      final history = adapter.chat.messages.first;
+      final responseId = c.currentTurn!.streamingMessageId!;
+      final initial = adapter.parts[responseId]!.text;
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(
+        adapter.parts[responseId]!.text.length,
+        greaterThan(initial.length),
+      );
+      expect(adapter.projections, projections);
+      expect(identical(adapter.chat.messages.first, history), isTrue);
+      expect(presentationChanges, changesAfterSend);
+      events.add(const ModelCompleted('stop'));
+      unawaited(events.close());
+      await tester.pumpAndSettle();
+      expect(
+        adapter.parts[responseId]!.text,
+        'A reply that arrives as one large burst.',
+      );
+      expect(adapter.parts[responseId]!.streaming, isFalse);
+      expect(presentationChanges, greaterThan(changesAfterSend));
+      adapter.dispose();
+      ui.dispose();
+      c.dispose();
+      unawaited(events.close());
+      await tester.pump();
+    },
+  );
+
+  testWidgets('reply completion keeps the message height stable', (
+    tester,
+  ) async {
+    Widget message(bool streaming) => host(
+      SingleChildScrollView(
+        child: AiTextMessage(
+          text: 'A short reply',
+          isUser: false,
+          streaming: streaming,
+        ),
+      ),
+    );
+    await tester.pumpWidget(message(true));
+    final streamingHeight = tester.getSize(find.byType(AiTextMessage)).height;
+    await tester.pumpWidget(message(false));
+    expect(tester.getSize(find.byType(AiTextMessage)).height, streamingHeight);
+  });
 
   test('legacy history gains persistent message IDs, pages and restores without requests', () async {
     for (var i = 0; i < 45; i++) {

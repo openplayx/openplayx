@@ -11,7 +11,7 @@ import 'stream_text_smoother.dart';
 /// A per-view projection. ConversationCoordinator remains the sole authority.
 class FlyerChatAdapter {
   FlyerChatAdapter(this.coordinator, {bool smooth = false}) {
-    if (smooth) _smoother = StreamTextSmoother(_sync);
+    if (smooth) _smoother = StreamTextSmoother(_reveal);
     _sync();
     coordinator.addListener(_schedule);
   }
@@ -22,8 +22,54 @@ class FlyerChatAdapter {
   /// Bumped after every projection, including per-frame text reveals.
   final version = ValueNotifier<int>(0);
   StreamTextSmoother? _smoother;
-  String _text(String id, String text, {required bool live}) =>
-      _smoother?.view(id, text, live: live) ?? text;
+  final _textSources = <String, ({String text, bool live})>{};
+  String _text(String id, String text, {required bool live}) {
+    final shown = _smoother?.view(id, text, live: live) ?? text;
+    if (_revealing(id)) _textSources[id] = (text: text, live: live);
+    return shown;
+  }
+
+  flyer.Message _message(AiChatPart part) => flyer.Message.custom(
+    id: part.id,
+    authorId: part.isUser ? 'user' : 'assistant',
+    metadata: {'revision': part.revision},
+  );
+
+  // Animation frames only touch text still being revealed. In particular,
+  // they do not project history or decode completed tool arguments/results.
+  void _reveal() {
+    if (_disposed) return;
+    var changed = false;
+    for (final entry in _textSources.entries.toList()) {
+      final part = parts[entry.key];
+      if (part == null) continue;
+      final source = entry.value;
+      final text = _smoother!.view(entry.key, source.text, live: source.live);
+      final streaming = part.kind == AiPartKind.text
+          ? source.live || _revealing(entry.key)
+          : part.streaming;
+      if (text != part.text || streaming != part.streaming) {
+        final next = AiChatPart(
+          id: part.id,
+          turn: part.turn,
+          kind: part.kind,
+          text: text,
+          streaming: streaming,
+          duration: part.duration,
+        );
+        parts[entry.key] = next;
+        final old = _messages[entry.key];
+        final message = _message(next);
+        if (old != null) unawaited(chat.updateMessage(old, message));
+        _messages[entry.key] = message;
+        changed = true;
+      }
+      if (!_revealing(entry.key)) _textSources.remove(entry.key);
+    }
+    if (changed) version.value++;
+  }
+
+  final _messages = <String, flyer.Message>{};
   bool _revealing(String id) => _smoother?.revealing(id) ?? false;
   bool _disposed = false;
   String? _conversation;
@@ -211,22 +257,18 @@ class FlyerChatAdapter {
   void _sync() {
     if (_disposed) return;
     if (_conversation != coordinator.conversationId) _smoother?.reset();
+    _textSources.clear();
     final projected = project();
     parts
       ..clear()
       ..addEntries(projected.map((p) => MapEntry(p.id, p)));
-    final messages = projected
-        .map(
-          (p) => flyer.Message.custom(
-            id: p.id,
-            authorId: p.isUser ? 'user' : 'assistant',
-            metadata: {'revision': p.revision},
-          ),
-        )
-        .toList();
+    final messages = projected.map(_message).toList();
     if (_conversation != coordinator.conversationId) {
       _conversation = coordinator.conversationId;
       unawaited(chat.setMessages(messages, animated: false));
+      _messages
+        ..clear()
+        ..addEntries(messages.map((m) => MapEntry(m.id, m)));
       version.value++;
       return;
     }
@@ -238,13 +280,16 @@ class FlyerChatAdapter {
     }
     for (var index = 0; index < messages.length; index++) {
       final next = messages[index];
-      final old = chat.messages.where((m) => m.id == next.id).firstOrNull;
+      final old = _messages[next.id];
       if (old == null) {
         unawaited(chat.insertMessage(next, index: index, animated: false));
       } else if (old != next) {
         unawaited(chat.updateMessage(old, next));
       }
     }
+    _messages
+      ..clear()
+      ..addEntries(messages.map((m) => MapEntry(m.id, m)));
     version.value++;
   }
 

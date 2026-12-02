@@ -388,7 +388,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scanExtensions => '扫描的文件后缀';
 
   @override
-  String get scanExtensionsHelp => '预览和入库只保留选中后缀的文件。以点开头的隐藏文件始终会被忽略。';
+  String get scanExtensionsHelp => '仅扫描选中的后缀，忽略隐藏文件。';
 
   @override
   String get scanExtensionsAllFiles => '未选择任何后缀：将保留所有文件。';
@@ -838,8 +838,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataConfigure => '配置 TMDB';
 
   @override
-  String get metadataPrivacy =>
-      '入库的影视会在后台自动识别，仅向 TMDB 发送必要的名称、年份、ID 和语言，不上传视频或私人路径。';
+  String get metadataPrivacy => '自动识别影视，仅向 TMDB 发送片名、年份、ID 和语言。';
 
   @override
   String get metadataSaved => 'TMDB 配置已保存';
@@ -1015,7 +1014,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiModelSettings => '模型设置';
 
   @override
-  String get aiProviderDescription => '支持 OpenAI 兼容接口，API Key 保存在本机。';
+  String get aiProviderDescription => '支持 OpenAI 兼容接口，密钥仅存本机。';
 
   @override
   String get aiEndpoint => 'API 域名';
@@ -1282,7 +1281,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get developerMode => '开发调试';
 
   @override
-  String get developerModeDescription => '开启后显示调试入口，例如媒体详情页右上角的“影视信息”按钮。';
+  String get developerModeDescription => '显示调试入口。';
+
+  @override
+  String get debugToolsSwitch => '调试工具开关';
+
+  @override
+  String get developerEntryUnlocked => '已开启开发调试入口';
+
+  @override
+  String get developerEntryAlreadyUnlocked => '开发调试入口已开启';
+
+  @override
+  String developerUnlockRemaining(int count) {
+    return '再点击 $count 次开启开发调试';
+  }
 
   @override
   String get metadataConfigureInSettings => '请在“设置 → TMDB”中配置读取访问令牌后再搜索。';
@@ -1332,8 +1345,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artworkCacheLimit => '图片缓存上限';
 
   @override
-  String get artworkCacheLimitDescription =>
-      '海报、背景图和演职人员照片。达到上限时先删除最早下载的图片，已锁定的图片不会删除。';
+  String get artworkCacheLimitDescription => '超出上限时清理最早下载的图片，保留已锁定图片。';
 
   @override
   String get metadataProgressDone => '刮削完成';
@@ -1717,7 +1729,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrSettingsTitle => '语音识别';
 
   @override
-  String get asrModelFooter => '本机 Whisper 多语言模型。文件按大小与 SHA-256 校验后启用，不会自动下载。';
+  String get asrModelFooter => '模型需手动下载，校验后启用。';
 
   @override
   String get asrModelDownload => '下载';
@@ -1764,7 +1776,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrRemoveService => '删除';
 
   @override
-  String get asrServicePrivacy => '仅在你允许后上传提取的音频，不发送视频链接或 NAS 凭据。';
+  String get asrServicePrivacy => '经你允许后上传音频，不含视频链接或 NAS 凭据。';
 
   @override
   String get asrServiceName => '名称';
@@ -3964,7 +3976,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiCustomService => '自带服务';
 
   @override
-  String get aiCustomServiceHint => '取消勾选后，可填写自己的 API 服务。切换时会保留自带配置。';
+  String get aiCustomServiceHint => '填写自己的 API 服务，原配置会保留。';
 
   @override
   String get detailVideoFile => '视频文件';
@@ -3988,8 +4000,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceSettings => '语音转写';
 
   @override
-  String get voiceSettingsHint =>
-      '独立配置 OpenAI 转写地址、模型和 API Key。停止录音后才会将音频发送到此服务，点停止会把文字填入输入框供修改，点发送则转写后直接发送。支持 Android、iOS、macOS 和 Windows，其他平台暂不支持录音。';
+  String get voiceSettingsHint => '停止录音后上传：点停止可编辑文字，点发送则直接发送。';
 
   @override
   String get voiceSettingsError => '请在设置中检查转写地址、模型和 API Key，密钥须成功保存到本机安全存储。';
@@ -4242,14 +4253,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tmdbCloudHint =>
-      '通过 OpenPlayX 云端查询影视信息，无需配置 TMDB 令牌。片名、年份、ID 和语言会经 OpenPlayX 发送至 TMDB，视频和私人路径保留在本机。';
+      '无需令牌。片名、年份、ID 和语言经 OpenPlayX 发送至 TMDB，视频和私人路径不上传。';
 
   @override
-  String get tmdbLocalHint => '使用自己的读取访问令牌直接连接 TMDB，令牌保存在本机。';
+  String get tmdbLocalHint => '使用自己的 TMDB 令牌直连，令牌仅存本机。';
 
   @override
-  String get voiceCloudHint =>
-      '使用 OpenPlayX 云端语音转文字，无需填写 API Key。录音会经 OpenPlayX 发送至 OpenAI 进行转录。';
+  String get voiceCloudHint => '录音经 OpenPlayX 发送至 OpenAI 转写，无需密钥。';
 
   @override
   String get voiceConnectionOk => '连接成功，转写服务已接受测试音频。';
@@ -4258,14 +4268,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceConnectionTimeout => '连接测试超时，请检查服务地址和网络后重试。';
 
   @override
-  String get voiceConnectionTestHint =>
-      '测试连接会使用当前配置向服务发送 1 秒生成的静音，不使用麦克风，也不会保存修改。';
+  String get voiceConnectionTestHint => '发送 1 秒静音测试，不使用麦克风或保存修改。';
 
   @override
   String get llmModelSettings => 'LLM 模型';
 
   @override
   String get whisperModelSettings => 'Whisper 模型';
+
+  @override
+  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get settingsPlayer => '播放器';
@@ -4300,9 +4312,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectorSourceRestore => '恢复显示';
-
-  @override
-  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
@@ -4559,7 +4568,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackShare => '分享范围';
 
   @override
-  String get webPlaybackShareHelp => '只有勾选且启用的媒体库目录会被分享，取消分享会结束对应播放。';
+  String get webPlaybackShareHelp => '仅分享已勾选且启用的目录，取消后结束对应播放。';
 
   @override
   String get webPlaybackNoScopes => '请先将目录加入媒体库并完成扫描。';
@@ -4577,7 +4586,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackDirect => '原画直出';
 
   @override
-  String get webPlaybackKeepOpen => '保持 OpenPlayX 运行。当前版本支持原画直出，格式兼容性取决于浏览器。';
+  String get webPlaybackKeepOpen => '请保持 App 运行，播放格式取决于浏览器支持。';
 
   @override
   String get webPlaybackHttpNotice => '请在可信局域网使用，HTTP 传输未加密。关闭服务会断开所有设备。';
@@ -4669,7 +4678,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncCandidates => '离线续播候选';
 
   @override
-  String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
+  String get syncEmpty => '暂无共享记录。';
 
   @override
   String get syncOnlyEpisode => '字幕选择：仅本集／资源';
@@ -4753,8 +4762,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription =>
-      '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
+  String get syncSpaceDescription => '创建或加入空间，共享媒体和观看记录，无需邮箱。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -4822,8 +4830,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceKeyMissing => '本设备还未同步密码';
 
   @override
-  String get syncSpaceKeyMissingDescription =>
-      '同步过来的连接暂时没有密码。由持有空间密钥的设备批准后，密码会自动同步。';
+  String get syncSpaceKeyMissingDescription => '请由持有空间密钥的设备批准密码同步。';
 
   @override
   String get syncSpaceGetKey => '从已有设备获取';
@@ -4867,7 +4874,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceAccountLinked => '已关联邮箱账号';
 
   @override
-  String get syncSpaceAccountDescription => '关联后可通过邮箱访问本空间，已有设备和同步数据保持不变。';
+  String get syncSpaceAccountDescription => '关联邮箱后可通过邮箱访问此空间。';
 
   @override
   String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
@@ -4944,8 +4951,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorBindTitle => '绑定 Connector';
 
   @override
-  String get connectorBindHint =>
-      '在 Connector 网页生成配对码，扫描二维码或在这里输入配对码，即可绑定到当前空间，无需邮箱账号。';
+  String get connectorBindHint => '在 Connector 网页生成配对码，扫码或输入后绑定。';
 
   @override
   String connectorBindConfirm(String name, String space, String code) {
@@ -4971,8 +4977,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
 
   @override
-  String get connectorBindAdminRequired =>
-      '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
+  String get connectorBindAdminRequired => '请在空间管理员设备上扫码绑定 Connector。';
 
   @override
   String get connectorKeyTitle => '授权密码同步';
@@ -5086,18 +5091,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncProgressQueued => '等待上传';
 
   @override
-  String get syncProgressQueuedHint =>
-      '本机已记录、但还没发送到服务器的播放进度（开始播放、播放中的进度点、暂停或退出时的位置）。网络恢复或下次同步时会自动上传。';
+  String get syncProgressQueuedHint => '联网后自动上传。';
 
   @override
   String get syncProgressUnmapped => '等待资源登记';
 
   @override
-  String get syncProgressUnmappedHint => '影片还没登记为共享资源时，进度先保存在本机；登记完成后会转入上传队列。';
+  String get syncProgressUnmappedHint => '资源登记后自动加入上传队列。';
 
   @override
-  String get syncProgressUploadsFooter =>
-      '这里只统计播放进度。媒体目录上传看页面顶部的进度条；来源、字幕等设置修改会直接保存到服务器，不会在这里排队。';
+  String get syncProgressUploadsFooter => '仅统计播放进度；媒体目录上传进度见页面顶部。';
 
   @override
   String get serverEnvironment => '服务器环境';
@@ -5109,7 +5112,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverTest => '测试服务器（api-local）';
 
   @override
-  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+  String get serverEnvironmentDescription => '切换服务器后需重启 App。';
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -5138,7 +5141,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncWatchGroupName => '分组名称';
 
   @override
-  String get syncWatchGroupHint => '同组设备共用播放位置、已看状态和继续观看列表。所有分组都能观看共享内容。';
+  String get syncWatchGroupHint => '同组共用观看进度，各组均可观看共享内容。';
 
   @override
   String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
@@ -5150,7 +5153,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncScanImageFailed => '未能识别有效的二维码，请选择未过期的加入截图。';
 
   @override
-  String get spaceManagementTitle => '空间管理';
+  String get spaceManagementTitle => '共享与同步';
 
   @override
   String get spaceHomeHint => '管理家庭共享内容、观看分组和接入设备。';
@@ -5584,7 +5587,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get scanExtensions => '扫描的文件后缀';
 
   @override
-  String get scanExtensionsHelp => '预览和入库只保留选中后缀的文件。以点开头的隐藏文件始终会被忽略。';
+  String get scanExtensionsHelp => '仅扫描选中的后缀，忽略隐藏文件。';
 
   @override
   String get scanExtensionsAllFiles => '未选择任何后缀：将保留所有文件。';
@@ -6034,8 +6037,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataConfigure => '配置 TMDB';
 
   @override
-  String get metadataPrivacy =>
-      '入库的影视会在后台自动识别，仅向 TMDB 发送必要的名称、年份、ID 和语言，不上传视频或私人路径。';
+  String get metadataPrivacy => '自动识别影视，仅向 TMDB 发送片名、年份、ID 和语言。';
 
   @override
   String get metadataSaved => 'TMDB 配置已保存';
@@ -6211,7 +6213,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiModelSettings => '模型设置';
 
   @override
-  String get aiProviderDescription => '支持 OpenAI 兼容接口，API Key 保存在本机。';
+  String get aiProviderDescription => '支持 OpenAI 兼容接口，密钥仅存本机。';
 
   @override
   String get aiEndpoint => 'API 域名';
@@ -6478,7 +6480,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get developerMode => '开发调试';
 
   @override
-  String get developerModeDescription => '开启后显示调试入口，例如媒体详情页右上角的“影视信息”按钮。';
+  String get developerModeDescription => '显示调试入口。';
+
+  @override
+  String get debugToolsSwitch => '调试工具开关';
+
+  @override
+  String get developerEntryUnlocked => '已开启开发调试入口';
+
+  @override
+  String get developerEntryAlreadyUnlocked => '开发调试入口已开启';
+
+  @override
+  String developerUnlockRemaining(int count) {
+    return '再点击 $count 次开启开发调试';
+  }
 
   @override
   String get metadataConfigureInSettings => '请在“设置 → TMDB”中配置读取访问令牌后再搜索。';
@@ -6528,8 +6544,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get artworkCacheLimit => '图片缓存上限';
 
   @override
-  String get artworkCacheLimitDescription =>
-      '海报、背景图和演职人员照片。达到上限时先删除最早下载的图片，已锁定的图片不会删除。';
+  String get artworkCacheLimitDescription => '超出上限时清理最早下载的图片，保留已锁定图片。';
 
   @override
   String get metadataProgressDone => '刮削完成';
@@ -6913,7 +6928,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrSettingsTitle => '语音识别';
 
   @override
-  String get asrModelFooter => '本机 Whisper 多语言模型。文件按大小与 SHA-256 校验后启用，不会自动下载。';
+  String get asrModelFooter => '模型需手动下载，校验后启用。';
 
   @override
   String get asrModelDownload => '下载';
@@ -6960,7 +6975,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrRemoveService => '删除';
 
   @override
-  String get asrServicePrivacy => '仅在你允许后上传提取的音频，不发送视频链接或 NAS 凭据。';
+  String get asrServicePrivacy => '经你允许后上传音频，不含视频链接或 NAS 凭据。';
 
   @override
   String get asrServiceName => '名称';
@@ -9160,7 +9175,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiCustomService => '自带服务';
 
   @override
-  String get aiCustomServiceHint => '取消勾选后，可填写自己的 API 服务。切换时会保留自带配置。';
+  String get aiCustomServiceHint => '填写自己的 API 服务，原配置会保留。';
 
   @override
   String get detailVideoFile => '视频文件';
@@ -9184,8 +9199,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get voiceSettings => '语音转写';
 
   @override
-  String get voiceSettingsHint =>
-      '独立配置 OpenAI 转写地址、模型和 API Key。停止录音后才会将音频发送到此服务，点停止会把文字填入输入框供修改，点发送则转写后直接发送。支持 Android、iOS、macOS 和 Windows，其他平台暂不支持录音。';
+  String get voiceSettingsHint => '停止录音后上传：点停止可编辑文字，点发送则直接发送。';
 
   @override
   String get voiceSettingsError => '请在设置中检查转写地址、模型和 API Key，密钥须成功保存到本机安全存储。';
@@ -9438,14 +9452,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tmdbCloudHint =>
-      '通过 OpenPlayX 云端查询影视信息，无需配置 TMDB 令牌。片名、年份、ID 和语言会经 OpenPlayX 发送至 TMDB，视频和私人路径保留在本机。';
+      '无需令牌。片名、年份、ID 和语言经 OpenPlayX 发送至 TMDB，视频和私人路径不上传。';
 
   @override
-  String get tmdbLocalHint => '使用自己的读取访问令牌直接连接 TMDB，令牌保存在本机。';
+  String get tmdbLocalHint => '使用自己的 TMDB 令牌直连，令牌仅存本机。';
 
   @override
-  String get voiceCloudHint =>
-      '使用 OpenPlayX 云端语音转文字，无需填写 API Key。录音会经 OpenPlayX 发送至 OpenAI 进行转录。';
+  String get voiceCloudHint => '录音经 OpenPlayX 发送至 OpenAI 转写，无需密钥。';
 
   @override
   String get voiceConnectionOk => '连接成功，转写服务已接受测试音频。';
@@ -9454,14 +9467,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get voiceConnectionTimeout => '连接测试超时，请检查服务地址和网络后重试。';
 
   @override
-  String get voiceConnectionTestHint =>
-      '测试连接会使用当前配置向服务发送 1 秒生成的静音，不使用麦克风，也不会保存修改。';
+  String get voiceConnectionTestHint => '发送 1 秒静音测试，不使用麦克风或保存修改。';
 
   @override
   String get llmModelSettings => 'LLM 模型';
 
   @override
   String get whisperModelSettings => 'Whisper 模型';
+
+  @override
+  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get settingsPlayer => '播放器';
@@ -9496,9 +9511,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get connectorSourceRestore => '恢复显示';
-
-  @override
-  String get assistantAdvancedSettings => '高级设置';
 
   @override
   String get connectorSourceNoneHidden => '没有已隐藏的来源';
@@ -9755,7 +9767,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackShare => '分享范围';
 
   @override
-  String get webPlaybackShareHelp => '只有勾选且启用的媒体库目录会被分享，取消分享会结束对应播放。';
+  String get webPlaybackShareHelp => '仅分享已勾选且启用的目录，取消后结束对应播放。';
 
   @override
   String get webPlaybackNoScopes => '请先将目录加入媒体库并完成扫描。';
@@ -9773,7 +9785,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackDirect => '原画直出';
 
   @override
-  String get webPlaybackKeepOpen => '保持 OpenPlayX 运行。当前版本支持原画直出，格式兼容性取决于浏览器。';
+  String get webPlaybackKeepOpen => '请保持 App 运行，播放格式取决于浏览器支持。';
 
   @override
   String get webPlaybackHttpNotice => '请在可信局域网使用，HTTP 传输未加密。关闭服务会断开所有设备。';
@@ -9865,7 +9877,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncCandidates => '离线续播候选';
 
   @override
-  String get syncEmpty => '暂无共享记录。本机的网络来源会自动加入，扫描后的资源随后同步。';
+  String get syncEmpty => '暂无共享记录。';
 
   @override
   String get syncOnlyEpisode => '字幕选择：仅本集／资源';
@@ -9949,8 +9961,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription =>
-      '创建空间或与已有设备配对即可，无需邮箱。加入后，本设备会自动获得空间内媒体服务的远程访问权限。';
+  String get syncSpaceDescription => '创建或加入空间，共享媒体和观看记录，无需邮箱。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -10018,8 +10029,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceKeyMissing => '本设备还未同步密码';
 
   @override
-  String get syncSpaceKeyMissingDescription =>
-      '同步过来的连接暂时没有密码。由持有空间密钥的设备批准后，密码会自动同步。';
+  String get syncSpaceKeyMissingDescription => '请由持有空间密钥的设备批准密码同步。';
 
   @override
   String get syncSpaceGetKey => '从已有设备获取';
@@ -10063,7 +10073,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceAccountLinked => '已关联邮箱账号';
 
   @override
-  String get syncSpaceAccountDescription => '关联后可通过邮箱访问本空间，已有设备和同步数据保持不变。';
+  String get syncSpaceAccountDescription => '关联邮箱后可通过邮箱访问此空间。';
 
   @override
   String get syncSpaceAccountConflict => '该邮箱或空间已有关联，请使用原空间。两个空间的数据不会自动合并。';
@@ -10140,8 +10150,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorBindTitle => '绑定 Connector';
 
   @override
-  String get connectorBindHint =>
-      '在 Connector 网页生成配对码，扫描二维码或在这里输入配对码，即可绑定到当前空间，无需邮箱账号。';
+  String get connectorBindHint => '在 Connector 网页生成配对码，扫码或输入后绑定。';
 
   @override
   String connectorBindConfirm(String name, String space, String code) {
@@ -10167,8 +10176,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorBindFailed => '未能绑定 Connector，请检查网络，并确认本设备是空间管理员。';
 
   @override
-  String get connectorBindAdminRequired =>
-      '请在空间管理员设备上打开「同步空间 → 绑定 Connector」，扫描 Connector 的二维码。绑定后，本成员设备即可使用空间内的媒体服务。';
+  String get connectorBindAdminRequired => '请在空间管理员设备上扫码绑定 Connector。';
 
   @override
   String get connectorKeyTitle => '授权密码同步';
@@ -10282,18 +10290,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncProgressQueued => '等待上传';
 
   @override
-  String get syncProgressQueuedHint =>
-      '本机已记录、但还没发送到服务器的播放进度（开始播放、播放中的进度点、暂停或退出时的位置）。网络恢复或下次同步时会自动上传。';
+  String get syncProgressQueuedHint => '联网后自动上传。';
 
   @override
   String get syncProgressUnmapped => '等待资源登记';
 
   @override
-  String get syncProgressUnmappedHint => '影片还没登记为共享资源时，进度先保存在本机；登记完成后会转入上传队列。';
+  String get syncProgressUnmappedHint => '资源登记后自动加入上传队列。';
 
   @override
-  String get syncProgressUploadsFooter =>
-      '这里只统计播放进度。媒体目录上传看页面顶部的进度条；来源、字幕等设置修改会直接保存到服务器，不会在这里排队。';
+  String get syncProgressUploadsFooter => '仅统计播放进度；媒体目录上传进度见页面顶部。';
 
   @override
   String get serverEnvironment => '服务器环境';
@@ -10305,7 +10311,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get serverTest => '测试服务器（api-local）';
 
   @override
-  String get serverEnvironmentDescription => '下方显示当前服务器。更改将在重启 App 后生效。';
+  String get serverEnvironmentDescription => '切换服务器后需重启 App。';
 
   @override
   String get serverSwitchTitle => '下次启动时切换服务器？';
@@ -10334,7 +10340,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncWatchGroupName => '分组名称';
 
   @override
-  String get syncWatchGroupHint => '同组设备共用播放位置、已看状态和继续观看列表。所有分组都能观看共享内容。';
+  String get syncWatchGroupHint => '同组共用观看进度，各组均可观看共享内容。';
 
   @override
   String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
@@ -10346,7 +10352,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncScanImageFailed => '未能识别有效的二维码，请选择未过期的加入截图。';
 
   @override
-  String get spaceManagementTitle => '空间管理';
+  String get spaceManagementTitle => '共享与同步';
 
   @override
   String get spaceHomeHint => '管理家庭共享内容、观看分组和接入设备。';
@@ -10780,7 +10786,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scanExtensions => '掃描的檔案副檔名';
 
   @override
-  String get scanExtensionsHelp => '預覽與入庫只保留選取副檔名的檔案。以點開頭的隱藏檔案一律忽略。';
+  String get scanExtensionsHelp => '僅掃描選取的副檔名，忽略隱藏檔案。';
 
   @override
   String get scanExtensionsAllFiles => '未選取任何副檔名：將保留所有檔案。';
@@ -11230,8 +11236,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataConfigure => '設定 TMDB';
 
   @override
-  String get metadataPrivacy =>
-      '加入媒體庫的影視會在背景自動識別，僅向 TMDB 傳送必要的名稱、年份、ID 和語言，不上傳影片或私人路徑。';
+  String get metadataPrivacy => '自動識別影視，僅向 TMDB 傳送片名、年份、ID 和語言。';
 
   @override
   String get metadataSaved => 'TMDB 設定已儲存';
@@ -11407,7 +11412,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiModelSettings => '模型設定';
 
   @override
-  String get aiProviderDescription => '支援 OpenAI 相容介面，API Key 儲存在本機。';
+  String get aiProviderDescription => '支援 OpenAI 相容介面，金鑰僅存本機。';
 
   @override
   String get aiEndpoint => 'API 網域';
@@ -11674,7 +11679,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get developerMode => '開發偵錯';
 
   @override
-  String get developerModeDescription => '開啟後顯示偵錯入口，例如媒體詳情頁右上角的「影視資訊」按鈕。';
+  String get developerModeDescription => '顯示除錯入口。';
+
+  @override
+  String get debugToolsSwitch => '偵錯工具開關';
+
+  @override
+  String get developerEntryUnlocked => '已開啟開發偵錯入口';
+
+  @override
+  String get developerEntryAlreadyUnlocked => '開發偵錯入口已開啟';
+
+  @override
+  String developerUnlockRemaining(int count) {
+    return '再點擊 $count 次開啟開發偵錯';
+  }
 
   @override
   String get metadataConfigureInSettings => '請在「設定 → TMDB」中設定讀取存取權杖後再搜尋。';
@@ -11724,8 +11743,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get artworkCacheLimit => '圖片快取上限';
 
   @override
-  String get artworkCacheLimitDescription =>
-      '海報、背景圖和演職人員照片。達到上限時先刪除最早下載的圖片，已鎖定的圖片不會刪除。';
+  String get artworkCacheLimitDescription => '超出上限時清理最早下載的圖片，保留已鎖定圖片。';
 
   @override
   String get metadataProgressDone => '刮削完成';
@@ -12109,7 +12127,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrSettingsTitle => '語音辨識';
 
   @override
-  String get asrModelFooter => '本機 Whisper 多語言模型。檔案依大小與 SHA-256 驗證後啟用，不會自動下載。';
+  String get asrModelFooter => '模型需手動下載，驗證後啟用。';
 
   @override
   String get asrModelDownload => '下載';
@@ -12156,7 +12174,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrRemoveService => '刪除';
 
   @override
-  String get asrServicePrivacy => '僅在你允許後上傳擷取的音訊，不傳送影片連結或 NAS 憑證。';
+  String get asrServicePrivacy => '經你允許後上傳音訊，不含影片連結或 NAS 憑證。';
 
   @override
   String get asrServiceName => '名稱';
@@ -14356,7 +14374,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiCustomService => '自備服務';
 
   @override
-  String get aiCustomServiceHint => '取消勾選後，可填寫自己的 API 服務。切換時會保留自備設定。';
+  String get aiCustomServiceHint => '填寫自己的 API 服務，原設定會保留。';
 
   @override
   String get detailVideoFile => '影片檔案';
@@ -14380,8 +14398,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get voiceSettings => '語音轉寫';
 
   @override
-  String get voiceSettingsHint =>
-      '獨立設定 OpenAI 轉寫位址、模型和 API Key。停止錄音後才會將音訊傳送至此服務，點停止會把文字填入輸入框供修改，點傳送則轉寫後直接傳送。支援 Android、iOS、macOS 和 Windows，其他平台暫不支援錄音。';
+  String get voiceSettingsHint => '停止錄音後上傳：點停止可編輯文字，點傳送則直接傳送。';
 
   @override
   String get voiceSettingsError => '請在設定中檢查轉寫位址、模型和 API Key，金鑰須成功儲存至本機安全儲存空間。';
@@ -14634,14 +14651,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tmdbCloudHint =>
-      '透過 OpenPlayX 雲端查詢影視資訊，無需設定 TMDB 權杖。片名、年份、ID 和語言會經 OpenPlayX 傳送至 TMDB，影片和私人路徑保留在本機。';
+      '無需權杖。片名、年份、ID 和語言經 OpenPlayX 傳送至 TMDB，影片和私人路徑不上傳。';
 
   @override
-  String get tmdbLocalHint => '使用自己的讀取存取權杖直接連線 TMDB，權杖儲存在本機。';
+  String get tmdbLocalHint => '使用自己的 TMDB 權杖直連，權杖僅存本機。';
 
   @override
-  String get voiceCloudHint =>
-      '使用 OpenPlayX 雲端語音轉文字，無需填寫 API Key。錄音會經 OpenPlayX 傳送至 OpenAI 進行轉錄。';
+  String get voiceCloudHint => '錄音經 OpenPlayX 傳送至 OpenAI 轉寫，無需金鑰。';
 
   @override
   String get voiceConnectionOk => '連線成功，轉寫服務已接受測試音訊。';
@@ -14650,14 +14666,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get voiceConnectionTimeout => '連線測試逾時，請檢查服務位址與網路後重試。';
 
   @override
-  String get voiceConnectionTestHint =>
-      '測試連線會使用目前設定向服務傳送 1 秒產生的靜音，不使用麥克風，也不會儲存修改。';
+  String get voiceConnectionTestHint => '傳送 1 秒靜音測試，不使用麥克風或儲存修改。';
 
   @override
   String get llmModelSettings => 'LLM 模型';
 
   @override
   String get whisperModelSettings => 'Whisper 模型';
+
+  @override
+  String get assistantAdvancedSettings => '進階設定';
 
   @override
   String get settingsPlayer => '播放器';
@@ -14692,9 +14710,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get connectorSourceRestore => '恢復顯示';
-
-  @override
-  String get assistantAdvancedSettings => '進階設定';
 
   @override
   String get connectorSourceNoneHidden => '沒有已隱藏的來源';
@@ -14951,7 +14966,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackShare => '分享範圍';
 
   @override
-  String get webPlaybackShareHelp => '只有勾選且啟用的媒體庫目錄會被分享，取消分享會結束對應播放。';
+  String get webPlaybackShareHelp => '僅分享已勾選且啟用的目錄，取消後結束對應播放。';
 
   @override
   String get webPlaybackNoScopes => '請先將目錄加入媒體庫並完成掃描。';
@@ -14969,7 +14984,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackDirect => '原畫直出';
 
   @override
-  String get webPlaybackKeepOpen => '保持 OpenPlayX 執行。目前版本支援原畫直出，格式相容性取決於瀏覽器。';
+  String get webPlaybackKeepOpen => '請保持 App 執行，播放格式取決於瀏覽器支援。';
 
   @override
   String get webPlaybackHttpNotice => '請在可信區域網路使用，HTTP 傳輸未加密。關閉服務會中斷所有裝置。';
@@ -15061,7 +15076,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncCandidates => '離線續播候選';
 
   @override
-  String get syncEmpty => '暫無共享記錄。本機的網路來源會自動加入，掃描後的資源隨後同步。';
+  String get syncEmpty => '暫無共享記錄。';
 
   @override
   String get syncOnlyEpisode => '字幕選擇：僅本集／資源';
@@ -15145,8 +15160,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空間';
 
   @override
-  String get syncSpaceDescription =>
-      '建立空間或與現有裝置配對即可，無需電郵。加入後，此裝置會自動獲得空間內媒體服務的遠端存取權限。';
+  String get syncSpaceDescription => '建立或加入空間，共享媒體和觀看記錄，無需電子郵件。';
 
   @override
   String get syncSpaceCreating => '正在建立空間…';
@@ -15214,8 +15228,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceKeyMissing => '本裝置尚未同步密碼';
 
   @override
-  String get syncSpaceKeyMissingDescription =>
-      '同步過來的連線暫時沒有密碼。由持有空間金鑰的裝置批准後，密碼會自動同步。';
+  String get syncSpaceKeyMissingDescription => '請由持有空間金鑰的裝置核准密碼同步。';
 
   @override
   String get syncSpaceGetKey => '從現有裝置取得';
@@ -15259,7 +15272,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceAccountLinked => '已關聯電郵帳號';
 
   @override
-  String get syncSpaceAccountDescription => '關聯後可透過電郵存取本空間，現有裝置與同步資料維持不變。';
+  String get syncSpaceAccountDescription => '關聯電子郵件後可透過電子郵件存取此空間。';
 
   @override
   String get syncSpaceAccountConflict => '該電郵或空間已建立關聯，請使用原空間。兩個空間的資料不會自動合併。';
@@ -15336,8 +15349,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorBindTitle => '綁定 Connector';
 
   @override
-  String get connectorBindHint =>
-      '在 Connector 網頁產生配對碼，掃描 QR 碼或在這裡輸入配對碼，即可綁定到目前空間，無需電子郵件帳號。';
+  String get connectorBindHint => '在 Connector 網頁產生配對碼，掃碼或輸入後綁定。';
 
   @override
   String connectorBindConfirm(String name, String space, String code) {
@@ -15363,8 +15375,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorBindFailed => '無法綁定 Connector，請檢查網路，並確認本裝置是空間管理員。';
 
   @override
-  String get connectorBindAdminRequired =>
-      '請在空間管理員裝置上開啟「同步空間 → 綁定 Connector」，掃描 Connector 的 QR 碼。綁定後，本成員裝置即可使用空間內的媒體服務。';
+  String get connectorBindAdminRequired => '請在空間管理員裝置上掃碼綁定 Connector。';
 
   @override
   String get connectorKeyTitle => '授權密碼同步';
@@ -15478,18 +15489,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncProgressQueued => '等待上傳';
 
   @override
-  String get syncProgressQueuedHint =>
-      '本機已記錄、但還沒傳送到伺服器的播放進度（開始播放、播放中的進度點、暫停或退出時的位置）。網路恢復或下次同步時會自動上傳。';
+  String get syncProgressQueuedHint => '連線後自動上傳。';
 
   @override
   String get syncProgressUnmapped => '等待資源登記';
 
   @override
-  String get syncProgressUnmappedHint => '影片還沒登記為共用資源時，進度先儲存在本機；登記完成後會轉入上傳佇列。';
+  String get syncProgressUnmappedHint => '資源登記後自動加入上傳佇列。';
 
   @override
-  String get syncProgressUploadsFooter =>
-      '這裡只統計播放進度。媒體目錄上傳看頁面頂部的進度列；來源、字幕等設定修改會直接儲存到伺服器，不會在這裡排隊。';
+  String get syncProgressUploadsFooter => '僅統計播放進度；媒體目錄上傳進度見頁面頂部。';
 
   @override
   String get serverEnvironment => '伺服器環境';
@@ -15501,7 +15510,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get serverTest => '測試伺服器（api-local）';
 
   @override
-  String get serverEnvironmentDescription => '下方顯示目前的伺服器。變更將在重新啟動 App 後生效。';
+  String get serverEnvironmentDescription => '切換伺服器後需重新啟動 App。';
 
   @override
   String get serverSwitchTitle => '下次啟動時切換伺服器？';
@@ -15530,7 +15539,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncWatchGroupName => '分組名稱';
 
   @override
-  String get syncWatchGroupHint => '同組裝置共用播放位置、已看狀態和繼續觀看清單。所有分組都能觀看共享內容。';
+  String get syncWatchGroupHint => '同組共用觀看進度，各組均可觀看共享內容。';
 
   @override
   String get syncWatchGroupChangeHint => '改組後使用目標組的進度，原組紀錄保留，不合併。正在播放的紀錄仍歸原組。';
@@ -15542,7 +15551,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncScanImageFailed => '未能識別有效的 QR 碼，請選擇未過期的加入截圖。';
 
   @override
-  String get spaceManagementTitle => '空間管理';
+  String get spaceManagementTitle => '共享與同步';
 
   @override
   String get spaceHomeHint => '管理家庭共享內容、觀看分組和接入裝置。';

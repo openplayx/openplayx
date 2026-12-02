@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
 import '../../capabilities/space/space_model.dart';
@@ -12,14 +13,26 @@ class AppThemeController extends ChangeNotifier {
     AppPalette? initialPalette,
     String initialLanguage = 'system',
     bool initialDeveloperMode = false,
+    bool? initialDeveloperEntryUnlocked,
+    Future<String> Function()? appVersion,
   }) : _palette = initialPalette ?? AppPalette.parse(initialMode?.name),
        _language = initialLanguage,
-       _developerMode = initialDeveloperMode;
+       _developerMode = initialDeveloperMode,
+       _developerEntryUnlocked =
+           initialDeveloperEntryUnlocked ?? initialDeveloperMode,
+       _appVersion =
+           appVersion ??
+           (() async => (await PackageInfo.fromPlatform()).version);
   SourceConfigurationService? _configuration;
   bool _ownsConfiguration = false;
   AppPalette _palette;
   String _language;
   bool _developerMode;
+  bool _developerEntryUnlocked;
+  final Future<String> Function() _appVersion;
+
+  /// Taps on the About version number that unlock the developer entry.
+  static const developerUnlockTaps = 8;
   bool _followSystemOrientation = true;
   bool get followSystemOrientation => _followSystemOrientation;
 
@@ -70,13 +83,18 @@ class AppThemeController extends ChangeNotifier {
         _configuration?.appearance('subtitleLanguage') ?? 'system';
   }
 
-
   ThemeMode get mode => _palette.mode;
   AppPalette get palette => _palette;
   String get language => _language;
 
   /// Shows developer/debug entry points (e.g. the raw metadata page).
-  bool get developerMode => _developerMode;
+  /// Only effective while the developer settings entry is unlocked, so an
+  /// upgrade that hides the entry cannot leave debug tools stuck on.
+  bool get developerMode => _developerMode && _developerEntryUnlocked;
+
+  /// The developer settings entry is hidden until the About version number is
+  /// tapped [developerUnlockTaps] times; it stays for this APP version only.
+  bool get developerEntryUnlocked => _developerEntryUnlocked;
   String? get saveError => _saveError;
   Locale? get locale => switch (_language) {
     'en' => const Locale('en'),
@@ -100,6 +118,10 @@ class AppThemeController extends ChangeNotifier {
       _palette = _readPalette(value);
       _language = _configuration!.appearance('language') ?? 'system';
       _developerMode = _configuration!.appearance('developerMode') == 'true';
+      final unlockedFor = _configuration!.appearance('developerEntryVersion');
+      if (unlockedFor?.isNotEmpty == true) {
+        _developerEntryUnlocked = await _currentVersion() == unlockedFor;
+      }
       _followSystemOrientation =
           _configuration!.appearance('followSystemOrientation') != 'false';
       _readSubtitlePreferences();
@@ -154,6 +176,22 @@ class AppThemeController extends ChangeNotifier {
     if (!await _save('language', value)) return;
     _language = _configuration?.appearance('language') ?? value;
     notifyListeners();
+  }
+
+  Future<String?> _currentVersion() async {
+    try {
+      return await _appVersion();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> unlockDeveloperEntry() async {
+    if (_developerEntryUnlocked) return;
+    _developerEntryUnlocked = true;
+    notifyListeners();
+    final version = await _currentVersion();
+    if (version != null) await _save('developerEntryVersion', version);
   }
 
   Future<void> setDeveloperMode(bool value) async {

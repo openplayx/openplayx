@@ -146,6 +146,8 @@ flutter:
     - assets/branding/plex.svg
     - assets/branding/jellyfin.svg
     - assets/branding/emby.svg
+    - assets/branding/onedrive.svg
+    - assets/branding/dropbox.svg
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

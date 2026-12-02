@@ -107,29 +107,33 @@ class AiTextMessage extends StatelessWidget {
           ),
           onTapLink: (_, href, _) => _link(context, href),
         ),
-        if (streaming)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(l.aiReplying, style: theme.textTheme.muted),
-          )
-        else
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              message: l.shadCopy,
-              child: Semantics(
-                button: true,
-                label: l.shadCopy,
-                child: ShadIconButton.ghost(
-                  width: 32,
-                  height: 32,
-                  foregroundColor: colors.mutedForeground,
-                  icon: const Icon(AppIcons.copy, size: 15),
-                  onPressed: () => Clipboard.setData(ClipboardData(text: text)),
+        // Keep the footer height stable when generation finishes.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
+          child: streaming
+              ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(l.aiReplying, style: theme.textTheme.muted),
+                )
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Tooltip(
+                    message: l.shadCopy,
+                    child: Semantics(
+                      button: true,
+                      label: l.shadCopy,
+                      child: ShadIconButton.ghost(
+                        width: 32,
+                        height: 32,
+                        foregroundColor: colors.mutedForeground,
+                        icon: const Icon(AppIcons.copy, size: 15),
+                        onPressed: () =>
+                            Clipboard.setData(ClipboardData(text: text)),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+        ),
       ],
     );
   }

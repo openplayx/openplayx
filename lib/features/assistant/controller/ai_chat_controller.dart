@@ -32,6 +32,7 @@ class AiChatController extends ChangeNotifier {
     );
     voice.addListener(_voiceChanged);
     _conversationId = coordinator.conversationId;
+    _presentation = _presentationState;
     draft.text = coordinator.draft;
     draft.addListener(_saveDraft);
     coordinator.addListener(_changed);
@@ -67,9 +68,22 @@ class AiChatController extends ChangeNotifier {
   AiChatAnchor? takeHandoff(String surface) =>
       _handoffs.remove('$_conversationId:$surface');
 
+  // Token deltas belong to the message adapter. Only changes that affect the
+  // surrounding UI should rebuild the page and composer.
+  (String, bool, bool, int) get _presentationState => (
+    coordinator.conversationId,
+    coordinator.busy,
+    coordinator.configured,
+    coordinator.turns.length,
+  );
+  late (String, bool, bool, int) _presentation;
+
   bool _disposed = false;
   void _saveDraft() => coordinator.saveDraft(draft.text);
   void _changed() {
+    final next = _presentationState;
+    if (next == _presentation) return;
+    _presentation = next;
     if (_conversationId != coordinator.conversationId) {
       unawaited(voice.cancel());
       _conversationId = coordinator.conversationId;

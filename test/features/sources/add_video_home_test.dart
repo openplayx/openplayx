@@ -59,6 +59,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('home-add-video-empty')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('add-video-baidu')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       await tester.enterText(

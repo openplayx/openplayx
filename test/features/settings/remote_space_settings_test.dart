@@ -56,6 +56,12 @@ void main() {
               library.configuration,
               namespace: 'sync_space',
               client: MockClient((request) async {
+                if (request.url.path.endsWith('/devices/register')) {
+                  return http.Response(
+                    jsonEncode({'deviceId': 'settings-admin', 'role': 'admin'}),
+                    200,
+                  );
+                }
                 return http.Response(jsonEncode(profile()), 200);
               }),
             ),

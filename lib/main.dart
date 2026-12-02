@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'app/app.dart';
 import 'app/debug_seed/debug_seed.dart';
 import 'app/player_window.dart';
+import 'app/snapshot_tour.dart';
 import 'features/settings/app_theme_controller.dart';
 import 'ui/theme/system_ui.dart';
 import 'ui/adaptive/app_experience.dart';
@@ -34,5 +35,7 @@ Future<void> main(List<String> args) async {
     await AnalyticsService.instance.load();
     await initializeAnalyticsWindowBridge();
     runApp(OpenPlayXApp(appearance: appearance));
+    // Debug/profile builds only: drives the App for screenshot runs.
+    SnapshotTour.startIfRequested(appearance);
   });
 }
