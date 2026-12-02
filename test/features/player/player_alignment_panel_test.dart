@@ -37,9 +37,13 @@ void main() {
         await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
         await tester.pumpAndSettle();
         final mobile = layout.$1 != TargetPlatform.macOS;
-        await tester.tap(
-          find.byTooltip(mobile ? 'Subtitles' : 'Audio & subtitles'),
-        );
+        if (mobile) {
+          await tester.tap(find.byTooltip('More playback settings'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Subtitles'));
+        } else {
+          await tester.tap(find.byTooltip('Audio & subtitles'));
+        }
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('open-subtitle-alignment')),
@@ -65,9 +69,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('panel-alignment')), findsNothing);
         // Reopen: manual undo belongs to the playback session, not the sheet.
-        await tester.tap(
-          find.byTooltip(mobile ? 'Subtitles' : 'Audio & subtitles'),
-        );
+        if (mobile) {
+          await tester.tap(find.byTooltip('More playback settings'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Subtitles'));
+        } else {
+          await tester.tap(find.byTooltip('Audio & subtitles'));
+        }
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('open-subtitle-alignment')),

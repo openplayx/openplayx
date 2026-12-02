@@ -1,6 +1,6 @@
 # 远程访问三端配置管理
 
-> 当前 App 行为（2026-11-30）：远程访问只使用 Space 下发的连接配置，已移除 Cloud/Local 模式选择、本地连接导入和独立账号入口。旧本地模式偏好不参与路由；仅保留连接策略。下文的手动 JSON/线路导入是早期设计记录。
+> 当前 App 行为（2026-12-02）：设置页已移除独立的“远程访问”入口，连接节点、隐藏来源恢复和连接详情（含代理映射、节点测速）合并到 Space 的 Connector 信息区域；来源页的管理入口也直接进入 Space。远程访问只使用 Space 下发的连接配置，已移除 Cloud/Local 模式选择、本地连接导入和独立账号入口。旧本地模式偏好不参与路由；仅保留连接策略。下文的手动 JSON/线路导入是早期设计记录。
 
 
 > Current code note (2026-11-15): Current app storage: remote-access settings are owned by the configuration service in `configuration.sqlite3`; app `remote_access.json` references below describe an earlier design. Home/Relay retain their own service configuration files. See [current overview](../README.md).

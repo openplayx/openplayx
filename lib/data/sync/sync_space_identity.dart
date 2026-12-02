@@ -468,7 +468,12 @@ class SyncSpaceIdentity {
 
   /// Approves [code]. With the joining device's verified [publicKey], the
   /// space key travels sealed to that device.
-  Future<void> approve(String code, {String? publicKey}) async {
+  Future<void> approve(
+    String code, {
+    String? publicKey,
+    String? watchGroupId,
+    String? watchGroupName,
+  }) async {
     final owner = userId, key = await spaceKey(owner);
     await transport.requestAccount(
       SyncRoutes.space('/pairings/approve'),
@@ -476,6 +481,8 @@ class SyncSpaceIdentity {
       method: 'POST',
       body: {
         'code': pairingCode(code),
+        if (watchGroupId != null) 'watch_group_id': watchGroupId,
+        if (watchGroupName != null) 'watch_group_name': watchGroupName,
         if (key != null && owner != null && publicKey != null)
           'key_envelope': await SpaceCrypto.envelope(key, publicKey, owner),
       },

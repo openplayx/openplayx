@@ -53,7 +53,9 @@ Object? resolveSeed(Object? template, Map<String, String> env) {
       return value ?? '';
     }),
     List<Object?> l => [for (final item in l) walk(item)],
-    Map<Object?, Object?> m => {for (final e in m.entries) e.key: walk(e.value)},
+    Map<Object?, Object?> m => {
+      for (final e in m.entries) e.key: walk(e.value),
+    },
     _ => node,
   };
   final resolved = walk(template);

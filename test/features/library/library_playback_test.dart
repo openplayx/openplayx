@@ -2,10 +2,11 @@ import '../../app_test_host.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/features/player/view/player_page.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -30,9 +31,13 @@ class ResumeBackend extends FakeBackend {
 
 void main() {
   testWidgets(
-    'direct playback resumes its exact resource and stores a backward seek without joining a library',
+    'unregistered local playback resumes and saves a backward seek without joining a library',
     (tester) async {
       final service = LibraryService(sqlite3.openInMemory());
+      expect(ConfigurationDatabase.dataAccount(service.configuration), isNull);
+      expect(service.space.accountId, isNull);
+      expect(service.space.spaceId, isNull);
+      expect(service.space.enabled, isFalse);
       final backend = ResumeBackend();
       const ref = ResourceRef('@local', '/demo.mp4');
       service.register(
@@ -74,6 +79,16 @@ void main() {
       );
       await tester.pump();
       expect(service.checkpoint(resource)!['position'], 10000);
+      expect(
+        service.db
+            .select('SELECT account_id FROM account_progress')
+            .map((row) => row['account_id']),
+        [ConfigurationDatabase.localOwner],
+      );
+      expect(
+        service.configuration.select('SELECT * FROM account_sync'),
+        isEmpty,
+      );
       // Progress is kept, but media outside every file source is not shown
       // in continue watching.
       expect(service.continueWatching(), isEmpty);

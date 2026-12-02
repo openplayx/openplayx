@@ -317,7 +317,10 @@ void main() {
           );
           expect(result.status, 'success');
           expect(call.name, alias);
-          expect(fake.calls.last, {'name': name, 'arguments': <String, Object?>{}});
+          expect(fake.calls.last, {
+            'name': name,
+            'arguments': <String, Object?>{},
+          });
         }
       },
     );

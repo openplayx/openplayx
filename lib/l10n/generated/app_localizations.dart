@@ -9540,13 +9540,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncDeviceRoleAdmin.
   ///
   /// In en, this message translates to:
-  /// **'Administrator (primary)'**
+  /// **'Administrator'**
   String get syncDeviceRoleAdmin;
 
   /// No description provided for @syncDeviceRoleMember.
   ///
   /// In en, this message translates to:
-  /// **'Member (secondary)'**
+  /// **'Family member'**
   String get syncDeviceRoleMember;
 
   /// No description provided for @syncDeviceRoleUnknown.
@@ -9776,6 +9776,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The selection is saved. Fully quit all app windows and reopen. Until then, this app continues using its current server and data.'**
   String get serverRestartDescription;
+
+  /// No description provided for @syncWatchGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch group'**
+  String get syncWatchGroup;
+
+  /// No description provided for @syncWatchGroupDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default watch group'**
+  String get syncWatchGroupDefault;
+
+  /// No description provided for @syncWatchGroupIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch independently (new group)'**
+  String get syncWatchGroupIndependent;
+
+  /// No description provided for @syncWatchGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get syncWatchGroupName;
+
+  /// No description provided for @syncWatchGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices in a group share playback progress, watched status and Continue Watching. All groups can watch shared content.'**
+  String get syncWatchGroupHint;
+
+  /// No description provided for @syncWatchGroupChangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing groups uses the destination’s progress without merging. Existing progress and active playback stay in the original group.'**
+  String get syncWatchGroupChangeHint;
+
+  /// No description provided for @syncScanImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code from photos'**
+  String get syncScanImage;
+
+  /// No description provided for @syncScanImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid QR code found. Choose a current pairing screenshot.'**
+  String get syncScanImageFailed;
+
+  /// No description provided for @spaceManagementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Space management'**
+  String get spaceManagementTitle;
+
+  /// No description provided for @spaceHomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage shared media, viewing groups and connected devices.'**
+  String get spaceHomeHint;
+
+  /// No description provided for @spaceFamilyWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Family watching'**
+  String get spaceFamilyWatching;
+
+  /// No description provided for @spaceViewingGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing groups'**
+  String get spaceViewingGroups;
+
+  /// No description provided for @spaceDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices and pairing'**
+  String get spaceDevicesTitle;
+
+  /// No description provided for @spaceMediaConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and connections'**
+  String get spaceMediaConnections;
+
+  /// No description provided for @spaceSharedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared media'**
+  String get spaceSharedMedia;
+
+  /// No description provided for @spaceConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connectors and remote access'**
+  String get spaceConnections;
+
+  /// No description provided for @spaceConnectionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection details and diagnostics'**
+  String get spaceConnectionDetails;
+
+  /// No description provided for @spaceSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Space settings'**
+  String get spaceSettingsTitle;
+
+  /// No description provided for @spaceSyncPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and preferences'**
+  String get spaceSyncPreferences;
+
+  /// No description provided for @spaceAccountRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and recovery'**
+  String get spaceAccountRecovery;
+
+  /// No description provided for @spaceThisViewingGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s group'**
+  String get spaceThisViewingGroup;
+
+  /// No description provided for @spaceSearchResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Search resources by name'**
+  String get spaceSearchResources;
+
+  /// No description provided for @spaceShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get spaceShowMore;
 }
 
 class _AppLocalizationsDelegate

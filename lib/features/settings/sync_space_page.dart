@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'pairing_scan_page.dart';
+import 'watch_group_dialog.dart';
 
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
@@ -455,24 +456,24 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
       if (!mounted || widget.space.accountId != _owner) return;
       final l = AppLocalizations.of(context);
       setState(() => _busy = false);
-      final confirmed = await showSettingsConfirm(
+      final group = await showWatchGroupDialog(
         context,
+        space: widget.space,
+        deviceName: pair['name'] as String,
         title: l.syncSpaceApprove,
-        message:
+        details:
             '${l.syncSpaceVerify}\n\n${pair['name']} (${pair['platform']})\n${pair['code']}'
             '${safety == null ? '' : '\n${l.syncSpaceSafetyCode(safety)}'}',
         confirmLabel: l.syncSpaceApprove,
-        cancelLabel: l.syncSpaceReject,
       );
-      if (widget.space.accountId != _owner) return;
-      if (confirmed) {
-        await widget.space.approvePairing(
-          pair['code'] as String,
-          publicKey: pair['public_key'] as String?,
-        );
-      } else {
-        await widget.space.rejectPairing(pair['code'] as String);
-      }
+      if (!mounted || widget.space.accountId != _owner || group == null) return;
+      setState(() => _busy = true);
+      await widget.space.approvePairing(
+        pair['code'] as String,
+        publicKey: pair['public_key'] as String?,
+        watchGroupId: group.id,
+        watchGroupName: group.name,
+      );
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

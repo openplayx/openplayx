@@ -313,8 +313,11 @@ class PlayerController extends ChangeNotifier {
       unawaited(command(() => _recoverStream(stream!)));
     }
     _analytics.update(snapshot);
-    if (history.onPlayback(snapshot)) return;
-    tools.onPlayback(snapshot);
+    // Resuming history consumes the progress update, not the status change.
+    // A paused backend may emit no more events after this seek, so the view
+    // and background/boost handling must still see this snapshot.
+    final resuming = history.onPlayback(snapshot);
+    if (!resuming) tools.onPlayback(snapshot);
     if (_lastStatus != snapshot.status) {
       final previous = _lastStatus;
       _lastStatus = snapshot.status;

@@ -14,7 +14,24 @@ import '../../ui/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
 import 'platform_register_page.dart';
 import 'sync_space_page.dart';
+import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
+import 'connector_connection_details.dart';
+
+enum SpaceSettingsSection {
+  overview,
+  groups,
+  devices,
+  device,
+  media,
+  sources,
+  resources,
+  connections,
+  services,
+  diagnostics,
+  sync,
+  account,
+}
 
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({
@@ -22,7 +39,12 @@ class AccountSyncPage extends StatefulWidget {
     required this.library,
     required this.sources,
     this.onResume,
+    this.section = SpaceSettingsSection.overview,
+    this.watchGroupId,
+    this.deviceId,
   });
+  final SpaceSettingsSection section;
+  final String? watchGroupId, deviceId;
   final LibraryService library;
   final SourceManager sources;
   final Future<void> Function(Map<String, dynamic>)? onResume;
@@ -33,7 +55,9 @@ class AccountSyncPage extends StatefulWidget {
 class _AccountSyncPageState extends State<AccountSyncPage> {
   SpaceModel get sync => widget.library.space;
   bool _busy = false;
+  bool _choosingGroup = false;
   String? _error;
+  late final String? _initialOwner = sync.accountId;
   @override
   void initState() {
     super.initState();
@@ -407,411 +431,769 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context),
-        owner = sync.accountId,
-        resources = owner == null ? <Map<String, dynamic>>[] : sync.resources;
-    return AppPage(
-      title: Text(l.syncTitle),
-      pageContext: const PageContextData(pageType: 'account_sync'),
-      body: SettingsListView(
+  List<Map<String, dynamic>> get _resources =>
+      sync.accountId == null ? [] : sync.resources;
+  List<Map<String, dynamic>> get _activeDevices =>
+      sync.devices.where((d) => d['revoked'] != true).toList();
+  int _resourceLimit = 50;
+  String _resourceQuery = '';
+
+  String _groupName(AppLocalizations l, String id) => id == 'default'
+      ? l.syncWatchGroupDefault
+      : sync.watchGroups
+                    .where((g) => g['watch_group_id'] == id)
+                    .firstOrNull?['name']
+                as String? ??
+            l.syncWatchGroup;
+
+  String _title(AppLocalizations l) => switch (widget.section) {
+    SpaceSettingsSection.overview => l.spaceManagementTitle,
+    SpaceSettingsSection.groups => l.spaceViewingGroups,
+    SpaceSettingsSection.devices =>
+      widget.watchGroupId == null
+          ? l.spaceDevicesTitle
+          : _groupName(l, widget.watchGroupId!),
+    SpaceSettingsSection.device => sync.deviceName(widget.deviceId!),
+    SpaceSettingsSection.media => l.spaceSharedMedia,
+    SpaceSettingsSection.sources => l.syncSources,
+    SpaceSettingsSection.resources => l.syncResources,
+    SpaceSettingsSection.connections => l.spaceConnections,
+    SpaceSettingsSection.services => l.syncSpaceServices,
+    SpaceSettingsSection.diagnostics => l.spaceConnectionDetails,
+    SpaceSettingsSection.sync => l.spaceSyncPreferences,
+    SpaceSettingsSection.account => l.spaceAccountRecovery,
+  };
+
+  Future<void> _open(
+    SpaceSettingsSection section, {
+    String? group,
+    String? device,
+  }) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'space_${section.name}'),
+        builder: (_) => AccountSyncPage(
+          library: widget.library,
+          sources: widget.sources,
+          onResume: widget.onResume,
+          section: section,
+          watchGroupId: group,
+          deviceId: device,
+        ),
+      ),
+    );
+  }
+
+  Widget _entry(
+    String key,
+    String title,
+    SpaceSettingsSection section, {
+    String? description,
+    String? summary,
+    IconData? icon,
+  }) => SettingsRow(
+    key: ValueKey(key),
+    title: title,
+    description: description,
+    icon: icon,
+    control: summary == null
+        ? null
+        : Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+    chevron: true,
+    onTap: () => _open(section),
+  );
+
+  List<Widget> _home(AppLocalizations l) {
+    if (sync.accountId == null)
+      return [
+        Text(l.syncSpaceDescription),
+        const SizedBox(height: 20),
+        _syncControls(l),
+      ];
+    return [
+      SettingsSection(
+        footer: l.spaceHomeHint,
         children: [
-          Text(l.syncDescription),
-          const SizedBox(height: 20),
-          if (sync.catalogProgress case final progress? when progress.total > 0)
-            Column(
-              key: const ValueKey('sync-catalog-progress'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LinearProgressIndicator(
-                  value: (progress.done / progress.total).clamp(0.0, 1.0),
-                ),
-                const SizedBox(height: 6),
-                Text(l.syncCatalogProgress(progress.done, progress.total)),
-              ],
-            )
-          else if (_busy)
-            const LinearProgressIndicator(),
-          if (_error != null || sync.error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                {
-                      'account_has_space',
-                      'space_has_account',
-                    }.contains(_error ?? sync.error)
-                    ? l.syncSpaceAccountConflict
-                    : l.syncFailure(_error ?? sync.error!),
-              ),
-            ),
-          SettingsSection(
-            title: l.syncTitle,
-            footer: l.syncConsent,
-            children: [
-              SettingsRow(
-                title: sync.enabled ? l.syncEnabled : l.syncDisabled,
-                description: sync.spaceId ?? owner ?? l.syncSpaceDescription,
-              ),
-              if (sync.pendingCount > 0)
-                SettingsRow(
-                  key: const ValueKey('space-data-pending'),
-                  title: l.syncProgressQueued,
-                  control: Text('${sync.pendingCount}'),
-                ),
-              if (owner != null)
-                SettingsRow(
-                  key: const ValueKey('sync-current-device-role'),
-                  title: l.syncCurrentDeviceRole,
-                  description: l.syncDeviceRolesHint,
-                  control: Text(switch (sync.deviceRole) {
-                    'admin' => l.syncDeviceRoleAdmin,
-                    'member' => l.syncDeviceRoleMember,
-                    _ => _busy ? l.loading : l.syncDeviceRoleUnknown,
-                  }),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    ShadButton(
-                      onPressed: _busy
-                          ? null
-                          : sync.enabled
-                          ? () => _run(sync.refresh)
-                          : _enable,
-                      child: Text(sync.enabled ? l.syncNow : l.syncEnable),
-                    ),
-                    if (sync.enabled)
-                      ShadButton.outline(
-                        onPressed: _busy ? null : sync.disable,
-                        child: Text(l.syncDisable),
-                      ),
-                  ],
-                ),
-              ),
-              if (sync.enabled && sync.spaceKeyMissing)
-                SettingsRow(
-                  key: const ValueKey('sync-space-key-missing'),
-                  title: l.syncSpaceKeyMissing,
-                  description: l.syncSpaceKeyMissingDescription,
-                  control: ShadButton.outline(
-                    onPressed: _busy
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<bool>(
-                              builder: (_) =>
-                                  SyncSpaceJoinPage(space: sync, keyOnly: true),
-                            ),
-                          ),
-                    child: Text(l.syncSpaceGetKey),
-                  ),
-                ),
-            ],
+          SettingsRow(
+            key: const ValueKey('sync-current-device-role'),
+            title: l.syncCurrentDeviceRole,
+            control: Text(_roleLabel(l, sync.deviceRole)),
           ),
-          if (owner != null && !sync.usesSpaceSession)
-            SettingsSection(
-              children: [
-                SettingsRow(
-                  title: sync.email ?? l.remotePlatformEmail,
-                  control: TextButton(
-                    key: const ValueKey('space-email-logout'),
-                    onPressed: _busy
-                        ? null
-                        : () => _run(() async {
-                            await sync.logoutEmail();
-                          }),
-                    child: Text(l.remotePlatformLogout),
-                  ),
-                ),
-              ],
+        ],
+      ),
+      SettingsSection(
+        title: l.spaceFamilyWatching,
+        children: [
+          _entry(
+            'space-nav-groups',
+            l.spaceViewingGroups,
+            SpaceSettingsSection.groups,
+            summary: _groupName(l, sync.watchGroupId),
+            icon: Icons.people_outline,
+          ),
+          _entry(
+            'space-nav-devices',
+            l.spaceDevicesTitle,
+            SpaceSettingsSection.devices,
+            summary: '${_activeDevices.length}',
+            icon: Icons.devices_outlined,
+          ),
+        ],
+      ),
+      SettingsSection(
+        title: l.spaceMediaConnections,
+        children: [
+          _entry(
+            'space-nav-media',
+            l.spaceSharedMedia,
+            SpaceSettingsSection.media,
+            description: l.syncSpaceResourceCounts(
+              sync.sourceBindings().length,
+              _resources.length,
             ),
-          if (sync.usesSpaceSession)
-            SettingsSection(
-              title: l.syncSpaceTitle,
-              children: [
-                SettingsRow(
-                  title: sync.hasLinkedAccount
-                      ? l.syncSpaceAccountLinked
-                      : l.syncSpaceLinkAccount,
-                  description: sync.hasLinkedAccount && sync.linkedEmail != null
-                      ? sync.linkedEmail
-                      : l.syncSpaceAccountDescription,
-                  control: sync.hasLinkedAccount
+            icon: Icons.video_library_outlined,
+          ),
+          _entry(
+            'space-nav-connections',
+            l.spaceConnections,
+            SpaceSettingsSection.connections,
+            summary: '${sync.spaceConnectors.length}',
+            icon: Icons.lan_outlined,
+          ),
+        ],
+      ),
+      SettingsSection(
+        title: l.spaceSettingsTitle,
+        children: [
+          _entry(
+            'space-nav-sync',
+            l.spaceSyncPreferences,
+            SpaceSettingsSection.sync,
+            summary: sync.enabled ? l.syncEnabled : l.syncDisabled,
+            icon: Icons.sync,
+          ),
+          _entry(
+            'space-nav-account',
+            l.spaceAccountRecovery,
+            SpaceSettingsSection.account,
+            icon: Icons.manage_accounts_outlined,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _groups(AppLocalizations l) {
+    final ids = {
+      'default',
+      ...sync.watchGroups.map((g) => g['watch_group_id'] as String),
+      ..._activeDevices.map((d) => d['watch_group_id'] as String? ?? 'default'),
+    };
+    final groups = ids.toList()
+      ..sort(
+        (a, b) => a == b
+            ? 0
+            : a == sync.watchGroupId
+            ? -1
+            : b == sync.watchGroupId
+            ? 1
+            : _groupName(l, a).compareTo(_groupName(l, b)),
+      );
+    return [
+      Text(l.syncWatchGroupHint),
+      const SizedBox(height: 16),
+      SettingsSection(
+        children: [
+          for (final id in groups)
+            SettingsRow(
+              key: ValueKey('space-group-$id'),
+              title: _groupName(l, id),
+              accent: id == sync.watchGroupId,
+              description: id == sync.watchGroupId
+                  ? l.spaceThisViewingGroup
+                  : null,
+              control: Text(
+                '${_activeDevices.where((d) => (d['watch_group_id'] ?? 'default') == id).length}',
+              ),
+              chevron: true,
+              onTap: () => _open(SpaceSettingsSection.devices, group: id),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _devices(AppLocalizations l) {
+    final devices =
+        sync.devices
+            .where(
+              (d) =>
+                  widget.watchGroupId == null ||
+                  (d['watch_group_id'] ?? 'default') == widget.watchGroupId,
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                (b['device_id'] == sync.localDeviceId ? 1 : 0) -
+                (a['device_id'] == sync.localDeviceId ? 1 : 0),
+          );
+    return [
+      if (sync.spaceAdmin && sync.usesSpaceSession)
+        SettingsSection(
+          children: [
+            SettingsRow(
+              key: const ValueKey('space-approve-device'),
+              title: l.syncSpaceApprove,
+              icon: Icons.qr_code_scanner,
+              chevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SyncSpaceApprovePage(space: sync),
+                ),
+              ),
+            ),
+          ],
+        ),
+      if (widget.watchGroupId != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(l.syncWatchGroupHint),
+        ),
+      SettingsSection(
+        children: [
+          if (devices.isEmpty) SettingsRow(title: l.syncEmpty),
+          for (final device in devices)
+            SettingsRow(
+              key: ValueKey('sync-device-${device['device_id']}'),
+              title: device['name'] as String,
+              accent: device['device_id'] == sync.localDeviceId,
+              description: [
+                if (device['device_id'] == sync.localDeviceId) l.syncThisDevice,
+                _groupName(l, device['watch_group_id'] as String? ?? 'default'),
+                if (device['revoked'] == true) l.syncSpaceDeviceRevoked,
+              ].join(' · '),
+              chevron: true,
+              onTap: () => _open(
+                SpaceSettingsSection.device,
+                device: device['device_id'] as String,
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _account(AppLocalizations l) {
+    final owner = sync.accountId;
+    return [
+      ..._overview(l, _resources.length).take(1),
+      if (owner != null && !sync.usesSpaceSession)
+        SettingsSection(
+          children: [
+            SettingsRow(
+              title: sync.email ?? l.remotePlatformEmail,
+              control: TextButton(
+                key: const ValueKey('space-email-logout'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        await sync.logoutEmail();
+                      }),
+                child: Text(l.remotePlatformLogout),
+              ),
+            ),
+          ],
+        ),
+      if (sync.usesSpaceSession)
+        SettingsSection(
+          title: l.syncSpaceTitle,
+          children: [
+            SettingsRow(
+              title: sync.hasLinkedAccount
+                  ? l.syncSpaceAccountLinked
+                  : l.syncSpaceLinkAccount,
+              description: sync.hasLinkedAccount && sync.linkedEmail != null
+                  ? sync.linkedEmail
+                  : l.syncSpaceAccountDescription,
+              control: sync.hasLinkedAccount
+                  ? null
+                  : OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              if (!mounted) return;
+                              final connected = await _loginWithEmail();
+                              if (connected == true && mounted)
+                                await _run(sync.linkEmailAccount);
+                            },
+                      child: Text(l.syncSpaceLinkAccount),
+                    ),
+            ),
+            if (sync.spaceAdmin)
+              SettingsRow(
+                title: l.syncSpaceRecoveryKey,
+                control: OutlinedButton(
+                  onPressed: _busy
                       ? null
-                      : OutlinedButton(
-                          onPressed: _busy
-                              ? null
-                              : () async {
-                                  if (!mounted) return;
-                                  final connected = await _loginWithEmail();
-                                  if (connected == true && mounted)
-                                    await _run(sync.linkEmailAccount);
-                                },
-                          child: Text(l.syncSpaceLinkAccount),
-                        ),
+                      : () => _run(() => showSyncRecoveryKey(context, sync)),
+                  child: Text(l.syncSpaceRecoveryKey),
                 ),
-                if (sync.spaceAdmin)
-                  SettingsRow(
-                    title: l.syncSpaceApprove,
-                    control: OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    SyncSpaceApprovePage(space: sync),
-                              ),
-                            ),
-                      child: Text(l.syncSpaceApprove),
-                    ),
-                  ),
-                SettingsRow(
-                  key: const ValueKey('space-bind-connector'),
-                  title: l.connectorBindTitle,
-                  description: l.connectorBindHint,
-                  control: OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            final bound = await Navigator.of(context)
-                                .push<bool>(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        ConnectorBindingPage(space: sync),
-                                  ),
-                                );
-                            if (bound == true && context.mounted) {
-                              showAppToast(
-                                context,
-                                AppLocalizations.of(context).connectorBindDone,
-                                kind: FeedbackKind.success,
-                              );
-                            }
-                          },
-                    child: Text(l.connectorBindTitle),
-                  ),
-                ),
-                if (sync.spaceAdmin)
-                  SettingsRow(
-                    title: l.syncSpaceRecoveryKey,
-                    control: OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () =>
-                                _run(() => showSyncRecoveryKey(context, sync)),
-                      child: Text(l.syncSpaceRecoveryKey),
-                    ),
-                  ),
-                SettingsRow(
-                  title: l.syncSpaceLeave,
-                  control: TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _run(() async {
-                            final confirmed = await showSettingsConfirm(
-                              context,
-                              title: l.syncSpaceLeave,
-                              message: l.syncSpaceLeaveWarning,
-                              confirmLabel: l.syncSpaceLeave,
-                              cancelLabel: l.cancel,
-                            );
-                            if (!confirmed) return;
-                            await sync.leaveSpace();
-                          }),
-                    child: Text(l.syncSpaceLeave),
-                  ),
-                ),
-              ],
+              ),
+            SettingsRow(
+              title: l.syncSpaceLeave,
+              control: TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        final confirmed = await showSettingsConfirm(
+                          context,
+                          title: l.syncSpaceLeave,
+                          message: l.syncSpaceLeaveWarning,
+                          confirmLabel: l.syncSpaceLeave,
+                          cancelLabel: l.cancel,
+                        );
+                        if (!confirmed) return;
+                        await sync.leaveSpace();
+                        if (mounted && Navigator.of(context).canPop())
+                          Navigator.pop(context);
+                      }),
+                child: Text(l.syncSpaceLeave),
+              ),
             ),
-          if (owner != null) ..._overview(l, resources.length),
-          if (sync.error == 'sync_device_revoked')
-            ShadButton.outline(
+          ],
+        ),
+    ];
+  }
+
+  Widget _syncControls(AppLocalizations l) => SettingsSection(
+    title: l.syncTitle,
+    footer: l.syncConsent,
+    children: [
+      SettingsRow(
+        title: sync.enabled ? l.syncEnabled : l.syncDisabled,
+        description: sync.spaceId ?? sync.accountId ?? l.syncSpaceDescription,
+      ),
+      if (sync.pendingCount > 0)
+        SettingsRow(
+          key: const ValueKey('space-data-pending'),
+          title: l.syncProgressQueued,
+          control: Text('${sync.pendingCount}'),
+        ),
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            ShadButton(
               onPressed: _busy
                   ? null
-                  : () => _run(() async {
-                      if (sync.anonymous) {
-                        await recoverSyncSpace(context, sync, reactivate: true);
-                        return;
-                      }
-                      if (!context.mounted) return;
-                      final signedIn = await _loginWithEmail();
-                      if (signedIn == true) await sync.reactivateDevice();
-                    }),
-              child: Text(l.syncReactivate),
+                  : sync.enabled
+                  ? () => _run(sync.refresh)
+                  : _enable,
+              child: Text(sync.enabled ? l.syncNow : l.syncEnable),
             ),
-          if (sync.devices.isNotEmpty)
-            SettingsSection(
-              title: l.syncDevices,
-              children:
-                  ([...sync.devices]..sort(
-                        (a, b) =>
-                            (b['device_id'] == sync.localDeviceId ? 1 : 0) -
-                            (a['device_id'] == sync.localDeviceId ? 1 : 0),
-                      ))
-                      .map(
-                        (device) => SettingsRow(
-                          key: ValueKey('sync-device-${device['device_id']}'),
-                          title: device['name'] as String,
-                          accent: device['device_id'] == sync.localDeviceId,
-                          description: [
-                            if (device['device_id'] == sync.localDeviceId)
-                              l.syncThisDevice,
-                            if (device['role'] case 'admin' || 'member')
-                              _roleLabel(l, device['role']),
-                            ..._deviceDetails(device),
-                          ].join(' · '),
-                          control: device['revoked'] == true
-                              ? Text(l.syncSpaceDeviceRevoked)
-                              : ShadButton.outline(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _run(() async {
-                                          final ok = await showSettingsConfirm(
-                                            context,
-                                            title: l.syncRevoke,
-                                            message: l.syncRevokeConfirm,
-                                            confirmLabel: l.syncRevoke,
-                                            cancelLabel: l.cancel,
-                                          );
-                                          if (ok) {
-                                            await sync.revokeDevice(
-                                              device['device_id'] as String,
-                                            );
-                                          }
-                                        }),
-                                  child: Text(l.syncRevoke),
-                                ),
-                        ),
-                      )
-                      .toList(),
-            ),
-          if (sync.enabled)
-            SettingsSection(
-              title: l.settingsSubtitles,
-              children: [
-                SettingsRow(
-                  title: l.language,
-                  control: DropdownButton<String>(
-                    value:
-                        (sync.config('subtitle:default')['values']['enabled'] ==
-                            false
-                        ? 'off'
-                        : sync.config('subtitle:default')['values']['language']
-                                  as String? ??
-                              'system'),
-                    items: [
-                      if (sync.config('subtitle:default')['values']['language']
-                          case final String language
-                          when ![
-                            'system',
-                            'off',
-                            'zh',
-                            'en',
-                          ].contains(language))
-                        DropdownMenuItem(
-                          value: language,
-                          child: Text(language),
-                        ),
-                      DropdownMenuItem(value: 'system', child: Text(l.system)),
-                      DropdownMenuItem(
-                        value: 'off',
-                        child: Text(l.subtitleOff),
-                      ),
-                      const DropdownMenuItem(value: 'zh', child: Text('中文')),
-                      const DropdownMenuItem(
-                        value: 'en',
-                        child: Text('English'),
-                      ),
-                    ],
-                    onChanged: _busy
-                        ? null
-                        : (v) {
-                            if (v != null) {
-                              unawaited(
-                                _run(
-                                  () => _editConfig('subtitle:default', {
-                                    'enabled': v != 'off',
-                                    'language': v == 'system' || v == 'off'
-                                        ? null
-                                        : v,
-                                  }),
-                                ),
-                              );
-                            }
-                          },
-                  ),
-                ),
-              ],
-            ),
-          if (sync.enabled)
-            SettingsSection(
-              title: l.syncSources,
-              children: [
-                if (sync.sourceBindings().isEmpty) Text(l.syncEmpty),
-                ...sync.sourceBindings().map(
-                  (b) => SettingsRow(
-                    title:
-                        widget.sources.configs
-                            .where((s) => s.id == b['local_id'])
-                            .firstOrNull
-                            ?.titleName ??
-                        b['local_id'] as String,
-                    description: b['source_uid'] as String,
-                    onTap: _busy ? null : () => _sourceRules(b),
-                    chevron: true,
-                  ),
-                ),
-              ],
-            ),
-          if (owner != null)
-            SettingsSection(
-              key: const ValueKey('sync-progress-uploads'),
-              title: l.syncProgressUploads,
-              footer: l.syncProgressUploadsFooter,
-              children: [
-                SettingsRow(
-                  key: const ValueKey('sync-progress-queued'),
-                  title: l.syncProgressQueued,
-                  description: l.syncProgressQueuedHint,
-                  control: Text('${sync.pendingProgressUploads}'),
-                ),
-                SettingsRow(
-                  key: const ValueKey('sync-progress-unmapped'),
-                  title: l.syncProgressUnmapped,
-                  description: l.syncProgressUnmappedHint,
-                  control: Text('${sync.pendingProgressUnmapped}'),
-                ),
-              ],
-            ),
-          SettingsSection(
-            title: l.syncResources,
-            children: [
-              if (resources.isEmpty) Text(l.syncEmpty),
-              ...resources
-                  .take(200)
-                  .map(
-                    (r) => SettingsRow(
-                      title: r['name'] as String,
-                      description: r['resource_uid'] as String,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => SyncHistoryPage(
-                            space: sync,
-                            resource: r,
-                            editMetadata: () => _media(r),
-                            onResume: widget.onResume,
-                          ),
-                        ),
-                      ),
-                      chevron: true,
+            if (sync.enabled)
+              ShadButton.outline(
+                onPressed: _busy ? null : sync.disable,
+                child: Text(l.syncDisable),
+              ),
+          ],
+        ),
+      ),
+      if (sync.enabled && sync.spaceKeyMissing)
+        SettingsRow(
+          key: const ValueKey('sync-space-key-missing'),
+          title: l.syncSpaceKeyMissing,
+          description: l.syncSpaceKeyMissingDescription,
+          control: ShadButton.outline(
+            onPressed: _busy
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<bool>(
+                      builder: (_) =>
+                          SyncSpaceJoinPage(space: sync, keyOnly: true),
                     ),
                   ),
+            child: Text(l.syncSpaceGetKey),
+          ),
+        ),
+    ],
+  );
+  Widget _subtitleSection(AppLocalizations l) => SettingsSection(
+    title: l.settingsSubtitles,
+    children: [
+      SettingsRow(
+        title: l.language,
+        control: DropdownButton<String>(
+          value: (sync.config('subtitle:default')['values']['enabled'] == false
+              ? 'off'
+              : sync.config('subtitle:default')['values']['language']
+                        as String? ??
+                    'system'),
+          items: [
+            if (sync.config('subtitle:default')['values']['language']
+                case final String language
+                when !['system', 'off', 'zh', 'en'].contains(language))
+              DropdownMenuItem(value: language, child: Text(language)),
+            DropdownMenuItem(value: 'system', child: Text(l.system)),
+            DropdownMenuItem(value: 'off', child: Text(l.subtitleOff)),
+            const DropdownMenuItem(value: 'zh', child: Text('中文')),
+            const DropdownMenuItem(value: 'en', child: Text('English')),
+          ],
+          onChanged: _busy
+              ? null
+              : (v) {
+                  if (v != null) {
+                    unawaited(
+                      _run(
+                        () => _editConfig('subtitle:default', {
+                          'enabled': v != 'off',
+                          'language': v == 'system' || v == 'off' ? null : v,
+                        }),
+                      ),
+                    );
+                  }
+                },
+        ),
+      ),
+    ],
+  );
+  Widget _sourcesSection(AppLocalizations l) => SettingsSection(
+    title: l.syncSources,
+    children: [
+      if (sync.sourceBindings().isEmpty) Text(l.syncEmpty),
+      ...sync.sourceBindings().map(
+        (b) => SettingsRow(
+          title:
+              widget.sources.configs
+                  .where((s) => s.id == b['local_id'])
+                  .firstOrNull
+                  ?.titleName ??
+              b['local_id'] as String,
+          description: b['source_uid'] as String,
+          onTap: _busy ? null : () => _sourceRules(b),
+          chevron: true,
+        ),
+      ),
+    ],
+  );
+  Widget _uploadSection(AppLocalizations l) => SettingsSection(
+    key: const ValueKey('sync-progress-uploads'),
+    title: l.syncProgressUploads,
+    footer: l.syncProgressUploadsFooter,
+    children: [
+      SettingsRow(
+        key: const ValueKey('sync-progress-queued'),
+        title: l.syncProgressQueued,
+        description: l.syncProgressQueuedHint,
+        control: Text('${sync.pendingProgressUploads}'),
+      ),
+      SettingsRow(
+        key: const ValueKey('sync-progress-unmapped'),
+        title: l.syncProgressUnmapped,
+        description: l.syncProgressUnmappedHint,
+        control: Text('${sync.pendingProgressUnmapped}'),
+      ),
+    ],
+  );
+  Future<void> _editDeviceGroup(Map<String, dynamic> device) async {
+    if (_busy || _choosingGroup) return;
+    final owner = sync.accountId;
+    setState(() => _choosingGroup = true);
+    try {
+      final l = AppLocalizations.of(context);
+      final group = await showWatchGroupDialog(
+        context,
+        space: sync,
+        deviceName: device['name'] as String,
+        title: l.syncWatchGroup,
+        confirmLabel: l.save,
+        initialGroup: device['watch_group_id'] as String? ?? 'default',
+      );
+      if (group != null && mounted && sync.accountId == owner) {
+        await _run(
+          () => sync.setDeviceWatchGroup(
+            device['device_id'] as String,
+            group.id,
+            name: group.name,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = SpaceModel.failureCode(e));
+    } finally {
+      if (mounted) setState(() => _choosingGroup = false);
+    }
+  }
+
+  Widget _deviceCard(
+    AppLocalizations l,
+    Map<String, dynamic> device,
+  ) => SettingsRow(
+    key: ValueKey('sync-device-${device['device_id']}'),
+    title: device['name'] as String,
+    accent: device['device_id'] == sync.localDeviceId,
+    description: [
+      if (device['device_id'] == sync.localDeviceId) l.syncThisDevice,
+      if (device['role'] case 'admin' || 'member')
+        _roleLabel(l, device['role']),
+      if (device['revoked'] != true)
+        (device['watch_group_id'] ?? 'default') == 'default'
+            ? l.syncWatchGroupDefault
+            : (sync.watchGroups
+                          .where(
+                            (g) =>
+                                g['watch_group_id'] == device['watch_group_id'],
+                          )
+                          .firstOrNull?['name']
+                      as String? ??
+                  l.syncWatchGroupName),
+      ..._deviceDetails(device),
+    ].join(' · '),
+    control: device['revoked'] == true
+        ? Text(l.syncSpaceDeviceRevoked)
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (sync.spaceAdmin)
+                OutlinedButton(
+                  key: ValueKey('watch-group-device-${device['device_id']}'),
+                  onPressed: _busy || _choosingGroup
+                      ? null
+                      : () => _editDeviceGroup(device),
+                  child: Text(l.syncWatchGroup),
+                ),
+              if (sync.spaceAdmin || device['device_id'] == sync.localDeviceId)
+                ShadButton.outline(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() async {
+                          final ok = await showSettingsConfirm(
+                            context,
+                            title: l.syncRevoke,
+                            message: l.syncRevokeConfirm,
+                            confirmLabel: l.syncRevoke,
+                            cancelLabel: l.cancel,
+                          );
+                          if (ok) {
+                            await sync.revokeDevice(
+                              device['device_id'] as String,
+                            );
+                          }
+                        }),
+                  child: Text(l.syncRevoke),
+                ),
             ],
           ),
+  );
+
+  List<Widget> _resourceList(AppLocalizations l) {
+    final query = _resourceQuery.trim().toLowerCase();
+    final resources = _resources
+        .where(
+          (r) =>
+              query.isEmpty ||
+              (r['name'] as String).toLowerCase().contains(query),
+        )
+        .toList();
+    return [
+      TextField(
+        key: const ValueKey('space-resource-search'),
+        decoration: InputDecoration(
+          labelText: l.spaceSearchResources,
+          prefixIcon: const Icon(Icons.search),
+        ),
+        onChanged: (v) => setState(() {
+          _resourceQuery = v;
+          _resourceLimit = 50;
+        }),
+      ),
+      const SizedBox(height: 16),
+      SettingsSection(
+        title: l.syncResources,
+        children: [
+          if (resources.isEmpty) Text(l.syncEmpty),
+          ...resources
+              .take(_resourceLimit)
+              .map(
+                (r) => SettingsRow(
+                  title: r['name'] as String,
+                  description: r['resource_uid'] as String,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SyncHistoryPage(
+                        space: sync,
+                        resource: r,
+                        editMetadata: () => _media(r),
+                        onResume: widget.onResume,
+                      ),
+                    ),
+                  ),
+                  chevron: true,
+                ),
+              ),
+        ],
+      ),
+      if (resources.length > _resourceLimit)
+        TextButton(
+          key: const ValueKey('space-resources-more'),
+          onPressed: () => setState(() => _resourceLimit += 50),
+          child: Text(l.spaceShowMore),
+        ),
+    ];
+  }
+
+  List<Widget> _content(AppLocalizations l) => switch (widget.section) {
+    SpaceSettingsSection.overview => _home(l),
+    SpaceSettingsSection.groups => _groups(l),
+    SpaceSettingsSection.devices => _devices(l),
+    SpaceSettingsSection.device => [
+      for (final device in sync.devices.where(
+        (d) => d['device_id'] == widget.deviceId,
+      ))
+        SettingsSection(children: [_deviceCard(l, device)]),
+    ],
+    SpaceSettingsSection.account => _account(l),
+    SpaceSettingsSection.sync => [
+      Text(l.syncDescription),
+      const SizedBox(height: 16),
+      _syncControls(l),
+      if (sync.enabled) _subtitleSection(l),
+      if (sync.accountId != null) _uploadSection(l),
+    ],
+    SpaceSettingsSection.media => [
+      SettingsSection(
+        children: [
+          _entry(
+            'space-nav-sources',
+            l.syncSources,
+            SpaceSettingsSection.sources,
+            summary: '${sync.sourceBindings().length}',
+          ),
+          _entry(
+            'space-nav-resources',
+            l.syncResources,
+            SpaceSettingsSection.resources,
+            summary: '${_resources.length}',
+          ),
+        ],
+      ),
+    ],
+    SpaceSettingsSection.sources => [_sourcesSection(l)],
+    SpaceSettingsSection.resources => _resourceList(l),
+    SpaceSettingsSection.connections => [
+      if (sync.usesSpaceSession && sync.spaceAdmin)
+        SettingsSection(
+          children: [
+            SettingsRow(
+              key: const ValueKey('space-bind-connector'),
+              title: l.connectorBindTitle,
+              chevron: true,
+              onTap: () async {
+                final bound = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => ConnectorBindingPage(space: sync),
+                  ),
+                );
+                if (bound == true && mounted)
+                  await _run(sync.loadSpaceOverview);
+              },
+            ),
+          ],
+        ),
+      _overview(l, _resources.length)[1],
+      SettingsSection(
+        children: [
+          _entry(
+            'space-nav-services',
+            l.syncSpaceServices,
+            SpaceSettingsSection.services,
+            summary: '${sync.spaceServices.length}',
+          ),
+          _entry(
+            'space-nav-diagnostics',
+            l.spaceConnectionDetails,
+            SpaceSettingsSection.diagnostics,
+          ),
+        ],
+      ),
+    ],
+    SpaceSettingsSection.services => [_overview(l, _resources.length)[2]],
+    SpaceSettingsSection.diagnostics => [
+      SettingsSection(
+        children: [
+          ConnectorConnectionDetails(
+            key: ValueKey(sync.accountId),
+            sources: widget.sources,
+          ),
+        ],
+      ),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final ownerChanged =
+        widget.section != SpaceSettingsSection.overview &&
+        _initialOwner != sync.accountId &&
+        sync.spaceProfile['accountId'] != _initialOwner;
+    return AppPage(
+      title: Text(_title(l)),
+      pageContext: PageContextData(pageType: 'space_${widget.section.name}'),
+      body: SettingsListView(
+        children: [
+          if (!ownerChanged) ...[
+            if (sync.catalogProgress case final progress?
+                when progress.total > 0)
+              Column(
+                key: const ValueKey('sync-catalog-progress'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinearProgressIndicator(
+                    value: (progress.done / progress.total).clamp(0.0, 1.0),
+                  ),
+                  Text(l.syncCatalogProgress(progress.done, progress.total)),
+                ],
+              )
+            else if (_busy)
+              const LinearProgressIndicator(),
+            if (_error != null || sync.error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  {
+                        'account_has_space',
+                        'space_has_account',
+                      }.contains(_error ?? sync.error)
+                      ? l.syncSpaceAccountConflict
+                      : l.syncFailure(_error ?? sync.error!),
+                ),
+              ),
+            ..._content(l),
+            if (sync.error == 'sync_device_revoked')
+              ShadButton.outline(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        if (sync.anonymous) {
+                          await recoverSyncSpace(
+                            context,
+                            sync,
+                            reactivate: true,
+                          );
+                          return;
+                        }
+                        final signedIn = await _loginWithEmail();
+                        if (signedIn && mounted) await sync.reactivateDevice();
+                      }),
+                child: Text(l.syncReactivate),
+              ),
+          ] else
+            Text(l.syncEmpty),
         ],
       ),
     );

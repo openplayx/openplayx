@@ -196,7 +196,8 @@ class LibraryRepository {
       databasePath,
       configuration.select('PRAGMA database_list').first['file'] as String,
     );
-    final owner = activeAccount;
+    final owner = activeAccount,
+        progressOwner = ConfigurationDatabase.progressOwner(configuration);
     final rows = await worker.query({
       'operation': operation,
       'offset': offset,
@@ -204,7 +205,10 @@ class LibraryRepository {
       'enabled': enabledFileSourceIds(),
       'hidden': (sharedHidden?.call() ?? <String>{}).toList(),
     });
-    return owner == activeAccount ? rows : [];
+    return owner == activeAccount &&
+            progressOwner == ConfigurationDatabase.progressOwner(configuration)
+        ? rows
+        : [];
   }
 
   final Database db;
@@ -239,7 +243,8 @@ class LibraryRepository {
   String get activeAccount => ConfigurationDatabase.dataOwner(configuration);
 
   String get progressRelation {
-    final escaped = activeAccount.replaceAll("'", "''");
+    final escaped = ConfigurationDatabase.progressOwner(configuration)
+        .replaceAll("'", "''");
     return "(SELECT resource_id,session,position,duration,updated_at,completed FROM account_progress WHERE account_id='$escaped')";
   }
 
@@ -1104,7 +1109,12 @@ class LibraryRepository {
   void beginSession(String resource, String session, int timestamp) =>
       db.execute(
         'INSERT INTO account_progress(account_id,resource_id,session,updated_at) VALUES (?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET session=excluded.session,updated_at=excluded.updated_at',
-        [activeAccount, resource, session, timestamp],
+        [
+          ConfigurationDatabase.progressOwner(configuration),
+          resource,
+          session,
+          timestamp,
+        ],
       );
 
   void saveProgress(
@@ -1115,7 +1125,7 @@ class LibraryRepository {
     String resource,
     String session,
   ) => db.execute(
-    'UPDATE account_progress SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=? AND account_id=?',
+    'UPDATE account_progress SET position=?,duration=?,updated_at=?,completed=? WHERE resource_id=? AND session=? AND (account_id=? OR substr(account_id,1,length(?))=?)',
     [
       position,
       duration,
@@ -1124,6 +1134,8 @@ class LibraryRepository {
       resource,
       session,
       activeAccount,
+      '$activeAccount:watch:',
+      '$activeAccount:watch:',
     ],
   );
 

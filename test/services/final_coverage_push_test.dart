@@ -32,12 +32,73 @@ import '../support/fake_sources.dart';
 import '../support/library_test_helpers.dart';
 
 final _png = Uint8List.fromList(const [
-  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
-  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
-  0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
-  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
-  0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0A,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0x0D,
+  0x0A,
+  0x2D,
+  0xB4,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4E,
+  0x44,
+  0xAE,
+  0x42,
+  0x60,
+  0x82,
 ]);
 
 class _FakeWhisperModel implements WhisperModel {
@@ -247,9 +308,14 @@ void main() {
       await expectLater(
         backend.transcribe(
           req,
-          AsrTaskContext(cancel: cancel, report: (_, {processedMs, totalMs}) {}),
+          AsrTaskContext(
+            cancel: cancel,
+            report: (_, {processedMs, totalMs}) {},
+          ),
         ),
-        throwsA(isA<AsrBackendException>().having((e) => e.code, 'code', 'cancelled')),
+        throwsA(
+          isA<AsrBackendException>().having((e) => e.code, 'code', 'cancelled'),
+        ),
       );
 
       // Error code mapping
@@ -272,7 +338,9 @@ void main() {
               report: (_, {processedMs, totalMs}) {},
             ),
           ),
-          throwsA(isA<AsrBackendException>().having((e) => e.code, 'code', expected)),
+          throwsA(
+            isA<AsrBackendException>().having((e) => e.code, 'code', expected),
+          ),
         );
       }
 
@@ -288,137 +356,160 @@ void main() {
             report: (_, {processedMs, totalMs}) {},
           ),
         ),
-        throwsA(isA<AsrBackendException>().having((e) => e.code, 'code', 'out_of_memory')),
+        throwsA(
+          isA<AsrBackendException>().having(
+            (e) => e.code,
+            'code',
+            'out_of_memory',
+          ),
+        ),
       );
     });
   });
 
   group('AsrSettingsSection & AsrHttpServiceSettingsPage', () {
-    testWidgets('switches modes, uses/removes model, and opens HTTP settings page', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1000, 1400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      final tmp = Directory.systemTemp.createTempSync('opx_asr_sec2_');
-      final db = sqlite3.openInMemory();
-      final tiny = asrModelSpec('whisper-tiny-multilingual')!;
-      File('${tmp.path}/${tiny.file}').writeAsBytesSync([0, 1, 2]);
-      File('${tmp.path}/models.json').writeAsStringSync(
-        '{"${tiny.id}":{"file":"${tiny.file}","sha256":"${tiny.sha256}","bytes":${tiny.bytes}}}',
-      );
-      final registry = AsrBackendRegistry(
-        db: db,
-        models: AsrModelStore(Future.value(tmp)),
-      );
-      addTearDown(() {
-        db.close();
-        tmp.deleteSync(recursive: true);
-      });
-
-      await tester.pumpWidget(
-        _host(Scaffold(body: SingleChildScrollView(child: AsrSettingsSection(registry: registry)))),
-      );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-      await tester.pump();
-
-      // Switch to local embedded mode
-      await tester.tap(find.byKey(const ValueKey('asr-mode-embedded')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('asr-models')), findsOneWidget);
-
-      // Tap Use on tiny model, then Remove
-      final useBtn = find.text('Use');
-      if (useBtn.evaluate().isNotEmpty) {
-        await tester.tap(useBtn.first);
-        await tester.pumpAndSettle();
-      }
-      final removeBtn = find.text('Remove');
-      if (removeBtn.evaluate().isNotEmpty) {
-        await tester.tap(removeBtn.first);
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
-        await tester.pumpAndSettle();
-      }
-
-      // Switch back to platform
-      await tester.tap(find.byKey(const ValueKey('asr-mode-platform')));
-      await tester.pumpAndSettle();
-
-      // Open AsrHttpServiceSettingsPage
-      await tester.tap(find.byKey(const ValueKey('asr-add-service')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AsrHttpServiceSettingsPage), findsOneWidget);
-    });
-  });
-
-  group('MediaDetailPage file-details & developer actions', () {
-    testWidgets('renders unmatched file details in wide & narrow layouts and opens debug page', (
-      tester,
-    ) async {
-      final tmp = Directory.systemTemp.createTempSync('opx_file_detail_');
-      final img = File('${tmp.path}/p.png')..writeAsBytesSync(_png);
-      final sample = File('${tmp.path}/raw_clip.mkv')..writeAsBytesSync([1, 2, 3]);
-      final db = sqlite3.openInMemory();
-      final sources = Sources();
-      final library = LibraryService(db);
-      final artwork = _FakeArtwork(sources, img);
-      final media = MediaProcessingService(
-        db: db,
-        sources: sources,
-        root: Future.value(Directory('${tmp.path}/media')),
-        processor: FakeMediaProcessor(),
-      );
-      final registry = AsrBackendRegistry(
-        db: library.configuration,
-        models: AsrModelStore(Future.value(Directory('${tmp.path}/models'))),
-        backendFactory: (_) => FakeAsrBackend(),
-      );
-      final subService = SubtitleGenerationService(
-        db: db,
-        media: media,
-        backends: registry,
-        root: Future.value(Directory('${tmp.path}/subtitles')),
-      );
-      SubtitleGenerationService.current = subService;
-      addTearDown(() {
-        SubtitleGenerationService.current = null;
-        subService.dispose();
-        media.dispose();
-        library.close();
-        tmp.deleteSync(recursive: true);
-      });
-
-      final id = library.register(
-        SourceEntry(ResourceRef('@local', sample.path), 'raw_clip.mkv', isFolder: false),
-      );
-      addToLibrary(library, id);
-      final row = library.query().first;
-
-      for (final size in const [Size(1280, 900), Size(420, 900)]) {
-        tester.view.physicalSize = size;
+    testWidgets(
+      'switches modes, uses/removes model, and opens HTTP settings page',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 1400);
         tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final tmp = Directory.systemTemp.createTempSync('opx_asr_sec2_');
+        final db = sqlite3.openInMemory();
+        final tiny = asrModelSpec('whisper-tiny-multilingual')!;
+        File('${tmp.path}/${tiny.file}').writeAsBytesSync([0, 1, 2]);
+        File('${tmp.path}/models.json').writeAsStringSync(
+          '{"${tiny.id}":{"file":"${tiny.file}","sha256":"${tiny.sha256}","bytes":${tiny.bytes}}}',
+        );
+        final registry = AsrBackendRegistry(
+          db: db,
+          models: AsrModelStore(Future.value(tmp)),
+        );
+        addTearDown(() {
+          db.close();
+          tmp.deleteSync(recursive: true);
+        });
+
         await tester.pumpWidget(
-          OpenPlayXApp(
-            appearance: AppThemeController(
-              initialLanguage: 'en',
-              initialDeveloperMode: true,
-            ),
-            home: MediaDetailPage(
-              service: library,
-              sources: sources,
-              artwork: artwork,
-              media: row,
-              play: (_, _) async {},
-              resourceLabel: (v) => v.name,
+          _host(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: AsrSettingsSection(registry: registry),
+              ),
             ),
           ),
         );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+
+        // Switch to local embedded mode
+        await tester.tap(find.byKey(const ValueKey('asr-mode-embedded')));
         await tester.pumpAndSettle();
-        expect(find.byType(MediaDetailPage), findsOneWidget);
-      }
-      tester.view.reset();
-    });
+        expect(find.byKey(const ValueKey('asr-models')), findsOneWidget);
+
+        // Tap Use on tiny model, then Remove
+        final useBtn = find.text('Use');
+        if (useBtn.evaluate().isNotEmpty) {
+          await tester.tap(useBtn.first);
+          await tester.pumpAndSettle();
+        }
+        final removeBtn = find.text('Remove');
+        if (removeBtn.evaluate().isNotEmpty) {
+          await tester.tap(removeBtn.first);
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        // Switch back to platform
+        await tester.tap(find.byKey(const ValueKey('asr-mode-platform')));
+        await tester.pumpAndSettle();
+
+        // Open AsrHttpServiceSettingsPage
+        await tester.tap(find.byKey(const ValueKey('asr-add-service')));
+        await tester.pumpAndSettle();
+        expect(find.byType(AsrHttpServiceSettingsPage), findsOneWidget);
+      },
+    );
+  });
+
+  group('MediaDetailPage file-details & developer actions', () {
+    testWidgets(
+      'renders unmatched file details in wide & narrow layouts and opens debug page',
+      (tester) async {
+        final tmp = Directory.systemTemp.createTempSync('opx_file_detail_');
+        final img = File('${tmp.path}/p.png')..writeAsBytesSync(_png);
+        final sample = File('${tmp.path}/raw_clip.mkv')
+          ..writeAsBytesSync([1, 2, 3]);
+        final db = sqlite3.openInMemory();
+        final sources = Sources();
+        final library = LibraryService(db);
+        final artwork = _FakeArtwork(sources, img);
+        final media = MediaProcessingService(
+          db: db,
+          sources: sources,
+          root: Future.value(Directory('${tmp.path}/media')),
+          processor: FakeMediaProcessor(),
+        );
+        final registry = AsrBackendRegistry(
+          db: library.configuration,
+          models: AsrModelStore(Future.value(Directory('${tmp.path}/models'))),
+          backendFactory: (_) => FakeAsrBackend(),
+        );
+        final subService = SubtitleGenerationService(
+          db: db,
+          media: media,
+          backends: registry,
+          root: Future.value(Directory('${tmp.path}/subtitles')),
+        );
+        SubtitleGenerationService.current = subService;
+        addTearDown(() {
+          SubtitleGenerationService.current = null;
+          subService.dispose();
+          media.dispose();
+          library.close();
+          tmp.deleteSync(recursive: true);
+        });
+
+        final id = library.register(
+          SourceEntry(
+            ResourceRef('@local', sample.path),
+            'raw_clip.mkv',
+            isFolder: false,
+          ),
+        );
+        addToLibrary(library, id);
+        final row = library.query().first;
+
+        for (final size in const [Size(1280, 900), Size(420, 900)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          await tester.pumpWidget(
+            OpenPlayXApp(
+              appearance: AppThemeController(
+                initialLanguage: 'en',
+                initialDeveloperMode: true,
+              ),
+              home: MediaDetailPage(
+                service: library,
+                sources: sources,
+                artwork: artwork,
+                media: row,
+                play: (_, _) async {},
+                resourceLabel: (v) => v.name,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(MediaDetailPage), findsOneWidget);
+        }
+        tester.view.reset();
+      },
+    );
   });
 
   group('SettingsPage appearance & language', () {

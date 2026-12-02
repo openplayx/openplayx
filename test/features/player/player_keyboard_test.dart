@@ -259,7 +259,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(backend.value.status, PlaybackStatus.paused);
       expect(find.byTooltip('播放').hitTestable(), findsOneWidget);
-      await tester.tap(find.byTooltip('锁定控制'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('锁定'));
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -283,7 +285,9 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
       expect(backend.value.status, PlaybackStatus.playing);
-      await tester.tap(find.byTooltip('播放速度'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('倍速'));
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();

@@ -61,8 +61,8 @@ void main() {
           final row = find.byKey(const ValueKey('sync-current-device-role'));
           expect(row, findsOneWidget);
           final label = switch (role) {
-            'admin' => '管理员（主设备）',
-            'member' => '成员（次设备）',
+            'admin' => '管理员',
+            'member' => '家庭成员',
             _ => '尚未确认，请同步后查看',
           };
           expect(
@@ -71,6 +71,10 @@ void main() {
           );
           expect(
             find.byKey(const ValueKey('space-bind-connector')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('space-nav-groups')),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);

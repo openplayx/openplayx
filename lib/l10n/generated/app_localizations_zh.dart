@@ -4990,10 +4990,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncCurrentDeviceRole => '当前设备角色';
 
   @override
-  String get syncDeviceRoleAdmin => '管理员（主设备）';
+  String get syncDeviceRoleAdmin => '管理员';
 
   @override
-  String get syncDeviceRoleMember => '成员（次设备）';
+  String get syncDeviceRoleMember => '家庭成员';
 
   @override
   String get syncDeviceRoleUnknown => '尚未确认，请同步后查看';
@@ -5119,6 +5119,75 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get serverRestartDescription =>
       '选择已保存。请完全退出所有 App 窗口，再重新打开。在此之前，App 仍使用当前服务器和数据。';
+
+  @override
+  String get syncWatchGroup => '观看分组';
+
+  @override
+  String get syncWatchGroupDefault => '默认观看组';
+
+  @override
+  String get syncWatchGroupIndependent => '独立观看（新分组）';
+
+  @override
+  String get syncWatchGroupName => '分组名称';
+
+  @override
+  String get syncWatchGroupHint => '同组设备共用播放位置、已看状态和继续观看列表。所有分组都能观看共享内容。';
+
+  @override
+  String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
+
+  @override
+  String get syncScanImage => '从相册识别二维码';
+
+  @override
+  String get syncScanImageFailed => '未能识别有效的二维码，请选择未过期的加入截图。';
+
+  @override
+  String get spaceManagementTitle => '空间管理';
+
+  @override
+  String get spaceHomeHint => '管理家庭共享内容、观看分组和接入设备。';
+
+  @override
+  String get spaceFamilyWatching => '家庭观看';
+
+  @override
+  String get spaceViewingGroups => '观看分组';
+
+  @override
+  String get spaceDevicesTitle => '设备与加入';
+
+  @override
+  String get spaceMediaConnections => '媒体与连接';
+
+  @override
+  String get spaceSharedMedia => '共享内容';
+
+  @override
+  String get spaceConnections => 'Connector 与远程连接';
+
+  @override
+  String get spaceConnectionDetails => '连接详情与诊断';
+
+  @override
+  String get spaceSettingsTitle => '空间设置';
+
+  @override
+  String get spaceSyncPreferences => '同步与偏好';
+
+  @override
+  String get spaceAccountRecovery => '账号与恢复';
+
+  @override
+  String get spaceThisViewingGroup => '本设备所在分组';
+
+  @override
+  String get spaceSearchResources => '搜索资源名称';
+
+  @override
+  String get spaceShowMore => '显示更多';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10106,10 +10175,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncCurrentDeviceRole => '当前设备角色';
 
   @override
-  String get syncDeviceRoleAdmin => '管理员（主设备）';
+  String get syncDeviceRoleAdmin => '管理员';
 
   @override
-  String get syncDeviceRoleMember => '成员（次设备）';
+  String get syncDeviceRoleMember => '家庭成员';
 
   @override
   String get syncDeviceRoleUnknown => '尚未确认，请同步后查看';
@@ -10235,6 +10304,75 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get serverRestartDescription =>
       '选择已保存。请完全退出所有 App 窗口，再重新打开。在此之前，App 仍使用当前服务器和数据。';
+
+  @override
+  String get syncWatchGroup => '观看分组';
+
+  @override
+  String get syncWatchGroupDefault => '默认观看组';
+
+  @override
+  String get syncWatchGroupIndependent => '独立观看（新分组）';
+
+  @override
+  String get syncWatchGroupName => '分组名称';
+
+  @override
+  String get syncWatchGroupHint => '同组设备共用播放位置、已看状态和继续观看列表。所有分组都能观看共享内容。';
+
+  @override
+  String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
+
+  @override
+  String get syncScanImage => '从相册识别二维码';
+
+  @override
+  String get syncScanImageFailed => '未能识别有效的二维码，请选择未过期的加入截图。';
+
+  @override
+  String get spaceManagementTitle => '空间管理';
+
+  @override
+  String get spaceHomeHint => '管理家庭共享内容、观看分组和接入设备。';
+
+  @override
+  String get spaceFamilyWatching => '家庭观看';
+
+  @override
+  String get spaceViewingGroups => '观看分组';
+
+  @override
+  String get spaceDevicesTitle => '设备与加入';
+
+  @override
+  String get spaceMediaConnections => '媒体与连接';
+
+  @override
+  String get spaceSharedMedia => '共享内容';
+
+  @override
+  String get spaceConnections => 'Connector 与远程连接';
+
+  @override
+  String get spaceConnectionDetails => '连接详情与诊断';
+
+  @override
+  String get spaceSettingsTitle => '空间设置';
+
+  @override
+  String get spaceSyncPreferences => '同步与偏好';
+
+  @override
+  String get spaceAccountRecovery => '账号与恢复';
+
+  @override
+  String get spaceThisViewingGroup => '本设备所在分组';
+
+  @override
+  String get spaceSearchResources => '搜索资源名称';
+
+  @override
+  String get spaceShowMore => '显示更多';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -15222,10 +15360,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncCurrentDeviceRole => '目前裝置角色';
 
   @override
-  String get syncDeviceRoleAdmin => '管理員（主裝置）';
+  String get syncDeviceRoleAdmin => '管理員';
 
   @override
-  String get syncDeviceRoleMember => '成員（次裝置）';
+  String get syncDeviceRoleMember => '家庭成員';
 
   @override
   String get syncDeviceRoleUnknown => '尚未確認，請同步後查看';
@@ -15351,4 +15489,73 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get serverRestartDescription =>
       '選擇已儲存。請完全結束所有 App 視窗，再重新開啟。在此之前，App 仍使用目前的伺服器和資料。';
+
+  @override
+  String get syncWatchGroup => '觀看分組';
+
+  @override
+  String get syncWatchGroupDefault => '預設觀看組';
+
+  @override
+  String get syncWatchGroupIndependent => '獨立觀看（新分組）';
+
+  @override
+  String get syncWatchGroupName => '分組名稱';
+
+  @override
+  String get syncWatchGroupHint => '同組裝置共用播放位置、已看狀態和繼續觀看清單。所有分組都能觀看共享內容。';
+
+  @override
+  String get syncWatchGroupChangeHint => '改組後使用目標組的進度，原組紀錄保留，不合併。正在播放的紀錄仍歸原組。';
+
+  @override
+  String get syncScanImage => '從相簿識別 QR 碼';
+
+  @override
+  String get syncScanImageFailed => '未能識別有效的 QR 碼，請選擇未過期的加入截圖。';
+
+  @override
+  String get spaceManagementTitle => '空間管理';
+
+  @override
+  String get spaceHomeHint => '管理家庭共享內容、觀看分組和接入裝置。';
+
+  @override
+  String get spaceFamilyWatching => '家庭觀看';
+
+  @override
+  String get spaceViewingGroups => '觀看分組';
+
+  @override
+  String get spaceDevicesTitle => '裝置與加入';
+
+  @override
+  String get spaceMediaConnections => '媒體與連線';
+
+  @override
+  String get spaceSharedMedia => '共享內容';
+
+  @override
+  String get spaceConnections => 'Connector 與遠端連線';
+
+  @override
+  String get spaceConnectionDetails => '連線詳情與診斷';
+
+  @override
+  String get spaceSettingsTitle => '空間設定';
+
+  @override
+  String get spaceSyncPreferences => '同步與偏好';
+
+  @override
+  String get spaceAccountRecovery => '帳號與復原';
+
+  @override
+  String get spaceThisViewingGroup => '此裝置所在分組';
+
+  @override
+  String get spaceSearchResources => '搜尋資源名稱';
+
+  @override
+  String get spaceShowMore => '顯示更多';
 }

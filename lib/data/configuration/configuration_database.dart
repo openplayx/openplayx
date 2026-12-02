@@ -32,6 +32,22 @@ abstract final class ConfigurationDatabase {
   /// else [localOwner].
   static String dataOwner(Database db) => dataAccount(db) ?? localOwner;
 
+  static String progressPartition(String owner, String group) =>
+      group == 'default' ? owner : '$owner:watch:$group';
+
+  static String progressOwner(Database db) {
+    final owner = dataOwner(db);
+    if (db
+        .select("SELECT 1 FROM sqlite_master WHERE name='account_sync'")
+        .isEmpty)
+      return owner;
+    final row = db.select(
+      "SELECT json_extract(data,'\$.watch_group_id') AS g FROM account_sync WHERE account=? AND kind='meta' AND id='device'",
+      [owner],
+    ).firstOrNull;
+    return progressPartition(owner, row?['g'] as String? ?? 'default');
+  }
+
   static String? dataAccount(Database db) {
     for (final namespace in ['sync_space', 'relay_account']) {
       final session = readSetting(db, namespace, 'session');

@@ -11,11 +11,15 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/features/settings/account_sync_page.dart';
-import 'package:openplayx/features/settings/remote_access_settings_page.dart';
+import 'package:openplayx/features/settings/settings_page.dart';
+import 'package:openplayx/features/settings/connector_connection_details.dart';
 
 import '../../app_test_host.dart';
 import '../../space_test_model.dart';
-import 'sync_space_page_test.dart' show settle;
+
+import 'package:openplayx/data/sync/device_descriptor.dart';
+
+import '../../data/sync/sync_space_identity_test.dart' show SpaceSecrets;
 
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
@@ -35,8 +39,9 @@ void main() {
   for (final joined in [false, true]) {
     for (final width in [390.0, 1440.0]) {
       testWidgets(
-        'Remote Access opens Space management without account actions (joined=$joined, width=$width)',
+        'Settings opens Space with Connector connection information (joined=$joined, width=$width)',
         (tester) async {
+          DeviceDescriptor.debugOverride = DeviceDescriptor.fallback();
           tester.view.physicalSize = Size(width, 1000);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
@@ -50,9 +55,9 @@ void main() {
             spaceSubscription: RelaySubscription(
               library.configuration,
               namespace: 'sync_space',
-              client: MockClient(
-                (_) async => http.Response(jsonEncode(profile()), 200),
-              ),
+              client: MockClient((request) async {
+                return http.Response(jsonEncode(profile()), 200);
+              }),
             ),
           );
           final manager = SourceManager(
@@ -71,39 +76,61 @@ void main() {
             library.configuration,
             library.db,
             spaceAccount: remote.account,
+            spaceSecrets: SpaceSecrets(),
           );
           addTearDown(sync.dispose);
           final management = _SpaceLibrary(spaceTestModel(sync));
           await tester.pumpWidget(
             TestApp(
-              home: RemoteAccessSettingsPage(
-                sources: manager,
-                library: management,
-              ),
+              home: SettingsPage(sources: manager, library: management),
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byKey(const ValueKey('remote-mode-tabs')), findsNothing);
-          expect(find.byKey(const ValueKey('remote-import')), findsNothing);
-          expect(find.byKey(const ValueKey('remote-clear')), findsNothing);
-          expect(
-            find.byKey(const ValueKey('relay-platform-login')),
-            findsNothing,
-          );
-          expect(
-            find.byKey(const ValueKey('relay-platform-register')),
-            findsNothing,
-          );
-          expect(find.text('退出登录'), findsNothing);
-          expect(
-            find.byKey(const ValueKey('relay-platform-refresh')),
-            joined ? findsOneWidget : findsNothing,
-          );
-          final manage = find.byKey(const ValueKey('remote-manage-space'));
+          expect(find.text('远程访问'), findsNothing);
+          final manage = find.byKey(const ValueKey('settings-space')).first;
           await tester.ensureVisible(manage);
           await tester.tap(manage);
-          await settle(tester);
+          // Each streamed mock response needs a real event-loop turn.
+          for (var i = 0; i < 20; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+          await tester.pumpAndSettle();
           expect(find.byType(AccountSyncPage), findsOneWidget);
+          expect(find.byType(ConnectorConnectionDetails), findsNothing);
+          if (joined) {
+            await tester.tap(
+              find.byKey(const ValueKey('space-nav-connections')),
+            );
+            for (var i = 0; i < 20; i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump(const Duration(milliseconds: 200));
+            }
+            expect(find.byType(ConnectorConnectionDetails), findsNothing);
+            await tester.tap(
+              find.byKey(const ValueKey('space-nav-diagnostics')),
+            );
+            for (var i = 0; i < 20; i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump(const Duration(milliseconds: 200));
+            }
+            expect(find.byType(ConnectorConnectionDetails), findsOneWidget);
+            expect(
+              find.byKey(const ValueKey('remote-hidden-sources')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('relay-platform-refresh')),
+              findsOneWidget,
+            );
+          }
+
           expect(tester.takeException(), isNull);
         },
       );

@@ -132,14 +132,8 @@ void main() {
           1,
         );
         final rotateAt = tester.getCenter(landscapeButton);
-        expect(
-          rotateAt.dx,
-          greaterThan(tester.getCenter(find.byTooltip('Sleep timer')).dx),
-        );
-        expect(
-          rotateAt.dy,
-          greaterThan(tester.getCenter(find.byTooltip('Playback speed')).dy),
-        );
+        expect(rotateAt.dx, greaterThan(430 / 2));
+        expect(rotateAt.dy, greaterThan(932 - 120));
         await tester.tap(landscapeButton);
         await tester.pumpAndSettle();
         expect(calls.last, [
@@ -167,10 +161,7 @@ void main() {
               .quarterTurns,
           0,
         );
-        expect(
-          tester.getCenter(portraitButton).dx,
-          greaterThan(tester.getCenter(find.byTooltip('Playback speed')).dx),
-        );
+        expect(tester.getCenter(portraitButton).dx, greaterThan(932 / 2));
         await tester.tap(portraitButton);
         await tester.pumpAndSettle();
         expect(calls.last, ['DeviceOrientation.portraitUp']);

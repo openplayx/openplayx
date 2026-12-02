@@ -5362,10 +5362,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncCurrentDeviceRole => 'This device’s role';
 
   @override
-  String get syncDeviceRoleAdmin => 'Administrator (primary)';
+  String get syncDeviceRoleAdmin => 'Administrator';
 
   @override
-  String get syncDeviceRoleMember => 'Member (secondary)';
+  String get syncDeviceRoleMember => 'Family member';
 
   @override
   String get syncDeviceRoleUnknown => 'Not confirmed — sync to check';
@@ -5501,4 +5501,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serverRestartDescription =>
       'The selection is saved. Fully quit all app windows and reopen. Until then, this app continues using its current server and data.';
+
+  @override
+  String get syncWatchGroup => 'Watch group';
+
+  @override
+  String get syncWatchGroupDefault => 'Default watch group';
+
+  @override
+  String get syncWatchGroupIndependent => 'Watch independently (new group)';
+
+  @override
+  String get syncWatchGroupName => 'Group name';
+
+  @override
+  String get syncWatchGroupHint =>
+      'Devices in a group share playback progress, watched status and Continue Watching. All groups can watch shared content.';
+
+  @override
+  String get syncWatchGroupChangeHint =>
+      'Changing groups uses the destination’s progress without merging. Existing progress and active playback stay in the original group.';
+
+  @override
+  String get syncScanImage => 'Scan QR code from photos';
+
+  @override
+  String get syncScanImageFailed =>
+      'No valid QR code found. Choose a current pairing screenshot.';
+
+  @override
+  String get spaceManagementTitle => 'Space management';
+
+  @override
+  String get spaceHomeHint =>
+      'Manage shared media, viewing groups and connected devices.';
+
+  @override
+  String get spaceFamilyWatching => 'Family watching';
+
+  @override
+  String get spaceViewingGroups => 'Viewing groups';
+
+  @override
+  String get spaceDevicesTitle => 'Devices and pairing';
+
+  @override
+  String get spaceMediaConnections => 'Media and connections';
+
+  @override
+  String get spaceSharedMedia => 'Shared media';
+
+  @override
+  String get spaceConnections => 'Connectors and remote access';
+
+  @override
+  String get spaceConnectionDetails => 'Connection details and diagnostics';
+
+  @override
+  String get spaceSettingsTitle => 'Space settings';
+
+  @override
+  String get spaceSyncPreferences => 'Sync and preferences';
+
+  @override
+  String get spaceAccountRecovery => 'Account and recovery';
+
+  @override
+  String get spaceThisViewingGroup => 'This device’s group';
+
+  @override
+  String get spaceSearchResources => 'Search resources by name';
+
+  @override
+  String get spaceShowMore => 'Show more';
 }

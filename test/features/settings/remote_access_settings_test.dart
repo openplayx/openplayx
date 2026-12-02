@@ -10,7 +10,7 @@ import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/settings/remote_access_settings_page.dart';
+import 'package:openplayx/features/settings/connector_connection_details.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
@@ -55,23 +55,29 @@ void main() {
         'fixture-token',
       );
       await tester.pumpWidget(
-        TestApp(home: RemoteAccessSettingsPage(sources: manager)),
+        TestApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ConnectorConnectionDetails(sources: manager),
+            ),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('remote-mode-tabs')), findsNothing);
       expect(find.byKey(const ValueKey('remote-import')), findsNothing);
       expect(find.byKey(const ValueKey('remote-clear')), findsNothing);
-      expect(
-        find.byKey(const ValueKey('remote-proxy-service_a')),
-        findsOneWidget,
-      );
-      expect(find.text('来源：Home NAS'), findsOneWidget);
       expect(find.text('a.relay.test:443'), findsNothing);
       final details = find.byKey(const ValueKey('remote-connection-details'));
       await tester.ensureVisible(details);
       await tester.tap(details);
       await tester.pumpAndSettle();
       expect(find.text('a.relay.test:443'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('remote-proxy-service_a')),
+        findsOneWidget,
+      );
+      expect(find.text('来源：Home NAS'), findsOneWidget);
       expect(find.byKey(const ValueKey('relay-platform-test')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

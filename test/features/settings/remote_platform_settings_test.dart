@@ -12,7 +12,7 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/settings/remote_access_settings_page.dart';
+import 'package:openplayx/features/settings/connector_connection_details.dart';
 import 'package:openplayx/features/settings/platform_register_page.dart';
 import 'package:openplayx/features/settings/platform_login_page.dart';
 
@@ -280,7 +280,13 @@ void main() {
         db.close();
       });
       await tester.pumpWidget(
-        TestApp(home: RemoteAccessSettingsPage(sources: manager)),
+        TestApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ConnectorConnectionDetails(sources: manager),
+            ),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('relay-platform-node')), findsOneWidget);

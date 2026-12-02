@@ -19,7 +19,6 @@ import '../../capabilities/sources/source_manager.dart';
 import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
 import 'tmdb_settings_section.dart';
-import 'remote_access_settings_page.dart';
 import 'asr_settings_section.dart';
 import 'web_playback_settings_page.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
@@ -72,13 +71,6 @@ class SettingsPage extends StatelessWidget {
 
   List<_SettingsGroup> _groups(BuildContext context) {
     final l = AppLocalizations.of(context);
-    void openRemote() => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'RemoteAccessSettingsPage'),
-        builder: (_) =>
-            RemoteAccessSettingsPage(sources: sources!, library: library),
-      ),
-    );
     void openAi(PluginGroup group) => Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'PluginGroupPage'),
@@ -120,8 +112,9 @@ class SettingsPage extends StatelessWidget {
       _SettingsGroup(l.settingsGeneral, [
         if (library != null && sources != null)
           _Category(
+            rowKey: const ValueKey('settings-space'),
             icon: AppIcons.connection,
-            title: l.syncTitle,
+            title: l.spaceManagementTitle,
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => AccountSyncPage(
@@ -203,25 +196,6 @@ class SettingsPage extends StatelessWidget {
                 key: const ValueKey('sources'),
                 title: l.sources,
                 children: [ScanExtensionsRow(sources: sources!)],
-              ),
-            ],
-          ),
-        if (sources != null)
-          _Category(
-            icon: AppIcons.connection,
-            title: l.remoteAccess,
-            onOpen: openRemote,
-            sections: [
-              SettingsSection(
-                key: const ValueKey('remote'),
-                title: l.remoteAccess,
-                children: [
-                  SettingsRow(
-                    title: l.remoteHomeAndRoutes,
-                    chevron: true,
-                    onTap: openRemote,
-                  ),
-                ],
               ),
             ],
           ),

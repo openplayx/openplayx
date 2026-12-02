@@ -31,6 +31,15 @@ class SpaceModel extends ChangeNotifier {
   String? get linkedEmail => _service.linkedEmail;
   String? get email => _service.emailAccount.email;
   String? get localDeviceId => _service.localDeviceId;
+  String get watchGroupId => _service.watchGroupId;
+  List<Map<String, dynamic>> get watchGroups =>
+      _snapshots(_service.watchGroups);
+  Future<void> loadWatchGroups() => _service.loadWatchGroups();
+  Future<void> setDeviceWatchGroup(
+    String device,
+    String group, {
+    String? name,
+  }) => _service.setDeviceWatchGroup(device, group, name: name);
   String? get deviceRole => accountId == null
       ? null
       : _service.store.get(accountId!, 'meta', 'device')?['role'] as String?;
@@ -264,13 +273,26 @@ class SpaceModel extends ChangeNotifier {
     await prepareDevice(accountId!);
     _service.spaceKeyChanged();
     _service.accountChanged();
-    if (keyOnly) unawaited(refresh());
+    if (keyOnly) {
+      unawaited(refresh());
+    } else {
+      _service.startJoinedSpace();
+    }
     return true;
   }
 
   Future<void> cancelPairing() => _service.spaces.cancelPairing();
-  Future<void> approvePairing(String code, {String? publicKey}) =>
-      _service.spaces.approve(code, publicKey: publicKey);
+  Future<void> approvePairing(
+    String code, {
+    String? publicKey,
+    String? watchGroupId,
+    String? watchGroupName,
+  }) => _service.spaces.approve(
+    code,
+    publicKey: publicKey,
+    watchGroupId: watchGroupId,
+    watchGroupName: watchGroupName,
+  );
   Future<void> rejectPairing(String code) => _service.spaces.reject(code);
 
   Future<ConnectorApproval> lookupConnectorBinding(

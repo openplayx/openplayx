@@ -75,80 +75,90 @@ void main() {
     await expectLater(
       service.inspect(ref),
       throwsA(
-        isA<SubtitleException>().having((e) => e.code, 'code', 'ffmpeg_unavailable'),
+        isA<SubtitleException>().having(
+          (e) => e.code,
+          'code',
+          'ffmpeg_unavailable',
+        ),
       ),
     );
   });
 
-  test('extract-only, transcribe range, cache reuse, save and bindings', () async {
-    final ref = ResourceRef('@local', sampleFile.path);
-    final info = await service.inspect(ref);
-    final trackRef = info.defaultTrack!.ref;
+  test(
+    'extract-only, transcribe range, cache reuse, save and bindings',
+    () async {
+      final ref = ResourceRef('@local', sampleFile.path);
+      final info = await service.inspect(ref);
+      final trackRef = info.defaultTrack!.ref;
 
-    // 1. Extract audio only (no ASR call).
-    final extractRun = service.start(
-      SubtitleRequest(
-        resource: ref,
-        resourceName: 'episode.mp4',
-        caller: SubtitleCaller.debug,
-        trackRef: trackRef,
-        startMs: 10000,
-        endMs: 20000,
-        transcribe: false,
-      ),
-    );
-    final extracted = await extractRun.done;
-    expect(extracted.status, SubtitleRunStatus.succeeded);
-    expect(extracted.audio, isNotNull);
-    expect(fakeBackend.calls, 0);
+      // 1. Extract audio only (no ASR call).
+      final extractRun = service.start(
+        SubtitleRequest(
+          resource: ref,
+          resourceName: 'episode.mp4',
+          caller: SubtitleCaller.debug,
+          trackRef: trackRef,
+          startMs: 10000,
+          endMs: 20000,
+          transcribe: false,
+        ),
+      );
+      final extracted = await extractRun.done;
+      expect(extracted.status, SubtitleRunStatus.succeeded);
+      expect(extracted.audio, isNotNull);
+      expect(fakeBackend.calls, 0);
 
-    // 2. Transcribe same range: reuses extracted audio and produces cues.
-    final first = await service
-        .start(
-          SubtitleRequest(
-            resource: ref,
-            resourceName: 'episode.mp4',
-            caller: SubtitleCaller.debug,
-            trackRef: trackRef,
-            startMs: 10000,
-            endMs: 20000,
-            language: 'en',
-          ),
-        )
-        .done;
-    expect(first.status, SubtitleRunStatus.succeeded);
-    expect(first.audio!.reused, isTrue);
-    expect(first.transcript!.segments.first.startMs, 10500);
-    expect(first.cues, isNotEmpty);
-    expect(fakeBackend.calls, 1);
+      // 2. Transcribe same range: reuses extracted audio and produces cues.
+      final first = await service
+          .start(
+            SubtitleRequest(
+              resource: ref,
+              resourceName: 'episode.mp4',
+              caller: SubtitleCaller.debug,
+              trackRef: trackRef,
+              startMs: 10000,
+              endMs: 20000,
+              language: 'en',
+            ),
+          )
+          .done;
+      expect(first.status, SubtitleRunStatus.succeeded);
+      expect(first.audio!.reused, isTrue);
+      expect(first.transcript!.segments.first.startMs, 10500);
+      expect(first.cues, isNotEmpty);
+      expect(fakeBackend.calls, 1);
 
-    // 3. Second identical run hits transcript cache (no second ASR call).
-    final cached = await service
-        .start(
-          SubtitleRequest(
-            resource: ref,
-            resourceName: 'episode.mp4',
-            caller: SubtitleCaller.debug,
-            trackRef: trackRef,
-            startMs: 10000,
-            endMs: 20000,
-            language: 'en',
-          ),
-        )
-        .done;
-    expect(cached.status, SubtitleRunStatus.succeeded);
-    expect(fakeBackend.calls, 1);
+      // 3. Second identical run hits transcript cache (no second ASR call).
+      final cached = await service
+          .start(
+            SubtitleRequest(
+              resource: ref,
+              resourceName: 'episode.mp4',
+              caller: SubtitleCaller.debug,
+              trackRef: trackRef,
+              startMs: 10000,
+              endMs: 20000,
+              language: 'en',
+            ),
+          )
+          .done;
+      expect(cached.status, SubtitleRunStatus.succeeded);
+      expect(fakeBackend.calls, 1);
 
-    // 4. Save creates a partial binding and artifacts.
-    expect(service.bindings(ref), isEmpty);
-    final saved = await service.save(first.taskId, format: SubtitleFormat.srt);
-    expect(saved['partial'], isTrue);
-    expect(saved['format'], 'srt');
-    final bindings = service.bindings(ref);
-    expect(bindings, hasLength(1));
-    expect(bindings.first['partial'], isTrue);
-    expect(service.task(first.taskId)!['status'], 'succeeded');
-  });
+      // 4. Save creates a partial binding and artifacts.
+      expect(service.bindings(ref), isEmpty);
+      final saved = await service.save(
+        first.taskId,
+        format: SubtitleFormat.srt,
+      );
+      expect(saved['partial'], isTrue);
+      expect(saved['format'], 'srt');
+      final bindings = service.bindings(ref);
+      expect(bindings, hasLength(1));
+      expect(bindings.first['partial'], isTrue);
+      expect(service.task(first.taskId)!['status'], 'succeeded');
+    },
+  );
 
   test('whole-media chunked transcription and AI save', () async {
     // 13 minutes so wholeMedia splits into multiple chunks.
@@ -173,59 +183,33 @@ void main() {
     expect(saved['format'], 'vtt');
   });
 
-  test('DebugSubtitleSession enforces resource scope, cancel and discard', () async {
-    final ref = ResourceRef('@local', sampleFile.path);
-    final session = DebugSubtitleSession(service, ref);
-    expect(
-      () => session.start(
-        const SubtitleRequest(
-          resource: ResourceRef('@local', '/other.mp4'),
-          resourceName: 'other.mp4',
-          caller: SubtitleCaller.debug,
-          startMs: 0,
-          endMs: 5000,
+  test(
+    'DebugSubtitleSession enforces resource scope, cancel and discard',
+    () async {
+      final ref = ResourceRef('@local', sampleFile.path);
+      final session = DebugSubtitleSession(service, ref);
+      expect(
+        () => session.start(
+          const SubtitleRequest(
+            resource: ResourceRef('@local', '/other.mp4'),
+            resourceName: 'other.mp4',
+            caller: SubtitleCaller.debug,
+            startMs: 0,
+            endMs: 5000,
+          ),
         ),
-      ),
-      throwsA(
-        isA<SubtitleException>().having((e) => e.code, 'code', 'access_denied'),
-      ),
-    );
+        throwsA(
+          isA<SubtitleException>().having(
+            (e) => e.code,
+            'code',
+            'access_denied',
+          ),
+        ),
+      );
 
-    final hold = Completer<void>();
-    fakeBackend.holdCompleter = hold;
-    final run = session.start(
-      SubtitleRequest(
-        resource: ref,
-        resourceName: 'episode.mp4',
-        caller: SubtitleCaller.debug,
-        startMs: 0,
-        endMs: 5000,
-      ),
-    );
-    // Dedup active run
-    expect(
-      session
-          .start(
-            SubtitleRequest(
-              resource: ref,
-              resourceName: 'episode.mp4',
-              caller: SubtitleCaller.debug,
-              startMs: 0,
-              endMs: 5000,
-            ),
-          )
-          .taskId,
-      run.taskId,
-    );
-
-    final closeFuture = session.close();
-    hold.complete();
-    await closeFuture;
-    expect((await run.done).status, SubtitleRunStatus.cancelled);
-
-    // Closed session refuses new starts.
-    expect(
-      () => session.start(
+      final hold = Completer<void>();
+      fakeBackend.holdCompleter = hold;
+      final run = session.start(
         SubtitleRequest(
           resource: ref,
           resourceName: 'episode.mp4',
@@ -233,10 +217,45 @@ void main() {
           startMs: 0,
           endMs: 5000,
         ),
-      ),
-      throwsA(isA<SubtitleException>().having((e) => e.code, 'code', 'closed')),
-    );
-  });
+      );
+      // Dedup active run
+      expect(
+        session
+            .start(
+              SubtitleRequest(
+                resource: ref,
+                resourceName: 'episode.mp4',
+                caller: SubtitleCaller.debug,
+                startMs: 0,
+                endMs: 5000,
+              ),
+            )
+            .taskId,
+        run.taskId,
+      );
+
+      final closeFuture = session.close();
+      hold.complete();
+      await closeFuture;
+      expect((await run.done).status, SubtitleRunStatus.cancelled);
+
+      // Closed session refuses new starts.
+      expect(
+        () => session.start(
+          SubtitleRequest(
+            resource: ref,
+            resourceName: 'episode.mp4',
+            caller: SubtitleCaller.debug,
+            startMs: 0,
+            endMs: 5000,
+          ),
+        ),
+        throwsA(
+          isA<SubtitleException>().having((e) => e.code, 'code', 'closed'),
+        ),
+      );
+    },
+  );
 
   test('validation errors, silent transcript and recover cleanup', () async {
     final ref = ResourceRef('@local', sampleFile.path);
@@ -291,7 +310,11 @@ void main() {
     await expectLater(
       service.save(silent.taskId),
       throwsA(
-        isA<SubtitleException>().having((e) => e.code, 'code', 'transcript_empty'),
+        isA<SubtitleException>().having(
+          (e) => e.code,
+          'code',
+          'transcript_empty',
+        ),
       ),
     );
 

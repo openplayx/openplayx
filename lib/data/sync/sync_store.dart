@@ -25,6 +25,26 @@ class SyncStore {
       "CREATE INDEX IF NOT EXISTS account_hidden_config ON account_sync(account,json_extract(data,'\$.values.hidden'),id) WHERE kind='config'",
     );
   }
+  // Progress caches are partitioned without changing shared media identities.
+  static const groupedKinds = {
+    'progress',
+    'progress_remote',
+    'progress_local',
+    'import_pending',
+    'imported',
+  };
+  String watchGroup(String account) =>
+      get(account, 'meta', 'device')?['watch_group_id'] as String? ?? 'default';
+  String _groupedId(String account, String kind, String id, [String? group]) {
+    if (!groupedKinds.contains(kind)) return id;
+    final selected = group ?? watchGroup(account);
+    return groupedKinds.contains(kind) && selected != 'default'
+        ? '$selected:$id'
+        : id;
+  }
+
+  bool inWatchGroup(String account, Map value) =>
+      (value['watch_group_id'] ?? 'default') == watchGroup(account);
   final Database db;
   int revision = 0;
   int mediaRevision = 0;
@@ -92,7 +112,13 @@ class SyncStore {
     return '${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-${s.substring(16, 20)}-${s.substring(20)}';
   }
 
-  Map<String, dynamic>? get(String account, String kind, String id) {
+  Map<String, dynamic>? get(
+    String account,
+    String kind,
+    String id, {
+    String? watchGroup,
+  }) {
+    id = _groupedId(account, kind, id, watchGroup);
     final row = db.select(
       'SELECT data FROM account_sync WHERE account=? AND kind=? AND id=?',
       [account, kind, id],
@@ -110,6 +136,32 @@ class SyncStore {
       .map((r) => jsonDecode(r['data'] as String) as Map<String, dynamic>)
       .toList();
   void put(String account, String kind, String id, Map<String, dynamic> data) {
+    if ({
+      ...groupedKinds,
+      'active',
+      'session',
+      'pending_start',
+      'local_checkpoint',
+      'candidate',
+      'import_pending',
+      'imported',
+      'data_operation',
+    }.contains(kind)) {
+      var group = watchGroup(account);
+      if ({'session', 'pending_start', 'data_operation'}.contains(kind)) {
+        final old = db.select(
+          'SELECT data FROM account_sync WHERE account=? AND kind=? AND id=?',
+          [account, kind, id],
+        ).firstOrNull;
+        if (old != null)
+          group =
+              (jsonDecode(old['data'] as String) as Map)['watch_group_id']
+                  as String? ??
+              'default';
+      }
+      data = {'watch_group_id': group, ...data};
+    }
+    id = _groupedId(account, kind, id, data['watch_group_id'] as String?);
     db.execute(
       'INSERT INTO account_sync VALUES (?,?,?,?) ON CONFLICT(account,kind,id) DO UPDATE SET data=excluded.data WHERE data<>excluded.data',
       [account, kind, id, jsonEncode(data)],
@@ -117,7 +169,8 @@ class SyncStore {
     if (db.updatedRows > 0) _changed(account, kind, data);
   }
 
-  void remove(String account, String kind, String id) {
+  void remove(String account, String kind, String id, {String? watchGroup}) {
+    id = _groupedId(account, kind, id, watchGroup);
     db.execute('DELETE FROM account_sync WHERE account=? AND kind=? AND id=?', [
       account,
       kind,
@@ -135,7 +188,21 @@ class SyncStore {
     account,
     body['mutation_id'],
     path,
-    jsonEncode(body),
+    jsonEncode(
+      path.startsWith('/playback/')
+          ? {
+              'watch_group_id':
+                  body['watch_group_id'] ??
+                  get(
+                    account,
+                    'session',
+                    body['session_id'] as String? ?? '',
+                  )?['watch_group_id'] ??
+                  watchGroup(account),
+              ...body,
+            }
+          : body,
+    ),
     created ?? DateTime.now().microsecondsSinceEpoch,
   ]);
   List<Row> pending(String account) => db.select(

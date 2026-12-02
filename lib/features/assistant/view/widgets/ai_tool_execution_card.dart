@@ -51,7 +51,9 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
       final list = data[key];
       if (list is List) {
         result.addAll(
-          list.whereType<Map<Object?, Object?>>().map((r) => Map<String, dynamic>.from(r)),
+          list.whereType<Map<Object?, Object?>>().map(
+            (r) => Map<String, dynamic>.from(r),
+          ),
         );
       }
     }

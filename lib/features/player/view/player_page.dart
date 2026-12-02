@@ -1562,26 +1562,24 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   // ---- Build -----------------------------------------------------------
 
-  /// Portrait phones put the picture at the top, under the top bar, with
-  /// the controls below it (design M-7).
+  /// Portrait phones center the picture between overlay controls.
   bool get _portraitPhone {
     if (!_mobileDisplay || _pipVideoOnly) return false;
     final size = MediaQuery.sizeOf(context);
     return size.height > size.width;
   }
 
-  double get _portraitTop => _insets.top + 56;
+  double get _portraitMargin =>
+      math.max(_insets.top + 56, _insets.bottom + 120);
 
-  /// Picture rectangle in portrait: full width at the video's ratio
-  /// (16:9 until the size is known), below the top bar.
+  /// Use the same centered rectangle for the video and playback controls.
   Rect _portraitVideoRect(Size screen) =>
-      portraitVideoRect(screen, _portraitTop, _backend.value.videoSize);
+      portraitVideoRect(screen, _portraitMargin, _backend.value.videoSize);
 
   Widget _video() => LayoutBuilder(
     builder: (context, box) {
       final screen = Size(box.maxWidth, box.maxHeight);
       final portrait = _portraitPhone;
-      final top = portrait ? _portraitTop : 0.0;
       final frame = portrait
           ? _portraitVideoRect(screen)
           : Offset.zero & screen;
@@ -1594,7 +1592,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       // the tree around the native view would recreate it and reload the
       // media. Only sizes, padding and alignment values change.
       final view = OverflowBox(
-        alignment: portrait ? Alignment.topCenter : Alignment.center,
+        alignment: Alignment.center,
         minWidth: 0,
         minHeight: 0,
         maxWidth: double.infinity,
@@ -1610,7 +1608,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
       return ClipRect(
         child: Padding(
-          padding: EdgeInsets.only(top: top),
+          padding: EdgeInsets.only(
+            top: frame.top,
+            bottom: math.max(0, screen.height - frame.bottom),
+          ),
           child: SizedBox(
             height: portrait ? frame.height : null,
             child: ClipRect(

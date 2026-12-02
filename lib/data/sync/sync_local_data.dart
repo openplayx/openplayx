@@ -6,10 +6,14 @@ extension LocalSpaceData on AccountSyncService {
   void restoreLocalProjections() {
     final owner = accountId;
     if (owner == null) return;
-    for (final value in store.all(owner, 'progress_local')) {
+    for (final value
+        in store
+            .all(owner, 'progress_local')
+            .where((v) => store.inWatchGroup(owner, v))) {
       _applyLocalProgressAction(owner, value);
     }
     for (final operation in store.all(owner, 'data_operation')) {
+      if (!store.inWatchGroup(owner, operation)) continue;
       if (operation['resource_uid'] != null || operation['local_id'] == null)
         continue;
       final current = operation['current'] as Map;
@@ -18,7 +22,7 @@ extension LocalSpaceData on AccountSyncService {
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET session=excluded.session,
         position=excluded.position,duration=excluded.duration,updated_at=excluded.updated_at,completed=excluded.completed''',
         [
-          owner,
+          progressOwner(owner),
           operation['local_id'],
           current['session_id'],
           current['position_ms'],
@@ -69,8 +73,9 @@ extension LocalSpaceData on AccountSyncService {
         .all(owner, 'data_operation')
         .where(
           (p) =>
-              p['resource_uid'] == resource ||
-              p['resource_uid'] == null && locals.contains(p['local_id']),
+              store.inWatchGroup(owner, p) &&
+              (p['resource_uid'] == resource ||
+                  p['resource_uid'] == null && locals.contains(p['local_id'])),
         )
         .toList()
       ..sort((a, b) => (a['created'] as int).compareTo(b['created'] as int));
@@ -225,7 +230,9 @@ extension LocalSpaceData on AccountSyncService {
     if (owner == null) return [];
     return store
         .all(owner, 'checkpoint')
-        .where((p) => p['resource_uid'] == resource)
+        .where(
+          (p) => p['resource_uid'] == resource && store.inWatchGroup(owner, p),
+        )
         .toList()
       ..sort(
         (a, b) => ((b['playback_epoch'] as int?) ?? 0).compareTo(
@@ -249,7 +256,7 @@ extension LocalSpaceData on AccountSyncService {
         if (!_hasLocalCheckpoint(owner, local, resource)) continue;
         final checkpoint = library.select(
           'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
-          [owner, local],
+          [progressOwner(owner), local],
         ).firstOrNull;
         if (checkpoint != null) {
           return {
@@ -285,7 +292,7 @@ extension LocalSpaceData on AccountSyncService {
     final resource = resourceBinding(local)?['resource_uid'] as String?;
     final checkpoint = library.select(
       'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
-      [owner, local],
+      [progressOwner(owner), local],
     ).firstOrNull;
     final current = resource == null
         ? <String, dynamic>{
@@ -309,7 +316,9 @@ extension LocalSpaceData on AccountSyncService {
     final owner = accountId;
     if (owner == null) throw StateError('space_required');
     final point = store.get(owner, 'checkpoint', checkpoint);
-    if (point == null || point['resource_uid'] != resource)
+    if (point == null ||
+        point['resource_uid'] != resource ||
+        !store.inWatchGroup(owner, point))
       throw StateError('checkpoint_not_cached');
     _saveLocalAction(
       owner,
@@ -324,6 +333,8 @@ extension LocalSpaceData on AccountSyncService {
   void acceptLocalCandidate(Map<String, dynamic> candidate, int baseVersion) {
     final owner = accountId;
     if (owner == null) throw StateError('space_required');
+    if (!store.inWatchGroup(owner, candidate))
+      throw StateError('watch_group_changed');
     final resource = candidate['resource_uid'] as String;
     _saveLocalAction(
       owner,
@@ -356,8 +367,9 @@ extension LocalSpaceData on AccountSyncService {
             .all(owner, 'data_operation')
             .where(
               (p) => resource != null
-                  ? p['resource_uid'] == resource
-                  : p['local_id'] == local,
+                  ? p['resource_uid'] == resource &&
+                        store.inWatchGroup(owner, p)
+                  : p['local_id'] == local && store.inWatchGroup(owner, p),
             )
             .toList()
           ..sort(
@@ -368,7 +380,12 @@ extension LocalSpaceData on AccountSyncService {
         : store
               .pending(owner)
               .where(
-                (r) => (r['path'] as String).startsWith('/playback/$resource/'),
+                (r) =>
+                    (r['path'] as String).startsWith('/playback/$resource/') &&
+                    store.inWatchGroup(
+                      owner,
+                      jsonDecode(r['body'] as String) as Map,
+                    ),
               )
               .toList();
     final predecessor =
@@ -382,6 +399,7 @@ extension LocalSpaceData on AccountSyncService {
         : predecessors.last['id'];
     final current = {
       ...desired,
+      'watch_group_id': store.watchGroup(owner),
       if (resource != null) 'resource_uid': resource,
       'session_id': session,
       'version': resource == null ? 0 : localProgress(resource)['version'],
@@ -396,6 +414,7 @@ extension LocalSpaceData on AccountSyncService {
         'current': current,
         if (predecessor != null) 'predecessor': predecessor,
         'body': {
+          'watch_group_id': store.watchGroup(owner),
           'mutation_id': id,
           'session_id': session,
           'base_version': current['version'],
@@ -415,7 +434,7 @@ extension LocalSpaceData on AccountSyncService {
         VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,resource_id) DO UPDATE SET
         session=excluded.session,position=excluded.position,duration=excluded.duration,updated_at=excluded.updated_at,completed=excluded.completed''',
         [
-          owner,
+          progressOwner(owner),
           local,
           session,
           current['position_ms'],
@@ -448,7 +467,7 @@ extension LocalSpaceData on AccountSyncService {
       '''SELECT r.id,a.position,a.duration,a.completed
       FROM resources r JOIN account_progress a ON a.resource_id=r.id AND a.account_id=?
       WHERE a.duration>0''',
-      [owner],
+      [progressOwner(owner)],
     );
     store.transaction(() {
       for (final row in rows) {

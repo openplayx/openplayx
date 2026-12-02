@@ -110,7 +110,8 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     manager.addListener(_changed);
     unawaited(manager.refresh());
     _externalChanges = _setup.registry.changes.stream.listen((_) => _changed());
-    if (!_setup.registry.loaded) unawaited(_setup.registry.load().then((_) => _changed()));
+    if (!_setup.registry.loaded)
+      unawaited(_setup.registry.load().then((_) => _changed()));
   }
 
   @override

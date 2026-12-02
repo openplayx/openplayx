@@ -265,7 +265,9 @@ void main() {
     (tester) async {
       final backend = FakeBackend();
       await openPlayer(tester, backend);
-      await tester.tap(find.byTooltip('播放速度'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('倍速'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('1.5×').last);
       await tester.pumpAndSettle();
@@ -293,7 +295,9 @@ void main() {
   ) async {
     final backend = FakeBackend();
     await openPlayer(tester, backend);
-    await tester.tap(find.byTooltip('锁定控制'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('锁定'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('播放速度'), findsNothing);
     final count = backend.speeds.length;
@@ -340,7 +344,9 @@ void main() {
       greaterThan(0),
     );
     // Audio tracks and subtitles open separately on phones.
-    await tester.tap(find.byTooltip('音轨'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('音轨'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('panel-audio')), findsOneWidget);
     expect(find.text('简体中文'), findsNothing);
@@ -349,7 +355,9 @@ void main() {
     expect(backend.audioSelections, [7]);
     await tester.tap(find.byKey(const Key('panel-barrier')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('字幕'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('panel-subtitles')), findsOneWidget);
     expect(find.text('中文'), findsNothing); // no audio tracks here
@@ -534,7 +542,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(find.byTooltip('暂停').hitTestable(), findsOneWidget);
-      await tester.tap(find.byTooltip('播放速度'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('倍速'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
       // An open sheet keeps the controls up.
@@ -646,32 +656,45 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('portrait puts the picture on top and the controls below it', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final backend = FakeBackend();
-    await openPlayer(tester, backend);
-    backend.value = const PlayerSnapshot(
-      status: PlaybackStatus.playing,
-      duration: Duration(seconds: 60),
-      canSeek: true,
-      videoSize: Size(1920, 1080),
-    );
-    await tester.pump();
-    final video = tester.getRect(find.byType(PlayerVideoView));
-    expect(video.top, 56);
-    expect(video.height, closeTo(390 * 9 / 16, 0.5));
-    final controls = tester.getRect(
-      find.byKey(const Key('player-control-bar')),
-    );
-    expect(controls.top, greaterThanOrEqualTo(video.bottom));
-    expect(find.text('demo.mp4'), findsOneWidget); // title below the picture
-    expect(find.byTooltip('锁定控制'), findsOneWidget); // in the second row
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'portrait centers the picture with a compact bottom control bar',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final backend = FakeBackend();
+      await openPlayer(tester, backend);
+      backend.value = const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        duration: Duration(seconds: 60),
+        canSeek: true,
+        videoSize: Size(1920, 1080),
+      );
+      await tester.pump();
+      final video = tester.getRect(find.byType(PlayerVideoView));
+      expect(video.center, const Offset(195, 422));
+      expect(video.height, closeTo(390 * 9 / 16, 0.5));
+      final controls = tester.getRect(
+        find.byKey(const Key('player-control-bar')),
+      );
+      expect(controls.top, greaterThanOrEqualTo(video.bottom));
+      expect(find.text('demo.mp4'), findsOneWidget);
+      expect(find.byTooltip('锁定控制'), findsNothing);
+      expect(find.byTooltip('音轨'), findsNothing);
+      expect(find.byTooltip('字幕'), findsNothing);
+      expect(find.byTooltip('播放速度'), findsNothing);
+      expect(controls.bottom, 844);
+      final viewElement = tester.element(find.byType(PlayerVideoView));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(PlayerVideoView)), video);
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(PlayerVideoView)), same(viewElement));
+      expect(backend.opened, hasLength(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('swiping up during a long press keeps the boost speed', (
     tester,

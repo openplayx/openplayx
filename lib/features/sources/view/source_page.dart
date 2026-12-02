@@ -28,7 +28,7 @@ import 'connector_source_setup.dart';
 import 'hidden_connector_sources.dart';
 import '../../../data/remote_access/discovered_source.dart';
 import '../../../data/remote_access/remote_config.dart';
-import '../../settings/remote_access_settings_page.dart';
+import '../../settings/account_sync_page.dart';
 import 'widgets/source_list_widgets.dart';
 import '../../../ui/components/feedback/app_feedback.dart';
 
@@ -275,12 +275,12 @@ class _SourcePageState extends State<SourcePage> {
   }
 
   Future<void> _accountSettings() async {
+    final library = widget.library;
+    if (library == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => RemoteAccessSettingsPage(
-          sources: widget.manager,
-          library: widget.library,
-        ),
+        builder: (_) =>
+            AccountSyncPage(sources: widget.manager, library: library),
       ),
     );
     if (mounted) await _load();
@@ -394,9 +394,9 @@ class _SourcePageState extends State<SourcePage> {
                 onPressed: _showHidden,
               ),
               SourceRowAction(
-                label: l.remoteAccess,
+                label: l.syncSpaceTitle,
                 icon: AppIcons.connection,
-                onPressed: _accountSettings,
+                onPressed: widget.library == null ? null : _accountSettings,
               ),
             ],
           ),

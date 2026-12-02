@@ -1,7 +1,7 @@
 /// Public HTTP routes. Durable outbox operation paths remain local identifiers.
 abstract final class SyncRoutes {
   static String data(String path) {
-    if (path.startsWith('/devices')) {
+    if (path.startsWith('/devices') || path.startsWith('/watch-groups')) {
       return '/v1/spaces$path';
     }
     if (path.startsWith('/playback/') &&

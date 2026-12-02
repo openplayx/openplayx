@@ -54,7 +54,9 @@ void main() {
     );
     await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Subtitles'));
+    await tester.tap(find.byTooltip('More playback settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Subtitles'));
     await tester.pumpAndSettle();
     return backend;
   }
@@ -70,7 +72,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
 
-    await tester.tap(find.byTooltip('Subtitles'));
+    await tester.tap(find.byTooltip('More playback settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Subtitles'));
     await tester.pumpAndSettle();
     await tester.drag(handle, const Offset(0, -60));
     await tester.pumpAndSettle();

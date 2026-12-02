@@ -84,7 +84,7 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('关联来源'), findsNothing);
-      expect(find.textContaining('自动加入同步空间'), findsOneWidget);
+      expect(find.textContaining('管理家庭共享内容'), findsOneWidget);
       expect(find.byKey(const ValueKey('sync-catalog-progress')), findsNothing);
       h.sync.catalogProgress = (done: 50, total: 2322);
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
@@ -147,9 +147,15 @@ void main() {
       });
       await tester.pumpWidget(
         TestApp(
-          home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+          home: AccountSyncPage(
+            library: _Library(h.sync),
+            sources: sources,
+            section: SpaceSettingsSection.media,
+          ),
         ),
       );
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('space-nav-sources')));
       await _settle(tester);
       await tester.tap(find.text('My NAS'));
       await _settle(tester);
@@ -170,6 +176,10 @@ void main() {
         'scanExclusions': ['.cache', '@eaDir'],
         'scanEnabled': true,
       });
+      Navigator.of(tester.element(find.byType(AccountSyncPage).last)).pop();
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('space-nav-resources')));
+      await _settle(tester);
       await tester.tap(find.text('Movie'));
       await _settle(tester);
       await tester.tap(find.text('共享选图与人工元数据'));
@@ -209,7 +219,11 @@ void main() {
     });
     await tester.pumpWidget(
       TestApp(
-        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+        home: AccountSyncPage(
+          library: _Library(h.sync),
+          sources: sources,
+          section: SpaceSettingsSection.sync,
+        ),
       ),
     );
     await _settle(tester);
@@ -281,16 +295,26 @@ void main() {
     });
     await tester.pumpWidget(
       TestApp(
-        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+        home: AccountSyncPage(
+          library: _Library(h.sync),
+          sources: sources,
+          section: SpaceSettingsSection.devices,
+        ),
       ),
     );
     await _settle(tester);
     expect(h.sync.localDeviceId, 'phone');
-    expect(find.text('本机 · iPhone 15 Pro · iOS 18.2 · v0.4.1'), findsOneWidget);
-    expect(find.text('Android'), findsOneWidget);
+    expect(find.text('本机 · 默认观看组'), findsOneWidget);
+    expect(find.text('默认观看组'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('My phone')).dy,
       lessThan(tester.getTopLeft(find.text('Living room')).dy),
+    );
+    await tester.tap(find.text('My phone'));
+    await _settle(tester);
+    expect(
+      find.text('本机 · 默认观看组 · iPhone 15 Pro · iOS 18.2 · v0.4.1'),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
@@ -319,7 +343,11 @@ void main() {
     });
     await tester.pumpWidget(
       TestApp(
-        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+        home: AccountSyncPage(
+          library: _Library(h.sync),
+          sources: sources,
+          section: SpaceSettingsSection.sync,
+        ),
       ),
     );
     await _settle(tester);
@@ -420,7 +448,11 @@ void main() {
       });
       await tester.pumpWidget(
         TestApp(
-          home: AccountSyncPage(library: _Library(h.sync), sources: sources),
+          home: AccountSyncPage(
+            library: _Library(h.sync),
+            sources: sources,
+            section: SpaceSettingsSection.account,
+          ),
         ),
       );
       await _settle(tester);
@@ -430,19 +462,25 @@ void main() {
       expect(find.text('管理员 1 · 成员 1'), findsOneWidget);
       expect(h.sync.spaceAdmin, isTrue);
       expect(find.text('已建立 · 可用恢复密钥找回'), findsOneWidget);
+      expect(find.text('Home NAS'), findsNothing);
+      expect(find.byKey(const ValueKey('sync-progress-uploads')), findsNothing);
+      await tester.pumpWidget(
+        TestApp(
+          home: AccountSyncPage(
+            library: _Library(h.sync),
+            sources: sources,
+            section: SpaceSettingsSection.connections,
+          ),
+        ),
+      );
+      await _settle(tester);
       expect(find.text('Home NAS'), findsOneWidget);
       expect(find.text('1 个服务'), findsOneWidget);
+      expect(find.text('Movies'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('space-nav-services')));
+      await _settle(tester);
       expect(find.text('Movies'), findsOneWidget);
       expect(find.text('smb · Home NAS'), findsOneWidget);
-      expect(find.text('本机 · 管理员（主设备） · iOS'), findsOneWidget);
-      expect(find.text('成员（次设备） · Android'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('sync-progress-uploads')),
-        findsOneWidget,
-      );
-      expect(find.text('等待上传'), findsOneWidget);
-      expect(find.text('等待资源登记'), findsOneWidget);
-      expect(find.textContaining('待上传记录'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

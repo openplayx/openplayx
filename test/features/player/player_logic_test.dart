@@ -122,20 +122,21 @@ void main() {
   });
 
   group('portrait video rect', () {
-    test('full width at 16:9 under the top bar', () {
+    test('full width at 16:9 centered in the screen', () {
       final rect = portraitVideoRect(const Size(402, 874), 118, null);
-      expect(rect.top, 118);
+      expect(rect.center, const Offset(201, 437));
       expect(rect.width, 402);
       expect(rect.height, closeTo(402 * 9 / 16, 1e-9));
     });
 
-    test('capped at 60% of the room below the top bar', () {
+    test('tall videos leave symmetric room for overlay controls', () {
       final rect = portraitVideoRect(
         const Size(402, 874),
         118,
         const Size(1080, 1920), // tall video
       );
-      expect(rect.height, closeTo((874 - 118) * 0.6, 1e-9));
+      expect(rect.height, closeTo(874 - 2 * 118, 1e-9));
+      expect(rect.center, const Offset(201, 437));
     });
 
     // Regression: ArgumentError "Invalid argument(s): 0.0" from clamp when
@@ -157,10 +158,7 @@ void main() {
         portraitVideoRect(const Size(double.infinity, 874), 118, null).width,
         0,
       );
-      expect(
-        portraitVideoRect(Size.zero, 118, Size.zero),
-        const Rect.fromLTWH(0, 118, 0, 0),
-      );
+      expect(portraitVideoRect(Size.zero, 118, Size.zero), Rect.zero);
     });
   });
 

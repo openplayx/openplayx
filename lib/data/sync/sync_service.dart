@@ -80,7 +80,10 @@ void _moveLibraryPartition(LibraryWriteScope scope, (String, String) a) {
 
 void _deleteLibraryPartition(LibraryWriteScope scope, String owner) {
   for (final table in ['account_progress', 'account_subtitle_choices']) {
-    scope.library.execute('DELETE FROM $table WHERE account_id=?', [owner]);
+    scope.library.execute(
+      'DELETE FROM $table WHERE account_id=? OR substr(account_id,1,length(?))=?',
+      [owner, '$owner:watch:', '$owner:watch:'],
+    );
   }
 }
 
@@ -180,6 +183,52 @@ class AccountSyncService extends ChangeNotifier {
     );
   }
 
+  String get watchGroupId =>
+      accountId == null ? 'default' : store.watchGroup(accountId!);
+  String progressOwner(String owner, [String? group]) =>
+      ConfigurationDatabase.progressPartition(
+        owner,
+        group ?? store.watchGroup(owner),
+      );
+  List<Map<String, dynamic>> get watchGroups => accountId == null
+      ? []
+      : (store.get(accountId!, 'meta', 'watch_groups')?['items'] as List? ?? [])
+            .map((v) => Map<String, dynamic>.from(v as Map))
+            .toList();
+  Future<void> loadWatchGroups() async {
+    final owner = accountId!;
+    store.put(
+      owner,
+      'meta',
+      'watch_groups',
+      await request(owner, '/watch-groups'),
+    );
+  }
+
+  Future<void> setDeviceWatchGroup(
+    String device,
+    String group, {
+    String? name,
+  }) async {
+    final owner = accountId!;
+    if (name != null)
+      await mutation(owner, '/watch-groups', SyncStore.newId(), {
+        'watch_group_id': group,
+        'name': name,
+      });
+    final result = await mutation(
+      owner,
+      '/devices/$device/watch-group',
+      SyncStore.newId(),
+      {'watch_group_id': group},
+    );
+    if (device == localDeviceId)
+      _cacheDevice(owner, {...?store.get(owner, 'meta', 'device'), ...result});
+    await loadSpaceOverview();
+    await replayProgress(owner);
+    notifyListeners();
+  }
+
   final SyncStore store;
   final RelaySubscription? _injectedAccount;
   final RelaySubscription _platformAccount, _spaceAccount;
@@ -274,8 +323,12 @@ class AccountSyncService extends ChangeNotifier {
       pendingProgressUnmapped +
       pendingConfigUploads +
       pendingDataUploads;
-  List<Map<String, dynamic>> get candidates =>
-      accountId == null ? [] : store.all(accountId!, 'candidate');
+  List<Map<String, dynamic>> get candidates => accountId == null
+      ? []
+      : store
+            .all(accountId!, 'candidate')
+            .where((v) => store.inWatchGroup(accountId!, v))
+            .toList();
   List<Map<String, dynamic>> get proposals {
     final owner = accountId;
     if (owner == null) return [];
@@ -318,6 +371,10 @@ class AccountSyncService extends ChangeNotifier {
     String? method,
   }) async {
     checkAccount(owner);
+    final requestedGroup = store.watchGroup(owner);
+    if (path.startsWith('/playback/') && body != null) {
+      body = {'watch_group_id': requestedGroup, ...body};
+    }
     Future<Map<String, dynamic>> send() => account.requestAccount(
       SyncRoutes.data(path),
       expectedAccount: owner,
@@ -335,6 +392,11 @@ class AccountSyncService extends ChangeNotifier {
       result = await send();
     }
     checkAccount(owner);
+    if (path.startsWith('/playback/') &&
+        body == null &&
+        requestedGroup != store.watchGroup(owner)) {
+      throw StateError('watch_group_changed');
+    }
     return result;
   }
 
@@ -394,6 +456,16 @@ class AccountSyncService extends ChangeNotifier {
     checkAccount(owner);
     if (profile['spaceId'] != owner) throw StateError('space_changed');
     store.put(owner, 'meta', 'space', profile);
+    notifyListeners();
+  }
+
+  /// Joining is an explicit request to use the shared library. Start syncing
+  /// after registration, without importing this device's unrelated history.
+  void startJoinedSpace() {
+    final owner = accountId!;
+    if (localDeviceId == null) throw StateError('sync_device_required');
+    store.put(owner, 'meta', 'consent', {'enabled': true});
+    start();
     notifyListeners();
   }
 
@@ -485,6 +557,16 @@ class AccountSyncService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _cacheDevice(String owner, Map<String, dynamic> result) {
+    final previous = store.watchGroup(owner);
+    store.put(owner, 'meta', 'device', result);
+    if (previous != store.watchGroup(owner)) {
+      store.put(owner, 'meta', 'cursor', {'value': 0});
+      unawaited(replayProgress(owner).catchError((Object _) {}));
+      notifyListeners();
+    }
+  }
+
   Future<void> registerDevice(String owner) async {
     final descriptor = await DeviceDescriptor.current();
     final result = await request(
@@ -496,7 +578,7 @@ class AccountSyncService extends ChangeNotifier {
         ...descriptor.registration,
       },
     );
-    store.put(owner, 'meta', 'device', result);
+    _cacheDevice(owner, result);
   }
 
   void start() {
@@ -556,6 +638,7 @@ class AccountSyncService extends ChangeNotifier {
     try {
       await registerDevice(owner);
       store.put(owner, 'meta', 'devices', await request(owner, '/devices'));
+      await loadWatchGroups();
       await _checkSpaceKey();
       await _uploadConfigurations(owner);
       _queueLocalCheckpoints(owner);
@@ -649,11 +732,10 @@ class AccountSyncService extends ChangeNotifier {
                 (operation['created'] as int) < (row['created'] as int),
           ))
         continue;
-      final body = await _clockedBody(
-        owner,
-        jsonDecode(row['body'] as String) as Map<String, dynamic>,
-        created: row['created'] as int,
-      );
+      final body = await _clockedBody(owner, {
+        'watch_group_id': 'default',
+        ...jsonDecode(row['body'] as String) as Map<String, dynamic>,
+      }, created: row['created'] as int);
       configuration.execute(
         'UPDATE account_sync_outbox SET body=? WHERE account=? AND id=?',
         [jsonEncode(body), owner, row['id']],
@@ -777,6 +859,7 @@ class AccountSyncService extends ChangeNotifier {
             cacheProgress(owner, current);
             if (result['accepted'] == false && body['write_clock'] == null) {
               store.put(owner, 'candidate', body['session_id'] as String, {
+                'watch_group_id': current['watch_group_id'] ?? 'default',
                 'resource_uid': current['resource_uid'],
                 'position_ms': body['position_ms'],
                 'duration_ms': body['duration_ms'],
@@ -808,11 +891,21 @@ class AccountSyncService extends ChangeNotifier {
     final owner = accountId!;
     final row = library.select(
       'SELECT position,duration,completed FROM account_progress WHERE account_id=? AND resource_id=? AND session=?',
-      [owner, local, localSession],
+      [
+        progressOwner(
+          owner,
+          store.get(owner, 'active', local)?['watch_group_id'] as String?,
+        ),
+        local,
+        localSession,
+      ],
     ).firstOrNull;
     if (row == null)
       return; // Ignore saves fenced out by a newer player session.
     store.put(owner, 'local_checkpoint', local, {
+      'watch_group_id':
+          store.get(owner, 'active', local)?['watch_group_id'] ??
+          store.watchGroup(owner),
       'local_id': local,
       'local_session': localSession,
       'position_ms': row['position'],
@@ -822,12 +915,18 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   bool _hasLocalCheckpoint(String owner, String local, String resource) =>
-      store.get(owner, 'local_checkpoint', local) != null ||
+      (store.get(owner, 'local_checkpoint', local) != null &&
+          store.inWatchGroup(
+            owner,
+            store.get(owner, 'local_checkpoint', local)!,
+          )) ||
       configuration.select(
-        'SELECT 1 FROM account_sync_outbox WHERE account=? AND path=? LIMIT 1',
-        [owner, '/playback/$resource/report'],
+        "SELECT 1 FROM account_sync_outbox WHERE account=? AND path=? AND COALESCE(json_extract(body,'\$.watch_group_id'),'default')=? LIMIT 1",
+        [owner, '/playback/$resource/report', store.watchGroup(owner)],
       ).isNotEmpty ||
-      store.all(owner, 'unmapped_sample').any((s) => s['local_id'] == local);
+      store
+          .all(owner, 'unmapped_sample')
+          .any((s) => s['local_id'] == local && store.inWatchGroup(owner, s));
 
   void _ackLocalCheckpoint(String owner, Map session, Map sample) {
     final local = session['local_id'] as String?;
@@ -895,6 +994,20 @@ class AccountSyncService extends ChangeNotifier {
     Map<String, dynamic> current, {
     bool localAction = false,
   }) {
+    current = {'watch_group_id': 'default', ...current};
+    if (!store.inWatchGroup(owner, current)) {
+      final prior = store.get(
+        owner,
+        'progress',
+        current['resource_uid'] as String,
+        watchGroup: current['watch_group_id'] as String,
+      );
+      if (prior != null &&
+          (prior['version'] as int) > (current['version'] as int))
+        return;
+      store.put(owner, 'progress', current['resource_uid'] as String, current);
+      return;
+    }
     final resourceId = current['resource_uid'] as String;
     if (!localAction &&
         (store.get(owner, 'progress_local', resourceId) != null ||
@@ -930,6 +1043,7 @@ class AccountSyncService extends ChangeNotifier {
         continue;
       final active = store.get(owner, 'active', local);
       if (active != null &&
+          store.inWatchGroup(owner, active) &&
           active['closed'] != true &&
           DateTime.now().millisecondsSinceEpoch -
                   (active['active_at'] as int? ?? 0) <
@@ -942,7 +1056,7 @@ class AccountSyncService extends ChangeNotifier {
         session=excluded.session,position=excluded.position,duration=excluded.duration,completed=excluded.completed,updated_at=excluded.updated_at
         WHERE session IS NOT excluded.session OR position IS NOT excluded.position OR duration IS NOT excluded.duration OR completed IS NOT excluded.completed OR updated_at IS NOT excluded.updated_at''',
         [
-          owner,
+          progressOwner(owner),
           local,
           current['session_id'] ?? '',
           current['position_ms'],
@@ -1890,6 +2004,7 @@ class AccountSyncService extends ChangeNotifier {
         final resource = mapping['resource_uid'] as String;
         store.enqueue(owner, '/playback/$resource/start', {
           'mutation_id': SyncStore.newId(),
+          'watch_group_id': session['watch_group_id'] ?? 'default',
           'session_id': session['session_id'],
           'base_version': 0,
           'offline': true,
@@ -2484,7 +2599,7 @@ class AccountSyncService extends ChangeNotifier {
     final localBeforeUpload = _hasLocalCheckpoint(owner, local, resource)
         ? library.select(
             'SELECT position,duration,completed FROM account_progress WHERE account_id=? AND resource_id=?',
-            [owner, local],
+            [progressOwner(owner), local],
           ).firstOrNull
         : null;
     var baseline =
@@ -2632,6 +2747,7 @@ class AccountSyncService extends ChangeNotifier {
       active['active_at'] = DateTime.now().millisecondsSinceEpoch;
       final body = {
         'mutation_id': mutationId,
+        'watch_group_id': active['watch_group_id'] ?? 'default',
         'session_id': active['session_id'],
         'playback_epoch': active['playback_epoch'],
         'seq': seq,
@@ -2701,6 +2817,10 @@ class AccountSyncService extends ChangeNotifier {
   }
 
   void _applyLocalProgressAction(String owner, Map<String, dynamic> current) {
+    if (!store.inWatchGroup(owner, current)) {
+      cacheProgress(owner, current);
+      return;
+    }
     final resource = current['resource_uid'] as String;
     closeActiveFor(owner, resource);
     for (final binding in store.bindingsFor(owner, resource)) {
@@ -2837,7 +2957,7 @@ class AccountSyncService extends ChangeNotifier {
             .where((m) => m['resource_uid'] == resource)) {
       final local = binding['local_id'] as String,
           active = store.get(owner, 'active', local);
-      if (active != null) {
+      if (active != null && store.inWatchGroup(owner, active)) {
         store.put(owner, 'active', local, {...active, 'closed': true});
       }
     }
@@ -2916,6 +3036,7 @@ class AccountSyncService extends ChangeNotifier {
     // The first resolve can move an account-keyed cache to the space id.
     final owner = accountId;
     if (owner == null) return;
+    await part(loadWatchGroups);
     await part(() async {
       final list = await request(owner, '/devices');
       store.put(owner, 'meta', 'devices', list);
@@ -2926,7 +3047,7 @@ class AccountSyncService extends ChangeNotifier {
           .where((d) => d['device_id'] == list['device_id'])
           .firstOrNull;
       if (self != null) {
-        store.put(owner, 'meta', 'device', {
+        _cacheDevice(owner, {
           ...?store.get(owner, 'meta', 'device'),
           ...Map<String, dynamic>.from(self),
         });
@@ -2978,7 +3099,14 @@ class AccountSyncService extends ChangeNotifier {
     Map<String, dynamic> body,
   ) async {
     final pending = store.get(owner, 'operation', key);
-    final exact = pending ?? {'mutation_id': SyncStore.newId(), ...body};
+    final exact =
+        pending ??
+        {
+          'mutation_id': SyncStore.newId(),
+          if (path.startsWith('/playback/'))
+            'watch_group_id': store.watchGroup(owner),
+          ...body,
+        };
     store.put(owner, 'operation', key, exact);
     try {
       final result = await request(owner, path, body: exact);
@@ -3027,7 +3155,7 @@ class AccountSyncService extends ChangeNotifier {
       // Another partition is never imported.
       final row = library.select(
         'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
-        [owner, local],
+        [progressOwner(owner), local],
       ).firstOrNull;
       if (row == null || (row['duration'] as int) <= 0) continue;
       final resource = mapping['resource_uid'] as String,

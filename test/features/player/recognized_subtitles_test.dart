@@ -140,7 +140,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('字幕'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('字幕'));
       await tester.pumpAndSettle();
       expect(find.text('简体中文'), findsOneWidget); // embedded tracks stay
       expect(find.text('识别字幕'), findsOneWidget);
@@ -154,7 +156,9 @@ void main() {
       // and selecting the recognised entry again switches without re-adding.
       await tester.tapAt(const Offset(10, 300)); // outside the sheet
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('字幕'));
+      await tester.tap(find.byTooltip('更多播放设置'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('字幕'));
       await tester.pumpAndSettle();
       expect(find.text('Track 20'), findsNothing);
       await tester.tap(find.text('简体中文'));
@@ -190,7 +194,9 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('字幕'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(find.text('识别字幕'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -287,7 +293,9 @@ void main() {
 
     await open();
     expect(backend.subtitleSelections, isEmpty); // nothing remembered yet
-    await tester.tap(find.byTooltip('字幕'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English').last);
     await tester.pumpAndSettle();
@@ -297,7 +305,9 @@ void main() {
 
     await open();
     expect(backend.subtitleSelections, [5, 5]);
-    await tester.tap(find.byTooltip('字幕'));
+    await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     final row = tester.widget<PlayerMenuRow>(
       find.byKey(const ValueKey('subtitle-embedded:5')),

@@ -33,11 +33,9 @@ void main() {
     });
 
     test('import rejects unknown size and bad checksum, remove cleans up', () async {
-      final badSize = File('${tmp.path}/small.bin')..writeAsBytesSync([1, 2, 3]);
-      await expectLater(
-        store.import(badSize),
-        throwsA(isA<FormatException>()),
-      );
+      final badSize = File('${tmp.path}/small.bin')
+        ..writeAsBytesSync([1, 2, 3]);
+      await expectLater(store.import(badSize), throwsA(isA<FormatException>()));
 
       // Write a fake installed entry in manifest + file to test installed(), path(), remove().
       final tiny = asrModelSpec('whisper-tiny-multilingual')!;
@@ -70,7 +68,10 @@ void main() {
         client: () => _RedirectClient(server.port),
       );
       final dl = failingStore.download('whisper-tiny-multilingual');
-      expect(failingStore.activeDownload('whisper-tiny-multilingual'), same(dl));
+      expect(
+        failingStore.activeDownload('whisper-tiny-multilingual'),
+        same(dl),
+      );
       await expectLater(dl.done, throwsA(isA<HttpException>()));
       expect(failingStore.activeDownload('whisper-tiny-multilingual'), isNull);
     });
@@ -128,7 +129,16 @@ void main() {
         'bad_num': double.infinity,
         'bad_label': 'spaces not allowed!',
       });
-      expect(safe.keys, containsAll(['source_type', 'status', 'duration_ms', 'screen_name', 'success']));
+      expect(
+        safe.keys,
+        containsAll([
+          'source_type',
+          'status',
+          'duration_ms',
+          'screen_name',
+          'success',
+        ]),
+      );
       expect(safe.containsKey('secret_token'), isFalse);
       expect(safe.containsKey('bad_num'), isFalse);
       expect(safe.containsKey('bad_label'), isFalse);

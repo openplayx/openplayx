@@ -91,11 +91,10 @@ extension _SpaceDataUpload on AccountSyncService {
       }
       // Drain earlier playback checkpoints; later ones remain behind this action.
       await flush(owner, playbackOnly: true);
-      var body = await _clockedBody(
-        owner,
-        Map<String, dynamic>.from(operation['body'] as Map),
-        created: operation['created'] as int,
-      );
+      var body = await _clockedBody(owner, {
+        'watch_group_id': operation['watch_group_id'] ?? 'default',
+        ...Map<String, dynamic>.from(operation['body'] as Map),
+      }, created: operation['created'] as int);
       store.put(owner, 'data_operation', id, {
         ...operation,
         'resource_uid': resource,
@@ -130,6 +129,16 @@ extension _SpaceDataUpload on AccountSyncService {
             'version': current['version'],
           });
           store.put(owner, 'progress_remote', resource!, current);
+          if (!store.inWatchGroup(owner, current)) {
+            store.remove(
+              owner,
+              'progress_local',
+              resource,
+              watchGroup: current['watch_group_id'] as String?,
+            );
+            cacheProgress(owner, current);
+            return;
+          }
           final remaining = _pendingActions(owner, resource);
           if (remaining.isEmpty) {
             store.remove(owner, 'progress_local', resource);
@@ -174,6 +183,7 @@ extension _SpaceDataUpload on AccountSyncService {
         }
         store.enqueue(owner, '/playback/$resource/start', {
           'mutation_id': startId,
+          'watch_group_id': row['watch_group_id'] ?? 'default',
           'session_id': session,
           'base_version': 0,
           'offline': true,
@@ -183,6 +193,7 @@ extension _SpaceDataUpload on AccountSyncService {
           '/playback/$resource/report',
           {
             'mutation_id': reportId,
+            'watch_group_id': row['watch_group_id'] ?? 'default',
             'session_id': session,
             'playback_epoch': null,
             'seq': 1,
@@ -194,8 +205,16 @@ extension _SpaceDataUpload on AccountSyncService {
           },
           created: row['created'] == null ? null : (row['created'] as int) + 1,
         );
-        store.put(owner, 'imported', local, {'session_id': session});
-        store.remove(owner, 'import_pending', local);
+        store.put(owner, 'imported', local, {
+          'session_id': session,
+          'watch_group_id': row['watch_group_id'] ?? 'default',
+        });
+        store.remove(
+          owner,
+          'import_pending',
+          local,
+          watchGroup: row['watch_group_id'] as String? ?? 'default',
+        );
       });
     }
   }

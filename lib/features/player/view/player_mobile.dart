@@ -95,53 +95,17 @@ extension _MobilePlayer on PlayerPageState {
                 opaque: false,
               ),
             ),
-            if (landscape) ...[
-              Positioned(
-                left: 12 + _insets.left,
-                top: 0,
-                bottom: 0,
-                child: _chrome(
-                  Center(
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: Color(0x4D000000),
-                        shape: BoxShape.circle,
-                      ),
-                      child: PlayerIconButton(
-                        tooltip: l.lockControls,
-                        icon: AppIcons.unlock,
-                        size: 44,
-                        onPressed: _enabled ? _lock : null,
-                      ),
-                    ),
-                  ),
-                  opaque: false,
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: _chrome(
-                  ValueListenableBuilder<PlayerSnapshot>(
-                    valueListenable: _backend,
-                    builder: (context, value, _) =>
-                        _mobileBottomBar(value, landscape),
-                  ),
-                ),
-              ),
-            ] else
-              // Portrait: title, progress and buttons stay below the picture.
-              Positioned(
-                top: _portraitVideoRect(size).bottom,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ValueListenableBuilder<PlayerSnapshot>(
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: _chrome(
+                ValueListenableBuilder<PlayerSnapshot>(
                   valueListenable: _backend,
-                  builder: (context, value, _) => _portraitPanel(value),
+                  builder: (context, value, _) => _mobileBottomBar(value),
                 ),
               ),
+            ),
           ],
           if (_panel != PlayerPanel.none && !_pipVideoOnly)
             ..._mobileSheet(landscape),
@@ -495,35 +459,32 @@ extension _MobilePlayer on PlayerPageState {
               const SizedBox(height: 44, width: 8),
             const SizedBox(width: 4),
             Expanded(
-              // Portrait shows the title under the picture instead.
-              child: portrait
-                  ? const SizedBox.shrink()
-                  : Text.rich(
+              // Keep the title in the same place in both orientations.
+              child: Text.rich(
+                TextSpan(
+                  text: _title,
+                  children: [
+                    if (_subtitle != null)
                       TextSpan(
-                        text: _title,
-                        children: [
-                          if (_subtitle != null)
-                            TextSpan(
-                              text: ' · $_subtitle',
-                              style: const TextStyle(
-                                color: PlayerStyle.muted,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                        ],
+                        text: ' · $_subtitle',
+                        style: const TextStyle(
+                          color: PlayerStyle.muted,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: PlayerStyle.fg,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        shadows: PlayerStyle.shadow,
-                      ),
-                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: PlayerStyle.fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  shadows: PlayerStyle.shadow,
+                ),
+              ),
             ),
-            if (_canPictureInPicture) _pictureInPictureButton(),
             PlayerIconButton(
               tooltip: l.morePlaybackSettings,
               icon: AppIcons.more,
@@ -609,29 +570,15 @@ extension _MobilePlayer on PlayerPageState {
     );
   }
 
-  /// Size presets the ratio button cycles through (VLC Android order).
-  static const _framePresets = [
-    VideoFrameSettings(),
-    VideoFrameSettings(mode: VideoFitMode.fill),
-    VideoFrameSettings(aspectIndex: 1),
-    VideoFrameSettings(aspectIndex: 2),
-    VideoFrameSettings(mode: VideoFitMode.original),
-  ];
-
-  void _cycleFramePreset() {
-    final index = _framePresets.indexOf(_frame);
-    _setFrame(_framePresets[(index + 1) % _framePresets.length]);
-  }
-
-  /// Landscape bottom bar over the picture (design M-1).
-  Widget _mobileBottomBar(PlayerSnapshot value, bool landscape) => Container(
+  /// A single compact control row; secondary actions live in More.
+  Widget _mobileBottomBar(PlayerSnapshot value) => Container(
     key: const Key('player-control-bar'),
-    padding: const EdgeInsets.fromLTRB(
-      40,
+    padding: EdgeInsets.fromLTRB(
+      20 + _insets.left,
       28,
-      40,
-      4,
-    ).add(_insets.copyWith(top: 0)),
+      20 + _insets.right,
+      4 + _insets.bottom,
+    ),
     decoration: const BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
@@ -643,69 +590,15 @@ extension _MobilePlayer on PlayerPageState {
       mainAxisSize: MainAxisSize.min,
       children: [
         _timeRow(value),
-        Row(children: [..._primaryButtons(), _rotationButton()]),
-      ],
-    ),
-  );
-
-  Widget _barButton(
-    String label,
-    String tooltip,
-    IconData? icon,
-    VoidCallback? onTap, {
-    VoidCallback? onLongPress,
-    String? text,
-    int iconTurns = 0,
-  }) => Expanded(
-    child: Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        enabled: onTap != null,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          onLongPress: onTap == null ? null : onLongPress,
-          child: SizedBox(
-            height: 48,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (text != null)
-                  Text(
-                    text,
-                    style: TextStyle(
-                      color: onTap == null ? PlayerStyle.muted : PlayerStyle.fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: PlayerStyle.tabular,
-                    ),
-                  )
-                else
-                  RotatedBox(
-                    quarterTurns: iconTurns,
-                    child: Icon(
-                      icon,
-                      size: 21,
-                      color: onTap == null ? PlayerStyle.muted : PlayerStyle.fg,
-                    ),
-                  ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: PlayerStyle.muted,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (_canPictureInPicture) _pictureInPictureButton(),
+            const SizedBox(width: 8),
+            _rotationButton(),
+          ],
         ),
-      ),
+      ],
     ),
   );
 
@@ -748,117 +641,34 @@ extension _MobilePlayer on PlayerPageState {
     );
   }
 
-  /// Shared controls in their reading order; rotation follows these in landscape.
-  List<Widget> _primaryButtons() => [
-    _barButton(
-      l.audioTrack,
-      l.audioTrack,
-      AppIcons.audio,
-      _enabled ? () => _openPanel(PlayerPanel.audio) : null,
-    ),
-    _barButton(
-      l.subtitleTrack,
-      l.subtitleTrack,
-      AppIcons.captions,
-      _enabled ? () => _openPanel(PlayerPanel.subtitles) : null,
-    ),
-    _barButton(
-      _frame.isDefault
-          ? l.plFitBest
-          : videoAspectLabels[_frame.aspectIndex] ?? _fitLabel(_frame.mode),
-      l.plAspectRatio,
-      AppIcons.aspect,
-      _enabled ? _cycleFramePreset : null,
-      onLongPress: () => _openPanel(PlayerPanel.frame),
-    ),
-    _speedButton(),
-  ];
-
-  Widget _rotationButton() => _barButton(
-    _rotateLabel,
-    _rotateLabel,
-    AppIcons.screenOrientation,
-    _enabled && !_changingDisplay ? _toggleOrientation : null,
-    iconTurns: _targetOrientation == PlayerScreenOrientation.landscape ? 1 : 0,
-  );
-
-  Widget _speedButton() => _barButton(
-    l.plSpeedShort,
-    l.playbackSpeed,
-    null,
-    _enabled ? () => _openPanel(PlayerPanel.speed) : null,
-    text: formatSpeed(_speed),
-  );
-
-  /// Portrait controls below the picture (design M-7).
-  Widget _portraitPanel(PlayerSnapshot value) => ColoredBox(
-    color: AppSemanticColors.playerSurface,
-    child: SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 18, 20, 12 + _insets.bottom),
-      child: Column(
-        key: const Key('player-control-bar'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: PlayerStyle.fg,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
+  Widget _rotationButton() => Tooltip(
+    message: _rotateLabel,
+    child: Semantics(
+      button: true,
+      label: _rotateLabel,
+      enabled: _enabled && !_changingDisplay,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _enabled && !_changingDisplay ? _toggleOrientation : null,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: RotatedBox(
+              quarterTurns:
+                  _targetOrientation == PlayerScreenOrientation.landscape
+                  ? 1
+                  : 0,
+              child: Icon(
+                AppIcons.screenOrientation,
+                size: 22,
+                color: _enabled && !_changingDisplay
+                    ? PlayerStyle.fg
+                    : PlayerStyle.muted,
+              ),
             ),
           ),
-          // File name (truncated) and read speed share one line.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _subtitle ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: PlayerStyle.muted,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _readSpeedLabel(value),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _timeRow(value, readSpeed: false),
-          const SizedBox(height: 12),
-          Row(children: _primaryButtons()),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _barButton(
-                l.plLockShort,
-                l.lockControls,
-                AppIcons.unlock,
-                _enabled ? _lock : null,
-              ),
-              _barButton(
-                l.plSleepShort,
-                l.plSleepTimer,
-                AppIcons.sleep,
-                _enabled ? () => _openPanel(PlayerPanel.sleep) : null,
-              ),
-              if (_backend.supportsSnapshot)
-                _barButton(
-                  l.plSnapshot,
-                  l.plSnapshot,
-                  AppIcons.snapshot,
-                  _enabled ? () => _perform(PlayerAction.snapshot) : null,
-                )
-              else
-                const Spacer(),
-              _rotationButton(),
-            ],
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -866,8 +676,9 @@ extension _MobilePlayer on PlayerPageState {
   // ---- Sheets ------------------------------------------------------------
 
   List<Widget> _mobileSheet(bool landscape) {
-    if (_panel == PlayerPanel.alignment)
+    if (_panel == PlayerPanel.alignment) {
       return _mobileAlignmentSheet(landscape);
+    }
     Widget content() => switch (_panel) {
       PlayerPanel.more => _moreContent(),
       PlayerPanel.tracks => _tracksContent(),
@@ -1053,6 +864,14 @@ extension _MobilePlayer on PlayerPageState {
         ),
         PlayerSectionLabel(l.plMenuPlayback),
         PlayerMenuRow(
+          icon: AppIcons.captions,
+          label: l.subtitleTrack,
+          chevron: true,
+          height: 44,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.subtitles),
+        ),
+        PlayerMenuRow(
           icon: AppIcons.clock,
           label: l.plJumpToTime,
           chevron: true,
@@ -1083,6 +902,14 @@ extension _MobilePlayer on PlayerPageState {
           onTap: () => _perform(PlayerAction.cycleRepeat),
         ),
         PlayerSectionLabel(l.plPictureAndSound),
+        PlayerMenuRow(
+          icon: AppIcons.audio,
+          label: l.audioTrack,
+          chevron: true,
+          height: 44,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.audio),
+        ),
         PlayerMenuRow(
           icon: AppIcons.aspect,
           label: l.plPicture,

@@ -305,8 +305,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
     await settle(tester);
-    expect(paths, ['/v1/spaces/devices/pairings/lookup']);
-    expect(find.textContaining('Living room TV'), findsOneWidget);
+    expect(paths, [
+      '/v1/spaces/devices/pairings/lookup',
+      '/v1/spaces/watch-groups',
+    ]);
+    expect(find.textContaining('Living room TV'), findsAtLeastNWidgets(1));
     await tester.tap(find.text('连接新设备').hitTestable().last);
     await settle(tester);
     expect(paths.last, '/v1/spaces/devices/pairings/approve');

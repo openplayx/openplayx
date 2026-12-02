@@ -87,5 +87,7 @@
 	</array>
 <key>NSLocalNetworkUsageDescription</key>
 <string>验证已配对的家庭媒体服务并在局域网播放。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select a pairing QR screenshot to approve a device joining your Space.</string>
 </dict>
 </plist>

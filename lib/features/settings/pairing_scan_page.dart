@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../l10n/l10n.dart';
@@ -15,7 +16,45 @@ class PairingScanPage extends StatefulWidget {
 class PairingScanPageState extends State<PairingScanPage>
     with WidgetsBindingObserver {
   final _controller = MobileScannerController(formats: [BarcodeFormat.qrCode]);
-  bool _done = false;
+  bool _done = false, _picking = false, _imageFailed = false;
+
+  void _detect(BarcodeCapture capture) {
+    if (_done || !mounted) return;
+    for (final barcode in capture.barcodes) {
+      try {
+        final raw = barcode.rawValue ?? '';
+        widget.validate(raw);
+        _done = true;
+        Navigator.pop(context, raw);
+        return;
+      } on FormatException {
+        continue;
+      }
+    }
+  }
+
+  Future<void> _pickImage() async {
+    if (_done || _picking) return;
+    setState(() {
+      _picking = true;
+      _imageFailed = false;
+    });
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        requestFullMetadata: false,
+      );
+      if (file == null || !mounted || _done) return;
+      final capture = await _controller.analyzeImage(file.path);
+      if (capture != null) _detect(capture);
+      if (mounted && !_done) setState(() => _imageFailed = true);
+    } catch (_) {
+      if (mounted && !_done) setState(() => _imageFailed = true);
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +84,23 @@ class PairingScanPageState extends State<PairingScanPage>
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l.syncSpaceScan)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_imageFailed) Text(l.syncScanImageFailed),
+              OutlinedButton.icon(
+                key: const ValueKey('pairing-scan-image'),
+                onPressed: _picking || _done ? null : _pickImage,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(l.syncScanImage),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: MobileScanner(
         controller: _controller,
         errorBuilder: (_, _) => Center(
@@ -54,19 +110,7 @@ class PairingScanPageState extends State<PairingScanPage>
           ),
         ),
         onDetect: (capture) {
-          if (_done) return;
-          for (final barcode in capture.barcodes) {
-            try {
-              final raw = barcode.rawValue ?? '';
-              widget.validate(raw);
-              _done = true;
-              // Return the original payload for the caller to validate and review.
-              Navigator.pop(context, raw);
-              return;
-            } on FormatException {
-              continue;
-            }
-          }
+          if (!_picking) _detect(capture);
         },
       ),
     );

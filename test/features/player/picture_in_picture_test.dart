@@ -41,9 +41,7 @@ void main() {
     final done = Completer<void>();
     binding.channelBuffers.push(
       channel.name,
-      const StandardMethodCodec().encodeMethodCall(
-          MethodCall(method, active),
-      ),
+      const StandardMethodCodec().encodeMethodCall(MethodCall(method, active)),
       (_) => done.complete(),
     );
     await done.future;
@@ -78,7 +76,9 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
 
-  testWidgets('unsupported platform and iOS engine hide the PiP action', (tester) async {
+  testWidgets('unsupported platform and iOS engine hide the PiP action', (
+    tester,
+  ) async {
     messenger.setMockMethodCallHandler(channel, (_) async => false);
     await open(tester);
     expect(find.byTooltip('画中画'), findsNothing);
@@ -105,6 +105,13 @@ void main() {
       });
       final backend = await open(tester);
       final original = tester.state(find.byType(_VideoProbe));
+      final pip = find.byTooltip('画中画');
+      final bar = tester.getRect(find.byKey(const Key('player-control-bar')));
+      expect(pip, findsOneWidget);
+      expect(tester.getCenter(pip).dx, greaterThan(bar.center.dx));
+      expect(tester.getCenter(pip).dy, greaterThan(bar.top));
+      expect(find.byTooltip('字幕'), findsNothing);
+      expect(find.byTooltip('播放速度'), findsNothing);
       await tester.tap(find.byTooltip('画中画'));
       await tester.pumpAndSettle();
       expect(calls, contains('enter'));
@@ -142,24 +149,30 @@ void main() {
     expect(backend.value.status, PlaybackStatus.paused);
   });
 
-  testWidgets('system restore before foreground lifecycle does not pause video', (tester) async {
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'isSupported') return true;
-      if (call.method == 'enter') { await changed(true); return true; }
-      return null;
-    });
-    final backend = await open(tester);
-    await tester.tap(find.byTooltip('画中画'));
-    await tester.pumpAndSettle();
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await changed(false, method: 'restoring');
-    await tester.pump();
-    expect(backend.pauses, 0);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(backend.pauses, 0);
-    expect(find.byKey(const Key('player-control-bar')), findsOneWidget);
-  });
+  testWidgets(
+    'system restore before foreground lifecycle does not pause video',
+    (tester) async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'isSupported') return true;
+        if (call.method == 'enter') {
+          await changed(true);
+          return true;
+        }
+        return null;
+      });
+      final backend = await open(tester);
+      await tester.tap(find.byTooltip('画中画'));
+      await tester.pumpAndSettle();
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await changed(false, method: 'restoring');
+      await tester.pump();
+      expect(backend.pauses, 0);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(backend.pauses, 0);
+      expect(find.byKey(const Key('player-control-bar')), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'failed PiP entry restores controls and normal background pause',
@@ -254,29 +267,28 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Android arms PiP auto-enter only while a video is playing',
-    (tester) async {
-      final autoEnter = <bool>[];
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'isSupported') return true;
-        if (call.method == 'setAutoEnter') {
-          autoEnter.add((call.arguments as Map)['enabled'] == true);
-          return true;
-        }
-        return null;
-      });
-      final backend = await open(tester);
-      expect(autoEnter, isNotEmpty);
-      expect(autoEnter.last, isTrue);
-      await backend.pause();
-      await tester.pumpAndSettle();
-      expect(autoEnter.last, isFalse);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-      expect(autoEnter.last, isFalse);
-    },
-  );
+  testWidgets('Android arms PiP auto-enter only while a video is playing', (
+    tester,
+  ) async {
+    final autoEnter = <bool>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'isSupported') return true;
+      if (call.method == 'setAutoEnter') {
+        autoEnter.add((call.arguments as Map)['enabled'] == true);
+        return true;
+      }
+      return null;
+    });
+    final backend = await open(tester);
+    expect(autoEnter, isNotEmpty);
+    expect(autoEnter.last, isTrue);
+    await backend.pause();
+    await tester.pumpAndSettle();
+    expect(autoEnter.last, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(autoEnter.last, isFalse);
+  });
 
   testWidgets('iOS never arms PiP auto-enter', (tester) async {
     final methods = <String>[];
