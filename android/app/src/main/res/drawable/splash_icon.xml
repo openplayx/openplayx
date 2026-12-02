@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Transparent brand mark, padded to fit Android 12's circular splash mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <group android:translateX="256" android:translateY="256">
+        <path
+            android:fillColor="#FF5B2B"
+            android:fillType="evenOdd"
+            android:pathData="M144 220H374Q384 220 390 228L512 346L634 228Q640 220 650 220H880Q890 220 884 228L652 501Q642 512 652 523L884 796Q890 804 880 804H650Q640 804 634 796L512 678L390 796Q384 804 374 804H144Q134 804 140 796L362 523Q372 512 362 501L140 228Q134 220 144 220Z M394 390Q394 354 426 372L614 490Q650 512 614 534L426 652Q394 670 394 634Z" />
+    </group>
+</vector>

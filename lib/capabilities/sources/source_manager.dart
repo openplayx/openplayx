@@ -1034,9 +1034,9 @@ class SourceManager {
     final runtime = await _runtime(instanceId);
     final provider = runtime.provider;
     if (!config.enabled || provider is! SourceWriteCapability) {
-      throw const PluginException(
+      throw PluginException(
         'sourceNotWritable',
-        'Target source is not writable.',
+        appStrings.errSourceNotWritable,
       );
     }
     return runtime.run(

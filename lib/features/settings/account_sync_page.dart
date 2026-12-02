@@ -1387,7 +1387,22 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                   .map(
                     (h) => SettingsRow(
                       title: _time(h['position_ms'] as int),
-                      description: '${h['event']} · ${h['received_at']}',
+                      description:
+                          '${switch (h['event']) {
+                            'start' => l.syncEventStart,
+                            'background' => l.syncEventBackground,
+                            'mark_watched' => l.syncEventMarkWatched,
+                            'mark_unwatched' => l.syncEventMarkUnwatched,
+                            'clear' => l.syncEventClear,
+                            'restore_before' => l.syncEventRestoreBefore,
+                            'restore' => l.syncEventRestore,
+                            'pause' => l.syncEventPause,
+                            'complete' => l.syncEventComplete,
+                            'exit' => l.syncEventExit,
+                            'seek_before' => l.syncEventSeekBefore,
+                            null => l.syncEventProgress,
+                            _ => l.syncEvent,
+                          }} · ${h['received_at']}',
                       control: ShadButton.outline(
                         onPressed: _busy ? null : () => _restore(h),
                         child: Text(l.syncRestore),

@@ -26,7 +26,7 @@ class _AiTypingDotsState extends State<AiTypingDots> {
     _timer?.cancel();
     _timer = MediaQuery.disableAnimationsOf(context)
         ? null
-        : Timer.periodic(const Duration(milliseconds: 400), (_) {
+        : Timer.periodic(const Duration(milliseconds: 550), (_) {
             if (mounted) setState(() => _active = (_active + 1) % 3);
           });
   }
@@ -50,7 +50,7 @@ class _AiTypingDotsState extends State<AiTypingDots> {
               width: widget.size,
               height: widget.size,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: i == _active ? 1 : 0.35),
+                color: color.withValues(alpha: i == _active ? 0.65 : 0.22),
                 shape: BoxShape.circle,
               ),
             ),
@@ -96,43 +96,108 @@ class _AiElapsedState extends State<AiElapsed> {
   }
 }
 
-/// The always-visible "still running" row at the end of a running turn:
-/// what the agent is doing now, which step, and for how long.
-class AiActivityRow extends StatelessWidget {
+/// Status stays readable while the decorative dots appear only after output
+/// pauses. Text reveal frames also count as activity, so the dots do not
+/// compete with an answer that is still appearing on screen.
+class AiActivityRow extends StatefulWidget {
   const AiActivityRow({
     super.key,
     required this.turn,
     required this.activity,
     this.tool,
     this.step = 0,
+    this.updates,
   });
   final ConversationTurn turn;
   final String activity;
   final String? tool;
   final int step;
+  final Listenable? updates;
+
+  @override
+  State<AiActivityRow> createState() => _AiActivityRowState();
+}
+
+class _AiActivityRowState extends State<AiActivityRow> {
+  static const _idleDelay = Duration(milliseconds: 1000);
+  Timer? _idleTimer;
+  bool _showDots = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.updates?.addListener(_onActivity);
+    _onActivity();
+  }
+
+  @override
+  void didUpdateWidget(AiActivityRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.updates != widget.updates) {
+      oldWidget.updates?.removeListener(_onActivity);
+      widget.updates?.addListener(_onActivity);
+    }
+    if (oldWidget.updates != widget.updates ||
+        oldWidget.activity != widget.activity ||
+        oldWidget.step != widget.step ||
+        !identical(oldWidget.turn, widget.turn)) {
+      _onActivity();
+    }
+  }
+
+  void _onActivity() {
+    if (_showDots) setState(() => _showDots = false);
+    _idleTimer?.cancel();
+    _idleTimer = widget.activity == 'confirm'
+        ? null
+        : Timer(_idleDelay, () {
+            if (mounted) setState(() => _showDots = true);
+          });
+  }
+
+  @override
+  void dispose() {
+    widget.updates?.removeListener(_onActivity);
+    _idleTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final turn = widget.turn,
+        activity = widget.activity,
+        tool = widget.tool,
+        step = widget.step;
     final theme = ShadTheme.of(context);
     final muted = theme.textTheme.muted;
     return Semantics(
       liveRegion: true,
       label: AiToolLabels.activity(context, activity, tool),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const AiTypingDots(),
-            Text(
-              AiToolLabels.activity(context, activity, tool),
-              style: theme.textTheme.small,
-            ),
-            if (step > 0) Text(AiToolLabels.step(context, step), style: muted),
-            AiElapsed(since: turn.activitySince, style: muted),
-          ],
+      child: Align(
+        alignment: AlignmentDirectional.bottomStart,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: SizedBox(
+                  width: 24,
+                  height: 10,
+                  child: _showDots ? const AiTypingDots(size: 5) : null,
+                ),
+              ),
+              Text(
+                AiToolLabels.activity(context, activity, tool),
+                style: theme.textTheme.small,
+              ),
+              if (step > 0)
+                Text(AiToolLabels.step(context, step), style: muted),
+              AiElapsed(since: turn.activitySince, style: muted),
+            ],
+          ),
         ),
       ),
     );

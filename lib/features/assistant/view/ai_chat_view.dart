@@ -15,6 +15,7 @@ import '../adapters/flyer_chat_theme.dart';
 import '../controller/ai_chat_controller.dart';
 import '../model/ai_chat_part.dart';
 import 'widgets/ai_composer.dart';
+import 'widgets/ai_motion.dart';
 import 'widgets/ai_failure_message.dart';
 import 'widgets/ai_text_message.dart';
 import 'widgets/ai_tool_execution_card.dart';
@@ -55,6 +56,7 @@ class _AiChatViewState extends State<AiChatView> {
   bool _atBottom = true;
   final _viewportKey = GlobalKey();
   final _messageKeys = <String, GlobalKey>{};
+  final _entrances = <String>{};
   String get _surface => widget.onExpand == null ? 'home' : 'panel';
   String? _restoredConversation;
   AiChatAnchor? _entryAnchor;
@@ -83,6 +85,10 @@ class _AiChatViewState extends State<AiChatView> {
     if (_restoredConversation == widget.coordinator.conversationId) return;
     _restoredConversation = widget.coordinator.conversationId;
     _messageKeys.clear();
+    // Existing history, including a reply reopened mid-stream, never replays.
+    _entrances
+      ..clear()
+      ..addAll(_adapter.parts.keys);
     final anchor = _controller.takeHandoff(_surface);
     _entryAnchor = anchor;
     _atBottom = anchor?.atBottom ?? true;
@@ -389,6 +395,7 @@ class _AiChatViewState extends State<AiChatView> {
       ),
       AiPartKind.activity => AiActivityRow(
         turn: part.turn,
+        updates: _adapter.version,
         activity: part.text,
         tool: part.tool,
         step: part.data['step'] as int? ?? 0,
@@ -426,101 +433,121 @@ class _AiChatViewState extends State<AiChatView> {
           Expanded(
             child: SizedBox(
               key: _viewportKey,
-              child: flyer_ui.Chat(
-                key: ValueKey(c.conversationId),
-                currentUserId: 'user',
-                resolveUser: (id) async => flyer.User(id: id),
-                chatController: _adapter.chat,
-                theme: flyerChatTheme(theme),
-                builders: flyer.Builders(
-                  composerBuilder: (_) => const SizedBox.shrink(),
-                  linkPreviewBuilder: (_, _, _) => null,
-                  emptyChatListBuilder: (_) => _empty(context),
-                  customMessageBuilder: (
-                    context,
-                    message,
-                    index, {
-                    required isSentByMe,
-                    groupStatus,
-                  }) => _part(message.id),
-                  chatMessageBuilder:
-                      (
-                        context,
-                        message,
-                        index,
-                        animation,
-                        child, {
-                        isRemoved,
-                        required isSentByMe,
-                        groupStatus,
-                      }) => Padding(
-                        key: _messageKeys.putIfAbsent(
-                          message.id,
-                          () => GlobalKey(),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        child: RepaintBoundary(
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 760),
-                              child: child,
-                            ),
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (_) {
+                  // The composer can resize without receiving another token.
+                  // Keep the latest reply in view throughout that transition.
+                  _onUpdate();
+                  return false;
+                },
+                child: flyer_ui.Chat(
+                  key: ValueKey(c.conversationId),
+                  currentUserId: 'user',
+                  resolveUser: (id) async => flyer.User(id: id),
+                  chatController: _adapter.chat,
+                  theme: flyerChatTheme(theme),
+                  builders: flyer.Builders(
+                    composerBuilder: (_) => const SizedBox.shrink(),
+                    linkPreviewBuilder: (_, _, _) => null,
+                    emptyChatListBuilder: (_) => _empty(context),
+                    customMessageBuilder: (
+                      context,
+                      message,
+                      index, {
+                      required isSentByMe,
+                      groupStatus,
+                    }) => _part(message.id),
+                    chatMessageBuilder:
+                        (
+                          context,
+                          message,
+                          index,
+                          animation,
+                          child, {
+                          isRemoved,
+                          required isSentByMe,
+                          groupStatus,
+                        }) => Padding(
+                          key: _messageKeys.putIfAbsent(
+                            message.id,
+                            () => GlobalKey(),
                           ),
-                        ),
-                      ),
-                  chatAnimatedListBuilder: (context, itemBuilder) =>
-                      flyer_ui.ChatAnimatedList(
-                        itemBuilder: itemBuilder,
-                        scrollController: _scroll,
-                        insertAnimationDuration: Duration.zero,
-                        removeAnimationDuration: Duration.zero,
-                        shouldScrollToEndWhenSendingMessage: false,
-                        shouldScrollToEndWhenAtBottom: false,
-                        scrollToBottomAppearanceThreshold: 80,
-                        initialScrollToEndMode: _entryAnchor?.atBottom == false
-                            ? flyer_ui.InitialScrollToEndMode.none
-                            : flyer_ui.InitialScrollToEndMode.jump,
-                        onEndReached: c.hasEarlier
-                            ? () async {
-                                c.loadEarlier();
-                              }
-                            : null,
-                      ),
-                  scrollToBottomBuilder: (context, animation, onPressed) =>
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 12,
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: ScaleTransition(
-                            scale: animation,
-                            child: Tooltip(
-                              message: l.aiLatest,
-                              child: Semantics(
-                                label: l.aiLatest,
-                                button: true,
-                                child: ShadIconButton.outline(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: const ShadDecoration(
-                                    shape: BoxShape.circle,
-                                  ),
-                                  backgroundColor: theme.colorScheme.background,
-                                  icon: const Icon(
-                                    AppIcons.scrollDown,
-                                    size: 18,
-                                  ),
-                                  onPressed: onPressed,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          child: RepaintBoundary(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 760,
+                                ),
+                                child: AiMessageEntrance(
+                                  animate:
+                                      _entrances.add(message.id) &&
+                                      identical(
+                                        _adapter.parts[message.id]?.turn,
+                                        c.currentTurn,
+                                      ),
+                                  child: child,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                    chatAnimatedListBuilder: (context, itemBuilder) =>
+                        flyer_ui.ChatAnimatedList(
+                          itemBuilder: itemBuilder,
+                          scrollController: _scroll,
+                          insertAnimationDuration: Duration.zero,
+                          removeAnimationDuration: Duration.zero,
+                          shouldScrollToEndWhenSendingMessage: false,
+                          shouldScrollToEndWhenAtBottom: false,
+                          scrollToBottomAppearanceThreshold: 80,
+                          initialScrollToEndMode:
+                              _entryAnchor?.atBottom == false
+                              ? flyer_ui.InitialScrollToEndMode.none
+                              : flyer_ui.InitialScrollToEndMode.jump,
+                          onEndReached: c.hasEarlier
+                              ? () async {
+                                  c.loadEarlier();
+                                }
+                              : null,
+                        ),
+                    scrollToBottomBuilder: (context, animation, onPressed) =>
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: ScaleTransition(
+                              scale: animation,
+                              child: Tooltip(
+                                message: l.aiLatest,
+                                child: Semantics(
+                                  label: l.aiLatest,
+                                  button: true,
+                                  child: ShadIconButton.outline(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const ShadDecoration(
+                                      shape: BoxShape.circle,
+                                    ),
+                                    backgroundColor:
+                                        theme.colorScheme.background,
+                                    icon: const Icon(
+                                      AppIcons.scrollDown,
+                                      size: 18,
+                                    ),
+                                    onPressed: onPressed,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                  ),
                 ),
               ),
             ),

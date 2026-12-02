@@ -438,10 +438,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           size: length,
         );
       }
-      throw const PluginException(
-        'conflict',
-        'Too many files with the same name.',
-      );
+      throw PluginException('conflict', appStrings.errTransferSameNameLimit);
     } finally {
       stop?.call();
       if (owned) {
@@ -981,9 +978,9 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         try {
           final attr = await sftp.stat(parent, followLink: false);
           if (!attr.isDirectory || attr.isSymbolicLink) {
-            throw const PluginException(
+            throw PluginException(
               'permissionDenied',
-              'Destination is not a directory.',
+              appStrings.errDestinationNotDirectory,
             );
           }
         } on SftpStatusError catch (e) {
@@ -1060,9 +1057,9 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
                     attr.size == null ||
                     attr.size! < offset ||
                     attr.size! > offset + chunk.length) {
-                  throw const PluginException(
+                  throw PluginException(
                     'resumeConflict',
-                    'Partial destination changed.',
+                    appStrings.errPartialDestinationChanged,
                   );
                 }
                 // Rewriting the current chunk at its own offset is
@@ -1078,9 +1075,9 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           } catch (_) {}
         }
         if ((await sftp.stat(target)).size != length) {
-          throw const PluginException(
+          throw PluginException(
             'lengthMismatch',
-            'Destination transfer incomplete.',
+            appStrings.errTransferIncomplete,
           );
         }
         owned = null;
@@ -1091,10 +1088,7 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           size: length,
         );
       }
-      throw const PluginException(
-        'conflict',
-        'Too many files with the same name.',
-      );
+      throw PluginException('conflict', appStrings.errTransferSameNameLimit);
     } finally {
       stop?.call();
       if (owned != null) {

@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../ui/icons/app_icons.dart';
 import '../../../../ui/tokens/app_motion.dart';
+import 'ai_motion.dart';
 
 /// Light band sweeping across muted text while a step is still running.
 /// Static when animations are disabled.
@@ -127,9 +128,48 @@ class AiDisclosure extends StatefulWidget {
   State<AiDisclosure> createState() => _AiDisclosureState();
 }
 
-class _AiDisclosureState extends State<AiDisclosure> {
+class _AiDisclosureState extends State<AiDisclosure>
+    with SingleTickerProviderStateMixin {
   late bool _expanded = widget.initiallyExpanded;
   bool _hover = false;
+  late final _expansion = AnimationController(
+    vsync: this,
+    value: _expanded ? 1 : 0,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _expansion,
+    curve: AiMotion.settle,
+    reverseCurve: AiMotion.change,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _expansion.duration = AppMotion.duration(context, AiMotion.resize);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _expansion.value = _expanded ? 1 : 0;
+    }
+  }
+
+  void _toggle() {
+    setState(() => _expanded = !_expanded);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _expansion.value = _expanded ? 1 : 0;
+      return;
+    }
+    if (_expanded) {
+      _expansion.forward();
+    } else {
+      _expansion.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _expansion.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,10 +191,9 @@ class _AiDisclosureState extends State<AiDisclosure> {
     final trailing =
         widget.trailing ??
         (canToggle
-            ? Icon(
-                _expanded ? AppIcons.collapse : AppIcons.expand,
-                size: 14,
-                color: color,
+            ? RotationTransition(
+                turns: Tween<double>(begin: 0, end: -0.5).animate(_curve),
+                child: Icon(AppIcons.expand, size: 14, color: color),
               )
             : null);
     final header = Padding(
@@ -189,24 +228,36 @@ class _AiDisclosureState extends State<AiDisclosure> {
                     onExit: (_) => setState(() => _hover = false),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _expanded = !_expanded),
+                      onTap: _toggle,
                       child: header,
                     ),
                   ),
                 ),
         ),
-        ClipRect(
-          child: AnimatedSize(
-            duration: AppMotion.duration(
-              context,
-              const Duration(milliseconds: 300),
-            ),
-            curve: Curves.easeOutQuint,
-            alignment: AlignmentDirectional.topStart,
-            child: _expanded && body != null
-                ? body
-                : const SizedBox(width: double.infinity),
-          ),
+        AnimatedBuilder(
+          animation: _curve,
+          child: body,
+          builder: (context, child) {
+            if (_expansion.isDismissed || child == null) {
+              return const SizedBox(width: double.infinity);
+            }
+            // Keep content mounted during collapse, but stop hidden actions
+            // taking focus or receiving taps as soon as closing begins.
+            return ExcludeSemantics(
+              excluding: !_expanded,
+              child: ExcludeFocus(
+                excluding: !_expanded,
+                child: IgnorePointer(
+                  ignoring: !_expanded,
+                  child: SizeTransition(
+                    sizeFactor: _curve,
+                    alignment: Alignment.topCenter,
+                    child: FadeTransition(opacity: _curve, child: child),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );

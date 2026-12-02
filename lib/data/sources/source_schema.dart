@@ -61,10 +61,10 @@ class SourceSchemas {
         ],
         SourceKind.s3 => [
           ConfigField('address', appStrings.serverAddress, required: true),
-          ConfigField('username', 'Access Key ID'),
+          ConfigField('username', appStrings.s3AccessKey),
           ConfigField(
             'secret',
-            'Secret Access Key',
+            appStrings.s3SecretKey,
             type: ConfigFieldType.secret,
           ),
           ConfigField('domain', appStrings.srcFieldRegion),

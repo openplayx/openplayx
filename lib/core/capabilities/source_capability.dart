@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../l10n/l10n.dart';
+
 import 'config_schema.dart';
 
 /// The first implemented slice of the plugin SDK. Only supported capabilities
@@ -172,7 +174,7 @@ class SourceWriteCancellation {
   final _listeners = <void Function()>{};
   void check() {
     if (_cancelled) {
-      throw const PluginException('cancelled', 'Transfer cancelled.');
+      throw PluginException('cancelled', appStrings.errTransferCancelled);
     }
   }
 

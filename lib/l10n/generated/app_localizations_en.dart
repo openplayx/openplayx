@@ -5600,4 +5600,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitleDefaultLanguage => 'Default subtitle language';
+
+  @override
+  String get asrOpenAiCompatible => 'OpenAI-compatible';
+
+  @override
+  String get errSelectSmbShare => 'Select an SMB share first.';
+
+  @override
+  String get errConfigureSmbShare => 'Configure a target SMB share.';
+
+  @override
+  String get errTargetFolderIsFile => 'Target folder is a file.';
+
+  @override
+  String get errPartialDestinationChanged => 'Partial destination changed.';
+
+  @override
+  String get errInvalidDestinationName => 'Invalid destination filename.';
+
+  @override
+  String get errWriteFolderRelative =>
+      'Folder must be relative to the source root.';
+
+  @override
+  String get errTransferTooLarge => 'File is larger than expected.';
+
+  @override
+  String get errTransferIncomplete => 'File transfer was incomplete.';
+
+  @override
+  String get errDestinationNotDirectory => 'Destination is not a directory.';
+
+  @override
+  String get errSourceNotWritable => 'Target source is not writable.';
+
+  @override
+  String get errTransferCancelled => 'Transfer cancelled.';
+
+  @override
+  String get errTransferSameNameLimit => 'Too many files with the same name.';
+
+  @override
+  String get syncEventPause => 'Paused';
+
+  @override
+  String get syncEventComplete => 'Completed';
+
+  @override
+  String get syncEventExit => 'Player closed';
+
+  @override
+  String get syncEventSeekBefore => 'Before seeking';
+
+  @override
+  String get syncEventProgress => 'Progress saved';
+
+  @override
+  String get syncEventStart => 'Playback started';
+
+  @override
+  String get syncEventBackground => 'App backgrounded';
+
+  @override
+  String get syncEventMarkWatched => 'Marked as watched';
+
+  @override
+  String get syncEventMarkUnwatched => 'Marked as unwatched';
+
+  @override
+  String get syncEventClear => 'Progress cleared';
+
+  @override
+  String get syncEventRestoreBefore => 'Before restoring progress';
+
+  @override
+  String get syncEventRestore => 'Progress restored';
 }

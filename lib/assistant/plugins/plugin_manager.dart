@@ -629,9 +629,9 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
         .firstOrNull;
     if (source == null ||
         catalog[source.providerId]?.capability('source.write') == null) {
-      throw const PluginException(
+      throw PluginException(
         'sourceNotWritable',
-        'Target source is not writable.',
+        appStrings.errSourceNotWritable,
       );
     }
     switches.setSourceWrite(instanceId, allowed);

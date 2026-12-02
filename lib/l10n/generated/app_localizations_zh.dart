@@ -5202,6 +5202,81 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitleDefaultLanguage => '默认字幕语言';
+
+  @override
+  String get asrOpenAiCompatible => '兼容 OpenAI';
+
+  @override
+  String get errSelectSmbShare => '请先选择 SMB 共享文件夹。';
+
+  @override
+  String get errConfigureSmbShare => '请配置目标 SMB 共享文件夹。';
+
+  @override
+  String get errTargetFolderIsFile => '目标文件夹位置已存在同名文件。';
+
+  @override
+  String get errPartialDestinationChanged => '目标文件的已传输部分已更改，请重新传输。';
+
+  @override
+  String get errInvalidDestinationName => '目标文件名无效。';
+
+  @override
+  String get errWriteFolderRelative => '文件夹必须使用相对于数据源根目录的路径。';
+
+  @override
+  String get errTransferTooLarge => '文件大小超出预期。';
+
+  @override
+  String get errTransferIncomplete => '文件传输未完成。';
+
+  @override
+  String get errDestinationNotDirectory => '目标路径不是文件夹。';
+
+  @override
+  String get errSourceNotWritable => '无法写入目标数据源。';
+
+  @override
+  String get errTransferCancelled => '传输已取消。';
+
+  @override
+  String get errTransferSameNameLimit => '同名文件过多。';
+
+  @override
+  String get syncEventPause => '已暂停';
+
+  @override
+  String get syncEventComplete => '已看完';
+
+  @override
+  String get syncEventExit => '已关闭播放器';
+
+  @override
+  String get syncEventSeekBefore => '跳转前';
+
+  @override
+  String get syncEventProgress => '已保存进度';
+
+  @override
+  String get syncEventStart => '开始播放';
+
+  @override
+  String get syncEventBackground => '应用进入后台';
+
+  @override
+  String get syncEventMarkWatched => '已标记为看过';
+
+  @override
+  String get syncEventMarkUnwatched => '已标记为未看';
+
+  @override
+  String get syncEventClear => '已清除进度';
+
+  @override
+  String get syncEventRestoreBefore => '恢复进度前';
+
+  @override
+  String get syncEventRestore => '已恢复进度';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10401,6 +10476,81 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get subtitleDefaultLanguage => '默认字幕语言';
+
+  @override
+  String get asrOpenAiCompatible => '兼容 OpenAI';
+
+  @override
+  String get errSelectSmbShare => '请先选择 SMB 共享文件夹。';
+
+  @override
+  String get errConfigureSmbShare => '请配置目标 SMB 共享文件夹。';
+
+  @override
+  String get errTargetFolderIsFile => '目标文件夹位置已存在同名文件。';
+
+  @override
+  String get errPartialDestinationChanged => '目标文件的已传输部分已更改，请重新传输。';
+
+  @override
+  String get errInvalidDestinationName => '目标文件名无效。';
+
+  @override
+  String get errWriteFolderRelative => '文件夹必须使用相对于数据源根目录的路径。';
+
+  @override
+  String get errTransferTooLarge => '文件大小超出预期。';
+
+  @override
+  String get errTransferIncomplete => '文件传输未完成。';
+
+  @override
+  String get errDestinationNotDirectory => '目标路径不是文件夹。';
+
+  @override
+  String get errSourceNotWritable => '无法写入目标数据源。';
+
+  @override
+  String get errTransferCancelled => '传输已取消。';
+
+  @override
+  String get errTransferSameNameLimit => '同名文件过多。';
+
+  @override
+  String get syncEventPause => '已暂停';
+
+  @override
+  String get syncEventComplete => '已看完';
+
+  @override
+  String get syncEventExit => '已关闭播放器';
+
+  @override
+  String get syncEventSeekBefore => '跳转前';
+
+  @override
+  String get syncEventProgress => '已保存进度';
+
+  @override
+  String get syncEventStart => '开始播放';
+
+  @override
+  String get syncEventBackground => '应用进入后台';
+
+  @override
+  String get syncEventMarkWatched => '已标记为看过';
+
+  @override
+  String get syncEventMarkUnwatched => '已标记为未看';
+
+  @override
+  String get syncEventClear => '已清除进度';
+
+  @override
+  String get syncEventRestoreBefore => '恢复进度前';
+
+  @override
+  String get syncEventRestore => '已恢复进度';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -15600,4 +15750,79 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get subtitleDefaultLanguage => '預設字幕語言';
+
+  @override
+  String get asrOpenAiCompatible => '相容 OpenAI';
+
+  @override
+  String get errSelectSmbShare => '請先選擇 SMB 共用資料夾。';
+
+  @override
+  String get errConfigureSmbShare => '請設定目標 SMB 共用資料夾。';
+
+  @override
+  String get errTargetFolderIsFile => '目標資料夾位置已存在同名檔案。';
+
+  @override
+  String get errPartialDestinationChanged => '目標檔案的已傳輸部分已變更，請重新傳輸。';
+
+  @override
+  String get errInvalidDestinationName => '目標檔案名稱無效。';
+
+  @override
+  String get errWriteFolderRelative => '資料夾必須使用相對於資料來源根目錄的路徑。';
+
+  @override
+  String get errTransferTooLarge => '檔案大小超出預期。';
+
+  @override
+  String get errTransferIncomplete => '檔案傳輸未完成。';
+
+  @override
+  String get errDestinationNotDirectory => '目標路徑不是資料夾。';
+
+  @override
+  String get errSourceNotWritable => '無法寫入目標資料來源。';
+
+  @override
+  String get errTransferCancelled => '傳輸已取消。';
+
+  @override
+  String get errTransferSameNameLimit => '同名檔案過多。';
+
+  @override
+  String get syncEventPause => '已暫停';
+
+  @override
+  String get syncEventComplete => '已看完';
+
+  @override
+  String get syncEventExit => '已關閉播放器';
+
+  @override
+  String get syncEventSeekBefore => '跳轉前';
+
+  @override
+  String get syncEventProgress => '已儲存進度';
+
+  @override
+  String get syncEventStart => '開始播放';
+
+  @override
+  String get syncEventBackground => '應用程式進入背景';
+
+  @override
+  String get syncEventMarkWatched => '已標記為看過';
+
+  @override
+  String get syncEventMarkUnwatched => '已標記為未看';
+
+  @override
+  String get syncEventClear => '已清除進度';
+
+  @override
+  String get syncEventRestoreBefore => '恢復進度前';
+
+  @override
+  String get syncEventRestore => '已恢復進度';
 }

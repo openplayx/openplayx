@@ -426,7 +426,7 @@ class SmbPlugin
     final nearPath = _path(near.id);
     final segments = nearPath.split('/').where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) {
-      throw const PluginException('invalidInput', 'Select an SMB share first.');
+      throw PluginException('invalidInput', appStrings.errSelectSmbShare);
     }
     final share = _root == '/' ? '/${segments.first}' : _root;
     return _write(
@@ -470,10 +470,7 @@ class SmbPlugin
     cancellation?.check();
     checkOwnership(config.id, null, context);
     if (root == '/') {
-      throw const PluginException(
-        'invalidInput',
-        'Configure a target SMB share.',
-      );
+      throw PluginException('invalidInput', appStrings.errConfigureSmbShare);
     }
     validateWriteName(name);
     final folderPath = writeFolder(root, folder);
@@ -500,7 +497,7 @@ class SmbPlugin
           if (!dir.isExists) {
             await c.createFolder(parent);
           } else if (!dir.isDirectory()) {
-            throw const PluginException('conflict', 'Target folder is a file.');
+            throw PluginException('conflict', appStrings.errTargetFolderIsFile);
           }
         }
         var target = name;
@@ -560,9 +557,9 @@ class SmbPlugin
                   if (!partial.isExists ||
                       partial.size < offset ||
                       partial.size > offset + chunk.length) {
-                    throw const PluginException(
+                    throw PluginException(
                       'resumeConflict',
-                      'Partial destination changed.',
+                      appStrings.errPartialDestinationChanged,
                     );
                   }
                   skip = partial.size - offset;
@@ -791,10 +788,7 @@ void validateWriteName(String name) {
   if (!RegExp(r'^[^/\\:*?"<>|\x00-\x1f]{1,180}$').hasMatch(name) ||
       name.startsWith('.') ||
       name.trim() != name) {
-    throw const PluginException(
-      'invalidInput',
-      'Invalid destination filename.',
-    );
+    throw PluginException('invalidInput', appStrings.errInvalidDestinationName);
   }
 }
 
@@ -807,10 +801,7 @@ String writeFolder(String root, String? folder) {
           .any(
             (s) => s == '.' || s == '..' || RegExp(r'[\x00-\x1f]').hasMatch(s),
           )) {
-    throw const PluginException(
-      'invalidInput',
-      'Folder must be relative to the source root.',
-    );
+    throw PluginException('invalidInput', appStrings.errWriteFolderRelative);
   }
   final parts = folder.split('/').where((s) => s.isNotEmpty);
   final suffix = parts.join('/');
@@ -828,19 +819,13 @@ Stream<List<int>> checkedWriteStream(
     cancellation?.check();
     written += chunk.length;
     if (written > length) {
-      throw const PluginException(
-        'lengthMismatch',
-        'File is larger than expected.',
-      );
+      throw PluginException('lengthMismatch', appStrings.errTransferTooLarge);
     }
     yield chunk;
   }
   cancellation?.check();
   if (written != length) {
-    throw const PluginException(
-      'lengthMismatch',
-      'File transfer was incomplete.',
-    );
+    throw PluginException('lengthMismatch', appStrings.errTransferIncomplete);
   }
 }
 

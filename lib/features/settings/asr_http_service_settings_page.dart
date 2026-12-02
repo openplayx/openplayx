@@ -114,18 +114,18 @@ class _AsrHttpServiceSettingsPageState
                 title: l.asrProtocol,
                 control: ShadSelect<String>(
                   initialValue: _protocol,
-                  options: const [
+                  options: [
                     ShadOption(
                       value: 'openai',
-                      child: Text('OpenAI-compatible'),
+                      child: Text(l.asrOpenAiCompatible),
                     ),
-                    ShadOption(
+                    const ShadOption(
                       value: 'openplayx',
                       child: Text('OpenPlayX ASR'),
                     ),
                   ],
                   selectedOptionBuilder: (_, value) => Text(
-                    value == 'openai' ? 'OpenAI-compatible' : 'OpenPlayX ASR',
+                    value == 'openai' ? l.asrOpenAiCompatible : 'OpenPlayX ASR',
                   ),
                   onChanged: (value) {
                     if (value != null) setState(() => _protocol = value);

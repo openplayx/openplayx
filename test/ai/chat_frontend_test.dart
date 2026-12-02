@@ -8,6 +8,7 @@ import 'package:openplayx/ui/theme/app_theme.dart';
 import 'package:openplayx/core/models/text_model.dart';
 import 'package:openplayx/features/assistant/controller/ai_chat_controller.dart';
 import 'package:openplayx/features/assistant/view/ai_chat_view.dart';
+import 'package:openplayx/features/assistant/view/widgets/ai_composer.dart';
 import 'package:openplayx/features/assistant/adapters/flyer_chat_adapter.dart';
 import 'package:openplayx/features/assistant/model/ai_chat_part.dart';
 import 'package:openplayx/features/assistant/view/widgets/ai_text_message.dart';
@@ -154,6 +155,64 @@ void main() {
     await tester.pumpWidget(message(false));
     expect(tester.getSize(find.byType(AiTextMessage)).height, streamingHeight);
   });
+
+  testWidgets(
+    'composer resize preserves editing and follows the latest message',
+    (tester) async {
+      for (var i = 0; i < 12; i++) {
+        store.saveTurn('resize-history-$i', 'completed', [
+          ModelMessage(
+            'assistant',
+            'History $i\n\nMore details.',
+            id: 'resize-$i',
+          ),
+        ]);
+      }
+      final c = coordinator(FakeModel((_) => const Stream.empty()));
+      final ui = AiChatController(c);
+      await tester.pumpWidget(host(view(c, controller: ui)));
+      await tester.pumpAndSettle();
+      final input = find.descendant(
+        of: find.byKey(const ValueKey('ai-composer-input')),
+        matching: find.byType(EditableText),
+      );
+      await tester.tap(input);
+      await tester.enterText(input, 'First line');
+      await tester.pumpAndSettle();
+      final initial = tester.getSize(find.byType(AiComposer)).height;
+      await tester.enterText(input, 'First line\nSecond\nThird\nFourth');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final intermediate = tester.getSize(find.byType(AiComposer)).height;
+      expect(intermediate, greaterThan(initial));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(AiComposer)).height,
+        greaterThan(intermediate),
+      );
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      expect(position.extentAfter, lessThan(1));
+      await tester.enterText(input, 'Another draft');
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.enterText(input, 'Another draft\ncontinued');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+      expect(ui.draft.text, 'Another draft\ncontinued');
+      expect(position.extentAfter, lessThan(1));
+      await tester.pumpWidget(const SizedBox());
+      ui.dispose();
+      c.dispose();
+    },
+  );
 
   test('legacy history gains persistent message IDs, pages and restores without requests', () async {
     for (var i = 0; i < 45; i++) {

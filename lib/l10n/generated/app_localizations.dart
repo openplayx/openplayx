@@ -9962,6 +9962,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Default subtitle language'**
   String get subtitleDefaultLanguage;
+
+  /// No description provided for @asrOpenAiCompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI-compatible'**
+  String get asrOpenAiCompatible;
+
+  /// No description provided for @errSelectSmbShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an SMB share first.'**
+  String get errSelectSmbShare;
+
+  /// No description provided for @errConfigureSmbShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure a target SMB share.'**
+  String get errConfigureSmbShare;
+
+  /// No description provided for @errTargetFolderIsFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Target folder is a file.'**
+  String get errTargetFolderIsFile;
+
+  /// No description provided for @errPartialDestinationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial destination changed.'**
+  String get errPartialDestinationChanged;
+
+  /// No description provided for @errInvalidDestinationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid destination filename.'**
+  String get errInvalidDestinationName;
+
+  /// No description provided for @errWriteFolderRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder must be relative to the source root.'**
+  String get errWriteFolderRelative;
+
+  /// No description provided for @errTransferTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File is larger than expected.'**
+  String get errTransferTooLarge;
+
+  /// No description provided for @errTransferIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'File transfer was incomplete.'**
+  String get errTransferIncomplete;
+
+  /// No description provided for @errDestinationNotDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination is not a directory.'**
+  String get errDestinationNotDirectory;
+
+  /// No description provided for @errSourceNotWritable.
+  ///
+  /// In en, this message translates to:
+  /// **'Target source is not writable.'**
+  String get errSourceNotWritable;
+
+  /// No description provided for @errTransferCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer cancelled.'**
+  String get errTransferCancelled;
+
+  /// No description provided for @errTransferSameNameLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many files with the same name.'**
+  String get errTransferSameNameLimit;
+
+  /// No description provided for @syncEventPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get syncEventPause;
+
+  /// No description provided for @syncEventComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get syncEventComplete;
+
+  /// No description provided for @syncEventExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Player closed'**
+  String get syncEventExit;
+
+  /// No description provided for @syncEventSeekBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before seeking'**
+  String get syncEventSeekBefore;
+
+  /// No description provided for @syncEventProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress saved'**
+  String get syncEventProgress;
+
+  /// No description provided for @syncEventStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback started'**
+  String get syncEventStart;
+
+  /// No description provided for @syncEventBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'App backgrounded'**
+  String get syncEventBackground;
+
+  /// No description provided for @syncEventMarkWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as watched'**
+  String get syncEventMarkWatched;
+
+  /// No description provided for @syncEventMarkUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unwatched'**
+  String get syncEventMarkUnwatched;
+
+  /// No description provided for @syncEventClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress cleared'**
+  String get syncEventClear;
+
+  /// No description provided for @syncEventRestoreBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before restoring progress'**
+  String get syncEventRestoreBefore;
+
+  /// No description provided for @syncEventRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress restored'**
+  String get syncEventRestore;
 }
 
 class _AppLocalizationsDelegate
