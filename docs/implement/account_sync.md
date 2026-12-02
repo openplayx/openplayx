@@ -7,6 +7,16 @@ Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployme
 
 ## Space architecture boundary (2026-12-01)
 
+Connector folder sharing (2026-12-02): an administrator's explicitly selected
+folders publish relative `scan_roots` in the service's stable source document.
+Other Space devices automatically create the connection only when the matching
+enabled Connector service is present in their authenticated directory. Routes
+come from that directory, and passwords are opened from its Space-sealed service
+account; neither endpoint nor plaintext credentials are copied through source
+configuration. Hidden and locally removed sources remain excluded. Projected
+folders reuse the shared media catalog without starting a directory scan; empty
+folders are represented too. Watching groups continue to isolate progress.
+
 Screens and feature controllers use `capabilities/space/space_model.dart` through
 `LibraryService.space`. They must not import or export `data/sync/`, access sync
 tables, call the transport, or handle Space keys. `test/architecture_test.dart`

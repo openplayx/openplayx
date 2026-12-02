@@ -2071,9 +2071,7 @@ class AccountSyncService extends ChangeNotifier {
         .map((r) => r.values.toList())
         .toList(),
     configuration
-        .select(
-          "SELECT id,source_id,root FROM file_sources WHERE id LIKE 'sync:%' ORDER BY id",
-        )
+        .select("SELECT id,source_id,root FROM file_sources ORDER BY id")
         .map((r) => r.values.toList())
         .toList(),
     library
@@ -2082,6 +2080,76 @@ class AccountSyncService extends ChangeNotifier {
         )
         .single['revision'],
   ]);
+
+  /// Connector folders come from the administrator's shared selection. They
+  /// hold projected evidence; creating them never schedules a directory scan.
+  List<Map<String, String>> _catalogScopes(
+    String owner,
+    Map<String, dynamic> binding,
+  ) {
+    final source = binding['local_id'] as String;
+    final uid = binding['source_uid'] as String;
+    final base = 'sync:$owner:$uid:$source';
+    final shared = store.get(owner, 'source', uid);
+    final values = config('source:$uid')['values'] as Map;
+    if (!(shared?['namespace'] as String? ?? '').startsWith('connector:') ||
+        values['scan_roots'] is! List) {
+      return [
+        {
+          'id': base,
+          'root': binding['root'] as String? ?? '',
+          'name': 'Account sync',
+        },
+      ];
+    }
+    final scopes = <Map<String, String>>[];
+    final localFolders = configuration.select(
+      "SELECT id,root,name FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
+      [source],
+    );
+    for (final relative
+        in (values['scan_roots'] as List).cast<String>().toSet()) {
+      final root = binding['root'] as String? ?? '';
+      final path = root.isEmpty
+          ? (relative.isEmpty ? '' : '/$relative')
+          : '${root.replaceFirst(RegExp(r'/+$'), '')}/$relative';
+      final existing = localFolders
+          .where((row) => (row['root'] ?? '') == path)
+          .firstOrNull;
+      scopes.add({
+        'id':
+            existing?['id'] as String? ??
+            'sync-folder:$owner:$uid:$source:${Uri.encodeComponent(relative)}',
+        'root': path,
+        'name':
+            existing?['name'] as String? ??
+            (relative.isEmpty
+                ? (shared?['name'] as String? ?? 'Account sync')
+                : relative.split('/').last),
+        'relative': relative,
+      });
+    }
+    final active = scopes.map((scope) => scope['id']).toSet();
+    for (final old in configuration.select(
+      'SELECT id FROM file_sources WHERE source_id=?',
+      [source],
+    )) {
+      final id = old['id'] as String;
+      if ((id == base || id.startsWith('sync-folder:$owner:$uid:$source:')) &&
+          !active.contains(id)) {
+        configuration.execute('DELETE FROM file_sources WHERE id=?', [id]);
+        library.execute('DELETE FROM evidence WHERE file_source_id=?', [id]);
+        library.execute('DELETE FROM media_evidence WHERE file_source_id=?', [
+          id,
+        ]);
+        library.execute(
+          'DELETE FROM sync_catalog_projection WHERE account=? AND scope=?',
+          [owner, id],
+        );
+      }
+    }
+    return scopes;
+  }
 
   void projectCatalog(
     String owner, {
@@ -2135,155 +2203,166 @@ class AccountSyncService extends ChangeNotifier {
             [source],
           ).firstOrNull;
           if (config == null) continue;
-          final scope = 'sync:$owner:$sourceUid:$source';
-          configuration.execute(
-            'INSERT OR IGNORE INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
-            [
-              scope,
-              source,
-              binding['root'],
-              'Account sync',
-              DateTime.now().millisecondsSinceEpoch,
-            ],
-          );
-          final projected = {
-            for (final p in library.select(
-              "SELECT resource_uid,signature FROM sync_catalog_projection WHERE account=? AND scope=? ${dirty == null ? '' : 'AND resource_uid IN (SELECT value FROM json_each(?))'}",
-              [owner, scope, if (dirty != null) jsonEncode(dirty.toList())],
-            ))
-              p['resource_uid']: p['signature'],
-          };
-          for (final locator in locators.where(
-            (l) => l['source_uid'] == sourceUid,
-          )) {
-            final remote = remoteResources[locator['resource_uid']];
-            if (remote == null) continue;
-            final signature = _canonical([binding, locator, remote]);
-            if (projected[remote['resource_uid']] == signature &&
-                bound.contains(remote['resource_uid']))
-              continue;
-            if (remote['deleted'] == true || remote['available'] == false) {
-              for (final old in store.bindingsFor(
-                owner,
-                remote['resource_uid'] as String,
-              )) {
-                library.execute(
-                  'UPDATE evidence SET available=0 WHERE file_source_id=? AND resource_id=?',
-                  [scope, old['local_id']],
-                );
+          for (final folder in _catalogScopes(owner, binding)) {
+            final scope = folder['id']!;
+            configuration.execute(
+              'INSERT OR IGNORE INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
+              [
+                scope,
+                source,
+                folder['root'],
+                folder['name'],
+                DateTime.now().millisecondsSinceEpoch,
+              ],
+            );
+            final projected = {
+              for (final p in library.select(
+                "SELECT resource_uid,signature FROM sync_catalog_projection WHERE account=? AND scope=? ${dirty == null ? '' : 'AND resource_uid IN (SELECT value FROM json_each(?))'}",
+                [owner, scope, if (dirty != null) jsonEncode(dirty.toList())],
+              ))
+                p['resource_uid']: p['signature'],
+            };
+            for (final locator in locators.where(
+              (l) => l['source_uid'] == sourceUid,
+            )) {
+              final remote = remoteResources[locator['resource_uid']];
+              if (remote == null) continue;
+              final relative = folder['relative'];
+              final itemPath = remote['item_id'] as String;
+              if (relative != null &&
+                  relative.isNotEmpty &&
+                  itemPath != relative &&
+                  !itemPath.startsWith('$relative/')) {
+                continue;
               }
-              continue;
-            }
-            final uid = remote['resource_uid'] as String,
-                root = binding['root'] as String? ?? '',
-                item = remote['item_id'] as String;
-            final localItem = root.isEmpty
-                ? (const ['smb', 'webdav', 'ftp', 'sftp'].contains(
-                        (config['plugin_id'] as String).replaceFirst(
-                          RegExp(r'^source\.'),
-                          '',
-                        ),
-                      )
-                      ? '/$item'
-                      : item)
-                : root.endsWith('/')
-                ? '$root$item'
-                : '$root/$item';
-            final existing = LibraryRepository.reader(
-              library,
-              configuration,
-            ).resourceFor(source, localItem).firstOrNull;
-            final boundResource = existing == null
-                ? store
-                      .bindingsFor(owner, uid)
-                      .map(
-                        (mapping) => library.select(
-                          'SELECT * FROM resources WHERE id=?',
-                          [mapping['local_id']],
-                        ).firstOrNull,
-                      )
-                      .whereType<Row>()
-                      .firstOrNull
-                : null;
-            final oldMapping = existing == null
-                ? null
-                : store.get(
-                    owner,
-                    'resource_binding',
-                    existing['id'] as String,
+              final signature = _canonical([binding, folder, locator, remote]);
+              if (projected[remote['resource_uid']] == signature &&
+                  bound.contains(remote['resource_uid'])) {
+                continue;
+              }
+              if (remote['deleted'] == true || remote['available'] == false) {
+                for (final old in store.bindingsFor(
+                  owner,
+                  remote['resource_uid'] as String,
+                )) {
+                  library.execute(
+                    'UPDATE evidence SET available=0 WHERE file_source_id=? AND resource_id=?',
+                    [scope, old['local_id']],
                   );
-            // A confirmed replacement keeps the former resource and progress, but
-            // moves only the current locator to a new local resource identity.
-            String local, media;
-            if (existing != null &&
-                (oldMapping == null || oldMapping['resource_uid'] == uid)) {
-              local = existing['id'] as String;
-              media = existing['media_id'] as String;
-            } else if (existing == null && boundResource != null) {
-              local = boundResource['id'] as String;
-              media = boundResource['media_id'] as String;
-            } else {
-              local = 'sync-$uid';
-              media = 'sync-${remote['media_uid']}';
-              library.execute(
-                'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
-                [media, remote['name']],
-              );
-              if (existing != null) {
+                }
+                continue;
+              }
+              final uid = remote['resource_uid'] as String,
+                  root = binding['root'] as String? ?? '',
+                  item = remote['item_id'] as String;
+              final localItem = root.isEmpty
+                  ? (const ['smb', 'webdav', 'ftp', 'sftp'].contains(
+                          (config['plugin_id'] as String).replaceFirst(
+                            RegExp(r'^source\.'),
+                            '',
+                          ),
+                        )
+                        ? '/$item'
+                        : item)
+                  : root.endsWith('/')
+                  ? '$root$item'
+                  : '$root/$item';
+              final existing = LibraryRepository.reader(
+                library,
+                configuration,
+              ).resourceFor(source, localItem).firstOrNull;
+              final boundResource = existing == null
+                  ? store
+                        .bindingsFor(owner, uid)
+                        .map(
+                          (mapping) => library.select(
+                            'SELECT * FROM resources WHERE id=?',
+                            [mapping['local_id']],
+                          ).firstOrNull,
+                        )
+                        .whereType<Row>()
+                        .firstOrNull
+                  : null;
+              final oldMapping = existing == null
+                  ? null
+                  : store.get(
+                      owner,
+                      'resource_binding',
+                      existing['id'] as String,
+                    );
+              // A confirmed replacement keeps the former resource and progress, but
+              // moves only the current locator to a new local resource identity.
+              String local, media;
+              if (existing != null &&
+                  (oldMapping == null || oldMapping['resource_uid'] == uid)) {
+                local = existing['id'] as String;
+                media = existing['media_id'] as String;
+              } else if (existing == null && boundResource != null) {
+                local = boundResource['id'] as String;
+                media = boundResource['media_id'] as String;
+              } else {
+                local = 'sync-$uid';
+                media = 'sync-${remote['media_uid']}';
                 library.execute(
-                  'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',
-                  [
-                    '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
-                    existing['id'],
-                    source,
-                    existing['item'],
-                  ],
+                  'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
+                  [media, remote['name']],
+                );
+                if (existing != null) {
+                  library.execute(
+                    'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',
+                    [
+                      '@retired:${oldMapping?['resource_uid'] ?? existing['id']}',
+                      existing['id'],
+                      source,
+                      existing['item'],
+                    ],
+                  );
+                  library.execute(
+                    'DELETE FROM resource_locators WHERE source=? AND item IN (?,?)',
+                    [source, existing['item'], localItem],
+                  );
+                  library.execute(
+                    'UPDATE evidence SET available=0 WHERE resource_id=?',
+                    [existing['id']],
+                  );
+                }
+                library.execute(
+                  'INSERT OR IGNORE INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
+                  [local, media, source, localItem, remote['name']],
                 );
                 library.execute(
-                  'DELETE FROM resource_locators WHERE source=? AND item IN (?,?)',
-                  [source, existing['item'], localItem],
-                );
-                library.execute(
-                  'UPDATE evidence SET available=0 WHERE resource_id=?',
-                  [existing['id']],
+                  'INSERT OR REPLACE INTO resource_locators VALUES (?,?,?)',
+                  [source, localItem, local],
                 );
               }
               library.execute(
-                'INSERT OR IGNORE INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
-                [local, media, source, localItem, remote['name']],
-              );
-              library.execute(
-                'INSERT OR REPLACE INTO resource_locators VALUES (?,?,?)',
+                'INSERT OR IGNORE INTO resource_locators VALUES (?,?,?)',
                 [source, localItem, local],
               );
+              library.execute(
+                'INSERT OR IGNORE INTO memberships VALUES (?,?)',
+                [media, DateTime.now().millisecondsSinceEpoch],
+              );
+              library.execute(
+                'INSERT OR REPLACE INTO evidence(file_source_id,resource_id,seen,available) VALUES (?,?,?,1)',
+                [scope, local, 'cloud'],
+              );
+              library.execute(
+                'INSERT OR IGNORE INTO media_evidence VALUES (?,?)',
+                [scope, media],
+              );
+              MetadataQueue.observe(library, media);
+              store.put(owner, 'resource_binding', local, {
+                'local_id': local,
+                'media_id': media,
+                ...remote,
+                'locator_version': locator['version'],
+              });
+              library.execute(
+                'INSERT INTO sync_catalog_projection VALUES (?,?,?,?) ON CONFLICT(account,scope,resource_uid) DO UPDATE SET signature=excluded.signature',
+                [owner, scope, uid, signature],
+              );
             }
-            library.execute(
-              'INSERT OR IGNORE INTO resource_locators VALUES (?,?,?)',
-              [source, localItem, local],
-            );
-            library.execute('INSERT OR IGNORE INTO memberships VALUES (?,?)', [
-              media,
-              DateTime.now().millisecondsSinceEpoch,
-            ]);
-            library.execute(
-              'INSERT OR REPLACE INTO evidence(file_source_id,resource_id,seen,available) VALUES (?,?,?,1)',
-              [scope, local, 'cloud'],
-            );
-            library.execute(
-              'INSERT OR IGNORE INTO media_evidence VALUES (?,?)',
-              [scope, media],
-            );
-            MetadataQueue.observe(library, media);
-            store.put(owner, 'resource_binding', local, {
-              'local_id': local,
-              'media_id': media,
-              ...remote,
-              'locator_version': locator['version'],
-            });
-            library.execute(
-              'INSERT INTO sync_catalog_projection VALUES (?,?,?,?) ON CONFLICT(account,scope,resource_uid) DO UPDATE SET signature=excluded.signature',
-              [owner, scope, uid, signature],
-            );
           }
         }
       }),
@@ -2361,7 +2440,12 @@ class AccountSyncService extends ChangeNotifier {
             batchSize,
           ],
         );
-        if (rows.isEmpty) break;
+        if (rows.isEmpty) {
+          // Shared empty folders still need a local scope even when there is
+          // no catalog row to drive the first projection batch.
+          if (after.isEmpty) projectCatalog(owner, locatorSubset: const []);
+          break;
+        }
         after = rows.last['id'] as String;
         projectCatalog(
           owner,
@@ -3058,6 +3142,10 @@ class AccountSyncService extends ChangeNotifier {
       }
     });
     for (final kind in ['connectors', 'services']) {
+      if (!spaceAdmin) {
+        store.put(owner, 'meta', kind, {'items': <Object?>[]});
+        continue;
+      }
       await part(() async {
         final items = await account.spaceResources(kind, expectedSpace: owner);
         checkAccount(owner);

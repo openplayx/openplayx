@@ -73,17 +73,61 @@ void main() {
 
   test('developer mode defaults off and persists', () async {
     final configuration = SourceConfigurationService(sqlite3.openInMemory());
-    final first = AppThemeController(configuration: configuration);
+    Future<String> version() async => '0.0.5';
+    final first = AppThemeController(
+      configuration: configuration,
+      appVersion: version,
+    );
     await first.load();
     expect(first.developerMode, isFalse);
+    await first.unlockDeveloperEntry();
     await first.setDeveloperMode(true);
-    final restarted = AppThemeController(configuration: configuration);
+    final restarted = AppThemeController(
+      configuration: configuration,
+      appVersion: version,
+    );
     await restarted.load();
     expect(restarted.developerMode, isTrue);
     restarted.dispose();
     first.dispose();
     configuration.close();
   });
+
+  test(
+    'developer entry stays unlocked only for the same APP version',
+    () async {
+      final configuration = SourceConfigurationService(sqlite3.openInMemory());
+      final first = AppThemeController(
+        configuration: configuration,
+        appVersion: () async => '0.0.5',
+      );
+      await first.load();
+      expect(first.developerEntryUnlocked, isFalse);
+      await first.unlockDeveloperEntry();
+      await first.setDeveloperMode(true);
+      expect(first.developerEntryUnlocked, isTrue);
+
+      final sameVersion = AppThemeController(
+        configuration: configuration,
+        appVersion: () async => '0.0.5',
+      );
+      await sameVersion.load();
+      expect(sameVersion.developerEntryUnlocked, isTrue);
+
+      final upgraded = AppThemeController(
+        configuration: configuration,
+        appVersion: () async => '0.0.6',
+      );
+      await upgraded.load();
+      expect(upgraded.developerEntryUnlocked, isFalse);
+      // A hidden entry must not leave debug tools switched on.
+      expect(upgraded.developerMode, isFalse);
+      for (final c in [first, sameVersion, upgraded]) {
+        c.dispose();
+      }
+      configuration.close();
+    },
+  );
 
   test(
     'unreadable preferences do not block startup or hide save failure',

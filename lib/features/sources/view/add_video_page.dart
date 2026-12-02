@@ -193,7 +193,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                 SettingsSection(
                   title: l.addSource,
                   children: [
-                    for (final kind in SourceKind.values)
+                    for (final kind in SourceKind.available)
                       SettingsRow(
                         key: ValueKey('add-video-${kind.name}'),
                         title: kind == SourceKind.local

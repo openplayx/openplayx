@@ -859,7 +859,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanExtensionsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only files with a selected extension appear in preview and are added to the library. Hidden files starting with a dot are always skipped.'**
+  /// **'Scan selected extensions only. Hidden files are skipped.'**
   String get scanExtensionsHelp;
 
   /// No description provided for @scanExtensionsAllFiles.
@@ -1687,7 +1687,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Movies and shows added to your library are identified automatically in the background. Only titles, years, IDs and language are sent to TMDB; videos and private paths stay on this device.'**
+  /// **'Automatically identifies media. Only titles, years, IDs and language are sent to TMDB.'**
   String get metadataPrivacy;
 
   /// No description provided for @metadataSaved.
@@ -2035,7 +2035,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiProviderDescription.
   ///
   /// In en, this message translates to:
-  /// **'Supports OpenAI-compatible APIs. Your API key is saved locally.'**
+  /// **'OpenAI-compatible API. Keys are stored on this device.'**
   String get aiProviderDescription;
 
   /// No description provided for @aiEndpoint.
@@ -2550,8 +2550,32 @@ abstract class AppLocalizations {
   /// No description provided for @developerModeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Shows debugging entry points, such as the metadata button on the media detail page.'**
+  /// **'Show debugging tools.'**
   String get developerModeDescription;
+
+  /// No description provided for @debugToolsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug tools'**
+  String get debugToolsSwitch;
+
+  /// No description provided for @developerEntryUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer entry is now shown in Settings.'**
+  String get developerEntryUnlocked;
+
+  /// No description provided for @developerEntryAlreadyUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer entry is already shown.'**
+  String get developerEntryAlreadyUnlocked;
+
+  /// No description provided for @developerUnlockRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more taps to show the developer entry'**
+  String developerUnlockRemaining(int count);
 
   /// No description provided for @metadataConfigureInSettings.
   ///
@@ -2640,7 +2664,7 @@ abstract class AppLocalizations {
   /// No description provided for @artworkCacheLimitDescription.
   ///
   /// In en, this message translates to:
-  /// **'Posters, backdrops and cast photos. The oldest images are removed when the limit is reached; locked artwork is kept.'**
+  /// **'Removes oldest downloads when full. Locked images are kept.'**
   String get artworkCacheLimitDescription;
 
   /// No description provided for @metadataProgressDone.
@@ -3348,7 +3372,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrModelFooter.
   ///
   /// In en, this message translates to:
-  /// **'On-device Whisper models (multilingual). Files are verified by size and SHA-256 before use; nothing is downloaded automatically.'**
+  /// **'Download models manually. Downloads are verified before use.'**
   String get asrModelFooter;
 
   /// No description provided for @asrModelDownload.
@@ -3438,7 +3462,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrServicePrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Only extracted audio is uploaded, after you allow it. Video links and NAS credentials are never sent.'**
+  /// **'Uploads audio with your permission; excludes video links and NAS credentials.'**
   String get asrServicePrivacy;
 
   /// No description provided for @asrServiceName.
@@ -7578,7 +7602,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiCustomServiceHint.
   ///
   /// In en, this message translates to:
-  /// **'Turn off the default service to use your own API. Your settings are kept when switching.'**
+  /// **'Use your own API service. Existing settings are kept.'**
   String get aiCustomServiceHint;
 
   /// No description provided for @detailVideoFile.
@@ -7626,7 +7650,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceSettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Independent OpenAI transcription endpoint, model and API key. Audio is sent to this service only after you stop recording. Stop to insert the text for review, or use send to transcribe and send it right away. Android, iOS, macOS and Windows support recording; other platforms are currently unsupported.'**
+  /// **'Audio uploads after recording. Stop to edit the text, or Send to transcribe and send.'**
   String get voiceSettingsHint;
 
   /// No description provided for @voiceSettingsError.
@@ -8106,19 +8130,19 @@ abstract class AppLocalizations {
   /// No description provided for @tmdbCloudHint.
   ///
   /// In en, this message translates to:
-  /// **'Use OpenPlayX cloud to look up movies and shows without a TMDB token. Titles, years, IDs and language are sent through OpenPlayX to TMDB; videos and private paths stay on this device.'**
+  /// **'No token needed. Titles, years, IDs and language go through OpenPlayX to TMDB. Videos and private paths stay local.'**
   String get tmdbCloudHint;
 
   /// No description provided for @tmdbLocalHint.
   ///
   /// In en, this message translates to:
-  /// **'Connect directly to TMDB using your own read access token. The token is saved on this device.'**
+  /// **'Connect directly with your TMDB token, stored on this device.'**
   String get tmdbLocalHint;
 
   /// No description provided for @voiceCloudHint.
   ///
   /// In en, this message translates to:
-  /// **'Use OpenPlayX cloud transcription without an API key. Recorded audio is sent through OpenPlayX to OpenAI to turn it into text.'**
+  /// **'Audio is sent through OpenPlayX to OpenAI for transcription. No API key needed.'**
   String get voiceCloudHint;
 
   /// No description provided for @voiceConnectionOk.
@@ -8136,7 +8160,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceConnectionTestHint.
   ///
   /// In en, this message translates to:
-  /// **'Test connection sends one second of generated silence to this service using the current configuration. It does not use the microphone or save changes.'**
+  /// **'Sends one second of silence. Does not use the microphone or save changes.'**
   String get voiceConnectionTestHint;
 
   /// No description provided for @llmModelSettings.
@@ -8150,6 +8174,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Whisper Model'**
   String get whisperModelSettings;
+
+  /// No description provided for @assistantAdvancedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get assistantAdvancedSettings;
 
   /// No description provided for @settingsPlayer.
   ///
@@ -8216,12 +8246,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore'**
   String get connectorSourceRestore;
-
-  /// No description provided for @assistantAdvancedSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced settings'**
-  String get assistantAdvancedSettings;
 
   /// No description provided for @connectorSourceNoneHidden.
   ///
@@ -8724,7 +8748,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackShareHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only selected, enabled library folders are shared. Changing this also ends playback of removed media.'**
+  /// **'Shares selected, enabled folders only. Unsharing ends their playback.'**
   String get webPlaybackShareHelp;
 
   /// No description provided for @webPlaybackNoScopes.
@@ -8760,7 +8784,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackKeepOpen.
   ///
   /// In en, this message translates to:
-  /// **'Keep OpenPlayX running. This version supports Direct Play only; format compatibility depends on the browser.'**
+  /// **'Keep the app running. Format support depends on the browser.'**
   String get webPlaybackKeepOpen;
 
   /// No description provided for @webPlaybackHttpNotice.
@@ -8934,7 +8958,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No shared records yet. This device\'s network sources join automatically; their scanned media follows.'**
+  /// **'No shared records yet.'**
   String get syncEmpty;
 
   /// No description provided for @syncOnlyEpisode.
@@ -9102,7 +9126,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceDescription.
   ///
   /// In en, this message translates to:
-  /// **'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.'**
+  /// **'Create or join a space to share media and watch history. No email needed.'**
   String get syncSpaceDescription;
 
   /// No description provided for @syncSpaceCreating.
@@ -9228,7 +9252,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceKeyMissingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Synced connections arrive without their passwords until a device that has the space key approves this one.'**
+  /// **'Approve password sync from a device holding the space key.'**
   String get syncSpaceKeyMissingDescription;
 
   /// No description provided for @syncSpaceGetKey.
@@ -9312,7 +9336,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceAccountDescription.
   ///
   /// In en, this message translates to:
-  /// **'Link an account to access this space with email. Existing devices and synced data stay in this space.'**
+  /// **'Link an email to access this space with it.'**
   String get syncSpaceAccountDescription;
 
   /// No description provided for @syncSpaceAccountConflict.
@@ -9462,7 +9486,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorBindHint.
   ///
   /// In en, this message translates to:
-  /// **'On the Connector webpage, create a pairing code. Scan its QR code or enter the code here to bind it to this Space. No email account is needed.'**
+  /// **'Generate a pairing code on the Connector page, then scan or enter it here.'**
   String get connectorBindHint;
 
   /// No description provided for @connectorBindConfirm.
@@ -9510,7 +9534,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorBindAdminRequired.
   ///
   /// In en, this message translates to:
-  /// **'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.'**
+  /// **'Scan the Connector code on a space administrator device.'**
   String get connectorBindAdminRequired;
 
   /// No description provided for @connectorKeyTitle.
@@ -9720,7 +9744,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncProgressQueuedHint.
   ///
   /// In en, this message translates to:
-  /// **'Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.'**
+  /// **'Uploads automatically when connected.'**
   String get syncProgressQueuedHint;
 
   /// No description provided for @syncProgressUnmapped.
@@ -9732,13 +9756,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncProgressUnmappedHint.
   ///
   /// In en, this message translates to:
-  /// **'Progress for media not yet registered as a shared resource. It stays on this device and moves to the upload queue once the media is registered.'**
+  /// **'Queued automatically once the resource is registered.'**
   String get syncProgressUnmappedHint;
 
   /// No description provided for @syncProgressUploadsFooter.
   ///
   /// In en, this message translates to:
-  /// **'Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.'**
+  /// **'Playback progress only. Catalog upload progress appears at the top.'**
   String get syncProgressUploadsFooter;
 
   /// No description provided for @serverEnvironment.
@@ -9762,7 +9786,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverEnvironmentDescription.
   ///
   /// In en, this message translates to:
-  /// **'Active server below. A saved change takes effect after restarting the app.'**
+  /// **'Restart the app after switching servers.'**
   String get serverEnvironmentDescription;
 
   /// No description provided for @serverSwitchTitle.
@@ -9816,7 +9840,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncWatchGroupHint.
   ///
   /// In en, this message translates to:
-  /// **'Devices in a group share playback progress, watched status and Continue Watching. All groups can watch shared content.'**
+  /// **'Devices in a group share watch progress. All groups can watch shared media.'**
   String get syncWatchGroupHint;
 
   /// No description provided for @syncWatchGroupChangeHint.
@@ -9840,7 +9864,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceManagementTitle.
   ///
   /// In en, this message translates to:
-  /// **'Space management'**
+  /// **'Sharing & Sync'**
   String get spaceManagementTitle;
 
   /// No description provided for @spaceHomeHint.

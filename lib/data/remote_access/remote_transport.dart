@@ -317,7 +317,12 @@ class RemoteTransport {
   }
 
   static final selector = RemotePathSelector();
+
+  /// Path of each source's most recent lease. An entry outlives network
+  /// changes while that source still holds an open lease, because existing
+  /// playback keeps its lease (and path) until it is closed.
   static final selectedPaths = <String, (bool local, DateTime observedAt)>{};
+  static final _openLeases = <String, int>{};
   static final _pathChanges = StreamController<String>.broadcast();
 
   /// Source ids whose path was just (re)selected; reconnects can move a
@@ -331,7 +336,26 @@ class RemoteTransport {
 
   static void networkChanged() {
     selector.networkChanged();
-    selectedPaths.clear();
+    selectedPaths.removeWhere((id, _) => (_openLeases[id] ?? 0) == 0);
+  }
+
+  /// Counts [sourceId]'s open leases; the returned callback releases one.
+  static void Function() _holdPath(String sourceId) {
+    _openLeases.update(sourceId, (n) => n + 1, ifAbsent: () => 1);
+    return () {
+      final n = (_openLeases[sourceId] ?? 1) - 1;
+      if (n > 0) {
+        _openLeases[sourceId] = n;
+      } else {
+        _openLeases.remove(sourceId);
+      }
+    };
+  }
+
+  @visibleForTesting
+  static void Function() holdPathForTest(String sourceId, bool local) {
+    selectPath(sourceId, local);
+    return _holdPath(sourceId);
   }
 
   static final _cores = <String, _RemoteCoreEntry>{};
@@ -346,6 +370,7 @@ class RemoteTransport {
       return RemotePathLease(
         Uri.parse(c.localAddress!),
         localTlsSha256: c.localTlsSha256,
+        onClose: _holdPath(source.id),
       );
     }
     if (!c.remoteReady) {
@@ -386,10 +411,14 @@ class RemoteTransport {
     try {
       final (_, port) = await entry.ready;
       selectPath(source.id, false);
+      final releasePath = _holdPath(source.id);
       return RemotePathLease(
         Uri.parse(source.address),
         loopbackPort: port,
-        onClose: release,
+        onClose: () {
+          releasePath();
+          release();
+        },
         beforeConnect: () => checkNetworkPolicy(
           allowCellular:
               (source.remoteRuntimePolicy?.allowCellular ?? _allowCellular) &&

@@ -856,8 +856,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
     _subtitles.defaultLanguage =
         AppAppearance.maybeOf(context)?.subtitleLanguage ?? 'system';
-    _subtitles.defaultLanguage =
-        AppAppearance.maybeOf(context)?.subtitleLanguage ?? 'system';
     final subtitleScale = AppAppearance.maybeOf(context)?.subtitleScale ?? 1;
     if (subtitleScale != _subtitleScale) {
       _subtitleScale = subtitleScale;

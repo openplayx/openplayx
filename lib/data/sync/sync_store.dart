@@ -89,11 +89,13 @@ class SyncStore {
       mediaRevision++;
     }
     if ({
-      'source_binding',
-      'resource',
-      'locator',
-      'resource_binding',
-    }.contains(kind)) {
+          'source_binding',
+          'resource',
+          'locator',
+          'resource_binding',
+        }.contains(kind) ||
+        kind == 'config' &&
+            (data?['id'] as String? ?? '').startsWith('source:')) {
       catalogRevision++;
       final uid = data?['resource_uid'];
       if (uid is String) {

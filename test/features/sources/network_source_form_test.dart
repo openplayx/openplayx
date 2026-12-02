@@ -51,10 +51,13 @@ Future<void> chooseKind(WidgetTester tester, String label) async {
 }
 
 void main() {
-  testWidgets('every source kind is offered with its own icon', (tester) async {
+  testWidgets('available source kinds are offered with their icons', (
+    tester,
+  ) async {
     await openForm(tester, MemorySources());
     await tester.tap(find.byKey(const ValueKey('source-kind')));
     await tester.pumpAndSettle();
+    expect(find.text('百度网盘'), findsNothing);
     for (final label in [
       'SMB',
       'WebDAV',

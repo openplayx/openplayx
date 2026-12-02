@@ -595,7 +595,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                         value: _c.kind,
                         enabled: !_c.busy && _c.initial == null,
                         options: {
-                          for (final kind in SourceKind.values)
+                          for (final kind in {
+                            ...SourceKind.available,
+                            if (_c.initial != null) _c.kind,
+                          })
                             kind: _kindName(kind),
                         },
                         leading: (kind) => SourceKindIcon(kind, size: 28),

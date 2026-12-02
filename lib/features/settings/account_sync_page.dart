@@ -54,6 +54,21 @@ class AccountSyncPage extends StatefulWidget {
 
 class _AccountSyncPageState extends State<AccountSyncPage> {
   SpaceModel get sync => widget.library.space;
+  bool get _canManage => sync.spaceAdmin;
+  List<Map<String, dynamic>> get _visibleDevices => sync.devices
+      .where((d) => _canManage || d['device_id'] == sync.localDeviceId)
+      .toList();
+
+  bool get _sectionAllowed => switch (widget.section) {
+    SpaceSettingsSection.connections ||
+    SpaceSettingsSection.services ||
+    SpaceSettingsSection.diagnostics ||
+    SpaceSettingsSection.sources => _canManage,
+    SpaceSettingsSection.device =>
+      _canManage || widget.deviceId == sync.localDeviceId,
+    _ => true,
+  };
+
   bool _busy = false;
   bool _choosingGroup = false;
   String? _error;
@@ -344,7 +359,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       SettingsSection(
         key: const ValueKey('sync-space-overview'),
         title: l.syncSpaceOverview,
-        footer: l.syncSpaceOverviewHint,
         children: [
           if (spaceId != null)
             SettingsRow(
@@ -434,7 +448,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   List<Map<String, dynamic>> get _resources =>
       sync.accountId == null ? [] : sync.resources;
   List<Map<String, dynamic>> get _activeDevices =>
-      sync.devices.where((d) => d['revoked'] != true).toList();
+      _visibleDevices.where((d) => d['revoked'] != true).toList();
   int _resourceLimit = 50;
   String _resourceQuery = '';
 
@@ -453,7 +467,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       widget.watchGroupId == null
           ? l.spaceDevicesTitle
           : _groupName(l, widget.watchGroupId!),
-    SpaceSettingsSection.device => sync.deviceName(widget.deviceId!),
+    SpaceSettingsSection.device =>
+      _sectionAllowed ? sync.deviceName(widget.deviceId!) : l.spaceDevicesTitle,
     SpaceSettingsSection.media => l.spaceSharedMedia,
     SpaceSettingsSection.sources => l.syncSources,
     SpaceSettingsSection.resources => l.syncResources,
@@ -512,7 +527,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       ];
     return [
       SettingsSection(
-        footer: l.spaceHomeHint,
         children: [
           SettingsRow(
             key: const ValueKey('sync-current-device-role'),
@@ -553,13 +567,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ),
             icon: Icons.video_library_outlined,
           ),
-          _entry(
-            'space-nav-connections',
-            l.spaceConnections,
-            SpaceSettingsSection.connections,
-            summary: '${sync.spaceConnectors.length}',
-            icon: Icons.lan_outlined,
-          ),
+          if (_canManage)
+            _entry(
+              'space-nav-connections',
+              l.spaceConnections,
+              SpaceSettingsSection.connections,
+              summary: '${sync.spaceConnectors.length}',
+              icon: Icons.lan_outlined,
+            ),
         ],
       ),
       SettingsSection(
@@ -585,8 +600,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   List<Widget> _groups(AppLocalizations l) {
     final ids = {
-      'default',
-      ...sync.watchGroups.map((g) => g['watch_group_id'] as String),
+      if (_canManage) 'default',
+      sync.watchGroupId,
+      ...sync.watchGroups
+          .where((g) => _canManage || g['watch_group_id'] == sync.watchGroupId)
+          .map((g) => g['watch_group_id'] as String),
       ..._activeDevices.map((d) => d['watch_group_id'] as String? ?? 'default'),
     };
     final groups = ids.toList()
@@ -625,7 +643,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   List<Widget> _devices(AppLocalizations l) {
     final devices =
-        sync.devices
+        _visibleDevices
             .where(
               (d) =>
                   widget.watchGroupId == null ||
@@ -654,11 +672,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ),
           ],
         ),
-      if (widget.watchGroupId != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Text(l.syncWatchGroupHint),
-        ),
       SettingsSection(
         children: [
           if (devices.isEmpty) SettingsRow(title: l.syncEmpty),
@@ -686,7 +699,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   List<Widget> _account(AppLocalizations l) {
     final owner = sync.accountId;
     return [
-      ..._overview(l, _resources.length).take(1),
+      if (_canManage) ..._overview(l, _resources.length).take(1),
       if (owner != null && !sync.usesSpaceSession)
         SettingsSection(
           children: [
@@ -708,27 +721,28 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         SettingsSection(
           title: l.syncSpaceTitle,
           children: [
-            SettingsRow(
-              title: sync.hasLinkedAccount
-                  ? l.syncSpaceAccountLinked
-                  : l.syncSpaceLinkAccount,
-              description: sync.hasLinkedAccount && sync.linkedEmail != null
-                  ? sync.linkedEmail
-                  : l.syncSpaceAccountDescription,
-              control: sync.hasLinkedAccount
-                  ? null
-                  : OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              if (!mounted) return;
-                              final connected = await _loginWithEmail();
-                              if (connected == true && mounted)
-                                await _run(sync.linkEmailAccount);
-                            },
-                      child: Text(l.syncSpaceLinkAccount),
-                    ),
-            ),
+            if (_canManage)
+              SettingsRow(
+                title: sync.hasLinkedAccount
+                    ? l.syncSpaceAccountLinked
+                    : l.syncSpaceLinkAccount,
+                description: sync.hasLinkedAccount && sync.linkedEmail != null
+                    ? sync.linkedEmail
+                    : l.syncSpaceAccountDescription,
+                control: sync.hasLinkedAccount
+                    ? null
+                    : OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                if (!mounted) return;
+                                final connected = await _loginWithEmail();
+                                if (connected == true && mounted)
+                                  await _run(sync.linkEmailAccount);
+                              },
+                        child: Text(l.syncSpaceLinkAccount),
+                      ),
+              ),
             if (sync.spaceAdmin)
               SettingsRow(
                 title: l.syncSpaceRecoveryKey,
@@ -988,7 +1002,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                       builder: (_) => SyncHistoryPage(
                         space: sync,
                         resource: r,
-                        editMetadata: () => _media(r),
+                        editMetadata: _canManage ? () => _media(r) : null,
                         onResume: widget.onResume,
                       ),
                     ),
@@ -1019,20 +1033,19 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     ],
     SpaceSettingsSection.account => _account(l),
     SpaceSettingsSection.sync => [
-      Text(l.syncDescription),
-      const SizedBox(height: 16),
       _syncControls(l),
       if (sync.accountId != null) _uploadSection(l),
     ],
     SpaceSettingsSection.media => [
       SettingsSection(
         children: [
-          _entry(
-            'space-nav-sources',
-            l.syncSources,
-            SpaceSettingsSection.sources,
-            summary: '${sync.sourceBindings().length}',
-          ),
+          if (_canManage)
+            _entry(
+              'space-nav-sources',
+              l.syncSources,
+              SpaceSettingsSection.sources,
+              summary: '${sync.sourceBindings().length}',
+            ),
           _entry(
             'space-nav-resources',
             l.syncResources,
@@ -1133,7 +1146,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                       : l.syncFailure(_error ?? sync.error!),
                 ),
               ),
-            ..._content(l),
+            if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
             if (sync.error == 'sync_device_revoked')
               ShadButton.outline(
                 onPressed: _busy

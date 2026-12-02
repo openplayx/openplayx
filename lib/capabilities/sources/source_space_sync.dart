@@ -188,6 +188,39 @@ class SourceSpaceSync {
         ? remoteEnabled
         : config.enabled;
     final patch = <String, dynamic>{};
+    // An administrator's explicit folder selection is the shared scope.
+    // Projected folders on other devices must never become a new selection.
+    List<String>? connectorRoots;
+    if (config.remote?.connectorId != null && sync.spaceAdmin) {
+      final selected = sync.configuration.select(
+        "SELECT root FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
+        [config.id],
+      );
+      if (selected.isNotEmpty || previous?['connector_roots'] != null) {
+        connectorRoots =
+            selected
+                .map(
+                  (row) => sync
+                      .canonicalItem(binding, row['root'] as String? ?? '')
+                      .replaceAll('\\', '/')
+                      .replaceFirst(RegExp(r'/+$'), ''),
+                )
+                .toSet()
+                .toList()
+              ..sort();
+        final remoteRoots =
+            (values['scan_roots'] as List? ?? [])
+                .cast<String>()
+                .toSet()
+                .toList()
+              ..sort();
+        if (values['scan_roots'] == null ||
+            _canonical({'roots': connectorRoots}) !=
+                _canonical({'roots': remoteRoots})) {
+          patch['scan_roots'] = connectorRoots;
+        }
+      }
+    }
     if (enabled != remoteEnabled) {
       patch['scan_enabled'] = enabled;
     }
@@ -264,6 +297,7 @@ class SourceSpaceSync {
     sync.store.put(owner, 'source_visibility', config.id, {
       'enabled': enabled,
       'folders': folders,
+      'connector_roots': ?connectorRoots,
     });
   }
 
@@ -294,6 +328,41 @@ class SourceSpaceSync {
     Set<String> taken,
   ) async {
     final uid = source['source_uid'] as String, values = _values(uid);
+    if ((source['namespace'] as String? ?? '').startsWith('connector:')) {
+      // Resolve routes and credentials only through this Space's authenticated
+      // service directory. Shared catalog metadata never supplies an endpoint.
+      if (values['scan_roots'] is! List ||
+          (values['scan_roots'] as List).isEmpty) {
+        return false;
+      }
+      final entry = sources.discoveredSources
+          .where(
+            (entry) =>
+                entry.accountId == owner &&
+                entry.enabled &&
+                entry.sourceUid == uid &&
+                kinds.contains(entry.kind) &&
+                entry.type == source['protocol'] &&
+                source['namespace'] ==
+                    'connector:${entry.connectorId}:${entry.serviceId}' &&
+                !sources.sourceHidden(entry),
+          )
+          .firstOrNull;
+      if (entry == null) return false;
+      final secret = await entry.openSecret(key);
+      if (entry.connection?['secret'] != null && secret == null) return false;
+      final config = entry.draft();
+      if (taken.contains(config.id)) return false;
+      await sources.save(config, secret ?? '');
+      await sync.registerSource(
+        config.id,
+        name: source['name'] as String,
+        protocol: source['protocol'] as String,
+        namespace: source['namespace'] as String,
+        sourceUid: uid,
+      );
+      return true;
+    }
     final connection = values['connection'];
     if (connection is! Map) return false;
     final kind = SourceKind.values.asNameMap()[connection['kind']];

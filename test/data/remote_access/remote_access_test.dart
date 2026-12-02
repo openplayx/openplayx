@@ -414,4 +414,19 @@ void main() {
     });
     expect(equivalent.toJson(), primary.toJson());
   });
+
+  test('network changes keep the path of sources with open leases', () {
+    addTearDown(() {
+      RemoteTransport.selectedPaths.remove('held');
+      RemoteTransport.selectedPaths.remove('idle');
+    });
+    final release = RemoteTransport.holdPathForTest('held', false);
+    RemoteTransport.selectPath('idle', false);
+    RemoteTransport.networkChanged();
+    expect(RemoteTransport.selectedPaths['held']?.$1, isFalse);
+    expect(RemoteTransport.selectedPaths.containsKey('idle'), isFalse);
+    release();
+    RemoteTransport.networkChanged();
+    expect(RemoteTransport.selectedPaths.containsKey('held'), isFalse);
+  });
 }

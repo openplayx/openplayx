@@ -11,6 +11,7 @@ import 'package:openplayx/assistant/plugins/external/external_service_registry.d
 import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/metadata/tmdb_credentials.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const uuid = '11111111-1111-4111-8111-111111111111';
@@ -122,7 +123,16 @@ void main() {
 
   group('import', () {
     late Database db;
-    setUp(() => db = sqlite3.openInMemory());
+    setUp(() {
+      db = sqlite3.openInMemory();
+      PackageInfo.setMockInitialValues(
+        appName: 'OpenPlayX',
+        packageName: 'com.openplayx.app',
+        version: '0.0.5',
+        buildNumber: '5',
+        buildSignature: '',
+      );
+    });
     tearDown(() => db.close());
 
     test('every section lands on its configuration item', () async {
@@ -136,6 +146,7 @@ void main() {
       expect(sources.scanExtensions(), ['mkv', 'mp4']);
       expect(sources.appearance('themeMode'), 'dark');
       expect(sources.appearance('developerMode'), 'true');
+      expect(sources.appearance('developerEntryVersion'), '0.0.5');
       expect(
         db.select('SELECT source_id, root, name FROM file_sources').single,
         {'source_id': 'nas-smb', 'root': '/media/Movies', 'name': '电影'},

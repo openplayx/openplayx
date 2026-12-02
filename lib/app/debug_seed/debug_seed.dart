@@ -1,3 +1,5 @@
+import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../data/storage/app_directories.dart';
 
 import 'dart:convert';
@@ -240,6 +242,12 @@ abstract final class DebugSeed {
       await item('appearance', () async {
         for (final key in ['themeMode', 'language', 'developerMode']) {
           if (a[key] != null) configuration.saveAppearance(key, '${a[key]}');
+        }
+        // Developer mode only applies while its hidden entry is unlocked
+        // for this APP version.
+        if ('${a['developerMode']}' == 'true') {
+          final version = (await PackageInfo.fromPlatform()).version;
+          configuration.saveAppearance('developerEntryVersion', version);
         }
       });
     }

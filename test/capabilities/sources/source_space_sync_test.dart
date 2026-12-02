@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/sources/source_space_sync.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
+import 'package:openplayx/data/configuration/source_configuration_service.dart';
+import 'package:openplayx/data/remote_access/discovered_source.dart';
 import 'package:openplayx/data/remote_access/api_contract.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
@@ -14,6 +16,14 @@ import 'package:openplayx/data/sync/sync_service.dart';
 import '../../data/sync/account_sync_test.dart' show setup;
 
 class _Sources extends SourceManager {
+  SourceConfigurationService? persistence;
+  final directory = <DiscoveredSource>[];
+  final hidden = <String>{};
+  @override
+  List<DiscoveredSource> get discoveredSources => directory;
+  @override
+  bool sourceHidden(DiscoveredSource source) =>
+      hidden.contains(source.serviceId);
   final list = <SourceConfig>[];
   final secrets = <String, String>{};
   @override
@@ -24,6 +34,11 @@ class _Sources extends SourceManager {
   Future<String?> storedSecret(String id) async => secrets[id];
   @override
   Future<void> save(SourceConfig config, String secret) async {
+    persistence?.save(
+      config,
+      expectedRevision: config.revision,
+      secret: secret.isEmpty ? null : secret,
+    );
     list.removeWhere((c) => c.id == config.id);
     list.add(config.copyWith(revision: config.revision + 1));
     if (secret.isNotEmpty) secrets[config.id] = secret;
@@ -143,6 +158,153 @@ const _nas = SourceConfig(
 );
 
 void main() {
+  test('administrator Connector folders create a playable member source without a scan', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, key);
+    const uid = '33333333-3333-4333-8333-333333333333';
+    final entry = DiscoveredSource(
+      accountId: 'a',
+      connectorId: 'connector-test',
+      serviceId: 'service_$uid',
+      name: 'VM SMB',
+      connectorName: 'VM',
+      type: 'smb',
+      status: 'enabled',
+      descriptor: {
+        'connection': {
+          'username': 'zyl',
+          'secret': await SpaceCrypto.sealSecret(
+            key,
+            'shared-password',
+            'a',
+            uid,
+          ),
+        },
+      },
+    );
+    a.sources.list.add(entry.draft());
+    a.sync.store.put('a', 'meta', 'device', {'role': 'admin'});
+    a.sync.configuration.execute(
+      'INSERT INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,1)',
+      ['chosen', entry.draft().id, '/movie', 'movie'],
+    );
+    expect(await a.runner.run('a'), isTrue);
+    expect((space.configs['source:$uid']!['values'] as Map)['scan_roots'], [
+      'movie',
+    ]);
+    expect(space.wire.join(), isNot(contains('shared-password')));
+    expect(space.wire.join(), isNot(contains('.opx.invalid')));
+    b.sources.directory.add(entry);
+    b.sources.persistence = SourceConfigurationService(b.sync.configuration);
+    await b.sync.pull('a');
+    expect(await b.runner.run('a'), isTrue);
+    expect(b.sources.list.single.id, entry.draft().id);
+    expect(b.sources.secrets[entry.draft().id], 'shared-password');
+    expect(b.sync.sourceBindings().single['source_uid'], uid);
+    await b.sync.projectCatalogBatched('a', useWorker: false);
+    expect(
+      b.sync.configuration
+          .select('SELECT root FROM file_sources')
+          .single['root'],
+      '/movie',
+    );
+    expect(b.sync.library.select('SELECT * FROM resources'), isEmpty);
+    b.sync.store.put('a', 'resource', 'resource-1', {
+      'resource_uid': 'resource-1',
+      'media_uid': 'movie-1',
+      'source_uid': uid,
+      'item_id': 'movie/test.mkv',
+      'name': 'test',
+      'generation': 'initial',
+      'version': 1,
+    });
+    b.sync.store.put('a', 'locator', 'locator-1', {
+      'source_uid': uid,
+      'resource_uid': 'resource-1',
+      'item_id': 'movie/test.mkv',
+      'version': 1,
+    });
+    b.sync.projectCatalog('a');
+    final folder = b.sync.configuration
+        .select('SELECT * FROM file_sources')
+        .single;
+    expect(folder['root'], '/movie');
+    expect(folder['name'], 'movie');
+    expect(
+      b.sync.library.select('SELECT item FROM resources').single['item'],
+      '/movie/test.mkv',
+    );
+    expect(
+      b.sync.library
+          .select('SELECT file_source_id FROM evidence')
+          .single['file_source_id'],
+      folder['id'],
+    );
+    expect(b.sync.library.select('SELECT * FROM scan_clocks'), isEmpty);
+    final writes = space.changes.length;
+    expect(await b.runner.run('a'), isFalse);
+    b.sync.projectCatalog('a');
+    expect(b.sources.list, hasLength(1));
+    expect(
+      b.sync.configuration.select('SELECT * FROM file_sources'),
+      hasLength(1),
+    );
+    expect(space.changes.length, writes);
+    await a.sync.patchConfig('source:$uid', {
+      'scan_roots': ['other'],
+    });
+    await b.sync.pull('a');
+    b.sync.projectCatalog('a');
+    expect(
+      b.sync.configuration
+          .select('SELECT root FROM file_sources')
+          .single['root'],
+      '/other',
+    );
+    expect(b.sync.library.select('SELECT * FROM evidence'), isEmpty);
+  });
+
+  test('Connector adoption waits for its Space directory and key, and respects local choices', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, null);
+    const uid = '33333333-3333-4333-8333-333333333333';
+    final entry = DiscoveredSource(
+      accountId: 'a',
+      connectorId: 'connector-test',
+      serviceId: 'service_$uid',
+      name: 'VM',
+      connectorName: 'VM',
+      type: 'smb',
+      status: 'enabled',
+      descriptor: {
+        'connection': {
+          'secret': await SpaceCrypto.sealSecret(key, 'secret', 'a', uid),
+        },
+      },
+    );
+    a.sources.list.add(entry.draft());
+    await a.runner.run('a');
+    await a.sync.patchConfig('source:$uid', {
+      'scan_roots': ['movie'],
+    });
+    await b.sync.pull('a');
+    expect(await b.runner.run('a'), isFalse);
+    b.sources.directory.add(entry);
+    expect(await b.runner.run('a'), isFalse);
+    ConfigurationDatabase.writeSetting(
+      b.sync.configuration,
+      'sync_space_keys',
+      'a',
+      key.toJson(),
+    );
+    b.sources.hidden.add(entry.serviceId);
+    expect(await b.runner.run('a'), isFalse);
+    b.sources.hidden.clear();
+    expect(await b.runner.run('a'), isTrue);
+    await b.sources.remove(b.sources.list.single.id);
+    await b.runner.run('a');
+    expect(b.sources.list, isEmpty);
+  });
   test('Connector catalogs share a stable identity without sharing login or routes', () async {
     final space = _Space(), key = SpaceKey.generate();
     final a = _device(space, key), b = _device(space, key);

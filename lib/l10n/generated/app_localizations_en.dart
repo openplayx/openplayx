@@ -406,7 +406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanExtensionsHelp =>
-      'Only files with a selected extension appear in preview and are added to the library. Hidden files starting with a dot are always skipped.';
+      'Scan selected extensions only. Hidden files are skipped.';
 
   @override
   String get scanExtensionsAllFiles =>
@@ -866,7 +866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metadataPrivacy =>
-      'Movies and shows added to your library are identified automatically in the background. Only titles, years, IDs and language are sent to TMDB; videos and private paths stay on this device.';
+      'Automatically identifies media. Only titles, years, IDs and language are sent to TMDB.';
 
   @override
   String get metadataSaved => 'TMDB configuration saved';
@@ -1062,7 +1062,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProviderDescription =>
-      'Supports OpenAI-compatible APIs. Your API key is saved locally.';
+      'OpenAI-compatible API. Keys are stored on this device.';
 
   @override
   String get aiEndpoint => 'API domain';
@@ -1344,8 +1344,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developerMode => 'Developer mode';
 
   @override
-  String get developerModeDescription =>
-      'Shows debugging entry points, such as the metadata button on the media detail page.';
+  String get developerModeDescription => 'Show debugging tools.';
+
+  @override
+  String get debugToolsSwitch => 'Debug tools';
+
+  @override
+  String get developerEntryUnlocked =>
+      'Developer entry is now shown in Settings.';
+
+  @override
+  String get developerEntryAlreadyUnlocked =>
+      'Developer entry is already shown.';
+
+  @override
+  String developerUnlockRemaining(int count) {
+    return '$count more taps to show the developer entry';
+  }
 
   @override
   String get metadataConfigureInSettings =>
@@ -1398,7 +1413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get artworkCacheLimitDescription =>
-      'Posters, backdrops and cast photos. The oldest images are removed when the limit is reached; locked artwork is kept.';
+      'Removes oldest downloads when full. Locked images are kept.';
 
   @override
   String get metadataProgressDone => 'Scraping done';
@@ -1802,7 +1817,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrModelFooter =>
-      'On-device Whisper models (multilingual). Files are verified by size and SHA-256 before use; nothing is downloaded automatically.';
+      'Download models manually. Downloads are verified before use.';
 
   @override
   String get asrModelDownload => 'Download';
@@ -1852,7 +1867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrServicePrivacy =>
-      'Only extracted audio is uploaded, after you allow it. Video links and NAS credentials are never sent.';
+      'Uploads audio with your permission; excludes video links and NAS credentials.';
 
   @override
   String get asrServiceName => 'Name';
@@ -4239,7 +4254,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiCustomServiceHint =>
-      'Turn off the default service to use your own API. Your settings are kept when switching.';
+      'Use your own API service. Existing settings are kept.';
 
   @override
   String get detailVideoFile => 'Video file';
@@ -4266,7 +4281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSettingsHint =>
-      'Independent OpenAI transcription endpoint, model and API key. Audio is sent to this service only after you stop recording. Stop to insert the text for review, or use send to transcribe and send it right away. Android, iOS, macOS and Windows support recording; other platforms are currently unsupported.';
+      'Audio uploads after recording. Stop to edit the text, or Send to transcribe and send.';
 
   @override
   String get voiceSettingsError =>
@@ -4548,15 +4563,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tmdbCloudHint =>
-      'Use OpenPlayX cloud to look up movies and shows without a TMDB token. Titles, years, IDs and language are sent through OpenPlayX to TMDB; videos and private paths stay on this device.';
+      'No token needed. Titles, years, IDs and language go through OpenPlayX to TMDB. Videos and private paths stay local.';
 
   @override
   String get tmdbLocalHint =>
-      'Connect directly to TMDB using your own read access token. The token is saved on this device.';
+      'Connect directly with your TMDB token, stored on this device.';
 
   @override
   String get voiceCloudHint =>
-      'Use OpenPlayX cloud transcription without an API key. Recorded audio is sent through OpenPlayX to OpenAI to turn it into text.';
+      'Audio is sent through OpenPlayX to OpenAI for transcription. No API key needed.';
 
   @override
   String get voiceConnectionOk =>
@@ -4568,13 +4583,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceConnectionTestHint =>
-      'Test connection sends one second of generated silence to this service using the current configuration. It does not use the microphone or save changes.';
+      'Sends one second of silence. Does not use the microphone or save changes.';
 
   @override
   String get llmModelSettings => 'LLM Model';
 
   @override
   String get whisperModelSettings => 'Whisper Model';
+
+  @override
+  String get assistantAdvancedSettings => 'Advanced settings';
 
   @override
   String get settingsPlayer => 'Player';
@@ -4611,9 +4629,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorSourceRestore => 'Restore';
-
-  @override
-  String get assistantAdvancedSettings => 'Advanced settings';
 
   @override
   String get connectorSourceNoneHidden => 'No hidden sources';
@@ -4897,7 +4912,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackShareHelp =>
-      'Only selected, enabled library folders are shared. Changing this also ends playback of removed media.';
+      'Shares selected, enabled folders only. Unsharing ends their playback.';
 
   @override
   String get webPlaybackNoScopes =>
@@ -4917,7 +4932,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackKeepOpen =>
-      'Keep OpenPlayX running. This version supports Direct Play only; format compatibility depends on the browser.';
+      'Keep the app running. Format support depends on the browser.';
 
   @override
   String get webPlaybackHttpNotice =>
@@ -5016,8 +5031,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncCandidates => 'Offline resume candidates';
 
   @override
-  String get syncEmpty =>
-      'No shared records yet. This device\'s network sources join automatically; their scanned media follows.';
+  String get syncEmpty => 'No shared records yet.';
 
   @override
   String get syncOnlyEpisode => 'Subtitle choice: this resource only';
@@ -5106,7 +5120,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceDescription =>
-      'Create a space or pair with an existing device. Joining also gives this device remote access to the space’s media services. No email is required.';
+      'Create or join a space to share media and watch history. No email needed.';
 
   @override
   String get syncSpaceCreating => 'Creating your Space…';
@@ -5182,7 +5196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceKeyMissingDescription =>
-      'Synced connections arrive without their passwords until a device that has the space key approves this one.';
+      'Approve password sync from a device holding the space key.';
 
   @override
   String get syncSpaceGetKey => 'Get from another device';
@@ -5229,7 +5243,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceAccountDescription =>
-      'Link an account to access this space with email. Existing devices and synced data stay in this space.';
+      'Link an email to access this space with it.';
 
   @override
   String get syncSpaceAccountConflict =>
@@ -5313,7 +5327,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorBindHint =>
-      'On the Connector webpage, create a pairing code. Scan its QR code or enter the code here to bind it to this Space. No email account is needed.';
+      'Generate a pairing code on the Connector page, then scan or enter it here.';
 
   @override
   String connectorBindConfirm(String name, String space, String code) {
@@ -5344,7 +5358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorBindAdminRequired =>
-      'Ask a Space administrator to open Sync space → Bind a Connector on their device and scan the Connector QR code. After binding, this member device can use its shared media services.';
+      'Scan the Connector code on a space administrator device.';
 
   @override
   String get connectorKeyTitle => 'Authorize password sync';
@@ -5468,19 +5482,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncProgressQueued => 'Waiting to upload';
 
   @override
-  String get syncProgressQueuedHint =>
-      'Playback starts, progress points and stop positions recorded on this device but not yet sent to the server. They upload automatically when the network is back or on the next sync.';
+  String get syncProgressQueuedHint => 'Uploads automatically when connected.';
 
   @override
   String get syncProgressUnmapped => 'Waiting for media registration';
 
   @override
   String get syncProgressUnmappedHint =>
-      'Progress for media not yet registered as a shared resource. It stays on this device and moves to the upload queue once the media is registered.';
+      'Queued automatically once the resource is registered.';
 
   @override
   String get syncProgressUploadsFooter =>
-      'Only playback progress is counted here. Media catalog uploads show in the progress bar at the top; source, subtitle and other setting changes are saved to the server right away and never queue here.';
+      'Playback progress only. Catalog upload progress appears at the top.';
 
   @override
   String get serverEnvironment => 'Server environment';
@@ -5493,7 +5506,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverEnvironmentDescription =>
-      'Active server below. A saved change takes effect after restarting the app.';
+      'Restart the app after switching servers.';
 
   @override
   String get serverSwitchTitle => 'Change server on next launch?';
@@ -5523,7 +5536,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncWatchGroupHint =>
-      'Devices in a group share playback progress, watched status and Continue Watching. All groups can watch shared content.';
+      'Devices in a group share watch progress. All groups can watch shared media.';
 
   @override
   String get syncWatchGroupChangeHint =>
@@ -5537,7 +5550,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No valid QR code found. Choose a current pairing screenshot.';
 
   @override
-  String get spaceManagementTitle => 'Space management';
+  String get spaceManagementTitle => 'Sharing & Sync';
 
   @override
   String get spaceHomeHint =>

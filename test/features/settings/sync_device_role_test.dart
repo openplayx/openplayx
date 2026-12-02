@@ -77,9 +77,138 @@ void main() {
             find.byKey(const ValueKey('space-nav-groups')),
             findsOneWidget,
           );
+          expect(
+            find.byKey(const ValueKey('space-nav-connections')),
+            role == 'admin' ? findsOneWidget : findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );
     }
   }
+  for (final section in [
+    SpaceSettingsSection.connections,
+    SpaceSettingsSection.services,
+    SpaceSettingsSection.diagnostics,
+    SpaceSettingsSection.sources,
+    SpaceSettingsSection.device,
+    SpaceSettingsSection.devices,
+  ]) {
+    testWidgets('member cannot inspect cached management data in $section', (
+      tester,
+    ) async {
+      final requests = <String>[];
+      final sync = fixture(tester, (request) async {
+        requests.add(request.url.path);
+        if (request.url.path.endsWith('/devices/register')) {
+          return http.Response(
+            jsonEncode({'deviceId': 'current-device', 'role': 'member'}),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/devices')) {
+          return http.Response(
+            jsonEncode({
+              'deviceId': 'current-device',
+              'items': [
+                {
+                  'deviceId': 'current-device',
+                  'name': 'My TV',
+                  'role': 'member',
+                },
+                {
+                  'deviceId': 'other-device',
+                  'name': 'Private admin laptop',
+                  'role': 'admin',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{"items":[]}', 200);
+      });
+      sync.spaces.transport.adoptSpaceSession(spaceSession());
+      final owner = sync.accountId!;
+      sync.store.put(owner, 'meta', 'connectors', {
+        'items': [
+          {
+            'connectorId': 'private-connector',
+            'name': 'Private connector configuration',
+          },
+        ],
+      });
+      final sources = _Sources();
+      addTearDown(sources.dispose);
+      await tester.pumpWidget(
+        TestApp(
+          home: AccountSyncPage(
+            library: _Library(sync),
+            sources: sources,
+            section: section,
+            deviceId: 'other-device',
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(find.textContaining('Private admin laptop'), findsNothing);
+      expect(
+        find.textContaining('Private connector configuration'),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('space-bind-connector')), findsNothing);
+      expect(
+        requests.where((p) => p.contains('/remote-access/account/')),
+        isEmpty,
+      );
+      expect(sync.spaceConnectors, isEmpty);
+      if (section == SpaceSettingsSection.devices) {
+        expect(find.text('My TV'), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('an open management page closes its content after demotion', (
+    tester,
+  ) async {
+    final sync = fixture(tester, (request) async {
+      if (request.url.path.endsWith('/devices/register')) {
+        return http.Response(
+          '{"deviceId":"current-device","role":"admin"}',
+          200,
+        );
+      }
+      return http.Response('{"items":[]}', 200);
+    });
+    sync.spaces.transport.adoptSpaceSession(spaceSession());
+    final sources = _Sources();
+    addTearDown(sources.dispose);
+    await tester.pumpWidget(
+      TestApp(
+        home: AccountSyncPage(
+          library: _Library(sync),
+          sources: sources,
+          section: SpaceSettingsSection.connections,
+        ),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('space-bind-connector')), findsOneWidget);
+    sync.store.put(sync.accountId!, 'meta', 'device', {
+      'device_id': 'current-device',
+      'role': 'member',
+    });
+    sync.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('space-bind-connector')), findsNothing);
+    expect(find.byKey(const ValueKey('sync-space-connectors')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
