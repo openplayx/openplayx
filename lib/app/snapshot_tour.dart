@@ -238,55 +238,73 @@ class _TourRunner {
     final deadline = DateTime.now().add(
       Duration(milliseconds: (step['timeoutMs'] as num?)?.toInt() ?? 10000),
     );
-    var lastNudge = DateTime(0);
+    // Route transitions also block taps briefly; nudge only after that.
+    var lastNudge = DateTime.now();
     while (true) {
       final candidates = find();
       final hit = _hittable(candidates);
       if (hit != null) return hit;
-      // Present but off screen: bring the first onstage one into view. TV
-      // pages keep the focused row visible and scroll back to it, so move
-      // focus there as well. A scrollable ignores pointers while it animates,
-      // so give each nudge time to finish before hit-testing again.
+      // Present but off screen: bring the first onstage one into view. A
+      // scrollable ignores pointers while it animates, so give each nudge
+      // time to finish before hit-testing again.
       final now = DateTime.now();
-      if (now.difference(lastNudge).inMilliseconds >= 1500) {
+      if (now.difference(lastNudge).inMilliseconds >= 700) {
         for (final element in candidates) {
           if (!TickerMode.valuesOf(element).enabled) continue;
-          if (Scrollable.maybeOf(element) == null) continue;
+          final scrollable = Scrollable.maybeOf(element);
+          if (scrollable == null) continue;
           lastNudge = now;
-          _focusWithin(element)?.requestFocus();
-          await Scrollable.ensureVisible(element, alignment: .3);
+          await _reveal(element, scrollable);
           break;
         }
       }
       if (DateTime.now().isAfter(deadline)) {
-        throw StateError('no tappable $what (${candidates.length} in tree)');
+        throw StateError(
+          'no tappable $what (${candidates.length} in tree; '
+          '${candidates.map(_describe).join('; ')})',
+        );
       }
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
   }
 
-  /// The first focusable node inside [root], if any.
-  FocusNode? _focusWithin(Element root) {
-    FocusNode? found;
-    void visit(Element element) {
-      if (found != null) return;
-      final widget = element.widget;
-      if (widget is Focus && widget.focusNode != null) {
-        found = widget.focusNode;
-      } else if (element is StatefulElement && widget is Focus) {
-        found = Focus.maybeOf(_firstChild(element) ?? element);
-      }
-      if (found == null) element.visitChildren(visit);
-    }
-
-    visit(root);
-    return found != null && found!.canRequestFocus ? found : null;
+  /// Where a candidate sits and what a tap at its centre would reach.
+  String _describe(Element element) {
+    final box = _box(element);
+    if (box == null) return 'no box';
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final result = HitTestResult();
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    WidgetsBinding.instance.hitTestInView(result, rect.center, view.viewId);
+    final top = result.path.take(3).map((e) => e.target.runtimeType).join('>');
+    return 'rect $rect in ${view.physicalSize / view.devicePixelRatio}, '
+        'onstage ${TickerMode.valuesOf(element).enabled}, hits $top';
   }
 
-  Element? _firstChild(Element element) {
-    Element? child;
-    element.visitChildren((c) => child ??= c);
-    return child;
+  /// A row far down a lazy list may be built but not laid out, with a stale
+  /// rect that ensureVisible cannot use. Then step through the list by most
+  /// of a viewport, as flutter_test's scrollUntilVisible does, wrapping to
+  /// the start once the end is reached.
+  Future<void> _reveal(Element element, ScrollableState scrollable) async {
+    final box = _box(element);
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final screen = Offset.zero & view.physicalSize / view.devicePixelRatio;
+    final rect = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    if (rect != null &&
+        rect.height <= screen.height * 2 &&
+        rect.overlaps(screen.inflate(screen.height * 3))) {
+      await Scrollable.ensureVisible(element, alignment: .3);
+      return;
+    }
+    final position = scrollable.position;
+    final next = position.pixels >= position.maxScrollExtent
+        ? position.minScrollExtent
+        : (position.pixels + position.viewportDimension * .8).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
+    position.jumpTo(next);
+    await SchedulerBinding.instance.endOfFrame;
   }
 
   Future<void> _tap(
