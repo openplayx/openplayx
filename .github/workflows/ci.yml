@@ -79,11 +79,11 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Check APP theme artifacts
+      - name: Check APP themes and browser locales
         run: |
           mkdir -p coverage
           node tool/generate_themes.mjs --check
-          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/theme.lcov.info tool/theme_generation_test.mjs
+          node --test --experimental-test-coverage --test-coverage-include=theme/compile.mjs --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/theme.lcov.info tool/theme_generation_test.mjs tool/web_playback_l10n_test.mjs
 
       - name: Test coverage tooling
         run: python3 -m unittest discover -s tool -p '*_test.py'

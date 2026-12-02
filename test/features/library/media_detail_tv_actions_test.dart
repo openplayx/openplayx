@@ -5,7 +5,10 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/features/library/view/media_detail_page.dart';
+import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/ui/adaptive/app_experience.dart';
+import 'package:openplayx/ui/tv/tv_action.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
@@ -61,7 +64,7 @@ void main() {
       operationId: 'tv-movie',
       select: true,
     );
-    var plays = 0;
+    final played = <String>[];
     await tester.pumpWidget(
       AppExperience(
         television: true,
@@ -73,8 +76,7 @@ void main() {
             media: {'id': id},
             resourceLabel: (_) => 'NAS',
             play: (_, version) async {
-              expect(version.ref.id, '/movie.mkv');
-              plays++;
+              played.add(version.ref.id);
             },
           ),
         ),
@@ -86,7 +88,7 @@ void main() {
     expect(find.text('★ 8.5'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tv-detail-play')));
     await tester.pumpAndSettle();
-    expect(plays, 1);
+    expect(played, ['/movie.mkv']);
     await tester.ensureVisible(find.text('Actor'));
     await tester.tap(find.text('Actor'));
     await tester.pumpAndSettle();
@@ -101,6 +103,48 @@ void main() {
     await tester.tap(find.text('关闭'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+
+    library.db.execute(
+      'INSERT INTO resources(id,media_id,source,item,name,size) VALUES (?,?,?,?,?,?)',
+      ['movie-4k', id, 's', '/movie-4k.mkv', 'Movie 4K', 4096],
+    );
+    library.repository.insertLocator('s', '/movie-4k.mkv', 'movie-4k');
+    addToLibrary(library, id);
+    expect(library.versionList(id), hasLength(2));
+    library.notifyChanged();
+    await tester.pumpAndSettle();
+    final play = find.byKey(const ValueKey('tv-detail-play'));
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pumpAndSettle();
+    expect(find.byType(ShadDialog), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ShadDialog),
+        matching: find.text('Movie 4K'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(played, ['/movie.mkv', '/movie-4k.mkv']);
+
+    final l = AppLocalizations.of(tester.element(find.byType(MediaDetailPage)));
+    final versions = find.widgetWithText(TvAction, l.detailVersions);
+    await tester.ensureVisible(versions);
+    await tester.tap(versions);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ShadDialog),
+        matching: find.text('Movie'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(played, ['/movie.mkv', '/movie-4k.mkv', '/movie.mkv']);
+    await tester.tap(versions);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(ShadDialog))).pop();
+    await tester.pumpAndSettle();
+    expect(played, hasLength(3));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

@@ -7,6 +7,8 @@ cannot disappear from the denominator. Reports are retained as CI artifacts.
 Theme compiler LCOV and native Go coverage are uploaded alongside Dart LCOV.
 Generated Flutter plugin registrants and test suites are classified separately
 from production code.
+Build output directories, including checked-in Gradle problem reports under
+`android/build/`, are generated artifacts and are excluded from source analysis.
 
 ## Scoped security rule exceptions
 
@@ -30,6 +32,13 @@ disabling security analysis for a directory or language.
   defaults remain HTTPS. Users choosing HTTP sources accept plaintext
   transport on their network; changing that product policy requires a
   separate compatibility decision.
+- `javascript:S1523` in `tool/web_playback_l10n_test.mjs`: the test reads a
+  fixed repository-owned Dart asset through a literal relative URL, compiles
+  the shipped script to check its syntax, and executes only its locale/DOM
+  initialization against test globals. No command-line, network or user
+  input supplies executable code. Node VM is used to supply browser-like
+  globals, not as a security boundary for untrusted code. This exception
+  does not apply to application code or other scripts.
 
 Coverage CLI paths are resolved and checked against the checkout root before
 reading or writing, including symlink targets. Regression tests cover parent

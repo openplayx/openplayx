@@ -5,7 +5,9 @@ import vm from 'node:vm';
 
 const dart = readFileSync(new URL('../lib/capabilities/web_playback/web_playback_assets.dart', import.meta.url), 'utf8');
 const js = dart.match(/const webPlaybackJs = r'''([\s\S]*?)''';/)[1];
-new vm.Script(js);
+test('shipped browser playback script is valid JavaScript', () => {
+  assert.doesNotThrow(() => new vm.Script(js));
+});
 // Execute the shipped locale selection and DOM initialization, before networking.
 const init = js.slice(js.indexOf('const language='), js.indexOf('let current='));
 function load(language, userAgent = 'Chrome') {
@@ -27,7 +29,7 @@ test('browser locale selects the correct Chinese script and English fallback', (
     assert.equal(page.lang, 'zh-Hant');
     assert.equal(page.search, '搜尋');
     assert.match(page.device, /^手機/);
-    assert.deepEqual(Object.keys(page.labels).sort(), Object.keys(load('en').labels).sort());
+    assert.deepEqual(new Set(Object.keys(page.labels)), new Set(Object.keys(load('en').labels)));
   }
   for (const locale of ['zh', 'zh-CN', 'zh-SG', 'zh-Hans', 'zh-Hans-HK']) {
     const page = load(locale, 'iPad Safari');
