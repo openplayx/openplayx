@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--device', required=True)
     parser.add_argument('--app', required=True, type=Path)
     parser.add_argument('--attach', action='store_true', help='Observe a probe already opened manually after unlocking')
+    parser.add_argument('--record-only', action='store_true', help='Collect evidence without treating backlight API results as an acceptance verdict')
     parser.add_argument('--package', default='com.openplayx.app')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
@@ -62,6 +63,15 @@ def main():
             raise RuntimeError(f'Acceptance app failed: {failed}')
         phase = next((e for e in reversed(events) if e['event'] in ['playing_started', 'paused', 'completed']), events[-1])
         engine = phase.get('engine')
+        if args.record_only and phase['event'] == 'paused':
+            paused_at = datetime.fromisoformat(phase['at'].replace('Z', '+00:00'))
+            remaining = phase['observeScreenOffForSeconds'] - (datetime.now(timezone.utc) - paused_at).total_seconds()
+            if remaining > 0:
+                # Leave the device completely unqueried during the idle window.
+                # Passive notification/syslog observers can record the transition.
+                record('quiet_pause_started', engine=engine, seconds=round(remaining, 1))
+                time.sleep(remaining)
+                continue
         display_path = args.output / 'latest-display.json'
         device('info', 'displays', '--json-output', str(display_path))
         display = json.loads(display_path.read_text())['result']['backlightState']
@@ -81,12 +91,19 @@ def main():
             paused_for = (datetime.now(timezone.utc) - paused_at).total_seconds()
             if paused_for > phase['observeScreenOffForSeconds'] + 5 and engine not in wake_attempts:
                 if engine not in off_engines:
-                    raise RuntimeError(f'No automatic screen-off after {engine} paused')
+                    if not args.record_only:
+                        raise RuntimeError(f'No automatic screen-off after {engine} paused')
+                    wake_attempts.add(engine)
+                    record('backlight_query_inconclusive', engine=engine, backlight=display)
+                    continue
                 wake_attempts.add(engine)
                 launch = device('process', 'launch', args.package, check=False)
                 record('resume_requested', engine=engine, accepted=launch.returncode == 0,
                        note='If the secure lock screen remains, unlock the iPhone manually for the next stage.')
         elif phase['event'] == 'completed':
+            if args.record_only:
+                record('collection_completed')
+                return
             if off_engines != {'libvlc', 'mpv'} or any(count < 25 for count in samples.values()):
                 raise RuntimeError(f'Incomplete display evidence: off={off_engines}, samples={samples}')
             record('passed', samples=samples, pauseScreenOff=sorted(off_engines))
