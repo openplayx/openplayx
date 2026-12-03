@@ -114,7 +114,7 @@ class SettingsPage extends StatelessWidget {
     }
 
     return [
-      _SettingsGroup(l.settingsGeneral, [
+      _SettingsGroup(l.settingsAccount, [
         if (sources != null)
           _Category(
             rowKey: const ValueKey('settings-billing'),
@@ -152,6 +152,8 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
+      ]),
+      _SettingsGroup(l.settingsGeneral, [
         _Category(
           icon: AppIcons.theme,
           title: l.appearance,

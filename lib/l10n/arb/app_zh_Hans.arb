@@ -6,6 +6,7 @@
   "plugins": "问问",
   "settings": "设置",
   "settingsGeneral": "通用",
+  "settingsAccount": "账号",
   "settingsMediaLibrary": "媒体库",
   "settingsApplication": "应用",
   "system": "跟随系统",

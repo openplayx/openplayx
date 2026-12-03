@@ -6,6 +6,7 @@
   "plugins": "問問",
   "settings": "設定",
   "settingsGeneral": "一般",
+  "settingsAccount": "帳號",
   "settingsMediaLibrary": "媒體庫",
   "settingsApplication": "應用程式",
   "system": "跟隨系統",

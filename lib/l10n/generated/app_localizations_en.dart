@@ -28,6 +28,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsGeneral => 'General';
 
   @override
+  String get settingsAccount => 'Account';
+
+  @override
   String get settingsMediaLibrary => 'Media library';
 
   @override

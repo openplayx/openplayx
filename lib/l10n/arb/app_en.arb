@@ -6,6 +6,7 @@
   "plugins": "Ask",
   "settings": "Settings",
   "settingsGeneral": "General",
+  "settingsAccount": "Account",
   "settingsMediaLibrary": "Media library",
   "settingsApplication": "Application",
   "system": "System",

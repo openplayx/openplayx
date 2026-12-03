@@ -136,6 +136,12 @@ abstract class AppLocalizations {
   /// **'General'**
   String get settingsGeneral;
 
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
   /// No description provided for @settingsMediaLibrary.
   ///
   /// In en, this message translates to:

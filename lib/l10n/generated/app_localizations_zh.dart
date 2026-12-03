@@ -28,6 +28,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGeneral => '通用';
 
   @override
+  String get settingsAccount => '账号';
+
+  @override
   String get settingsMediaLibrary => '媒体库';
 
   @override
@@ -5512,6 +5515,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsGeneral => '通用';
 
   @override
+  String get settingsAccount => '账号';
+
+  @override
   String get settingsMediaLibrary => '媒体库';
 
   @override
@@ -10994,6 +11000,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsGeneral => '一般';
+
+  @override
+  String get settingsAccount => '帳號';
 
   @override
   String get settingsMediaLibrary => '媒體庫';
