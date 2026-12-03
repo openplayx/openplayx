@@ -56,12 +56,23 @@ jobs:
           path: package-whisper
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
+      - name: Check private recognition dependency access
+        env:
+          DEPS_TOKEN: ${{ secrets.OPENPLAYX_DEPS_TOKEN }}
+        working-directory: .
+        run: |
+          if [ -z "$DEPS_TOKEN" ]; then
+            echo '::error::Configure OPENPLAYX_DEPS_TOKEN with Contents read access to openplayx/package-recognition. The default GITHUB_TOKEN cannot read a sibling private repository.'
+            exit 1
+          fi
+
       - name: Checkout package-recognition
         uses: actions/checkout@v4
         with:
           repository: openplayx/package-recognition
           path: package-recognition
-          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN }}
+          persist-credentials: false
 
       - name: Install Linux test dependencies
         run: |

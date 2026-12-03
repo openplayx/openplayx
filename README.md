@@ -134,7 +134,7 @@ flutter pub get
 flutter run -d macos
 ```
 
-`package-recognition` is private (Dart package `openplayx_recognition`). Building this source requires read access and a sibling checkout with that directory name. Public GitHub Actions integration still needs a private dependency access strategy.
+`package-recognition` is private (Dart package `openplayx_recognition`). Building this source requires read access and a sibling checkout with that directory name. GitHub Actions checks it out before installing dependencies. Configure the App repository's Actions secret `OPENPLAYX_DEPS_TOKEN` with a fine-grained token restricted to `openplayx/package-recognition` and **Contents: Read-only**. The default `GITHUB_TOKEN` cannot read this sibling private repository. The workflow reports a missing credential explicitly and does not persist the private checkout credential. Fork pull requests do not receive this secret and require a trusted run with dependency access.
 
 Keep the FFmpeg directory named `ffmpeg-package` for the pubspec path. SMB is fetched over HTTPS from [package-smb](https://github.com/openplayx/package-smb) at an immutable commit. Dependency sources and versions are recorded in [pubspec.yaml](pubspec.yaml) and [pubspec.lock](pubspec.lock). Native libraries must also be prepared; `flutter pub get` alone does not build them. See [playback native setup](docs/implement/libvlc_basic_player.md), [remote access](docs/implement/remote_access_singbox_frp.md), [cloud publisher setup](docs/cloud_drive_sources.md) and [Baidu authorization](docs/baidu_netdisk_source.md). Private build dependencies require separate access where applicable.
 
