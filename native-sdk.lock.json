@@ -327,39 +327,39 @@
     "ios": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "6f02334a4044b54016d02f421f7277fe390bd26d7223c0ecfe4292e32e41a098",
-          "size": 139629327
+          "sha256": "d441e241b10ff1a7cebecf2cfdaba9dbdb3e7b51f2bc929b05fb8d794d91c38e",
+          "size": 145026365
         },
         "libvlc.tar.gz": {
-          "sha256": "6ba7282a64037be3b11a85ffcbe3db6b4f75e1cd1cb7e4c78281b3cd668f177e",
-          "size": 137500849
+          "sha256": "290c545d585fbc1cd37560bb550dbfcec4f152a89c37c5ef1e19bada6c4ab630",
+          "size": 138691259
         },
         "mpv.tar.gz": {
-          "sha256": "691cdd95cdee96b02826ee70cb11585af6aa068c9ce10a5b86a4f925ca021c9f",
-          "size": 16097626
+          "sha256": "08ce6a65b3f6078993f7f540816a91e8ef4e474362db6bee6559022bb03e5cd8",
+          "size": 16097625
         },
         "whisper.tar.gz": {
           "sha256": "59b09d231dba72e80d178dc547df5f330b7f4d17a42177f96b33e59ab033373c",
           "size": 6441327
         }
       },
-      "build_id": "0417cc6d64467df991db73e0db5dfb736796bba1b94b7f1f6bbb5df240f40f62",
+      "build_id": "9f86f4901c32fe56d76fb29dcc2a85dfcff2572ff59e505762037d8dd53c57cd",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "dbf3c714e55f3b7e6a4ae5fc54038021fb9fb51c0f67e5f3be65f3b79c8109ac",
-            "sha256": "6f02334a4044b54016d02f421f7277fe390bd26d7223c0ecfe4292e32e41a098"
+            "build_id": "deb3ebc0b7a2bb97166ea0017617ec9b131c754f1239a97fc0c96e712d2a9c4c",
+            "sha256": "d441e241b10ff1a7cebecf2cfdaba9dbdb3e7b51f2bc929b05fb8d794d91c38e"
           },
           "libvlc": {
-            "build_id": "dbf3c714e55f3b7e6a4ae5fc54038021fb9fb51c0f67e5f3be65f3b79c8109ac",
-            "sha256": "6ba7282a64037be3b11a85ffcbe3db6b4f75e1cd1cb7e4c78281b3cd668f177e"
+            "build_id": "6001900efaa9bfc8ef693984c5f0a9b76e628c94b9c0bbd498ef4b1839a26b76",
+            "sha256": "290c545d585fbc1cd37560bb550dbfcec4f152a89c37c5ef1e19bada6c4ab630"
           },
           "mpv": {
-            "build_id": "5349d0147d408a724459ae9b5adb969aa2fb6c4f94b66d982f4d47efeebb58dd",
-            "sha256": "691cdd95cdee96b02826ee70cb11585af6aa068c9ce10a5b86a4f925ca021c9f"
+            "build_id": "eb46d4ed89dcbed61a5f3193ae88e396b85528f70319134eed1b703e630ae7f5",
+            "sha256": "08ce6a65b3f6078993f7f540816a91e8ef4e474362db6bee6559022bb03e5cd8"
           },
           "whisper": {
-            "build_id": "dbf3c714e55f3b7e6a4ae5fc54038021fb9fb51c0f67e5f3be65f3b79c8109ac",
+            "build_id": "0417cc6d64467df991db73e0db5dfb736796bba1b94b7f1f6bbb5df240f40f62",
             "sha256": "59b09d231dba72e80d178dc547df5f330b7f4d17a42177f96b33e59ab033373c"
           }
         },
@@ -367,11 +367,11 @@
         "platform": "ios",
         "recipes": {
           "ffmpeg": {
-            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
-            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
-            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
-            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
-            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/build_codec_deps.sh": "bf3f1f5b9af12464ffb3da7c0eb0aa2b865de0b237b275b2acff65368b3dff88",
+            "tool/build_ffmpeg.sh": "7b0a0a6d144edf55aa2ef40a0071de403aed2fd54a713026e7e1da569ffb2581",
+            "tool/build_fingerprint.sh": "540a774148809b6b71449d757a2d5f507f929aa139c478c110212d3974981a79",
+            "tool/codec-deps.tsv": "8879d62e6c7c757656cb5f6c3815abccaeb97b9f469c194544e010c7b5bf5935",
+            "tool/ensure_ffmpeg_apple.sh": "fee4e84551b3b702b6710bbe9a8ca9ae107cb4fecac8eaf849c7da2c4c457da8",
             "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
           },
@@ -379,16 +379,16 @@
             "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
             "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/patch_vlckit.py": "ad80dc3741f0ac3d971cae4caa016289dc56cd08a5e880a3c4184abd5f34222f",
             "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
-            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/verify_vlckit.py": "1f031a87074d11c605b7b0edfabe6baad4e318e7137b829bf8434cca96feb75e",
             "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
           },
           "mpv": {
             "tool/build_mpv.sh": "8d8d0e641c36cb6d206cb417b261d5be4e41db3c724cdef1d746a0a419be0b7c",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
-            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/mpv-deps.tsv": "d1df8aeb5144bf8e7c5ffb0a769422ed2477065112cff04041c1102538e0b645",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
             "tool/patches/mpv-bitmap-subtitle-reset.patch": "2965382d41bee465db2c1e74e65126674a6bc73cd71c9addd4c4c82755ce5126",
@@ -426,10 +426,10 @@
           "xcode": "Xcode 27.2\nBuild version 27B52"
         }
       },
-      "manifest_sha256": "c9a8682e1b6f1aff4d68d40827682e594cb6fc108667925b459fce637d84187f",
+      "manifest_sha256": "2229416ba669060168994dc719b6ce5671ee47d690aa676645783f61fda39ea1",
       "platform": "ios",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-ios-0417cc6d64467df991db73e0db5dfb736796bba1b94b7f1f6bbb5df240f40f62"
+      "tag": "native-sdk-v1-ios-9f86f4901c32fe56d76fb29dcc2a85dfcff2572ff59e505762037d8dd53c57cd"
     },
     "linux-x86_64": {
       "assets": {
@@ -541,39 +541,39 @@
     "macos": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "61e41384642b465041ca6f6523ed5d4707138b070d49d980001a7e6ea9049c5c",
-          "size": 95316137
+          "sha256": "0b7300cec436d08ba3b9f2abf91f153898dc4cec2eace22364f1370253b1e1ea",
+          "size": 99031464
         },
         "libvlc.tar.gz": {
-          "sha256": "64549cf60042cac7163a56c1d0eb65b40b11c7ef77222f91254fabcff7860852",
-          "size": 94263373
+          "sha256": "cf820442d9d8c7c757f2c5b628073e54f4d95498114234519682efdd09678f92",
+          "size": 95059500
         },
         "mpv.tar.gz": {
-          "sha256": "b333201a1b7fd3947e5a39bd40557898dabb29681718e85c31ad1e7345685928",
-          "size": 17639688
+          "sha256": "27a3427f28b2bd6ce9b0d40ce68566c234e0da7c1824d093743a1865f1f62a4c",
+          "size": 17639675
         },
         "whisper.tar.gz": {
           "sha256": "da413d53ded04e333272f80601972baf3995c3a5a49efbfd80e58778967bfacf",
           "size": 4499318
         }
       },
-      "build_id": "dd3cd1b24cab5ba244b4c46a04bfb4b5a66e1239c360469c0eaa931975e625e9",
+      "build_id": "3f810f6353db9602f9c8ffb4fb09107036ef0ea695d2edaddf9fb61e4ccabfa5",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "38fafaa31e6766f693ffe09e4320dc34e32c12fef5090e6f8e5c3ca8dba6ba46",
-            "sha256": "61e41384642b465041ca6f6523ed5d4707138b070d49d980001a7e6ea9049c5c"
+            "build_id": "479335d4e9952e05b9b68c1ffad9b30edd5a725858dd9a5e3924838cc59ba2c9",
+            "sha256": "0b7300cec436d08ba3b9f2abf91f153898dc4cec2eace22364f1370253b1e1ea"
           },
           "libvlc": {
-            "build_id": "38fafaa31e6766f693ffe09e4320dc34e32c12fef5090e6f8e5c3ca8dba6ba46",
-            "sha256": "64549cf60042cac7163a56c1d0eb65b40b11c7ef77222f91254fabcff7860852"
+            "build_id": "2352633efe51b2f003067c7ccd8432c6cc8d67d88b78d1646f48150588055ff2",
+            "sha256": "cf820442d9d8c7c757f2c5b628073e54f4d95498114234519682efdd09678f92"
           },
           "mpv": {
-            "build_id": "1c89310e11f8761859ef195fdb3dcc3b7501a667de79268d1f5fe9d4416248a9",
-            "sha256": "b333201a1b7fd3947e5a39bd40557898dabb29681718e85c31ad1e7345685928"
+            "build_id": "c4ebb649ac5f16ee13f7bc78ebaf1df4ddc7002b1d8229ca834a61d88f8df0a8",
+            "sha256": "27a3427f28b2bd6ce9b0d40ce68566c234e0da7c1824d093743a1865f1f62a4c"
           },
           "whisper": {
-            "build_id": "38fafaa31e6766f693ffe09e4320dc34e32c12fef5090e6f8e5c3ca8dba6ba46",
+            "build_id": "dd3cd1b24cab5ba244b4c46a04bfb4b5a66e1239c360469c0eaa931975e625e9",
             "sha256": "da413d53ded04e333272f80601972baf3995c3a5a49efbfd80e58778967bfacf"
           }
         },
@@ -581,11 +581,11 @@
         "platform": "macos",
         "recipes": {
           "ffmpeg": {
-            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
-            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
-            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
-            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
-            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/build_codec_deps.sh": "bf3f1f5b9af12464ffb3da7c0eb0aa2b865de0b237b275b2acff65368b3dff88",
+            "tool/build_ffmpeg.sh": "7b0a0a6d144edf55aa2ef40a0071de403aed2fd54a713026e7e1da569ffb2581",
+            "tool/build_fingerprint.sh": "540a774148809b6b71449d757a2d5f507f929aa139c478c110212d3974981a79",
+            "tool/codec-deps.tsv": "8879d62e6c7c757656cb5f6c3815abccaeb97b9f469c194544e010c7b5bf5935",
+            "tool/ensure_ffmpeg_apple.sh": "fee4e84551b3b702b6710bbe9a8ca9ae107cb4fecac8eaf849c7da2c4c457da8",
             "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
           },
@@ -593,16 +593,16 @@
             "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
             "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/patch_vlckit.py": "ad80dc3741f0ac3d971cae4caa016289dc56cd08a5e880a3c4184abd5f34222f",
             "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
-            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/verify_vlckit.py": "1f031a87074d11c605b7b0edfabe6baad4e318e7137b829bf8434cca96feb75e",
             "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
           },
           "mpv": {
             "tool/build_mpv.sh": "8d8d0e641c36cb6d206cb417b261d5be4e41db3c724cdef1d746a0a419be0b7c",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
-            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/mpv-deps.tsv": "d1df8aeb5144bf8e7c5ffb0a769422ed2477065112cff04041c1102538e0b645",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
             "tool/patches/mpv-bitmap-subtitle-reset.patch": "2965382d41bee465db2c1e74e65126674a6bc73cd71c9addd4c4c82755ce5126",
@@ -639,47 +639,47 @@
           "xcode": "Xcode 27.2\nBuild version 27B52"
         }
       },
-      "manifest_sha256": "6d3ed82475bb1f859c214cebe59d9074f71107a589db779c6d57c1e3bf71aaae",
+      "manifest_sha256": "ce36a4c79b5ef53a06adc4196920f808550227d7e134b6dbb5bd08468b3abf57",
       "platform": "macos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-macos-dd3cd1b24cab5ba244b4c46a04bfb4b5a66e1239c360469c0eaa931975e625e9"
+      "tag": "native-sdk-v1-macos-3f810f6353db9602f9c8ffb4fb09107036ef0ea695d2edaddf9fb61e4ccabfa5"
     },
     "tvos": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "d3c7216637d81dd8eceef2b98d73b096a40daca0e71a5bf333f2a8d920caa180",
-          "size": 91692364
+          "sha256": "d18714d535be81bbd41fd476af5b4983a04f21173996fc4707b37c4c6e0afca2",
+          "size": 95141534
         },
         "libvlc.tar.gz": {
-          "sha256": "2686ba9ef19f0454ffa1adc7539cd6a161b5e85c7475c6e1d094480b72c23592",
-          "size": 88402850
+          "sha256": "30eb20b0ac37b1bb71519c904c300ebe0bc2cdf2af747fac14a25b198a526cb5",
+          "size": 89174339
         },
         "mpv.tar.gz": {
-          "sha256": "4d2941772ffe74da3345968c8441b180c08359b5f3550bd1e77c9d2769896e8d",
-          "size": 10408508
+          "sha256": "d9ae771fa7b650a051563b057469c5c117d4a32a742aa99739c4658079032f70",
+          "size": 10408502
         },
         "whisper.tar.gz": {
           "sha256": "c2893231d2bc23f0ad853961d323938ad1305d47fa1e91d649d5740f2b5eadfc",
           "size": 4331901
         }
       },
-      "build_id": "5aab2ce0c0f733d67e243ca5e2534f2594392170494740f3bcbe8b666489d6e9",
+      "build_id": "6b77aa7a1626e12322ebc5fc81a2fef8299d914acbe6fbcbf219763fd8ac2fe5",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "0b8eaa21be537632f24e43d1e0b12134293e5526b9f75fe8c86d847ba4a06a8e",
-            "sha256": "d3c7216637d81dd8eceef2b98d73b096a40daca0e71a5bf333f2a8d920caa180"
+            "build_id": "3232e963b87c6b071d226a8105104d589637a8df6a2c19b733a7d39e6e778c85",
+            "sha256": "d18714d535be81bbd41fd476af5b4983a04f21173996fc4707b37c4c6e0afca2"
           },
           "libvlc": {
-            "build_id": "0b8eaa21be537632f24e43d1e0b12134293e5526b9f75fe8c86d847ba4a06a8e",
-            "sha256": "2686ba9ef19f0454ffa1adc7539cd6a161b5e85c7475c6e1d094480b72c23592"
+            "build_id": "6db680d4f2d958ec5405dfd8d4dedff4d410bd80176f99cfffcc983f8df1a4ce",
+            "sha256": "30eb20b0ac37b1bb71519c904c300ebe0bc2cdf2af747fac14a25b198a526cb5"
           },
           "mpv": {
-            "build_id": "cc0b9f0b99f0aefa601b882e35bc53c2775da799bc793479dc768bb848208a57",
-            "sha256": "4d2941772ffe74da3345968c8441b180c08359b5f3550bd1e77c9d2769896e8d"
+            "build_id": "22f4cf7fd65914bee218c7a496ab1eb1e6d1583e92dcf1f04b1cb1a19c0f5650",
+            "sha256": "d9ae771fa7b650a051563b057469c5c117d4a32a742aa99739c4658079032f70"
           },
           "whisper": {
-            "build_id": "0b8eaa21be537632f24e43d1e0b12134293e5526b9f75fe8c86d847ba4a06a8e",
+            "build_id": "5aab2ce0c0f733d67e243ca5e2534f2594392170494740f3bcbe8b666489d6e9",
             "sha256": "c2893231d2bc23f0ad853961d323938ad1305d47fa1e91d649d5740f2b5eadfc"
           }
         },
@@ -687,11 +687,11 @@
         "platform": "tvos",
         "recipes": {
           "ffmpeg": {
-            "tool/build_codec_deps.sh": "73e2959ecd2c1fb7cd641ffc1fc0dc11509e1b5b36e356ac8d5ede86529be338",
-            "tool/build_ffmpeg.sh": "f98922d3e355057957b26458da6c0f852fba41ab601672e1676f4e98db049262",
-            "tool/build_fingerprint.sh": "1cbf7575824316ac2162a8c723b9760efd7360ae4befadc9229aa21392fac240",
-            "tool/codec-deps.tsv": "ddbb3b210207771e696c2eba3ba98845af8107af95f3aa6fea1fb4e9825fb7d4",
-            "tool/ensure_ffmpeg_apple.sh": "823815cf767c2c013320d239b2a630ea12c12e83e11e5ecadfd1daddc3cd8f64",
+            "tool/build_codec_deps.sh": "bf3f1f5b9af12464ffb3da7c0eb0aa2b865de0b237b275b2acff65368b3dff88",
+            "tool/build_ffmpeg.sh": "7b0a0a6d144edf55aa2ef40a0071de403aed2fd54a713026e7e1da569ffb2581",
+            "tool/build_fingerprint.sh": "540a774148809b6b71449d757a2d5f507f929aa139c478c110212d3974981a79",
+            "tool/codec-deps.tsv": "8879d62e6c7c757656cb5f6c3815abccaeb97b9f469c194544e010c7b5bf5935",
+            "tool/ensure_ffmpeg_apple.sh": "fee4e84551b3b702b6710bbe9a8ca9ae107cb4fecac8eaf849c7da2c4c457da8",
             "tool/make_apple_frameworks.sh": "c94b5808aa96da2b9dea81af210a257a06998ebee6a26d6b819d761c58bff544",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
           },
@@ -699,16 +699,16 @@
             "tool/ensure_vlckit_apple.sh": "47e2f302848165850ae64c0e6db1985b356b07d5699e62a2ac4c7e05cd2f8e00",
             "tool/native_common.sh": "202b07456ef16e7d4543d93522737569affa0a33ef67c27a1381e767ff60e4e9",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/patch_vlckit.py": "b2432df905a9f0e86cd58c084e227239e4a7f86eb6345c45f756e0f41d0390f1",
+            "tool/patch_vlckit.py": "ad80dc3741f0ac3d971cae4caa016289dc56cd08a5e880a3c4184abd5f34222f",
             "tool/verify_libvlc.py": "dc79e023c2405a087d84818f32e8139566636552f60a9b6b9cc483fcb883da55",
-            "tool/verify_vlckit.py": "7485de0ebc76e2e4d2d2cb95d191a31d4c28e1bc5a25a7e7f4cc913ea1404dfe",
+            "tool/verify_vlckit.py": "1f031a87074d11c605b7b0edfabe6baad4e318e7137b829bf8434cca96feb75e",
             "tool/vlc-sources.env": "b3fcd02027a3c2512f31fbc8558becf08768a9b987f3d23101550737b0cbeb0f"
           },
           "mpv": {
             "tool/build_mpv.sh": "8d8d0e641c36cb6d206cb417b261d5be4e41db3c724cdef1d746a0a419be0b7c",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
-            "tool/mpv-deps.tsv": "5b03c0deb115ce78fe0250df7bb15f8a380096c05bf70b73ba1a308684f2462b",
+            "tool/mpv-deps.tsv": "d1df8aeb5144bf8e7c5ffb0a769422ed2477065112cff04041c1102538e0b645",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
             "tool/patches/mpv-bitmap-subtitle-reset.patch": "2965382d41bee465db2c1e74e65126674a6bc73cd71c9addd4c4c82755ce5126",
@@ -746,10 +746,10 @@
           "xcode": "Xcode 27.2\nBuild version 27B52"
         }
       },
-      "manifest_sha256": "bc3c6a286c3d868f742e9ffb2d4a2dc0394fd87e0675d4db17c38025688b8348",
+      "manifest_sha256": "e8f4b186e0051d7aec864628838bf9b17979b4c4f1a38620c9a5091ea8b05623",
       "platform": "tvos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-tvos-5aab2ce0c0f733d67e243ca5e2534f2594392170494740f3bcbe8b666489d6e9"
+      "tag": "native-sdk-v1-tvos-6b77aa7a1626e12322ebc5fc81a2fef8299d914acbe6fbcbf219763fd8ac2fe5"
     },
     "windows-x86_64": {
       "assets": {
