@@ -126,12 +126,14 @@ class LibraryPosterTile extends StatelessWidget {
     required this.media,
     this.onTap,
     this.fullDate = false,
+    this.autofocus = false,
   });
   final LibraryService service;
   final ArtworkService artwork;
   final dynamic media;
   final VoidCallback? onTap;
   final bool fullDate;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +146,7 @@ class LibraryPosterTile extends StatelessWidget {
           )
         : service.metadata.fields(id);
     return PosterTile(
+      autofocus: autofocus,
       title: (fields['title'] ?? media['title']).toString(),
       subtitle: MediaTileInfo.subtitle(
         context,

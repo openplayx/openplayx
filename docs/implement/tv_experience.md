@@ -44,6 +44,27 @@ system Back follows the same path. Panels exclude underlying controls from focus
 and restore their originating control on close. Exiting playback restores the
 detail/home control that launched it. Hidden tabs cannot receive focus.
 
+## Form and navigation focus
+
+TV route scopes let directional traversal return to the parent scope so the top
+navigation remains reachable from page content. Each branch also contains its
+route semantics barrier; otherwise the nested Navigator hides sibling TV tabs
+from the native accessibility tree. TV controls merge their button and focus
+semantics into one native target. Selecting a tab retains focus on that tab
+until the viewer moves into its content.
+
+Shared text and secret inputs use `TvTextInput` only in TV mode: direction keys
+move between controls, while Select / Enter opens or reopens the platform
+keyboard. Settings menus move focus to their first option only when opened.
+Desktop and mobile keep normal text-editing key behavior. Populated
+home shelves autofocus the first recent item when there is no continue-watching
+item, so removing a hero action does not leave the page without a focus target.
+
+`test/ui/tv_remote_navigation_test.dart` covers SMB name/address/account/password
+traversal, keyboard reopening, native button semantics and all four top tabs
+under both iOS and Android platform overrides in TV mode. This is shared-framework
+coverage; it does not replace physical Android TV remote acceptance.
+
 ## Validation and remaining acceptance
 
 `test/features/tv_experience_test.dart` exercises repeat suppression, focus

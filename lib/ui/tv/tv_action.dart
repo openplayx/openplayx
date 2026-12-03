@@ -68,71 +68,73 @@ class _TvActionState extends State<TvAction> {
         : widget.primary
         ? colors.primaryForeground
         : colors.foreground;
-    return Semantics(
-      button: true,
-      enabled: widget.onPressed != null,
-      selected: widget.selected,
-      label: widget.label,
-      onTap: widget.onPressed,
-      child: Focus(
-        // Consume activation here, before the global select-as-enter fallback.
-        onKeyEvent: (_, event) {
-          if (!{
-            LogicalKeyboardKey.select,
-            LogicalKeyboardKey.enter,
-            LogicalKeyboardKey.space,
-            LogicalKeyboardKey.gameButtonA,
-          }.contains(event.logicalKey)) {
-            return KeyEventResult.ignored;
-          }
-          if (event is KeyDownEvent) widget.onPressed?.call();
-          return KeyEventResult.handled;
-        },
-        canRequestFocus: false,
-        skipTraversal: true,
-        child: FocusableActionDetector(
-          enabled: widget.onPressed != null,
-          autofocus: widget.autofocus,
-          focusNode: widget.focusNode,
-          onFocusChange: _focusChanged,
-          actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                widget.onPressed?.call();
-                return null;
-              },
-            ),
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: widget.onPressed != null,
+        selected: widget.selected,
+        label: widget.label,
+        onTap: widget.onPressed,
+        child: Focus(
+          // Consume activation here, before the global select-as-enter fallback.
+          onKeyEvent: (_, event) {
+            if (!{
+              LogicalKeyboardKey.select,
+              LogicalKeyboardKey.enter,
+              LogicalKeyboardKey.space,
+              LogicalKeyboardKey.gameButtonA,
+            }.contains(event.logicalKey)) {
+              return KeyEventResult.ignored;
+            }
+            if (event is KeyDownEvent) widget.onPressed?.call();
+            return KeyEventResult.handled;
           },
-          child: GestureDetector(
-            onTap: widget.onPressed,
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedScale(
-              scale: _focused ? 1.035 : 1,
-              duration: AppMotion.duration(context, AppMotion.feedback),
-              child: AnimatedContainer(
+          canRequestFocus: false,
+          skipTraversal: true,
+          child: FocusableActionDetector(
+            enabled: widget.onPressed != null,
+            autofocus: widget.autofocus,
+            focusNode: widget.focusNode,
+            onFocusChange: _focusChanged,
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  widget.onPressed?.call();
+                  return null;
+                },
+              ),
+            },
+            child: GestureDetector(
+              onTap: widget.onPressed,
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedScale(
+                scale: _focused ? 1.035 : 1,
                 duration: AppMotion.duration(context, AppMotion.feedback),
-                padding: widget.padding,
-                decoration: BoxDecoration(
-                  color: !enabled
-                      ? colors.muted
-                      : widget.primary
-                      ? colors.primary
-                      : _focused || widget.selected
-                      ? colors.foreground.withValues(
-                          alpha: _focused ? .18 : .08,
-                        )
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(TvStyle.radius),
-                  border: Border.all(
-                    color: _focused ? colors.foreground : Colors.transparent,
-                    width: 3,
+                child: AnimatedContainer(
+                  duration: AppMotion.duration(context, AppMotion.feedback),
+                  padding: widget.padding,
+                  decoration: BoxDecoration(
+                    color: !enabled
+                        ? colors.muted
+                        : widget.primary
+                        ? colors.primary
+                        : _focused || widget.selected
+                        ? colors.foreground.withValues(
+                            alpha: _focused ? .18 : .08,
+                          )
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(TvStyle.radius),
+                    border: Border.all(
+                      color: _focused ? colors.foreground : Colors.transparent,
+                      width: 3,
+                    ),
                   ),
-                ),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: foreground),
-                  child: IconTheme.merge(
-                    data: IconThemeData(color: foreground),
-                    child: ExcludeFocus(child: widget.child),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: foreground),
+                    child: IconTheme.merge(
+                      data: IconThemeData(color: foreground),
+                      child: ExcludeFocus(child: widget.child),
+                    ),
                   ),
                 ),
               ),

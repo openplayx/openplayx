@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../input/tv_text_input.dart';
+
 /// A text field whose blank value means [defaultValue].
 ///
 /// App-wide rule for settings fields:
@@ -59,20 +61,22 @@ class SettingsTextInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final hint = c is DefaultTextController ? c.defaultValue : example;
-    return ShadInput(
-      controller: controller,
-      focusNode: focusNode,
-      autofocus: autofocus,
-      enabled: enabled,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      autocorrect: false,
-      enableSuggestions: false,
-      decoration: inline ? ShadDecoration.none : null,
-      padding: inline ? EdgeInsets.zero : null,
-      placeholder: hint == null ? null : Text(hint),
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
+    return TvTextInput(
+      child: ShadInput(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        enabled: enabled,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: inline ? ShadDecoration.none : null,
+        padding: inline ? EdgeInsets.zero : null,
+        placeholder: hint == null ? null : Text(hint),
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+      ),
     );
   }
 }

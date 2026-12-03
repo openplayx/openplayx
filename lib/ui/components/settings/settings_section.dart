@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../forms/settings_text_input.dart';
 import '../../icons/app_icons.dart';
+import '../../adaptive/app_experience.dart';
 import '../../tokens/app_metrics.dart';
 import '../../tokens/app_spacing.dart';
 import 'settings_adaptive.dart';
@@ -386,6 +387,21 @@ class SettingsMenuRow extends StatefulWidget with SettingsRowContent {
 
 class _SettingsMenuRowState extends State<SettingsMenuRow> {
   final _menu = MenuController();
+  final _firstItemFocus = FocusNode();
+
+  void _focusMenu() {
+    if (!AppExperience.isTelevision(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _menu.isOpen) _firstItemFocus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _firstItemFocus.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
@@ -422,6 +438,7 @@ class _SettingsMenuRowState extends State<SettingsMenuRow> {
           : null,
       control: MenuAnchor(
         controller: _menu,
+        onOpen: _focusMenu,
         alignmentOffset: const Offset(0, AppSpacing.xs),
         style: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(colors.popover),
@@ -436,6 +453,9 @@ class _SettingsMenuRowState extends State<SettingsMenuRow> {
         menuChildren: [
           for (final item in widget.items)
             MenuItemButton(
+              focusNode: identical(item, widget.items.first)
+                  ? _firstItemFocus
+                  : null,
               onPressed: item.onSelected,
               trailingIcon: item.selected
                   ? Icon(AppIcons.check, size: 16, color: colors.primary)

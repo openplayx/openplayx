@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../icons/app_icons.dart';
+import '../../input/tv_text_input.dart';
 import '../feedback/app_feedback.dart';
 
 /// Holds one secret (API key, token, password) for a [SecretInput].
@@ -107,54 +108,56 @@ class _SecretInputState extends State<SecretInput> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final label = _visible ? l.hidePassword : l.showPassword;
-    return ShadInput(
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      enabled: widget.enabled,
-      obscureText: !_visible,
-      autocorrect: false,
-      enableSuggestions: false,
-      keyboardType: TextInputType.visiblePassword,
-      decoration: widget.inline ? ShadDecoration.none : null,
-      padding: widget.inline ? EdgeInsets.zero : null,
-      placeholder: widget.placeholder == null
-          ? null
-          : Text(widget.placeholder!),
-      onChanged: widget.onChanged,
-      autofillHints: widget.autofillHints,
-      textInputAction: widget.textInputAction,
-      onSubmitted: widget.onSubmitted,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Copy only what the user can already see.
-          if (widget.copyable && _visible)
+    return TvTextInput(
+      child: ShadInput(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        enabled: widget.enabled,
+        obscureText: !_visible,
+        autocorrect: false,
+        enableSuggestions: false,
+        keyboardType: TextInputType.visiblePassword,
+        decoration: widget.inline ? ShadDecoration.none : null,
+        padding: widget.inline ? EdgeInsets.zero : null,
+        placeholder: widget.placeholder == null
+            ? null
+            : Text(widget.placeholder!),
+        onChanged: widget.onChanged,
+        autofillHints: widget.autofillHints,
+        textInputAction: widget.textInputAction,
+        onSubmitted: widget.onSubmitted,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Copy only what the user can already see.
+            if (widget.copyable && _visible)
+              _button(
+                key: const ValueKey('secret-input-copy'),
+                label: l.copyPassword,
+                icon: AppIcons.copy,
+                onPressed: () async {
+                  final text = widget.controller.text;
+                  if (text.isEmpty) return;
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (context.mounted) {
+                    showAppToast(
+                      context,
+                      l.passwordCopied,
+                      kind: FeedbackKind.success,
+                    );
+                  }
+                },
+              ),
             _button(
-              key: const ValueKey('secret-input-copy'),
-              label: l.copyPassword,
-              icon: AppIcons.copy,
-              onPressed: () async {
-                final text = widget.controller.text;
-                if (text.isEmpty) return;
-                await Clipboard.setData(ClipboardData(text: text));
-                if (context.mounted) {
-                  showAppToast(
-                    context,
-                    l.passwordCopied,
-                    kind: FeedbackKind.success,
-                  );
-                }
-              },
+              key: const ValueKey('secret-input-reveal'),
+              label: label,
+              onPressed: () => setState(() => _visible = !_visible),
+              // The eye shows the current state: open while the content is
+              // visible, closed while it is masked.
+              icon: _visible ? AppIcons.showPassword : AppIcons.hidePassword,
             ),
-          _button(
-            key: const ValueKey('secret-input-reveal'),
-            label: label,
-            onPressed: () => setState(() => _visible = !_visible),
-            // The eye shows the current state: open while the content is
-            // visible, closed while it is masked.
-            icon: _visible ? AppIcons.showPassword : AppIcons.hidePassword,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

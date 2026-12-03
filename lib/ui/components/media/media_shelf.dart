@@ -341,15 +341,18 @@ class PosterTile extends StatelessWidget {
     this.artwork,
     this.rating,
     this.onTap,
+    this.autofocus = false,
   });
   final String title;
   final String? subtitle;
   final Widget? artwork;
   final String? rating;
   final VoidCallback? onTap;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) => _Hoverable(
+    autofocus: autofocus,
     onTap: onTap,
     semanticLabel: title,
     builder: (hover) => Column(

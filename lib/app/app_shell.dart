@@ -756,21 +756,30 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     child: TickerMode(enabled: index == _destination, child: _navigator(index)),
   );
 
-  Widget _navigator(int index) => Navigator(
-    key: _branches[index],
-    observers: [_depths[index], _analyticsObservers[index]],
-    onGenerateRoute: (_) => MaterialPageRoute<void>(
-      settings: RouteSettings(name: AppDestination.values[index].name),
-      builder: (_) => switch (AppDestination.values[index]) {
-        AppDestination.home => _home(),
-        AppDestination.sources => SourcePage(
-          manager: _sources,
-          library: _library,
-          onPlay: _play,
-        ),
-        AppDestination.plugins => _chatPage(),
-        AppDestination.settings => _settings(),
-      },
+  Widget _navigator(int index) => Semantics(
+    // Contain a route's semantics barrier so sibling TV tabs stay visible
+    // to the native focus engine and accessibility services.
+    container: true,
+    explicitChildNodes: true,
+    child: Navigator(
+      key: _branches[index],
+      routeDirectionalTraversalEdgeBehavior: AppExperience.isTelevision(context)
+          ? TraversalEdgeBehavior.parentScope
+          : kDefaultRouteDirectionalTraversalEdgeBehavior,
+      observers: [_depths[index], _analyticsObservers[index]],
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        settings: RouteSettings(name: AppDestination.values[index].name),
+        builder: (_) => switch (AppDestination.values[index]) {
+          AppDestination.home => _home(),
+          AppDestination.sources => SourcePage(
+            manager: _sources,
+            library: _library,
+            onPlay: _play,
+          ),
+          AppDestination.plugins => _chatPage(),
+          AppDestination.settings => _settings(),
+        },
+      ),
     ),
   );
 

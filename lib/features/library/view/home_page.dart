@@ -166,6 +166,11 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         itemCount: rows.length,
         itemBuilder: (_, i) => LibraryPosterTile(
           key: ValueKey(rows[i]['id']),
+          autofocus:
+              _television &&
+              contentType == null &&
+              _shelves.continueWatching.isEmpty &&
+              i == 0,
           service: service,
           artwork: _artwork,
           media: rows[i],
