@@ -286,6 +286,8 @@ class SmbPlugin
       final List<SmbFile> shares;
       try {
         shares = await _access.run((connection) => connection.listShares());
+      } on PluginException {
+        rethrow;
       } catch (_) {
         throw PluginException('permissionDenied', appStrings.errSmbListShares);
       }

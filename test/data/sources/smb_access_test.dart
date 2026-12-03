@@ -89,6 +89,23 @@ void main() {
     );
   });
 
+  test('share listing preserves a Relay startup failure', () async {
+    final source = config.copyWith(address: 'smb://nas.test');
+    const failure = PluginException(
+      'remoteCoreUnavailable',
+      'Relay core unavailable',
+    );
+    final plugin = SmbPlugin.withAccess(
+      source,
+      SmbAccess(source, 'secret', connector: (_) async => throw failure),
+    );
+    addTearDown(plugin.dispose);
+    await expectLater(
+      plugin.browse(const BrowseRequest(), CallContext.forInstance(source.id)),
+      throwsA(same(failure)),
+    );
+  });
+
   for (final address in ['smb://nas.test', 'smb://nas.test/share']) {
     test(
       'plays a space history path without a leading slash ($address)',

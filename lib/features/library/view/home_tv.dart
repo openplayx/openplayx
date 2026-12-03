@@ -26,20 +26,25 @@ extension _TvHome on _HomePageState {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0, .16, .42, 1],
                     colors: [
-                      colors.background.withValues(alpha: .96),
-                      colors.background.withValues(alpha: .35),
+                      colors.background.withValues(alpha: .58),
+                      colors.background.withValues(alpha: .40),
+                      colors.background.withValues(alpha: .06),
+                      colors.background.withValues(alpha: 0),
                     ],
                   ),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(40),
+              padding: const EdgeInsets.all(32),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                  minHeight: 260,
-                  maxWidth: 560,
+                  minHeight: 276,
+                  maxWidth: 380,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,49 +52,31 @@ extension _TvHome on _HomePageState {
                   children: [
                     Text(
                       AppLocalizations.of(context).recentlyAdded,
-                      style: TextStyle(color: colors.primary, fontSize: 18),
+                      style: TextStyle(color: colors.primary, fontSize: 14),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 38,
+                        fontSize: 30,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (fields['overview'] case final String overview
                         when overview.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Text(
                         overview,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           color: colors.mutedForeground,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    TvAction(
-                      key: const ValueKey('tv-home-featured'),
-                      autofocus: _shelves.continueWatching.isEmpty,
-                      primary: true,
-                      onPressed: () => openDetail(media),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(AppIcons.info, size: 24),
-                          const SizedBox(width: 12),
-                          Text(
-                            AppLocalizations.of(context).tvViewDetails,
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),

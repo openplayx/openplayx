@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -67,6 +68,73 @@ void main() {
   });
 
   group('HomeController', () {
+    for (final persisted in [false, true]) {
+      test(
+        'category previews skip recent movies (${persisted ? "file" : "memory"})',
+        () async {
+          final directory = Directory.systemTemp.createTempSync(
+            'opx-distinct-shelves-',
+          );
+          final service = persisted
+              ? LibraryService(
+                  sqlite3.open('${directory.path}/library.sqlite3'),
+                  configuration: sqlite3.open(
+                    '${directory.path}/configuration.sqlite3',
+                  ),
+                  ownWriter: true,
+                  startSync: false,
+                )
+              : LibraryService(sqlite3.openInMemory(), startSync: false);
+          service.transaction(() {
+            for (var i = 0; i < 45; i++) {
+              final id = 'film-$i';
+              service.db.execute('INSERT INTO media VALUES (?,?)', [id, id]);
+              service.db.execute('INSERT INTO memberships VALUES (?,?)', [
+                id,
+                i,
+              ]);
+              service.metadata.ensure(id);
+              service.db.execute(
+                'INSERT INTO metadata_projection VALUES (?,?,?)',
+                [
+                  id,
+                  jsonEncode({'title': id, 'kind': 'movie'}),
+                  '{}',
+                ],
+              );
+            }
+          });
+          final controller = HomeController(service);
+          addTearDown(() {
+            controller.dispose();
+            service.close();
+            directory.deleteSync(recursive: true);
+          });
+          for (var i = 0; i < 200 && controller.shelves.movies.isEmpty; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          final recent = controller.shelves.recentlyAdded;
+          final movies = controller.shelves.movies;
+          expect(recent, hasLength(20));
+          expect(movies, hasLength(20));
+          expect(recent.first['id'], 'film-44');
+          expect(movies.first['id'], 'film-24');
+          expect(
+            movies
+                .map((row) => row['id'])
+                .toSet()
+                .intersection(recent.map((row) => row['id']).toSet()),
+            isEmpty,
+          );
+          expect(movies.first['total'], 45);
+          expect(
+            service.query(contentType: 'movie', limit: 100),
+            hasLength(45),
+          );
+        },
+      );
+    }
+
     test(
       'file-backed shelves refresh progress and defer hidden listing changes',
       () async {

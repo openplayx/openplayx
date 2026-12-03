@@ -1,2 +1,6 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Archive's default strip removes the C entry points looked up by Dart FFI.
+// Keep external symbols while still stripping local and debugging symbols.
+STRIP_STYLE = non-global
