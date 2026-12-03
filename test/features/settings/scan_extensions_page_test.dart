@@ -45,10 +45,14 @@ void main() {
     expect(find.byKey(const ValueKey('scan-ext-strm')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('scan-ext-mkv')));
     await tester.tap(find.byKey(const ValueKey('scan-ext-flac')));
+    await tester.ensureVisible(find.byKey(const ValueKey('scan-ext-input')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('scan-ext-input')),
       '.ISO',
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('scan-ext-add')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('scan-ext-add')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('scan-ext-iso')), findsOneWidget);

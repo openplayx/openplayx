@@ -275,6 +275,8 @@ class LibraryService {
     _databaseClosed = true;
     _externalWatch?.cancel();
     _notifyTimer?.cancel();
+    _notifyTimer = null;
+    _notifyPending = false;
     unawaited(_priorityRequests.close());
     unawaited(_changes.close());
     repository.close();
@@ -1316,6 +1318,9 @@ class LibraryService {
     space.dispose();
     _sync.dispose();
     _externalWatch?.cancel();
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
+    _notifyPending = false;
     for (final entry in _followed.entries) {
       entry.key.onLocalEdit = null;
       entry.key.libraryWriter = null;
