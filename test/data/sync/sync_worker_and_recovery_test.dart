@@ -35,7 +35,7 @@ class _Worker implements LibraryWorkExecutor {
 
 void main() {
   test('offline ordered state changes and deferred subtitles drain after resource binding appears', () async {
-    final sent = <Map>[];
+    final sent = <Map<String, dynamic>>[];
     var version = 0;
     final h = setup((request) async {
       final path = request.url.path;
@@ -46,7 +46,7 @@ void main() {
         return http.Response('{"items":[],"cursor":0,"until":0}', 200);
       }
       if (path.endsWith('/state')) {
-        final body = jsonDecode(request.body) as Map;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
         sent.add(body);
         return http.Response(
           jsonEncode({
@@ -103,11 +103,11 @@ void main() {
   });
 
   test('replacement retries keep the same generation and series subtitle settings use the shared document', () async {
-    final registrations = <Map>[];
+    final registrations = <Map<String, dynamic>>[];
     var fail = true;
     final h = setup((request) async {
       if (request.url.path.endsWith('/resources/register')) {
-        final body = jsonDecode(request.body) as Map;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
         registrations.add(body);
         if (fail) {
           return http.Response('{"error":{"code":"temporary_failure"}}', 503);
@@ -258,7 +258,7 @@ void main() {
     }, onlyResource: true);
     expect(model.subtitleRule('local'), isNotNull);
     expect(model.cachedProgress(resource), isNotEmpty);
-    expect(model.cachedHistory(resource), isA<List>());
+    expect(model.cachedHistory(resource), isA<List<dynamic>>());
     expect(model.pendingCount, greaterThan(0));
     expect(model.pendingConfigUploads, greaterThan(0));
     expect(model.pendingProgressUploads, greaterThanOrEqualTo(0));
@@ -275,7 +275,7 @@ void main() {
   });
 
   test('only completed scans publish availability, in bounded batches with durable clocks', () async {
-    final uploads = <List>[];
+    final uploads = <List<dynamic>>[];
     final h = setup((request) async {
       final path = request.url.path;
       if (path.endsWith('/devices/register')) {
@@ -285,7 +285,7 @@ void main() {
         return http.Response('{"items":[],"cursor":0,"until":0}', 200);
       }
       if (path.endsWith('/resources/batch')) {
-        final items = (jsonDecode(request.body) as Map)['items'] as List;
+        final items = (jsonDecode(request.body) as Map<String, dynamic>)['items'] as List<dynamic>;
         uploads.add(items);
         return http.Response(
           jsonEncode({
@@ -371,11 +371,11 @@ void main() {
   });
 
   test('worker catalogs new batches, updates identities and resumes from its cursor', () async {
-    final batches = <List>[];
+    final batches = <List<dynamic>>[];
     final h = setup((request) async {
-      final body = jsonDecode(request.body) as Map;
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (request.url.path.endsWith('/batch')) {
-        final items = body['items'] as List;
+        final items = body['items'] as List<dynamic>;
         batches.add(items);
         return http.Response(
           jsonEncode({
@@ -505,13 +505,13 @@ void main() {
     },
   );
   test('restore, explicit watched state and candidate acceptance replace local checkpoints', () async {
-    final commands = <Map>[];
+    final commands = <Map<String, dynamic>>[];
     var version = 0;
     final h = setup((request) async {
       if (request.method == 'GET') {
         return http.Response(jsonEncode(progress(version: version)), 200);
       }
-      final body = jsonDecode(request.body) as Map;
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
       commands.add(body);
       return http.Response(
         jsonEncode({
