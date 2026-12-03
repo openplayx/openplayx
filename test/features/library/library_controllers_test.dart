@@ -70,7 +70,7 @@ void main() {
   group('HomeController', () {
     for (final persisted in [false, true]) {
       test(
-        'category previews skip recent movies (${persisted ? "file" : "memory"})',
+        'category previews repeat recent movies (${persisted ? "file" : "memory"})',
         () async {
           final directory = Directory.systemTemp.createTempSync(
             'opx-distinct-shelves-',
@@ -118,14 +118,7 @@ void main() {
           expect(recent, hasLength(20));
           expect(movies, hasLength(20));
           expect(recent.first['id'], 'film-44');
-          expect(movies.first['id'], 'film-24');
-          expect(
-            movies
-                .map((row) => row['id'])
-                .toSet()
-                .intersection(recent.map((row) => row['id']).toSet()),
-            isEmpty,
-          );
+          expect(movies.first['id'], 'film-44');
           expect(movies.first['total'], 45);
           expect(
             service.query(contentType: 'movie', limit: 100),
@@ -134,34 +127,6 @@ void main() {
         },
       );
     }
-
-    test('a library that fits the recent shelf still shows movies', () async {
-      final service = LibraryService(sqlite3.openInMemory(), startSync: false);
-      service.transaction(() {
-        for (var i = 0; i < 5; i++) {
-          final id = 'film-$i';
-          service.db.execute('INSERT INTO media VALUES (?,?)', [id, id]);
-          service.db.execute('INSERT INTO memberships VALUES (?,?)', [id, i]);
-          service.metadata.ensure(id);
-          service.db.execute('INSERT INTO metadata_projection VALUES (?,?,?)', [
-            id,
-            jsonEncode({'title': id, 'kind': 'movie'}),
-            '{}',
-          ]);
-        }
-      });
-      final controller = HomeController(service);
-      addTearDown(() {
-        controller.dispose();
-        service.close();
-      });
-      for (var i = 0; i < 200 && controller.shelves.movies.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      expect(controller.shelves.recentlyAdded, hasLength(5));
-      expect(controller.shelves.movies, hasLength(5));
-      expect(controller.shelves.movies.first['total'], 5);
-    });
 
     test(
       'file-backed shelves refresh progress and defer hidden listing changes',

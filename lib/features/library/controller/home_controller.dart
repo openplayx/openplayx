@@ -97,10 +97,7 @@ class HomeController extends ChangeNotifier {
     try {
       final rows = await Future.wait([
         for (final kind in <String?>[null, 'movie', 'series'])
-          service.queryAsync(
-            contentType: kind,
-            limit: kind == 'movie' ? shelfLimit * 2 : shelfLimit,
-          ),
+          service.queryAsync(contentType: kind, limit: shelfLimit),
       ]);
       if (_disposed || generation != _generation) return;
       if (!_visible) {
@@ -111,7 +108,12 @@ class HomeController extends ChangeNotifier {
       await _loadScanStatesAsync();
       final resume = await service.continueWatchingAsync();
       if (_disposed || generation != _generation) return;
-      _shelves = _distinctShelves(resume, rows[0], rows[1], rows[2]);
+      _shelves = HomeShelves(
+        continueWatching: resume,
+        recentlyAdded: rows[0],
+        movies: rows[1],
+        series: rows[2],
+      );
       for (final page in [
         _shelves.recentlyAdded,
         _shelves.movies,
@@ -167,15 +169,13 @@ class HomeController extends ChangeNotifier {
 
   HomeShelves _load() {
     _loadScanStates();
-    List<dynamic> posters(String? contentType) => service.query(
-      contentType: contentType,
-      limit: contentType == 'movie' ? shelfLimit * 2 : shelfLimit,
-    );
-    final shelves = _distinctShelves(
-      service.continueWatching(limit: 200),
-      posters(null),
-      posters('movie'),
-      posters('series'),
+    List<dynamic> posters(String? contentType) =>
+        service.query(contentType: contentType, limit: shelfLimit);
+    final shelves = HomeShelves(
+      continueWatching: service.continueWatching(limit: 200),
+      recentlyAdded: posters(null),
+      movies: posters('movie'),
+      series: posters('series'),
     );
     for (final rows in [
       shelves.recentlyAdded,
@@ -187,30 +187,6 @@ class HomeController extends ChangeNotifier {
       }
     }
     return shelves;
-  }
-
-  // Keep the movie preview from repeating the recent shelf.
-  // Rows keep their original totals; “All” still opens the full category.
-  HomeShelves _distinctShelves(
-    List<dynamic> resume,
-    List<dynamic> recent,
-    List<dynamic> movies,
-    List<dynamic> series,
-  ) {
-    final shown = {for (final row in recent) row['id']};
-    List<dynamic> remaining(List<dynamic> rows) => rows
-        .where((row) => !shown.contains(row['id']))
-        .take(shelfLimit)
-        .toList();
-    // A small library fits entirely in the recent shelf; skipping its movies
-    // would hide the movie category, so show them again rather than nothing.
-    final distinct = remaining(movies);
-    return HomeShelves(
-      continueWatching: resume,
-      recentlyAdded: recent,
-      movies: distinct.isNotEmpty ? distinct : movies.take(shelfLimit).toList(),
-      series: series,
-    );
   }
 
   /// Whether any file source exists (explains an empty home).
