@@ -567,14 +567,33 @@ class RelaySubscription {
   }) {
     if (!['/me', '/intents', '/checkout', '/portal', '/verify'].contains(path))
       throw ArgumentError('Unsupported billing route');
-    return _serial(
-      () => _authenticated(
+    return _serial(() async {
+      // Space sessions and email sessions are persisted separately. Linking
+      // an existing Space can leave older email sessions without this cache.
+      // Resolve through the authenticated server before applying the guard;
+      // the selected Space itself is never evidence of the payer's ownership.
+      load();
+      if (expectedSpace != null && syncSpaceId != expectedSpace) {
+        final payer = userId;
+        if (!signedIn || payer == null) {
+          throw const RelayApiException('login_required', 401);
+        }
+        final profile = await _authenticated(
+          '/v1/spaces/current',
+          expectedAccount: payer,
+        );
+        if (profile['spaceId'] != expectedSpace) {
+          throw const RelayApiException('billing_space_mismatch', 403);
+        }
+        rememberSyncSpace(expectedSpace, expectedAccount: payer);
+      }
+      return _authenticated(
         '/v1/billing$path',
         method: method,
         body: body,
         expectedAccount: expectedSpace,
-      ),
-    );
+      );
+    });
   }
 
   Future<Map<String, dynamic>> relayEntitlements() =>
