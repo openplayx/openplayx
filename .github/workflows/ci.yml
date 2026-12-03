@@ -56,6 +56,13 @@ jobs:
           path: package-whisper
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
+      - name: Checkout package-recognition
+        uses: actions/checkout@v4
+        with:
+          repository: openplayx/package-recognition
+          path: package-recognition
+          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+
       - name: Install Linux test dependencies
         run: |
           sudo apt-get update
