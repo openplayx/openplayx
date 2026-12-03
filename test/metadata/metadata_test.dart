@@ -12,7 +12,6 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/metadata/providers/nfo_metadata_plugin.dart';
 import 'package:openplayx/capabilities/metadata/providers/tmdb_metadata_plugin.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
-import 'package:openplayx/capabilities/metadata/media_name_parser.dart';
 import 'package:openplayx/capabilities/metadata/metadata_service.dart';
 
 import '../support/library_test_helpers.dart';
@@ -51,153 +50,6 @@ class FixtureSources extends SourceManager {
 }
 
 void main() {
-  const parser = MediaNameParser();
-  test('season-pack folders name the series without their season marker', () {
-    for (final (folder, title) in [
-      (
-        'Game.of.Thrones.S02.1080p.10bit.BluRay.6CH.x265.HEVC-PSA',
-        'Game of Thrones',
-      ),
-      (
-        'Mindhunter.S02.COMPLETE.1080p.NF.WEB-DL.DDP5.1.x264-MZABI[TGx]',
-        'Mindhunter',
-      ),
-      ('Solo Leveling - S01 - 2160p HDR Ai Upscale 5.1+2.0', 'Solo Leveling'),
-      ('The Offer S01 1080p BluRay x265', 'The Offer'),
-    ]) {
-      final e = parser.parse('S01E01.mkv', path: '/tv/$folder/S01E01.mkv');
-      expect((e.title, e.kind), (title, MediaKind.episode), reason: folder);
-    }
-  });
-  test('collection names: index before the year, owner before the title', () {
-    final indexed = parser.parse(
-      '01.1981.Taps.1920x1040.BDRip.x264.DTS-HD.MA.mkv',
-    );
-    expect((indexed.title, indexed.year), ('Taps', 1981));
-    // A numeric title with nothing after the year stays the title.
-    expect(parser.parse('300.2006.1080p.BluRay.mkv').title, '300');
-    expect(parser.parse('1917.2019.1080p.BluRay.mkv').title, '1917');
-    const owner = 'Jet Li [1992] - Swordsman II.avi';
-    final collected = parser.parse(
-      owner,
-      path: '/m/Jet Li Movie Collection 1982-2008/$owner',
-    );
-    expect((collected.title, collected.year), ('Swordsman II', 1992));
-    // Outside an owner's collection, "Title [Year] - Group" keeps the title.
-    const release = 'Inception [2010] - YTS.mkv';
-    expect(
-      parser.parse(release, path: '/m/Inception [2010] - YTS/$release').title,
-      'Inception',
-    );
-    expect(parser.parse('Sex.is.Zero.CD1.avi').title, 'Sex is Zero');
-    expect(
-      parser
-          .parse('Harry.Potter.and.the.Deathly.Hallows.Part.2.2011.mkv')
-          .title,
-      'Harry Potter and the Deathly Hallows Part 2',
-    );
-  });
-  test('filename parsing preserves explicit episode and resource evidence', () {
-    final movie = parser.parse('Interstellar.2014.2160p.BluRay.mkv');
-    expect(movie.title, 'Interstellar');
-    expect(movie.year, 2014);
-    expect(movie.tags, ['2160p', 'BluRay']);
-    final episode = parser.parse('Example.Show.S02E03E04.1080p.mkv');
-    expect(episode.title, 'Example Show');
-    expect(episode.season, 2);
-    expect(episode.episodes, [3, 4]);
-    expect(episode.kind, MediaKind.episode);
-    expect(parser.parse('1917.mkv').year, isNull);
-    expect(parser.parse('Film.1080p.mkv').year, isNull);
-    expect(parser.parse('三体 第2季第3集.mkv').episodes, [3]);
-  });
-  test('series episodes named in words or only by folder are recognized', () {
-    final spelled = parser.parse(
-      'Desperate Housewives Season 6 Episode 21 - A Little Night Music.avi',
-    );
-    expect(
-      (spelled.title, spelled.season, spelled.kind),
-      ('Desperate Housewives', 6, MediaKind.episode),
-    );
-    expect(spelled.episodes, [21]);
-    // A year in the episode's own title is not the series' year.
-    final modern = parser.parse(
-      'Modern Family S01E22 Airport 2010  (1080p x265 10bit Joy).mkv',
-    );
-    expect((modern.title, modern.year), ('Modern Family', null));
-    final country = parser.parse(
-      'Shameless (US) (2011) - S04E12 - Lazarus (1080p BluRay x265 afm72).mkv',
-    );
-    expect((country.title, country.year), ('Shameless', 2011));
-    const bare = '/tv/The Wire (2002) Season 1-5/Season 3/S03E04.mkv';
-    final wire = parser.parse('S03E04.mkv', path: bare);
-    expect(
-      (wire.title, wire.year, wire.season, wire.extra),
-      ('The Wire', 2002, 3, false),
-    );
-    expect(wire.episodes, [4]);
-  });
-  test('bonus clips are marked and named after their series', () {
-    final named = parser.parse(
-      'Breaking Bad - S01 Extra - Screen Tests.mkv',
-      path: '/movie/Breaking Bad - Complete Season 1,2,3,4,5 + Extras - BluRay 1080p/Extras/Breaking Bad - S01 Extra - Screen Tests.mkv',
-    );
-    expect((named.extra, named.title, named.season), (true, 'Breaking Bad', 1));
-    expect(parser.parse('Show - S05Extra - Table Read.mkv').extra, isTrue);
-    final folder = parser.parse(
-      'Friends of Friends_new.mkv',
-      path: '/movie/Friends (1994) Season 1-10 S01-S10 (1080p BluRay x265)/Featurettes/Season 7/Friends of Friends_new.mkv',
-    );
-    expect(
-      (folder.extra, folder.title, folder.year, folder.season),
-      (true, 'Friends', 1994, 7),
-    );
-    final deleted = parser.parse(
-      'S08E06.mkv',
-      path: '/movie/Shameless (US) (2011) Season 1-11/Featurettes/Season 8/Deleted Scenes/S08E06.mkv',
-    );
-    expect((deleted.extra, deleted.title), (true, 'Shameless'));
-    expect(deleted.episodes, isEmpty);
-    expect(
-      parser.parse('Kung.fu.2004.BluRay.720p.x264.DTS-WiKi.Sample.mkv').extra,
-      isTrue,
-    );
-    expect(parser.parse('Interstellar.2014.2160p.BluRay.mkv').extra, isFalse);
-    expect(
-      MediaNameParser.hostFolder(
-        '/movie/Show (2011)/Featurettes/Season 8/Deleted Scenes/a.mkv',
-      ),
-      '/movie/Show (2011)',
-    );
-  });
-  test('resolutions are not years and leading years/tags are not title', () {
-    final bond = parser.parse(
-      '1997.Tomorrow.Never.Dies.1920x820.BDRip.x264.DTS-HD.MA.mkv',
-    );
-    expect(bond.title, 'Tomorrow Never Dies');
-    expect(bond.year, 1997);
-    expect(bond.tags, contains('1920x820'));
-    final hp = parser.parse(
-      'Harry.Potter.And.The.Chamber.Of.Secrets.2002.1920x802.BDRip.mkv',
-    );
-    expect(
-      (hp.title, hp.year),
-      ('Harry Potter And The Chamber Of Secrets', 2002),
-    );
-    final anime = parser.parse(
-      "[AnimeRG] Kiki's Delivery Service (1989) Witch's Delivery Service [1080p].mkv",
-    );
-    expect((anime.title, anime.year), ("Kiki's Delivery Service", 1989));
-    final site = parser.parse('[www.example.com]Some.Film.2004.720p.mkv');
-    expect((site.title, site.year), ('Some Film', 2004));
-    // Numeric titles keep their number when nothing else follows or a later
-    // year is the release year.
-    expect(parser.parse('1917.mkv').title, '1917');
-    expect(parser.parse('1917.1080p.mkv').year, isNull);
-    final numeric = parser.parse('1917.2019.1080p.mkv');
-    expect((numeric.title, numeric.year), ('1917', 2019));
-    expect(parser.parse('[Group].mkv').title, 'Group');
-  });
   test('NFO parses supported data, typed IDs, provenance and diagnostics', () {
     final plugin = NfoMetadataPlugin(
       (ref, {int maxBytes = 1024 * 1024}) async => [],
@@ -788,7 +640,10 @@ void main() {
           library.db.select('SELECT * FROM resources'),
           hasLength(resources),
         );
-        expect(library.db.select('SELECT * FROM account_progress'), hasLength(1));
+        expect(
+          library.db.select('SELECT * FROM account_progress'),
+          hasLength(1),
+        );
         expect(library.db.select('PRAGMA foreign_key_check'), isEmpty);
         // Everything is queued for scraping again.
         expect(

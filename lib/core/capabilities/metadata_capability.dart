@@ -1,13 +1,17 @@
 import 'dart:convert';
 
+import 'package:openplayx_recognition/openplayx_recognition.dart'
+    show MediaKind, RecognitionCandidate;
+
 import 'source_capability.dart';
 import '../../l10n/l10n.dart';
+
+export 'package:openplayx_recognition/openplayx_recognition.dart'
+    show MediaKind;
 
 /// [alternativeTitles] returns one record whose `alternativeTitles` field
 /// lists the other names a movie or series is known by.
 enum MetadataAction { search, details, children, alternativeTitles }
-
-enum MediaKind { movie, series, season, episode }
 
 /// Provider IDs always include object kind and (for server IDs) instance scope.
 class MetadataRef {
@@ -89,7 +93,7 @@ class ArtworkDescriptor {
       );
 }
 
-class MetadataRecord {
+class MetadataRecord implements RecognitionCandidate {
   const MetadataRecord({
     required this.ref,
     required this.fields,
@@ -102,12 +106,14 @@ class MetadataRecord {
   });
   final String? contentRevision;
   final MetadataRef ref;
+  @override
   final Map<String, dynamic> fields;
   final String language;
   final List<MetadataRef> externalIds;
   final List<ArtworkDescriptor> artwork;
   final List<MetadataRecord> children;
   final List<String> warnings;
+  @override
   String get title => fields['title'] as String? ?? '';
   Map<String, dynamic> toJson() => {
     'ref': ref.toJson(),

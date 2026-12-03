@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:openplayx_recognition/openplayx_recognition.dart'
+    show RecognitionMatcher;
+
 import 'tmdb_credentials.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
@@ -55,7 +58,7 @@ class MetadataQueueRunner {
   bool _stopped = false;
   String? _owner;
   String? _activeMedia;
-  static const matchRule = 'original-title-alias-year-v4';
+  static const matchRule = RecognitionMatcher.matchRule;
 
   Future<int> reconcile({bool full = true}) async {
     await sources.load();
@@ -351,155 +354,48 @@ class MetadataQueueRunner {
       (jsonDecode(library.metadata.job(job)['candidates'] as String) as List)
           .map((e) => MetadataRecord.fromJson(e as Map<String, dynamic>))
           .toList();
-  static String _name(String title) => title.toLowerCase().replaceAll(
-    RegExp(r"[\s._\-\[\](){}:：·,!！?？、，。'’‘]"),
-    '',
-  );
-
-  /// The normalized names a file title may go by in the catalog. Release
-  /// names often carry a marketing suffix the catalog title lacks ("F1 The
-  /// Movie" is TMDB's "F1"), so the name with it dropped counts too.
-  static Set<String> _wanted(MediaNameEvidence evidence) {
-    final wanted = _name(evidence.title);
-    if (wanted.isEmpty) return const {};
-    final suffix = RegExp(r'(the)?movie$').firstMatch(wanted);
-    return {
-      wanted,
-      if (suffix != null && suffix.start > 0) wanted.substring(0, suffix.start),
-    };
-  }
-
-  static bool _sameYear(MediaNameEvidence evidence, MetadataRecord c) =>
-      evidence.year == null || c.fields['year'] == evidence.year;
-
+  // Compatibility adapters for App callers and existing evaluation tools.
   static MetadataRecord? uniqueMatch(
     MediaNameEvidence evidence,
     List<MetadataRecord> candidates, {
     bool completePage = true,
-  }) {
-    final names = _wanted(evidence);
-    if (!completePage || names.isEmpty) return null;
-    // Translated display titles can collide even when the original titles
-    // identify different works. Prefer the file's exact original-title match
-    // so switching the UI language cannot introduce that ambiguity.
-    final originals = candidates
-        .where(
-          (c) =>
-              names.contains(
-                _name(c.fields['originalTitle'] as String? ?? ''),
-              ) &&
-              _sameYear(evidence, c),
-        )
-        .toList();
-    if (originals.isNotEmpty) {
-      return originals.length == 1 ? originals.single : dominant(originals);
-    }
-    final matches = candidates
-        .where(
-          (c) =>
-              [
-                _name(c.title),
-                _name(c.fields['originalTitle'] as String? ?? ''),
-              ].any(names.contains) &&
-              _sameYear(evidence, c),
-        )
-        .toList();
-    return matches.length == 1 ? matches.single : dominant(matches);
-  }
+  }) => RecognitionMatcher.uniqueMatch(
+    evidence,
+    candidates,
+    completePage: completePage,
+  );
 
-  /// How far the most popular of several equally matching candidates must
-  /// lead the next one before it is taken automatically.
-  static double popularityLead = 10;
+  static double get popularityLead => RecognitionMatcher.popularityLead;
+  static set popularityLead(double value) =>
+      RecognitionMatcher.popularityLead = value;
 
-  static double _popularity(MetadataRecord c) =>
-      (c.fields['popularity'] as num?)?.toDouble() ?? 0;
-  static int _votes(MetadataRecord c) =>
-      (((c.fields['ratings'] as Map?)?['tmdb'] as Map?)?['votes'] as num?)
-          ?.toInt() ??
-      0;
+  static MetadataRecord? dominant(List<MetadataRecord> tied) =>
+      RecognitionMatcher.dominant(tied);
 
-  /// Same title and year, several catalog entries: TMDB often lists obscure
-  /// same-name titles beside a well-known one ("The Odyssey" 2026). Take the
-  /// one whose popularity leads every other by [popularityLead] times and
-  /// whose vote count no other candidate exceeds; otherwise ask the user.
-  static MetadataRecord? dominant(List<MetadataRecord> tied) {
-    if (tied.length < 2) return tied.singleOrNull;
-    final ranked = [...tied]
-      ..sort((a, b) => _popularity(b).compareTo(_popularity(a)));
-    final top = ranked.first;
-    final lead = _popularity(top);
-    if (lead < 1 || lead < popularityLead * _popularity(ranked[1])) return null;
-    if (tied.any((c) => !identical(c, top) && _votes(c) > _votes(top))) {
-      return null;
-    }
-    return top;
-  }
-
-  static String _episodeName(String title) => _name(
-    title.replaceAll(
-      RegExp(
-        r'\((?:\d|part\s*\d)\)|\b(?:part|pt)\.?\s*\d\b',
-        caseSensitive: false,
-      ),
-      '',
-    ),
-  ).replaceAll('&', 'and');
-
-  static double _similarity(String a, String b) {
-    if (a.isEmpty || b.isEmpty) return 0;
-    if (a == b) return 1;
-    final shorter = a.length < b.length ? a : b;
-    if (shorter.length >= 8 && (a.contains(b) || b.contains(a))) return 0.9;
-    var previous = List<int>.generate(b.length + 1, (i) => i);
-    for (var i = 1; i <= a.length; i++) {
-      final current = [i, ...List.filled(b.length, 0)];
-      for (var j = 1; j <= b.length; j++) {
-        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
-        current[j] = min(
-          min(current[j - 1] + 1, previous[j] + 1),
-          previous[j - 1] + cost,
-        );
-      }
-      previous = current;
-    }
-    return 1 - previous[b.length] / max(a.length, b.length);
-  }
-
-  /// The catalog episode a file titled [title] is, when its release number
-  /// [number] points at an episode with a clearly different title and exactly
-  /// one other episode of the season clearly carries that title (two-parters merged
-  /// in the catalog shift later numbers). Null keeps the number. [names] are
-  /// each episode's titles (display language, plus English); a merged
-  /// two-parter's "Part A; Part B" title matches either part.
   static int? episodeByTitle(
     String title,
     int number,
     Map<int, List<String>> names,
-  ) {
-    final wanted = _episodeName(title);
-    if (wanted.length < 3) return null;
-    double score(int episode) {
-      var best = 0.0;
-      for (final name in names[episode] ?? const <String>[]) {
-        for (final part in [name, ...name.split(';')]) {
-          best = max(best, _similarity(wanted, _episodeName(part)));
-        }
-      }
-      return best;
-    }
+  ) => RecognitionMatcher.episodeByTitle(title, number, names);
 
-    // Titles of one show share openings ("The One With", "And the"), so a
-    // number is only overruled by an episode that matches clearly (>= 0.8),
-    // clearly better than the numbered one (+0.15), and alone at the top.
-    final here = names.containsKey(number) ? score(number) : 0.0;
-    final scores = {for (final e in names.keys) e: score(e)};
-    final top = scores.values.fold(0.0, max);
-    final better = [
-      for (final MapEntry(key: e, value: v) in scores.entries)
-        if (e != number && v >= 0.8 && v >= here + 0.15 && v >= top - 0.05) e,
-    ];
-    return better.length == 1 ? better.single : null;
-  }
+  static bool hasTitleMatch(
+    MediaNameEvidence evidence,
+    List<MetadataRecord> candidates,
+  ) => RecognitionMatcher.hasTitleMatch(evidence, candidates);
+
+  static const aliasCandidates = RecognitionMatcher.aliasCandidates;
+
+  static Future<MetadataRecord?> aliasMatch(
+    MediaNameEvidence evidence,
+    List<MetadataRecord> candidates,
+    Future<List<String>> Function(MetadataRef ref) alternativeTitles, {
+    bool completePage = true,
+  }) => RecognitionMatcher.aliasMatch(
+    evidence,
+    candidates,
+    (candidate) => alternativeTitles(candidate.ref),
+    completePage: completePage,
+  );
 
   static MediaNameEvidence _withoutYear(MediaNameEvidence e) =>
       MediaNameEvidence(
@@ -513,45 +409,6 @@ class MetadataQueueRunner {
         extra: e.extra,
         episodeTitle: e.episodeTitle,
       );
-
-  /// Whether any candidate carries the file's title, whatever its year.
-  static bool hasTitleMatch(
-    MediaNameEvidence evidence,
-    List<MetadataRecord> candidates,
-  ) {
-    final names = _wanted(evidence);
-    return candidates.any(
-      (c) => [
-        _name(c.title),
-        _name(c.fields['originalTitle'] as String? ?? ''),
-      ].any(names.contains),
-    );
-  }
-
-  /// At most this many same-year candidates have their alternative titles
-  /// fetched; with more, uniqueness could not be shown and nothing is fetched.
-  static const aliasCandidates = 3;
-
-  /// Fallback when no catalog title equals the file title: the file title
-  /// must equal an alternative title of exactly one same-year candidate.
-  /// Needs a year from the file and a complete result page.
-  static Future<MetadataRecord?> aliasMatch(
-    MediaNameEvidence evidence,
-    List<MetadataRecord> candidates,
-    Future<List<String>> Function(MetadataRef ref) alternativeTitles, {
-    bool completePage = true,
-  }) async {
-    final names = _wanted(evidence);
-    if (!completePage || names.isEmpty || evidence.year == null) return null;
-    final sameYear = candidates.where((c) => _sameYear(evidence, c)).toList();
-    if (sameYear.isEmpty || sameYear.length > aliasCandidates) return null;
-    final matches = <MetadataRecord>[];
-    for (final c in sameYear) {
-      final titles = await alternativeTitles(c.ref);
-      if (titles.map(_name).any(names.contains)) matches.add(c);
-    }
-    return matches.length == 1 ? matches.single : null;
-  }
 
   /// The exact-title match, else the alternative-title one, for a search job.
   Future<MetadataRecord?> _match(

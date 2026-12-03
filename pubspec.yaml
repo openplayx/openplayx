@@ -59,6 +59,9 @@ dependencies:
       url: https://github.com/fluttertv/plugins.git
       ref: 80fbe42482a54e13f1e2851b8dc93e5eb916cea8
       path: packages/flutter_secure_storage_tvos
+  # Private recognition engine; requires access to openplayx/package-recognition.
+  openplayx_recognition:
+    path: ../package-recognition
   # In-process FFmpeg media processing (FFI, no ffmpeg processes).
   openplayx_ffmpeg:
     path: ../ffmpeg-package

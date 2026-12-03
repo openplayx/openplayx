@@ -127,11 +127,14 @@ git clone https://github.com/openplayx/package-libvlc.git
 git clone https://github.com/openplayx/package-media.git
 git clone https://github.com/openplayx/package-whisper.git
 git clone https://github.com/openplayx/package-ffmpeg.git ffmpeg-package
+git clone git@github.com:openplayx/package-recognition.git
 cd openplayx
 flutter doctor
 flutter pub get
 flutter run -d macos
 ```
+
+`package-recognition` 是私有仓库，Dart 包名为 `openplayx_recognition`；当前源码构建需要该仓库的读取权限，并按上述名称放在同级目录。公开 GitHub Actions 尚待接入私有依赖访问方案。
 
 FFmpeg 本地目录需保留为 `ffmpeg-package`，与 pubspec path 一致。SMB 通过 HTTPS 从 [package-smb](https://github.com/openplayx/package-smb) 的不可变提交获取。依赖来源与版本见 [pubspec.yaml](pubspec.yaml)、[pubspec.lock](pubspec.lock)。还需准备原生库，`flutter pub get` 不会完成这些编译。见[原生播放配置](docs/implement/libvlc_basic_player.md)、[远程访问](docs/implement/remote_access_singbox_frp.md)、[网盘发布者配置](docs/cloud_drive_sources.md)及[百度网盘授权](docs/baidu_netdisk_source.md)。涉及私有构建依赖时仍需单独访问权限。
 

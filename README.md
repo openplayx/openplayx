@@ -127,11 +127,14 @@ git clone https://github.com/openplayx/package-libvlc.git
 git clone https://github.com/openplayx/package-media.git
 git clone https://github.com/openplayx/package-whisper.git
 git clone https://github.com/openplayx/package-ffmpeg.git ffmpeg-package
+git clone git@github.com:openplayx/package-recognition.git
 cd openplayx
 flutter doctor
 flutter pub get
 flutter run -d macos
 ```
+
+`package-recognition` is private (Dart package `openplayx_recognition`). Building this source requires read access and a sibling checkout with that directory name. Public GitHub Actions integration still needs a private dependency access strategy.
 
 Keep the FFmpeg directory named `ffmpeg-package` for the pubspec path. SMB is fetched over HTTPS from [package-smb](https://github.com/openplayx/package-smb) at an immutable commit. Dependency sources and versions are recorded in [pubspec.yaml](pubspec.yaml) and [pubspec.lock](pubspec.lock). Native libraries must also be prepared; `flutter pub get` alone does not build them. See [playback native setup](docs/implement/libvlc_basic_player.md), [remote access](docs/implement/remote_access_singbox_frp.md), [cloud publisher setup](docs/cloud_drive_sources.md) and [Baidu authorization](docs/baidu_netdisk_source.md). Private build dependencies require separate access where applicable.
 

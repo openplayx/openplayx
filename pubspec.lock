@@ -978,6 +978,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openplayx_recognition:
+    dependency: "direct main"
+    description:
+      path: "../package-recognition"
+      relative: true
+    source: path
+    version: "0.1.0"
   openplayx_whisper:
     dependency: "direct main"
     description:
