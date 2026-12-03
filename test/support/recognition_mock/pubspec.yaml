@@ -1,0 +1,6 @@
+name: openplayx_recognition
+description: Fixture-backed recognition test double for public App CI only.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.7

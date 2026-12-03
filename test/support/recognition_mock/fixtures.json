@@ -1,0 +1,674 @@
+{
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"天空之城\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"城堡\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          []
+        ],
+        [
+          1,
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],false,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          [
+            "Film"
+          ]
+        ]
+      ],
+      "result": 0
+    },
+    {
+      "calls": [
+        [
+          0,
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          []
+        ],
+        [
+          1,
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],false,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1992},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":null},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Le Film 2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Le Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":1990},\"title\":\"Film\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          [
+            "Le Film",
+            "Das Film"
+          ]
+        ],
+        [
+          1,
+          [
+            "Other"
+          ]
+        ]
+      ],
+      "result": 0
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Le Film 2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Le Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":2014},\"title\":\"Film\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Le Film 2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Le Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"year\":2014},\"title\":\"Film\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          [
+            "Le Film",
+            "Das Film"
+          ]
+        ],
+        [
+          1,
+          [
+            "Le-Film"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Le Film 2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Le Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"}],false,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Le Film.mkv\",\"season\":null,\"tags\":[],\"title\":\"Le Film\",\"year\":null},[{\"fields\":{\"year\":2014},\"title\":\"Film\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"episodeByTitle\",[\"Come on Over for Dinner\",23,{\"21\":[\"Then I Really Got Scared\"],\"22\":[\"And Lots of Security...; Come on Over for Dinner\"]}]]": 22,
+  "[\"episodeByTitle\",[\"Pilot\",16,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": null,
+  "[\"episodeByTitle\",[\"Reunion\",3,{\"1\":[\"Reunion\"],\"2\":[\"Reunion\"],\"3\":[\"Something Else\"]}]]": null,
+  "[\"episodeByTitle\",[\"The One That Could Have Been (2)\",16,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": 15,
+  "[\"episodeByTitle\",[\"The One With The Ring\",23,{\"22\":[\"The One with the Ring\"],\"23\":[\"The One with the Proposal\"]}]]": 22,
+  "[\"episodeByTitle\",[\"The One With Unagi\",17,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": 16,
+  "[\"episodeByTitle\",[\"The One with Unagi\",16,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": null,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}]]]": true,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"}]]]": true,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1992},[]]]": false,
+  "[\"hostFolder\",\"/fixture/Show (2020)/Extras/Making Of.mkv\"]": "/fixture/Show (2020)",
+  "[\"parse\",[\"Castle.in.the.Sky.1986.mkv\",null,null,\"/Castle.in.the.Sky.1986.mkv\"]]": {
+    "original": "Castle.in.the.Sky.1986.mkv",
+    "title": "Castle in the Sky",
+    "kind": "movie",
+    "year": 1986,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1986"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Chernobyl.S01E01.INTERNAL.1080p.BluRay.mkv\",null,null,null]]": {
+    "original": "Chernobyl.S01E01.INTERNAL.1080p.BluRay.mkv",
+    "title": "Chernobyl",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [
+      "1080p",
+      "BluRay"
+    ],
+    "evidence": [
+      "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Example.Show.S01E02.mkv\",null,\"episode\",\"/fixture/Show/Season 01/Example.Show.S01E02.mkv\"]]": {
+    "original": "Example.Show.S01E02.mkv",
+    "title": "Example Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Example.Show.S01E02.mkv\",null,null,\"/fixture/Show/Season 01/Example.Show.S01E02.mkv\"]]": {
+    "original": "Example.Show.S01E02.mkv",
+    "title": "Example Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"F1 Sequel 2025.mkv\",null,null,null]]": {
+    "original": "F1 Sequel 2025.mkv",
+    "title": "F1 Sequel",
+    "kind": "movie",
+    "year": 2025,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2025"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"F1 The Movie 2025 1080p WEB-DL HEVC x265 5.1 BONE.mkv\",null,null,null]]": {
+    "original": "F1 The Movie 2025 1080p WEB-DL HEVC x265 5.1 BONE.mkv",
+    "title": "F1 The Movie",
+    "kind": "movie",
+    "year": 2025,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "WEB-DL",
+      "HEVC",
+      "x265"
+    ],
+    "evidence": [
+      "year:2025"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,\"movie\",\"/fixture/Film.2014.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,null,\"/Film.2014.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,null,\"/film.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,null,\"/fixture/Film.2014.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,null,\"/share/Film.2014.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,null,null]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mkv\",null,null,\"/fixture/Film.mkv\"]]": {
+    "original": "Film.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv\",null,null,null]]": {
+    "original": "Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv",
+    "title": "Friends",
+    "kind": "episode",
+    "year": 1994,
+    "season": 6,
+    "episodes": [
+      17
+    ],
+    "tags": [
+      "1080p",
+      "BluRay",
+      "x265"
+    ],
+    "evidence": [
+      "S06E17",
+      "year:1994"
+    ],
+    "extra": false,
+    "episodeTitle": "The One With Unagi"
+  },
+  "[\"parse\",[\"God.of.Gamblers.II.1991.720p.mkv\",null,null,\"/God.of.Gamblers.II.1991.720p.mkv\"]]": {
+    "original": "God.of.Gamblers.II.1991.720p.mkv",
+    "title": "God of Gamblers II",
+    "kind": "movie",
+    "year": 1991,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [
+      "year:1991"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"God.of.Gamblers.II.1992.720p.mkv\",null,null,\"/God.of.Gamblers.II.1992.720p.mkv\"]]": {
+    "original": "God.of.Gamblers.II.1992.720p.mkv",
+    "title": "God of Gamblers II",
+    "kind": "movie",
+    "year": 1992,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [
+      "year:1992"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Le Film 2014.mkv\",null,null,null]]": {
+    "original": "Le Film 2014.mkv",
+    "title": "Le Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Le Film.mkv\",null,null,null]]": {
+    "original": "Le Film.mkv",
+    "title": "Le Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Modern Family 2014 S01E01.mkv\",null,null,null]]": {
+    "original": "Modern Family 2014 S01E01.mkv",
+    "title": "Modern Family",
+    "kind": "episode",
+    "year": 2014,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Modern Family S01E01 Pilot.mkv\",null,null,null]]": {
+    "original": "Modern Family S01E01 Pilot.mkv",
+    "title": "Modern Family",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": "Pilot"
+  },
+  "[\"parse\",[\"Movie.2020.mkv\",null,\"movie\",\"/fixture/Movie.2020.mkv\"]]": {
+    "original": "Movie.2020.mkv",
+    "title": "Movie",
+    "kind": "movie",
+    "year": 2020,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2020"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Movie.2020.mkv\",null,null,\"/fixture/Movie.2020.mkv\"]]": {
+    "original": "Movie.2020.mkv",
+    "title": "Movie",
+    "kind": "movie",
+    "year": 2020,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2020"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Other.2014.mkv\",null,null,\"/Other.2014.mkv\"]]": {
+    "original": "Other.2014.mkv",
+    "title": "Other",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Second.mkv\",null,null,\"/fixture/Second.mkv\"]]": {
+    "original": "Second.mkv",
+    "title": "Second",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show\",null,\"series\",null]]": {
+    "original": "Show",
+    "title": "Show",
+    "kind": "series",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show.S01E01.mkv\",null,null,\"/fixture/Show (2020)/Show.S01E01.mkv\"]]": {
+    "original": "Show.S01E01.mkv",
+    "title": "Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show.S01E02.720p.mkv\",null,null,null]]": {
+    "original": "Show.S01E02.720p.mkv",
+    "title": "Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [
+      "S01E02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show.S01E02.mkv\",null,\"episode\",\"/fixture/Show.S01E02.mkv\"]]": {
+    "original": "Show.S01E02.mkv",
+    "title": "Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show.S01E02.mkv\",null,null,\"/fixture/Show.S01E02.mkv\"]]": {
+    "original": "Show.S01E02.mkv",
+    "title": "Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Lighthouse.2019.mkv\",null,null,\"/The.Lighthouse.2019.mkv\"]]": {
+    "original": "The.Lighthouse.2019.mkv",
+    "title": "The Lighthouse",
+    "kind": "movie",
+    "year": 2019,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2019"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"摩登家庭 S01E01.mkv\",null,null,null]]": {
+    "original": "摩登家庭 S01E01.mkv",
+    "title": "摩登家庭",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2020},\"title\":\"Modern Family\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],false,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2020},\"title\":\"摩登家庭\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],false,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"모던 패밀리\",\"year\":2019},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"}],true,10.0]]": 2,
+  "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"모던 패밀리\",\"year\":2019},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"}],true,10.0]]": 2,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family 2014 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],true,10.0]]": 1,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family 2014 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],true,10.0]]": 1,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"摩登家庭 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"摩登家庭\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"Castle in the Sky\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"Castle Keep\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"天空之城\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"城堡\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"F1 Sequel 2025.mkv\",\"season\":null,\"tags\":[],\"title\":\"F1 Sequel\",\"year\":2025},[{\"fields\":{\"originalTitle\":\"F1\",\"year\":2025},\"title\":\"F1：狂飙飞车\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"F1 The Movie 2025 1080p WEB-DL HEVC x265 5.1 BONE.mkv\",\"season\":null,\"tags\":[\"1080p\",\"WEB-DL\",\"HEVC\",\"x265\"],\"title\":\"F1 The Movie\",\"year\":2025},[{\"fields\":{\"originalTitle\":\"F1\",\"year\":2025},\"title\":\"F1：狂飙飞车\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],false,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],false,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":1984},\"title\":\"Film\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film sequel\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],false,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":null},[{\"fields\":{\"originalTitle\":\"God of Gamblers II\",\"year\":1990},\"title\":\"God of Gamblers II\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1992},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":null},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Other.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Other\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Other\",\"year\":2014},\"title\":\"Other\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":300.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":5}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":3.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":800}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":316.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":900}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":12.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":3}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":7.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":0}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":50.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":9}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":12.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":3}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": null
+}

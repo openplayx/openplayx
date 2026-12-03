@@ -1,0 +1,35 @@
+import 'dart:convert';
+import 'dart:io';
+import '__RECOGNITION_URI__' as real;
+export '__RECOGNITION_URI__' show MediaNameEvidence, MediaKind, RecognitionCandidate;
+import 'mock_codec.dart';
+void record(String method, Object? args, Object? answer) {
+  File('__RECORD_DIRECTORY__/records-$pid.jsonl').writeAsStringSync(
+    '${jsonEncode([fixtureKey(method,args), answer])}\n', mode: FileMode.append);
+}
+class MediaNameParser {
+ const MediaNameParser();
+ static String? hostFolder(String path){final v=real.MediaNameParser.hostFolder(path);record("hostFolder",fixturePath(path),fixturePath(v));return v;}
+ real.MediaNameEvidence parse(String name,{String? parent,real.MediaKind? kind,String? path}) {
+  final value=const real.MediaNameParser().parse(name,parent:parent,kind:kind,path:path);
+  record('parse',parseArguments(name,parent,kind,path),evidenceData(value));return value;
+ }
+}
+class RecognitionMatcher {
+ static const matchRule=real.RecognitionMatcher.matchRule;
+ static const aliasCandidates=real.RecognitionMatcher.aliasCandidates;
+ static double get popularityLead=>real.RecognitionMatcher.popularityLead;
+ static set popularityLead(double v)=>real.RecognitionMatcher.popularityLead=v;
+ static Object args(real.MediaNameEvidence e,List<real.RecognitionCandidate> c,bool completePage)=>[matchingEvidence(e),c.map(candidateData).toList(),completePage,popularityLead];
+ static T? uniqueMatch<T extends real.RecognitionCandidate>(real.MediaNameEvidence e,List<T> c,{bool completePage=true}){
+  final v=real.RecognitionMatcher.uniqueMatch(e,c,completePage:completePage);record('uniqueMatch',args(e,c,completePage),v==null?null:c.indexOf(v));return v;
+ }
+ static T? dominant<T extends real.RecognitionCandidate>(List<T> c){final v=real.RecognitionMatcher.dominant(c);record('dominant',[c.map(candidateData).toList(),popularityLead],v==null?null:c.indexOf(v));return v;}
+ static int? episodeByTitle(String title,int number,Map<int,List<String>> names){final v=real.RecognitionMatcher.episodeByTitle(title,number,names);record('episodeByTitle',[title,number,names],v);return v;}
+ static bool hasTitleMatch<T extends real.RecognitionCandidate>(real.MediaNameEvidence e,List<T> c){final v=real.RecognitionMatcher.hasTitleMatch(e,c);record('hasTitleMatch',[matchingEvidence(e),c.map(candidateData).toList()],v);return v;}
+ static Future<T?> aliasMatch<T extends real.RecognitionCandidate>(real.MediaNameEvidence e,List<T> c,Future<List<String>> Function(T) alternativeTitles,{bool completePage=true})async{
+  final calls=<Object>[];
+  final v=await real.RecognitionMatcher.aliasMatch(e,c,(candidate)async{final titles=await alternativeTitles(candidate);calls.add([c.indexOf(candidate),titles]);return titles;},completePage:completePage);
+  record('aliasMatch',args(e,c,completePage),{'calls':calls,'result':v==null?null:c.indexOf(v)});return v;
+ }
+}
