@@ -18,33 +18,39 @@ class _Store implements BillingStore {
   bool available = true, accepted = true, failRestore = false, missing = false;
   int restored = 0, completed = 0;
   PurchaseParam? lastPurchase;
+  bool throwProducts = false, throwBuy = false, throwComplete = false;
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => updates.stream;
   @override
   Future<bool> isAvailable() async => available;
   @override
-  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
-      ProductDetailsResponse(
-        productDetails: [
-          ProductDetails(
-            id: 'relay30',
-            title: 'Relay',
-            description: 'Relay',
-            price: '7.99',
-            rawPrice: 7.99,
-            currencyCode: 'USD',
-          ),
-        ],
-        notFoundIDs: missing ? ['missing'] : [],
-      );
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
+    if (throwProducts) throw StateError("store query failed");
+    return ProductDetailsResponse(
+      productDetails: [
+        ProductDetails(
+          id: 'relay30',
+          title: 'Relay',
+          description: 'Relay',
+          price: '7.99',
+          rawPrice: 7.99,
+          currencyCode: 'USD',
+        ),
+      ],
+      notFoundIDs: missing ? ['missing'] : [],
+    );
+  }
+
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    if (throwBuy) throw StateError("purchase launch failed");
     lastPurchase = purchaseParam;
     return accepted;
   }
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
+    if (throwComplete) throw StateError("acknowledgement failed");
     completed++;
   }
 
@@ -151,13 +157,19 @@ Future<void> _until(bool Function() condition) async {
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   final launched = <String>[];
+  var launchAccepted = true, launchThrows = false;
   setUp(() {
     launched.clear();
+    launchAccepted = true;
+    launchThrows = false;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/url_launcher'),
       (call) async {
-        if (call.method == 'launch')
+        if (call.method == 'launch') {
           launched.add((call.arguments as Map)['url'] as String);
+          if (launchThrows) throw PlatformException(code: 'launch_failed');
+          return launchAccepted;
+        }
         return true;
       },
     );
@@ -346,4 +358,39 @@ void main() {
     expect(change.replacementMode, play.ReplacementMode.withTimeProration);
     expect(f.client.errorCode, isNull);
   });
+  test('unexpected store failures reset busy state without acknowledging a purchase', () async {
+    final f = _Billing('apple');
+    addTearDown(f.close);
+    f.store.throwProducts = true;
+    await f.client.load();
+    expect(f.client.errorCode, 'billing_unavailable');
+    expect(f.client.busy, isFalse);
+    f.store.throwProducts = false;
+    await f.client.load();
+    f.store.throwBuy = true;
+    await f.client.buy('relay30');
+    expect(f.client.errorCode, 'purchase_failed');
+    expect(f.client.busy, isFalse);
+    f.verification = {'status': 'applied'};
+    f.store.throwComplete = true;
+    f.store.updates.add([f.purchase(PurchaseStatus.purchased)]);
+    await _until(() => f.client.errorCode == 'purchase_verification_failed');
+    expect(f.store.completed, 0);
+    expect(f.client.busy, isFalse);
+  });
+  test(
+    'external checkout and subscription-manager launch failures remain visible',
+    () async {
+      final f = _Billing('stripe');
+      addTearDown(f.close);
+      await f.client.load();
+      launchAccepted = false;
+      await f.client.buy('relay30');
+      expect(f.client.errorCode, 'checkout_unavailable');
+      expect(f.client.busy, isFalse);
+      launchThrows = true;
+      await f.client.manage();
+      expect(f.client.errorCode, 'billing_unavailable');
+    },
+  );
 }

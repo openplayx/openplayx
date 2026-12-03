@@ -190,4 +190,27 @@ void main() {
       expect(await service.segments(episodes.first.$1), isEmpty);
     },
   );
+  test('invalid season selections are rejected before any extraction', () {
+    for (final selection in [
+      <(ResourceRef, String)>[],
+      [episodes.first],
+      [episodes.first, episodes.first],
+      List.generate(
+        25,
+        (i) => (ResourceRef('@local', 'episode-$i'), 'Episode $i'),
+      ),
+    ]) {
+      expect(
+        () => service.start(selection),
+        throwsA(
+          isA<MediaException>().having(
+            (e) => e.reason,
+            'reason',
+            'choose_2_to_24_distinct_episodes',
+          ),
+        ),
+      );
+    }
+    expect(media.submitted, 0);
+  });
 }
