@@ -65,4 +65,45 @@ void main() {
     expect(response.statusCode, HttpStatus.notFound);
     await response.drain<void>();
   });
+
+  test(
+    'an upstream failure after the player disconnects stays handled',
+    () async {
+      // Sentry 7881274737: the player drops the connection, dart:io cancels
+      // the body stream without awaiting the cancel, and an SMB read that
+      // fails afterwards surfaced as an unhandled (fatal) error.
+      final disconnected = Completer<void>();
+      final failed = Completer<void>();
+      final stream = await StreamGateway.ranged(
+        length: 1 << 30,
+        read: (start, end) async* {
+          yield List<int>.filled(64 * 1024, 1);
+          await disconnected.future;
+          // A small write the kernel accepts; the closed peer answers with
+          // RST, which the server notices while the next "read" is pending.
+          yield List<int>.filled(1024, 2);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          failed.complete();
+          throw const SocketException('fixture SMB read failed');
+        },
+      );
+      final socket = await Socket.connect(
+        stream.uri.host,
+        stream.uri.port,
+      );
+      addTearDown(() async {
+        socket.destroy();
+        await stream.release();
+      });
+      socket.write(
+        'GET ${stream.uri.path} HTTP/1.1\r\nHost: x\r\n'
+        'Range: bytes=0-\r\n\r\n',
+      );
+      await socket.first;
+      socket.destroy();
+      disconnected.complete();
+      await failed.future;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    },
+  );
 }

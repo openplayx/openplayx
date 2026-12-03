@@ -175,14 +175,25 @@ class StreamGateway {
       try {
         Stream<List<int>> output() async* {
           var remaining = end - start + 1;
-          await for (final chunk in read(start, end, cancellation)) {
-            if (cancellation.cancelled) break;
-            final part = chunk.length > remaining
-                ? chunk.sublist(0, remaining)
-                : chunk;
-            remaining -= part.length;
-            yield part;
-            if (remaining <= 0) break;
+          try {
+            await for (final chunk in read(start, end, cancellation)) {
+              if (cancellation.cancelled) break;
+              final part = chunk.length > remaining
+                  ? chunk.sublist(0, remaining)
+                  : chunk;
+              remaining -= part.length;
+              yield part;
+              if (remaining <= 0) break;
+            }
+          } catch (_) {
+            // When the player disconnects (seek/stop), dart:io cancels this
+            // stream without awaiting the cancel, and an async* body waiting
+            // in `await for` keeps running until the pending upstream read
+            // (SMB/SFTP/FTP) finishes. If that read then fails, the error
+            // lands on a cancel future nobody listens to and becomes a fatal
+            // unhandled error. Nobody wants these bytes any more.
+            if (cancellation.cancelled) return;
+            rethrow;
           }
           if (remaining > 0 && !cancellation.cancelled) {
             throw const FileSystemException('Unexpected EOF');
