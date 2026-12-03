@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:openplayx_playback/playback.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -208,15 +209,16 @@ class PlayerWindows {
 
 /// Root of a player window: one [PlayerPage] playing the requested stream.
 class PlayerWindowPage extends StatefulWidget {
-  const PlayerWindowPage({super.key, required this.request});
+  const PlayerWindowPage({super.key, required this.request, this.backend});
   final Map<String, dynamic> request;
+  final PlayerBackend? backend;
   @override
   State<PlayerWindowPage> createState() => _PlayerWindowPageState();
 }
 
 class _PlayerWindowPageState extends State<PlayerWindowPage> {
   final _player = GlobalKey<PlayerPageState>();
-  final _backend = createPlayerBackend();
+  late final _backend = widget.backend ?? createPlayerBackend();
   bool _closing = false;
 
   @override
