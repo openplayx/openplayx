@@ -39,7 +39,7 @@ class AsrModelSpec {
   String get license => 'MIT (OpenAI Whisper weights)';
   String get revision => sha256.substring(0, 12);
   Uri get url => Uri.parse(
-    'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$file',
+    'https://dl.openplayx.com/models/whisper/$sha256/$file',
   );
 }
 
