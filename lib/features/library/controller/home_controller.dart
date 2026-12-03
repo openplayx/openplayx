@@ -202,10 +202,13 @@ class HomeController extends ChangeNotifier {
         .where((row) => !shown.contains(row['id']))
         .take(shelfLimit)
         .toList();
+    // A small library fits entirely in the recent shelf; skipping its movies
+    // would hide the movie category, so show them again rather than nothing.
+    final distinct = remaining(movies);
     return HomeShelves(
       continueWatching: resume,
       recentlyAdded: recent,
-      movies: remaining(movies),
+      movies: distinct.isNotEmpty ? distinct : movies.take(shelfLimit).toList(),
       series: series,
     );
   }
