@@ -86,4 +86,39 @@ void main() {
         );
     expect(await pickSubtitleFile(), isNull);
   });
+  for (final path in ['/media/movie.mkv', 'content://media/video/123', null]) {
+    test(
+      'system media picker preserves selection $path and media filters',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/file_selector'),
+              (call) async {
+                final groups =
+                    (call.arguments as Map)['acceptedTypeGroups'] as List;
+                expect(
+                  (groups.first as Map)['extensions'],
+                  containsAll(['mp4', 'mkv', 'flac']),
+                );
+                expect((groups.first as Map)['uniformTypeIdentifiers'], [
+                  'public.movie',
+                  'public.audio',
+                ]);
+                return path == null ? null : [path];
+              },
+            );
+        final selected = await pickLocalMedia();
+        if (path == null) {
+          expect(selected, isNull);
+        } else {
+          expect(
+            selected!.uri,
+            path.startsWith('content://') ? Uri.parse(path) : Uri.file(path),
+          );
+          expect(selected.name, isNotEmpty);
+        }
+      },
+    );
+  }
 }
