@@ -31,6 +31,7 @@ class AppUpdateService extends ChangeNotifier {
 
   static final instance = AppUpdateService();
   static final manifestUrl = Uri.https('openplayx.com', '/release.json');
+  static final downloadPageUrl = Uri.https('openplayx.com', '/download/');
   final Future<http.Response> Function(Uri) _fetch;
   final Future<String> Function() _currentVersion;
   final Future<File> Function() _stateFile;
@@ -84,7 +85,7 @@ class AppUpdateService extends ChangeNotifier {
         _remindedAt = DateTime.tryParse(data['remindedAt'] as String? ?? '');
         _release = AppRelease(
           tag,
-          Uri.parse('https://github.com/openplayx/openplayx/releases/tag/$tag'),
+          downloadPageUrl,
         );
       }
     } catch (_) {
@@ -155,7 +156,7 @@ class AppUpdateService extends ChangeNotifier {
         (asset) => asset is Map && platforms.contains(asset['platform']),
       );
       final newer = isNewerRelease(tag, await _currentVersion());
-      final nextRelease = supported && newer ? AppRelease(tag, url) : null;
+      final nextRelease = supported && newer ? AppRelease(tag, downloadPageUrl) : null;
       if (nextRelease?.tag != _release?.tag) {
         _firstSeenAt = nextRelease == null ? null : _now();
         _remindedAt = null;

@@ -68,6 +68,7 @@ void main() {
     'throttles automatic checks, restores reminders and allows manual checks',
     () async {
       expect(await service.check(), UpdateCheckResult.available);
+    expect(service.available!.url.toString(), 'https://openplayx.com/download/');
       expect(service.reminder, isNull);
       expect(service.available?.tag, 'v0.0.9');
       expect(await service.check(), UpdateCheckResult.skipped);
