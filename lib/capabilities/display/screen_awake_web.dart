@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:js_interop';
 
 @JS('navigator')
@@ -39,7 +40,7 @@ class ScreenAwakePlatform {
         'visibilitychange',
         (() {
           // Browser denial must not become an unhandled asynchronous error.
-          _sync().catchError((Object _) {});
+          unawaited(_sync().catchError((Object _) {}));
         }).toJS,
       );
     }

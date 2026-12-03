@@ -14,6 +14,7 @@ import 'package:openplayx/data/remote_access/billing_client.dart';
 
 class _Platform extends InAppPurchasePlatform {
   final updates = StreamController<List<PurchaseDetails>>.broadcast();
+  Future<void> close() => updates.close();
   Set<String>? requested;
   PurchaseParam? bought;
   PurchaseDetails? completed;

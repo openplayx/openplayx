@@ -47,9 +47,9 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
         theme = ShadTheme.of(context),
         c = widget.client,
         summary = c.summary!,
-        entitlement = summary['entitlement'] as Map?,
-        currentId = (entitlement?['plan'] as Map?)?['id'] as String? ?? 'free',
-        plans = (summary['plans'] as List? ?? []).whereType<Map>().toList(),
+        entitlement = summary['entitlement'] as Map<Object?, Object?>?,
+        currentId = (entitlement?['plan'] as Map<Object?, Object?>?)?['id'] as String? ?? 'free',
+        plans = (summary['plans'] as List? ?? []).whereType<Map<Object?, Object?>>().toList(),
         paid = plans.where((p) => p['id'] != 'free').toList(),
         free = plans.where((p) => p['id'] == 'free').firstOrNull;
     final selected =
@@ -62,7 +62,7 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
             channelSubscription && (source == 'stripe' || source != c.provider),
         current = currentId == id;
     final mapping = (summary['products'] as List? ?? [])
-            .whereType<Map>()
+            .whereType<Map<Object?, Object?>>()
             .where(
               (m) =>
                   m['provider'] == (c.provider ?? 'stripe') &&
@@ -74,11 +74,11 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
             summary['purchasesEnabled'] == true &&
             mapping != null &&
             (c.provider == null || product != null);
-    String? price(Map plan) {
+    String? price(Map<Object?, Object?> plan) {
       if (c.provider == null)
         return 'US\$${((plan['usdCents'] as num) / 100).toStringAsFixed(2)}';
       final m = (summary['products'] as List? ?? [])
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .where(
             (m) => m['provider'] == c.provider && m['planId'] == plan['id'],
           )

@@ -12,6 +12,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 
 class Store implements BillingStore {
   final controller = StreamController<List<PurchaseDetails>>.broadcast();
+  Future<void> close() => controller.close();
   int completed = 0, bought = 0;
   String? owner;
   @override

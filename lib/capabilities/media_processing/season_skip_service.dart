@@ -102,7 +102,9 @@ class SeasonSkipService implements SkipSegmentStore {
     });
     _writes[key] = writing;
     return writing.whenComplete(() {
-      if (identical(_writes[key], writing)) _writes.remove(key);
+      if (identical(_writes[key], writing)) {
+        unawaited(_writes.remove(key));
+      }
     });
   }
 

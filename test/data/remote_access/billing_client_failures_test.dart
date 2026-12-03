@@ -15,6 +15,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 
 class _Store implements BillingStore {
   final updates = StreamController<List<PurchaseDetails>>.broadcast();
+  Future<void> close() => updates.close();
   bool available = true, accepted = true, failRestore = false, missing = false;
   int restored = 0, completed = 0;
   PurchaseParam? lastPurchase;

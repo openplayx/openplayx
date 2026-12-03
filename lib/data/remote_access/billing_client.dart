@@ -71,7 +71,7 @@ class BillingClient extends ChangeNotifier {
     return Platform.isAndroid ? 'google' : null;
   }
 
-  ProductDetails? productFor(Map mapping) => storeProducts.where((p) {
+  ProductDetails? productFor(Map<Object?, Object?> mapping) => storeProducts.where((p) {
     if (p.id != mapping['productId']) return false;
     if (p is GooglePlayProductDetails && p.subscriptionIndex != null) {
       final offer =
@@ -117,7 +117,7 @@ class BillingClient extends ChangeNotifier {
         available = await store.isAvailable();
         if (available) {
           final ids = (summary!['products'] as List)
-              .whereType<Map>()
+              .whereType<Map<Object?, Object?>>()
               .where((p) => p['provider'] == provider)
               .map((p) => p['productId'] as String)
               .toSet();
