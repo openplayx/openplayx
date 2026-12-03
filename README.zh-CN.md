@@ -19,6 +19,12 @@
 
 项目仍在开发。本概览依据当前源码，已发布安装包可能尚未包含个别功能，请以所下载版本的资源和说明为准。原生播放、网盘授权和电视行为仍需在目标设备上验证。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-light.png" />
+  <img alt="OpenPlayX：让人到内容的路更短——多种来源、Relay 与 Connector、空间同步、AI 和成员设备" src="docs/assets/architecture/openplayx-ecosystem-zh-light.png" width="1600" />
+</picture>
+
 ## 功能
 
 | 模块 | 当前实现 |

@@ -19,6 +19,12 @@ A Flutter media player for local files, network storage and media servers, with 
 
 OpenPlayX is under active development. This overview follows the current source; published installers may predate individual features. Check the assets and notes for your exact release. Native playback, cloud authorization and TV behavior still require validation on the target device.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/openplayx-ecosystem-en-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture/openplayx-ecosystem-en-light.png" />
+  <img alt="OpenPlayX: closer to content — sources, Relay and Connector, Space Sync, AI and member devices" src="docs/assets/architecture/openplayx-ecosystem-en-light.png" width="1600" />
+</picture>
+
 ## Features
 
 | Area | Current implementation |
