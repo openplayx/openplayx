@@ -11,6 +11,7 @@ import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_queue.dart';
+import '../../data/metadata/metadata_retry_policy.dart';
 import '../../data/metadata/metadata_reconciler.dart';
 import '../sources/source_manager.dart';
 import 'providers/tmdb_metadata_plugin.dart';
@@ -31,9 +32,16 @@ class MetadataQueueRunner {
     MetadataRegistry? registry,
     MetadataCredentialReader? credentials,
     ArtworkService? artwork,
-  }) : queue = MetadataQueue(library.db),
+    MetadataRetryPolicy? retryPolicy,
+    DateTime Function()? clock,
+  }) : queue = MetadataQueue(
+         library.db,
+         retryPolicy: retryPolicy,
+         clock: clock,
+       ),
        // ignore: prefer_initializing_formals
        _registry = registry,
+       _clock = clock,
        _usePlatform =
            credentials == null &&
            TmdbConfig.fromSettings(library.metadata.setting).usePlatform,
@@ -51,6 +59,7 @@ class MetadataQueueRunner {
   final MetadataQueue queue;
   final ArtworkService artwork;
   final MetadataRegistry? _registry;
+  final DateTime Function()? _clock;
   final MetadataCredentialReader _credentials;
   final bool _usePlatform;
   MetadataService? _service;
@@ -155,7 +164,11 @@ class MetadataQueueRunner {
         index++
       ) {
         if (_stopped || library.isClosing) break;
-        final work = await library.writer.write(_claim, (owner, allowOnline));
+        final work = await library.writer.write(_claim, (
+          owner,
+          allowOnline,
+          _clock?.call().millisecondsSinceEpoch,
+        ));
         if (work == null) break;
         final media = work['media_id'] as String;
         _activeMedia = media;
@@ -176,15 +189,22 @@ class MetadataQueueRunner {
                     retryable: true,
                   );
             final retryable =
-                failure.retryable ||
-                [
-                  'networkUnavailable',
-                  'timeout',
-                  'rateLimited',
-                  'conflict',
-                  'cancelled',
-                ].contains(failure.code);
-            final attempts = queue.item(media)!['attempts'] as int;
+                failure.code != 'authRequired' &&
+                (failure.retryable ||
+                    MetadataRetryPolicy.transientCodes.contains(failure.code));
+            // A catalog outage must not leave readable videos without covers.
+            // Keep the original error and retry deadline even if extraction
+            // fails too. Do not perform network work in a local-only batch.
+            if (allowOnline &&
+                _valid(media, owner) &&
+                _service?.evidence(media).extra != true) {
+              try {
+                await _fallbackCover(media, owner);
+              } catch (_) {
+                // A cover is optional; retry the original operation.
+              }
+            }
+            if (!_valid(media, owner)) continue;
             await _finish(
               media,
               owner,
@@ -195,7 +215,6 @@ class MetadataQueueRunner {
                   : 'failed',
               error: failure.code,
               retryable: retryable,
-              delay: Duration(seconds: 15 * (1 << attempts.clamp(0, 5))),
             );
           }
         } finally {
@@ -285,9 +304,14 @@ class MetadataQueueRunner {
 
   static Map<String, Object?>? _claim(
     LibraryWriteScope scope,
-    (String owner, bool allowOnline) a,
+    (String owner, bool allowOnline, int? now) a,
   ) {
-    final row = MetadataQueue(scope.library).claim(a.$1, allowOnline: a.$2);
+    final row = MetadataQueue(
+      scope.library,
+      clock: a.$3 == null
+          ? null
+          : () => DateTime.fromMillisecondsSinceEpoch(a.$3!),
+    ).claim(a.$1, allowOnline: a.$2);
     return row == null ? null : Map.of(row);
   }
 
@@ -296,17 +320,23 @@ class MetadataQueueRunner {
 
   static bool _finishItem(
     LibraryWriteScope scope,
-    (String, String, String, String?, String?, int?, Duration, bool) a,
-  ) => MetadataQueue(scope.library).finish(
-    a.$1,
-    a.$2,
-    a.$3,
-    error: a.$4,
-    job: a.$5,
-    phase: a.$6,
-    delay: a.$7,
-    retryable: a.$8,
-  );
+    (String, String, String, String?, String?, int?, Duration, bool, int?) a,
+  ) =>
+      MetadataQueue(
+        scope.library,
+        clock: a.$9 == null
+            ? null
+            : () => DateTime.fromMillisecondsSinceEpoch(a.$9!),
+      ).finish(
+        a.$1,
+        a.$2,
+        a.$3,
+        error: a.$4,
+        job: a.$5,
+        phase: a.$6,
+        delay: a.$7,
+        retryable: a.$8,
+      );
 
   /// [MetadataQueue.finish] on the library writer.
   Future<bool> _finish(
@@ -318,16 +348,22 @@ class MetadataQueueRunner {
     int? phase,
     Duration delay = Duration.zero,
     bool retryable = false,
-  }) => library.writer.write(_finishItem, (
-    media,
-    owner,
-    state,
-    error,
-    job,
-    phase,
-    delay,
-    retryable,
-  ));
+  }) {
+    final retryDelay = retryable
+        ? queue.retryPolicy.delay(queue.item(media)?['attempts'] as int? ?? 0)
+        : Duration.zero;
+    return library.writer.write(_finishItem, (
+      media,
+      owner,
+      state,
+      error,
+      job,
+      phase,
+      delay > retryDelay ? delay : retryDelay,
+      retryable,
+      _clock?.call().millisecondsSinceEpoch,
+    ));
+  }
 
   Future<void> _images(String media, String owner) async {
     final selected = [

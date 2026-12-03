@@ -1,4 +1,5 @@
 import Cocoa
+import IOKit.pwr_mgt
 // FlutterMethodNotImplemented is a constant sentinel that C exports as a
 // mutable global; @preconcurrency keeps references to it from being flagged.
 @preconcurrency import FlutterMacOS
@@ -151,6 +152,62 @@ final class WindowFullScreenChannel: NSObject {
   }
 }
 
+/// One assertion per engine/window, so closing or pausing one player cannot
+/// release another player's display inhibitor.
+@MainActor
+final class ScreenAwakeChannel: NSObject {
+  nonisolated(unsafe) static var key: UInt8 = 0
+  private let channel: FlutterMethodChannel
+  private var assertion: IOPMAssertionID = 0
+
+  static func register(_ controller: FlutterViewController) {
+    let handler = ScreenAwakeChannel(controller)
+    objc_setAssociatedObject(controller, &key, handler, .OBJC_ASSOCIATION_RETAIN)
+  }
+
+  private init(_ controller: FlutterViewController) {
+    channel = FlutterMethodChannel(
+      name: "openplayx/screen_awake", binaryMessenger: controller.engine.binaryMessenger)
+    super.init()
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "setEnabled" else { result(FlutterMethodNotImplemented); return }
+      guard let self = self, let enabled = call.arguments as? Bool else {
+        result(FlutterError(code: "invalid_arguments", message: "Expected a boolean", details: nil))
+        return
+      }
+      if enabled && self.assertion == 0 {
+        let status = IOPMAssertionCreateWithName(
+          kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+          IOPMAssertionLevel(kIOPMAssertionLevelOn),
+          "OpenPlayX video playback" as CFString, &self.assertion)
+        if status != kIOReturnSuccess {
+          self.assertion = 0
+          result(FlutterError(code: "wake_lock_failed", message: "Unable to inhibit display sleep", details: status))
+          return
+        }
+      } else if !enabled {
+        self.releaseAssertion()
+      }
+      result(nil)
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(windowClosed(_:)), name: NSWindow.willCloseNotification,
+      object: controller.view.window)
+  }
+
+  @objc private func windowClosed(_ note: Notification) { releaseAssertion() }
+
+  private func releaseAssertion() {
+    if assertion != 0 { IOPMAssertionRelease(assertion); assertion = 0 }
+  }
+
+  deinit {
+    // IOKit assertions are not actor isolated; also clean up engine teardown
+    // that did not go through a normal NSWindow close.
+    if assertion != 0 { IOPMAssertionRelease(assertion) }
+  }
+}
+
 @MainActor
 class MainFlutterWindow: NSWindow {
   private var sourceAccess: FlutterMethodChannel?
@@ -234,9 +291,11 @@ class MainFlutterWindow: NSWindow {
     FlutterMultiWindowPlugin.setOnWindowCreatedCallback { controller in
       RegisterGeneratedPlugins(registry: controller)
       MainFlutterWindow.configurePlayerWindow(controller)
+      ScreenAwakeChannel.register(controller)
       WindowFullScreenChannel.register(controller)
       PictureInPictureWindowChannel.register(controller)
     }
+    ScreenAwakeChannel.register(flutterViewController)
     WindowFullScreenChannel.register(flutterViewController)
 
     sourceAccess = FlutterMethodChannel(name: "openplayx/source_access", binaryMessenger: flutterViewController.engine.binaryMessenger)

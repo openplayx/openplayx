@@ -254,13 +254,26 @@ class RemotePathSelector {
   }
 }
 
+class RemoteSessionLease {
+  RemoteSessionLease(
+    this.credential, {
+    required this.beforeConnect,
+    required this.onClose,
+  });
+  final Map<String, dynamic> credential;
+  final Future<void> Function() beforeConnect;
+  final void Function() onClose;
+}
+
 class _RemoteCoreEntry {
   _RemoteCoreEntry(this.ready);
-  final Future<(RemoteNative, int)> ready;
+  final Future<(RemoteNative, int, RemoteSessionLease?)> ready;
   int users = 0;
 }
 
 class RemoteTransport {
+  static Future<RemoteSessionLease> Function(RemoteAccessConfig)?
+  openManagedSession;
   static int _retryAttempts = 0, _retryDelayMs = 1000;
   static bool _allowCellular = true;
   static const _network = MethodChannel('openplayx/network_policy');
@@ -387,11 +400,25 @@ class RemoteTransport {
       key,
       () => _RemoteCoreEntry(
         (() async {
+          final resolver = openManagedSession;
+          if (c.managedSession != null && resolver == null)
+            throw StateError('Managed session transport unavailable');
+          final session = c.managedSession == null ? null : await resolver!(c);
           final core = RemoteNative.instance;
-          return (
-            core,
-            core.start({...c.credential, ...c.outbound}, c.remotePort),
-          );
+          try {
+            return (
+              core,
+              core.start({
+                ...c.credential,
+                ...?session?.credential,
+                ...c.outbound,
+              }, c.remotePort),
+              session,
+            );
+          } catch (_) {
+            session?.onClose();
+            rethrow;
+          }
         })(),
       ),
     );
@@ -400,16 +427,16 @@ class RemoteTransport {
       if (--entry.users == 0) {
         _cores.remove(key);
         unawaited(
-          entry.ready.then(
-            (value) => value.$1.stop(value.$2),
-            onError: (Object _) {},
-          ),
+          entry.ready.then((value) {
+            value.$3?.onClose();
+            value.$1.stop(value.$2);
+          }, onError: (Object _) {}),
         );
       }
     }
 
     try {
-      final (_, port) = await entry.ready;
+      final (_, port, session) = await entry.ready;
       selectPath(source.id, false);
       final releasePath = _holdPath(source.id);
       return RemotePathLease(
@@ -419,11 +446,14 @@ class RemoteTransport {
           releasePath();
           release();
         },
-        beforeConnect: () => checkNetworkPolicy(
-          allowCellular:
-              (source.remoteRuntimePolicy?.allowCellular ?? _allowCellular) &&
-              _allowCellular,
-        ),
+        beforeConnect: () async {
+          await session?.beforeConnect();
+          await checkNetworkPolicy(
+            allowCellular:
+                (source.remoteRuntimePolicy?.allowCellular ?? _allowCellular) &&
+                _allowCellular,
+          );
+        },
         retryAttempts:
             source.remoteRuntimePolicy?.reconnectAttempts ?? _retryAttempts,
         retryDelayMs:

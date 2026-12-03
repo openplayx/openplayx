@@ -139,6 +139,35 @@ abstract class RemoteFilePlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     final path = paths.check(request.resource.id);
+    if (config.remoteAccess?.managedSession != null) {
+      final scoped = config.copyWith(
+        remoteAccess: config.remoteAccess!.forPlaybackSession(),
+      );
+      final RemoteFilePlugin? dedicated = switch (this) {
+        WebDavPlugin p => WebDavPlugin(scoped, p._password),
+        FtpPlugin p => FtpPlugin(scoped, p._password),
+        SftpPlugin p => SftpPlugin(scoped, p._password, connector: p.connector),
+        _ => null,
+      };
+      if (dedicated != null) {
+        try {
+          final stream = await dedicated.open(path, RemotePaths.name(path));
+          return PlayableStream(
+            stream.uri,
+            release: () async {
+              try {
+                await stream.release();
+              } finally {
+                await dedicated.dispose();
+              }
+            },
+          );
+        } catch (_) {
+          await dedicated.dispose();
+          rethrow;
+        }
+      }
+    }
     return open(path, RemotePaths.name(path));
   }
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
@@ -395,6 +395,9 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                         : l.aiTaskSubmitted,
                     style: small,
                   ),
+                  if (data['reason'] ==
+                      'dv_enhancement_layer_discarded_hdr10_output')
+                    Text(l.dvHdr10LossWarning, style: small),
                   if (live != null && data['total_bytes'] is num)
                     Text(
                       '${data['transferred_bytes'] ?? 0} / ${data['total_bytes']} bytes',

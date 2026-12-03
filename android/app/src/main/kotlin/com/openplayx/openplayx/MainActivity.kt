@@ -16,6 +16,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.view.WindowManager
 import android.view.OrientationEventListener
 import io.flutter.plugin.common.EventChannel
 import io.flutter.embedding.android.FlutterActivity
@@ -97,6 +98,21 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/screen_awake")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isEnabled") {
+                    result.success((window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0)
+                } else if (call.method != "setEnabled") result.notImplemented()
+                else {
+                    val enabled = call.arguments as? Boolean
+                    if (enabled == null) result.error("invalid_arguments", "Expected a boolean", null)
+                    else {
+                        if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(null)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/device_experience")
             .setMethodCallHandler { call, result ->
                 if (call.method != "isTelevision") result.notImplemented()

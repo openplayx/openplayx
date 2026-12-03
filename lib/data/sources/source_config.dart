@@ -93,7 +93,7 @@ const scanExtensionAudioPresets = [
   'mpa', 'oga', 'aif', 'aifc', 'au', 'ra', 'gsm', 'm4b', 'adx', 'ast', //
   'mmf', 'amr', 'awb', 'act', 'mod', 'xm', 'it', 's3m', '669', 'amf', //
   'far', 'med', 'okt', 'stm', 'ult', 'dmf', 'gdm', 'imf', 'm15', 'sfx', //
-  'nsf', 'gym',
+  'nsf', 'gym', 'dsm', 'aax', 'uni', 'dsp', 'hps', 'ymf', 'nmf', 'sid',
 ];
 
 /// Every video and audio preset is selected until the user changes it.

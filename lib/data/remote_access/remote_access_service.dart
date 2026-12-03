@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
 
@@ -209,6 +210,11 @@ class RemoteAccessService {
   final Database db;
   RemoteNetwork _policy = const RemoteNetwork();
   late final RelaySubscription _emailAccount, _spaceAccount;
+  RelaySubscription get billingAccount {
+    _emailAccount.load();
+    return _emailAccount;
+  }
+
   late final StreamSubscription<void> _identitySubscription;
   RelaySubscription get account {
     _spaceAccount.load();
@@ -388,6 +394,13 @@ class RemoteAccessService {
     return RemoteAccessConfig(
       proxy: proxy.name,
       remotePort: proxy.remotePort,
+      managedSession: profile.data['meteringRequired'] == true && node != null
+          ? {
+              'spaceId': profile.userId,
+              'nodeId': node['nodeId'] as String,
+              'serviceId': proxy.name,
+            }
+          : null,
       credential: {'uuid': profile.uuid},
       remoteReady: node != null,
       outbound: node == null
@@ -598,13 +611,85 @@ class RemoteAccessService {
     _loaded = true;
   }
 
-  void _configureTransport() => RemoteTransport.configurePolicy(
-    probeTimeoutMs: network.probeTimeoutMs,
-    stabilitySeconds: network.stabilitySeconds,
-    allowCellular: network.allowCellular,
-    reconnectAttempts: network.reconnectAttempts,
-    reconnectDelayMs: network.reconnectDelayMs,
-  );
+  void _configureTransport() {
+    RemoteTransport.openManagedSession = _openManagedSession;
+    RemoteTransport.configurePolicy(
+      probeTimeoutMs: network.probeTimeoutMs,
+      stabilitySeconds: network.stabilitySeconds,
+      allowCellular: network.allowCellular,
+      reconnectAttempts: network.reconnectAttempts,
+      reconnectDelayMs: network.reconnectDelayMs,
+    );
+  }
+
+  Future<RemoteSessionLease> _openManagedSession(
+    RemoteAccessConfig config,
+  ) async {
+    final scope = config.managedSession!, owner = account;
+    final requestId =
+        '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}';
+    final body = {
+      'requestId': requestId,
+      'serviceId': scope['serviceId'],
+      'nodeId': scope['nodeId'],
+    };
+    Map<String, dynamic> value = await owner.playbackSession(
+      scope['spaceId']!,
+      body,
+    );
+    final sessionId = value['sessionId'] as String;
+    try {
+      for (var attempt = 0; value['ready'] != true; attempt++) {
+        if (attempt >= 30)
+          throw const RelayApiException('relay_policy_pending', 503);
+        await Future<void>.delayed(const Duration(seconds: 1));
+        value = await owner.playbackSession(scope['spaceId']!, body);
+      }
+    } catch (_) {
+      unawaited(
+        owner
+            .playbackSession(scope['spaceId']!, {
+              'action': 'close',
+            }, sessionId: sessionId)
+            .catchError((Object _) => <String, dynamic>{}),
+      );
+      rethrow;
+    }
+    var expires = DateTime.parse(value['expiresAt'] as String),
+        closed = false,
+        renewing = false;
+    final timer = Timer.periodic(const Duration(seconds: 40), (_) async {
+      if (closed || renewing) return;
+      renewing = true;
+      try {
+        final next = await owner.playbackSession(scope['spaceId']!, {
+          'action': 'renew',
+        }, sessionId: sessionId);
+        expires = DateTime.parse(next['expiresAt'] as String);
+      } catch (_) {
+      } finally {
+        renewing = false;
+      }
+    });
+    return RemoteSessionLease(
+      Map<String, dynamic>.from(value['credential'] as Map),
+      beforeConnect: () async {
+        if (closed || !expires.isAfter(DateTime.now()))
+          throw const RelayApiException('session_expired', 403);
+      },
+      onClose: () {
+        closed = true;
+        timer.cancel();
+        unawaited(
+          owner
+              .playbackSession(scope['spaceId']!, {
+                'action': 'close',
+              }, sessionId: sessionId)
+              .catchError((Object _) => <String, dynamic>{}),
+        );
+      },
+    );
+  }
 
   Future<void> _write(RemoteNetwork next) async {
     next.validate();

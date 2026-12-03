@@ -6603,6 +6603,72 @@ abstract class AppLocalizations {
   /// **'Transcode to a new file with a preset'**
   String get catTranscodeDesc;
 
+  /// No description provided for @dvHdr10LossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'HDR10 export only. Dolby Vision metadata and the enhancement layer were removed; FEL detail is lost.'**
+  String get dvHdr10LossWarning;
+
+  /// No description provided for @catDetectSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect intros and outros'**
+  String get catDetectSkips;
+
+  /// No description provided for @catDetectSkipsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare season audio locally and correct skip intervals'**
+  String get catDetectSkipsDesc;
+
+  /// No description provided for @skipIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intro'**
+  String get skipIntro;
+
+  /// No description provided for @skipOutro.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip outro'**
+  String get skipOutro;
+
+  /// No description provided for @skipAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust skip interval'**
+  String get skipAdjust;
+
+  /// No description provided for @skipStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start to current position'**
+  String get skipStartHere;
+
+  /// No description provided for @skipEndHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Set end to current position'**
+  String get skipEndHere;
+
+  /// No description provided for @skipDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for this playback'**
+  String get skipDismiss;
+
+  /// No description provided for @catExtractSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract subtitles'**
+  String get catExtractSubtitle;
+
+  /// No description provided for @catExtractSubtitleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Export embedded text or bitmap subtitle tracks'**
+  String get catExtractSubtitleDesc;
+
   /// No description provided for @catExtractAudio.
   ///
   /// In en, this message translates to:
@@ -10112,6 +10178,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Progress restored'**
   String get syncEventRestore;
+
+  /// No description provided for @billingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get billingTitle;
+
+  /// No description provided for @billingLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in and link your account in Space settings before purchasing.'**
+  String get billingLoginRequired;
+
+  /// No description provided for @billingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription information is unavailable. Please try again later.'**
+  String get billingUnavailable;
+
+  /// No description provided for @billingNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions are not available yet.'**
+  String get billingNotConfigured;
+
+  /// No description provided for @billingRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh usage'**
+  String get billingRefresh;
+
+  /// No description provided for @billingRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get billingRestore;
+
+  /// No description provided for @billingManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get billingManage;
+
+  /// No description provided for @billingBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get billingBuy;
+
+  /// No description provided for @billingUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get billingUsed;
+
+  /// No description provided for @billingAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get billingAvailable;
+
+  /// No description provided for @billingReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved for active sessions'**
+  String get billingReserved;
+
+  /// No description provided for @billingHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting usage reconciliation'**
+  String get billingHeld;
+
+  /// No description provided for @billingExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Current period ends'**
+  String get billingExpiry;
+
+  /// No description provided for @billingMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'per month'**
+  String get billingMonthly;
+
+  /// No description provided for @billingProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for purchase confirmation…'**
+  String get billingProcessing;
+
+  /// No description provided for @billingOriginalChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage this subscription in the original purchase channel.'**
+  String get billingOriginalChannel;
+
+  /// No description provided for @billingStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store or subscription products are unavailable on this device.'**
+  String get billingStoreUnavailable;
+
+  /// No description provided for @billingPurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase could not be confirmed. Refresh or restore purchases to retry.'**
+  String get billingPurchaseFailed;
+
+  /// No description provided for @billingPlanFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get billingPlanFree;
+
+  /// No description provided for @billingPlanFamily6.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Basic'**
+  String get billingPlanFamily6;
+
+  /// No description provided for @billingPlanFamily12.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Plus'**
+  String get billingPlanFamily12;
+
+  /// No description provided for @billingPlanRelay30.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay Light'**
+  String get billingPlanRelay30;
+
+  /// No description provided for @billingPlanRelay100.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay Standard'**
+  String get billingPlanRelay100;
+
+  /// No description provided for @billingPlanRelay500.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay Large'**
+  String get billingPlanRelay500;
+
+  /// No description provided for @billingRestoreBeforeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore your purchases before changing this subscription.'**
+  String get billingRestoreBeforeChange;
+
+  /// No description provided for @billingPurchaseInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A purchase is already in progress. Finish it or try again later.'**
+  String get billingPurchaseInProgress;
+
+  /// No description provided for @billingQuotaExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Space has used its Relay allowance. Upgrade or wait for the next period.'**
+  String get billingQuotaExhausted;
+
+  /// No description provided for @billingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A little more room for everyone at home.'**
+  String get billingIntro;
+
+  /// No description provided for @billingCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get billingCurrentPlan;
+
+  /// No description provided for @billingNoSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription needed'**
+  String get billingNoSubscription;
+
+  /// No description provided for @billingFreeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours to use, even without a subscription.'**
+  String get billingFreeDescription;
+
+  /// No description provided for @billingChoosePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your plan'**
+  String get billingChoosePlan;
+
+  /// No description provided for @billingPricePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Price unavailable'**
+  String get billingPricePending;
+
+  /// No description provided for @billingMonthlyTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} GB / month'**
+  String billingMonthlyTraffic(String amount);
+
+  /// No description provided for @billingMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} family members'**
+  String billingMembers(int count);
+
+  /// No description provided for @billingSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {amount} MB/s'**
+  String billingSpeed(String amount);
+
+  /// No description provided for @usageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get usageTitle;
+
+  /// No description provided for @usageIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your official Relay allowance, at a glance.'**
+  String get usageIntro;
+
+  /// No description provided for @usageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount} GB this cycle'**
+  String usageTotal(String amount);
+
+  /// No description provided for @usageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} GB used'**
+  String usageUsed(String amount);
+
+  /// No description provided for @usageProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} GB used of {total} GB. The bar also includes temporarily occupied allowance.'**
+  String usageProgress(String used, String total);
+
+  /// No description provided for @usageRenews.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowance refreshes {date}'**
+  String usageRenews(String date);
+
+  /// No description provided for @usageEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Current cycle ends {date}'**
+  String usageEnds(String date);
+
+  /// No description provided for @usageViewPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get usageViewPlans;
+
+  /// No description provided for @usageScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.'**
+  String get usageScope;
+
+  /// No description provided for @usageDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'How usage is counted'**
+  String get usageDetails;
+
+  /// No description provided for @usageReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily reserved'**
+  String get usageReserved;
+
+  /// No description provided for @usageReservedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Active connections reserve a small allowance. Unused bytes return when the connection settles.'**
+  String get usageReservedDescription;
+
+  /// No description provided for @usageHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting review'**
+  String get usageHeld;
+
+  /// No description provided for @usageHeldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'These transfer records need review. They are held separately from confirmed usage until resolved.'**
+  String get usageHeldDescription;
+
+  /// No description provided for @usageNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage tracking is not available yet. Your plan will appear here once it is enabled.'**
+  String get usageNotEnabled;
+
+  /// No description provided for @plAudioCdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.'**
+  String get plAudioCdRequired;
+
+  /// No description provided for @plProtectedAudioUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.'**
+  String get plProtectedAudioUnsupported;
 }
 
 class _AppLocalizationsDelegate

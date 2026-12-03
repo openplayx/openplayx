@@ -133,17 +133,57 @@ void main() {
     }
   });
 
-  test('network failure never triggers a fallback', () async {
-    catalog.failure = PluginException(
-      'networkUnavailable',
-      'offline',
-      retryable: true,
-    );
-    await run();
-    expect(artwork.fetched, isEmpty);
-    expect(library.metadata.selectedArtwork(media), isNull);
-    expect(worker.queue.item(media)!['state'], 'queued');
-  });
+  test(
+    'network failure publishes a fallback and preserves the retry',
+    () async {
+      catalog.failure = PluginException(
+        'networkUnavailable',
+        'offline',
+        retryable: true,
+      );
+      await run();
+      expect(artwork.fetched, hasLength(1));
+      expect(library.metadata.selectedArtwork(media), isNotNull);
+      expect(worker.queue.item(media)!['state'], 'queued');
+      expect(worker.queue.item(media)!['error_code'], 'networkUnavailable');
+      expect(
+        worker.queue.item(media)!['next_at'],
+        greaterThan(DateTime.now().millisecondsSinceEpoch),
+      );
+    },
+  );
+
+  test(
+    'failed extraction preserves the original network error and retries',
+    () async {
+      catalog.failure = const PluginException(
+        'timeout',
+        'timeout',
+        retryable: true,
+      );
+      artwork.fail = true;
+      await run();
+      expect(library.metadata.selectedArtwork(media), isNull);
+      expect(worker.queue.item(media)!['state'], 'queued');
+      expect(worker.queue.item(media)!['error_code'], 'timeout');
+      expect(worker.queue.item(media)!['attempts'], 1);
+    },
+  );
+
+  test(
+    'stopping during an outage cover does not publish or finish stale work',
+    () async {
+      catalog.failure = const PluginException(
+        'timeout',
+        'timeout',
+        retryable: true,
+      );
+      artwork.onLoad = worker.stop;
+      await run();
+      expect(library.metadata.selectedArtwork(media), isNull);
+      expect(worker.queue.item(media)!['state'], 'queued');
+    },
+  );
 
   test('old waiting items are retried after the cover rule upgrade', () async {
     catalog.records = [catalog.movie('1'), catalog.movie('2')];

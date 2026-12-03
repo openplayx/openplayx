@@ -354,6 +354,32 @@ class SmbPlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     final path = _path(request.resource.id);
+    if (config.remoteAccess?.managedSession != null &&
+        !config.remoteAccess!.managedSession!.containsKey('playbackKey')) {
+      final scoped = config.copyWith(
+            remoteAccess: config.remoteAccess!.forPlaybackSession(),
+          ),
+          dedicated = SmbPlugin.withAccess(
+            scoped,
+            SmbAccess(scoped, _access._password, connector: _access.connector),
+          );
+      try {
+        final stream = await dedicated.resolve(request, context);
+        return PlayableStream(
+          stream.uri,
+          release: () async {
+            try {
+              await stream.release();
+            } finally {
+              await dedicated.dispose();
+            }
+          },
+        );
+      } catch (_) {
+        await dedicated.dispose();
+        rethrow;
+      }
+    }
     final (connection, file) = await _access.run((connection) async {
       final file = await connection.file(path);
       if (!file.isExists || file.isDirectory()) {

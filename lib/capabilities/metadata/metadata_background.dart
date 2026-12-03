@@ -50,7 +50,7 @@ void metadataCallbackDispatcher() {
         return !runner.queue.pending(allowOnline: online);
       } catch (error, stack) {
         await reportDiagnostic(error, DiagnosticRole.background, stack);
-        // Native retry is bounded by the queue's per-item attempt count. Never
+        // Per-item deadlines bound request frequency across native retries. Never
         // put tokens, private paths or provider exception bodies into WorkData.
         return false;
       } finally {
@@ -158,9 +158,10 @@ Future<void> tvosMetadataBackgroundMain() async {
     await runner.reconcile();
     await runner.runBatch(allowOnline: true);
     succeeded = !runner.queue.pending(allowOnline: true);
-    if (!succeeded)
+    if (!succeeded) {
       await const MethodChannel('openplayx/tvos')
           .invokeMethod<void>('scheduleMetadata', {'online': true});
+    }
   } finally {
     await runner?.dispose();
     await sources?.dispose();
@@ -180,7 +181,8 @@ class TVOSMetadataScheduler implements MetadataScheduler {
 
   @override
   Future<void> schedule({bool collect = true, bool online = true}) async {
-    if (native && (collect || online))
+    if (native && (collect || online)) {
       await _channel.invokeMethod<void>('scheduleMetadata', {'online': online});
+    }
   }
 }

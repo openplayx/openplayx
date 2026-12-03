@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
+import 'package:openplayx_ffmpeg/openplayx_ffmpeg.dart' as processing;
 
 import '../../data/storage/app_directories.dart';
 
@@ -392,8 +393,9 @@ class ArtworkService {
           .toList();
       result = await runArtworkCacheOperation(request);
     }
-    if (result == 'quotaExceeded')
+    if (result == 'quotaExceeded') {
       throw PluginException('quotaExceeded', appStrings.errArtworkQuota);
+    }
   }
 
   Future<void> trim() async {
@@ -405,8 +407,9 @@ class ArtworkService {
   }
 
   Future<File> _publish(File temporary, File file, int length) async {
-    if (_closed)
+    if (_closed) {
       throw PluginException('cancelled', appStrings.errArtworkCancelled);
+    }
     await _cacheOperation({
       'operation': 'publish',
       'key': file.uri.pathSegments.last,
@@ -422,6 +425,7 @@ class ArtworkService {
     final dir = await _root();
     final file = File('${dir.path}/${job.key}');
     File? temporary;
+    File? webpTemporary;
     try {
       final List<int> bytes;
       if (artwork.id.startsWith(videoCoverPrefix) && artwork.source != null) {
@@ -535,6 +539,37 @@ class ArtworkService {
       );
       await temporary.writeAsBytes(bytes, flush: true);
       _checkJob(job);
+      // Existing cache keys remain valid: JPEG entries are decoded as before.
+      // Convert newly fetched JPEG posters/stills only when WebP is smaller.
+      // PNG logos retain transparency and their original bytes.
+      if (jpeg && sources.switches.enabled(MediaProcessingService.providerId)) {
+        final engine = MediaProcessingService.sharedProcessor;
+        try {
+          final caps = await engine.capabilities();
+          if (caps.encoders.contains('libwebp')) {
+            final probe = await engine.probe(temporary.path);
+            final plan = processing.MediaPlanner.plan(
+              processing.MediaPreset.imagePreviewWebp,
+              probe,
+              caps,
+              const processing.PlanRequest(time: Duration.zero),
+            );
+            webpTemporary = File('${temporary.path}.webp');
+            final conversion = engine.submit(
+              plan,
+              input: temporary.path,
+              output: webpTemporary.path,
+            );
+            final result = await conversion.done;
+            _checkJob(job);
+            if (result.succeeded && (result.bytes ?? maxBytes) < bytes.length) {
+              return await _publish(webpTemporary, file, result.bytes!);
+            }
+          }
+        } on processing.MediaException {
+          // Processing is optional on platforms without the codec build.
+        }
+      }
       _checkJob(job);
       _checkJob(job);
       return await _publish(temporary, file, bytes.length);
@@ -543,6 +578,9 @@ class ArtworkService {
       job.request = null;
       if (temporary != null && await temporary.exists()) {
         await temporary.delete();
+      }
+      if (webpTemporary != null && await webpTemporary.exists()) {
+        await webpTemporary.delete();
       }
     }
   }

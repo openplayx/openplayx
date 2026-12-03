@@ -9,6 +9,78 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "resources/app_icon.h"
 
+// GTK delegates idle/suspend inhibition to the desktop session manager.
+// Keep a cookie per window and release it even if Dart cannot finish closing.
+typedef struct {
+  GtkApplication* application;
+  GtkWindow* window;
+  FlMethodChannel* channel;
+  guint cookie;
+} ScreenAwakeBridge;
+
+static void screen_awake_release(ScreenAwakeBridge* bridge) {
+  if (bridge->cookie != 0) {
+    gtk_application_uninhibit(bridge->application, bridge->cookie);
+    bridge->cookie = 0;
+  }
+}
+
+static void screen_awake_free(gpointer data) {
+  auto* bridge = static_cast<ScreenAwakeBridge*>(data);
+  screen_awake_release(bridge);
+  g_clear_object(&bridge->channel);
+  g_clear_object(&bridge->application);
+  g_free(bridge);
+}
+
+static void screen_awake_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer data) {
+  auto* bridge = static_cast<ScreenAwakeBridge*>(data);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  FlValue* args = fl_method_call_get_args(call);
+  if (g_strcmp0(fl_method_call_get_name(call), "setEnabled") != 0) {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  } else if (!args || fl_value_get_type(args) != FL_VALUE_TYPE_BOOL) {
+    response = FL_METHOD_RESPONSE(fl_method_error_response_new(
+        "invalid_arguments", "Expected a boolean", nullptr));
+  } else {
+    if (!fl_value_get_bool(args)) {
+      screen_awake_release(bridge);
+    } else if (bridge->cookie == 0 && bridge->application) {
+      bridge->cookie = gtk_application_inhibit(
+          bridge->application, bridge->window,
+          static_cast<GtkApplicationInhibitFlags>(GTK_APPLICATION_INHIBIT_IDLE | GTK_APPLICATION_INHIBIT_SUSPEND),
+          "OpenPlayX video playback");
+    }
+    if (fl_value_get_bool(args) && bridge->cookie == 0) {
+      response = FL_METHOD_RESPONSE(fl_method_error_response_new(
+          "wake_lock_failed", "Desktop session did not grant a sleep inhibitor", nullptr));
+    } else {
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    }
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+
+static void configure_screen_awake(FlPluginRegistry* registry) {
+  GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(FL_VIEW(registry)));
+  if (!GTK_IS_WINDOW(window)) return;
+  g_autoptr(FlPluginRegistrar) registrar =
+      fl_plugin_registry_get_registrar_for_plugin(registry, "OpenPlayXScreenAwake");
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  auto* bridge = g_new0(ScreenAwakeBridge, 1);
+  bridge->window = GTK_WINDOW(window);
+  GApplication* application = g_application_get_default();
+  if (GTK_IS_APPLICATION(application)) {
+    bridge->application = GTK_APPLICATION(g_object_ref(application));
+  }
+  bridge->channel = fl_method_channel_new(
+      fl_plugin_registrar_get_messenger(registrar), "openplayx/screen_awake", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      bridge->channel, screen_awake_method_cb, bridge, nullptr);
+  g_object_set_data_full(G_OBJECT(window), "openplayx-screen-awake", bridge, screen_awake_free);
+  g_signal_connect_swapped(window, "destroy", G_CALLBACK(screen_awake_release), bridge);
+}
+
 // Per player window: holds back a native close until Dart stopped playback,
 // then lets the `close` call through.
 typedef struct {
@@ -204,12 +276,14 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  configure_screen_awake(FL_PLUGIN_REGISTRY(view));
 
   // Playback opens in its own window with its own engine, which needs the
   // plugins registered and the close bridge.
   desktop_multi_window_plugin_set_window_created_callback(
       [](FlPluginRegistry* registry) {
         fl_register_plugins(registry);
+        configure_screen_awake(registry);
         configure_player_window(registry);
       });
 

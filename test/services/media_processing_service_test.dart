@@ -294,10 +294,13 @@ void main() {
       processor: service.processor,
     );
     final probe = await service.probe(ref);
+    final caps = await service.capabilities();
     final plan = MediaPlanner.plan(
-      MediaPreset.imagePreview,
+      caps.encoders.contains('libwebp')
+          ? MediaPreset.imagePreviewWebp
+          : MediaPreset.imagePreview,
       probe,
-      await service.capabilities(),
+      caps,
       PlanRequest(
         time: Duration(microseconds: probe.duration!.inMicroseconds ~/ 5),
       ),

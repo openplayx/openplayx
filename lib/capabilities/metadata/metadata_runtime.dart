@@ -128,7 +128,7 @@ class MetadataRuntime with WidgetsBindingObserver {
         if (queue.pending()) {
           await scheduler.schedule(collect: queue.pending(allowOnline: false));
         }
-      } else if (_runner!.queue.pending() && _draining == null) {
+      } else if (_runner!.queue.ready() && _draining == null) {
         final runner = _runner!;
         _draining = runner.runBatch().whenComplete(() {
           _draining = null;

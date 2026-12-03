@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
 import '../../../data/analytics/analytics_service.dart';
 import '../../../data/analytics/playback_analytics.dart';
+import '../../../capabilities/display/screen_awake.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../../data/diagnostics/diagnostics_bootstrap.dart';
+import '../../../capabilities/playback/smart_playlist.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/files/local_media_picker.dart';
 import '../../../data/remote_access/remote_transport.dart';
@@ -42,7 +45,8 @@ class PlayerController extends ChangeNotifier {
     required this.onBoostEnded,
     LibraryService? library,
     RecognizedSubtitleRepository? recognizedSubtitles,
-  }) {
+    ScreenAwakeSession? screenAwake,
+  }) : _screenAwake = screenAwake ?? ScreenAwakeSession() {
     history = PlaybackHistory(
       backend: backend,
       attempt: attempt,
@@ -87,6 +91,15 @@ class PlayerController extends ChangeNotifier {
 
   final PlayerBackend backend;
   final SourceManager sources;
+  final ScreenAwakeSession _screenAwake;
+
+  void _syncScreenAwake() => _screenAwake.setPlaying(
+    !_disposed &&
+        !_state.closing &&
+        !_state.background &&
+        _state.hasMedia &&
+        backend.value.status == PlaybackStatus.playing,
+  );
 
   /// A playback command failed; the controls should show the error.
   final void Function() onCommandFailed;
@@ -149,9 +162,26 @@ class PlayerController extends ChangeNotifier {
   /// True once the owning view is gone.
   bool get disposed => _disposed;
 
+  void _recordLifecycle(String event, {Map<String, Object> data = const {}}) {
+    unawaited(
+      recordDiagnosticBreadcrumb(
+        'playback',
+        event,
+        data: {
+          'media_epoch': _mediaEpoch,
+          'status': backend.value.status.name,
+          'has_media': _state.hasMedia,
+          'background': _state.background,
+          ...data,
+        },
+      ),
+    );
+  }
+
   void _set(PlayerState state) {
     if (_disposed) return;
     _state = state;
+    _syncScreenAwake();
     notifyListeners();
   }
 
@@ -174,6 +204,21 @@ class PlayerController extends ChangeNotifier {
     try {
       await action();
     } catch (error, stack) {
+      if (error is MediaInputUnsupported) {
+        if (!_disposed) {
+          _set(
+            _state.copyWith(
+              error: () => switch (error.problem) {
+                MediaInputProblem.audioDiscRequired =>
+                  PlayerError.audioDiscRequired,
+                MediaInputProblem.protectedAudio => PlayerError.protectedAudio,
+              },
+            ),
+          );
+          onCommandFailed();
+        }
+        return;
+      }
       unawaited(reportDiagnostic(error, DiagnosticRole.player, stack));
       debugPrint('Playback command failed: $error\n$stack');
       if (!_disposed) {
@@ -192,6 +237,7 @@ class PlayerController extends ChangeNotifier {
   /// Phones pause in the background and stay paused until they return.
   void setBackground(bool background) {
     _state = _state.copyWith(background: background);
+    _syncScreenAwake();
     if (background && _state.hasMedia) unawaited(command(backend.pause));
   }
 
@@ -206,6 +252,10 @@ class PlayerController extends ChangeNotifier {
   /// Switches to a new media named [name]: saves and forgets the previous
   /// one, clears the error and every per-media state.
   void beginMedia(String name) {
+    _recordLifecycle(
+      'media_selected',
+      data: {'replacing_media': _state.hasMedia},
+    );
     _mediaEpoch++;
     _tracked = _played = _restored = false;
     _remoteSource = null;
@@ -217,12 +267,40 @@ class PlayerController extends ChangeNotifier {
 
   /// Opens a picked local file (after [beginMedia]).
   Future<void> openLocal(LocalMedia media) async {
+    _recordLifecycle('open_started', data: {'source': 'local_picker'});
+    if (media.uri.isScheme('file') &&
+        media.uri.path.toLowerCase().endsWith('.xsp')) {
+      final epoch = _mediaEpoch;
+      await command(() async {
+        final next = await openSongSmartPlaylist(
+          File.fromUri(media.uri),
+          await history.ensureLibrary(),
+          sources,
+        );
+        if (_disposed || epoch != _mediaEpoch) {
+          await next.release();
+          return;
+        }
+        final previous = _stream;
+        _stream = next;
+        try {
+          await backend.open(next.uri);
+          await backend.setSpeed(tools.state.speed);
+        } finally {
+          await previous?.release();
+        }
+      });
+      _recordLifecycle('open_finished', data: {'failed': _state.error != null});
+      if (_state.background && !_disposed) await command(backend.pause);
+      return;
+    }
     await command(() async {
       await backend.open(media.uri);
       await backend.setSpeed(tools.state.speed);
       await _stream?.release();
       _stream = null;
     });
+    _recordLifecycle('open_finished', data: {'failed': _state.error != null});
     if (_state.error == null && media.uri.scheme == 'file') {
       unawaited(history.trackLocal(media));
     }
@@ -232,6 +310,7 @@ class PlayerController extends ChangeNotifier {
   /// Opens a stream picked from a source (after [beginMedia]); the player
   /// holds the stream until the next media or stop.
   Future<void> openSelection(SourceSelection selection) async {
+    _recordLifecycle('open_started', data: {'source': 'source_selection'});
     final previous = _stream;
     _stream = selection.stream;
     await command(() async {
@@ -247,6 +326,7 @@ class PlayerController extends ChangeNotifier {
       }
       await backend.setSpeed(tools.state.speed);
     });
+    _recordLifecycle('open_finished', data: {'failed': _state.error != null});
     await previous?.release();
     final ref = selection.ref;
     _remoteSource = ref?.instanceId;
@@ -276,6 +356,7 @@ class PlayerController extends ChangeNotifier {
   Future<void> stopMedia({
     required Future<void> Function() restoreDisplay,
   }) async {
+    _recordLifecycle('stop_started');
     _mediaEpoch++;
     history.checkpoint(force: true);
     _analytics.finish();
@@ -283,6 +364,7 @@ class PlayerController extends ChangeNotifier {
     await restoreDisplay();
     history.finish();
     await releaseStream();
+    _recordLifecycle('stop_finished');
   }
 
   /// Forgets the stopped media.
@@ -303,6 +385,7 @@ class PlayerController extends ChangeNotifier {
   /// Follows every playback change: resume, progress, seeks, loops, end of
   /// the media, boost and background pause.
   void onPlayback() {
+    _syncScreenAwake();
     final snapshot = backend.value;
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
@@ -321,6 +404,10 @@ class PlayerController extends ChangeNotifier {
     if (_lastStatus != snapshot.status) {
       final previous = _lastStatus;
       _lastStatus = snapshot.status;
+      _recordLifecycle(
+        'status_changed',
+        data: {'previous_status': previous.name},
+      );
       if (snapshot.status == PlaybackStatus.ended &&
           previous != PlaybackStatus.ended) {
         tools.onEnded(hasMedia: _state.hasMedia);
@@ -346,6 +433,7 @@ class PlayerController extends ChangeNotifier {
     // Defer until the backend has finished notifying listeners.
     final recovery = Future<void>(() async {
       if (_disposed || epoch != _mediaEpoch || _stream != stream) return;
+      _recordLifecycle('stream_recovery_started');
       await backend.stop();
       final next = await stream.retry(releaseCurrent: true);
       if (next == null) return;
@@ -361,6 +449,7 @@ class PlayerController extends ChangeNotifier {
       _stream = next;
       await backend.open(next.uri);
       await backend.setSpeed(tools.state.speed);
+      _recordLifecycle('stream_recovery_opened');
       if (_state.background && !_disposed) await backend.pause();
     });
     _streamRecovery = recovery;
@@ -373,10 +462,12 @@ class PlayerController extends ChangeNotifier {
   /// backend are released by their owner afterwards.
   @override
   void dispose() {
+    _recordLifecycle('controller_disposing');
     _mediaEpoch++;
     _analytics.finish();
     history.dispose();
     _disposed = true;
+    _screenAwake.dispose();
     unawaited(_pathChanges?.cancel());
     backend.removeListener(onPlayback);
     tools.dispose();

@@ -3445,6 +3445,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catTranscodeDesc => '按预设转码为新文件';
 
   @override
+  String get dvHdr10LossWarning =>
+      '此产物仅保留 HDR10 基础层，已移除 Dolby Vision 元数据和增强层；FEL 的额外画面信息会丢失。';
+
+  @override
+  String get catDetectSkips => '识别片头片尾';
+
+  @override
+  String get catDetectSkipsDesc => '在本机对比同季音频并修正跳过区间';
+
+  @override
+  String get skipIntro => '跳过片头';
+
+  @override
+  String get skipOutro => '跳过片尾';
+
+  @override
+  String get skipAdjust => '调整跳过区间';
+
+  @override
+  String get skipStartHere => '起点设为当前位置';
+
+  @override
+  String get skipEndHere => '终点设为当前位置';
+
+  @override
+  String get skipDismiss => '本次播放隐藏';
+
+  @override
+  String get catExtractSubtitle => '提取字幕';
+
+  @override
+  String get catExtractSubtitleDesc => '导出内嵌文字或图形字幕轨';
+
+  @override
   String get catExtractAudio => '提取音频';
 
   @override
@@ -5277,6 +5311,182 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncEventRestore => '已恢复进度';
+
+  @override
+  String get billingTitle => '订阅';
+
+  @override
+  String get billingLoginRequired => '请先在空间设置中登录并关联账号，再购买订阅。';
+
+  @override
+  String get billingUnavailable => '暂时无法获取订阅信息，请稍后重试。';
+
+  @override
+  String get billingNotConfigured => '订阅购买暂未开放。';
+
+  @override
+  String get billingRefresh => '刷新用量';
+
+  @override
+  String get billingRestore => '恢复购买';
+
+  @override
+  String get billingManage => '管理订阅';
+
+  @override
+  String get billingBuy => '订阅';
+
+  @override
+  String get billingUsed => '已用流量';
+
+  @override
+  String get billingAvailable => '可用流量';
+
+  @override
+  String get billingReserved => '会话预留中';
+
+  @override
+  String get billingHeld => '待核对流量';
+
+  @override
+  String get billingExpiry => '本期到期时间';
+
+  @override
+  String get billingMonthly => '每月';
+
+  @override
+  String get billingProcessing => '正在等待购买确认…';
+
+  @override
+  String get billingOriginalChannel => '请在原购买渠道管理此订阅。';
+
+  @override
+  String get billingStoreUnavailable => '此设备暂时无法使用商店订阅，请稍后重试。';
+
+  @override
+  String get billingPurchaseFailed => '尚未确认购买结果，请刷新或恢复购买重试。';
+
+  @override
+  String get billingPlanFree => '免费版';
+
+  @override
+  String get billingPlanFamily6 => '家庭基础版';
+
+  @override
+  String get billingPlanFamily12 => '家庭高级版';
+
+  @override
+  String get billingPlanRelay30 => 'Relay 轻量版';
+
+  @override
+  String get billingPlanRelay100 => 'Relay 标准版';
+
+  @override
+  String get billingPlanRelay500 => 'Relay 大流量版';
+
+  @override
+  String get billingRestoreBeforeChange => '请先恢复购买，再变更订阅。';
+
+  @override
+  String get billingPurchaseInProgress => '已有购买流程进行中，请先完成或稍后重试。';
+
+  @override
+  String get billingQuotaExhausted => '空间的 Relay 额度已用完，请升级或等待下个账期。';
+
+  @override
+  String get billingIntro => '为家人共享与远程播放，选一个合适的套餐。';
+
+  @override
+  String get billingCurrentPlan => '当前套餐';
+
+  @override
+  String get billingNoSubscription => '无需订阅';
+
+  @override
+  String get billingFreeDescription => '不订阅，也能享用这些基础权益。';
+
+  @override
+  String get billingChoosePlan => '选择套餐';
+
+  @override
+  String get billingPricePending => '价格待确认';
+
+  @override
+  String billingMonthlyTraffic(String amount) {
+    return '$amount GB / 月';
+  }
+
+  @override
+  String billingMembers(int count) {
+    return '$count 位家庭成员';
+  }
+
+  @override
+  String billingSpeed(String amount) {
+    return '最高 $amount MB/s';
+  }
+
+  @override
+  String get usageTitle => '用量';
+
+  @override
+  String get usageIntro => '这个月的流量，一眼就清楚。';
+
+  @override
+  String usageTotal(String amount) {
+    return '本期共 $amount GB';
+  }
+
+  @override
+  String usageUsed(String amount) {
+    return '已用 $amount GB';
+  }
+
+  @override
+  String usageProgress(String used, String total) {
+    return '共 $total GB，已用 $used GB。进度也包含暂时占用的额度。';
+  }
+
+  @override
+  String usageRenews(String date) {
+    return '$date 更新额度';
+  }
+
+  @override
+  String usageEnds(String date) {
+    return '本期至 $date';
+  }
+
+  @override
+  String get usageViewPlans => '看套餐';
+
+  @override
+  String get usageScope => '仅通过官方 Relay 的传输消耗额度。局域网直连和自建 Relay 不消耗这份流量。';
+
+  @override
+  String get usageDetails => '用量明细与说明';
+
+  @override
+  String get usageReserved => '传输暂占';
+
+  @override
+  String get usageReservedDescription => '正在传输的连接会暂占少量额度，结算后未用完的部分会返还。';
+
+  @override
+  String get usageHeld => '核对中';
+
+  @override
+  String get usageHeldDescription => '这部分传输记录需要核对，暂时占用额度，不计入已用流量。';
+
+  @override
+  String get usageNotEnabled => '流量计量尚未启用，启用后可在这里查看剩余额度。';
+
+  @override
+  String get plAudioCdRequired => 'CDA 只是音乐 CD 的音轨索引。请插入原始光盘，从 Windows 光驱打开音轨。';
+
+  @override
+  String get plProtectedAudioUnsupported =>
+      '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8719,6 +8929,40 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get catTranscodeDesc => '按预设转码为新文件';
 
   @override
+  String get dvHdr10LossWarning =>
+      '此产物仅保留 HDR10 基础层，已移除 Dolby Vision 元数据和增强层；FEL 的额外画面信息会丢失。';
+
+  @override
+  String get catDetectSkips => '识别片头片尾';
+
+  @override
+  String get catDetectSkipsDesc => '在本机对比同季音频并修正跳过区间';
+
+  @override
+  String get skipIntro => '跳过片头';
+
+  @override
+  String get skipOutro => '跳过片尾';
+
+  @override
+  String get skipAdjust => '调整跳过区间';
+
+  @override
+  String get skipStartHere => '起点设为当前位置';
+
+  @override
+  String get skipEndHere => '终点设为当前位置';
+
+  @override
+  String get skipDismiss => '本次播放隐藏';
+
+  @override
+  String get catExtractSubtitle => '提取字幕';
+
+  @override
+  String get catExtractSubtitleDesc => '导出内嵌文字或图形字幕轨';
+
+  @override
   String get catExtractAudio => '提取音频';
 
   @override
@@ -10551,6 +10795,182 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncEventRestore => '已恢复进度';
+
+  @override
+  String get billingTitle => '订阅';
+
+  @override
+  String get billingLoginRequired => '请先在空间设置中登录并关联账号，再购买订阅。';
+
+  @override
+  String get billingUnavailable => '暂时无法获取订阅信息，请稍后重试。';
+
+  @override
+  String get billingNotConfigured => '订阅购买暂未开放。';
+
+  @override
+  String get billingRefresh => '刷新用量';
+
+  @override
+  String get billingRestore => '恢复购买';
+
+  @override
+  String get billingManage => '管理订阅';
+
+  @override
+  String get billingBuy => '订阅';
+
+  @override
+  String get billingUsed => '已用流量';
+
+  @override
+  String get billingAvailable => '可用流量';
+
+  @override
+  String get billingReserved => '会话预留中';
+
+  @override
+  String get billingHeld => '待核对流量';
+
+  @override
+  String get billingExpiry => '本期到期时间';
+
+  @override
+  String get billingMonthly => '每月';
+
+  @override
+  String get billingProcessing => '正在等待购买确认…';
+
+  @override
+  String get billingOriginalChannel => '请在原购买渠道管理此订阅。';
+
+  @override
+  String get billingStoreUnavailable => '此设备暂时无法使用商店订阅，请稍后重试。';
+
+  @override
+  String get billingPurchaseFailed => '尚未确认购买结果，请刷新或恢复购买重试。';
+
+  @override
+  String get billingPlanFree => '免费版';
+
+  @override
+  String get billingPlanFamily6 => '家庭基础版';
+
+  @override
+  String get billingPlanFamily12 => '家庭高级版';
+
+  @override
+  String get billingPlanRelay30 => 'Relay 轻量版';
+
+  @override
+  String get billingPlanRelay100 => 'Relay 标准版';
+
+  @override
+  String get billingPlanRelay500 => 'Relay 大流量版';
+
+  @override
+  String get billingRestoreBeforeChange => '请先恢复购买，再变更订阅。';
+
+  @override
+  String get billingPurchaseInProgress => '已有购买流程进行中，请先完成或稍后重试。';
+
+  @override
+  String get billingQuotaExhausted => '空间的 Relay 额度已用完，请升级或等待下个账期。';
+
+  @override
+  String get billingIntro => '为家人共享与远程播放，选一个合适的套餐。';
+
+  @override
+  String get billingCurrentPlan => '当前套餐';
+
+  @override
+  String get billingNoSubscription => '无需订阅';
+
+  @override
+  String get billingFreeDescription => '不订阅，也能享用这些基础权益。';
+
+  @override
+  String get billingChoosePlan => '选择套餐';
+
+  @override
+  String get billingPricePending => '价格待确认';
+
+  @override
+  String billingMonthlyTraffic(String amount) {
+    return '$amount GB / 月';
+  }
+
+  @override
+  String billingMembers(int count) {
+    return '$count 位家庭成员';
+  }
+
+  @override
+  String billingSpeed(String amount) {
+    return '最高 $amount MB/s';
+  }
+
+  @override
+  String get usageTitle => '用量';
+
+  @override
+  String get usageIntro => '这个月的流量，一眼就清楚。';
+
+  @override
+  String usageTotal(String amount) {
+    return '本期共 $amount GB';
+  }
+
+  @override
+  String usageUsed(String amount) {
+    return '已用 $amount GB';
+  }
+
+  @override
+  String usageProgress(String used, String total) {
+    return '共 $total GB，已用 $used GB。进度也包含暂时占用的额度。';
+  }
+
+  @override
+  String usageRenews(String date) {
+    return '$date 更新额度';
+  }
+
+  @override
+  String usageEnds(String date) {
+    return '本期至 $date';
+  }
+
+  @override
+  String get usageViewPlans => '看套餐';
+
+  @override
+  String get usageScope => '仅通过官方 Relay 的传输消耗额度。局域网直连和自建 Relay 不消耗这份流量。';
+
+  @override
+  String get usageDetails => '用量明细与说明';
+
+  @override
+  String get usageReserved => '传输暂占';
+
+  @override
+  String get usageReservedDescription => '正在传输的连接会暂占少量额度，结算后未用完的部分会返还。';
+
+  @override
+  String get usageHeld => '核对中';
+
+  @override
+  String get usageHeldDescription => '这部分传输记录需要核对，暂时占用额度，不计入已用流量。';
+
+  @override
+  String get usageNotEnabled => '流量计量尚未启用，启用后可在这里查看剩余额度。';
+
+  @override
+  String get plAudioCdRequired => 'CDA 只是音乐 CD 的音轨索引。请插入原始光盘，从 Windows 光驱打开音轨。';
+
+  @override
+  String get plProtectedAudioUnsupported =>
+      '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -13993,6 +14413,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get catTranscodeDesc => '依預設轉碼為新檔案';
 
   @override
+  String get dvHdr10LossWarning =>
+      '此產物僅保留 HDR10 基礎層，已移除 Dolby Vision 中繼資料和增強層；FEL 的額外畫面資訊會遺失。';
+
+  @override
+  String get catDetectSkips => '辨識片頭片尾';
+
+  @override
+  String get catDetectSkipsDesc => '在本機比對同季音訊並修正跳過區間';
+
+  @override
+  String get skipIntro => '跳過片頭';
+
+  @override
+  String get skipOutro => '跳過片尾';
+
+  @override
+  String get skipAdjust => '調整跳過區間';
+
+  @override
+  String get skipStartHere => '起點設為目前位置';
+
+  @override
+  String get skipEndHere => '終點設為目前位置';
+
+  @override
+  String get skipDismiss => '本次播放隱藏';
+
+  @override
+  String get catExtractSubtitle => '擷取字幕';
+
+  @override
+  String get catExtractSubtitleDesc => '匯出內嵌文字或圖形字幕軌';
+
+  @override
   String get catExtractAudio => '擷取音訊';
 
   @override
@@ -15825,4 +16279,181 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncEventRestore => '已恢復進度';
+
+  @override
+  String get billingTitle => '訂閱';
+
+  @override
+  String get billingLoginRequired => '請先在空間設定中登入並關聯帳號，再購買訂閱。';
+
+  @override
+  String get billingUnavailable => '暫時無法取得訂閱資訊，請稍後重試。';
+
+  @override
+  String get billingNotConfigured => '訂閱購買暫未開放。';
+
+  @override
+  String get billingRefresh => '重新整理用量';
+
+  @override
+  String get billingRestore => '回復購買';
+
+  @override
+  String get billingManage => '管理訂閱';
+
+  @override
+  String get billingBuy => '訂閱';
+
+  @override
+  String get billingUsed => '已用流量';
+
+  @override
+  String get billingAvailable => '可用流量';
+
+  @override
+  String get billingReserved => '工作階段預留中';
+
+  @override
+  String get billingHeld => '待核對流量';
+
+  @override
+  String get billingExpiry => '本期到期時間';
+
+  @override
+  String get billingMonthly => '每月';
+
+  @override
+  String get billingProcessing => '正在等待購買確認…';
+
+  @override
+  String get billingOriginalChannel => '請在原購買管道管理此訂閱。';
+
+  @override
+  String get billingStoreUnavailable => '此裝置暫時無法使用商店訂閱，請稍後重試。';
+
+  @override
+  String get billingPurchaseFailed => '尚未確認購買結果，請重新整理或回復購買重試。';
+
+  @override
+  String get billingPlanFree => '免費版';
+
+  @override
+  String get billingPlanFamily6 => '家庭基礎版';
+
+  @override
+  String get billingPlanFamily12 => '家庭進階版';
+
+  @override
+  String get billingPlanRelay30 => 'Relay 輕量版';
+
+  @override
+  String get billingPlanRelay100 => 'Relay 標準版';
+
+  @override
+  String get billingPlanRelay500 => 'Relay 大流量版';
+
+  @override
+  String get billingRestoreBeforeChange => '請先回復購買，再變更訂閱。';
+
+  @override
+  String get billingPurchaseInProgress => '已有購買流程進行中，請先完成或稍後重試。';
+
+  @override
+  String get billingQuotaExhausted => '空間的 Relay 額度已用完，請升級或等待下個帳期。';
+
+  @override
+  String get billingIntro => '為家人共享與遠端播放，選一個合適的方案。';
+
+  @override
+  String get billingCurrentPlan => '目前方案';
+
+  @override
+  String get billingNoSubscription => '無需訂閱';
+
+  @override
+  String get billingFreeDescription => '不訂閱，也能享用這些基本權益。';
+
+  @override
+  String get billingChoosePlan => '選擇方案';
+
+  @override
+  String get billingPricePending => '價格待確認';
+
+  @override
+  String billingMonthlyTraffic(String amount) {
+    return '$amount GB / 月';
+  }
+
+  @override
+  String billingMembers(int count) {
+    return '$count 位家庭成員';
+  }
+
+  @override
+  String billingSpeed(String amount) {
+    return '最高 $amount MB/s';
+  }
+
+  @override
+  String get usageTitle => '用量';
+
+  @override
+  String get usageIntro => '這個月的流量，一眼就清楚。';
+
+  @override
+  String usageTotal(String amount) {
+    return '本期共 $amount GB';
+  }
+
+  @override
+  String usageUsed(String amount) {
+    return '已用 $amount GB';
+  }
+
+  @override
+  String usageProgress(String used, String total) {
+    return '共 $total GB，已用 $used GB。進度也包含暫時佔用的額度。';
+  }
+
+  @override
+  String usageRenews(String date) {
+    return '$date 更新額度';
+  }
+
+  @override
+  String usageEnds(String date) {
+    return '本期至 $date';
+  }
+
+  @override
+  String get usageViewPlans => '看方案';
+
+  @override
+  String get usageScope => '僅透過官方 Relay 的傳輸消耗額度。區域網路直連和自建 Relay 不消耗這份流量。';
+
+  @override
+  String get usageDetails => '用量明細與說明';
+
+  @override
+  String get usageReserved => '傳輸暫佔';
+
+  @override
+  String get usageReservedDescription => '正在傳輸的連線會暫佔少量額度，結算後未用完的部分會返還。';
+
+  @override
+  String get usageHeld => '核對中';
+
+  @override
+  String get usageHeldDescription => '這部分傳輸記錄需要核對，暫時佔用額度，不計入已用流量。';
+
+  @override
+  String get usageNotEnabled => '流量計量尚未啟用，啟用後可在這裡查看剩餘額度。';
+
+  @override
+  String get plAudioCdRequired =>
+      'CDA 只是音樂 CD 的音軌索引。請插入原始光碟，從 Windows 光碟機開啟音軌。';
+
+  @override
+  String get plProtectedAudioUnsupported =>
+      '此音訊已加密，暫不支援受保護的 Audible/AAX 播放。請選擇有權使用的未加密音訊。';
 }

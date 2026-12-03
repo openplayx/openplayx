@@ -185,7 +185,9 @@ class MediaProcessingService {
         );
       }
       final plan = MediaPlanner.plan(
-        MediaPreset.imagePreview,
+        caps.encoders.contains('libwebp')
+            ? MediaPreset.imagePreviewWebp
+            : MediaPreset.imagePreview,
         probe,
         caps,
         PlanRequest(time: Duration(microseconds: duration.inMicroseconds ~/ 5)),
@@ -258,6 +260,64 @@ class MediaProcessingService {
       artifactId,
     ]);
     return rows.isEmpty ? null : rows.first['path'] as String;
+  }
+
+  /// Bounded text access to extracted subtitles, for translation/comparison.
+  /// Artifact ids, never caller-supplied filesystem paths, select the input.
+  Future<Map<String, dynamic>> subtitleText(
+    String artifactId, {
+    int offset = 0,
+  }) async {
+    final rows = db.select('SELECT kind,path FROM media_artifacts WHERE id=?', [
+      artifactId,
+    ]);
+    if (offset < 0 || rows.isEmpty || rows.first['kind'] != 'subtitle') {
+      throw const MediaException(
+        MediaErrorCode.invalidArgument,
+        'subtitle_artifact_required',
+      );
+    }
+    final path = rows.first['path'] as String;
+    if (!{'srt', 'ass', 'vtt'}.contains(path.split('.').last.toLowerCase())) {
+      throw const MediaException(
+        MediaErrorCode.presetIncompatible,
+        'bitmap_or_bundled_subtitle',
+      );
+    }
+    final file = File(path);
+    final String text;
+    try {
+      if (await file.length() > 2 * 1024 * 1024) {
+        throw const MediaException(
+          MediaErrorCode.presetIncompatible,
+          'subtitle_text_too_large',
+        );
+      }
+      text = await file.readAsString();
+    } on FileSystemException {
+      throw const MediaException(MediaErrorCode.inputUnavailable);
+    } on FormatException {
+      throw const MediaException(
+        MediaErrorCode.inputUnsupported,
+        'subtitle_not_utf8',
+      );
+    }
+    if (offset > text.length) {
+      throw const MediaException(MediaErrorCode.invalidArgument, 'offset');
+    }
+    var end = min(text.length, offset + 16000);
+    if (end < text.length &&
+        end > offset &&
+        text.codeUnitAt(end - 1) >= 0xd800 &&
+        text.codeUnitAt(end - 1) <= 0xdbff) {
+      end--;
+    }
+    return {
+      'text': text.substring(offset, end),
+      'offset': offset,
+      'total_characters': text.length,
+      if (end < text.length) 'next_offset': end,
+    };
   }
 
   /// Removes an artifact's registration and file (debug cache cleanup).
@@ -415,6 +475,9 @@ class MediaProcessingService {
         throw const MediaException(MediaErrorCode.cancelled);
       }
       final plan = MediaPlanner.plan(preset, probe, caps, request);
+      if (plan.warnings.isNotEmpty) {
+        await _update(id, {'reason': plan.warnings.join(',')});
+      }
       final dir = await (await _artifacts).create(recursive: true);
       final output = '${dir.path}/$id.${plan.extension}';
       await _update(id, {'output': output});
@@ -478,11 +541,14 @@ class MediaProcessingService {
   ) async {
     final artifact = _id('artifact');
     final ext = path.split('.').last;
-    final kind = switch (preset.operation) {
-      MediaOperation.snapshot => 'image',
-      MediaOperation.extractAudio => 'audio',
-      MediaOperation.transcode => 'video',
-    };
+    final kind = preset.id == 'audio.fingerprint'
+        ? 'fingerprint'
+        : switch (preset.operation) {
+            MediaOperation.snapshot => 'image',
+            MediaOperation.extractAudio => 'audio',
+            MediaOperation.extractSubtitle => 'subtitle',
+            MediaOperation.transcode => 'video',
+          };
     final row = db.select(
       'SELECT resource_name FROM processing_tasks WHERE id=?',
       [taskId],

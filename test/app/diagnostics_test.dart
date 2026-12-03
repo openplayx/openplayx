@@ -69,6 +69,66 @@ void main() {
       expect(Sentry.isEnabled, isTrue);
     },
   );
+
+  test(
+    'lifecycle breadcrumbs attach to the next error without sending one',
+    () async {
+      SentryEvent? reported;
+      await Sentry.init((options) {
+        options
+          ..dsn = 'https://public@example.invalid/1'
+          ..transport = _NoOpTransport()
+          ..beforeSend = (event, hint) {
+            reported = event;
+            return null;
+          };
+      });
+      await runWithDiagnostics(DiagnosticRole.main, () async {});
+      await recordDiagnosticBreadcrumb(
+        'player_view',
+        'app_resumed',
+        data: {
+          'active': true,
+          'status': 'playing',
+          'picture_in_picture': false,
+        },
+      );
+      expect(reported, isNull);
+
+      await Sentry.captureException(StateError('later failure'));
+      final breadcrumbs = reported!.breadcrumbs!;
+      expect(
+        breadcrumbs.map((b) => b.message),
+        contains('dart_entrypoint_started'),
+      );
+      final snapshot = breadcrumbs.last;
+      expect(snapshot.category, 'openplayx.player_view');
+      expect(snapshot.message, 'app_resumed');
+      expect(snapshot.data, {
+        'engine_role': 'main',
+        'active': true,
+        'status': 'playing',
+        'picture_in_picture': false,
+      });
+    },
+  );
+
+  test('breadcrumb failures do not interrupt application startup', () async {
+    await Sentry.init((options) {
+      options
+        ..dsn = 'https://public@example.invalid/1'
+        ..transport = _NoOpTransport()
+        ..beforeBreadcrumb = (breadcrumb, hint) {
+          throw StateError('diagnostics unavailable');
+        };
+    });
+    var starts = 0;
+    await runWithDiagnostics(DiagnosticRole.main, () async {
+      starts++;
+    });
+    await recordDiagnosticBreadcrumb('playback', 'stop_started');
+    expect(starts, 1);
+  });
 }
 
 class _NoOpTransport implements Transport {

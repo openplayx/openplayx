@@ -12,6 +12,60 @@
 
 namespace {
 
+// Power requests are handle scoped, unlike SetThreadExecutionState, whose
+// shared UI-thread state lets one player accidentally release another's lock.
+struct ScreenAwakeBridge {
+  HANDLE request = INVALID_HANDLE_VALUE;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel;
+
+  void Release() {
+    if (request == INVALID_HANDLE_VALUE) return;
+    PowerClearRequest(request, PowerRequestDisplayRequired);
+    PowerClearRequest(request, PowerRequestSystemRequired);
+    CloseHandle(request);
+    request = INVALID_HANDLE_VALUE;
+  }
+  ~ScreenAwakeBridge() { Release(); }
+};
+
+std::map<HWND, std::unique_ptr<ScreenAwakeBridge>> g_screen_awake;
+
+void ConfigureScreenAwake(flutter::FlutterViewController* controller) {
+  HWND window = GetAncestor(controller->view()->GetNativeWindow(), GA_ROOT);
+  if (!window || g_screen_awake.count(window)) return;
+  auto bridge = std::make_unique<ScreenAwakeBridge>();
+  bridge->channel = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      controller->engine()->messenger(), "openplayx/screen_awake",
+      &flutter::StandardMethodCodec::GetInstance());
+  auto* raw = bridge.get();
+  bridge->channel->SetMethodCallHandler(
+      [raw](const flutter::MethodCall<flutter::EncodableValue>& call,
+            std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() != "setEnabled") { result->NotImplemented(); return; }
+        const auto* enabled = call.arguments() ? std::get_if<bool>(call.arguments()) : nullptr;
+        if (!enabled) { result->Error("invalid_arguments", "Expected a boolean"); return; }
+        if (!*enabled) {
+          raw->Release();
+        } else if (raw->request == INVALID_HANDLE_VALUE) {
+          wchar_t reason[] = L"OpenPlayX video playback";
+          REASON_CONTEXT context = {};
+          context.Version = POWER_REQUEST_CONTEXT_VERSION;
+          context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;
+          context.Reason.SimpleReasonString = reason;
+          raw->request = PowerCreateRequest(&context);
+          if (raw->request == INVALID_HANDLE_VALUE ||
+              !PowerSetRequest(raw->request, PowerRequestSystemRequired) ||
+              !PowerSetRequest(raw->request, PowerRequestDisplayRequired)) {
+            raw->Release();
+            result->Error("wake_lock_failed", "Unable to inhibit display sleep");
+            return;
+          }
+        }
+        result->Success();
+      });
+  g_screen_awake[window] = std::move(bridge);
+}
+
 // Per player window: holds back a native close (title-bar button, Alt+F4)
 // until Dart stopped playback, then lets the `close` call through.
 struct PlayerWindowBridge {
@@ -57,6 +111,7 @@ LRESULT CALLBACK PlayerWindowProc(HWND hwnd, UINT message, WPARAM wparam,
     return 0;
   }
   if (message == WM_NCDESTROY) {
+    g_screen_awake.erase(hwnd);
     SetWindowLongPtr(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(original));
     g_player_windows.erase(found);
   }
@@ -169,9 +224,11 @@ bool FlutterWindow::OnCreate() {
     auto* view_controller =
         reinterpret_cast<flutter::FlutterViewController*>(controller);
     RegisterPlugins(view_controller->engine());
+    ConfigureScreenAwake(view_controller);
     ConfigurePlayerWindow(view_controller);
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  ConfigureScreenAwake(flutter_controller_.get());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -186,6 +243,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  g_screen_awake.erase(GetHandle());
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

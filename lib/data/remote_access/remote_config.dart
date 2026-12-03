@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import '../../l10n/l10n.dart';
 
@@ -120,6 +121,7 @@ class RemoteAccessConfig {
     this.mode = RemoteConnectionMode.remoteOnly,
     this.localAddress,
     this.localTlsSha256,
+    this.managedSession,
   });
 
   /// frpc proxy name / remotePort on the Relay's loopback.
@@ -134,12 +136,31 @@ class RemoteAccessConfig {
   final bool remoteReady;
   final RemoteConnectionMode mode;
   final String? localAddress, localTlsSha256;
+  final Map<String, String>? managedSession;
+  RemoteAccessConfig forPlaybackSession() => RemoteAccessConfig(
+    proxy: proxy,
+    remotePort: remotePort,
+    credential: credential,
+    outbound: outbound,
+    remoteReady: remoteReady,
+    mode: mode,
+    localAddress: localAddress,
+    localTlsSha256: localTlsSha256,
+    managedSession: managedSession == null
+        ? null
+        : {
+            ...managedSession!,
+            'playbackKey':
+                '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}',
+          },
+  );
 
   Map<String, dynamic> toJson() => {
     'proxy': proxy,
     'remotePort': remotePort,
     'credential': credential,
     'outbound': outbound,
+    if (managedSession != null) 'managedSession': managedSession,
     if (!remoteReady) 'remoteReady': false,
     'mode': mode.name,
     if (localAddress?.isNotEmpty == true) 'localAddress': localAddress,

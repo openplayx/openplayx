@@ -1,0 +1,241 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/app/app.dart';
+import 'package:openplayx/features/settings/app_theme_controller.dart';
+import 'package:openplayx/features/settings/billing_page.dart';
+import 'package:openplayx/features/settings/usage_page.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/data/remote_access/remote_access_service.dart';
+import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+class PreviewAccount extends RelaySubscription {
+  PreviewAccount(super.db);
+  final calls = <String>[];
+  @override
+  bool get signedIn => true;
+  @override
+  String get syncSpaceId => 'space_preview';
+  @override
+  void load() {}
+  @override
+  Future<Map<String, dynamic>> requestBilling(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    String? expectedSpace,
+  }) async {
+    calls.add(path);
+    return {
+      'spaceId': 'space_preview',
+      'purchasesEnabled': true,
+      'entitlement': {
+        'source': 'free',
+        'plan': plans[0],
+        'end': '2027-01-01T00:00:00Z',
+      },
+      'period': {
+        'grantedBytes': 2000000000,
+        'usedBytes': 600000000,
+        'availableBytes': 1350000000,
+        'reservedBytes': 40000000,
+        'heldBytes': 10000000,
+      },
+      'plans': plans,
+      'products': [
+        for (final p in plans.skip(1))
+          {
+            'provider': 'stripe',
+            'planId': p['id'],
+            'productId': 'price_preview_${p['id']}',
+          },
+      ],
+    };
+  }
+}
+
+final plans = [
+  for (final row in [
+    ('free', 0, 2, 2, 1),
+    ('family6', 199, 6, 10, 2),
+    ('family12', 399, 12, 10, 2),
+    ('relay30', 799, 12, 30, 5),
+    ('relay100', 1299, 12, 100, 5),
+    ('relay500', 4499, 12, 500, 5),
+  ])
+    {
+      'id': row.$1,
+      'usdCents': row.$2,
+      'memberLimit': row.$3,
+      'allowanceBytes': row.$4 * 1000000000,
+      'sessionBytesPerSecond': row.$5 * 1000000,
+    },
+];
+
+class PreviewRemote extends RemoteAccessService {
+  PreviewRemote(super.db, this.sub);
+  final PreviewAccount sub;
+  @override
+  Future<void> load() async {}
+  @override
+  RelaySubscription get account => sub;
+  @override
+  RelaySubscription get billingAccount => sub;
+}
+
+class PreviewSources extends SourceManager {
+  PreviewSources(this.remote);
+  final RemoteAccessService remote;
+  @override
+  Future<RemoteAccessService> get remoteSettings async => remote;
+}
+
+void main() {
+  Future<(PreviewSources, PreviewAccount, AppThemeController, GlobalKey)> host(
+    WidgetTester tester, {
+    bool usage = false,
+    double width = 390,
+    double scale = 1,
+  }) async {
+    tester.view.physicalSize = Size(width, 844);
+    tester.view.devicePixelRatio = 1;
+    final db = sqlite3.openInMemory(),
+        account = PreviewAccount(sqlite3.openInMemory());
+    final remote = PreviewRemote(db, account),
+        sources = PreviewSources(remote),
+        appearance = AppThemeController(
+          initialMode: ThemeMode.light,
+          initialLanguage: 'zh-Hans',
+        ),
+        key = GlobalKey();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      remote.dispose();
+      account.db.close();
+      db.close();
+      appearance.dispose();
+      tester.view.reset();
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: OpenPlayXApp(
+          appearance: appearance,
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: usage
+                  ? UsagePage(sources: sources)
+                  : BillingPage(sources: sources),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (sources, account, appearance, key);
+  }
+
+  testWidgets(
+    'mobile subscription shows the free allowance and selecting a paid plan does not purchase',
+    (tester) async {
+      final (_, account, _, _) = await host(tester);
+      expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);
+      expect(find.text('2 GB / 月'), findsOneWidget);
+      expect(find.text('最高 1 MB/s'), findsOneWidget);
+      expect(find.text('2 位家庭成员'), findsOneWidget);
+      expect(find.text('space_preview'), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('billing-plan-relay100')),
+      );
+      await tester.tap(find.byKey(const ValueKey('billing-plan-relay100')));
+      await tester.pumpAndSettle();
+      expect(find.text('US\$12.99'), findsNWidgets(2));
+      expect(account.calls, everyElement('/me'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'usage is a separate page with details folded away and a route to plans',
+    (tester) async {
+      final (_, account, _, _) = await host(tester, usage: true);
+      expect(find.text('1.35 GB'), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-subscribe')), findsNothing);
+      expect(find.text('传输暂占').hitTestable(), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('usage-details')));
+      await tester.pumpAndSettle();
+      expect(find.text('0.04 GB'), findsOneWidget);
+      await tester.tap(find.text('看套餐'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);
+      expect(account.calls, everyElement('/me'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+  for (final usage in [false, true])
+    testWidgets(
+      'mobile ${usage ? 'usage' : 'subscription'} supports large text',
+      (tester) async {
+        await host(tester, usage: usage, width: 320, scale: 1.8);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  const output = String.fromEnvironment('OPENPLAYX_BILLING_PREVIEW_DIR');
+  testWidgets('export mobile subscription and usage screenshots', (
+    tester,
+  ) async {
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+    for (final entry in manifest.cast<Map<String, dynamic>>()) {
+      final loader = FontLoader(entry['family'] as String);
+      for (final font
+          in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
+        loader.addFont(
+          rootBundle.load(Uri.decodeFull(font['asset'] as String)),
+        );
+      }
+      await tester.runAsync(loader.load);
+    }
+    final font = File('/System/Library/Fonts/Hiragino Sans GB.ttc');
+    if (font.existsSync()) {
+      final loader = FontLoader('PingFang SC')
+        ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
+      await tester.runAsync(loader.load);
+    }
+    final (sources, _, appearance, key) = await host(tester, width: 430);
+    Future<void> save(String name) async {
+      await tester.runAsync(() async {
+        await Directory(output).create(recursive: true);
+        final image =
+            await (key.currentContext!.findRenderObject()
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 2);
+        await File('$output/$name.png').writeAsBytes(
+          (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
+              .asUint8List(),
+        );
+        image.dispose();
+      });
+    }
+
+    await save('mobile-subscription');
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: OpenPlayXApp(
+          appearance: appearance,
+          home: UsagePage(sources: sources),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await save('mobile-usage');
+  }, skip: output.isEmpty);
+}

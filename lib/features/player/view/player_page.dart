@@ -29,6 +29,7 @@ import '../model/video_frame.dart';
 import 'player_keymap.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/subtitle_alignment_panel.dart';
+import 'widgets/player_skip_prompt.dart';
 import 'window_fullscreen.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
@@ -46,6 +47,7 @@ import 'package:flutter/services.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../../data/files/local_media_picker.dart';
+import '../../../data/diagnostics/diagnostics_bootstrap.dart';
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/speech/recognized_subtitles.dart';
@@ -175,6 +177,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _pipChanged() {
     if (!mounted) return;
+    _recordViewLifecycle('picture_in_picture_changed');
     _reportPip();
     _syncAutoEnter();
     if (!_appAway && _pip.restoring) {
@@ -750,6 +753,23 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   // ---- Lifecycle ---------------------------------------------------------
 
+  void _recordViewLifecycle(String event) {
+    unawaited(
+      recordDiagnosticBreadcrumb(
+        'player_view',
+        event,
+        data: {
+          'active': widget.active,
+          'status': _backend.value.status.name,
+          'picture_in_picture': _pip.active,
+          'picture_in_picture_entering': _pip.entering,
+          'picture_in_picture_restoring': _pip.restoring,
+          'app_away': _appAway,
+        },
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -757,6 +777,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _sources = widget.sourceManager ?? SourceManager();
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
+    _recordViewLifecycle('mounted');
     // Phones show the remaining time on the right by default (design M-1).
     _showRemaining = _mobileDisplay;
     if (!_mobileDisplay) {
@@ -877,6 +898,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void didUpdateWidget(PlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
+    _recordViewLifecycle('visibility_changed');
     _syncAutoEnter();
     widget.active ? _enterImmersive() : _exitImmersive();
   }
@@ -914,6 +936,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     // Phones pause in the background. Desktop windows report "hidden" when
     // minimised or covered by another window; like VLC they keep playing.
     _appAway = away;
+    // Native breadcrumbs already record the app lifecycle; this snapshot adds
+    // the player state needed to investigate surface recreation on resume.
+    _recordViewLifecycle('app_${state.name}');
     if (state == AppLifecycleState.resumed) _pip.completeRestore();
     _player.setBackground(away && _mobileDisplay && !_pip.keepsPlaying);
     // The OS may restore the bars while the app is away.
@@ -1082,6 +1107,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _recordViewLifecycle('disposing');
     _pip.removeListener(_pipChanged);
     _pip.dispose();
     unawaited(_deviceOrientationSubscription?.cancel());
@@ -1108,6 +1134,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _unlockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _backend.dispose();
+    unawaited(
+      recordDiagnosticBreadcrumb('player_view', 'backend_dispose_called'),
+    );
     unawaited(_releaseSources());
     super.dispose();
   }
@@ -1712,6 +1741,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
 
   List<Widget> _statusLayers() => [
+    Positioned(
+      right: 24 + _insets.right,
+      bottom: 112 + _insets.bottom,
+      child: PlayerSkipPrompt(
+        backend: _backend,
+        ref: _history.session.ref,
+        enabled: !_locked && _player.canControlMedia,
+        seek: _tools.seekAbsolute,
+      ),
+    ),
     if (_name == null)
       IgnorePointer(
         child: Center(
@@ -1756,6 +1795,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             switch (_error) {
               PlayerError.openFile => l.openFileFailed,
               PlayerError.playbackCommand => l.playbackCommandFailed,
+              PlayerError.audioDiscRequired => l.plAudioCdRequired,
+              PlayerError.protectedAudio => l.plProtectedAudioUnsupported,
               null => l.playbackFailed,
             },
             textAlign: TextAlign.center,

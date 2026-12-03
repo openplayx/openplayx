@@ -7,6 +7,8 @@ enum PlayerError {
 
   /// A playback command (open, play, seek…) failed.
   playbackCommand,
+  audioDiscRequired,
+  protectedAudio,
 }
 
 /// The media the player holds and what it is busy with.

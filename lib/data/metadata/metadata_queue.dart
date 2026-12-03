@@ -4,11 +4,18 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'metadata_retry_policy.dart';
+
 /// Durable host queue shared by foreground UI and Android's headless engine.
 /// Leases and ownership checks prevent concurrent engines applying one item.
 class MetadataQueue {
-  MetadataQueue(this.db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  MetadataQueue(
+    this.db, {
+    DateTime Function()? clock,
+    MetadataRetryPolicy? retryPolicy,
+  }) : _clock = clock ?? DateTime.now,
+       retryPolicy = retryPolicy ?? MetadataRetryPolicy();
+  final MetadataRetryPolicy retryPolicy;
   final Database db;
   final DateTime Function() _clock;
   int get now => _clock().millisecondsSinceEpoch;
@@ -40,6 +47,14 @@ class MetadataQueue {
     );
     db.execute('''INSERT OR IGNORE INTO metadata_queue(media_id)
       SELECT DISTINCT media_id FROM memberships''');
+    // Older versions permanently stopped transient errors after five attempts.
+    // Restore only those failures, spread over 8–10 minutes rather than all at
+    // startup. This is idempotent: already queued work keeps its deadline.
+    final codes = MetadataRetryPolicy.transientCodes.toList();
+    db.execute(
+      "UPDATE metadata_queue SET state='queued',next_at=MAX(next_at,? + 480000 + abs(random() % 120001)),lease_owner=NULL,lease_until=NULL WHERE state='failed' AND error_code IN (${List.filled(codes.length, '?').join(',')}) AND EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=metadata_queue.media_id)",
+      [DateTime.now().millisecondsSinceEpoch, ...codes],
+    );
   }
 
   static void observe(Database db, String media, {bool refresh = false}) {
@@ -200,29 +215,33 @@ class MetadataQueue {
     String? error,
     String? job,
     int? phase,
-    Duration delay = Duration.zero,
+    Duration? delay,
     bool retryable = false,
   }) {
     if (!owns(media, owner)) return false;
     final row = db.select('SELECT * FROM metadata_queue WHERE media_id=?', [
       media,
     ]).single;
-    final attempts = (row['attempts'] as int) + (retryable ? 1 : 0);
-    final failed = retryable && attempts >= 5;
-    final finalState = failed ? 'failed' : state;
+    final previousAttempts = row['attempts'] as int;
+    final attempts = state == 'completed'
+        ? 0
+        : min(1000000, previousAttempts + (retryable ? 1 : 0));
+    final effectiveDelay =
+        delay ??
+        (retryable ? retryPolicy.delay(previousAttempts) : Duration.zero);
     db.execute(
       '''UPDATE metadata_queue SET state=?,phase=?,attempts=?,next_at=?,lease_owner=NULL,
       lease_until=NULL,error_code=?,job_id=COALESCE(?,job_id),updated_at=?,priority=? WHERE media_id=? AND lease_owner=?''',
       [
-        finalState,
+        state,
         phase ?? row['phase'],
         attempts,
-        now + delay.inMilliseconds,
+        now + effectiveDelay.inMilliseconds,
         error,
         job,
         now,
         // A later phase of a boosted item stays ahead; finished items reset.
-        finalState == 'queued' ? row['priority'] : 0,
+        state == 'queued' ? row['priority'] : 0,
         media,
         owner,
       ],
@@ -244,6 +263,12 @@ class MetadataQueue {
   bool pending({bool allowOnline = true}) => db.select(
     "SELECT 1 FROM metadata_queue WHERE state IN ('queued','running') AND (?=1 OR phase=0) LIMIT 1",
     [allowOnline ? 1 : 0],
+  ).isNotEmpty;
+
+  /// Unlike [pending], delayed work does not wake an empty foreground batch.
+  bool ready({bool allowOnline = true}) => db.select(
+    "SELECT 1 FROM metadata_queue WHERE (state='queued' AND next_at<=? OR state='running' AND lease_until<=?) AND (?=1 OR phase=0) AND EXISTS(SELECT 1 FROM memberships m WHERE m.media_id=metadata_queue.media_id) LIMIT 1",
+    [now, now, allowOnline ? 1 : 0],
   ).isNotEmpty;
 
   /// Scraping progress for the UI. "Done" is every item the queue has finished

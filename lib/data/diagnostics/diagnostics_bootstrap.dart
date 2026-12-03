@@ -12,6 +12,33 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 enum DiagnosticRole { main, player, background }
 
+DiagnosticRole? _diagnosticRole;
+
+/// Low-volume lifecycle context for native crashes. Callers must pass only
+/// state, never media names, paths, URLs or credentials.
+Future<void> recordDiagnosticBreadcrumb(
+  String category,
+  String message, {
+  Map<String, Object> data = const {},
+}) async {
+  if (!Sentry.isEnabled) return;
+  try {
+    await Sentry.addBreadcrumb(
+      Breadcrumb(
+        category: 'openplayx.$category',
+        message: message,
+        level: SentryLevel.info,
+        data: {
+          if (_diagnosticRole case final role?) 'engine_role': role.name,
+          ...data,
+        },
+      ),
+    );
+  } catch (_) {
+    // Recording diagnostics must never interrupt startup or playback.
+  }
+}
+
 // Sentry DSNs are public client keys; --dart-define=SENTRY_DSN=... overrides
 // this default (pass an empty value to build without diagnostics).
 const _dsn = String.fromEnvironment(
@@ -48,8 +75,14 @@ Future<void> runWithDiagnostics(
   String dsn = _dsn,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Sentry.isEnabled || dsn.isEmpty) {
+  _diagnosticRole = role;
+  Future<void> startEngine() async {
+    unawaited(recordDiagnosticBreadcrumb('engine', 'dart_entrypoint_started'));
     await start();
+  }
+
+  if (Sentry.isEnabled || dsn.isEmpty) {
+    await startEngine();
     return;
   }
   var started = false;
@@ -89,13 +122,13 @@ Future<void> runWithDiagnostics(
       options: Platform.operatingSystem == 'tvos' ? tvosSentryOptions() : null,
       appRunner: () async {
         started = true;
-        await start();
+        await startEngine();
       },
     );
   } catch (_) {
     // Never restart an application whose own startup failed.
     if (started) rethrow;
     debugPrint('Diagnostics unavailable; continuing startup.');
-    await start();
+    await startEngine();
   }
 }

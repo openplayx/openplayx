@@ -1776,6 +1776,17 @@
   "catProbeDesc": "Read duration, codecs and tracks",
   "catTranscode": "Transcode",
   "catTranscodeDesc": "Transcode to a new file with a preset",
+  "dvHdr10LossWarning": "HDR10 export only. Dolby Vision metadata and the enhancement layer were removed; FEL detail is lost.",
+  "catDetectSkips": "Detect intros and outros",
+  "catDetectSkipsDesc": "Compare season audio locally and correct skip intervals",
+  "skipIntro": "Skip intro",
+  "skipOutro": "Skip outro",
+  "skipAdjust": "Adjust skip interval",
+  "skipStartHere": "Set start to current position",
+  "skipEndHere": "Set end to current position",
+  "skipDismiss": "Hide for this playback",
+  "catExtractSubtitle": "Extract subtitles",
+  "catExtractSubtitleDesc": "Export embedded text or bitmap subtitle tracks",
   "catExtractAudio": "Extract audio",
   "catExtractAudioDesc": "Export an audio track for recognition or saving",
   "catSnapshot": "Snapshot",
@@ -2588,5 +2599,117 @@
   "syncEventMarkUnwatched": "Marked as unwatched",
   "syncEventClear": "Progress cleared",
   "syncEventRestoreBefore": "Before restoring progress",
-  "syncEventRestore": "Progress restored"
+  "syncEventRestore": "Progress restored",
+  "billingTitle": "Subscription",
+  "billingLoginRequired": "Sign in and link your account in Space settings before purchasing.",
+  "billingUnavailable": "Subscription information is unavailable. Please try again later.",
+  "billingNotConfigured": "Subscriptions are not available yet.",
+  "billingRefresh": "Refresh usage",
+  "billingRestore": "Restore purchases",
+  "billingManage": "Manage subscription",
+  "billingBuy": "Subscribe",
+  "billingUsed": "Used",
+  "billingAvailable": "Available",
+  "billingReserved": "Reserved for active sessions",
+  "billingHeld": "Awaiting usage reconciliation",
+  "billingExpiry": "Current period ends",
+  "billingMonthly": "per month",
+  "billingProcessing": "Waiting for purchase confirmation…",
+  "billingOriginalChannel": "Manage this subscription in the original purchase channel.",
+  "billingStoreUnavailable": "The store or subscription products are unavailable on this device.",
+  "billingPurchaseFailed": "The purchase could not be confirmed. Refresh or restore purchases to retry.",
+  "billingPlanFree": "Free",
+  "billingPlanFamily6": "Family Basic",
+  "billingPlanFamily12": "Family Plus",
+  "billingPlanRelay30": "Relay Light",
+  "billingPlanRelay100": "Relay Standard",
+  "billingPlanRelay500": "Relay Large",
+  "billingRestoreBeforeChange": "Restore your purchases before changing this subscription.",
+  "billingPurchaseInProgress": "A purchase is already in progress. Finish it or try again later.",
+  "billingQuotaExhausted": "Your Space has used its Relay allowance. Upgrade or wait for the next period.",
+  "billingIntro": "A little more room for everyone at home.",
+  "billingCurrentPlan": "Current plan",
+  "billingNoSubscription": "No subscription needed",
+  "billingFreeDescription": "Yours to use, even without a subscription.",
+  "billingChoosePlan": "Choose your plan",
+  "billingPricePending": "Price unavailable",
+  "billingMonthlyTraffic": "{amount} GB / month",
+  "@billingMonthlyTraffic": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billingMembers": "{count} family members",
+  "@billingMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingSpeed": "Up to {amount} MB/s",
+  "@billingSpeed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usageTitle": "Usage",
+  "usageIntro": "Your official Relay allowance, at a glance.",
+  "usageTotal": "of {amount} GB this cycle",
+  "@usageTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usageUsed": "{amount} GB used",
+  "@usageUsed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usageProgress": "{used} GB used of {total} GB. The bar also includes temporarily occupied allowance.",
+  "@usageProgress": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "usageRenews": "Allowance refreshes {date}",
+  "@usageRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "usageEnds": "Current cycle ends {date}",
+  "@usageEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "usageViewPlans": "Plans",
+  "usageScope": "Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.",
+  "usageDetails": "How usage is counted",
+  "usageReserved": "Temporarily reserved",
+  "usageReservedDescription": "Active connections reserve a small allowance. Unused bytes return when the connection settles.",
+  "usageHeld": "Awaiting review",
+  "usageHeldDescription": "These transfer records need review. They are held separately from confirmed usage until resolved.",
+  "usageNotEnabled": "Usage tracking is not available yet. Your plan will appear here once it is enabled.",
+  "plAudioCdRequired": "CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.",
+  "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file."
 }

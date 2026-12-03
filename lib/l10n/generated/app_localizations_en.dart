@@ -3692,6 +3692,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catTranscodeDesc => 'Transcode to a new file with a preset';
 
   @override
+  String get dvHdr10LossWarning =>
+      'HDR10 export only. Dolby Vision metadata and the enhancement layer were removed; FEL detail is lost.';
+
+  @override
+  String get catDetectSkips => 'Detect intros and outros';
+
+  @override
+  String get catDetectSkipsDesc =>
+      'Compare season audio locally and correct skip intervals';
+
+  @override
+  String get skipIntro => 'Skip intro';
+
+  @override
+  String get skipOutro => 'Skip outro';
+
+  @override
+  String get skipAdjust => 'Adjust skip interval';
+
+  @override
+  String get skipStartHere => 'Set start to current position';
+
+  @override
+  String get skipEndHere => 'Set end to current position';
+
+  @override
+  String get skipDismiss => 'Hide for this playback';
+
+  @override
+  String get catExtractSubtitle => 'Extract subtitles';
+
+  @override
+  String get catExtractSubtitleDesc =>
+      'Export embedded text or bitmap subtitle tracks';
+
+  @override
   String get catExtractAudio => 'Extract audio';
 
   @override
@@ -5676,4 +5712,194 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEventRestore => 'Progress restored';
+
+  @override
+  String get billingTitle => 'Subscription';
+
+  @override
+  String get billingLoginRequired =>
+      'Sign in and link your account in Space settings before purchasing.';
+
+  @override
+  String get billingUnavailable =>
+      'Subscription information is unavailable. Please try again later.';
+
+  @override
+  String get billingNotConfigured => 'Subscriptions are not available yet.';
+
+  @override
+  String get billingRefresh => 'Refresh usage';
+
+  @override
+  String get billingRestore => 'Restore purchases';
+
+  @override
+  String get billingManage => 'Manage subscription';
+
+  @override
+  String get billingBuy => 'Subscribe';
+
+  @override
+  String get billingUsed => 'Used';
+
+  @override
+  String get billingAvailable => 'Available';
+
+  @override
+  String get billingReserved => 'Reserved for active sessions';
+
+  @override
+  String get billingHeld => 'Awaiting usage reconciliation';
+
+  @override
+  String get billingExpiry => 'Current period ends';
+
+  @override
+  String get billingMonthly => 'per month';
+
+  @override
+  String get billingProcessing => 'Waiting for purchase confirmation…';
+
+  @override
+  String get billingOriginalChannel =>
+      'Manage this subscription in the original purchase channel.';
+
+  @override
+  String get billingStoreUnavailable =>
+      'The store or subscription products are unavailable on this device.';
+
+  @override
+  String get billingPurchaseFailed =>
+      'The purchase could not be confirmed. Refresh or restore purchases to retry.';
+
+  @override
+  String get billingPlanFree => 'Free';
+
+  @override
+  String get billingPlanFamily6 => 'Family Basic';
+
+  @override
+  String get billingPlanFamily12 => 'Family Plus';
+
+  @override
+  String get billingPlanRelay30 => 'Relay Light';
+
+  @override
+  String get billingPlanRelay100 => 'Relay Standard';
+
+  @override
+  String get billingPlanRelay500 => 'Relay Large';
+
+  @override
+  String get billingRestoreBeforeChange =>
+      'Restore your purchases before changing this subscription.';
+
+  @override
+  String get billingPurchaseInProgress =>
+      'A purchase is already in progress. Finish it or try again later.';
+
+  @override
+  String get billingQuotaExhausted =>
+      'Your Space has used its Relay allowance. Upgrade or wait for the next period.';
+
+  @override
+  String get billingIntro => 'A little more room for everyone at home.';
+
+  @override
+  String get billingCurrentPlan => 'Current plan';
+
+  @override
+  String get billingNoSubscription => 'No subscription needed';
+
+  @override
+  String get billingFreeDescription =>
+      'Yours to use, even without a subscription.';
+
+  @override
+  String get billingChoosePlan => 'Choose your plan';
+
+  @override
+  String get billingPricePending => 'Price unavailable';
+
+  @override
+  String billingMonthlyTraffic(String amount) {
+    return '$amount GB / month';
+  }
+
+  @override
+  String billingMembers(int count) {
+    return '$count family members';
+  }
+
+  @override
+  String billingSpeed(String amount) {
+    return 'Up to $amount MB/s';
+  }
+
+  @override
+  String get usageTitle => 'Usage';
+
+  @override
+  String get usageIntro => 'Your official Relay allowance, at a glance.';
+
+  @override
+  String usageTotal(String amount) {
+    return 'of $amount GB this cycle';
+  }
+
+  @override
+  String usageUsed(String amount) {
+    return '$amount GB used';
+  }
+
+  @override
+  String usageProgress(String used, String total) {
+    return '$used GB used of $total GB. The bar also includes temporarily occupied allowance.';
+  }
+
+  @override
+  String usageRenews(String date) {
+    return 'Allowance refreshes $date';
+  }
+
+  @override
+  String usageEnds(String date) {
+    return 'Current cycle ends $date';
+  }
+
+  @override
+  String get usageViewPlans => 'Plans';
+
+  @override
+  String get usageScope =>
+      'Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.';
+
+  @override
+  String get usageDetails => 'How usage is counted';
+
+  @override
+  String get usageReserved => 'Temporarily reserved';
+
+  @override
+  String get usageReservedDescription =>
+      'Active connections reserve a small allowance. Unused bytes return when the connection settles.';
+
+  @override
+  String get usageHeld => 'Awaiting review';
+
+  @override
+  String get usageHeldDescription =>
+      'These transfer records need review. They are held separately from confirmed usage until resolved.';
+
+  @override
+  String get usageNotEnabled =>
+      'Usage tracking is not available yet. Your plan will appear here once it is enabled.';
+
+  @override
+  String get plAudioCdRequired =>
+      'CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.';
+
+  @override
+  String get plProtectedAudioUnsupported =>
+      'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.';
 }

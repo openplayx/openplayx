@@ -24,6 +24,22 @@ import Network
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXScreenAwake") {
+      FlutterMethodChannel(name: "openplayx/screen_awake", binaryMessenger: registrar.messenger())
+        .setMethodCallHandler { call, result in
+          if call.method == "isEnabled" {
+            result(UIApplication.shared.isIdleTimerDisabled)
+            return
+          }
+          guard call.method == "setEnabled" else { result(FlutterMethodNotImplemented); return }
+          guard let enabled = call.arguments as? Bool else {
+            result(FlutterError(code: "invalid_arguments", message: "Expected a boolean", details: nil))
+            return
+          }
+          UIApplication.shared.isIdleTimerDisabled = enabled
+          result(nil)
+        }
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXDeviceOrientation") {
       let stream = DeviceOrientationStream()
       orientationStream = stream

@@ -41,13 +41,19 @@ class SourceHttp {
   final Map<String, String> _headers;
   bool _closed = false;
   final _connections = <_SourceHttpConnection>{};
-  Future<_SourceHttpConnection> _connect() async {
+  Future<_SourceHttpConnection> _connect({bool playback = false}) async {
     if (_closed) {
       throw PluginException('cancelled', appStrings.errConnectionClosed);
     }
     final remote = config.remoteAccess == null
         ? null
-        : await RemoteTransport.acquire(config);
+        : await RemoteTransport.acquire(
+            playback && config.remoteAccess?.managedSession != null
+                ? config.copyWith(
+                    remoteAccess: config.remoteAccess!.forPlaybackSession(),
+                  )
+                : config,
+          );
     final client = remote == null
         ? _client
         : (HttpClient()
@@ -235,7 +241,7 @@ class SourceHttp {
     Map<String, String> query = const {},
     String? filename,
   }) async {
-    final connection = await _connect();
+    final connection = await _connect(playback: true);
     try {
       final stream = await StreamGateway.http(
         uri(path, query, connection.address),

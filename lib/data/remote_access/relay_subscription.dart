@@ -24,7 +24,9 @@ class RelayApiException implements Exception {
   final String code;
   final int status;
   @override
-  String toString() => appStrings.remotePlatformRequestFailed(code);
+  String toString() => code == 'relay_quota_exhausted'
+      ? appStrings.billingQuotaExhausted
+      : appStrings.remotePlatformRequestFailed(code);
 }
 
 /// Only the fixed first-party API receives account credentials. Redirects are
@@ -544,6 +546,39 @@ class RelaySubscription {
     if (!_matchesIdentity(expectedSpace)) throw StateError('account_changed');
     return items;
   });
+
+  Future<Map<String, dynamic>> playbackSession(
+    String spaceId,
+    Map<String, dynamic> body, {
+    String? sessionId,
+  }) => _serial(
+    () => _authenticated(
+      '/v1/remote-access/app/playback-sessions${sessionId == null ? '' : '/$sessionId'}',
+      method: 'POST',
+      body: body,
+      expectedAccount: spaceId,
+    ),
+  );
+  Future<Map<String, dynamic>> requestBilling(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    String? expectedSpace,
+  }) {
+    if (!['/me', '/intents', '/checkout', '/portal', '/verify'].contains(path))
+      throw ArgumentError('Unsupported billing route');
+    return _serial(
+      () => _authenticated(
+        '/v1/billing$path',
+        method: method,
+        body: body,
+        expectedAccount: expectedSpace,
+      ),
+    );
+  }
+
+  Future<Map<String, dynamic>> relayEntitlements() =>
+      _serial(() => _authenticated('/v1/remote-access/app/entitlements'));
 
   Future<RelayDeviceProfile> fetchProfile() => _serial(() async {
     load();

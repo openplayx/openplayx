@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/metadata/metadata_queue.dart';
+import 'package:openplayx/data/metadata/metadata_retry_policy.dart';
 import 'package:openplayx/data/metadata/metadata_repository.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:openplayx/data/sources/source_config.dart';
@@ -119,6 +120,31 @@ class RemoteSources extends OfflineSources {
   Future<BrowseResult> browse(String id, BrowseRequest request) async {
     reads++;
     return const BrowseResult([]);
+  }
+}
+
+class CountingMetadataRunner extends MetadataQueueRunner {
+  CountingMetadataRunner(
+    super.library,
+    super.sources, {
+    super.registry,
+    super.artwork,
+    super.retryPolicy,
+    super.clock,
+  });
+  int batches = 0;
+  @override
+  Future<void> runBatch({
+    bool allowOnline = true,
+    int maxItems = 12,
+    Duration budget = const Duration(minutes: 3),
+  }) {
+    batches++;
+    return super.runBatch(
+      allowOnline: allowOnline,
+      maxItems: maxItems,
+      budget: budget,
+    );
   }
 }
 
@@ -494,9 +520,7 @@ void main() {
           record: const MetadataRecord(
             ref: MetadataRef('tmdb', MediaKind.series, '1421'),
             fields: {'kind': 'series', 'title': 'Modern Family'},
-            externalIds: [
-              MetadataRef('imdb', MediaKind.series, 'tt1442437'),
-            ],
+            externalIds: [MetadataRef('imdb', MediaKind.series, 'tt1442437')],
           ),
         ),
       ], operationId: 'ancestor-identity');
@@ -637,28 +661,66 @@ void main() {
       await configured.dispose();
     }
   });
-  test('transient failures back off and stop after a bounded number of item attempts', () async {
-    provider.failure = const PluginException(
-      'networkUnavailable',
-      'offline',
-      retryable: true,
-    );
-    addToLibrary(library, media);
-    final worker = runner();
-    try {
-      await worker.reconcile();
-      for (var index = 0; index < 5; index++) {
-        library.db.execute('UPDATE metadata_queue SET next_at=0');
+  test(
+    'transient failures keep retrying with capped backoff and recover',
+    () async {
+      provider.failure = const PluginException(
+        'timeout',
+        'timeout',
+        retryable: true,
+      );
+      addToLibrary(library, media);
+      var now = DateTime(2026);
+      final policy = MetadataRetryPolicy(
+        initialDelay: const Duration(milliseconds: 5),
+        maxDelay: const Duration(milliseconds: 40),
+        jitterRatio: 0,
+      );
+      MetadataQueueRunner create() => MetadataQueueRunner(
+        library,
+        sources,
+        registry: MetadataRegistry()..register('tmdb', provider),
+        artwork: artwork,
+        retryPolicy: policy,
+        clock: () => now,
+      );
+      var worker = create();
+      try {
+        await worker.reconcile();
+        for (var index = 0; index < 12; index++) {
+          await worker.runBatch();
+          final row = worker.queue.item(media)!;
+          expect(row['state'], 'queued');
+          expect(row['attempts'], index + 1);
+          expect(row['error_code'], 'timeout');
+          final expectedMs = index < 3 ? 5 * (1 << index) : 40;
+          expect(row['next_at'], now.millisecondsSinceEpoch + expectedMs);
+          expect(worker.queue.pending(), isTrue);
+          expect(worker.queue.ready(), isFalse);
+          await worker.runBatch();
+          expect(provider.calls, index + 1);
+          now = now.add(Duration(milliseconds: expectedMs - 1));
+          await worker.runBatch();
+          expect(provider.calls, index + 1);
+          now = now.add(const Duration(milliseconds: 1));
+          if (index == 5) {
+            await worker.dispose();
+            worker = create();
+            await worker.reconcile();
+            expect(worker.queue.item(media)!['attempts'], 6);
+          }
+        }
+        provider.failure = null;
         await worker.runBatch();
+        expect(worker.queue.item(media)!['state'], 'completed');
+        expect(worker.queue.item(media)!['attempts'], 0);
+        expect(library.metadata.association(media)?.provider, 'tmdb');
+        expect(worker.queue.pending(), isFalse);
+      } finally {
+        await worker.dispose();
       }
-      expect(worker.queue.item(media)!['state'], 'failed');
-      expect(worker.queue.item(media)!['attempts'], 5);
-      expect(provider.calls, 5);
-      expect(worker.queue.pending(), isFalse);
-    } finally {
-      await worker.dispose();
-    }
-  });
+    },
+  );
   test(
     'user editing while search runs invalidates the background result',
     () async {
@@ -972,6 +1034,58 @@ void main() {
       );
     },
   );
+  test(
+    'foreground refresh leaves delayed work asleep and retries when due',
+    () async {
+      addToLibrary(library, media);
+      provider.failure = const PluginException('timeout', 'offline');
+      var now = DateTime.now();
+      final worker = CountingMetadataRunner(
+        library,
+        sources,
+        registry: MetadataRegistry()..register('tmdb', provider),
+        artwork: artwork,
+        clock: () => now,
+        retryPolicy: MetadataRetryPolicy(
+          initialDelay: const Duration(milliseconds: 5),
+          maxDelay: const Duration(milliseconds: 40),
+          jitterRatio: 0,
+        ),
+      );
+      final runtime = MetadataRuntime(
+        library,
+        sources,
+        scheduler: TestScheduler(false),
+        runnerFactory: () => worker,
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 30; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+
+      try {
+        await runtime.start();
+        await settle();
+        expect(provider.calls, 1);
+        expect(worker.batches, 1);
+        for (var i = 0; i < 10; i++) {
+          await runtime.refresh();
+          await settle();
+        }
+        expect(worker.batches, 1);
+        now = now.add(const Duration(milliseconds: 5));
+        provider.failure = null;
+        await runtime.refresh();
+        await settle();
+        expect(worker.batches, 2);
+        expect(worker.queue.item(media)!['state'], 'completed');
+      } finally {
+        await runtime.dispose();
+      }
+    },
+  );
+
   test('native runtime schedules persistent workers without depending on a library page', () async {
     addToLibrary(library, media);
     final scheduler = TestScheduler(true);
