@@ -51,6 +51,16 @@ def review(app, observations, platform):
     return {'passed': True, 'platform': platform, 'engines': result}
 
 
+
+def report_output(directory, output):
+    """Keep reports inside the supplied evidence directory, including symlinks."""
+    directory = directory.resolve(strict=True)
+    output = output.resolve()
+    if not output.is_relative_to(directory):
+        raise ValueError('Report output must be inside the evidence directory')
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', required=True, choices=['android', 'ios'])
@@ -60,8 +70,9 @@ def main():
     def read(name):
         return [json.loads(line) for line in (args.directory / name).read_text().splitlines() if line.strip()]
     result = review(read('app-report.jsonl'), read('display-observations.jsonl'), args.platform)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    output = report_output(args.directory, args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps(result, ensure_ascii=False))
 
 

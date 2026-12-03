@@ -31,6 +31,25 @@ def collect(directory):
     return dict(sorted(answers.items()))
 
 
+
+def selected_tests(root, requested):
+    """Only pass known repository test targets to Flutter, never CLI options."""
+    available = {'test': 'test'}
+    for path in (root / 'test').rglob('*_test.dart'):
+        if path.is_symlink() or not path.resolve().is_relative_to(root.resolve() / 'test'):
+            continue
+        target = path.relative_to(root).as_posix()
+        available[target] = target
+        for parent in path.parents:
+            if parent == root / 'test':
+                break
+            target = parent.relative_to(root).as_posix()
+            available[target] = target
+    if any(name not in available for name in requested):
+        raise ValueError('Only existing repository test files or directories are allowed')
+    return [available[name] for name in requested]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tests', nargs='*', default=['test/metadata',
@@ -38,6 +57,7 @@ def main():
         'test/data/sync/metadata_catalog_conflict_test.dart'])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+    tests = selected_tests(root, args.tests)
     mock = root / 'test/support/recognition_mock'
     real = root.parent / 'package-recognition/lib/openplayx_recognition.dart'
     if not real.exists():
@@ -74,7 +94,7 @@ def main():
         (dep / 'lib/openplayx_recognition.dart').write_text(adapter)
         # Recording adds a local backend only in this disposable workspace.
         subprocess.run(['flutter', 'pub', 'get'], cwd=app, check=True)
-        subprocess.run(['flutter', 'test', *args.tests], cwd=app, check=True)
+        subprocess.run(['flutter', 'test', *tests], cwd=app, check=True)
         answers = collect(temporary)
         destination = mock / 'fixtures.json'
         existing = json.loads(destination.read_text()) if destination.exists() else {}
