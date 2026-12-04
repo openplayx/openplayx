@@ -28,6 +28,28 @@ void main() {
     },
   );
 
+  test('a debug display override changes only what screens read', () {
+    final h = setup((_) async => http.Response('{}', 200));
+    final model = spaceTestModel(h.sync);
+    addTearDown(() => SpaceModel.debugDisplayOverride.value = const {});
+    var changes = 0;
+    model.addListener(() => changes++);
+    final admin = model.spaceAdmin;
+    SpaceModel.debugDisplayOverride.value = {
+      'spaceAdmin': !admin,
+      'error': 'sync_device_revoked',
+      'catalogProgress': [3, 10],
+    };
+    expect(changes, 1);
+    expect(model.spaceAdmin, !admin);
+    expect(model.error, 'sync_device_revoked');
+    expect(model.catalogProgress, (done: 3, total: 10));
+    expect(model.pendingCount, h.sync.pendingCount);
+    SpaceModel.debugDisplayOverride.value = const {};
+    expect(model.spaceAdmin, admin);
+    expect(model.error, h.sync.error);
+  });
+
   test(
     'snapshots cannot mutate cached data and stay isolated across spaces',
     () {

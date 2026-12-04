@@ -14,22 +14,40 @@ import '../../data/remote_access/relay_subscription.dart';
 class SpaceModel extends ChangeNotifier {
   SpaceModel(AccountSyncService service) : _service = service {
     _service.addListener(_changed);
+    debugDisplayOverride.addListener(_changed);
   }
 
   final AccountSyncService _service;
   void _changed() => notifyListeners();
 
+  /// Display values a snapshot tour substitutes to capture states a single
+  /// device cannot reach (member role, missing key, revoked device, errors).
+  /// Keys are getter names; `catalogProgress` takes `[done, total]`. Only
+  /// what screens read changes, business operations keep the real values.
+  /// Ignored in release builds.
+  static final debugDisplayOverride = ValueNotifier<Map<String, Object?>>(
+    const {},
+  );
+  T _shown<T>(String key, T actual) {
+    if (kReleaseMode) return actual;
+    final values = debugDisplayOverride.value;
+    return values.containsKey(key) ? values[key] as T : actual;
+  }
+
   String? get accountId => _service.accountId;
   String? get spaceId => _service.spaceId;
-  bool get enabled => _service.enabled;
+  bool get enabled => _shown('enabled', _service.enabled);
   bool get busy => _service.busy;
-  String? get error => _service.error;
-  bool get anonymous => _service.anonymous;
-  bool get usesSpaceSession => _service.usesSpaceSession;
-  bool get hasLinkedAccount => _service.hasLinkedAccount;
-  bool get spaceAdmin => _service.spaceAdmin;
-  bool get spaceKeyMissing => _service.spaceKeyMissing;
-  String? get linkedEmail => _service.linkedEmail;
+  String? get error => _shown('error', _service.error);
+  bool get anonymous => _shown('anonymous', _service.anonymous);
+  bool get usesSpaceSession =>
+      _shown('usesSpaceSession', _service.usesSpaceSession);
+  bool get hasLinkedAccount =>
+      _shown('hasLinkedAccount', _service.hasLinkedAccount);
+  bool get spaceAdmin => _shown('spaceAdmin', _service.spaceAdmin);
+  bool get spaceKeyMissing =>
+      _shown('spaceKeyMissing', _service.spaceKeyMissing);
+  String? get linkedEmail => _shown('linkedEmail', _service.linkedEmail);
   String? get email => _service.emailAccount.email;
   String? get localDeviceId => _service.localDeviceId;
   String get watchGroupId => _service.watchGroupId;
@@ -44,13 +62,23 @@ class SpaceModel extends ChangeNotifier {
   }) => _service.setDeviceWatchGroup(device, group, name: name);
   String? get deviceRole => accountId == null
       ? null
-      : _service.store.get(accountId!, 'meta', 'device')?['role'] as String?;
+      : _shown(
+          'deviceRole',
+          _service.store.get(accountId!, 'meta', 'device')?['role'] as String?,
+        );
   int get mediaRevision => _service.store.mediaRevision;
-  int get pendingCount => _service.pendingCount;
+  int get pendingCount => _shown('pendingCount', _service.pendingCount);
   int get pendingConfigUploads => _service.pendingConfigUploads;
-  int get pendingProgressUploads => _service.pendingProgressUploads;
-  int get pendingProgressUnmapped => _service.pendingProgressUnmapped;
-  ({int done, int total})? get catalogProgress => _service.catalogProgress;
+  int get pendingProgressUploads =>
+      _shown('pendingProgressUploads', _service.pendingProgressUploads);
+  int get pendingProgressUnmapped =>
+      _shown('pendingProgressUnmapped', _service.pendingProgressUnmapped);
+  ({int done, int total})? get catalogProgress {
+    final shown = _shown<Object?>('catalogProgress', _service.catalogProgress);
+    return shown is List
+        ? (done: (shown[0] as num).toInt(), total: (shown[1] as num).toInt())
+        : shown as ({int done, int total})?;
+  }
 
   // Return detached, read-only snapshots, never mutable sync cache objects.
   static Map<String, dynamic> _snapshot(Map<String, dynamic> value) =>
@@ -326,7 +354,7 @@ class SpaceModel extends ChangeNotifier {
   }
 
   Future<void> approveConnectorBinding(ConnectorApproval approval) async {
-    if (!identical(approval._model, this) || !spaceAdmin) {
+    if (!identical(approval._model, this) || !_service.spaceAdmin) {
       throw StateError('invalid_approval');
     }
     _service.checkAccount(approval._owner);
@@ -345,6 +373,7 @@ class SpaceModel extends ChangeNotifier {
   @override
   void dispose() {
     _service.removeListener(_changed);
+    debugDisplayOverride.removeListener(_changed);
     super.dispose();
   }
 }

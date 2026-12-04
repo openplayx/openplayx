@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
 import '../features/settings/app_theme_controller.dart';
 
@@ -33,7 +34,11 @@ import '../features/settings/app_theme_controller.dart';
 /// frames to settle, prints `OPX_SNAPSHOT {"seq":…,"name":…}` and waits until
 /// the host creates `<ackDir>/ack-<seq>` (or `ackTimeoutMs` passes). A step that cannot run
 /// prints `OPX_SNAPSHOT_STEP_FAILED` and the tour continues, so one missing
-/// page never hides the others. The tour ends with `OPX_SNAPSHOT_DONE`.
+/// page never hides the others. `spaceOverride` substitutes Space display
+/// values (see [SpaceModel.debugDisplayOverride]); `{}` clears them.
+/// `tapKeyPrefix` taps the first visible control whose key starts with the
+/// prefix (rows keyed by a server-made id). `"last": true` makes a tap or
+/// wait prefer the last match in the tree. The tour ends with `OPX_SNAPSHOT_DONE`.
 abstract final class SnapshotTour {
   static const defineKey = 'OPENPLAYX_SNAPSHOT_TOUR';
   static const _encoded = String.fromEnvironment(defineKey);
@@ -116,6 +121,7 @@ class _TourRunner {
         if (step['required'] == true) break;
       }
     }
+    SpaceModel.debugDisplayOverride.value = const {};
     SnapshotTour._emit('${SnapshotTour.marker}_DONE', {'shots': _seq});
   }
 
@@ -140,6 +146,11 @@ class _TourRunner {
       }
     } else if (step['tap'] case final String key) {
       await _tap(() => _byKey(key), 'key $key', step);
+    } else if (step['tapKeyPrefix'] case final String prefix) {
+      await _tap(() => _byKeyPrefix(prefix), 'key prefix $prefix', step);
+    } else if (step['spaceOverride'] case final Map<String, dynamic> values) {
+      SpaceModel.debugDisplayOverride.value = Map.unmodifiable(values);
+      await SchedulerBinding.instance.endOfFrame;
     } else if (step['tapText'] case final String text) {
       await _tap(() => _byText(text), 'text "$text"', step);
     } else if (step['back'] == true) {
@@ -200,6 +211,12 @@ class _TourRunner {
         w.key is ValueKey<String> && (w.key! as ValueKey<String>).value == key,
   );
 
+  List<Element> _byKeyPrefix(String prefix) => _matching(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(prefix),
+  );
+
   List<Element> _byText(String text) => _matching(
     (w) =>
         (w is Text && (w.data ?? w.textSpan?.toPlainText()) == text) ||
@@ -249,7 +266,11 @@ class _TourRunner {
     // Route transitions also block taps briefly; nudge only after that.
     var lastNudge = DateTime.now();
     while (true) {
-      final candidates = find();
+      // A dialog's button often repeats the title or the row behind it; the
+      // newest route is built last in the tree.
+      final candidates = step['last'] == true
+          ? find().reversed.toList()
+          : find();
       final hit = _hittable(candidates);
       if (hit != null) return hit;
       // Present but off screen: bring the first onstage one into view. A
