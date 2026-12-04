@@ -218,7 +218,7 @@ class UsageDisplay {
     required this.used,
     required this.exhausted,
   });
-  factory UsageDisplay.fromPeriod(Map? p) {
+  factory UsageDisplay.fromPeriod(Map<Object?, Object?>? p) {
     final total = (p?['grantedBytes'] as num? ?? 0),
         rawUsed = (p?['usedBytes'] as num? ?? 0),
         serverAvailable = p?['availableBytes'] as num?;
