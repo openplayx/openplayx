@@ -11,7 +11,6 @@ import '../../data/updates/app_update_service.dart';
 import '../../ui/theme/app_palette.dart';
 import 'account_sync_page.dart';
 import 'billing_page.dart';
-import 'usage_page.dart';
 import 'user_feedback.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/adaptive/app_page.dart';
@@ -123,17 +122,6 @@ class SettingsPage extends StatelessWidget {
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => BillingPage(sources: sources!),
-              ),
-            ),
-          ),
-        if (sources != null)
-          _Category(
-            rowKey: const ValueKey('settings-usage'),
-            icon: Icons.data_usage_rounded,
-            title: l.usageTitle,
-            onOpen: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => UsagePage(sources: sources!),
               ),
             ),
           ),

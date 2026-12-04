@@ -179,6 +179,25 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('usage opens only from the current plan and returns to it', (
+    tester,
+  ) async {
+    await host(tester);
+    expect(find.text('用量'), findsOneWidget);
+    final entry = find.descendant(
+      of: find.byKey(const ValueKey('billing-free-plan')),
+      matching: find.byKey(const ValueKey('billing-usage')),
+    );
+    expect(entry, findsOneWidget);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('已用 0.6 GB'), findsOneWidget);
+    await tester.tap(find.text('看套餐'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('billing-usage')), findsOneWidget);
+    expect(find.text('已用 0.6 GB'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   group('usage display', () {
     UsageDisplay show(num used, num available) => UsageDisplay.fromPeriod({
       'grantedBytes': 10e9,

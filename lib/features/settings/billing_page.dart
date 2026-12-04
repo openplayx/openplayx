@@ -16,25 +16,16 @@ class BillingPage extends StatelessWidget {
     return BillingFrame(
       sources: sources,
       title: l.billingTitle,
-      trailing: [
-        ShadButton.ghost(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  UsagePage(sources: sources, returnToSubscription: true),
-            ),
-          ),
-          child: Text(l.usageTitle),
-        ),
-      ],
-      builder: (context, client) => _SubscriptionOptions(client: client),
+      builder: (context, client) =>
+          _SubscriptionOptions(client: client, sources: sources),
     );
   }
 }
 
 class _SubscriptionOptions extends StatefulWidget {
-  const _SubscriptionOptions({required this.client});
+  const _SubscriptionOptions({required this.client, required this.sources});
   final BillingClient client;
+  final SourceManager sources;
   @override
   State<_SubscriptionOptions> createState() => _SubscriptionOptionsState();
 }
@@ -48,8 +39,13 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
         c = widget.client,
         summary = c.summary!,
         entitlement = summary['entitlement'] as Map<Object?, Object?>?,
-        currentId = (entitlement?['plan'] as Map<Object?, Object?>?)?['id'] as String? ?? 'free',
-        plans = (summary['plans'] as List? ?? []).whereType<Map<Object?, Object?>>().toList(),
+        currentId =
+            (entitlement?['plan'] as Map<Object?, Object?>?)?['id']
+                as String? ??
+            'free',
+        plans = (summary['plans'] as List? ?? [])
+            .whereType<Map<Object?, Object?>>()
+            .toList(),
         paid = plans.where((p) => p['id'] != 'free').toList(),
         free = plans.where((p) => p['id'] == 'free').firstOrNull;
     final selected =
@@ -85,6 +81,20 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
           .firstOrNull;
       return m == null ? null : c.productFor(m)?.price;
     }
+
+    // The only way into Usage: it belongs to the plan the account is on.
+    Widget usageEntry() => ShadButton.link(
+      key: const ValueKey('billing-usage'),
+      padding: EdgeInsets.zero,
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              UsagePage(sources: widget.sources, returnToSubscription: true),
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+      child: Text(l.usageTitle),
+    );
 
     return Column(
       children: [
@@ -160,6 +170,10 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                                 ),
                               ],
                             ),
+                            if (currentId == 'free') ...[
+                              const SizedBox(height: 8),
+                              usageEntry(),
+                            ],
                           ],
                         ),
                       ),
@@ -194,9 +208,16 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                     if (entitlement != null && currentId != 'free')
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          '${l.billingCurrentPlan} · ${billingPlanName(l, currentId)}',
-                          style: theme.textTheme.muted,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${l.billingCurrentPlan} · ${billingPlanName(l, currentId)}',
+                                style: theme.textTheme.muted,
+                              ),
+                            ),
+                            usageEntry(),
+                          ],
                         ),
                       ),
                     if (summary['purchasesEnabled'] != true)
