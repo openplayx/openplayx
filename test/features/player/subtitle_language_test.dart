@@ -6,7 +6,10 @@ void main() {
     expect(isCodecTrackName(''), isTrue);
     expect(isCodecTrackName('mov_text'), isTrue);
     expect(isCodecTrackName('AAC'), isTrue);
+    expect(isCodecTrackName('Track 1 - [English]'), isTrue);
+    expect(isCodecTrackName('Track 12'), isTrue);
     expect(isCodecTrackName('简体中文'), isFalse);
+    expect(isCodecTrackName('Track 1 commentary'), isFalse);
   });
 
   test('language tags read as names in the UI locale', () {

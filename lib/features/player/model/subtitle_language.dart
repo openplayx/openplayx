@@ -88,11 +88,16 @@ const _languageNames = {
   'fa': ('Persian', '波斯语', '波斯語'),
 };
 
-/// Whether a player track name carries no title: empty, or just the decoder
-/// name some engines fall back to (`mov_text`, `subrip`, `aac`, ...), which
-/// says nothing to a viewer.
-bool isCodecTrackName(String name) =>
-    name.trim().isEmpty || _codecNames.contains(name.trim().toLowerCase());
+/// Whether a player track name carries no title: empty, just the decoder
+/// name some engines fall back to (`mov_text`, `subrip`, `aac`, ...), or
+/// libVLC's generated "Track 1 - [English]" (English on every platform), none
+/// of which reads well in the UI language.
+bool isCodecTrackName(String name) {
+  final n = name.trim().toLowerCase();
+  return n.isEmpty || _codecNames.contains(n) || _generatedName.hasMatch(n);
+}
+
+final _generatedName = RegExp(r'^(track|轨道|軌道)\s*\d+(\s*-\s*\[[^\]]*\])?$');
 
 const _codecNames = {
   'mov_text', 'subrip', 'srt', 'ass', 'ssa', 'webvtt', 'text', 'tx3g', //
