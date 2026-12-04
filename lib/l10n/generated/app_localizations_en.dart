@@ -5843,9 +5843,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageTitle => 'Usage';
 
   @override
-  String get usageIntro => 'Your official Relay allowance, at a glance.';
-
-  @override
   String usageTotal(String amount) {
     return 'of $amount GB this cycle';
   }

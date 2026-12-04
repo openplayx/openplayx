@@ -2659,7 +2659,6 @@
     }
   },
   "usageTitle": "Usage",
-  "usageIntro": "Your official Relay allowance, at a glance.",
   "usageTotal": "of {amount} GB this cycle",
   "@usageTotal": {
     "placeholders": {

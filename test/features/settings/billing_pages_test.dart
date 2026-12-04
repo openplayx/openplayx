@@ -171,6 +171,7 @@ void main() {
       expect(find.byKey(const ValueKey('billing-subscribe')), findsNothing);
       expect(find.text('传输暂占'), findsNothing);
       expect(find.text('核对中'), findsNothing);
+      expect(find.text('这个月的流量，一眼就清楚。'), findsNothing);
       await tester.tap(find.text('看套餐'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);

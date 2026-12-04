@@ -10407,12 +10407,6 @@ abstract class AppLocalizations {
   /// **'Usage'**
   String get usageTitle;
 
-  /// No description provided for @usageIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Your official Relay allowance, at a glance.'**
-  String get usageIntro;
-
   /// No description provided for @usageTotal.
   ///
   /// In en, this message translates to:

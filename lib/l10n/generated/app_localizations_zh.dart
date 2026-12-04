@@ -5433,9 +5433,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageTitle => '用量';
 
   @override
-  String get usageIntro => '这个月的流量，一眼就清楚。';
-
-  @override
   String usageTotal(String amount) {
     return '本期共 $amount GB';
   }
@@ -10908,9 +10905,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get usageTitle => '用量';
 
   @override
-  String get usageIntro => '这个月的流量，一眼就清楚。';
-
-  @override
   String usageTotal(String amount) {
     return '本期共 $amount GB';
   }
@@ -16381,9 +16375,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get usageTitle => '用量';
-
-  @override
-  String get usageIntro => '這個月的流量，一眼就清楚。';
 
   @override
   String usageTotal(String amount) {

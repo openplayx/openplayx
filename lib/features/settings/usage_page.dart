@@ -39,8 +39,6 @@ class UsagePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l.usageIntro, style: t.textTheme.muted),
-                  const SizedBox(height: 24),
                   if (p == null)
                     BillingMessage(
                       icon: Icons.data_usage_rounded,

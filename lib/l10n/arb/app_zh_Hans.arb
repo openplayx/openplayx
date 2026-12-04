@@ -1895,7 +1895,6 @@
   "billingMembers": "{count} 位家庭成员",
   "billingSpeed": "最高 {amount} MB/s",
   "usageTitle": "用量",
-  "usageIntro": "这个月的流量，一眼就清楚。",
   "usageTotal": "本期共 {amount} GB",
   "usageUsed": "已用 {amount} GB",
   "usageExhausted": "已用完",
