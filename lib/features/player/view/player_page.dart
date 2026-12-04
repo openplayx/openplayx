@@ -18,6 +18,7 @@ import '../controller/picture_in_picture_controller.dart';
 import '../controller/player_orientation_session.dart';
 import '../controller/subtitle_controller.dart';
 import '../model/audio_track_state.dart';
+import '../model/subtitle_language.dart';
 import '../model/subtitle_state.dart';
 import '../model/playback_tools_state.dart';
 import '../model/player_action.dart';
@@ -606,15 +607,48 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  String _audioName(PlayerAudioTrack track) =>
-      track.name.isEmpty ? l.numberedAudioTrack(track.id) : track.name;
+  String _audioName(PlayerAudioTrack track) {
+    if (!isCodecTrackName(track.name)) return track.name;
+    final language = languageDisplayName(track.language, l.localeName);
+    if (language == null) return l.numberedAudioTrack(track.id);
+    return _numberedDuplicate(language, track.id, [
+      for (final t in _audioState.tracks)
+        if (isCodecTrackName(t.name))
+          (t.id, languageDisplayName(t.language, l.localeName)),
+    ]);
+  }
+
+  /// [label] as is when it is unique among [labels] (player id, label),
+  /// otherwise with its position among the tracks sharing it.
+  String _numberedDuplicate(String label, int id, List<(int, String?)> labels) {
+    final same = [
+      for (final (otherId, other) in labels)
+        if (other == label) otherId,
+    ];
+    return same.length < 2 ? label : '$label ${same.indexOf(id) + 1}';
+  }
 
   /// Display name of a subtitle option in lists, menus and the OSD.
   String _subtitleName(SubtitleOption option) => switch (option.source) {
     EmbeddedSubtitle() =>
-      option.name.isEmpty
-          ? l.numberedSubtitleTrack(option.playerId ?? 0)
-          : option.name,
+      !isCodecTrackName(option.name)
+          ? option.name
+          : switch (languageDisplayName(option.language, l.localeName)) {
+              final language? => _numberedDuplicate(
+                language,
+                option.playerId ?? 0,
+                [
+                  for (final o in _subtitleState.options)
+                    if (o.source is EmbeddedSubtitle &&
+                        isCodecTrackName(o.name))
+                      (
+                        o.playerId ?? 0,
+                        languageDisplayName(o.language, l.localeName),
+                      ),
+                ],
+              ),
+              null => l.numberedSubtitleTrack(option.playerId ?? 0),
+            },
     ExternalSubtitle() => option.name,
     RecognizedSubtitleSource(:final saved) =>
       '${l.recognizedSubtitleBadge} · ${l.recognizedSubtitleTitle(saved.created.toLocal().toString().substring(0, 16))}',
@@ -625,7 +659,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   String? _subtitleDetail(SubtitleOption option) => option.loading
       ? l.loading
       : switch (option.source) {
-          EmbeddedSubtitle() => option.language,
+          // An untitled track is already named after its language.
+          EmbeddedSubtitle() =>
+            isCodecTrackName(option.name) &&
+                    languageDisplayName(option.language, l.localeName) != null
+                ? null
+                : option.language,
           ExternalSubtitle() => null,
           RecognizedSubtitleSource(:final saved) => _recognizedDetail(saved),
         };

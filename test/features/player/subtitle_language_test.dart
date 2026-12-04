@@ -1,0 +1,22 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/features/player/model/subtitle_language.dart';
+
+void main() {
+  test('codec fallbacks count as untitled track names', () {
+    expect(isCodecTrackName(''), isTrue);
+    expect(isCodecTrackName('mov_text'), isTrue);
+    expect(isCodecTrackName('AAC'), isTrue);
+    expect(isCodecTrackName('简体中文'), isFalse);
+  });
+
+  test('language tags read as names in the UI locale', () {
+    expect(languageDisplayName('eng', 'en'), 'English');
+    expect(languageDisplayName('chi', 'zh'), '中文');
+    expect(languageDisplayName('jpn', 'zh_Hant'), '日語');
+    expect(languageDisplayName('chs', 'zh'), '中文（简体）');
+    expect(languageDisplayName('zh-Hant', 'en'), 'Chinese (Traditional)');
+    expect(languageDisplayName('und', 'zh'), isNull);
+    expect(languageDisplayName(null, 'zh'), isNull);
+    expect(languageDisplayName('xyz', 'zh'), isNull);
+  });
+}
