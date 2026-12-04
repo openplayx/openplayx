@@ -499,6 +499,17 @@ class RelaySubscription {
     });
   }
 
+  /// URL and a fresh access token for the Space change-hint socket
+  /// (`GET /v1/data/events` upgraded to a WebSocket).
+  Future<({Uri url, String token})> eventChannel(String expectedAccount) async {
+    final token = await _serial(() => _accountToken(expectedAccount));
+    final url = _origin.resolve(SyncRoutes.data('/events'));
+    return (
+      url: url.replace(scheme: url.scheme == 'https' ? 'wss' : 'ws'),
+      token: token,
+    );
+  }
+
   Future<Map<String, dynamic>> connectorBinding(
     String code, {
     required String expectedSpace,

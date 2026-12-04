@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../data/sync/sync_service.dart';
 import '../space/space_model.dart';
+import '../sync/space_events_lifecycle.dart';
 
 import '../../data/analytics/analytics_service.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
@@ -84,7 +85,14 @@ class LibraryService {
     repository.sharedHidden = _sync.hiddenMedia;
     repository.metadata.sharedOverrides = _sync.mediaOverrides;
     _sync.addListener(notifyChanged);
-    if (startSync) _sync.start();
+    if (startSync) {
+      _sync.start();
+      try {
+        (_eventsLifecycle = SpaceEventsLifecycle(_sync)).attach();
+      } on Object {
+        // No widgets binding (command-line tools): foreground by default.
+      }
+    }
     _dataVersion = repository.dataVersion;
     if (watchExternalChanges) {
       _externalWatch = Timer.periodic(
@@ -176,6 +184,7 @@ class LibraryService {
   final _changes = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
   Timer? _externalWatch;
+  SpaceEventsLifecycle? _eventsLifecycle;
   final _followed = <SourceManager, StreamSubscription<SourceChange>>{};
 
   /// Keeps the library consistent with [sources]: a removed connection takes
@@ -1315,6 +1324,7 @@ class LibraryService {
   void close() {
     if (_closeRequested) return;
     _closeRequested = true;
+    _eventsLifecycle?.detach();
     space.dispose();
     _sync.dispose();
     _externalWatch?.cancel();

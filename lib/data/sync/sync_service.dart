@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random, min;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -22,6 +23,7 @@ import 'device_descriptor.dart';
 part 'sync_local_data.dart';
 part 'sync_data_upload.dart';
 part 'sync_operation_clock.dart';
+part 'sync_events.dart';
 
 String _canonical(Object? value) {
   Object? sorted(Object? v) {
@@ -256,6 +258,23 @@ class AccountSyncService extends ChangeNotifier {
   final bool _ownsAccount, _ownsSpaceAccount;
   Timer? _timer, _dataSyncTimer;
   int _dataRevision = 0;
+
+  /// Opens the change-hint socket (see sync_events.dart).
+  SpaceEventSocketFactory eventSocket = _connectEventSocket;
+
+  /// The change-hint socket is open; the periodic sync then backs off.
+  bool eventsConnected = false;
+  WebSocket? _eventsSocket;
+  String? _eventsOwner;
+  Timer? _eventsRetry, _eventsRenew, _hintTimer;
+  int _eventsFailures = 0;
+  bool _eventsConnecting = false,
+      _foreground = true,
+      _hintFull = false,
+      _changesAfterRun = false;
+  Future<void>? _changesRunning;
+  DateTime? _lastSync;
+  static final _random = Random();
   final _clockRequests = <(String, String), Future<void>>{};
   Future<void>? _running, _progressRunning, _flushRunning;
   bool _closed = false;
@@ -554,6 +573,7 @@ class AccountSyncService extends ChangeNotifier {
     if (owner != null) store.put(owner, 'meta', 'consent', {'enabled': false});
     _timer?.cancel();
     _timer = null;
+    _closeEvents();
     notifyListeners();
   }
 
@@ -584,9 +604,30 @@ class AccountSyncService extends ChangeNotifier {
   void start() {
     if (_closed || !enabled || _timer != null) return;
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      // With live change hints the periodic run is only a safety net.
+      final last = _lastSync;
+      if (eventsConnected &&
+          last != null &&
+          DateTime.now().difference(last) < const Duration(minutes: 2)) {
+        return;
+      }
       unawaited(synchronize());
     });
     unawaited(synchronize());
+    _openEvents();
+  }
+
+  /// Foreground devices keep the change-hint socket open; in the background
+  /// they rely on the periodic, resume and OS-scheduled syncs.
+  void setForeground(bool value) {
+    if (_foreground == value) return;
+    _foreground = value;
+    if (value) {
+      _eventsFailures = 0;
+      _openEvents();
+    } else {
+      _closeEvents();
+    }
   }
 
   Future<void> synchronize() {
@@ -596,6 +637,39 @@ class AccountSyncService extends ChangeNotifier {
           await _sync();
         })().whenComplete(() {
           _running = null;
+          _lastSync = DateTime.now();
+          if (_closed) return;
+          notifyListeners();
+          _openEvents();
+          if (_changesAfterRun) {
+            _changesAfterRun = false;
+            unawaited(synchronizeChanges());
+          }
+        });
+  }
+
+  /// Pulls only `/changes` (no device, catalog or upload steps): the
+  /// response to a change hint. A running full sync is followed by one pull,
+  /// since it may have passed its own pull before the change.
+  Future<void> synchronizeChanges() {
+    if (_closed || !enabled) return Future<void>.value();
+    final running = _running;
+    if (running != null) {
+      _changesAfterRun = true;
+      return running;
+    }
+    return _changesRunning ??=
+        (() async {
+          final owner = accountId;
+          if (owner == null) return;
+          try {
+            await pull(owner);
+            await projectCatalogBatched(owner);
+          } on Object {
+            unawaited(synchronize());
+          }
+        })().whenComplete(() {
+          _changesRunning = null;
           if (!_closed) notifyListeners();
         });
   }
@@ -3293,6 +3367,8 @@ class AccountSyncService extends ChangeNotifier {
     _closed = true;
     _timer?.cancel();
     _dataSyncTimer?.cancel();
+    _closeEvents();
+    _eventsRenew?.cancel();
     if (_ownsSpaceAccount) _spaceAccount.close();
     if (_ownsAccount) _platformAccount.close();
     super.dispose();
