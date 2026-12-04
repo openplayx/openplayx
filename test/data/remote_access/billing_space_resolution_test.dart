@@ -48,7 +48,7 @@ void main() {
             'plans': [
               {'id': 'free'},
             ],
-            'products': [],
+            'products': <Object?>[],
           }),
           200,
         );
