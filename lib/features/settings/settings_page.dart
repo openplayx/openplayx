@@ -114,17 +114,6 @@ class SettingsPage extends StatelessWidget {
 
     return [
       _SettingsGroup(l.settingsAccount, [
-        if (sources != null)
-          _Category(
-            rowKey: const ValueKey('settings-billing'),
-            icon: Icons.receipt_long_outlined,
-            title: l.billingTitle,
-            onOpen: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => BillingPage(sources: sources!),
-              ),
-            ),
-          ),
         if (library != null && sources != null)
           _Category(
             rowKey: const ValueKey('settings-space'),
@@ -137,6 +126,17 @@ class SettingsPage extends StatelessWidget {
                   sources: sources!,
                   onResume: onSyncResume,
                 ),
+              ),
+            ),
+          ),
+        if (sources != null)
+          _Category(
+            rowKey: const ValueKey('settings-billing'),
+            icon: Icons.receipt_long_outlined,
+            title: l.billingTitle,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BillingPage(sources: sources!),
               ),
             ),
           ),
