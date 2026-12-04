@@ -163,15 +163,14 @@ void main() {
     },
   );
   testWidgets(
-    'usage is a separate page with details folded away and a route to plans',
+    'usage is a separate page without accounting details and a route to plans',
     (tester) async {
       final (_, account, _, _) = await host(tester, usage: true);
-      expect(find.text('1.35 GB'), findsOneWidget);
+      expect(find.text('1.4 GB'), findsOneWidget);
+      expect(find.text('已用 0.6 GB'), findsOneWidget);
       expect(find.byKey(const ValueKey('billing-subscribe')), findsNothing);
-      expect(find.text('传输暂占').hitTestable(), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('usage-details')));
-      await tester.pumpAndSettle();
-      expect(find.text('0.04 GB'), findsOneWidget);
+      expect(find.text('传输暂占'), findsNothing);
+      expect(find.text('核对中'), findsNothing);
       await tester.tap(find.text('看套餐'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);
@@ -179,6 +178,33 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  group('usage display', () {
+    UsageDisplay show(num used, num available) => UsageDisplay.fromPeriod({
+      'grantedBytes': 10e9,
+      'usedBytes': used,
+      'availableBytes': available,
+    });
+    test('ignores pending allowance below the plan', () {
+      final d = show(7.9e9, 2.0e9);
+      expect(d.exhausted, isFalse);
+      expect(d.used, 7.9e9);
+      expect(d.available, closeTo(2.1e9, 1));
+    });
+    test('caps overuse at the plan and reports used up', () {
+      final d = show(10.01e9, 0);
+      expect(d.exhausted, isTrue);
+      expect(d.used, 10e9);
+      expect(d.available, 0);
+    });
+    test('used up once the server stops granting relay allowance', () {
+      final d = show(9.99e9, 0);
+      expect(d.exhausted, isTrue);
+      expect(d.used, 10e9);
+    });
+    test('a sliver that would show as 0 GB counts as used up', () {
+      expect(show(9.998e9, 2e6).exhausted, isTrue);
+    });
+  });
   for (final usage in [false, true])
     testWidgets(
       'mobile ${usage ? 'usage' : 'subscription'} supports large text',

@@ -10425,10 +10425,16 @@ abstract class AppLocalizations {
   /// **'{amount} GB used'**
   String usageUsed(String amount);
 
+  /// No description provided for @usageExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get usageExhausted;
+
   /// No description provided for @usageProgress.
   ///
   /// In en, this message translates to:
-  /// **'{used} GB used of {total} GB. The bar also includes temporarily occupied allowance.'**
+  /// **'{used} GB used of {total} GB.'**
   String usageProgress(String used, String total);
 
   /// No description provided for @usageRenews.
@@ -10454,36 +10460,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.'**
   String get usageScope;
-
-  /// No description provided for @usageDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'How usage is counted'**
-  String get usageDetails;
-
-  /// No description provided for @usageReserved.
-  ///
-  /// In en, this message translates to:
-  /// **'Temporarily reserved'**
-  String get usageReserved;
-
-  /// No description provided for @usageReservedDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Active connections reserve a small allowance. Unused bytes return when the connection settles.'**
-  String get usageReservedDescription;
-
-  /// No description provided for @usageHeld.
-  ///
-  /// In en, this message translates to:
-  /// **'Awaiting review'**
-  String get usageHeld;
-
-  /// No description provided for @usageHeldDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'These transfer records need review. They are held separately from confirmed usage until resolved.'**
-  String get usageHeldDescription;
 
   /// No description provided for @usageNotEnabled.
   ///

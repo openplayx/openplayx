@@ -27,11 +27,10 @@ class UsagePage extends StatelessWidget {
             p = summary['period'] as Map?,
             e = summary['entitlement'] as Map?,
             plan = e?['plan'] as Map?,
-            used = (p?['usedBytes'] as num? ?? 0),
-            total = (p?['grantedBytes'] as num? ?? 0),
-            available = (p?['availableBytes'] as num? ?? 0),
-            reserved = (p?['reservedBytes'] as num? ?? 0),
-            held = (p?['heldBytes'] as num? ?? 0);
+            shown = UsageDisplay.fromPeriod(p),
+            used = shown.used,
+            total = shown.total,
+            available = shown.available;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Center(
@@ -70,7 +69,9 @@ class UsagePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            '${billingAmount(available)} GB',
+                            shown.exhausted
+                                ? l.usageExhausted
+                                : '${billingAmount(available)} GB',
                             key: const ValueKey('usage-remaining'),
                             style: t.textTheme.h1.copyWith(
                               fontSize: 44,
@@ -94,9 +95,7 @@ class UsagePage extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                               child: LinearProgressIndicator(
                                 value: total > 0
-                                    ? ((total - available) / total)
-                                          .clamp(0, 1)
-                                          .toDouble()
+                                    ? (used / total).clamp(0, 1).toDouble()
                                     : 0,
                                 minHeight: 7,
                                 color: t.colorScheme.primary,
@@ -202,30 +201,6 @@ class UsagePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(l.usageScope, style: t.textTheme.muted),
-                  const SizedBox(height: 16),
-                  Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      key: const ValueKey('usage-details'),
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: const EdgeInsets.only(bottom: 16),
-                      title: Text(l.usageDetails, style: t.textTheme.small),
-                      children: [
-                        _Detail(
-                          title: l.usageReserved,
-                          value: '${billingAmount(reserved)} GB',
-                          description: l.usageReservedDescription,
-                        ),
-                        const SizedBox(height: 16),
-                        _Detail(
-                          title: l.usageHeld,
-                          value: '${billingAmount(held)} GB',
-                          description: l.usageHeldDescription,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -236,28 +211,31 @@ class UsagePage extends StatelessWidget {
   }
 }
 
-class _Detail extends StatelessWidget {
-  const _Detail({
-    required this.title,
-    required this.value,
-    required this.description,
+/// What the user sees. Internal accounting may briefly run past the plan
+/// (in-flight reservations, unsettled transfers); the platform absorbs that,
+/// so the page never shows more than the plan or any pending allowance.
+class UsageDisplay {
+  const UsageDisplay({
+    required this.total,
+    required this.used,
+    required this.exhausted,
   });
-  final String title, value, description;
-  @override
-  Widget build(BuildContext context) {
-    final t = ShadTheme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(title, style: t.textTheme.small)),
-            Text(value, style: t.textTheme.small),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(description, style: t.textTheme.muted),
-      ],
+  factory UsageDisplay.fromPeriod(Map? p) {
+    final total = (p?['grantedBytes'] as num? ?? 0),
+        rawUsed = (p?['usedBytes'] as num? ?? 0),
+        serverAvailable = p?['availableBytes'] as num?;
+    // Anything that would round to "0 GB" left counts as used up.
+    final exhausted =
+        total > 0 &&
+        (rawUsed >= total - 5e6 ||
+            (serverAvailable != null && serverAvailable <= 0));
+    return UsageDisplay(
+      total: total,
+      used: exhausted ? total : rawUsed.clamp(0, total),
+      exhausted: exhausted,
     );
   }
+  final num total, used;
+  final bool exhausted;
+  num get available => total - used;
 }

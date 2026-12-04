@@ -5856,8 +5856,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get usageExhausted => 'Used up';
+
+  @override
   String usageProgress(String used, String total) {
-    return '$used GB used of $total GB. The bar also includes temporarily occupied allowance.';
+    return '$used GB used of $total GB.';
   }
 
   @override
@@ -5876,23 +5879,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get usageScope =>
       'Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.';
-
-  @override
-  String get usageDetails => 'How usage is counted';
-
-  @override
-  String get usageReserved => 'Temporarily reserved';
-
-  @override
-  String get usageReservedDescription =>
-      'Active connections reserve a small allowance. Unused bytes return when the connection settles.';
-
-  @override
-  String get usageHeld => 'Awaiting review';
-
-  @override
-  String get usageHeldDescription =>
-      'These transfer records need review. They are held separately from confirmed usage until resolved.';
 
   @override
   String get usageNotEnabled =>

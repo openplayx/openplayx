@@ -2669,6 +2669,7 @@
     }
   },
   "usageUsed": "{amount} GB used",
+  "usageExhausted": "Used up",
   "@usageUsed": {
     "placeholders": {
       "amount": {
@@ -2676,7 +2677,7 @@
       }
     }
   },
-  "usageProgress": "{used} GB used of {total} GB. The bar also includes temporarily occupied allowance.",
+  "usageProgress": "{used} GB used of {total} GB.",
   "@usageProgress": {
     "placeholders": {
       "used": {
@@ -2705,11 +2706,6 @@
   },
   "usageViewPlans": "Plans",
   "usageScope": "Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.",
-  "usageDetails": "How usage is counted",
-  "usageReserved": "Temporarily reserved",
-  "usageReservedDescription": "Active connections reserve a small allowance. Unused bytes return when the connection settles.",
-  "usageHeld": "Awaiting review",
-  "usageHeldDescription": "These transfer records need review. They are held separately from confirmed usage until resolved.",
   "usageNotEnabled": "Usage tracking is not available yet. Your plan will appear here once it is enabled.",
   "plAudioCdRequired": "CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.",
   "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file."

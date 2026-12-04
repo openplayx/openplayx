@@ -5446,8 +5446,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get usageExhausted => '已用完';
+
+  @override
   String usageProgress(String used, String total) {
-    return '共 $total GB，已用 $used GB。进度也包含暂时占用的额度。';
+    return '共 $total GB，已用 $used GB。';
   }
 
   @override
@@ -5465,21 +5468,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get usageScope => '仅通过官方 Relay 的传输消耗额度。局域网直连和自建 Relay 不消耗这份流量。';
-
-  @override
-  String get usageDetails => '用量明细与说明';
-
-  @override
-  String get usageReserved => '传输暂占';
-
-  @override
-  String get usageReservedDescription => '正在传输的连接会暂占少量额度，结算后未用完的部分会返还。';
-
-  @override
-  String get usageHeld => '核对中';
-
-  @override
-  String get usageHeldDescription => '这部分传输记录需要核对，暂时占用额度，不计入已用流量。';
 
   @override
   String get usageNotEnabled => '流量计量尚未启用，启用后可在这里查看剩余额度。';
@@ -10933,8 +10921,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get usageExhausted => '已用完';
+
+  @override
   String usageProgress(String used, String total) {
-    return '共 $total GB，已用 $used GB。进度也包含暂时占用的额度。';
+    return '共 $total GB，已用 $used GB。';
   }
 
   @override
@@ -10952,21 +10943,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get usageScope => '仅通过官方 Relay 的传输消耗额度。局域网直连和自建 Relay 不消耗这份流量。';
-
-  @override
-  String get usageDetails => '用量明细与说明';
-
-  @override
-  String get usageReserved => '传输暂占';
-
-  @override
-  String get usageReservedDescription => '正在传输的连接会暂占少量额度，结算后未用完的部分会返还。';
-
-  @override
-  String get usageHeld => '核对中';
-
-  @override
-  String get usageHeldDescription => '这部分传输记录需要核对，暂时占用额度，不计入已用流量。';
 
   @override
   String get usageNotEnabled => '流量计量尚未启用，启用后可在这里查看剩余额度。';
@@ -16420,8 +16396,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get usageExhausted => '已用完';
+
+  @override
   String usageProgress(String used, String total) {
-    return '共 $total GB，已用 $used GB。進度也包含暫時佔用的額度。';
+    return '共 $total GB，已用 $used GB。';
   }
 
   @override
@@ -16439,21 +16418,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get usageScope => '僅透過官方 Relay 的傳輸消耗額度。區域網路直連和自建 Relay 不消耗這份流量。';
-
-  @override
-  String get usageDetails => '用量明細與說明';
-
-  @override
-  String get usageReserved => '傳輸暫佔';
-
-  @override
-  String get usageReservedDescription => '正在傳輸的連線會暫佔少量額度，結算後未用完的部分會返還。';
-
-  @override
-  String get usageHeld => '核對中';
-
-  @override
-  String get usageHeldDescription => '這部分傳輸記錄需要核對，暫時佔用額度，不計入已用流量。';
 
   @override
   String get usageNotEnabled => '流量計量尚未啟用，啟用後可在這裡查看剩餘額度。';
