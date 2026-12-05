@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _environment = 'data/configuration/server_environment.dart';
 const _directories = 'data/storage/app_directories.dart';
 const _secureStore = 'data/configuration/source_secure_store.dart';
-const _selector = 'features/settings/server_environment_settings.dart';
+const _selector = 'presentation/settings/server_environment_settings.dart';
 
 Map<String, String> _sources() => {
   for (final file in Directory(
