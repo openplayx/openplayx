@@ -71,6 +71,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   bool _busy = false;
   bool _choosingGroup = false;
+
+  /// Onboarding stays on screen until its action finishes, even though the
+  /// space exists as soon as it is created.
+  bool _settingUp = false;
   String? _error;
   late final String? _initialOwner = sync.accountId;
   @override
@@ -139,6 +143,36 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         false;
   }
 
+  Future<bool> _registerWithEmail() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => PlatformRegisterPage(
+          email: sync.email,
+          request: sync.requestRegistration,
+          complete: sync.completeRegistration,
+        ),
+      ),
+    );
+    if (email == null || !mounted) return false;
+    return await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PlatformLoginPage(email: email, login: sync.login),
+          ),
+        ) ??
+        false;
+  }
+
+  Future<bool> _confirmConsent() {
+    final l = AppLocalizations.of(context);
+    return showSettingsConfirm(
+      context,
+      title: l.syncEnable,
+      message: l.syncConsent,
+      confirmLabel: l.syncEnable,
+      cancelLabel: l.cancel,
+    );
+  }
+
   Future<void> _enable() async {
     final l = AppLocalizations.of(context);
     final confirmed = await showSettingsConfirm(
@@ -152,8 +186,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (sync.accountId == null) {
       final connected = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) =>
-              SyncSpaceSetupPage(space: sync, loginWithEmail: _loginWithEmail),
+          builder: (_) => SyncSpaceSetupPage(
+            space: sync,
+            loginWithEmail: _loginWithEmail,
+            registerWithEmail: _registerWithEmail,
+          ),
         ),
       );
       if (connected != true || sync.accountId == null) return;
@@ -519,12 +556,34 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   );
 
   List<Widget> _home(AppLocalizations l) {
-    if (sync.accountId == null)
+    if (sync.accountId == null || _settingUp) {
       return [
         Text(l.syncSpaceDescription),
         const SizedBox(height: 20),
-        _syncControls(l),
+        SyncSpaceSetupOptions(
+          key: const ValueKey('sync-space-onboarding'),
+          space: sync,
+          loginWithEmail: _loginWithEmail,
+          registerWithEmail: _registerWithEmail,
+          confirm: _confirmConsent,
+          onActiveChanged: (active) {
+            if (mounted) setState(() => _settingUp = active);
+          },
+          onConnected: () async {
+            if (mounted && sync.accountId != null) await _run(sync.enable);
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            l.syncConsent,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
       ];
+    }
     return [
       SettingsSection(
         children: [

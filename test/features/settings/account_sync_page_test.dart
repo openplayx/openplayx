@@ -40,8 +40,27 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('启用空间同步'), findsOneWidget);
+      for (final key in [
+        'sync-space-create',
+        'sync-space-join',
+        'sync-space-recover',
+        'sync-space-email-login',
+        'sync-space-email-register',
+      ]) {
+        expect(find.byKey(ValueKey(key)), findsOneWidget);
+      }
+      expect(find.text('推荐方式'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
+      // Every way in asks for consent first; cancelling creates nothing.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sync-space-create')),
+      );
+      await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+      await tester.pumpAndSettle();
+      expect(find.text('启用空间同步'), findsWidgets);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(library.space.accountId, isNull);
       expect(library.space.enabled, isFalse);
       expect(library.space.pendingCount, 0);
       expect(tester.takeException(), isNull);

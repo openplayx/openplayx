@@ -9186,7 +9186,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceDescription.
   ///
   /// In en, this message translates to:
-  /// **'Create or join a space to share media and watch history. No email needed.'**
+  /// **'Share media and watch history across your devices. Creating a space is the easiest way to start — no email needed.'**
   String get syncSpaceDescription;
 
   /// No description provided for @syncSpaceCreating.
@@ -9216,26 +9216,110 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceCreateHint.
   ///
   /// In en, this message translates to:
-  /// **'Media sources and watch history already on this device move into the new space.'**
+  /// **'No email, one tap; this device becomes the admin. Save the recovery key it shows. Media sources and watch history on this device move into the new space.'**
   String get syncSpaceCreateHint;
 
   /// No description provided for @syncSpaceJoinHint.
   ///
   /// In en, this message translates to:
-  /// **'This device\'s existing media sources and watch history stay out of the space and come back if you leave it.'**
+  /// **'Approve it on a device that is already in the space by scanning the QR code or entering the pairing code. This device\'s existing media sources and watch history stay out of the space and come back if you leave it.'**
   String get syncSpaceJoinHint;
-
-  /// No description provided for @syncSpaceEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Use an email account instead'**
-  String get syncSpaceEmail;
 
   /// No description provided for @syncSpaceRecover.
   ///
   /// In en, this message translates to:
   /// **'Recover with a key'**
   String get syncSpaceRecover;
+
+  /// No description provided for @syncSpaceEmailRegisterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get syncSpaceEmailRegisterAction;
+
+  /// No description provided for @syncSpaceEmailLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get syncSpaceEmailLoginAction;
+
+  /// No description provided for @syncSpaceRecoverAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover'**
+  String get syncSpaceRecoverAction;
+
+  /// No description provided for @syncSpaceJoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get syncSpaceJoinAction;
+
+  /// No description provided for @syncSpaceCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get syncSpaceCreateAction;
+
+  /// No description provided for @syncSpaceEmailRegisterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Register with a code sent to your email, then sign in.'**
+  String get syncSpaceEmailRegisterHint;
+
+  /// No description provided for @syncSpaceEmailRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an email account'**
+  String get syncSpaceEmailRegister;
+
+  /// No description provided for @syncSpaceEmailLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For people who already have an email account.'**
+  String get syncSpaceEmailLoginHint;
+
+  /// No description provided for @syncSpaceEmailLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email'**
+  String get syncSpaceEmailLogin;
+
+  /// No description provided for @syncSpaceEmailFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer an account? Sign in with email to reach the same space on any device with your email and password.'**
+  String get syncSpaceEmailFooter;
+
+  /// No description provided for @syncSpaceEmailSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Email account'**
+  String get syncSpaceEmailSection;
+
+  /// No description provided for @syncSpaceRecoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When none of your devices are at hand, enter the recovery key saved when the space was created. It includes the space ID.'**
+  String get syncSpaceRecoverHint;
+
+  /// No description provided for @syncSpaceJoinByDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Join from another device'**
+  String get syncSpaceJoinByDevice;
+
+  /// No description provided for @syncSpaceJoinExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Join an existing space'**
+  String get syncSpaceJoinExisting;
+
+  /// No description provided for @syncSpaceRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get syncSpaceRecommended;
 
   /// No description provided for @syncSpaceRecoveryKey.
   ///

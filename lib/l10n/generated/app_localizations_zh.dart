@@ -4793,7 +4793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '创建或加入空间，共享媒体和观看记录，无需邮箱。';
+  String get syncSpaceDescription => '在多台设备之间共享媒体和观看记录。直接创建空间最简单，不需要邮箱。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -4808,16 +4808,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint => '本机已有的媒体源和观看记录会一并移入新空间。';
+  String get syncSpaceCreateHint =>
+      '无需邮箱，一键创建，本机成为管理员。请保存生成的恢复密钥；本机已有的媒体源和观看记录会移入新空间。';
 
   @override
-  String get syncSpaceJoinHint => '本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
-
-  @override
-  String get syncSpaceEmail => '使用邮箱账号';
+  String get syncSpaceJoinHint =>
+      '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
 
   @override
   String get syncSpaceRecover => '使用密钥恢复';
+
+  @override
+  String get syncSpaceEmailRegisterAction => '注册';
+
+  @override
+  String get syncSpaceEmailLoginAction => '登录';
+
+  @override
+  String get syncSpaceRecoverAction => '恢复';
+
+  @override
+  String get syncSpaceJoinAction => '加入';
+
+  @override
+  String get syncSpaceCreateAction => '创建';
+
+  @override
+  String get syncSpaceEmailRegisterHint => '通过邮箱验证码注册，完成后登录。';
+
+  @override
+  String get syncSpaceEmailRegister => '注册邮箱账号';
+
+  @override
+  String get syncSpaceEmailLoginHint => '已经有邮箱账号时使用。';
+
+  @override
+  String get syncSpaceEmailLogin => '邮箱登录';
+
+  @override
+  String get syncSpaceEmailFooter => '也可以使用邮箱账号，之后在任何设备上用邮箱和密码进入同一空间。';
+
+  @override
+  String get syncSpaceEmailSection => '邮箱账号';
+
+  @override
+  String get syncSpaceRecoverHint => '已有设备都不在身边时，输入创建空间时保存的恢复密钥（其中包含空间 ID）。';
+
+  @override
+  String get syncSpaceJoinByDevice => '用已有设备扫码加入';
+
+  @override
+  String get syncSpaceJoinExisting => '加入已有空间';
+
+  @override
+  String get syncSpaceRecommended => '推荐方式';
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
@@ -10259,7 +10303,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '创建或加入空间，共享媒体和观看记录，无需邮箱。';
+  String get syncSpaceDescription => '在多台设备之间共享媒体和观看记录。直接创建空间最简单，不需要邮箱。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -10274,16 +10318,60 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint => '本机已有的媒体源和观看记录会一并移入新空间。';
+  String get syncSpaceCreateHint =>
+      '无需邮箱，一键创建，本机成为管理员。请保存生成的恢复密钥；本机已有的媒体源和观看记录会移入新空间。';
 
   @override
-  String get syncSpaceJoinHint => '本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
-
-  @override
-  String get syncSpaceEmail => '使用邮箱账号';
+  String get syncSpaceJoinHint =>
+      '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
 
   @override
   String get syncSpaceRecover => '使用密钥恢复';
+
+  @override
+  String get syncSpaceEmailRegisterAction => '注册';
+
+  @override
+  String get syncSpaceEmailLoginAction => '登录';
+
+  @override
+  String get syncSpaceRecoverAction => '恢复';
+
+  @override
+  String get syncSpaceJoinAction => '加入';
+
+  @override
+  String get syncSpaceCreateAction => '创建';
+
+  @override
+  String get syncSpaceEmailRegisterHint => '通过邮箱验证码注册，完成后登录。';
+
+  @override
+  String get syncSpaceEmailRegister => '注册邮箱账号';
+
+  @override
+  String get syncSpaceEmailLoginHint => '已经有邮箱账号时使用。';
+
+  @override
+  String get syncSpaceEmailLogin => '邮箱登录';
+
+  @override
+  String get syncSpaceEmailFooter => '也可以使用邮箱账号，之后在任何设备上用邮箱和密码进入同一空间。';
+
+  @override
+  String get syncSpaceEmailSection => '邮箱账号';
+
+  @override
+  String get syncSpaceRecoverHint => '已有设备都不在身边时，输入创建空间时保存的恢复密钥（其中包含空间 ID）。';
+
+  @override
+  String get syncSpaceJoinByDevice => '用已有设备扫码加入';
+
+  @override
+  String get syncSpaceJoinExisting => '加入已有空间';
+
+  @override
+  String get syncSpaceRecommended => '推荐方式';
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
@@ -15725,7 +15813,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空間';
 
   @override
-  String get syncSpaceDescription => '建立或加入空間，共享媒體和觀看記錄，無需電子郵件。';
+  String get syncSpaceDescription => '在多台裝置之間共享媒體和觀看記錄。直接建立空間最簡單，不需要電子郵件。';
 
   @override
   String get syncSpaceCreating => '正在建立空間…';
@@ -15740,16 +15828,60 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceJoin => '新裝置加入';
 
   @override
-  String get syncSpaceCreateHint => '本機已有的媒體來源和觀看記錄會一併移入新空間。';
+  String get syncSpaceCreateHint =>
+      '無需電子郵件，一鍵建立，本機成為管理員。請保存產生的復原金鑰；本機已有的媒體來源和觀看記錄會移入新空間。';
 
   @override
-  String get syncSpaceJoinHint => '本機原有的媒體來源和觀看記錄不會帶入空間，離開空間後恢復。';
-
-  @override
-  String get syncSpaceEmail => '使用電郵帳號';
+  String get syncSpaceJoinHint =>
+      '在已加入空間的裝置上掃碼或輸入配對碼批准。本機原有的媒體來源和觀看記錄不會帶入空間，離開空間後恢復。';
 
   @override
   String get syncSpaceRecover => '使用金鑰復原';
+
+  @override
+  String get syncSpaceEmailRegisterAction => '註冊';
+
+  @override
+  String get syncSpaceEmailLoginAction => '登入';
+
+  @override
+  String get syncSpaceRecoverAction => '復原';
+
+  @override
+  String get syncSpaceJoinAction => '加入';
+
+  @override
+  String get syncSpaceCreateAction => '建立';
+
+  @override
+  String get syncSpaceEmailRegisterHint => '透過電子郵件驗證碼註冊，完成後登入。';
+
+  @override
+  String get syncSpaceEmailRegister => '註冊電郵帳號';
+
+  @override
+  String get syncSpaceEmailLoginHint => '已經有電郵帳號時使用。';
+
+  @override
+  String get syncSpaceEmailLogin => '電郵登入';
+
+  @override
+  String get syncSpaceEmailFooter => '也可以使用電郵帳號，之後在任何裝置上用電子郵件和密碼進入同一空間。';
+
+  @override
+  String get syncSpaceEmailSection => '電郵帳號';
+
+  @override
+  String get syncSpaceRecoverHint => '已有裝置都不在身邊時，輸入建立空間時保存的復原金鑰（其中包含空間 ID）。';
+
+  @override
+  String get syncSpaceJoinByDevice => '用已有裝置掃碼加入';
+
+  @override
+  String get syncSpaceJoinExisting => '加入已有空間';
+
+  @override
+  String get syncSpaceRecommended => '推薦方式';
 
   @override
   String get syncSpaceRecoveryKey => '復原金鑰';

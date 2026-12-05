@@ -151,36 +151,16 @@ class SyncSpaceSetupPage extends StatefulWidget {
     super.key,
     required this.space,
     required this.loginWithEmail,
+    this.registerWithEmail,
   });
   final SpaceModel space;
   final Future<bool> Function() loginWithEmail;
+  final Future<bool> Function()? registerWithEmail;
   @override
   State<SyncSpaceSetupPage> createState() => _SyncSpaceSetupPageState();
 }
 
 class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
-  bool _busy = false, _failed = false;
-  String? _stage, _createdKey;
-  Future<void> _run(Future<bool> Function() action) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    try {
-      if (await action() && mounted) Navigator.pop(context, true);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _stage = null;
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -191,88 +171,199 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
         children: [
           Text(l.syncSpaceDescription),
           const SizedBox(height: 20),
-          if (_busy) ...[
-            const LinearProgressIndicator(),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _stage ?? l.loading,
-                key: const ValueKey('sync-space-progress'),
-              ),
-            ),
-          ],
-          if (_failed) Text(l.syncSpaceRequestFailed),
-          SettingsSection(
-            title: l.syncSpaceTitle,
-            children: [
-              SettingsRow(
-                title: l.syncSpaceCreate,
-                description: l.syncSpaceCreateHint,
-                control: FilledButton(
-                  key: const ValueKey('sync-space-create'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() async {
-                          if (_createdKey == null) {
-                            setState(() => _stage = l.syncSpaceCreating);
-                            _createdKey = await widget.space.createSpace();
-                          }
-                          if (!mounted) return false;
-                          setState(() => _stage = l.syncSpacePreparingDevice);
-                          await widget.space.prepareCreatedSpace(_createdKey!);
-                          if (!mounted) return false;
-                          setState(() => _busy = false);
-                          await showSyncRecoveryKey(
-                            this.context,
-                            widget.space,
-                            initialKey: _createdKey,
-                          );
-                          return true;
-                        }),
-                  child: Text(l.syncSpaceCreate),
-                ),
-              ),
-              SettingsRow(
-                title: l.syncSpaceJoin,
-                description: l.syncSpaceJoinHint,
-                control: OutlinedButton(
-                  key: const ValueKey('sync-space-join'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () async =>
-                              await Navigator.of(context).push<bool>(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      SyncSpaceJoinPage(space: widget.space),
-                                ),
-                              ) ??
-                              false,
-                        ),
-                  child: Text(l.syncSpaceJoin),
-                ),
-              ),
-              SettingsRow(
-                title: l.syncSpaceRecover,
-                control: OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () =>
-                            _run(() => recoverSyncSpace(context, widget.space)),
-                  child: Text(l.syncSpaceRecover),
-                ),
-              ),
-              SettingsRow(
-                title: l.syncSpaceEmail,
-                control: TextButton(
-                  onPressed: _busy ? null : () => _run(widget.loginWithEmail),
-                  child: Text(l.syncSpaceEmail),
-                ),
-              ),
-            ],
+          SyncSpaceSetupOptions(
+            space: widget.space,
+            loginWithEmail: widget.loginWithEmail,
+            registerWithEmail: widget.registerWithEmail,
+            onConnected: () {
+              if (mounted) Navigator.pop(context, true);
+            },
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The ways into a space, easiest first: create one, join one this person
+/// already has (another device approves, or the recovery key), or use an
+/// email account. [confirm] runs once before the first action so the user
+/// agrees to what syncing uploads.
+class SyncSpaceSetupOptions extends StatefulWidget {
+  const SyncSpaceSetupOptions({
+    super.key,
+    required this.space,
+    required this.loginWithEmail,
+    required this.onConnected,
+    this.registerWithEmail,
+    this.confirm,
+    this.onActiveChanged,
+  });
+  final SpaceModel space;
+  final Future<bool> Function() loginWithEmail;
+  final Future<bool> Function()? registerWithEmail;
+  final Future<bool> Function()? confirm;
+
+  /// True while an action runs. A host that swaps this widget out once the
+  /// space exists must keep it until false, so the recovery key still shows.
+  final ValueChanged<bool>? onActiveChanged;
+  final FutureOr<void> Function() onConnected;
+  @override
+  State<SyncSpaceSetupOptions> createState() => _SyncSpaceSetupOptionsState();
+}
+
+class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
+  bool _busy = false, _failed = false, _confirmed = false;
+  String? _stage, _createdKey;
+  Future<void> _run(Future<bool> Function() action) async {
+    if (_busy) return;
+    if (!_confirmed && widget.confirm != null) {
+      setState(() => _busy = true);
+      try {
+        _confirmed = await widget.confirm!();
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!_confirmed || !mounted) return;
+    }
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final onActive = widget.onActiveChanged;
+    onActive?.call(true);
+    try {
+      var connected = false;
+      try {
+        connected = await action();
+      } catch (_) {
+        if (mounted) setState(() => _failed = true);
+      } finally {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _stage = null;
+          });
+        }
+      }
+      if (connected && mounted) await widget.onConnected();
+    } finally {
+      onActive?.call(false);
+    }
+  }
+
+  Future<bool> _create() async {
+    final l = AppLocalizations.of(context);
+    if (_createdKey == null) {
+      setState(() => _stage = l.syncSpaceCreating);
+      _createdKey = await widget.space.createSpace();
+    }
+    if (!mounted) return false;
+    setState(() => _stage = l.syncSpacePreparingDevice);
+    await widget.space.prepareCreatedSpace(_createdKey!);
+    if (!mounted) return false;
+    setState(() => _busy = false);
+    await showSyncRecoveryKey(context, widget.space, initialKey: _createdKey);
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_busy && _stage != null) ...[
+          const LinearProgressIndicator(),
+          Semantics(
+            liveRegion: true,
+            child: Text(_stage!, key: const ValueKey('sync-space-progress')),
+          ),
+        ],
+        if (_failed) Text(l.syncSpaceRequestFailed),
+        SettingsSection(
+          key: const ValueKey('sync-space-recommended'),
+          title: l.syncSpaceRecommended,
+          children: [
+            SettingsRow(
+              title: l.syncSpaceCreate,
+              icon: Icons.auto_awesome_outlined,
+              accent: true,
+              description: l.syncSpaceCreateHint,
+              control: FilledButton(
+                key: const ValueKey('sync-space-create'),
+                onPressed: _busy ? null : () => _run(_create),
+                child: Text(l.syncSpaceCreateAction),
+              ),
+            ),
+          ],
+        ),
+        SettingsSection(
+          title: l.syncSpaceJoinExisting,
+          children: [
+            SettingsRow(
+              title: l.syncSpaceJoinByDevice,
+              icon: Icons.qr_code_2,
+              description: l.syncSpaceJoinHint,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-join'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                        () async =>
+                            await Navigator.of(context).push<bool>(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    SyncSpaceJoinPage(space: widget.space),
+                              ),
+                            ) ??
+                            false,
+                      ),
+                child: Text(l.syncSpaceJoinAction),
+              ),
+            ),
+            SettingsRow(
+              title: l.syncSpaceRecover,
+              icon: Icons.key_outlined,
+              description: l.syncSpaceRecoverHint,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-recover'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(() => recoverSyncSpace(context, widget.space)),
+                child: Text(l.syncSpaceRecoverAction),
+              ),
+            ),
+          ],
+        ),
+        SettingsSection(
+          title: l.syncSpaceEmailSection,
+          footer: l.syncSpaceEmailFooter,
+          children: [
+            SettingsRow(
+              title: l.syncSpaceEmailLogin,
+              icon: Icons.mail_outline,
+              description: l.syncSpaceEmailLoginHint,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-email-login'),
+                onPressed: _busy ? null : () => _run(widget.loginWithEmail),
+                child: Text(l.syncSpaceEmailLoginAction),
+              ),
+            ),
+            if (widget.registerWithEmail case final register?)
+              SettingsRow(
+                title: l.syncSpaceEmailRegister,
+                icon: Icons.person_add_alt_outlined,
+                description: l.syncSpaceEmailRegisterHint,
+                control: OutlinedButton(
+                  key: const ValueKey('sync-space-email-register'),
+                  onPressed: _busy ? null : () => _run(register),
+                  child: Text(l.syncSpaceEmailRegisterAction),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

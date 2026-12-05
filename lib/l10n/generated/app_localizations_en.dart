@@ -5152,7 +5152,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceDescription =>
-      'Create or join a space to share media and watch history. No email needed.';
+      'Share media and watch history across your devices. Creating a space is the easiest way to start — no email needed.';
 
   @override
   String get syncSpaceCreating => 'Creating your Space…';
@@ -5169,17 +5169,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceCreateHint =>
-      'Media sources and watch history already on this device move into the new space.';
+      'No email, one tap; this device becomes the admin. Save the recovery key it shows. Media sources and watch history on this device move into the new space.';
 
   @override
   String get syncSpaceJoinHint =>
-      'This device\'s existing media sources and watch history stay out of the space and come back if you leave it.';
-
-  @override
-  String get syncSpaceEmail => 'Use an email account instead';
+      'Approve it on a device that is already in the space by scanning the QR code or entering the pairing code. This device\'s existing media sources and watch history stay out of the space and come back if you leave it.';
 
   @override
   String get syncSpaceRecover => 'Recover with a key';
+
+  @override
+  String get syncSpaceEmailRegisterAction => 'Register';
+
+  @override
+  String get syncSpaceEmailLoginAction => 'Sign in';
+
+  @override
+  String get syncSpaceRecoverAction => 'Recover';
+
+  @override
+  String get syncSpaceJoinAction => 'Join';
+
+  @override
+  String get syncSpaceCreateAction => 'Create';
+
+  @override
+  String get syncSpaceEmailRegisterHint =>
+      'Register with a code sent to your email, then sign in.';
+
+  @override
+  String get syncSpaceEmailRegister => 'Create an email account';
+
+  @override
+  String get syncSpaceEmailLoginHint =>
+      'For people who already have an email account.';
+
+  @override
+  String get syncSpaceEmailLogin => 'Sign in with email';
+
+  @override
+  String get syncSpaceEmailFooter =>
+      'Prefer an account? Sign in with email to reach the same space on any device with your email and password.';
+
+  @override
+  String get syncSpaceEmailSection => 'Email account';
+
+  @override
+  String get syncSpaceRecoverHint =>
+      'When none of your devices are at hand, enter the recovery key saved when the space was created. It includes the space ID.';
+
+  @override
+  String get syncSpaceJoinByDevice => 'Join from another device';
+
+  @override
+  String get syncSpaceJoinExisting => 'Join an existing space';
+
+  @override
+  String get syncSpaceRecommended => 'Recommended';
 
   @override
   String get syncSpaceRecoveryKey => 'Recovery key';

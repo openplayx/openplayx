@@ -12,6 +12,10 @@ import 'package:openplayx/data/library/library_database.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/capabilities/space/space_model.dart';
+import 'package:openplayx/presentation/settings/account_sync_page.dart';
 import 'package:openplayx/presentation/settings/sync_space_page.dart';
 
 import '../../space_test_model.dart';
@@ -58,7 +62,72 @@ AccountSyncService fixture(
   return sync;
 }
 
+class _Library implements LibraryService {
+  _Library(this.space);
+  @override
+  final SpaceModel space;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Sources extends SourceManager {
+  @override
+  Future<void> load() async {}
+}
+
 void main() {
+  testWidgets(
+    'creating from the Space landing page still shows the recovery key and then enables sync',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final paths = <String>[];
+      final sync = fixture(tester, (request) async {
+        paths.add(request.url.path);
+        if (request.url.path.endsWith('/changes')) {
+          return http.Response('{"items":[],"cursor":0,"until":0}', 200);
+        }
+        if (request.url.path.endsWith('/devices')) {
+          return http.Response('{"items":[]}', 200);
+        }
+        return http.Response(jsonEncode(spaceSession()), 200);
+      });
+      final sources = _Sources();
+      addTearDown(sources.dispose);
+      await tester.pumpWidget(
+        TestApp(
+          home: AccountSyncPage(
+            library: _Library(spaceTestModel(sync)),
+            sources: sources,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('启用空间同步').last);
+      await settle(tester);
+      // The space already exists here, but onboarding must not be swapped
+      // out before the person has seen the key.
+      expect(sync.accountId, isNotNull);
+      expect(find.text('已保存密钥'), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        startsWith('OPX1.$spaceUid.'),
+      );
+      await tester.tap(find.text('已保存密钥'));
+      await settle(tester);
+      expect(sync.enabled, isTrue);
+      expect(find.byKey(const ValueKey('sync-space-onboarding')), findsNothing);
+      expect(paths.where((p) => p.endsWith('/spaces/create')), hasLength(1));
+      expect(tester.takeException(), isNull);
+      sync.disable();
+      // Let the event socket's connect timeout lapse.
+      await tester.pump(const Duration(seconds: 16));
+    },
+  );
+
   testWidgets(
     'slow creation keeps visible progress and registration retry reuses the created Space',
     (tester) async {
