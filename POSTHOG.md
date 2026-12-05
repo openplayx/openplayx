@@ -18,3 +18,5 @@ python3 ../test-integration/app/native/run.py device --device macos analytics_sm
 macOS debug 构建和原生真实上报已验证；其他平台的 SDK 及多窗口行为需各自验收。原生测试覆盖旧版关闭偏好与 SDK opt-out 状态下自动启动统计。首次可观测是 SDK 首次记录到的安装标识，不能当作准确安装量；网络、构建配置和初始化失败都可能造成观测缺失。
 
 运维、后台看板和采集说明见兄弟仓库 `build/docs/posthog.md`；完整设计见 `design/engineering/posthog_growth_analytics.md`。
+
+2026-12-05：新增支付埋点 `pricing_viewed`、`plan_selected`、`checkout_failed`、`checkout_cancelled`。仅允许有限枚举 provider/plan_id；购买意向可携带匿名 SDK UUID 与统计环境，让服务端验单后的成交连接到本安装的漏斗，不上传账号/Space/邮箱。统计未初始化或读取身份失败仍可正常购买。成交由 API 服务端记录，客户端商店回调和 Stripe 返回页不直接报告成交。完整部署及计数边界见 `../build/docs/posthog.md` 的支付转化漏斗章节。

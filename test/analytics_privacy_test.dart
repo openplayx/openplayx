@@ -2,6 +2,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/analytics/analytics_service.dart';
 
 void main() {
+  test(
+    'billing keeps only known plans and providers without purchase credentials',
+    () {
+      expect(
+        AnalyticsService.sanitize({
+          'provider': 'stripe',
+          'plan_id': 'relay30',
+          'purchase_token': 'private',
+          'account_id': 'private',
+        }),
+        {'provider': 'stripe', 'plan_id': 'relay30'},
+      );
+      expect(
+        AnalyticsService.sanitize({
+          'provider': 'private',
+          'plan_id': 'private',
+        }),
+        isEmpty,
+      );
+    },
+  );
+
   test('bounded metrics survive sanitization while invalid values and identifiers do not', () {
     expect(
       AnalyticsService.sanitize({

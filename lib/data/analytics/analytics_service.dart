@@ -27,6 +27,10 @@ class AnalyticsService with WidgetsBindingObserver {
     defaultValue: kReleaseMode ? 'production' : 'development',
   );
   static const events = {
+    'pricing_viewed',
+    'plan_selected',
+    'checkout_failed',
+    'checkout_cancelled',
     'app_first_observed',
     'app_session_started',
     'app_usage',
@@ -45,6 +49,8 @@ class AnalyticsService with WidgetsBindingObserver {
     'subtitle_generation_completed',
   };
   static const values = <String, Set<String>>{
+    'provider': {'stripe', 'apple', 'google'},
+    'plan_id': {'family6', 'family12', 'relay30', 'relay100', 'relay500'},
     'source_type': {
       'local',
       'smb',
@@ -254,6 +260,24 @@ class AnalyticsService with WidgetsBindingObserver {
       const Duration(minutes: 1),
       (_) => _flushUsage(),
     );
+  }
+
+  /// Link server-verified purchase events to this installation, without account data.
+  Future<Map<String, Object>?> billingContext() async {
+    if (!ownsSdk) return null;
+    try {
+      final distinctId = await Posthog().getDistinctId().timeout(
+        const Duration(milliseconds: 250),
+      );
+      if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(distinctId)) return null;
+      return {
+        'distinctId': distinctId,
+        'origin': 'app',
+        'environment': environment,
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _captureFirstObserved() async {

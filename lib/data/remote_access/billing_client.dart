@@ -10,6 +10,7 @@ import 'package:in_app_purchase_android/billing_client_wrappers.dart'
 import 'package:url_launcher/url_launcher.dart';
 
 import 'relay_subscription.dart';
+import '../analytics/analytics_service.dart';
 
 abstract interface class BillingStore {
   Stream<List<PurchaseDetails>> get purchaseStream;
@@ -53,6 +54,16 @@ class BillingClient extends ChangeNotifier {
   final RelaySubscription account;
   final String expectedSpaceId;
   Map<String, dynamic>? summary;
+  bool _pricingObserved = false;
+  void _track(String event, [String? planId]) {
+    unawaited(
+      AnalyticsService.instance.capture(event, {
+        'provider': provider ?? 'stripe',
+        'plan_id': ?planId,
+      }),
+    );
+  }
+
   List<ProductDetails> storeProducts = [];
   String? errorCode;
   bool available = false, busy = false, _disposed = false;
@@ -71,17 +82,18 @@ class BillingClient extends ChangeNotifier {
     return Platform.isAndroid ? 'google' : null;
   }
 
-  ProductDetails? productFor(Map<Object?, Object?> mapping) => storeProducts.where((p) {
-    if (p.id != mapping['productId']) return false;
-    if (p is GooglePlayProductDetails && p.subscriptionIndex != null) {
-      final offer =
-          p.productDetails.subscriptionOfferDetails![p.subscriptionIndex!];
-      return offer.offerId == null &&
-          (mapping['basePlanId'] == null ||
-              offer.basePlanId == mapping['basePlanId']);
-    }
-    return true;
-  }).firstOrNull;
+  ProductDetails? productFor(Map<Object?, Object?> mapping) =>
+      storeProducts.where((p) {
+        if (p.id != mapping['productId']) return false;
+        if (p is GooglePlayProductDetails && p.subscriptionIndex != null) {
+          final offer =
+              p.productDetails.subscriptionOfferDetails![p.subscriptionIndex!];
+          return offer.offerId == null &&
+              (mapping['basePlanId'] == null ||
+                  offer.basePlanId == mapping['basePlanId']);
+        }
+        return true;
+      }).firstOrNull;
   void _changed() {
     if (!_disposed) notifyListeners();
   }
@@ -98,6 +110,10 @@ class BillingClient extends ChangeNotifier {
       if (summary!['spaceId'] != expectedSpaceId) {
         summary = null;
         throw const RelayApiException('billing_space_mismatch', 403);
+      }
+      if (!_pricingObserved) {
+        _pricingObserved = true;
+        _track('pricing_viewed');
       }
       if (includeStore && provider != null) {
         _purchases ??= store.purchaseStream.listen(
@@ -143,12 +159,14 @@ class BillingClient extends ChangeNotifier {
     for (final purchase in items) {
       if (_disposed) return;
       if (purchase.status == PurchaseStatus.error) {
+        _track('checkout_failed');
         errorCode = 'purchase_failed';
         busy = false;
         _changed();
         continue;
       }
       if (purchase.status == PurchaseStatus.canceled) {
+        _track('checkout_cancelled');
         busy = false;
         _changed();
         continue;
@@ -203,14 +221,20 @@ class BillingClient extends ChangeNotifier {
     busy = true;
     errorCode = null;
     _changed();
+    _track('plan_selected', planId);
     try {
+      final analytics = await AnalyticsService.instance.billingContext();
       final requestId =
           '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}';
       if (provider == null) {
         final result = await account.requestBilling(
           '/checkout',
           method: 'POST',
-          body: {'planId': planId, 'requestId': requestId},
+          body: {
+            'planId': planId,
+            'requestId': requestId,
+            'analytics': ?analytics,
+          },
           expectedSpace: expectedSpaceId,
         );
         final uri = Uri.parse(result['url'] as String);
@@ -228,6 +252,7 @@ class BillingClient extends ChangeNotifier {
             'provider': provider,
             'planId': planId,
             'requestId': requestId,
+            'analytics': ?analytics,
           },
           expectedSpace: expectedSpaceId,
         );
@@ -259,9 +284,11 @@ class BillingClient extends ChangeNotifier {
           throw const RelayApiException('purchase_failed', 503);
       }
     } on RelayApiException catch (e) {
+      _track('checkout_failed', planId);
       errorCode = e.code;
       busy = false;
     } catch (_) {
+      _track('checkout_failed', planId);
       errorCode = 'purchase_failed';
       busy = false;
     }
