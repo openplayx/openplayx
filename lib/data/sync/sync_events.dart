@@ -32,7 +32,7 @@ extension _SpaceEvents on AccountSyncService {
     }
     if (_eventsSocket != null) {
       // Account or Space switched: reconnect with the new identity.
-      if (_eventsOwner != accountId) _eventsSocket!.close(1000);
+      if (_eventsOwner != accountId) unawaited(_eventsSocket!.close(1000));
       return;
     }
     _eventsRetry?.cancel();
@@ -46,7 +46,7 @@ extension _SpaceEvents on AccountSyncService {
     _eventsRetry = null;
     _hintTimer?.cancel();
     _hintTimer = null;
-    _eventsSocket?.close(1000);
+    unawaited(_eventsSocket?.close(1000));
   }
 
   Future<void> _runEvents() async {

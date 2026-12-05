@@ -3367,6 +3367,7 @@ class AccountSyncService extends ChangeNotifier {
     _closed = true;
     _timer?.cancel();
     _dataSyncTimer?.cancel();
+    unawaited(_eventsSocket?.close(1000));
     _closeEvents();
     _eventsRenew?.cancel();
     if (_ownsSpaceAccount) _spaceAccount.close();
