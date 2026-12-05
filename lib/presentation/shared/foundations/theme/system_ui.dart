@@ -1,6 +1,3 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Transparent system bars that blend into the page, with icons that contrast
@@ -20,15 +17,4 @@ SystemUiOverlayStyle appSystemUiStyle(Brightness background) {
     systemNavigationBarIconBrightness: icons,
     systemNavigationBarContrastEnforced: false,
   );
-}
-
-/// Draws the app under the status and navigation bars on Android, so pages
-/// reach the screen edges like other modern apps.
-Future<void> enableEdgeToEdge() async {
-  if (kIsWeb || !Platform.isAndroid) return;
-  try {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  } catch (error) {
-    debugPrint('Could not enable edge-to-edge: $error');
-  }
 }

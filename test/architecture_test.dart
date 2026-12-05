@@ -58,8 +58,6 @@ const _pending = <String>{
   // Existing composition and snapshot hooks, preserved by the directory move.
   // Follow-up UI work will inject these dependencies from app/.
   'presentation/shell/app_shell.dart -> app/snapshot_tour.dart',
-  'presentation/shell/app_shell.dart -> app/navigation/app_destination.dart',
-  'presentation/shell/app_shell.dart -> app/navigation/app_navigation.dart',
   'presentation/shell/app_shell.dart -> app/player_window.dart',
   'presentation/player/player_page.dart -> app/snapshot_tour.dart',
 };
@@ -68,6 +66,9 @@ final _directive = RegExp(
   r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
   multiLine: true,
 );
+
+String? _adaptation(String path) =>
+    RegExp(r'/adaptations/(mobile|desktop|tv)/').firstMatch('/$path')?.group(1);
 
 /// `importer -> target` for every in-package import under lib/.
 Iterable<(String, String)> _imports() sync* {
@@ -91,6 +92,21 @@ Iterable<(String, String)> _imports() sync* {
 }
 
 void main() {
+  test('shared presentation does not make native platform calls', () {
+    for (final file in Directory(
+      'lib/presentation/shared',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final source = file.readAsStringSync();
+      expect(source.contains("'dart:io'"), isFalse, reason: file.path);
+      expect(
+        RegExp(r'\b(?:MethodChannel|EventChannel)\s*\(').hasMatch(source),
+        isFalse,
+        reason: '${file.path}: native calls belong to platform/',
+      );
+    }
+  });
+
   test('foreground Space commands cannot call data transports or upload APIs', () {
     final local = File('lib/data/sync/sync_local_data.dart').readAsStringSync();
     expect(
@@ -130,7 +146,13 @@ void main() {
       final allowed = _allowed[layer];
       if (allowed == null) continue; // app/ and main.dart
       final targetLayer = target.split('/').first;
+      final fromAdaptation = _adaptation(from);
+      final targetAdaptation = _adaptation(target);
       final reasons = [
+        if (fromAdaptation != null &&
+            targetAdaptation != null &&
+            fromAdaptation != targetAdaptation)
+          'device adaptations share common code, not another device adaptation',
         if (targetLayer != layer && !allowed.contains(targetLayer))
           '$layer may not import $targetLayer',
         if (from.startsWith('presentation/shared/') &&

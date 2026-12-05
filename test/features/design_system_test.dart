@@ -11,7 +11,7 @@ import 'package:openplayx/presentation/design_system/component_gallery_page.dart
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/app/navigation/app_navigation.dart';
+import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 

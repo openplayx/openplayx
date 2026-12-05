@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -15,20 +14,21 @@ import '../../capabilities/playback/controllers/playback_history.dart';
 import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
-import '../../platform/device/player_orientation_session.dart';
+import '../../platform/orientation/player_orientation_session.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
 import '../../capabilities/playback/models/subtitle_language.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
 import '../../capabilities/playback/models/playback_tools_state.dart';
 import 'state/player_action.dart';
-import '../../platform/device/player_orientation.dart';
+import '../../platform/orientation/player_orientation.dart';
 import 'state/player_prefs.dart';
 import '../../capabilities/playback/models/player_state.dart';
 import 'state/player_ui_state.dart';
 import 'state/video_frame.dart';
-import 'player_keymap.dart';
+import 'input/player_keymap.dart';
 import 'widgets/player_widgets.dart';
+import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
 import '../../platform/window/window_fullscreen.dart';
@@ -40,7 +40,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../shared/foundations/theme/app_theme.dart';
 import '../shared/foundations/theme/system_ui.dart';
 import '../shared/adaptive/app_experience.dart';
-import '../shared/tv/tv_action.dart';
+import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/foundations/tokens/app_semantic_colors.dart';
 import '../shared/foundations/tokens/app_motion.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -56,14 +56,11 @@ import '../../capabilities/speech/recognized_subtitles.dart';
 import '../shared/components/feedback/app_feedback.dart';
 
 part 'player_actions.dart';
-part 'player_desktop.dart';
-part 'player_mobile.dart';
+part 'adaptations/desktop/player_desktop.dart';
+part 'adaptations/mobile/player_mobile.dart';
 part 'player_panels.dart';
 part 'player_alignment.dart';
-part 'player_tv.dart';
-
-/// Transient gesture feedback on mobile (design §4.3).
-enum _Feedback { none, seek, volume, brightness }
+part 'adaptations/tv/player_tv.dart';
 
 /// iOS PiP plays in its own system window, so the host can leave the player
 /// while it runs: [started] once the window is up, [restoring] when the user
@@ -136,12 +133,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool get _canPictureInPicture =>
       _pip.supported &&
       (!_mobileDisplay ||
-          defaultTargetPlatform != TargetPlatform.iOS ||
+          !_pip.requiresVideoHandle ||
           _backend.supportsPictureInPictureOutput);
 
   /// Android: Home / recents while a video plays enters PiP on its own.
   void _syncAutoEnter() {
-    if (!mounted || defaultTargetPlatform != TargetPlatform.android) return;
+    if (!mounted || !_pip.supportsAutoEnter) return;
     final size = _backend.value.videoSize;
     unawaited(
       _pip.setAutoEnter(
@@ -163,9 +160,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final callback = widget.onPictureInPicture;
     final was = _pipWasActive;
     _pipWasActive = _pip.active;
-    if (callback == null ||
-        !_mobileDisplay ||
-        defaultTargetPlatform != TargetPlatform.iOS) {
+    if (callback == null || !_mobileDisplay || !_pip.requiresVideoHandle) {
       return;
     }
     if (!was && _pip.active) {
@@ -204,8 +199,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         final ratio = size != null && size.height > 0
             ? size.width / size.height
             : 16 / 9;
-        final handle =
-            _mobileDisplay && defaultTargetPlatform == TargetPlatform.iOS
+        final handle = _mobileDisplay && _pip.requiresVideoHandle
             ? await _backend.pictureInPictureHandle()
             : null;
         if (!mounted) return;
@@ -293,6 +287,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       'audio',
       'subtitles',
       'speed',
+      'more',
     ])
       key: FocusNode(debugLabel: 'tv-player-$key'),
   };
@@ -322,13 +317,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Timer? _unlockTimer;
   bool _showUnlock = false;
 
-  late final bool _television = AppExperience.isTelevision(context);
+  // dispose also restores native state, after ancestor lookups become unsafe.
+  late final AppInteraction _interaction = AppExperience.interactionOf(context);
+  bool get _television => _interaction == AppInteraction.tv;
 
-  bool get _mobileDisplay =>
-      !_television &&
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _mobileDisplay => _interaction == AppInteraction.mobile;
   String get _displayLabel =>
       _mobileDisplay ? l.screenOrientation : l.videoRotation;
 
@@ -887,25 +880,20 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     unawaited(_pip.initialize());
     // tvOS reports as iOS but has no orientation channel; a failed listen is
     // reported as an uncaught FlutterError, not through onError.
-    if (_mobileDisplay && Platform.operatingSystem != 'tvos') {
-      _deviceOrientationSubscription =
-          const EventChannel('openplayx/device_orientation')
-              .receiveBroadcastStream()
-              .listen(
-                (event) {
-                  if (event is String) {
-                    unawaited(
-                      _adjust(
-                        () =>
-                            _orientationSession.deviceOrientationChanged(event),
-                      ),
-                    );
-                  }
-                },
-                onError: (Object error) {
-                  debugPrint('Device orientation unavailable: $error');
-                },
+    if (_mobileDisplay && _orientationSession.canObserveDeviceOrientation) {
+      _deviceOrientationSubscription = _orientationSession.deviceOrientations
+          .listen(
+            (event) {
+              unawaited(
+                _adjust(
+                  () => _orientationSession.deviceOrientationChanged(event),
+                ),
               );
+            },
+            onError: (Object error) {
+              debugPrint('Device orientation unavailable: $error');
+            },
+          );
     }
     WidgetsBinding.instance.addObserver(this);
     if (widget.active) _enterImmersive();
@@ -1360,10 +1348,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// macOS draws the native window buttons over the top-left of the player.
   /// They disappear in native full screen, where no space needs reserving.
   bool _reservesWindowButtons(BuildContext context) {
-    if (kIsWeb || !Platform.isMacOS || _fullscreen) return false;
     final view = View.of(context);
     final size = MediaQuery.sizeOf(context) * view.devicePixelRatio;
-    return size.height < view.display.size.height - 1;
+    return _window.reservesWindowButtons(
+      fullscreen: _fullscreen,
+      windowHeight: size.height,
+      displayHeight: view.display.size.height,
+    );
   }
 
   /// System insets (status bar, camera cutout, home indicator) the controls
@@ -1437,18 +1428,29 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     );
   }
 
-  String _timeText(PlayerSnapshot value, double position) {
+  /// Shared labels for every layout; only their placement differs.
+  ({String current, String end}) _timeLabels(
+    PlayerSnapshot value,
+    double position,
+  ) {
     final duration = value.duration;
-    final current = formatClock(
-      Duration(milliseconds: position.round()),
-      duration,
-    );
-    if (duration <= Duration.zero) return '$current / --:--';
+    final at = Duration(milliseconds: position.round());
+    final current = formatClock(at, duration);
+    if (duration <= Duration.zero) return (current: current, end: '--:--');
     if (_showRemaining) {
-      final rest = duration - Duration(milliseconds: position.round());
-      return '$current / -${formatClock(rest.isNegative ? Duration.zero : rest, duration)}';
+      final rest = duration - at;
+      return (
+        current: current,
+        end:
+            '-${formatClock(rest.isNegative ? Duration.zero : rest, duration)}',
+      );
     }
-    return '$current / ${formatClock(duration, duration)}';
+    return (current: current, end: formatClock(duration, duration));
+  }
+
+  String _timeText(PlayerSnapshot value, double position) {
+    final labels = _timeLabels(value, position);
+    return '${labels.current} / ${labels.end}';
   }
 
   SeekMarks _marks(PlayerSnapshot value) {
@@ -1607,7 +1609,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _openSync() {
-    if (_mobileDisplay) {
+    if (_interaction != AppInteraction.desktop) {
       _openPanel(PlayerPanel.sync);
     } else {
       _settingsTab = SettingsTab.sync;
@@ -1616,7 +1618,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _openFrame() {
-    if (_mobileDisplay) {
+    if (_interaction != AppInteraction.desktop) {
       _openPanel(PlayerPanel.frame);
     } else {
       _settingsTab = SettingsTab.picture;

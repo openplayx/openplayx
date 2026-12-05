@@ -1,6 +1,6 @@
-import '../presentation/shared/tv/tv_style.dart';
+import '../presentation/shared/adaptations/tv/tv_style.dart';
 
-import '../presentation/shared/input/remote_select.dart';
+import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
 import 'package:posthog_flutter/posthog_flutter.dart';

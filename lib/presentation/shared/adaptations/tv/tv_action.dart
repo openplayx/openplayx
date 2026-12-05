@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../foundations/tokens/app_motion.dart';
+import '../../foundations/tokens/app_motion.dart';
 import 'tv_style.dart';
 
 /// One remote target: visible focus, single activation, and scroll-into-view.

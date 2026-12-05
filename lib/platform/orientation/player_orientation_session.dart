@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'player_orientation.dart';
@@ -8,6 +11,19 @@ import 'player_orientation.dart';
 /// direction by hand, that choice holds until this playback session ends
 /// (new media, playback end or exit), regardless of rotation or the setting.
 class PlayerOrientationSession {
+  /// tvOS shares iOS's target identity but has no physical orientation channel.
+  bool get canObserveDeviceOrientation =>
+      !kIsWeb &&
+      Platform.operatingSystem != 'tvos' &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  Stream<String> get deviceOrientations =>
+      const EventChannel('openplayx/device_orientation')
+          .receiveBroadcastStream()
+          .where((event) => event is String)
+          .cast<String>();
+
   Future<void> _pending = Future.value();
   bool _changed = false;
   bool _active = false;

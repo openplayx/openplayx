@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../adaptive/app_experience.dart';
+import '../../adaptive/app_experience.dart';
 
 /// On a television the remote navigates fields; Select opens the keyboard.
 /// Native keyboard overlays handle their own cursor movement while editing.

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/models/playback_tools_state.dart';
 import 'package:openplayx/presentation/player/state/player_action.dart';
-import 'package:openplayx/presentation/player/player_keymap.dart';
+import 'package:openplayx/presentation/player/input/player_keymap.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/player/state/video_frame.dart';
 

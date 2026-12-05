@@ -6,12 +6,12 @@ import 'data/configuration/server_environment.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app/app.dart';
+import 'app/bootstrap/app_experience_bootstrap.dart';
 import 'app/debug_seed/debug_seed.dart';
 import 'app/player_window.dart';
 import 'app/snapshot_tour.dart';
 import 'presentation/settings/app_theme_controller.dart';
-import 'presentation/shared/foundations/theme/system_ui.dart';
-import 'presentation/shared/adaptive/app_experience.dart';
+import 'platform/system_ui/system_ui.dart';
 export 'app/app.dart' show OpenPlayXApp;
 
 Future<void> main(List<String> args) async {
@@ -25,7 +25,7 @@ Future<void> main(List<String> args) async {
     );
     if (await runPlayerWindowIfRequested(args)) return;
     WidgetsFlutterBinding.ensureInitialized();
-    await AppExperience.initialize();
+    await initializeAppExperience();
     await enableEdgeToEdge();
     // Debug/profile builds only: preloads test configuration, if given, before
     // anything reads configuration.sqlite3.

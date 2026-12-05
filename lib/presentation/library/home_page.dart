@@ -19,9 +19,9 @@ import 'state/home_shelves.dart';
 import 'media_tiles.dart';
 import 'metadata_artwork.dart';
 import '../shared/adaptive/app_experience.dart';
-import '../shared/tv/tv_action.dart';
+import '../shared/adaptations/tv/tv_action.dart';
 
-part 'home_tv.dart';
+part 'adaptations/tv/home_tv.dart';
 
 /// Home: VidHub-style shelves — continue watching, recently added, movies
 /// and TV shows — each with an "All · N" entry into a full poster wall.

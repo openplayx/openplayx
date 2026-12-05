@@ -1,7 +1,7 @@
 import '../app_test_host.dart';
 
 import 'package:openplayx/presentation/library/home_page.dart';
-import 'package:openplayx/app/navigation/app_navigation.dart';
+import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 
 import 'dart:async';
 

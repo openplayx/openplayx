@@ -1,4 +1,4 @@
-part of 'player_page.dart';
+part of '../../player_page.dart';
 
 extension _TvPlayer on PlayerPageState {
   /// Used by Android's system Back as well as remote key events.
@@ -207,12 +207,10 @@ extension _TvPlayer on PlayerPageState {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                formatClock(
-                                  Duration(
-                                    milliseconds: _shownPosition(value).round(),
-                                  ),
-                                  value.duration,
-                                ),
+                                _timeLabels(
+                                  value,
+                                  _shownPosition(value),
+                                ).current,
                                 style: const TextStyle(
                                   fontSize: 20,
                                   color: AppSemanticColors.playerForeground,
@@ -321,6 +319,14 @@ extension _TvPlayer on PlayerPageState {
                               ? () => _tvOpenPanel(PlayerPanel.speed, 'speed')
                               : null,
                         ),
+                        _tvControl(
+                          'more',
+                          l.plSettingsAndEffects,
+                          AppIcons.settings,
+                          _enabled
+                              ? () => _tvOpenPanel(PlayerPanel.more, 'more')
+                              : null,
+                        ),
                       ],
                     ),
                   ],
@@ -361,7 +367,7 @@ extension _TvPlayer on PlayerPageState {
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: SizedBox(
-        width: math.min(440, MediaQuery.sizeOf(context).width),
+        width: math.min(560, MediaQuery.sizeOf(context).width),
         child: ColoredBox(
           color: AppTheme.dark.colorScheme.background,
           child: FocusScope(
@@ -384,14 +390,7 @@ extension _TvPlayer on PlayerPageState {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  audio
-                      ? l.audioTrack
-                      : subtitles
-                      ? l.subtitleTrack
-                      : l.playbackSpeed,
-                  style: const TextStyle(fontSize: 28),
-                ),
+                Text(_panelTitle, style: const TextStyle(fontSize: 28)),
                 const SizedBox(height: 24),
                 if (audio) ...[
                   if (_audioState.tracks.isEmpty) Text(l.noAudioTracks),
@@ -416,7 +415,8 @@ extension _TvPlayer on PlayerPageState {
                       _subtitleState.isSelected(track),
                       () => unawaited(_chooseSubtitle(track)),
                     ),
-                ] else ...[
+                  if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
+                ] else if (_panel == PlayerPanel.speed) ...[
                   for (final speed in speedPresets)
                     option(
                       'speed-$speed',
@@ -424,7 +424,8 @@ extension _TvPlayer on PlayerPageState {
                       speed == _speed,
                       () => unawaited(_setSpeed(speed)),
                     ),
-                ],
+                ] else
+                  _sharedPanelContent(),
               ],
             ),
           ),

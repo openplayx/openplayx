@@ -14,7 +14,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
-import 'package:openplayx/presentation/shared/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:http/http.dart' as http;

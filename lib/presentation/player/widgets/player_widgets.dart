@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
+import '../../shared/adaptive/app_experience.dart';
+import '../../shared/adaptations/tv/tv_action.dart';
+import '../adaptations/tv/player_panel_controls.dart';
 
 /// Player-only visual constants (design §2.2). The player is always dark.
 abstract final class PlayerStyle {
@@ -485,6 +488,17 @@ class PlayerIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground =
         color ?? (active ? PlayerStyle.accent(context) : PlayerStyle.fg);
+    if (AppExperience.isTelevision(context)) {
+      return Tooltip(
+        message: tooltip,
+        child: TvAction(
+          label: tooltip,
+          onPressed: onPressed,
+          selected: active,
+          child: Icon(icon, size: 28, color: foreground),
+        ),
+      );
+    }
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -545,6 +559,18 @@ class PlayerMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppExperience.isTelevision(context)) {
+      return TvPlayerMenuRow(
+        label: label,
+        icon: icon,
+        value: value,
+        subtitle: subtitle,
+        selected: selected,
+        enabled: enabled,
+        chevron: chevron,
+        onPressed: enabled ? onTap : null,
+      );
+    }
     final accent = PlayerStyle.accent(context);
     final color = enabled ? PlayerStyle.fg : PlayerStyle.muted;
     return Semantics(
@@ -645,7 +671,10 @@ class PlayerSectionLabel extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: PlayerStyle.muted, fontSize: 11.5),
+            style: TextStyle(
+              color: PlayerStyle.muted,
+              fontSize: AppExperience.isTelevision(context) ? 20 : 11.5,
+            ),
           ),
         ),
         ?trailing,
@@ -670,6 +699,14 @@ class PlayerChoiceWrap<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppExperience.isTelevision(context)) {
+      return TvPlayerChoiceWrap<T>(
+        options: options,
+        selected: selected,
+        label: label,
+        onSelected: onSelected,
+      );
+    }
     final accent = PlayerStyle.accent(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

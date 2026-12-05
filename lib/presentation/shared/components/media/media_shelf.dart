@@ -5,7 +5,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../foundations/icons/app_icons.dart';
 import '../../foundations/tokens/app_motion.dart';
 import '../../adaptive/app_experience.dart';
-import '../../tv/tv_action.dart';
+import '../../adaptations/tv/tv_action.dart';
 
 /// Visual metrics shared by the home shelves and the library poster wall.
 abstract final class ShelfMetrics {

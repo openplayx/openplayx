@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +12,17 @@ class WindowFullscreen {
     : _channel = channel ?? const MethodChannel('openplayx/window');
   final MethodChannel _channel;
   bool _supported = true;
+
+  /// macOS overlays native window buttons except in full-screen-sized views.
+  bool reservesWindowButtons({
+    required bool fullscreen,
+    required double windowHeight,
+    required double displayHeight,
+  }) =>
+      !kIsWeb &&
+      Platform.isMacOS &&
+      !fullscreen &&
+      windowHeight < displayHeight - 1;
 
   /// Called when the user changes full screen natively (green button,
   /// system shortcut), so the player's state follows.

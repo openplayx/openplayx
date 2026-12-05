@@ -7,7 +7,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
-import 'package:openplayx/presentation/shared/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 

@@ -1,8 +1,9 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+/// Interaction differs from window size: a narrow desktop is still a desktop,
+/// and an Android television must never inherit phone gestures.
+enum AppInteraction { mobile, desktop, tv }
 
 /// Device interaction mode is independent of window size and attached keyboards.
 /// OPX_TV is also useful for previewing the TV presentation on a desktop.
@@ -14,25 +15,23 @@ class AppExperience extends InheritedWidget {
   });
 
   final bool television;
-  static bool _nativeTelevision =
-      const bool.fromEnvironment('OPX_TV') ||
-      (!kIsWeb && Platform.operatingSystem == 'tvos');
+  static bool _nativeTelevision = const bool.fromEnvironment('OPX_TV');
 
-  static Future<void> initialize() async {
-    if (_nativeTelevision || kIsWeb || !Platform.isAndroid) return;
-    try {
-      _nativeTelevision =
-          await const MethodChannel('openplayx/device_experience')
-              .invokeMethod<bool>('isTelevision') ??
-          false;
-    } on MissingPluginException {
-      // Older runners and widget tests can still use the explicit override.
-    } on PlatformException {
-      // A failed device query must not prevent startup on a phone.
-    }
+  /// App bootstrap supplies native detection before mounting the UI.
+  static void configure({required bool television}) =>
+      _nativeTelevision = television;
+
+  static AppInteraction interactionOf(BuildContext context) {
+    if (isTelevision(context)) return AppInteraction.tv;
+    return !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)
+        ? AppInteraction.mobile
+        : AppInteraction.desktop;
   }
 
-  /// Non-listening lookup is safe in playback initialization/lifecycle methods.
+  /// Non-listening lookup while mounted. Cache it before using it in dispose,
+  /// where Flutter no longer permits ancestor lookups.
   static bool isTelevision(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AppExperience>()?.television ??
       _nativeTelevision;

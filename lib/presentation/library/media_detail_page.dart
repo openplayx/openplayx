@@ -23,17 +23,18 @@ import 'country_names.dart';
 import 'audio_subtitle_debug_page.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 import 'metadata_artwork.dart';
+import 'widgets/person_portrait.dart';
 import 'metadata_page.dart';
 import 'title_logo.dart';
 import 'media_tiles.dart' show MediaTileInfo;
 import '../../core/format/byte_size.dart';
 import '../shared/adaptive/app_experience.dart';
-import '../shared/tv/tv_action.dart';
+import '../shared/adaptations/tv/tv_action.dart';
 
 part 'media_detail_sections.dart';
 part 'media_detail_widgets.dart';
 part 'media_file_detail.dart';
-part 'media_detail_tv.dart';
+part 'adaptations/tv/media_detail_tv.dart';
 
 /// Plays one resource of a media item; supplied by the library page.
 typedef PlayResource = Future<void> Function(

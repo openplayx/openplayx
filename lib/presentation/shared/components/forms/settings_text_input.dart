@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../input/tv_text_input.dart';
+import '../../adaptations/tv/tv_text_input.dart';
 
 /// A text field whose blank value means [defaultValue].
 ///

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../../l10n/generated/app_localizations.dart';
-import '../../presentation/shared/foundations/icons/app_icons.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/foundations/icons/app_icons.dart';
 
 /// Top-level destinations in their fixed order: 首页 → 来源 → 问问 → 设置.
 /// Persist and restore by [name], never by index: inserting [plugins] moved

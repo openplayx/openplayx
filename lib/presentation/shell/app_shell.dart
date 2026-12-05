@@ -26,14 +26,15 @@ import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../library/home_page.dart';
 import '../sources/add_source_flow.dart';
-import '../../app/navigation/app_destination.dart';
+import 'navigation/app_destination.dart';
 import '../player/player_page.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
 import '../sources/source_page.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/metadata/metadata_runtime.dart';
-import '../../app/navigation/app_navigation.dart';
+import 'navigation/shell_navigation.dart';
+import 'state/shell_layout.dart';
 import '../settings/settings_page.dart';
 import '../settings/app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
@@ -860,17 +861,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final effectiveWidth =
-                constraints.maxWidth /
-                (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1, 2);
-            final wide = effectiveWidth >= 840;
-            final television = AppExperience.isTelevision(context);
-            final sidebar = television || effectiveWidth >= 600;
+            final layout = ShellLayout.resolve(
+              width: constraints.maxWidth,
+              textScale: MediaQuery.textScalerOf(context).scale(16) / 16,
+              television: AppExperience.isTelevision(context),
+            );
+            final television = layout.television;
+            final sidebar = layout.sidebar;
             final mobilePlayer =
-                !television &&
-                !kIsWeb &&
-                (defaultTargetPlatform == TargetPlatform.android ||
-                    defaultTargetPlatform == TargetPlatform.iOS);
+                AppExperience.interactionOf(context) == AppInteraction.mobile;
             return Scaffold(
               // The home shelves paint underneath the frosted capsule. Other
               // tabs retain their reserved space for forms and the chat composer.
@@ -892,16 +891,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           if (television && _depths[_destination].depth <= 1)
                             ExcludeFocus(
                               excluding: _showPlayer,
-                              child: TvNavigation(
+                              child: ShellNavigation(
+                                layout: layout,
                                 selected: _destination,
                                 onSelected: _select,
                               ),
                             )
                           else if (sidebar && !television)
-                            AppSidebar(
+                            ShellNavigation(
+                              layout: layout,
                               selected: _destination,
                               onSelected: _select,
-                              compact: !wide,
                             ),
                           Expanded(
                             child: Column(
@@ -967,7 +967,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               bottomNavigationBar:
                   sidebar || _showPlayer || _depths[_destination].depth > 1
                   ? null
-                  : AppBottomBar(selected: _destination, onSelected: _select),
+                  : ShellNavigation(
+                      layout: layout,
+                      selected: _destination,
+                      onSelected: _select,
+                    ),
             );
           },
         ),

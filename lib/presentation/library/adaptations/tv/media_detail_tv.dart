@@ -1,4 +1,4 @@
-part of 'media_detail_page.dart';
+part of '../../media_detail_page.dart';
 
 /// Remote presentation shares the detail controller, resource resolution,
 /// progress and season selection with desktop/mobile.
@@ -8,17 +8,9 @@ extension _TvMediaDetail on _MediaDetailPageState {
       color: ShadTheme.of(context).colorScheme.card,
       child: Icon(Icons.person_outline, size: 48),
     );
-    final uri = profile is String ? Uri.tryParse(profile) : null;
-    if (uri == null) return fallback;
-    return MetadataArtwork(
+    return PersonPortrait(
       service: widget.artwork,
-      artwork: ArtworkDescriptor(
-        id: 'tmdb:profile:${uri.path.split('/').last}',
-        type: 'profile',
-        remote: uri,
-      ),
-      cacheWidth: 240,
-      alignment: const Alignment(0, -.4),
+      profile: profile is String ? profile : null,
       placeholder: fallback,
     );
   }

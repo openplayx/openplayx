@@ -1,4 +1,4 @@
-part of 'player_page.dart';
+part of '../../player_page.dart';
 
 /// Desktop layout (Windows / macOS / Linux), design §3.
 extension _DesktopPlayer on PlayerPageState {
@@ -57,10 +57,7 @@ extension _DesktopPlayer on PlayerPageState {
                         ),
                       ),
                     ),
-                    if (_panel == PlayerPanel.tracks ||
-                        _panel == PlayerPanel.speed ||
-                        _panel == PlayerPanel.sleep ||
-                        _panel == PlayerPanel.help ||
+                    if ((_panel != PlayerPanel.none && !settingsOpen) ||
                         (settingsOpen && !docked))
                       Positioned.fill(
                         child: GestureDetector(
@@ -453,12 +450,6 @@ extension _DesktopPlayer on PlayerPageState {
     );
   }
 
-  String get _abTooltip => switch (_ab.phase) {
-    AbPhase.off => l.plAbSetA,
-    AbPhase.aSet => l.plAbSetB,
-    AbPhase.looping => l.plAbClear,
-  };
-
   /// Volume icon (click mutes) whose slider expands on hover (design D12).
   Widget _desktopVolume(PlayerSnapshot value) => _HoverExpand(
     builder: (expanded) => Row(
@@ -512,6 +503,15 @@ extension _DesktopPlayer on PlayerPageState {
     final available = MediaQuery.sizeOf(context).width - 32;
     double fit(double width) => math.min(width, available);
     Widget content() => switch (_panel) {
+      PlayerPanel.more ||
+      PlayerPanel.audio ||
+      PlayerPanel.subtitles ||
+      PlayerPanel.frame ||
+      PlayerPanel.sync ||
+      PlayerPanel.info => SizedBox(
+        width: fit(380),
+        child: _sharedPanelContent(),
+      ),
       PlayerPanel.tracks => SizedBox(width: fit(520), child: _tracksContent()),
       PlayerPanel.speed => SizedBox(width: fit(300), child: _speedContent()),
       PlayerPanel.sleep => SizedBox(width: fit(260), child: _sleepContent()),
@@ -591,6 +591,11 @@ extension _DesktopPlayer on PlayerPageState {
                     ),
                   ),
                   PlayerIconButton(
+                    tooltip: l.plMenuPlaybackControl,
+                    icon: AppIcons.settings,
+                    onPressed: () => _openPanel(PlayerPanel.more),
+                  ),
+                  PlayerIconButton(
                     tooltip: l.close,
                     icon: AppIcons.close,
                     onPressed: _closePanel,
@@ -600,7 +605,7 @@ extension _DesktopPlayer on PlayerPageState {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: _SegmentedTabs<SettingsTab>(
+              child: PlayerSegmentedTabs<SettingsTab>(
                 values: SettingsTab.values,
                 selected: _settingsTab,
                 label: (tab) => switch (tab) {
@@ -969,89 +974,5 @@ class _HoverExpandState extends State<_HoverExpand> {
     onEnter: (_) => setState(() => _hover = true),
     onExit: (_) => setState(() => _hover = false),
     child: widget.builder(_hover),
-  );
-}
-
-/// Equal-width segmented tabs for the settings panel (design §3.5).
-class _SegmentedTabs<T> extends StatelessWidget {
-  const _SegmentedTabs({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.modified,
-    required this.onChanged,
-  });
-  final List<T> values;
-  final T selected;
-  final String Function(T) label;
-
-  /// Tabs with changed settings carry an accent dot (design §3.5).
-  final bool Function(T) modified;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: const Color(0x0FFFFFFF),
-      borderRadius: BorderRadius.circular(9),
-    ),
-    child: Row(
-      children: [
-        for (final value in values)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: value == selected,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(value),
-                child: Container(
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: value == selected
-                      ? BoxDecoration(
-                          color: const Color(0x1FFFFFFF),
-                          borderRadius: BorderRadius.circular(7),
-                        )
-                      : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          label(value),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: value == selected
-                                ? PlayerStyle.fg
-                                : PlayerStyle.muted,
-                            fontWeight: value == selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                      if (modified(value))
-                        Container(
-                          key: Key('tab-modified-$value'),
-                          width: 5,
-                          height: 5,
-                          margin: const EdgeInsets.only(left: 5, bottom: 6),
-                          decoration: BoxDecoration(
-                            color: PlayerStyle.accent(context),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
   );
 }

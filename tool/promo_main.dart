@@ -19,8 +19,8 @@ import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/storage/app_directories.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
-import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
-import 'package:openplayx/presentation/shared/foundations/theme/system_ui.dart';
+import 'package:openplayx/app/bootstrap/app_experience_bootstrap.dart';
+import 'package:openplayx/platform/system_ui/system_ui.dart';
 
 // Keep screenshot preferences fixed; there is no signed-in account in this demo.
 class _PromoAppearance extends AppThemeController {
@@ -45,7 +45,7 @@ Future<void> main() async {
 Future<void> _run() async {
   if (kReleaseMode) throw StateError('Promo entry point is debug only');
   WidgetsFlutterBinding.ensureInitialized();
-  await AppExperience.initialize();
+  await initializeAppExperience();
   await enableEdgeToEdge();
   const locale = String.fromEnvironment('OPX_PROMO_LOCALE', defaultValue: 'zh');
   const origin = String.fromEnvironment(

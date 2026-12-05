@@ -1,4 +1,4 @@
-part of 'home_page.dart';
+part of '../../home_page.dart';
 
 extension _TvHome on _HomePageState {
   Widget _tvHero(dynamic media) {

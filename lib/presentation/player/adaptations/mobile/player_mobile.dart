@@ -1,4 +1,7 @@
-part of 'player_page.dart';
+part of '../../player_page.dart';
+
+/// Transient feedback belongs to the touch gesture adaptation.
+enum _Feedback { none, seek, volume, brightness }
 
 /// Mobile gesture bookkeeping (design §4.3). Lives outside the state class
 /// so the layout extension can update it.
@@ -610,21 +613,13 @@ extension _MobilePlayer on PlayerPageState {
 
   /// Time row: current position, seek bar, remaining/total (tap toggles).
   Widget _timeRow(PlayerSnapshot value, {bool readSpeed = true}) {
-    final duration = value.duration.inMilliseconds.toDouble();
-    final position = _shownPosition(value);
+    final labels = _timeLabels(value, _shownPosition(value));
     const timeStyle = TextStyle(
       color: PlayerStyle.fg,
       fontSize: 13,
       fontFeatures: PlayerStyle.tabular,
       shadows: PlayerStyle.shadow,
     );
-    final at = Duration(milliseconds: position.round());
-    final current = formatClock(at, value.duration);
-    final rest = duration <= 0
-        ? '--:--'
-        : _showRemaining
-        ? '-${formatClock(value.duration - at, value.duration)}'
-        : formatClock(value.duration, value.duration);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -632,14 +627,14 @@ extension _MobilePlayer on PlayerPageState {
         if (readSpeed) _readSpeedLabel(value),
         Row(
           children: [
-            Text(current, style: timeStyle),
+            Text(labels.current, style: timeStyle),
             const SizedBox(width: 10),
             Expanded(child: _seekBar(value, lane: 32)),
             const SizedBox(width: 10),
             GestureDetector(
               key: const Key('playback-time'),
               onTap: () => _update(() => _showRemaining = !_showRemaining),
-              child: Text(rest, style: timeStyle),
+              child: Text(labels.end, style: timeStyle),
             ),
           ],
         ),
@@ -868,82 +863,7 @@ extension _MobilePlayer on PlayerPageState {
               }),
           ],
         ),
-        PlayerSectionLabel(l.plMenuPlayback),
-        PlayerMenuRow(
-          icon: AppIcons.captions,
-          label: l.subtitleTrack,
-          chevron: true,
-          height: 44,
-          enabled: _enabled,
-          onTap: () => _openPanel(PlayerPanel.subtitles),
-        ),
-        PlayerMenuRow(
-          icon: AppIcons.clock,
-          label: l.plJumpToTime,
-          chevron: true,
-          height: 44,
-          enabled: _seekable,
-          onTap: () {
-            _closePanel();
-            unawaited(_askJumpToTime());
-          },
-        ),
-        PlayerMenuRow(
-          icon: AppIcons.repeatOne,
-          label: l.plAbLoop,
-          value: switch (_ab.phase) {
-            AbPhase.off => l.plAbSetA,
-            AbPhase.aSet => l.plAbSetB,
-            AbPhase.looping => l.plAbClear,
-          },
-          height: 44,
-          enabled: _seekable,
-          onTap: _advanceAb,
-        ),
-        PlayerMenuRow(
-          icon: AppIcons.repeat,
-          label: l.plRepeatMode,
-          value: _repeatOne ? l.plRepeatOne : l.plRepeatOff,
-          height: 44,
-          onTap: () => _perform(PlayerAction.cycleRepeat),
-        ),
-        PlayerSectionLabel(l.plPictureAndSound),
-        PlayerMenuRow(
-          icon: AppIcons.audio,
-          label: l.audioTrack,
-          chevron: true,
-          height: 44,
-          enabled: _enabled,
-          onTap: () => _openPanel(PlayerPanel.audio),
-        ),
-        PlayerMenuRow(
-          icon: AppIcons.aspect,
-          label: l.plPicture,
-          value: _frame.isDefault
-              ? l.plFitBest
-              : videoAspectLabels[_frame.aspectIndex] ?? _fitLabel(_frame.mode),
-          chevron: true,
-          height: 44,
-          onTap: () => _openPanel(PlayerPanel.frame),
-        ),
-        if (_backend.supportsDelays)
-          PlayerMenuRow(
-            icon: AppIcons.audio,
-            label: l.plSync,
-            value:
-                '${formatDelay(_audioState.delay)} / ${formatDelay(_subtitleState.delay)}',
-            chevron: true,
-            height: 44,
-            onTap: () => _openPanel(PlayerPanel.sync),
-          ),
-        if (_backend.supportsMediaInfo)
-          PlayerMenuRow(
-            icon: AppIcons.stats,
-            label: l.plMediaInfo,
-            chevron: true,
-            height: 44,
-            onTap: () => _openPanel(PlayerPanel.info),
-          ),
+        _playbackSettingsContent(includeQuickActions: false),
       ],
     );
   }

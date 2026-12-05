@@ -18,6 +18,12 @@ class PictureInPictureController extends ChangeNotifier {
 
   bool get keepsPlaying => active || entering || restoring;
 
+  /// Android can enter on Home; iOS moves a separate native video output.
+  bool get supportsAutoEnter =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get requiresVideoHandle =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   Future<void> initialize() async {
     _channel.setMethodCallHandler((call) async {
       if (_disposed) return;

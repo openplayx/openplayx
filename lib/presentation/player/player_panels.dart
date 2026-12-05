@@ -3,6 +3,140 @@ part of 'player_page.dart';
 /// Panel contents shared by the desktop popovers/side panel and the mobile
 /// sheets (design §5): the same functions, different containers.
 extension _PlayerPanels on PlayerPageState {
+  /// One capability-aware feature menu for every device. Layouts only decide
+  /// whether speed/sleep are already exposed as compact quick actions.
+  Widget _playbackSettingsContent({bool includeQuickActions = true}) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (includeQuickActions) ...[
+        PlayerMenuRow(
+          key: const Key('playback-menu-speed'),
+          icon: AppIcons.speed,
+          label: l.playbackSpeed,
+          value: formatSpeed(_speed),
+          chevron: true,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.speed),
+        ),
+        PlayerMenuRow(
+          key: const Key('playback-menu-sleep'),
+          icon: AppIcons.sleep,
+          label: l.plSleepTimer,
+          chevron: true,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.sleep),
+        ),
+      ],
+      PlayerSectionLabel(l.plMenuPlayback),
+      PlayerMenuRow(
+        icon: AppIcons.captions,
+        label: l.subtitleTrack,
+        chevron: true,
+        height: 44,
+        enabled: _enabled,
+        onTap: () => _openPanel(PlayerPanel.subtitles),
+      ),
+      PlayerMenuRow(
+        icon: AppIcons.clock,
+        label: l.plJumpToTime,
+        chevron: true,
+        height: 44,
+        enabled: _seekable,
+        onTap: () {
+          _closePanel();
+          unawaited(_askJumpToTime());
+        },
+      ),
+      PlayerMenuRow(
+        icon: AppIcons.repeatOne,
+        key: const Key('playback-menu-ab-loop'),
+        label: l.plAbLoop,
+        value: _abTooltip,
+        height: 44,
+        enabled: _seekable,
+        onTap: _advanceAb,
+      ),
+      PlayerMenuRow(
+        icon: AppIcons.repeat,
+        key: const Key('playback-menu-repeat'),
+        label: l.plRepeatMode,
+        value: _repeatOne ? l.plRepeatOne : l.plRepeatOff,
+        height: 44,
+        onTap: () => _perform(PlayerAction.cycleRepeat),
+      ),
+      PlayerSectionLabel(l.plPictureAndSound),
+      PlayerMenuRow(
+        icon: AppIcons.audio,
+        label: l.audioTrack,
+        chevron: true,
+        height: 44,
+        enabled: _enabled,
+        onTap: () => _openPanel(PlayerPanel.audio),
+      ),
+      PlayerMenuRow(
+        icon: AppIcons.aspect,
+        key: const Key('playback-menu-frame'),
+        label: l.plPicture,
+        value: _frame.isDefault
+            ? l.plFitBest
+            : videoAspectLabels[_frame.aspectIndex] ?? _fitLabel(_frame.mode),
+        chevron: true,
+        height: 44,
+        onTap: () => _openPanel(PlayerPanel.frame),
+      ),
+      if (_backend.supportsDelays)
+        PlayerMenuRow(
+          icon: AppIcons.audio,
+          key: const Key('playback-menu-sync'),
+          label: l.plSync,
+          value:
+              '${formatDelay(_audioState.delay)} / ${formatDelay(_subtitleState.delay)}',
+          chevron: true,
+          height: 44,
+          onTap: () => _openPanel(PlayerPanel.sync),
+        ),
+      if (_backend.supportsMediaInfo)
+        PlayerMenuRow(
+          icon: AppIcons.stats,
+          key: const Key('playback-menu-info'),
+          label: l.plMediaInfo,
+          chevron: true,
+          height: 44,
+          onTap: () => _openPanel(PlayerPanel.info),
+        ),
+    ],
+  );
+
+  String get _panelTitle => switch (_panel) {
+    PlayerPanel.audio => l.audioTrack,
+    PlayerPanel.subtitles => l.subtitleTrack,
+    PlayerPanel.speed => l.playbackSpeed,
+    PlayerPanel.sleep => l.plSleepTimer,
+    PlayerPanel.frame => l.plPicture,
+    PlayerPanel.sync => l.plSync,
+    PlayerPanel.info => l.plMediaInfo,
+    _ => l.plSettingsAndEffects,
+  };
+
+  Widget _sharedPanelContent() => switch (_panel) {
+    PlayerPanel.more => _playbackSettingsContent(),
+    PlayerPanel.audio => _singleTrackContent(audio: true),
+    PlayerPanel.subtitles => _singleTrackContent(audio: false),
+    PlayerPanel.sleep => _sleepContent(),
+    PlayerPanel.frame => _frameContent(),
+    PlayerPanel.sync => _syncContent(),
+    PlayerPanel.info => _infoContent(),
+    PlayerPanel.speed => _speedContent(),
+    _ => const SizedBox.shrink(),
+  };
+
+  String get _abTooltip => switch (_ab.phase) {
+    AbPhase.off => l.plAbSetA,
+    AbPhase.aSet => l.plAbSetB,
+    AbPhase.looping => l.plAbClear,
+  };
+
   Widget _speedContent() {
     final accent = PlayerStyle.accent(context);
     return Column(
@@ -193,16 +327,22 @@ extension _PlayerPanels on PlayerPageState {
           height: 48,
           onTap: () => _openPanel(PlayerPanel.alignment),
         ),
-      if (_backend.supportsSubtitleScale) ...[
-        PlayerSectionLabel(l.subtitleSize),
-        PlayerChoiceWrap<double>(
-          key: const Key('subtitle-size'),
-          options: subtitleScales,
-          selected: _subtitleScale,
-          label: formatSubtitleScale,
-          onSelected: _setSubtitleScale,
-        ),
-      ],
+      if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
+    ],
+  );
+
+  Widget _subtitleSizeContent() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PlayerSectionLabel(l.subtitleSize),
+      PlayerChoiceWrap<double>(
+        key: const Key('subtitle-size'),
+        options: subtitleScales,
+        selected: _subtitleScale,
+        label: formatSubtitleScale,
+        onSelected: _setSubtitleScale,
+      ),
     ],
   );
 
@@ -404,8 +544,13 @@ extension _PlayerPanels on PlayerPageState {
         l.plFitMode,
         trailing: _frame.isDefault
             ? null
-            : GestureDetector(
-                onTap: () => _update(() => _frame = const VideoFrameSettings()),
+            : _television
+            ? TvAction(
+                onPressed: () => _setFrame(const VideoFrameSettings()),
+                child: Text(l.plReset),
+              )
+            : TextButton(
+                onPressed: () => _setFrame(const VideoFrameSettings()),
                 child: Text(
                   l.plReset,
                   style: TextStyle(
@@ -629,6 +774,7 @@ extension _PlayerPanels on PlayerPageState {
                 ),
         ),
         PlayerMenuRow(
+          key: const Key('sleep-off'),
           label: l.plSleepOff,
           selected: !active,
           onTap: () {
@@ -638,6 +784,7 @@ extension _PlayerPanels on PlayerPageState {
         ),
         for (final minutes in sleepTimerChoices)
           PlayerMenuRow(
+            key: ValueKey('sleep-choice-$minutes'),
             label: label(minutes),
             height: _mobileDisplay ? 44 : 34,
             selected: minutes < 0 && _sleepAtEnd,

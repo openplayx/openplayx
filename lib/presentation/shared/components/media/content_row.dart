@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../foundations/tokens/app_spacing.dart';
 import '../../adaptive/app_experience.dart';
-import '../../tv/tv_action.dart';
+import '../../adaptations/tv/tv_action.dart';
 
 /// A readable media/source row with a full keyboard-accessible action target.
 class ContentRow extends StatelessWidget {

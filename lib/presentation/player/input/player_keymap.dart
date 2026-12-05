@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'state/player_action.dart';
+import '../state/player_action.dart';
 
 bool get isApplePlatform =>
     defaultTargetPlatform == TargetPlatform.macOS ||

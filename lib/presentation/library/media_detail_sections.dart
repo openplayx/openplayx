@@ -766,7 +766,6 @@ extension _DetailSections on _MediaDetailPageState {
   }
 
   Widget _person(({String name, String? role, String? photo}) person) {
-    final uri = person.photo == null ? null : Uri.tryParse(person.photo!);
     final initials = person.name.trim().isEmpty
         ? '?'
         : person.name.trim().characters.first.toUpperCase();
@@ -792,19 +791,11 @@ extension _DetailSections on _MediaDetailPageState {
             borderRadius: BorderRadius.circular(12),
             child: SizedBox.square(
               dimension: _M.avatar,
-              child: uri == null
-                  ? fallback
-                  : MetadataArtwork(
-                      service: widget.artwork,
-                      artwork: ArtworkDescriptor(
-                        id: 'tmdb:profile:${uri.path.split('/').last}',
-                        type: 'profile',
-                        remote: uri,
-                      ),
-                      alignment: const Alignment(0, -0.4),
-                      cacheWidth: 240,
-                      placeholder: fallback,
-                    ),
+              child: PersonPortrait(
+                service: widget.artwork,
+                profile: person.photo,
+                placeholder: fallback,
+              ),
             ),
           ),
           const SizedBox(height: 10),

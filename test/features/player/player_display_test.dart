@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
-import 'package:openplayx/platform/device/player_orientation_session.dart';
-import 'package:openplayx/platform/device/player_orientation.dart';
+import 'package:openplayx/platform/orientation/player_orientation_session.dart';
+import 'package:openplayx/platform/orientation/player_orientation.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx_playback/playback.dart';
 

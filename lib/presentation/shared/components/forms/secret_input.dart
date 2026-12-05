@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../foundations/icons/app_icons.dart';
-import '../../input/tv_text_input.dart';
+import '../../adaptations/tv/tv_text_input.dart';
 import '../feedback/app_feedback.dart';
 
 /// Holds one secret (API key, token, password) for a [SecretInput].
