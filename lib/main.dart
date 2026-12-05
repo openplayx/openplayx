@@ -9,9 +9,9 @@ import 'app/app.dart';
 import 'app/debug_seed/debug_seed.dart';
 import 'app/player_window.dart';
 import 'app/snapshot_tour.dart';
-import 'features/settings/app_theme_controller.dart';
-import 'ui/theme/system_ui.dart';
-import 'ui/adaptive/app_experience.dart';
+import 'presentation/settings/app_theme_controller.dart';
+import 'presentation/shared/foundations/theme/system_ui.dart';
+import 'presentation/shared/adaptive/app_experience.dart';
 export 'app/app.dart' show OpenPlayXApp;
 
 Future<void> main(List<String> args) async {

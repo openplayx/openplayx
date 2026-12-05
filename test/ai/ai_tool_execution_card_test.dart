@@ -4,8 +4,8 @@ import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/core/models/text_model.dart';
-import 'package:openplayx/features/assistant/model/ai_chat_part.dart';
-import 'package:openplayx/features/assistant/view/widgets/ai_tool_execution_card.dart';
+import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_tool_execution_card.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';

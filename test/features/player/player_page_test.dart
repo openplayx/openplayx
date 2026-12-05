@@ -7,7 +7,7 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/data/remote_access/remote_transport.dart';
-import 'package:openplayx/features/player/view/player_page.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx_playback/playback.dart';
 
 class FakeBackend extends PlayerBackend {

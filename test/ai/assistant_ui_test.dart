@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:openplayx/app/app_shell.dart';
-import 'package:openplayx/ui/icons/app_icons.dart';
-import 'package:openplayx/features/assistant/view/assistant_page.dart';
-import 'package:openplayx/features/assistant/view/assistant_settings_page.dart';
+import 'package:openplayx/presentation/shell/app_shell.dart';
+import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
+import 'package:openplayx/presentation/assistant/assistant_page.dart';
+import 'package:openplayx/presentation/assistant/assistant_settings_page.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import 'package:openplayx/ui/components/settings/settings_section.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
 import '../app_test_host.dart';
 import '../support/fake_sources.dart';

@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/remote_access/connector_binding.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
-import 'package:openplayx/features/settings/connector_binding_page.dart';
+import 'package:openplayx/presentation/settings/connector_binding_page.dart';
 
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';

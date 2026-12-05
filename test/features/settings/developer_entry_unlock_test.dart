@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
-import 'package:openplayx/features/settings/app_theme_controller.dart';
-import 'package:openplayx/features/settings/settings_page.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/settings/settings_page.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {

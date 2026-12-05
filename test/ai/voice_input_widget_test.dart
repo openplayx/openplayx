@@ -7,11 +7,11 @@ import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/assistant/voice/voice_settings.dart';
 import 'package:openplayx/core/models/text_model.dart';
-import 'package:openplayx/features/assistant/controller/ai_chat_controller.dart';
-import 'package:openplayx/features/assistant/view/widgets/ai_composer.dart';
-import 'package:openplayx/features/assistant/view/voice_settings_section.dart';
-import 'package:openplayx/ui/components/forms/secret_input.dart';
-import 'package:openplayx/ui/components/forms/settings_text_input.dart';
+import 'package:openplayx/presentation/assistant/controllers/ai_chat_controller.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_composer.dart';
+import 'package:openplayx/presentation/assistant/voice_settings_section.dart';
+import 'package:openplayx/presentation/shared/components/forms/secret_input.dart';
+import 'package:openplayx/presentation/shared/components/forms/settings_text_input.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'chat_frontend_test.dart' show host;

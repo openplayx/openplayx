@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/app/app.dart';
-import 'package:openplayx/app/app_shell.dart';
+import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
@@ -18,9 +18,9 @@ import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/storage/app_directories.dart';
-import 'package:openplayx/features/settings/app_theme_controller.dart';
-import 'package:openplayx/ui/adaptive/app_experience.dart';
-import 'package:openplayx/ui/theme/system_ui.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/system_ui.dart';
 
 // Keep screenshot preferences fixed; there is no signed-in account in this demo.
 class _PromoAppearance extends AppThemeController {

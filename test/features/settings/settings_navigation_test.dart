@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/ui/components/settings/settings_adaptive.dart';
-import 'package:openplayx/ui/components/settings/settings_section.dart';
-import 'package:openplayx/ui/adaptive/form_page.dart';
-import 'package:openplayx/ui/adaptive/app_page.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_adaptive.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
+import 'package:openplayx/presentation/shared/adaptive/form_page.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_test_host.dart';

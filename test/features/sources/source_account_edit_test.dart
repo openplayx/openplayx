@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/features/sources/view/source_instance_form.dart';
+import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
-import 'package:openplayx/ui/components/settings/settings_section.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
 import '../../app_test_host.dart';
 import '../../data/sources/cloud_sources_test.dart' show Client, Response;

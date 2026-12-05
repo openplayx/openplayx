@@ -24,17 +24,17 @@ toolchain described in [tvos.md](../tvos.md).
 
 ## Views and focus
 
-- `ui/tv/tv_action.dart`: one focus target per control, visible focus ring,
+- `presentation/shared/tv/tv_action.dart`: one focus target per control, visible focus ring,
   single activation for Select / Enter / Space / gamepad A, and automatic
   scroll into view. Long-press repeat events never repeat activation.
-- `app/app_navigation.dart`: compact top TV navigation using existing destinations.
-- `features/library/view/home_tv.dart`: featured real library item when there is no playback history; shelves use
+- `app/navigation/app_navigation.dart`: compact top TV navigation using existing destinations.
+- `presentation/library/home_tv.dart`: featured real library item when there is no playback history; shelves use
   larger artwork and captions. TV rows eagerly mount the bounded home shelf so
   off-screen tiles remain reachable by directional traversal. Stable item keys
   preserve focused tiles during reorder. Routes retain their scroll position.
-- `features/library/view/media_detail_tv.dart`: remote-sized detail actions,
+- `presentation/library/media_detail_tv.dart`: remote-sized detail actions,
   season and episode selection, resource versions and loading feedback.
-- `features/player/view/player_tv.dart`: remote controls and constrained audio,
+- `presentation/player/player_tv.dart`: remote controls and constrained audio,
   subtitle and speed panels. Desktop/mobile presentation files remain separate.
 
 Navigation only activates on confirmation. Player arrows move focus; left/right
@@ -83,7 +83,7 @@ onboarding, search, companion-device pairing and voice input are subsequent work
 Android TV and Apple TV use the same Flutter television presentation. Platform
 detection and playback adapters do not select different visual themes.
 
-- `ui/tv/tv_style.dart`: 1280-wide logical canvas, 48-unit content gutters,
+- `presentation/shared/tv/tv_style.dart`: 1280-wide logical canvas, 48-unit content gutters,
   16-unit corners, background `#101419`, panel `#202730`, text `#f5f5f7`, muted
   text `#a7abb4`, primary action `#ff9f0a`. `TvViewport` scales the whole Flutter
   presentation so Android density and tvOS resolution produce the same proportions.

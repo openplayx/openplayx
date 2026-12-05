@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/models/text_model.dart';
-import 'package:openplayx/features/assistant/adapters/flyer_chat_adapter.dart';
-import 'package:openplayx/features/assistant/model/ai_chat_part.dart';
+import 'package:openplayx/presentation/assistant/adapters/flyer_chat_adapter.dart';
+import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';

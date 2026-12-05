@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/app/app_shell.dart';
+import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
-import 'package:openplayx/features/assistant/view/assistant_page.dart';
-import 'package:openplayx/features/player/view/player_page.dart';
+import 'package:openplayx/presentation/assistant/assistant_page.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';

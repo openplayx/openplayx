@@ -11,8 +11,8 @@ const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(app, path), 'utf8');
 const catalog = validateCatalog(JSON.parse(read('theme/catalog.json')));
 const outputs = new Map();
-outputs.set('lib/ui/theme/app_palette.dart', compileDart(catalog));
-outputs.set('lib/ui/tokens/app_semantic_colors.dart', compileSemanticDart(catalog));
+outputs.set('lib/presentation/shared/foundations/theme/app_palette.dart', compileDart(catalog));
+outputs.set('lib/presentation/shared/foundations/tokens/app_semantic_colors.dart', compileSemanticDart(catalog));
 const stale = [...outputs].filter(([path, content]) => read(path) !== content);
 if (process.argv.includes('--check')) {
   if (stale.length) {

@@ -8,10 +8,10 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
-import 'package:openplayx/features/settings/account_sync_page.dart';
-import 'package:openplayx/features/settings/connector_connection_details.dart';
+import 'package:openplayx/presentation/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/settings/connector_connection_details.dart';
 
-import 'package:openplayx/ui/components/settings/settings_section.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
 import '../../app_test_host.dart';
 import '../../space_test_model.dart';

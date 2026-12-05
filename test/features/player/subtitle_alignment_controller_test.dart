@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/player/controller/subtitle_alignment_controller.dart';
-import 'package:openplayx/features/player/controller/subtitle_controller.dart';
+import 'package:openplayx/capabilities/playback/controllers/subtitle_alignment_controller.dart';
+import 'package:openplayx/capabilities/playback/controllers/subtitle_controller.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../capabilities/subtitles/subtitle_alignment_test.dart' show fixture;

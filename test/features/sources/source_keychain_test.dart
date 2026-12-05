@@ -6,7 +6,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/sources/view/source_page.dart';
+import 'package:openplayx/presentation/sources/source_page.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {

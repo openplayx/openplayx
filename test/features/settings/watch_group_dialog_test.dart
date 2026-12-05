@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:openplayx/features/settings/watch_group_dialog.dart';
+import 'package:openplayx/presentation/settings/watch_group_dialog.dart';
 
 import '../../app_test_host.dart';
 import '../../space_test_model.dart';

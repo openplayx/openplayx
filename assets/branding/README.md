@@ -1,6 +1,6 @@
 # OpenPlayX 品牌资源
 
-本目录保存应用图标母版和来源服务标识。PNG 母版供脚本生成平台资源；SVG 标识通过 `pubspec.yaml` 注册，由 [`SourceKindIcon`](../../lib/features/sources/view/widgets/source_kind_icon.dart) 在数据源界面加载。
+本目录保存应用图标母版和来源服务标识。PNG 母版供脚本生成平台资源；SVG 标识通过 `pubspec.yaml` 注册，由 [`SourceKindIcon`](../../lib/presentation/sources/widgets/source_kind_icon.dart) 在数据源界面加载。
 
 ## 文件用途
 

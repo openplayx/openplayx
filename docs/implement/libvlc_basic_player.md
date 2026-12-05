@@ -11,7 +11,7 @@
 ## 依赖与结构
 
 - `../package-libvlc`（原 `packages/playback`，2026-11-25 拆为独立仓库 [openplayx/package-libvlc](https://github.com/openplayx/package-libvlc)）：Flutter 包 `openplayx_playback`，封装 `vlc_player`，版本固定为 2.1.2。文件格式播放测试也在该仓库，仅在其改动时运行。
-- `lib/features/player/view/player_page.dart`（逻辑在 `lib/features/player/controller/`，数据在 `lib/features/player/model/`）：共用 Flutter 页面，只依赖 `PlayerBackend`、`PlayerSnapshot` 和 `PlayerVideoView`，不直接使用 VLC 插件类型。
+- `lib/presentation/player/player_page.dart`（逻辑在 `lib/capabilities/playback/controllers/`，数据在 `lib/capabilities/playback/models/`）：共用 Flutter 页面，只依赖 `PlayerBackend`、`PlayerSnapshot` 和 `PlayerVideoView`，不直接使用 VLC 插件类型。
 - `lib/data/files/local_media_picker.dart`：通过 `file_selector ^1.1.0` 调用系统文件选择器，实际安装版本为 1.1.0。
 - `lib/main.dart`：应用入口和平台支持判断。
 
@@ -64,7 +64,7 @@ flutter pub get
 dart format lib packages/playback/lib test integration_test
 flutter analyze
 flutter test
-python3 test_integration/run.py device --device macos playback_test.dart
+python3 ../test-integration/app/native/run.py device --device macos playback_test.dart
 ```
 
 macOS 构建及日常启动命令：

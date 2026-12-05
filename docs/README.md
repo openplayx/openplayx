@@ -6,6 +6,8 @@ not a fresh platform or deployment acceptance report.
 
 ## Current overview
 
+See [App code organization](code_structure.md) for source directories and dependency boundaries.
+
 - Navigation: Home/library, Sources, AI and Settings. AI manages models,
   external MCP services and internal capabilities.
 - Configuration: `configuration.sqlite3` owns settings and existing credentials.
@@ -43,7 +45,7 @@ cover installation, build dependencies, current limits and privacy.
 ## Tests and contribution
 
 [Unit/widget tests](../test/README.md),
-[native integration tests](../test_integration/README.md),
+[native integration tests](https://github.com/openplayx/test-integration/blob/main/app/native/README.md),
 [test services](../tool/source_services/README.md),
 [contributing](../CONTRIBUTING.md) and [security](../SECURITY.md).
 

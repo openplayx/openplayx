@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/configuration/server_environment.dart';
-import 'package:openplayx/features/settings/server_environment_settings.dart';
-import 'package:openplayx/ui/components/settings/settings_section.dart';
+import 'package:openplayx/presentation/settings/server_environment_settings.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
 import '../../app_test_host.dart';
 

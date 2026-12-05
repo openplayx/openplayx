@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/ui/theme/app_theme.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/library/view/ffmpeg_snapshot_debug_page.dart';
+import 'package:openplayx/presentation/library/ffmpeg_snapshot_debug_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/capabilities/media_processing/media_processing_service.dart';
 import 'package:openplayx_ffmpeg/openplayx_ffmpeg.dart';

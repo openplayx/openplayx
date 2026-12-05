@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openplayx/data/updates/app_update_service.dart';
-import 'package:openplayx/features/settings/app_update_widgets.dart';
+import 'package:openplayx/presentation/settings/app_update_widgets.dart';
 
 import '../../app_test_host.dart';
 

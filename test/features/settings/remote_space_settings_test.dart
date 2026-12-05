@@ -10,9 +10,9 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
-import 'package:openplayx/features/settings/account_sync_page.dart';
-import 'package:openplayx/features/settings/settings_page.dart';
-import 'package:openplayx/features/settings/connector_connection_details.dart';
+import 'package:openplayx/presentation/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/settings/settings_page.dart';
+import 'package:openplayx/presentation/settings/connector_connection_details.dart';
 
 import '../../app_test_host.dart';
 import '../../space_test_model.dart';

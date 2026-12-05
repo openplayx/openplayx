@@ -12,7 +12,7 @@ import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import 'package:openplayx/features/sources/controller/source_form_controller.dart';
+import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
 
 import 'cloud_sources_test.dart'
     show Client, Response, MemorySecrets, config, session, tokens, context;

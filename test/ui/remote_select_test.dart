@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/ui/input/remote_select.dart';
+import 'package:openplayx/presentation/shared/input/remote_select.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {

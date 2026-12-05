@@ -7,8 +7,8 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/features/library/controller/home_controller.dart';
-import 'package:openplayx/features/library/controller/media_detail_controller.dart';
+import 'package:openplayx/presentation/library/controllers/home_controller.dart';
+import 'package:openplayx/presentation/library/controllers/media_detail_controller.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class ScanSources extends SourceManager {

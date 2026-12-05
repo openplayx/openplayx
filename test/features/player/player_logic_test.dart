@@ -2,11 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/player/model/playback_tools_state.dart';
-import 'package:openplayx/features/player/model/player_action.dart';
-import 'package:openplayx/features/player/view/player_keymap.dart';
-import 'package:openplayx/features/player/view/player_page.dart';
-import 'package:openplayx/features/player/model/video_frame.dart';
+import 'package:openplayx/capabilities/playback/models/playback_tools_state.dart';
+import 'package:openplayx/presentation/player/state/player_action.dart';
+import 'package:openplayx/presentation/player/player_keymap.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/video_frame.dart';
 
 PlayerAction? key(
   LogicalKeyboardKey key, {

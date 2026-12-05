@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openplayx/capabilities/space/space_model.dart';
-import 'package:openplayx/features/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/settings/account_sync_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 

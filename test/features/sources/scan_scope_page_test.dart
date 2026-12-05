@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/sources/view/scan_scope_page.dart';
-import 'package:openplayx/ui/components/media/content_row.dart';
+import 'package:openplayx/presentation/sources/scan_scope_page.dart';
+import 'package:openplayx/presentation/shared/components/media/content_row.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_test_host.dart';

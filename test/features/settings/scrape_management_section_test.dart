@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/settings/scrape_management_section.dart';
+import 'package:openplayx/presentation/settings/scrape_management_section.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';

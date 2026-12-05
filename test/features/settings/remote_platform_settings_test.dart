@@ -12,9 +12,9 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/settings/connector_connection_details.dart';
-import 'package:openplayx/features/settings/platform_register_page.dart';
-import 'package:openplayx/features/settings/platform_login_page.dart';
+import 'package:openplayx/presentation/settings/connector_connection_details.dart';
+import 'package:openplayx/presentation/settings/platform_register_page.dart';
+import 'package:openplayx/presentation/settings/platform_login_page.dart';
 
 import '../../data/remote_access/relay_subscription_test.dart'
     show profile, joinSpace;

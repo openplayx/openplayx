@@ -6,7 +6,7 @@ Release 默认包含公开 Project Token；debug 默认不配置。Personal API 
 
 ```sh
 flutter test test/analytics_privacy_test.dart
-python3 test_integration/run.py device --device macos analytics_smoke_test.dart -- \
+python3 ../test-integration/app/native/run.py device --device macos analytics_smoke_test.dart -- \
   --dart-define=POSTHOG_PROJECT_TOKEN=YOUR_PUBLIC_PROJECT_TOKEN \
   --dart-define=ANALYTICS_ENVIRONMENT=validation
 ```

@@ -12,23 +12,30 @@ import 'package:flutter_test/flutter_test.dart';
 ///                 nothing about the AI or its plugins
 ///   assistant     the AI: model access, conversations, plugins (AI wrappers
 ///                 around capabilities, their tools and AI permissions)
-///   ui            design system: tokens, theme, shared widgets
-///   features      screens, each split into model / controller / view
+///   platform      system window, orientation and picture-in-picture adapters
+///   presentation  screens, presentation state and shared design system
 const _allowed = <String, Set<String>>{
   'l10n': {},
   'core': {'l10n'},
   'data': {'core', 'l10n'},
-  'capabilities': {'core', 'data', 'l10n'},
+  'platform': {'core', 'l10n'},
+  'capabilities': {'core', 'data', 'platform', 'l10n'},
   'assistant': {'core', 'data', 'capabilities', 'l10n'},
-  'ui': {'core', 'l10n'},
-  'features': {'core', 'data', 'capabilities', 'assistant', 'ui', 'l10n'},
+  'presentation': {
+    'core',
+    'data',
+    'capabilities',
+    'assistant',
+    'platform',
+    'l10n',
+  },
 };
 
 /// Extra rules inside a layer: (importer prefix, forbidden target prefix,
 /// reason).
 const _forbidden = [
   (
-    'features/',
+    'presentation/',
     'data/sync/',
     'screens and controllers use SpaceModel; sync infrastructure is private',
   ),
@@ -47,7 +54,15 @@ const _forbidden = [
 /// Known violations being removed; delete an entry once it is fixed. A
 /// listed import that no longer exists fails the test, so the list only
 /// shrinks.
-const _pending = <String>{};
+const _pending = <String>{
+  // Existing composition and snapshot hooks, preserved by the directory move.
+  // Follow-up UI work will inject these dependencies from app/.
+  'presentation/shell/app_shell.dart -> app/snapshot_tour.dart',
+  'presentation/shell/app_shell.dart -> app/navigation/app_destination.dart',
+  'presentation/shell/app_shell.dart -> app/navigation/app_navigation.dart',
+  'presentation/shell/app_shell.dart -> app/player_window.dart',
+  'presentation/player/player_page.dart -> app/snapshot_tour.dart',
+};
 
 final _directive = RegExp(
   r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
@@ -118,6 +133,10 @@ void main() {
       final reasons = [
         if (targetLayer != layer && !allowed.contains(targetLayer))
           '$layer may not import $targetLayer',
+        if (from.startsWith('presentation/shared/') &&
+            !target.startsWith('presentation/shared/') &&
+            !{'core', 'l10n'}.contains(targetLayer))
+          'shared UI must not depend on screens, services or app composition',
         for (final (prefix, forbidden, reason) in _forbidden)
           if (from.startsWith(prefix) && target.startsWith(forbidden)) reason,
       ];

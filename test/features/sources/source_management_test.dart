@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import '../../app_test_host.dart';
 
-import 'package:openplayx/ui/components/forms/settings_text_input.dart';
+import 'package:openplayx/presentation/shared/components/forms/settings_text_input.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,8 +11,8 @@ import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/sources/view/source_page.dart';
-import 'package:openplayx/features/sources/view/source_instance_form.dart';
+import 'package:openplayx/presentation/sources/source_page.dart';
+import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 
 import 'source_flow_test.dart' show MemorySources;

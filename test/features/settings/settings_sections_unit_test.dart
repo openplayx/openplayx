@@ -9,11 +9,11 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
-import 'package:openplayx/features/library/view/metadata_artwork.dart';
-import 'package:openplayx/features/settings/asr_settings_section.dart';
-import 'package:openplayx/features/settings/tmdb_settings_section.dart';
+import 'package:openplayx/presentation/library/metadata_artwork.dart';
+import 'package:openplayx/presentation/settings/asr_settings_section.dart';
+import 'package:openplayx/presentation/settings/tmdb_settings_section.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
-import 'package:openplayx/ui/theme/app_theme.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 

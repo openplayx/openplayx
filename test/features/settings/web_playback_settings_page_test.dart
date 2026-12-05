@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/web_playback/web_playback_service.dart';
-import 'package:openplayx/features/settings/settings_page.dart';
-import 'package:openplayx/features/settings/web_playback_settings_page.dart';
+import 'package:openplayx/presentation/settings/settings_page.dart';
+import 'package:openplayx/presentation/settings/web_playback_settings_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/player/model/subtitle_language.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_language.dart';
 
 void main() {
   test('codec fallbacks count as untitled track names', () {

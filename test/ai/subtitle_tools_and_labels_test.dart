@@ -13,8 +13,8 @@ import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
 import 'package:openplayx/capabilities/speech/subtitle_generation_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/assistant/model/ai_chat_part.dart';
-import 'package:openplayx/features/assistant/model/ai_tool_labels.dart';
+import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
+import 'package:openplayx/presentation/assistant/state/ai_tool_labels.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:sqlite3/sqlite3.dart';
 

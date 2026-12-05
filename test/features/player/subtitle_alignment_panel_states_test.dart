@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/player/controller/subtitle_alignment_controller.dart';
-import 'package:openplayx/features/player/controller/subtitle_controller.dart';
-import 'package:openplayx/features/player/view/widgets/subtitle_alignment_panel.dart';
+import 'package:openplayx/capabilities/playback/controllers/subtitle_alignment_controller.dart';
+import 'package:openplayx/capabilities/playback/controllers/subtitle_controller.dart';
+import 'package:openplayx/presentation/player/widgets/subtitle_alignment_panel.dart';
 
 import '../../app_test_host.dart';
 import '../../capabilities/subtitles/subtitle_alignment_test.dart' show fixture;

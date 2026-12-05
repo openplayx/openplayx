@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
-import 'package:openplayx/features/assistant/controller/model_config_controller.dart';
+import 'package:openplayx/presentation/assistant/controllers/model_config_controller.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {

@@ -145,9 +145,9 @@ flutter analyze
 flutter test
 ```
 
-见[单元/Widget 测试](test/README.md)、[原生集成测试](test_integration/README.md)、[性能测试](test_performance/README.md)及[测试服务准备](tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
+见[单元/Widget 测试](test/README.md)、[原生集成测试](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[性能测试](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[测试服务准备](tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
 
-`lib/` 按依赖层组织：`core` → `data` → `capabilities` → `assistant` → `ui` → `features` → `app`。基础能力由 App 界面与 AI 工具共用，页面按 model/controller/view 拆分；`test/architecture_test.dart` 检查边界。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)，libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
+`lib/presentation/` 集中页面与公共 UI，`capabilities/` 提供业务能力，`platform/` 封装系统适配，`app/` 负责应用组装。详见[代码目录说明](docs/code_structure.md)，其中列出迁移对应及后续待拆分的组装边界；`test/architecture_test.dart` 检查依赖关系。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)，libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
 
 使用设置见[公开用户指南](https://openplayx.com/docs/zh-Hans/)，实现说明见[仓库文档索引](docs/README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
 

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/assistant/view/widgets/ai_disclosure.dart';
-import 'package:openplayx/features/assistant/view/widgets/ai_motion.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_disclosure.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_motion.dart';
 
 import 'chat_frontend_test.dart' show host;
 

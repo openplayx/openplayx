@@ -1,7 +1,7 @@
 import '../app_test_host.dart';
 
-import 'package:openplayx/features/library/view/home_page.dart';
-import 'package:openplayx/app/app_navigation.dart';
+import 'package:openplayx/presentation/library/home_page.dart';
+import 'package:openplayx/app/navigation/app_navigation.dart';
 
 import 'dart:async';
 
@@ -11,10 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/app/app_shell.dart';
-import 'package:openplayx/features/player/view/player_page.dart';
-import 'package:openplayx/features/assistant/view/ai_chat_view.dart';
-import 'package:openplayx/ui/icons/app_icons.dart';
+import 'package:openplayx/presentation/shell/app_shell.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/assistant/ai_chat_view.dart';
+import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:sqlite3/sqlite3.dart';

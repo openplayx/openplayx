@@ -11,10 +11,10 @@ import 'package:flutter/services.dart';
 import '../core/capabilities/source_capability.dart';
 import '../data/configuration/server_environment.dart';
 import '../capabilities/sources/source_manager.dart';
-import '../features/player/view/player_page.dart';
-import '../features/player/adapters/player_engines.dart';
+import '../presentation/player/player_page.dart';
+import '../capabilities/playback/adapters/player_engines.dart';
 import 'app.dart';
-import '../features/settings/app_theme_controller.dart';
+import '../presentation/settings/app_theme_controller.dart';
 import '../data/analytics/analytics_service.dart';
 
 /// First dart-entrypoint argument desktop_multi_window gives to a sub-window.

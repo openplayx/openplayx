@@ -10,7 +10,7 @@ import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
-import 'package:openplayx/features/settings/connector_connection_details.dart';
+import 'package:openplayx/presentation/settings/connector_connection_details.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';

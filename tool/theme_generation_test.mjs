@@ -13,8 +13,8 @@ const catalog = JSON.parse(read('theme/catalog.json'));
 
 test('both generated Dart artifacts match the validated catalog', () => {
   const valid = validateCatalog(structuredClone(catalog));
-  assert.equal(compileDart(valid), read('lib/ui/theme/app_palette.dart'));
-  assert.equal(compileSemanticDart(valid), read('lib/ui/tokens/app_semantic_colors.dart'));
+  assert.equal(compileDart(valid), read('lib/presentation/shared/foundations/theme/app_palette.dart'));
+  assert.equal(compileSemanticDart(valid), read('lib/presentation/shared/foundations/tokens/app_semantic_colors.dart'));
 });
 
 test('adding an APP palette only requires catalog data', () => {
@@ -40,13 +40,13 @@ test('generation is APP-local, deterministic, and detects drift without writing'
   const temporary = mkdtempSync(join(tmpdir(), 'opx-theme-scope-'));
   try {
     const staged = join(temporary, 'app');
-    const files = ['tool/generate_themes.mjs', 'theme/compile.mjs', 'theme/catalog.json', 'lib/ui/theme/app_palette.dart', 'lib/ui/tokens/app_semantic_colors.dart'];
+    const files = ['tool/generate_themes.mjs', 'theme/compile.mjs', 'theme/catalog.json', 'lib/presentation/shared/foundations/theme/app_palette.dart', 'lib/presentation/shared/foundations/tokens/app_semantic_colors.dart'];
     for (const path of files) {mkdirSync(dirname(join(staged, path)), {recursive: true}); copyFileSync(join(app, path), join(staged, path));}
     mkdirSync(join(temporary, 'web')); writeFileSync(join(temporary, 'web/untouched'), 'outside');
     const run = (...args) => spawnSync(process.execPath, [join(staged, 'tool/generate_themes.mjs'), ...args], {encoding: 'utf8'});
     assert.equal(run('--check').status, 0);
     assert.equal(run().status, 0);
-    const generated = join(staged, 'lib/ui/theme/app_palette.dart');
+    const generated = join(staged, 'lib/presentation/shared/foundations/theme/app_palette.dart');
     const tampered = readFileSync(generated, 'utf8').replace('Dark', 'Changed'); writeFileSync(generated, tampered);
     const result = run('--check'); assert.equal(result.status, 1); assert(result.stderr.includes('app_palette.dart'));
     assert.equal(readFileSync(generated, 'utf8'), tampered);

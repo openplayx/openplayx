@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/features/assistant/model/ai_tool_labels.dart';
+import 'package:openplayx/presentation/assistant/state/ai_tool_labels.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 
 void main() {

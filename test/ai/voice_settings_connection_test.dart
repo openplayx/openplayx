@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/voice/voice_service.dart';
 import 'package:openplayx/assistant/voice/voice_settings.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
-import 'package:openplayx/features/assistant/view/voice_settings_section.dart';
+import 'package:openplayx/presentation/assistant/voice_settings_section.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';

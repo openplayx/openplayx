@@ -6,7 +6,7 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/features/settings/scan_extensions_page.dart';
+import 'package:openplayx/presentation/settings/scan_extensions_page.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {

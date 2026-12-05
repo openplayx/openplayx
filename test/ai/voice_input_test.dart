@@ -9,7 +9,7 @@ import 'package:openplayx/assistant/voice/voice_service.dart';
 import 'package:openplayx/assistant/voice/voice_settings.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/configuration/source_secure_store.dart';
-import 'package:openplayx/features/assistant/controller/voice_input_controller.dart';
+import 'package:openplayx/presentation/assistant/controllers/voice_input_controller.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class MemoryVoiceSecrets implements SourceSecureStore {

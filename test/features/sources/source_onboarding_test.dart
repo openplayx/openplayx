@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/features/sources/view/source_page.dart';
+import 'package:openplayx/presentation/sources/source_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 

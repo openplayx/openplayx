@@ -11,12 +11,12 @@ import 'package:openplayx/capabilities/metadata/metadata_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/assistant/view/plugins/external_service_config_page.dart';
-import 'package:openplayx/features/library/view/media_tiles.dart';
-import 'package:openplayx/features/library/view/metadata_page.dart';
-import 'package:openplayx/features/settings/settings_page.dart';
-import 'package:openplayx/features/sources/view/hidden_connector_sources.dart';
-import 'package:openplayx/ui/components/states/content_state.dart';
+import 'package:openplayx/presentation/assistant/plugins/external_service_config_page.dart';
+import 'package:openplayx/presentation/library/media_tiles.dart';
+import 'package:openplayx/presentation/library/metadata_page.dart';
+import 'package:openplayx/presentation/settings/settings_page.dart';
+import 'package:openplayx/presentation/sources/hidden_connector_sources.dart';
+import 'package:openplayx/presentation/shared/components/states/content_state.dart';
 import 'package:sqlite3/sqlite3.dart' hide Row;
 
 import '../../app_test_host.dart';

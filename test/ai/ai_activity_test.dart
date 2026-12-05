@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
-import 'package:openplayx/features/assistant/view/widgets/ai_activity.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_activity.dart';
 
 import 'chat_frontend_test.dart' show host;
 

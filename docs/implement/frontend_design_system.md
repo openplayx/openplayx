@@ -15,8 +15,8 @@
 - `app/app.dart` 使用官方支持的 `ShadApp.custom → MaterialApp → ShadAppBuilder` 结构。仅 MaterialApp 管理应用主导航，分支 Navigator 保留原页面栈。
 - `app/theme/` 集中提供中性背景、青绿色强调、明暗主题、字体及必要的 Material 基础设施映射。控件使用 Shad 主题；没有提供旧版 Material 视觉开关。
 - `AppThemeController` 通过现有配置服务的 `settings` 表保存主题和语言。启动读取失败不阻止打开应用；保存失败在设置页明确显示。主题和语言修改不创建新的播放后端、SourceManager 或媒体库服务。
-- `ui/tokens/` 提供间距、圆角、尺寸、动效及额外状态色和播放器覆盖层颜色。Geist 随组件包发布，中文使用系统字体回退，不运行时下载字体。
-- `ui/icons/app_icons.dart` 集中声明业务语义与 Lucide 图标映射，导航与业务控件不再使用散布的 Material Icons。
+- `presentation/shared/foundations/tokens/` 提供间距、圆角、尺寸、动效及额外状态色和播放器覆盖层颜色。Geist 随组件包发布，中文使用系统字体回退，不运行时下载字体。
+- `presentation/shared/foundations/icons/app_icons.dart` 集中声明业务语义与 Lucide 图标映射，导航与业务控件不再使用散布的 Material Icons。
 - `AppSidebar` / `AppBottomBar` 统一导航模型和选中语义。600 以下使用底栏、600–839 使用紧凑侧栏、840 起使用完整侧栏；大字体时按有效可用宽度回退布局。
 - `AppPage` 页头允许动作换行。`ContentRow` 明确适配键盘焦点和悬停表面；海报卡片、设置分组和内容状态有可复用的业务组件。
 - 首页、媒体库、来源、来源配置、默认来源设置和播放器操作统一使用 Shad 按钮、输入、选择、开关、卡片、进度、弹窗、Sheet、Alert 和 Toast。原有浏览、连接、入库和播放接口保留。
@@ -35,7 +35,7 @@
 flutter analyze
 flutter test
 flutter build macos --debug
-python3 test_integration/run.py device --device macos playback_test.dart
+python3 ../test-integration/app/native/run.py device --device macos playback_test.dart
 ```
 
 - 应用测试覆盖来源管理、表单草稿与连接、媒体库扫描/筛选/移除、响应式导航状态、播放进度/倍速/音轨/音量、快捷键、旋转，以及主题与语言切换时的播放器身份和进度。

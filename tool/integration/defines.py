@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes build/integration-defines.json for the integration tests.
 
-Every live service is required (test_integration/support/live_services.dart):
+Every live service is required (private test-integration/app/native/support/live_services.dart):
 this script fails, naming what is missing, instead of writing partial defines.
 
 Inputs, run from the openplayx directory:

@@ -4,9 +4,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
-import 'package:openplayx/features/settings/app_theme_controller.dart';
-import 'package:openplayx/ui/adaptive/app_page.dart';
-import 'package:openplayx/ui/theme/app_palette.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 
 void main() {
   for (final palette in [

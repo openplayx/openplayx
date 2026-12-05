@@ -49,7 +49,7 @@ Android 通过 WorkManager 启动独立 Flutter 后台引擎，入口为 `metada
 原生集成验证使用隔离数据库和临时 NFO/图片，不加载个人媒体库或 TMDB 凭据：
 
 ```sh
-python3 test_integration/run.py device --device emulator-5554 metadata_background_test.dart -- \
+python3 ../test-integration/app/native/run.py device --device emulator-5554 metadata_background_test.dart -- \
   --dart-define=OPENPLAYX_METADATA_DATABASE=metadata_workmanager_test.sqlite3
 ```
 

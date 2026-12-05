@@ -1,7 +1,7 @@
-import '../ui/tv/tv_style.dart';
+import '../presentation/shared/tv/tv_style.dart';
 
-import '../ui/input/remote_select.dart';
-import '../ui/adaptive/app_experience.dart';
+import '../presentation/shared/input/remote_select.dart';
+import '../presentation/shared/adaptive/app_experience.dart';
 
 import 'package:posthog_flutter/posthog_flutter.dart';
 
@@ -14,13 +14,13 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../l10n/shad_localizations_delegate.dart';
-import 'app_shell.dart';
-import '../features/design_system/component_gallery_page.dart';
-import '../ui/theme/app_theme.dart';
-import '../ui/theme/app_background.dart';
-import '../features/settings/app_theme_controller.dart';
-import '../ui/theme/material_theme_adapter.dart';
-import '../ui/theme/system_ui.dart';
+import '../presentation/shell/app_shell.dart';
+import '../presentation/design_system/component_gallery_page.dart';
+import '../presentation/shared/foundations/theme/app_theme.dart';
+import '../presentation/shared/foundations/theme/app_background.dart';
+import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/shared/foundations/theme/material_theme_adapter.dart';
+import '../presentation/shared/foundations/theme/system_ui.dart';
 
 class OpenPlayXApp extends StatefulWidget {
   const OpenPlayXApp({super.key, this.appearance, this.home});

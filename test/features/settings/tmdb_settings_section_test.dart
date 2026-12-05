@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/metadata/tmdb_credentials.dart';
-import 'package:openplayx/features/settings/tmdb_settings_section.dart';
+import 'package:openplayx/presentation/settings/tmdb_settings_section.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 

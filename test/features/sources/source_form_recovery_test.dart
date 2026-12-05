@@ -6,7 +6,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
-import 'package:openplayx/features/sources/controller/source_form_controller.dart';
+import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
 
 import '../../data/sources/cloud_sources_test.dart' show Client, Response;
 

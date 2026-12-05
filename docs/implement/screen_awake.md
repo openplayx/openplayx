@@ -38,7 +38,7 @@ Web 检查编译并运行真实 Dart 桥接代码，在模拟浏览器对象上�
 
 ## 独立真机验收入口
 
-`test_integration/screen_awake_probe.dart` 使用真实 `PlayerController` 和两种播放引擎，
+私有 `test-integration/app/native/screen_awake_probe.dart` 使用真实 `PlayerController` 和两种播放引擎，
 循环播放仓库里的短视频，每个引擎连续运行 600 秒，逐秒检查实际原生常亮标志，
 然后暂停观察系统自动熄屏。报告写入 App Documents 的
 `screen_awake_acceptance.jsonl`。不要连接 Flutter test、XCTest、LLDB 或调试器运行，
@@ -48,8 +48,8 @@ Android 使用独立包名，避免主 App 已保存的后台任务和配置干�
 
 ```sh
 ORG_GRADLE_PROJECT_openplayxApplicationId=com.openplayx.awakeacceptance \
-  flutter build apk --debug --target-platform android-arm64 \
-  --target test_integration/screen_awake_probe.dart
+  python3 ../test-integration/app/native/run.py build screen_awake_probe.dart -- \
+  apk --debug --target-platform android-arm64
 python3 tool/screen_awake_device_check.py --android <serial> \
   --apk build/app/outputs/flutter-apk/app-debug.apk --output /tmp/awake-android
 ```
@@ -61,7 +61,7 @@ python3 tool/screen_awake_device_check.py --android <serial> \
 iOS 在专用测试设备上安装 profile 构建，使用 `devicectl` 启动和读取真实背光状态：
 
 ```sh
-flutter build ios --profile --target test_integration/screen_awake_probe.dart \
+python3 ../test-integration/app/native/run.py build screen_awake_probe.dart -- ios --profile \
   --dart-define=SCREEN_AWAKE_PAUSE_SECONDS=90
 python3 tool/screen_awake_ios_check.py --device <udid> \
   --app build/ios/iphoneos/Runner.app --output /tmp/awake-ios

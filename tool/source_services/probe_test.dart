@@ -10,7 +10,7 @@ import 'package:openplayx/data/sources/network_file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 
-import '../../test_integration/support/source_services.dart';
+import '../../test/support/source_services.dart';
 
 /// Protocol check against the services in compose.yaml, without Flutter UI:
 /// walks each source to the fixture and compares full and ranged bytes.

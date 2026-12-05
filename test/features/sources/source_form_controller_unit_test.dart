@@ -5,7 +5,7 @@ import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
-import 'package:openplayx/features/sources/controller/source_form_controller.dart';
+import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
 
 class _TestManager extends SourceManager {
   @override

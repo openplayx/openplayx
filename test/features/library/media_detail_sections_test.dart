@@ -8,11 +8,11 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/library/view/media_detail_page.dart';
-import 'package:openplayx/features/library/view/title_logo.dart';
+import 'package:openplayx/presentation/library/media_detail_page.dart';
+import 'package:openplayx/presentation/library/title_logo.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
-import 'package:openplayx/ui/components/media/playback_progress.dart';
-import 'package:openplayx/ui/theme/app_theme.dart';
+import 'package:openplayx/presentation/shared/components/media/playback_progress.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 

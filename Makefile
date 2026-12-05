@@ -17,7 +17,11 @@ DEVICE ?=
 
 .PHONY: performance integration-macos integration-ios integration-android integration-metadata
 
-# Integration tests (test_integration/README.md): live services are required.
+# Private test repositories; override for non-sibling checkouts.
+INTEGRATION_REPO ?= ../test-integration
+PERFORMANCE_REPO ?= ../test-performance
+IT_RUN = OPX_APP_SOURCE="$(CURDIR)" python3 "$(INTEGRATION_REPO)/app/native/run.py"
+# Integration tests require live services; see the private repository README.
 IT_DEFINES := build/integration-defines.json
 # Small local model for the assistant movie flow, with room for every tool.
 OLLAMA_BASE ?= qwen3:14b
@@ -32,8 +36,8 @@ IT_MOBILE := test_integration/playback_test.dart test_integration/playback_recov
 	test_integration/whisper_bridge_test.dart test_integration/source_storage_test.dart \
 	test_integration/sources_test.dart test_integration/mobile_ai_playback_test.dart \
 	test_integration/metadata_background_test.dart
-IT_DRIVE = flutter drive --driver=test_integration/test_driver/integration_test.dart -d macos \
-	--dart-define-from-file=$(IT_DEFINES) --target=test_integration/$(1)
+IT_DRIVE = $(IT_RUN) drive --device macos $(1) -- \
+	--dart-define-from-file=$(IT_DEFINES)
 
 help:
 	@echo "make performance                 Explicitly run the host performance suite"
@@ -54,11 +58,10 @@ help:
 
 # The seed is passed as one runtime argument; never echo its credentials.
 performance:
-	python3 test_performance/run.py local
+	OPX_APP_SOURCE="$(CURDIR)" python3 "$(PERFORMANCE_REPO)/app/run.py" local
 
 integration-metadata: seed
-	@flutter drive --driver=test_integration/test_driver/integration_test.dart \
-		--target=test_integration/metadata_matching_test.dart -d $(or $(DEVICE),macos) \
+	@$(IT_RUN) drive --device $(or $(DEVICE),macos) metadata_matching_test.dart -- \
 		$$(dart run tool/debug_seed.dart define)
 
 ios-devices:
@@ -133,7 +136,7 @@ integration-ollama:
 	ollama create $(OLLAMA_MODEL) -f build/ollama-it.Modelfile
 
 integration-macos: integration-defines
-	python3 test_integration/run.py device --device macos $(filter-out \
+	$(IT_RUN) device --device macos $(filter-out \
 		test_integration/metadata_background_test.dart test_integration/mobile_ai_playback_test.dart,$(IT_MOBILE)) \
 		test_integration/ui_screenshots_test.dart -- --dart-define-from-file=$(IT_DEFINES)
 	$(call IT_DRIVE,player_window_test.dart)
@@ -141,8 +144,8 @@ integration-macos: integration-defines
 
 integration-ios: integration-defines
 	@test -n "$(IOS_SIM)" || { echo "Boot an iOS simulator or set IOS_SIM=<udid>" >&2; exit 1; }
-	python3 test_integration/run.py device --device $(IOS_SIM) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES)
+	$(IT_RUN) device --device $(IOS_SIM) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES)
 
 integration-android: integration-defines
-	python3 test_integration/run.py device --device $(ANDROID_DEVICE) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES) \
+	$(IT_RUN) device --device $(ANDROID_DEVICE) $(IT_MOBILE) -- --dart-define-from-file=$(IT_DEFINES) \
 		--dart-define=OPENPLAYX_METADATA_DATABASE=metadata_workmanager_test.sqlite3

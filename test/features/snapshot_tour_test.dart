@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/snapshot_tour.dart';
-import 'package:openplayx/features/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 
 class _Appearance extends AppThemeController {
   ThemeMode selected = ThemeMode.light;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/ui/components/swipe_reveal.dart';
+import 'package:openplayx/presentation/shared/components/swipe_reveal.dart';
 
 void main() {
   testWidgets('swipe reveals the action; tap or swipe back closes it', (

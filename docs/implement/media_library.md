@@ -18,15 +18,15 @@
 
 回归覆盖百页只取百页、结构变化局部修复、详情缓存失效、增量 reconcile、文件数据库后台扫描、账户分批投影/进度同步、包含搜索、跨 isolate 海报配额及中断恢复，以及既有多版本、隐藏源、账户隔离和活跃进度保护。
 
-可复现实验入口：`test_performance/test/library/large_library_test.dart`、`test_performance/test_integration/large_library_performance_test.dart`、`test_performance/test_driver/library_performance.dart`。Android 使用独立 `com.openplayx.benchmark` 应用 ID，避免更改正常应用的数据。真机结果与实验边界见 `../../test_performance/reports/pixel9-library-performance.md`。
+可复现实验入口：`test-performance/app/test/library/large_library_test.dart`、`test-performance/app/test_integration/large_library_performance_test.dart`、`test-performance/app/test_driver/library_performance.dart`。Android 使用独立 `com.openplayx.benchmark` 应用 ID，避免更改正常应用的数据。真机结果与实验边界见 [Pixel 9 性能记录](https://github.com/openplayx/test-performance/blob/main/app/reports/pixel9-library-performance.md)。
 
 ## Jellyfin 数据源补充优化（2026-11-29）
 
-Jellyfin/Emby 已增加免总数分页、精简版本数量字段、在途请求合并、400 项 / 30 秒的详情元数据缓存、大 JSON 后台解析与服务端图片尺寸限制。实现与验证边界见 [Jellyfin 数据源优化报告](../../test_performance/reports/jellyfin-source-performance.md)。
+Jellyfin/Emby 已增加免总数分页、精简版本数量字段、在途请求合并、400 项 / 30 秒的详情元数据缓存、大 JSON 后台解析与服务端图片尺寸限制。实现与验证边界见 [Jellyfin 数据源优化报告](https://github.com/openplayx/test-performance/blob/main/app/reports/jellyfin-source-performance.md)。
 
 ## 大批量图片加载（2026-11-29）
 
-图片组件增加可释放的共享请求：离屏移除无用排队，可见图片优先于后台任务，等待队列上限 64 项、每实例并发 2 项；小卡片按实际物理宽度解码。来源图片增加超时和拒绝响应的连接释放。2,000 张不同网络海报的真机对照、全量下载及配额验证见 [图片加载测试报告](../../test_performance/reports/artwork-2000-performance.md)。
+图片组件增加可释放的共享请求：离屏移除无用排队，可见图片优先于后台任务，等待队列上限 64 项、每实例并发 2 项；小卡片按实际物理宽度解码。来源图片增加超时和拒绝响应的连接释放。2,000 张不同网络海报的真机对照、全量下载及配额验证见 [图片加载测试报告](https://github.com/openplayx/test-performance/blob/main/app/reports/artwork-2000-performance.md)。
 
 ## 使用入口
 
@@ -40,7 +40,7 @@ Jellyfin/Emby 已增加免总数分页、精简版本数量字段、在途请求
 
 - SQLite `library.sqlite3` 保存库、绑定、成员、手动成员证据、来源内容身份、资源与本机定位、忽略记录、扫描任务和观看进度。配置与凭据继续使用原有设施。
 - 同一来源条目跨库复用媒体身份，服务端稳定内容 ID 聚合多个资源版本。同名文件不会根据名称合并。本机相同规范路径的直接播放和来源扫描复用资源与观看时间轴；多个本机定位保留为 locator。
-- 文件源在来源页中作为各连接的子项显示（`lib/features/sources/view/source_page.dart`，操作由 `controller/file_source_controller.dart` 负责），在传入 `LibraryService` 时出现；删除连接时由媒体库监听来源变更事件清理其文件源；媒体库页通过绑定状态是否为“扫描中”判断是否显示进度。
+- 文件源在来源页中作为各连接的子项显示（`lib/presentation/sources/source_page.dart`，操作由 `controller/file_source_controller.dart` 负责），在传入 `LibraryService` 时出现；删除连接时由媒体库监听来源变更事件清理其文件源；媒体库页通过绑定状态是否为“扫描中”判断是否显示进度。
 - 文件源（即绑定）带名称与启用开关；停用后其自动发现的媒体从海报墙隐藏，手动保留的成员不受影响，停用的文件源不会被扫描。界面不再提供建库入口，首次添加文件源时创建隐式默认库（`default`），旧版多库数据仍在汇总视图中显示，数据层与 AI 工具仍可操作多库。数据库版本升至 4（`bindings` 增加 `name`、`enabled` 列）。
 - 支持最近加入排序、分页搜索、来源/内容类型/观看状态筛选（收藏功能已移除）。数据层另提供年份查询参数。
 - 已有服务端季集按层级逐页浏览；缺失父级时仍可展示已有内容。不根据本地文件名伪造季集编号，不创建虚假的多集时间区间。

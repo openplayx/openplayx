@@ -11,8 +11,8 @@ import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
 import 'package:openplayx/capabilities/speech/subtitle_generation_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/library/view/audio_subtitle_debug_page.dart';
-import 'package:openplayx/features/library/view/metadata_page.dart';
+import 'package:openplayx/presentation/library/audio_subtitle_debug_page.dart';
+import 'package:openplayx/presentation/library/metadata_page.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';

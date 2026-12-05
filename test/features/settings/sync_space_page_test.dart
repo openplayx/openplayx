@@ -12,7 +12,7 @@ import 'package:openplayx/data/library/library_database.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
-import 'package:openplayx/features/settings/sync_space_page.dart';
+import 'package:openplayx/presentation/settings/sync_space_page.dart';
 
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';

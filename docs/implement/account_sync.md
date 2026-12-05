@@ -140,9 +140,9 @@ App 的公开 HTTP 路径集中在 `data/sync/sync_routes.dart`：匿名空间 `
 | `data/sync/sync_store.dart` | Account-keyed cache, immutable queued requests, transaction helper and random UUIDs |
 | `data/sync/sync_service.dart` | Account checks, incremental pull, config proposals, source/resource identity, catalog projection and playback queue |
 | `data/remote_access/relay_subscription.dart` | Shared first-party authenticated transport; fixed origin, no redirects, shared refresh queue and cross-engine refresh lease |
-| `features/settings/account_sync_page.dart` | Consent, source association, shared rules/overrides, conflict proposals, devices, history and recovery |
-| `features/player/controller/playback_history.dart` | Local checkpointing, cloud session start, 15-second reporting and critical events |
-| `features/player/controller/subtitle_controller.dart` | Resolve rules against current tracks; automatic restoration does not save a manual override |
+| `presentation/settings/account_sync_page.dart` | Consent, source association, shared rules/overrides, conflict proposals, devices, history and recovery |
+| `capabilities/playback/controllers/playback_history.dart` | Local checkpointing, cloud session start, 15-second reporting and critical events |
+| `capabilities/playback/controllers/subtitle_controller.dart` | Resolve rules against current tracks; automatic restoration does not save a manual override |
 
 `configuration.sqlite3` adds `account_sync` and `account_sync_outbox`. They are independent of media-cache foreign keys and scan cleanup. Every row is keyed by account. Account changes invalidate in-flight results and are checked again **inside** the serialized authenticated transport before sending a queued operation. Network work never holds a SQLite write transaction.
 

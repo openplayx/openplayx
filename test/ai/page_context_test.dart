@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:openplayx/ui/adaptive/app_page.dart';
-import 'package:openplayx/ui/adaptive/assistant_action.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
+import 'package:openplayx/presentation/shared/adaptive/assistant_action.dart';
 
 Widget host(Widget child) => ShadApp(home: MaterialApp(home: child));
 

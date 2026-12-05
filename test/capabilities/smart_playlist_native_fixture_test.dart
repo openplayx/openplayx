@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/display/screen_awake.dart';
-import 'package:openplayx/features/player/controller/player_controller.dart';
+import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx_playback/playback.dart';
 

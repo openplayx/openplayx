@@ -8,7 +8,7 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
-import 'package:openplayx/features/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/settings/account_sync_page.dart';
 
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';

@@ -145,9 +145,9 @@ flutter analyze
 flutter test
 ```
 
-Read [unit/widget tests](test/README.md), [native integration tests](test_integration/README.md), [performance tests](test_performance/README.md) and [test services](tool/source_services/README.md). Real-network integration and performance suites are opt-in; mocked tests do not certify every device or media format.
+Read [unit/widget tests](test/README.md), [native integration tests](https://github.com/openplayx/test-integration/blob/main/app/native/README.md), [performance tests](https://github.com/openplayx/test-performance/blob/main/app/README.md) and [test services](tool/source_services/README.md). Real-network integration and performance suites are opt-in; mocked tests do not certify every device or media format.
 
-`lib/` follows enforced dependency layers: `core` → `data` → `capabilities` → `assistant` → `ui` → `features` → `app`. Capabilities are shared by App UI and AI tools; screens use model/controller/view separation. `test/architecture_test.dart` checks the boundaries. Playback engines and routing live in [package-media](https://github.com/openplayx/package-media), with the libVLC bridge in [package-libvlc](https://github.com/openplayx/package-libvlc).
+`lib/presentation/` contains screens and shared UI; `capabilities/` contains shared business abilities, and `platform/` contains system adapters. `app/` assembles the application. See [code organization](docs/code_structure.md) for the directory map and remaining composition boundaries. `test/architecture_test.dart` checks dependencies. Playback engines and routing live in [package-media](https://github.com/openplayx/package-media), with the libVLC bridge in [package-libvlc](https://github.com/openplayx/package-libvlc).
 
 Use the [public user guide](https://openplayx.com/docs/) for setup and [repository documentation index](docs/README.md) for implementation notes. Historical validation records may describe earlier designs. Bilingual public guides are maintained in [openplayx/docs](https://github.com/openplayx/docs); the website is maintained separately in [openplayx/web](https://github.com/openplayx/web).
 

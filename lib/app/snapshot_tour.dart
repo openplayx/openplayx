@@ -12,7 +12,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
-import '../features/settings/app_theme_controller.dart';
+import '../presentation/settings/app_theme_controller.dart';
 
 /// Walks the running App through a plan of pages so a host script can take
 /// native simulator/emulator screenshots (openplayx/test-snapshot).

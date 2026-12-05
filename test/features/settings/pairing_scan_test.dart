@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:openplayx/features/settings/pairing_scan_page.dart';
+import 'package:openplayx/presentation/settings/pairing_scan_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 
 import '../../app_test_host.dart';

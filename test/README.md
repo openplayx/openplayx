@@ -46,16 +46,16 @@ flutter test test/features/player/player_page_test.dart
 
 ## 与其他测试的边界
 
-- 性能基准、压力与性能回归测试集中在 [`test_performance/`](../test_performance/README.md)，仅通过显式入口运行，默认单元测试与覆盖率不包含它们。
+- 性能基准、压力与性能回归测试集中在 [`test_performance/`](https://github.com/openplayx/test-performance/blob/main/app/README.md)，仅通过显式入口运行，默认单元测试与覆盖率不包含它们。
 
-- 需要真实 libVLC、原生插件或平台构建环境的测试放在 [`test_integration/`](../test_integration/README.md)。
-- 主应用完整用户流程及跨平台系统验收在本仓库维护；播放引擎及浏览器播放验证在 `package-media`，共享素材在同级 `materials`。
+- 需要真实 libVLC、原生插件或平台构建环境的测试放在 [`test_integration/`](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)。
+- 主应用完整用户流程及跨平台系统验收在私有 test-integration 仓库维护；播放引擎及浏览器播放验证在 `package-media`，共享素材在同级 `materials`。
 - Widget 测试通过只能说明被覆盖的页面逻辑正确，不能据此认定真实音视频已经正常输出。
 
 真实 TMDB 联调为显式启用的测试，运行时读取被 Git 忽略的 `../design/.env` 中的 `TMDB_READ_ACCESS_TOKEN`，不通过编译参数携带令牌：
 
 ```sh
-flutter test --no-pub test_integration/live/tmdb_live_test.dart \
+python3 ../test-integration/app/native/run.py host live/tmdb_live_test.dart -- \
   --dart-define=OPENPLAYX_TMDB_LIVE_DIR=/tmp/openplayx-tmdb-live
 ```
 
@@ -72,7 +72,7 @@ flutter test --no-pub test_integration/live/tmdb_live_test.dart \
 需要真实网页和预置 MCP 搜索服务时，显式运行：
 
 ```sh
-WEB_LIVE=1 flutter test test_integration/live/live_web_test.dart
+WEB_LIVE=1 python3 ../test-integration/app/native/run.py host live/live_web_test.dart
 ```
 
 这会请求第三方网站和搜索服务，请按当前网络及服务额度选择是否运行。

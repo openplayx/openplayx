@@ -1,0 +1,1035 @@
+import 'dart:async';
+import 'dart:io';
+
+import '../../data/analytics/analytics_service.dart';
+import '../../app/snapshot_tour.dart';
+import '../../data/analytics/analytics_navigation_observer.dart';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../shared/components/states/content_state.dart';
+import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/app_experience.dart';
+
+import 'package:openplayx_playback/playback.dart';
+
+import '../../core/capabilities/source_capability.dart';
+import '../../core/models/text_model.dart';
+import '../../data/files/local_media_picker.dart';
+import '../../capabilities/playback/playback_launcher.dart';
+import '../../capabilities/sources/source_manager.dart';
+import '../library/home_page.dart';
+import '../sources/add_video_page.dart';
+import '../../app/navigation/app_destination.dart';
+import '../player/player_page.dart';
+import '../../capabilities/playback/adapters/player_engines.dart';
+import '../sources/source_page.dart';
+import '../../capabilities/artwork/artwork_service.dart';
+import '../../capabilities/library/library_service.dart';
+import '../../capabilities/metadata/metadata_runtime.dart';
+import '../../app/navigation/app_navigation.dart';
+import '../settings/settings_page.dart';
+import '../settings/app_update_widgets.dart';
+import '../../data/updates/app_update_service.dart';
+import '../settings/app_theme_controller.dart';
+import '../../capabilities/web_playback/web_playback_service.dart';
+import '../../capabilities/web_playback/web_playback_catalog.dart';
+import '../assistant/plugins/plugin_management_page.dart';
+import '../../app/player_window.dart';
+import '../shared/foundations/tokens/app_motion.dart';
+import '../shared/foundations/tokens/app_spacing.dart';
+import '../shared/foundations/theme/app_theme.dart';
+
+import '../../assistant/plugins/library/media_tools.dart';
+import '../../capabilities/speech/asr_backend_config.dart';
+import '../../capabilities/speech/asr_model_store.dart';
+import '../../capabilities/speech/subtitle_generation_service.dart';
+import '../../capabilities/media_processing/media_processing_service.dart';
+import '../../assistant/plugins/external/external_service_registry.dart';
+import '../../assistant/plugins/external/external_service_setup.dart';
+import '../../capabilities/metadata/tmdb_credentials.dart';
+import '../../assistant/assistant_module.dart';
+import '../../assistant/playback_port.dart';
+import '../../assistant/plugins/plugin_manager.dart';
+import '../../assistant/conversation/assistant_store.dart';
+import '../../assistant/conversation/conversation_coordinator.dart';
+import '../assistant/assistant_page.dart';
+import '../assistant/controllers/ai_chat_controller.dart';
+import '../assistant/ai_chat_panel.dart';
+import '../shared/foundations/icons/app_icons.dart';
+import '../shared/adaptive/assistant_action.dart';
+import '../shared/components/feedback/app_feedback.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({
+    super.key,
+    this.sources,
+    this.library,
+    this.backend,
+    this.assistantModel,
+    this.pickMedia = pickLocalMedia,
+  });
+  final SourceManager? sources;
+  final LibraryService? library;
+  final PlayerBackend? backend;
+  final Future<TextModelCapability> Function()? assistantModel;
+  final Future<LocalMedia?> Function() pickMedia;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+  AppLocalizations get l => AppLocalizations.of(context);
+  late final _sources = widget.sources ?? SourceManager();
+  late final _launcher = PlaybackLauncher(_sources);
+  final _revision = ValueNotifier(0);
+  final _player = GlobalKey<PlayerPageState>();
+  final _playerControlsVisibility = ValueNotifier(true);
+  final _branches = List.generate(
+    AppDestination.values.length,
+    (_) => GlobalKey<NavigatorState>(),
+  );
+  // Page depth per tab; the bottom bar only shows on a tab's root page.
+  late final _depths = List.generate(
+    AppDestination.values.length,
+    (_) => _PageDepthObserver(_depthChanged),
+  );
+  late final _analyticsObservers = List.generate(
+    AppDestination.values.length,
+    (index) => AnalyticsNavigationObserver(
+      active: () => index == _destination,
+      onScreen: (name) => AnalyticsService.instance.tabScreen = name,
+    ),
+  );
+  LibraryService? _library;
+  MetadataRuntime? _metadataRuntime;
+  ArtworkService? _artwork;
+  AssistantModule? _assistantModule;
+  AssistantStore? get _assistantStore => _assistantModule?.store;
+  ConversationCoordinator? get _assistant => _assistantModule?.coordinator;
+  AiChatController? _chat;
+  MediaTools? get _mediaTools => _assistantModule?.mediaTools;
+  MediaProcessingService? _mediaProcessing;
+  WebPlaybackService? _webPlayback;
+  SubtitleGenerationService? _subtitles;
+  PluginManager? _plugins;
+  PlayerBackend? _backend;
+  // Desktop playback opens in its own window; tests inject a backend and keep
+  // the embedded player. Snapshot tours also keep it, since they can only
+  // drive and wait on the main engine.
+  late final PlayerWindows? _playerWindows =
+      widget.backend == null &&
+          !SnapshotTour.requested &&
+          supportsPlayerWindow &&
+          !AppExperience.isTelevision(context)
+      ? PlayerWindows()
+      : null;
+  int _destination = 0;
+  int _homeRevealRevision = 0;
+  // Build chat on first visit and retain its state when switching tabs.
+  bool _chatVisited = false;
+  bool _showPlayer = false;
+  FocusNode? _playbackReturnFocus;
+  bool _opening = false;
+  bool _exitingPlayer = false;
+
+  /// The player is hidden because its video moved to the iOS PiP window.
+  bool _pipHidden = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_load());
+    unawaited(AppUpdateService.instance.check());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _sources.networkChanged();
+      unawaited(AppUpdateService.instance.check());
+      unawaited(_library?.space.refresh());
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final library = widget.library ?? await LibraryService.open();
+      if (!mounted) {
+        if (widget.library == null) library.close();
+        return;
+      }
+      // The library drops what a removed connection brought in.
+      library.followSources(_sources);
+      unawaited(library.recoverScans(_sources).catchError((Object _) {}));
+      setState(() {
+        _library = library;
+        if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+          _webPlayback = WebPlaybackService(
+            LibraryWebPlaybackCatalog(library, _sources),
+          );
+        }
+        final media = _mediaProcessing = MediaProcessingService(
+          db: library.db,
+          writer: library.writer,
+          sources: _sources,
+          root: MediaProcessingService.defaultRoot(),
+          switches: _sources.switches,
+        );
+        MediaProcessingService.current = media;
+        unawaited(media.recover().catchError((_) {}));
+        try {
+          final subtitles = _subtitles = SubtitleGenerationService(
+            db: library.db,
+            writer: library.writer,
+            media: media,
+            backends: AsrBackendRegistry(
+              db: library.configuration,
+              models: AsrModelStore(asrModelRoot()),
+            ),
+            root: SubtitleGenerationService.defaultRoot(),
+            switches: _sources.switches,
+          );
+          SubtitleGenerationService.current = subtitles;
+          unawaited(subtitles.recover().catchError((_) {}));
+        } catch (_) {
+          // Optional: subtitle generation must not block playback.
+          _subtitles = null;
+        }
+        // Plugin Manager: the AI's view of the capabilities above, following
+        // their App-wide switches.
+        final plugins = _plugins = PluginManager(
+          sources: _sources,
+          asr: () => _subtitles?.backends,
+          media: () => _mediaProcessing,
+          tmdbConfigured: () async {
+            try {
+              return TmdbConfig.fromSettings(library.metadata.setting)
+                  .configured;
+            } catch (_) {
+              return false;
+            }
+          },
+          model: () {
+            final store = _assistantStore;
+            if (store == null) return null;
+            final config = store.loadConfig();
+            final host = Uri.tryParse(config.endpoint)?.host ?? '';
+            return (
+              host.isEmpty ? config.model : '${config.model} · $host',
+              config.configured,
+            );
+          },
+        );
+        unawaited(plugins.refresh().catchError((_) {}));
+        _artwork = ArtworkService(
+          _sources,
+          retainedArtwork: () => library.metadata.retainedArtwork,
+          retainedLibraryPath: library.repository.databasePath,
+        );
+        // Before the first scrape, so it fetches in the UI language.
+        _followUiLanguage(library);
+        _metadataRuntime = MetadataRuntime(library, _sources);
+        unawaited(_metadataRuntime!.start());
+        _backend =
+            widget.backend ??
+            (playbackEngineSupported ? createPlayerBackend() : null);
+        _error = null;
+        try {
+          _initializeAssistant(library);
+        } catch (_) {
+          // Optional AI storage must not prevent traditional playback.
+          _assistantModule = null;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = l.libraryOpenFailed);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when the App's language changes.
+    final library = _library;
+    if (library != null) _followUiLanguage(library);
+  }
+
+  /// TMDB metadata follows the UI language. Only new scrapes (and refreshes
+  /// the user asks for) use it; existing metadata is kept.
+  void _followUiLanguage(LibraryService library) {
+    // Applying a cached account theme can notify an ancestor. Do so after
+    // mounting/building, including when tests provide a library synchronously.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_library, library)) {
+        AppAppearance.maybeOf(context)?.bindSpace(library.space);
+      }
+    });
+    try {
+      library.metadata.followUiLanguage(Localizations.localeOf(context));
+    } catch (_) {
+      // Settings storage unavailable: keep the previous language.
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _playerControlsVisibility.dispose();
+    unawaited(_metadataRuntime?.dispose());
+    _artwork?.dispose();
+    _chat?.dispose();
+    _assistantModule?.dispose();
+    _plugins?.dispose();
+    if (SubtitleGenerationService.current == _subtitles) {
+      SubtitleGenerationService.current = null;
+    }
+    _subtitles?.dispose();
+    if (MediaProcessingService.current == _mediaProcessing) {
+      MediaProcessingService.current = null;
+    }
+    _mediaProcessing?.dispose();
+    _revision.dispose();
+    // Stop incoming requests and drain pending source resolves before closing
+    // the library / source manager that the playback service uses.
+    final web = _webPlayback;
+    unawaited(() async {
+      await web?.shutdown();
+      web?.dispose();
+      if (widget.library == null) _library?.close();
+      if (widget.sources == null) await _sources.dispose();
+    }());
+    super.dispose();
+  }
+
+  PageContextSource? _originPage;
+
+  Map<String, dynamic> _aiContext() => {
+    'pageContext':
+        _originPage?.read() ??
+        PageContextData(
+          pageType: _showPlayer
+              ? 'player'
+              : AppDestination.values[_destination].name,
+        ).toJson(),
+    'page': _showPlayer ? 'player' : AppDestination.values[_destination].name,
+    'playback':
+        _playerWindows?.lastSnapshot ??
+        _player.currentState?.assistantSnapshot() ??
+        {'status': 'idle'},
+  };
+
+  Future<Map<String, dynamic>> _playbackSnapshot({
+    bool waitForSession = false,
+  }) async {
+    if (_playerWindows?.hasActive ?? false) {
+      return _playerWindows!.snapshot(waitForSession: waitForSession);
+    }
+    return _player.currentState?.assistantSnapshot() ?? {'status': 'idle'};
+  }
+
+  void _initializeAssistant(LibraryService library) {
+    final module = _assistantModule = AssistantModule(
+      library: library,
+      sources: _sources,
+      context: _aiContext,
+      playback: _backend == null ? null : _ShellPlayback(this),
+      media: _mediaProcessing,
+      subtitles: _subtitles,
+      plugins: _plugins,
+      model: widget.assistantModel,
+    );
+    _chat = AiChatController(module.coordinator);
+  }
+
+  /// Open model configuration in the Settings branch, including from chat.
+  Future<void> _modelSettings() async {
+    if (_assistantStore == null || (_assistant?.busy ?? false)) return;
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    final settings = AppDestination.settings.index;
+    _select(settings);
+    final navigator = _branches[settings].currentState!;
+    navigator.popUntil((r) => r.isFirst);
+    await navigator.push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'PluginGroupPage'),
+        builder: (_) => _pluginGroupPage(PluginGroup.model),
+      ),
+    );
+  }
+
+  Widget _assistantView({VoidCallback? onBack}) => AssistantView(
+    showGreetingIcon: onBack != null,
+    onBack: onBack,
+    coordinator: _assistant!,
+    controller: _chat,
+    // toolsSupported records a connection probe, not a user permission.
+    // A skipped/failed/stale probe must not silently turn actions into chat.
+    // The registry and gateway still enforce per-plugin AI permissions.
+    toolsEnabled: () => _assistant!.configured,
+    onSettings: _modelSettings,
+    onOpenMedia: _openChatMedia,
+  );
+
+  Future<void> _openChatMedia(Map<String, dynamic> item) async {
+    SourceEntry? entry;
+    if (item['ref'] is String) {
+      entry = _mediaTools!.entryForReference(item['ref'] as String);
+    }
+    if (item['media_id'] is String || item['resource_id'] is String) {
+      final resources = item['resource_id'] is String
+          ? _library!.db.select('SELECT * FROM resources WHERE id=?', [
+              item['resource_id'],
+            ])
+          : _library!.versions(item['media_id'] as String);
+      if (resources.isEmpty || !mounted) {
+        throw StateError('Resource unavailable');
+      }
+      String? id = resources.length == 1
+          ? resources.single['id'] as String
+          : null;
+      id ??= await showShadDialog<String>(
+        context: context,
+        builder: (context) => ShadDialog(
+          title: Text(l.chooseVersion),
+          child: SizedBox(
+            width: 480,
+            height: 320,
+            child: ListView(
+              children: [
+                for (final resource in resources)
+                  ShadButton.ghost(
+                    onPressed: () =>
+                        Navigator.pop(context, resource['id'] as String),
+                    child: Text(
+                      MediaTools.safeText(resource['name'] as String),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (id == null) return;
+      final fresh = _library!.db.select('SELECT * FROM resources WHERE id=?', [
+        id,
+      ]);
+      if (fresh.isEmpty) throw StateError('Resource unavailable');
+      final r = fresh.single;
+      entry = SourceEntry(
+        ResourceRef(r['source'] as String, r['item'] as String),
+        r['name'] as String,
+        isFolder: false,
+      );
+    }
+    if (entry == null || entry.isFolder || !mounted) {
+      throw StateError('Resource unavailable');
+    }
+    final selection = await _launcher.select(
+      entry.ref,
+      entry.name,
+      entry: entry,
+      wanted: () => mounted,
+    );
+    if (selection == null) return;
+    _closeAssistant();
+    await _play(selection);
+  }
+
+  Future<void> _openAssistant() => showAiChatPage(
+    context,
+    builder: (_, close) => _assistantView(onBack: close),
+  );
+
+  // Media opened from the chat plays in the shell, so leave the chat page.
+  void _closeAssistant() => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).popUntil((r) => r.settings.name != aiChatRouteName && r is PageRoute);
+
+  // Pages draw the assistant button in their own header (see AppPage), so it
+  // moves with route transitions.
+  Widget _withAssistant(Widget child) => _assistant == null
+      ? child
+      : AssistantAction(
+          label: l.aiAssistant,
+          onContext: (source) => _originPage = source,
+          onPressed: _openAssistant,
+          child: child,
+        );
+
+  // Desktop keeps an overlay; mobile places the action in the player's row.
+  Widget _playerAssistantButton(BuildContext context) => Positioned(
+    top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+    right: AppSpacing.page(context).right,
+    child: _withPlayerControls(
+      Tooltip(
+        message: l.aiAssistant,
+        child: Semantics(
+          label: l.aiAssistant,
+          button: true,
+          // Dark theme so the icon stays visible over the (black) player.
+          child: ShadTheme(data: AppTheme.dark, child: _assistantIcon()),
+        ),
+      ),
+    ),
+  );
+
+  // Over the player the button shows and hides together with its controls.
+  Widget _withPlayerControls(Widget child) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _playerControlsVisibility,
+      builder: (context, visible, child) => IgnorePointer(
+        ignoring: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: AppMotion.duration(context, AppMotion.controls),
+            child: child,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _assistantIcon() => ShadIconButton.ghost(
+    width: AppPage.headerHeight,
+    height: AppPage.headerHeight,
+    icon: const Icon(AppIcons.assistant),
+    onPressed: _openPlayerAssistant,
+  );
+
+  void _openPlayerAssistant() {
+    _originPage = PageContextSource(const PageContextData(pageType: 'player'));
+    unawaited(_openAssistant());
+  }
+
+  /// iOS PiP: go back to the page the player was opened from while the
+  /// system window plays; bring the player back when the user restores it,
+  /// and end playback when the window is closed.
+  void _onPictureInPicture(PictureInPicturePhase phase) {
+    if (!mounted) return;
+    switch (phase) {
+      case PictureInPicturePhase.started:
+        if (!_showPlayer) return;
+        setState(() {
+          _showPlayer = false;
+          _pipHidden = true;
+        });
+        AnalyticsService.instance.tabScreen =
+            _analyticsObservers[_destination].current;
+      case PictureInPicturePhase.restoring:
+        if (!_pipHidden) return;
+        _closeAssistant();
+        setState(() {
+          _showPlayer = true;
+          _pipHidden = false;
+        });
+        AnalyticsService.instance.tabScreen = 'player';
+      case PictureInPicturePhase.closed:
+        if (!_pipHidden) return;
+        _pipHidden = false;
+        unawaited(_exitPlayer());
+    }
+  }
+
+  Future<void> _exitPlayer() async {
+    if (_exitingPlayer) return;
+    _exitingPlayer = true;
+    try {
+      if (await _player.currentState!.stopPlayback() && mounted) {
+        setState(() => _showPlayer = false);
+        if (AppExperience.isTelevision(context)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final target = _playbackReturnFocus;
+            if (mounted && target?.context != null && target!.canRequestFocus) {
+              target.requestFocus();
+            }
+          });
+        }
+        AnalyticsService.instance.tabScreen =
+            _analyticsObservers[_destination].current;
+        unawaited(
+          AnalyticsService.instance.screen(AnalyticsService.instance.tabScreen),
+        );
+        _revision.value++;
+      }
+    } finally {
+      _exitingPlayer = false;
+    }
+  }
+
+  Future<void> _play(SourceSelection selection) async {
+    if (_playerWindows != null && !_opening && !_exitingPlayer) {
+      _opening = true;
+      try {
+        if (await _playerWindows.open(selection)) return;
+      } finally {
+        _opening = false;
+      }
+    }
+    if (_opening || _exitingPlayer || _backend == null) {
+      await selection.stream.release();
+      if (mounted && _backend == null) _message(l.platformUnsupported);
+      return;
+    }
+    if (!mounted) {
+      await selection.stream.release();
+      return;
+    }
+    _opening = true;
+    // On mobile the player lives below the assistant's full-page route.
+    // Reveal it for tool opens as well as media-card taps, without stopping
+    // the app-owned coordinator that may still need to select subtitles.
+    if (AppExperience.isTelevision(context)) {
+      _playbackReturnFocus = FocusManager.instance.primaryFocus;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _closeAssistant();
+    setState(() {
+      _showPlayer = true;
+      _pipHidden = false;
+      AnalyticsService.instance.tabScreen = 'player';
+      unawaited(AnalyticsService.instance.screen('player'));
+    });
+    try {
+      await _player.currentState!.playSelection(selection);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  void _message(String message) =>
+      showAppToast(context, message, kind: FeedbackKind.error);
+
+  Future<void> _playHistory(dynamic media) async {
+    if (_opening) return;
+    // Continue the exact recorded resource, rather than selecting another version.
+    final resources = _library!
+        .resources(media['id'] as String)
+        .where((r) => r['id'] == media['resource_id']);
+    if (resources.isEmpty) {
+      _message(l.historyUnavailable);
+      return;
+    }
+    final resource = resources.first;
+    final ref = ResourceRef(
+      resource['source'] as String,
+      resource['item'] as String,
+    );
+    _opening = true;
+    try {
+      final selection = await _launcher.select(
+        ref,
+        resource['name'] as String,
+        wanted: () => mounted,
+      );
+      if (selection == null) return;
+      _opening = false;
+      await _play(selection);
+    } catch (_) {
+      if (mounted) _message(l.historyOpenFailed);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  Widget _home() => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (_, _, _) => _homeContent(),
+  );
+
+  Widget _homeContent() => AppExperience.isTelevision(context)
+      ? PageContextScope(
+          data: const PageContextData(pageType: 'home'),
+          child: _homeMedia(),
+        )
+      : AppPage(
+          bottomSafeArea: false,
+          pageContext: const PageContextData(pageType: 'home'),
+          title: Text(l.home),
+          trailing: [
+            // Plain ghost icon, same look as the add button on Sources.
+            Tooltip(
+              message: l.addVideo,
+              child: Semantics(
+                label: l.addVideo,
+                button: true,
+                excludeSemantics: true,
+                child: ShadIconButton.ghost(
+                  key: const ValueKey('home-add-video'),
+                  width: 40,
+                  height: 40,
+                  icon: const Icon(AppIcons.add),
+                  onPressed: _addVideo,
+                ),
+              ),
+            ),
+          ],
+          body: _homeMedia(),
+        );
+
+  Future<void> _addVideo() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'AddVideoPage'),
+        builder: (_) => AddVideoPage(sources: _sources, library: _library!),
+      ),
+    );
+    if (mounted) {
+      if (added == true) _homeRevealRevision++;
+      _revision.value++;
+    }
+  }
+
+  Widget _homeMedia() => HomePage(
+    sources: _sources,
+    service: _library!,
+    onPlay: _play,
+    onResume: _playHistory,
+    onAddVideo: _addVideo,
+    revealRevision: _homeRevealRevision,
+  );
+
+  Widget _settings() => SettingsPage(
+    library: _library,
+    sources: _sources,
+    plugins: _plugins,
+    webPlayback: _webPlayback,
+    aiGroupBuilder: _pluginGroupPage,
+    onSyncResume: (resource) => _playHistory({
+      'id': resource['media_id'],
+      'resource_id': resource['local_id'],
+    }),
+  );
+
+  Widget _chatPage() => Scaffold(
+    body: SafeArea(
+      child: _assistant == null
+          ? ContentState(message: l.statusUnavailable)
+          : _assistantView(),
+    ),
+  );
+
+  ExternalServiceSetup? _externalSetup;
+
+  Widget _pluginGroupPage(PluginGroup group) => _plugins == null
+      ? AppPage(
+          pageContext: const PageContextData(pageType: 'plugin_group'),
+          title: Text(group.label),
+          body: ContentState(message: l.loading, loading: true),
+        )
+      : PluginGroupPage(
+          key: ValueKey('plugin-group-page-${group.name}'),
+          group: group,
+          manager: _plugins!,
+          setup: _externalSetup ??= ExternalServiceSetup(
+            registry: ExternalServiceRegistry.forDb(_library!.configuration),
+          ),
+          sources: _sources,
+          assistantStore: _assistantStore,
+          openEditor: pluginEditorOpener(
+            library: _library,
+            sources: _sources,
+            onModelSettings: _assistantStore == null ? null : _modelSettings,
+          ),
+        );
+
+  // Observers fire while the navigator is mid-update, so rebuild after it.
+  void _depthChanged() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) setState(() {});
+  });
+
+  // Hidden tabs keep their state but stop animating.
+  Widget _branch(int index) => ExcludeFocus(
+    excluding: _showPlayer || index != _destination,
+    child: TickerMode(enabled: index == _destination, child: _navigator(index)),
+  );
+
+  Widget _navigator(int index) => Semantics(
+    // Contain a route's semantics barrier so sibling TV tabs stay visible
+    // to the native focus engine and accessibility services.
+    container: true,
+    explicitChildNodes: true,
+    child: Navigator(
+      key: _branches[index],
+      routeDirectionalTraversalEdgeBehavior: AppExperience.isTelevision(context)
+          ? TraversalEdgeBehavior.parentScope
+          : kDefaultRouteDirectionalTraversalEdgeBehavior,
+      observers: [_depths[index], _analyticsObservers[index]],
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        settings: RouteSettings(name: AppDestination.values[index].name),
+        builder: (_) => switch (AppDestination.values[index]) {
+          AppDestination.home => _home(),
+          AppDestination.sources => SourcePage(
+            manager: _sources,
+            library: _library,
+            onPlay: _play,
+          ),
+          AppDestination.plugins => _chatPage(),
+          AppDestination.settings => _settings(),
+        },
+      ),
+    ),
+  );
+
+  void _select(int index) {
+    final screen = _analyticsObservers[index].current == 'home'
+        ? AppDestination.values[index].name
+        : _analyticsObservers[index].current;
+    AnalyticsService.instance.tabScreen = screen;
+    unawaited(AnalyticsService.instance.screen(screen));
+    setState(() {
+      _destination = index;
+      if (index == AppDestination.plugins.index) {
+        _chatVisited = true;
+        _originPage = null;
+      }
+    });
+    if (index == 0) _revision.value++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_library == null) {
+      return Scaffold(
+        body: Center(
+          child: _error == null
+              ? ContentState(message: l.loading, loading: true)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!),
+                    ShadButton.ghost(onPressed: _load, child: Text(l.retry)),
+                  ],
+                ),
+        ),
+      );
+    }
+    return PopScope(
+      canPop:
+          !_showPlayer && _destination == 0 && _depths[_destination].depth <= 1,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (_showPlayer) {
+          if (AppExperience.isTelevision(context)) {
+            _player.currentState?.handleTelevisionBack();
+          } else {
+            await _exitPlayer();
+          }
+        } else if (!await _branches[_destination].currentState!.maybePop()) {
+          if (mounted) _select(0);
+        }
+      },
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (_, event) {
+          if (!AppExperience.isTelevision(context) ||
+              _showPlayer ||
+              ModalRoute.of(context)?.isCurrent != true ||
+              (event.logicalKey != LogicalKeyboardKey.escape &&
+                  event.logicalKey != LogicalKeyboardKey.goBack)) {
+            return KeyEventResult.ignored;
+          }
+          if (_depths[_destination].depth <= 1 && _destination == 0) {
+            return KeyEventResult.ignored;
+          }
+          if (event is KeyDownEvent) {
+            unawaited(() async {
+              if (!await _branches[_destination].currentState!.maybePop() &&
+                  mounted) {
+                _select(0);
+              }
+            }());
+          }
+          return KeyEventResult.handled;
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final effectiveWidth =
+                constraints.maxWidth /
+                (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1, 2);
+            final wide = effectiveWidth >= 840;
+            final television = AppExperience.isTelevision(context);
+            final sidebar = television || effectiveWidth >= 600;
+            final mobilePlayer =
+                !television &&
+                !kIsWeb &&
+                (defaultTargetPlatform == TargetPlatform.android ||
+                    defaultTargetPlatform == TargetPlatform.iOS);
+            return Scaffold(
+              // The home shelves paint underneath the frosted capsule. Other
+              // tabs retain their reserved space for forms and the chat composer.
+              extendBody:
+                  !sidebar &&
+                  !_showPlayer &&
+                  _destination == 0 &&
+                  _depths[_destination].depth == 1,
+              body: Stack(
+                children: [
+                  Offstage(
+                    offstage: _showPlayer,
+                    // Pauses animations and deferred page refreshes under the player.
+                    child: TickerMode(
+                      enabled: !_showPlayer,
+                      child: Flex(
+                        direction: television ? Axis.vertical : Axis.horizontal,
+                        children: [
+                          if (television && _depths[_destination].depth <= 1)
+                            ExcludeFocus(
+                              excluding: _showPlayer,
+                              child: TvNavigation(
+                                selected: _destination,
+                                onSelected: _select,
+                              ),
+                            )
+                          else if (sidebar && !television)
+                            AppSidebar(
+                              selected: _destination,
+                              onSelected: _select,
+                              compact: !wide,
+                            ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                if (_destination == 0 &&
+                                    _depths[0].depth <= 1 &&
+                                    !(_playerWindows?.hasActive ?? false))
+                                  AppUpdateReminder(
+                                    service: AppUpdateService.instance,
+                                    visible: !_showPlayer,
+                                  ),
+                                Expanded(
+                                  child: _withAssistant(
+                                    IndexedStack(
+                                      index: _destination,
+                                      children: [
+                                        for (final d in AppDestination.values)
+                                          d == AppDestination.plugins &&
+                                                  !_chatVisited
+                                              ? const SizedBox.shrink()
+                                              : _branch(d.index),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_backend != null)
+                    Offstage(
+                      offstage: !_showPlayer,
+                      child: ExcludeFocus(
+                        excluding: !_showPlayer,
+                        child: PlayerPage(
+                          key: _player,
+                          backend: _backend,
+                          controlsVisibility: _playerControlsVisibility,
+                          onAssistantPressed: _assistant == null
+                              ? null
+                              : _openPlayerAssistant,
+                          sourceManager: _sources,
+                          libraryService: _library,
+                          active: _showPlayer,
+                          onExit: _exitPlayer,
+                          onPictureInPicture: _onPictureInPicture,
+                          pickMedia: widget.pickMedia,
+                          onFileSelected: () =>
+                              setState(() => _showPlayer = true),
+                        ),
+                      ),
+                    ),
+                  if (_assistant != null &&
+                      _showPlayer &&
+                      !mobilePlayer &&
+                      !television)
+                    _playerAssistantButton(context),
+                ],
+              ),
+              bottomNavigationBar:
+                  sidebar || _showPlayer || _depths[_destination].depth > 1
+                  ? null
+                  : AppBottomBar(selected: _destination, onSelected: _select),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Counts the page routes on a tab's navigator (dialogs use the root one).
+/// The player as the assistant reaches it: the active player window on
+/// desktop, else the embedded player.
+class _ShellPlayback implements PlaybackPort {
+  _ShellPlayback(this._shell);
+  final _AppShellState _shell;
+
+  @override
+  FutureOr<Map<String, dynamic>> snapshot({bool waitForSession = false}) =>
+      _shell._playbackSnapshot(waitForSession: waitForSession);
+
+  @override
+  Future<Map<String, dynamic>> control(
+    String command,
+    Map<String, dynamic> args,
+  ) async {
+    final windows = _shell._playerWindows;
+    if (windows?.hasActive ?? false) return windows!.control(command, args);
+    final player = _shell._player.currentState;
+    if (player == null ||
+        player.assistantSnapshot()['session_id'] != args['session_id']) {
+      throw StateError('staleSession');
+    }
+    return player.assistantControl(command, args);
+  }
+
+  @override
+  bool get ready =>
+      _shell.mounted && !_shell._opening && !_shell._exitingPlayer;
+
+  @override
+  Future<void> play(SourceSelection selection) => _shell._play(selection);
+}
+
+class _PageDepthObserver extends NavigatorObserver {
+  _PageDepthObserver(this.onChanged);
+  final VoidCallback onChanged;
+  int depth = 0;
+
+  void _change(Route<dynamic> route, int delta) {
+    if (route is! PageRoute) return;
+    depth += delta;
+    onChanged();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, 1);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, -1);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, -1);
+}

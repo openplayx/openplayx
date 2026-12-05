@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
-import 'package:openplayx/features/player/controller/subtitle_controller.dart';
-import 'package:openplayx/features/player/model/subtitle_choice.dart';
-import 'package:openplayx/features/player/model/subtitle_state.dart';
+import 'package:openplayx/capabilities/playback/controllers/subtitle_controller.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_choice.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_state.dart';
 import 'package:openplayx/capabilities/speech/recognized_subtitles.dart';
 import 'package:openplayx_playback/playback.dart';
 

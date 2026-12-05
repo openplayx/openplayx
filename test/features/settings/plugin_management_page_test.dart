@@ -1,13 +1,13 @@
 import '../../app_test_host.dart';
 
 import 'package:openplayx/app/app.dart';
-import 'package:openplayx/features/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:openplayx/features/assistant/view/plugins/plugin_management_page.dart';
-import 'package:openplayx/features/settings/settings_page.dart';
+import 'package:openplayx/presentation/assistant/plugins/plugin_management_page.dart';
+import 'package:openplayx/presentation/settings/settings_page.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
