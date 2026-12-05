@@ -3575,6 +3575,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errExtUnreachable => '无法连接到这个地址';
 
   @override
+  String get errExtConnectorKeyMissing =>
+      'Connector 还没有 Space 密钥，无法提供这个服务的令牌。请在 Connector 管理页请求 Space 密钥，并在 OpenPlayX 中批准。';
+
+  @override
   String get errExtTls => 'TLS 证书校验失败';
 
   @override
@@ -9184,6 +9188,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errExtUnreachable => '无法连接到这个地址';
 
   @override
+  String get errExtConnectorKeyMissing =>
+      'Connector 还没有 Space 密钥，无法提供这个服务的令牌。请在 Connector 管理页请求 Space 密钥，并在 OpenPlayX 中批准。';
+
+  @override
   String get errExtTls => 'TLS 证书校验失败';
 
   @override
@@ -14791,6 +14799,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errExtUnreachable => '無法連線到這個位址';
+
+  @override
+  String get errExtConnectorKeyMissing =>
+      'Connector 還沒有 Space 金鑰，無法提供這個服務的權杖。請在 Connector 管理頁請求 Space 金鑰，並在 OpenPlayX 中核准。';
 
   @override
   String get errExtTls => 'TLS 憑證驗證失敗';

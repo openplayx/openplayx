@@ -84,6 +84,35 @@ class ConnectorMcpServices {
     }
   }
 
+  /// Set by the assistant to [follow] its registry. Called on directory and
+  /// network changes and whenever 外部能力 opens, so a service that failed
+  /// (Connector offline, other network) recovers without a manual re-check.
+  Future<void> Function()? refresh;
+
+  final _checking = <String>{};
+
+  /// [sync]s [registry], then re-checks the services that are new, changed
+  /// or unavailable; one check per service at a time. Completes when the
+  /// checks it started are done.
+  Future<void> follow(
+    ExternalServiceRegistry registry,
+    Future<Object?> Function(ExternalService) recheck,
+  ) async {
+    final changed = await sync(registry);
+    final due = {
+      for (final s in changed) s.id: s,
+      for (final s in registry.services)
+        if (owns(s.id) && !s.available) s.id: s,
+    };
+    await Future.wait([
+      for (final s in due.values)
+        if (_checking.add(s.id))
+          recheck(s)
+              .then((_) {}, onError: (_) {})
+              .whenComplete(() => _checking.remove(s.id)),
+    ]);
+  }
+
   /// Brings [registry] in line with the Connector directory and returns the
   /// services that are new or changed (to be checked again). Does nothing
   /// until the directory is known, so a slow start never drops services.

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../../core/capabilities/source_capability.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'mcp_client.dart';
@@ -126,13 +127,18 @@ class ExternalServiceSetup {
     if (connector == null || entry == null) {
       throw ExternalServiceException(appStrings.extRemoved);
     }
+    // Every Connector MCP service has a token; none means the Connector
+    // published it without the Space key to seal it.
+    if (token.trim().isEmpty) {
+      throw ExternalServiceException(appStrings.errExtConnectorKeyMissing);
+    }
     final ConnectorMcpRoute route;
     try {
       route = await connector.open(service.id);
     } on McpException catch (e) {
       throw ExternalServiceException(
         e.code == 'unreachable'
-            ? appStrings.errExtUnreachable
+            ? _unreachable(e.message)
             : appStrings.extRemoved,
       );
     }
@@ -143,10 +149,21 @@ class ExternalServiceSetup {
         token.trim(),
         http: route.client,
       );
+    } on PluginException catch (e) {
+      // Raised by the route itself while connecting (network policy, a
+      // Relay that refused the session).
+      throw ExternalServiceException(_unreachable(e.message));
     } finally {
       route.close();
     }
   }
+
+  /// The reason a Connector route failed is worth showing: there is no
+  /// address the user could have mistyped.
+  static String _unreachable(String? detail) =>
+      detail == null || detail.trim().isEmpty
+      ? appStrings.errExtUnreachable
+      : '${appStrings.errExtUnreachable} (${detail.trim()})';
 
   Future<ExternalServiceProbe> _probe(
     Uri base,
@@ -197,7 +214,11 @@ class ExternalServiceSetup {
           case 'timeout':
             throw ExternalServiceException(appStrings.errExtTimeout);
           case 'unreachable':
-            throw ExternalServiceException(appStrings.errExtUnreachable);
+            throw ExternalServiceException(
+              http == null
+                  ? appStrings.errExtUnreachable
+                  : _unreachable(e.message),
+            );
           case 'tls_failed':
             throw ExternalServiceException(appStrings.errExtTls);
           case 'response_too_large':

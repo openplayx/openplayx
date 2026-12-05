@@ -6855,6 +6855,12 @@ abstract class AppLocalizations {
   /// **'Cannot connect to this address'**
   String get errExtUnreachable;
 
+  /// No description provided for @errExtConnectorKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The Connector has no Space key yet, so it cannot provide this service\'s token. Request the Space key in the Connector manager and approve it in OpenPlayX.'**
+  String get errExtConnectorKeyMissing;
+
   /// No description provided for @errExtTls.
   ///
   /// In en, this message translates to:

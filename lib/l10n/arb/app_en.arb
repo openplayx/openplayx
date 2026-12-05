@@ -1825,6 +1825,7 @@
   "errExtTokenRequired": "Please enter the access token",
   "errExtTimeout": "Connection timed out",
   "errExtUnreachable": "Cannot connect to this address",
+  "errExtConnectorKeyMissing": "The Connector has no Space key yet, so it cannot provide this service's token. Request the Space key in the Connector manager and approve it in OpenPlayX.",
   "errExtTls": "TLS certificate verification failed",
   "errExtTooLarge": "The service returned too much data",
   "errExtRejected": "The service rejected the request: {reason}",

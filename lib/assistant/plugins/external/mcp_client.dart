@@ -196,12 +196,12 @@ class McpClient {
       rethrow;
     } on TimeoutException {
       throw const McpException('timeout');
-    } on SocketException {
-      throw const McpException('unreachable');
+    } on SocketException catch (e) {
+      throw McpException('unreachable', e.message);
     } on HandshakeException {
       throw const McpException('tls_failed');
-    } on HttpException {
-      throw const McpException('unreachable');
+    } on HttpException catch (e) {
+      throw McpException('unreachable', e.message);
     }
   }
 

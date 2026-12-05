@@ -3833,6 +3833,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errExtUnreachable => 'Cannot connect to this address';
 
   @override
+  String get errExtConnectorKeyMissing =>
+      'The Connector has no Space key yet, so it cannot provide this service\'s token. Request the Space key in the Connector manager and approve it in OpenPlayX.';
+
+  @override
   String get errExtTls => 'TLS certificate verification failed';
 
   @override

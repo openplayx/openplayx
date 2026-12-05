@@ -16,6 +16,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/remote_transport.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
+import 'package:openplayx/l10n/l10n.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../data/remote_access/relay_subscription_test.dart' as fixtures;
@@ -51,8 +52,7 @@ Future<HttpServer> fakeMcp() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((req) async {
     final res = req.response;
-    if (req.uri.path != '/api/mcp' ||
-        req.headers.host != host) {
+    if (req.uri.path != '/api/mcp' || req.headers.host != host) {
       res.statusCode = 404;
       await res.close();
       return;
@@ -120,6 +120,7 @@ void main() {
     String status = 'enabled',
     String name = 'IMDb',
     String basePath = '/api/mcp',
+    bool sealed = true,
   }) async {
     final data = fixtures.profile(readyNode: 'node_a');
     data['services'] = [
@@ -148,15 +149,16 @@ void main() {
             'schemaVersion': 1,
             'kind': 'mcp',
             'application': {'scheme': 'http', 'basePath': basePath},
-            'connection': {
-              'username': '',
-              'secret': await SpaceCrypto.sealSecret(
-                key,
-                'mcp-token',
-                'space_a',
-                uuid,
-              ),
-            },
+            if (sealed)
+              'connection': {
+                'username': '',
+                'secret': await SpaceCrypto.sealSecret(
+                  key,
+                  'mcp-token',
+                  'space_a',
+                  uuid,
+                ),
+              },
           },
         },
       ],
@@ -272,5 +274,40 @@ void main() {
     expect(result['service_id'], id);
     external.dispose();
     expect(connector.closed, connector.opened);
+  });
+
+  test('an unavailable Connector service recovers on the next follow; one '
+      'without a sealed token says the Space key is missing', () async {
+    final server = await fakeMcp();
+    addTearDown(() => server.close(force: true));
+    final connector = ConnectorMcpServices.current = LoopbackConnector(
+      manager,
+      server.port,
+    );
+    addTearDown(() => ConnectorMcpServices.current = null);
+    final setup = ExternalServiceSetup(registry: registry);
+
+    await connector.follow(registry, setup.recheck);
+    expect(registry.get(id)!.available, isTrue);
+    await registry.save(registry.get(id)!.copyWith(available: false));
+    // Nothing changed in the directory, but it was unavailable: checked.
+    await connector.follow(registry, setup.recheck);
+    expect(registry.get(id)!.available, isTrue);
+
+    response = await profile(sealed: false);
+    await remote.refreshPlatform();
+    await connector.follow(registry, setup.recheck);
+    expect(registry.get(id)!.available, isFalse);
+    await expectLater(
+      setup.recheck(registry.get(id)!),
+      throwsA(
+        isA<ExternalServiceException>().having(
+          (e) => e.message,
+          'message',
+          appStrings.errExtConnectorKeyMissing,
+        ),
+      ),
+    );
+    expect(connector.opened, 2);
   });
 }

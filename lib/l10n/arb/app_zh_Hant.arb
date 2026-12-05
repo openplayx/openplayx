@@ -1254,6 +1254,7 @@
   "errExtTokenRequired": "請填寫存取權杖",
   "errExtTimeout": "連線逾時",
   "errExtUnreachable": "無法連線到這個位址",
+  "errExtConnectorKeyMissing": "Connector 還沒有 Space 金鑰，無法提供這個服務的權杖。請在 Connector 管理頁請求 Space 金鑰，並在 OpenPlayX 中核准。",
   "errExtTls": "TLS 憑證驗證失敗",
   "errExtTooLarge": "服務傳回的資料過大",
   "errExtRejected": "服務拒絕了請求：{reason}",

@@ -7,6 +7,7 @@ import '../capabilities/sources/source_manager.dart';
 import '../capabilities/speech/subtitle_generation_service.dart';
 import '../core/capabilities/source_capability.dart';
 import '../core/models/text_model.dart';
+import '../data/remote_access/remote_transport.dart';
 import 'conversation/assistant_store.dart';
 import 'conversation/conversation_coordinator.dart';
 import 'model/langchain_model.dart';
@@ -148,28 +149,22 @@ class AssistantModule {
     // capabilities and follow the Connector directory.
     final connector = _connector = ConnectorMcpServices.current =
         ConnectorMcpServices(sources);
-    final checking = <String>{};
-    Future<void> followConnector() async {
-      final changed = await connector.sync(externalRegistry);
-      final due = {
-        for (final s in changed) s.id: s,
-        for (final s in externalRegistry.services)
-          if (ConnectorMcpServices.owns(s.id) && !s.available) s.id: s,
-      };
-      for (final s in due.values) {
-        if (!checking.add(s.id)) continue;
-        unawaited(
-          external.setup
-              .recheck(s)
-              .then((_) {}, onError: (_) {})
-              .whenComplete(() => checking.remove(s.id)),
-        );
-      }
-    }
+    Future<void> followConnector() =>
+        connector.follow(externalRegistry, external.setup.recheck);
+    connector.refresh = followConnector;
 
     _connectorChanges = sources.changes
         .where((c) => c is SourceDirectoryChanged)
         .listen((_) => unawaited(followConnector().catchError((_) {})));
+    // A new network (Wi-Fi ↔ cellular, VPN) may make an unavailable Connector
+    // service reachable again; give the path a moment to settle first.
+    _networkChanges = RemoteTransport.networkChanges.listen((_) {
+      _networkRecheck?.cancel();
+      _networkRecheck = Timer(
+        const Duration(seconds: 3),
+        () => unawaited(followConnector().catchError((_) {})),
+      );
+    });
     unawaited(
       ExternalPresets.ensure(externalRegistry, InstallId(library.configuration))
           .then((_) {}, onError: (_) {})
@@ -225,6 +220,8 @@ class AssistantModule {
   late final MediaTools mediaTools;
   late final ExternalTools externalTools;
   StreamSubscription<SourceChange>? _connectorChanges;
+  StreamSubscription<void>? _networkChanges;
+  Timer? _networkRecheck;
   ConnectorMcpServices? _connector;
   late final ExternalFileTransfers transfers;
   late final ConversationCoordinator coordinator;
@@ -302,6 +299,8 @@ class AssistantModule {
     store.close();
     externalTools.dispose();
     unawaited(_connectorChanges?.cancel());
+    unawaited(_networkChanges?.cancel());
+    _networkRecheck?.cancel();
     if (identical(ConnectorMcpServices.current, _connector)) {
       ConnectorMcpServices.current = null;
     }

@@ -1254,6 +1254,7 @@
   "errExtTokenRequired": "请填写访问令牌",
   "errExtTimeout": "连接超时",
   "errExtUnreachable": "无法连接到这个地址",
+  "errExtConnectorKeyMissing": "Connector 还没有 Space 密钥，无法提供这个服务的令牌。请在 Connector 管理页请求 Space 密钥，并在 OpenPlayX 中批准。",
   "errExtTls": "TLS 证书校验失败",
   "errExtTooLarge": "服务返回的数据过大",
   "errExtRejected": "服务拒绝了请求：{reason}",

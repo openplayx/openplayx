@@ -13,6 +13,7 @@ import '../../shared/components/settings/settings_section.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
+import '../../../assistant/plugins/external/connector_mcp.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../assistant_settings_page.dart';
 import '../voice_settings_section.dart';
@@ -120,6 +121,12 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     _externalChanges = _setup.registry.changes.stream.listen((_) => _changed());
     if (!_setup.registry.loaded)
       unawaited(_setup.registry.load().then((_) => _changed()));
+    // Connector services that were unavailable get another try each time
+    // the list opens; the registry stream redraws the rows.
+    final refresh = ConnectorMcpServices.current?.refresh;
+    if (_group == PluginGroup.external && refresh != null) {
+      unawaited(refresh().catchError((_) {}));
+    }
   }
 
   @override
