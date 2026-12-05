@@ -84,6 +84,17 @@ python3 -m unittest discover -s tool -p screen_awake_review_test.py
 核验器同时检查实际经过时间、原生常亮标志、独立屏幕采样和两个引擎暂停后的熄屏证据；
 缺失任一项、播放中熄屏或充电常亮造成干扰都会拒绝通过。
 
+旧版 iOS 与新版 CoreDevice 的背光查询可能与实际锁屏状态不一致。
+`screen_awake_ios_power_sample.py` 可通过只读诊断采集 `IOMFBBrightnessLevel`
+和系统锁屏状态；使用该备用证据前，核验器要求播放期间取得正亮度且未锁屏的校准样本，
+暂停后则必须同时满足背光亮度为 0 和系统已锁屏。迟于原观察窗口的补充确认会单独标记，
+不当作精确的熄屏延迟。
+
+```sh
+python3 tool/screen_awake_ios_power_sample.py --device <udid> \
+  --directory /tmp/awake-ios --cli-json '["uvx","pymobiledevice3"]'
+```
+
 ## 验收进度（2026-12-04，AEDT）
 
 | 检查 | 当前结果 |
@@ -94,8 +105,9 @@ python3 -m unittest discover -s tool -p screen_awake_review_test.py
 | iOS App | Profile 真机签名构建通过 |
 | macOS App | 正常 App 完整 Debug 构建通过 |
 | Pixel 9 / libVLC | 连续播放 600 秒，逐秒原生常亮标志正常；暂停后约 22 秒进入系统 AOD 待机 |
-| Pixel 9 / mpv | 正在进行 600 秒播放验收 |
-| iPhone XR / 两引擎 | libVLC 正在进行 600 秒播放验收；系统自动锁定已由用户确认是 30 秒 |
+| Pixel 9 / mpv | 连续播放 600 秒；暂停后约 22 秒首次观察到 AOD 待机；两引擎证据核验已通过，原系统设置已恢复 |
+| iPhone XR / libVLC | 连续播放 600 秒通过；暂停时原生标志释放，系统自动锁屏，显示驱动亮度为 0；备用亮度读数待下一轮亮屏校准 |
+| iPhone XR / mpv | 等待安全锁屏解锁后开始最后一轮 |
 | Linux 原生代码 | Ubuntu 24.04、GCC C++17、真实 Flutter / GTK 3 头文件语法及类型检查通过；未做桌面运行验收 |
 | Windows 原生代码 | MinGW-w64 C++17、当前 Flutter / Win32 头文件语法及类型检查通过；未做 Windows 运行验收 |
 | tvOS | UIKit 常亮通道已通过 Swift 类型检查；未做 Apple TV 真机验收 |

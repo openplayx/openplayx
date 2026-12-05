@@ -65,6 +65,23 @@ class EvidenceReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             review(app, observations, 'android')
 
+    def test_ios_driver_fallback_requires_both_calibration_and_lock_state(self):
+        app, observations = evidence()
+        observations = [e for e in observations if e['event'] != 'pause_screen_off']
+        framebuffer = [
+            {'engine': 'mpv', 'phase': 'playing', 'at': '2026-01-01T00:16:00+00:00', 'brightness': 1000, 'locked': False},
+            {'engine': 'libvlc', 'phase': 'paused', 'at': '2026-01-01T00:12:00+00:00', 'brightness': 0, 'locked': True},
+            {'engine': 'mpv', 'phase': 'paused', 'at': '2026-01-01T00:25:30+00:00', 'brightness': 0, 'locked': True},
+        ]
+        result = review(app, observations, 'ios', framebuffer)
+        self.assertTrue(result['passed'])
+        self.assertTrue(result['engines']['libvlc']['lateStateConfirmation'])
+        with self.assertRaises(ValueError):
+            review(app, observations, 'ios', framebuffer[1:])
+        framebuffer[1]['locked'] = False
+        with self.assertRaises(ValueError):
+            review(app, observations, 'ios', framebuffer)
+
 
 if __name__ == '__main__':
     unittest.main()

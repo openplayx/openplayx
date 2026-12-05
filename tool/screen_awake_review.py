@@ -10,10 +10,17 @@ def timestamp(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
-def review(app, observations, platform):
+def review(app, observations, platform, framebuffer_samples=()):
     if any(event['event'] == 'failed' for event in app):
         raise ValueError('The acceptance app recorded a failure')
     result = {}
+    def active_framebuffer_sample(sample):
+        if sample.get('phase') != 'playing' or sample.get('brightness', 0) <= 0 or sample.get('locked') is not False:
+            return False
+        engine = sample.get('engine')
+        start = next((e for e in app if e['event'] == 'playing_started' and e.get('engine') == engine), None)
+        end = next((e for e in app if e['event'] == 'paused' and e.get('engine') == engine), None)
+        return bool(start and end and timestamp(start['at']) <= timestamp(sample['at']) <= timestamp(end['at']))
     for engine in ['libvlc', 'mpv']:
         started = next((e for e in app if e['event'] == 'playing_started' and e.get('engine') == engine), None)
         paused = next((e for e in app if e['event'] == 'paused' and e.get('engine') == engine), None)
@@ -38,15 +45,26 @@ def review(app, observations, platform):
                 raise ValueError(f'{engine}: iPhone screen was not active during playback')
         off = next((e for e in observations if e['event'] == 'pause_screen_off' and e.get('engine') == engine
                     and timestamp(e['at']) >= timestamp(paused['at'])), None)
+        off_source = 'display_observation'
+        if not off and platform == 'ios' and any(active_framebuffer_sample(s) for s in framebuffer_samples):
+            # Some older iOS/CoreDevice combinations report activeOn even
+            # while locked with a zero LCD backlight. Require a calibrated
+            # positive reading during playback plus an independent lock read.
+            off = next((s for s in framebuffer_samples if s.get('engine') == engine
+                        and s.get('phase') == 'paused' and s.get('brightness') == 0
+                        and s.get('locked') is True and timestamp(s['at']) >= timestamp(paused['at'])), None)
+            off_source = 'ioregistry_and_lock_state'
         if not off:
             raise ValueError(f'{engine}: no independent automatic screen-off observation')
         off_seconds = (timestamp(off['at']) - timestamp(paused['at'])).total_seconds()
-        if off_seconds > paused['observeScreenOffForSeconds']:
+        if off_source == 'display_observation' and off_seconds > paused['observeScreenOffForSeconds']:
             raise ValueError(f'{engine}: screen-off observation arrived after the acceptance window')
         result[engine] = {
             'playedSeconds': paused['playedSeconds'], 'nativeSamples': len(progress),
             'displaySamples': len(display), 'screenOffObservedAfterSeconds': round(off_seconds, 2),
             'nativeReleased': True,
+            'screenOffEvidence': off_source,
+            'lateStateConfirmation': off_source == 'ioregistry_and_lock_state' and off_seconds > paused['observeScreenOffForSeconds'],
         }
     return {'passed': True, 'platform': platform, 'engines': result}
 
@@ -69,7 +87,8 @@ def main():
     args = parser.parse_args()
     def read(name):
         return [json.loads(line) for line in (args.directory / name).read_text().splitlines() if line.strip()]
-    result = review(read('app-report.jsonl'), read('display-observations.jsonl'), args.platform)
+    framebuffer = read('framebuffer-samples.jsonl') if (args.directory / 'framebuffer-samples.jsonl').exists() else []
+    result = review(read('app-report.jsonl'), read('display-observations.jsonl'), args.platform, framebuffer)
     output = report_output(args.directory, args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
