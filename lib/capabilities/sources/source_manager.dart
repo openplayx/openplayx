@@ -242,6 +242,20 @@ class SourceManager {
     );
   }
 
+  /// The Connector directory reflects a valid profile of this device's
+  /// Space (an empty list then really means no services).
+  bool get discoveredSourcesReady => _remote?.platformProfile?.valid == true;
+
+  /// The Relay route and runtime policy of a Connector service that is not a
+  /// media source (an MCP server); null while it cannot be reached.
+  Future<(RemoteAccessConfig, RemoteRuntimePolicy?)?> connectorServiceRoute(
+    DiscoveredSource entry,
+  ) async {
+    final remote = await remoteSettings;
+    final route = remote.routeFor(entry.remote);
+    return route == null ? null : (route, remote.network.runtimePolicy);
+  }
+
   bool sourceHidden(DiscoveredSource source) =>
       _remote?.isSourceHidden(source) ?? false;
   List<SourceConfig> get visibleConfigs => configs.where((c) {

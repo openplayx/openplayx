@@ -11,6 +11,7 @@ import 'conversation/assistant_store.dart';
 import 'conversation/conversation_coordinator.dart';
 import 'model/langchain_model.dart';
 import 'playback_port.dart';
+import 'plugins/external/connector_mcp.dart';
 import 'plugins/external/external_presets.dart';
 import 'plugins/external/external_file_transfer.dart';
 import 'plugins/external/external_service_registry.dart';
@@ -143,8 +144,36 @@ class AssistantModule {
       setup: ExternalServiceSetup(registry: externalRegistry),
       canExecute: accepting,
     );
+    // MCP servers published by the Space's Connectors join the external
+    // capabilities and follow the Connector directory.
+    final connector = _connector = ConnectorMcpServices.current =
+        ConnectorMcpServices(sources);
+    final checking = <String>{};
+    Future<void> followConnector() async {
+      final changed = await connector.sync(externalRegistry);
+      final due = {
+        for (final s in changed) s.id: s,
+        for (final s in externalRegistry.services)
+          if (ConnectorMcpServices.owns(s.id) && !s.available) s.id: s,
+      };
+      for (final s in due.values) {
+        if (!checking.add(s.id)) continue;
+        unawaited(
+          external.setup
+              .recheck(s)
+              .then((_) {}, onError: (_) {})
+              .whenComplete(() => checking.remove(s.id)),
+        );
+      }
+    }
+
+    _connectorChanges = sources.changes
+        .where((c) => c is SourceDirectoryChanged)
+        .listen((_) => unawaited(followConnector().catchError((_) {})));
     unawaited(
       ExternalPresets.ensure(externalRegistry, InstallId(library.configuration))
+          .then((_) {}, onError: (_) {})
+          .then((_) => connector.sync(externalRegistry))
           .then((_) {}, onError: (_) {})
           .then((_) => external.start())
           .catchError((_) {}),
@@ -195,6 +224,8 @@ class AssistantModule {
   late final AssistantStore store;
   late final MediaTools mediaTools;
   late final ExternalTools externalTools;
+  StreamSubscription<SourceChange>? _connectorChanges;
+  ConnectorMcpServices? _connector;
   late final ExternalFileTransfers transfers;
   late final ConversationCoordinator coordinator;
   ConversationCoordinator? _coordinator;
@@ -270,6 +301,10 @@ class AssistantModule {
     coordinator.dispose();
     store.close();
     externalTools.dispose();
+    unawaited(_connectorChanges?.cancel());
+    if (identical(ConnectorMcpServices.current, _connector)) {
+      ConnectorMcpServices.current = null;
+    }
     unawaited(transfers.dispose());
   }
 }

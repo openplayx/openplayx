@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'mcp_client.dart';
 import '../../../l10n/l10n.dart';
@@ -110,13 +111,55 @@ class ExternalServiceSetup {
     if (secret.isEmpty) {
       throw ExternalServiceException(appStrings.errExtTokenRequired);
     }
+    return _probe(base, [
+      for (final p in _paths) base.replace(path: p),
+    ], secret);
+  }
+
+  /// A Connector MCP server, through its Relay route.
+  Future<ExternalServiceProbe> _probeConnector(
+    ExternalService service,
+    String token,
+  ) async {
+    final connector = ConnectorMcpServices.current;
+    final entry = connector?.entryFor(service.id);
+    if (connector == null || entry == null) {
+      throw ExternalServiceException(appStrings.extRemoved);
+    }
+    final ConnectorMcpRoute route;
+    try {
+      route = await connector.open(service.id);
+    } on McpException catch (e) {
+      throw ExternalServiceException(
+        e.code == 'unreachable'
+            ? appStrings.errExtUnreachable
+            : appStrings.extRemoved,
+      );
+    }
+    try {
+      return await _probe(
+        Uri.parse(service.baseUrl),
+        ConnectorMcpServices.endpoints(entry),
+        token.trim(),
+        http: route.client,
+      );
+    } finally {
+      route.close();
+    }
+  }
+
+  Future<ExternalServiceProbe> _probe(
+    Uri base,
+    List<Uri> endpoints,
+    String secret, {
+    HttpClient Function()? http,
+  }) async {
     var rejected = false;
-    for (final path in _paths) {
-      final endpoint = base.replace(path: path);
+    for (final endpoint in endpoints) {
       final client = McpClient(
         endpoint: endpoint,
         token: secret,
-        http: _http(),
+        http: (http ?? _http)(),
         timeout: timeout,
       );
       try {
@@ -211,7 +254,9 @@ class ExternalServiceSetup {
   Future<ExternalService> recheck(ExternalService service) async {
     final token = await registry.token(service.id) ?? '';
     try {
-      final probe = await this.probe(service.baseUrl, token);
+      final probe = ConnectorMcpServices.owns(service.id)
+          ? await _probeConnector(service, token)
+          : await this.probe(service.baseUrl, token);
       final next = service.copyWith(
         endpoint: probe.endpoint,
         serverName: probe.serverName,

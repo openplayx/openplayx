@@ -26,6 +26,7 @@ class McpClient {
     required this.token,
     HttpClient? http,
     this.timeout = const Duration(seconds: 60),
+    this.onClose,
   }) : _http = http ?? HttpClient() {
     _http.connectionTimeout = const Duration(seconds: 10);
   }
@@ -33,7 +34,11 @@ class McpClient {
   final Uri endpoint;
 
   /// Bearer token; sent as a header only, never in arguments or results.
+  /// Empty for a server without authentication.
   final String token;
+
+  /// Releases what [http] depends on (a Relay route), after [close].
+  final void Function()? onClose;
   final HttpClient _http;
   final Duration timeout;
   static const protocolVersion = '2025-11-25';
@@ -47,7 +52,10 @@ class McpClient {
   Future<void>? _initializing;
   var _id = 0;
 
-  void close() => _http.close(force: true);
+  void close() {
+    _http.close(force: true);
+    onClose?.call();
+  }
 
   Future<void> _ensureInitialized() => _initializing ??=
       () async {
@@ -111,8 +119,10 @@ class McpClient {
   Future<HttpClientRequest> _open() async {
     final req = await _http.postUrl(endpoint).timeout(timeout);
     req.followRedirects = false;
+    if (token.isNotEmpty) {
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    }
     req.headers
-      ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
       ..set(HttpHeaders.acceptHeader, 'application/json, text/event-stream')
       ..contentType = ContentType.json;
     final session = _session;

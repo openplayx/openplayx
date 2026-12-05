@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'external_service_setup.dart';
 import 'mcp_client.dart';
@@ -37,6 +38,11 @@ class ExternalTools {
   final _aliases = <String, (String, String)>{};
   final _clients = <String, (String, McpClient)>{};
 
+  /// Connector services hold a Relay route while their client is open;
+  /// an idle client is closed so the route does not stay up.
+  final _idle = <String, Timer>{};
+  static const _idleTimeout = Duration(minutes: 3);
+
   /// Service id → tool name → why it is not offered.
   final unsupported = <String, Map<String, String>>{};
   StreamSubscription<void>? _changes;
@@ -58,6 +64,10 @@ class ExternalTools {
 
   void dispose() {
     unawaited(_changes?.cancel());
+    for (final t in _idle.values) {
+      t.cancel();
+    }
+    _idle.clear();
     for (final (_, c) in _clients.values) {
       c.close();
     }
@@ -93,7 +103,10 @@ class ExternalTools {
     _clients.removeWhere((id, entry) {
       final s = services.get(id);
       final stale = !ids.contains(id) || s?.endpoint != entry.$1;
-      if (stale) entry.$2.close();
+      if (stale) {
+        _idle.remove(id)?.cancel();
+        entry.$2.close();
+      }
       return stale;
     });
     for (final s in services.services) {
@@ -155,15 +168,42 @@ class ExternalTools {
 
   Future<McpClient> _client(ExternalService s) async {
     final existing = _clients[s.id];
-    if (existing != null && existing.$1 == s.endpoint) return existing.$2;
+    if (existing != null && existing.$1 == s.endpoint) {
+      _touch(s.id);
+      return existing.$2;
+    }
     existing?.$2.close();
     final token = await services.token(s.id);
-    if (token == null || token.isEmpty) {
-      throw const ToolFailure('external_token_missing');
+    final McpClient client;
+    if (ConnectorMcpServices.owns(s.id)) {
+      // A Connector service's token may be empty (no authentication).
+      final bridge = ConnectorMcpServices.current;
+      if (bridge == null) throw const ToolFailure('external_service_removed');
+      final route = await bridge.open(s.id);
+      client = McpClient(
+        endpoint: Uri.parse(s.endpoint),
+        token: token ?? '',
+        http: route.client(),
+        onClose: route.close,
+      );
+    } else {
+      if (token == null || token.isEmpty) {
+        throw const ToolFailure('external_token_missing');
+      }
+      client = _newClient(Uri.parse(s.endpoint), token);
     }
-    final client = _newClient(Uri.parse(s.endpoint), token);
     _clients[s.id] = (s.endpoint, client);
+    _touch(s.id);
     return client;
+  }
+
+  void _touch(String id) {
+    if (!ConnectorMcpServices.owns(id)) return;
+    _idle.remove(id)?.cancel();
+    _idle[id] = Timer(_idleTimeout, () {
+      _idle.remove(id);
+      _clients.remove(id)?.$2.close();
+    });
   }
 
   Future<Map<String, dynamic>> _call(

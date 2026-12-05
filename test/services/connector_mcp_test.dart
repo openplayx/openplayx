@@ -1,0 +1,276 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openplayx/assistant/plugins/external/connector_mcp.dart';
+import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
+import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
+import 'package:openplayx/assistant/plugins/external/external_tools.dart';
+import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
+import 'package:openplayx/data/configuration/source_configuration_service.dart';
+import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/remote_access/remote_access_service.dart';
+import 'package:openplayx/data/remote_access/remote_transport.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../data/remote_access/relay_subscription_test.dart' as fixtures;
+
+const uuid = '0f0e0d0c-0b0a-4908-8706-050403020100';
+const serviceId = 'service_$uuid';
+const id = 'connector:space_a/connector_a/$serviceId';
+const host = 'source-service-$uuid.opx.invalid';
+
+/// The Relay route replaced by a loopback port: the lease still pins every
+/// connection to the service's reserved host, as on a real route.
+class LoopbackConnector extends ConnectorMcpServices {
+  LoopbackConnector(super.sources, this.port);
+  final int port;
+  int opened = 0, closed = 0;
+  @override
+  Future<ConnectorMcpRoute> open(String serviceId) async {
+    final entry = entryFor(serviceId)!;
+    opened++;
+    return ConnectorMcpRoute(
+      RemotePathLease(
+        Uri.parse(entry.applicationAddress()).replace(path: ''),
+        loopbackPort: port,
+        onClose: () => closed++,
+      ),
+    );
+  }
+}
+
+/// An MCP server at /api/mcp that expects the sealed token and the reserved
+/// host the App uses for the Connector service.
+Future<HttpServer> fakeMcp() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((req) async {
+    final res = req.response;
+    if (req.uri.path != '/api/mcp' ||
+        req.headers.host != host) {
+      res.statusCode = 404;
+      await res.close();
+      return;
+    }
+    if (req.headers.value('authorization') != 'Bearer mcp-token') {
+      res.statusCode = 401;
+      await res.close();
+      return;
+    }
+    final msg = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
+    final result = switch (msg['method']) {
+      'initialize' => {
+        'protocolVersion': '2025-11-25',
+        'capabilities': {'tools': <String, Object?>{}},
+        'serverInfo': {'name': 'mcp-imdb', 'title': 'IMDb', 'version': '1'},
+      },
+      'tools/list' => {
+        'tools': [
+          {
+            'name': 'search_titles',
+            'inputSchema': {
+              'type': 'object',
+              'properties': {
+                'query': {'type': 'string'},
+              },
+            },
+            'annotations': {'readOnlyHint': true},
+          },
+        ],
+      },
+      'tools/call' => {
+        'content': [
+          {'type': 'text', 'text': 'ok'},
+        ],
+        'structuredContent': {
+          'titles': [msg['params']['arguments']['query']],
+        },
+      },
+      _ => null,
+    };
+    if (result == null) {
+      res.statusCode = 202;
+      await res.close();
+      return;
+    }
+    res.headers.contentType = ContentType.json;
+    res.write(
+      jsonEncode({'jsonrpc': '2.0', 'id': msg['id'], 'result': result}),
+    );
+    await res.close();
+  });
+  return server;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Database db;
+  late RemoteAccessService remote;
+  late SourceManager manager;
+  late ExternalServiceRegistry registry;
+  late Map<String, dynamic> response;
+  late SpaceKey key;
+
+  Future<Map<String, dynamic>> profile({
+    String status = 'enabled',
+    String name = 'IMDb',
+    String basePath = '/api/mcp',
+  }) async {
+    final data = fixtures.profile(readyNode: 'node_a');
+    data['services'] = [
+      {'serviceId': serviceId, 'remotePort': 18000},
+    ];
+    data['serviceStatus'] = [
+      {
+        'serviceId': serviceId,
+        'readyNodeIds': ['node_a'],
+        'observedAt': null,
+      },
+    ];
+    data['sourceCatalog'] = {
+      'schemaVersion': 1,
+      'spaceId': 'space_a',
+      'revision': data['revision'],
+      'items': [
+        {
+          'serviceId': serviceId,
+          'connectorId': 'connector_a',
+          'name': name,
+          'connectorName': 'Home',
+          'type': 'mcp',
+          'status': status,
+          'sourceDescriptor': {
+            'schemaVersion': 1,
+            'kind': 'mcp',
+            'application': {'scheme': 'http', 'basePath': basePath},
+            'connection': {
+              'username': '',
+              'secret': await SpaceCrypto.sealSecret(
+                key,
+                'mcp-token',
+                'space_a',
+                uuid,
+              ),
+            },
+          },
+        },
+      ],
+    };
+    return data;
+  }
+
+  setUp(() async {
+    // The test binding fakes every HttpClient; these tests talk to a real
+    // loopback MCP server.
+    HttpOverrides.global = null;
+    db = sqlite3.openInMemory();
+    key = SpaceKey.generate();
+    response = await profile();
+    final subscription = RelaySubscription(
+      db,
+      namespace: 'sync_space',
+      client: MockClient((request) async {
+        if (request.url.path == '/v1/spaces/sessions/logout') {
+          return http.Response('{}', 200);
+        }
+        return http.Response(jsonEncode(response), 200);
+      }),
+    );
+    remote = RemoteAccessService(db, spaceSubscription: subscription);
+    await remote.load();
+    await fixtures.joinSpace(remote);
+    ConfigurationDatabase.writeSetting(
+      db,
+      'sync_space_keys',
+      'space_a',
+      key.toJson(),
+    );
+    manager = SourceManager(
+      configuration: SourceConfigurationService(db),
+      remoteAccess: remote,
+    );
+    await manager.load();
+    await remote.refreshPlatform();
+    registry = ExternalServiceRegistry(db: db);
+  });
+  tearDown(() async {
+    await manager.dispose();
+    db.close();
+  });
+
+  test('a Connector MCP server becomes an external capability, not a source, '
+      'and follows the directory', () async {
+    final connector = ConnectorMcpServices(manager);
+    expect(manager.pendingDiscoveredSources, isEmpty);
+    expect(
+      await manager.connectorServiceRoute(connector.entryFor(id)!),
+      isNotNull,
+    );
+
+    final changed = await connector.sync(registry);
+    expect(changed.single.id, id);
+    final s = registry.get(id)!;
+    expect(s.name, 'IMDb');
+    expect(s.endpoint, 'http://$host/api/mcp');
+    expect(s.available, isFalse);
+    expect(await registry.token(id), 'mcp-token');
+    // Unchanged: nothing to check again.
+    expect(await connector.sync(registry), isEmpty);
+
+    response = await profile(name: 'Movies DB', basePath: '');
+    await remote.refreshPlatform();
+    expect((await connector.sync(registry)).single.name, 'Movies DB');
+    expect(registry.get(id)!.endpoint, endsWith('.opx.invalid/mcp'));
+
+    response = await profile(status: 'disabled');
+    await remote.refreshPlatform();
+    await connector.sync(registry);
+    expect(registry.get(id), isNull);
+
+    response = await profile();
+    await remote.refreshPlatform();
+    await connector.sync(registry);
+    expect(registry.get(id), isNotNull);
+    await remote.account.logout();
+    await connector.sync(registry);
+    expect(registry.services, isEmpty);
+  });
+
+  test('re-check and tool calls go through the Connector route with the sealed '
+      'token', () async {
+    final server = await fakeMcp();
+    addTearDown(() => server.close(force: true));
+    final connector = ConnectorMcpServices.current = LoopbackConnector(
+      manager,
+      server.port,
+    );
+    addTearDown(() => ConnectorMcpServices.current = null);
+    final setup = ExternalServiceSetup(registry: registry);
+    final service = (await connector.sync(registry)).single;
+
+    final checked = await setup.recheck(service);
+    expect(checked.available, isTrue);
+    expect(checked.serverTitle, 'IMDb');
+    expect(checked.tools, ['search_titles']);
+    expect(connector.closed, connector.opened);
+
+    final tools = ToolRegistry();
+    final external = ExternalTools(registry: tools, setup: setup);
+    addTearDown(external.dispose);
+    await external.start(recheck: false);
+    final alias = ExternalTools.alias(checked, 'search_titles');
+    final result = await ToolExecution.run(
+      () => tools[alias]!.execute({'query': 'Dune'}),
+      () => true,
+    );
+    expect(result['titles'], ['Dune']);
+    expect(result['service_id'], id);
+    external.dispose();
+    expect(connector.closed, connector.opened);
+  });
+}

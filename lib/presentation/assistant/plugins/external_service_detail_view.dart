@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../assistant/plugins/tools/json_schema_lite.dart';
+import '../../../assistant/plugins/external/connector_mcp.dart';
 import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../shared/components/feedback/app_feedback.dart';
@@ -11,7 +12,8 @@ import '../../../l10n/l10n.dart';
 
 /// One custom external capability: what the service is, its tools, and
 /// re-check / remove. Read-only otherwise; re-adding the same address from
-/// 配置 updates it.
+/// 配置 updates it. A service a Connector publishes follows that Connector:
+/// it shows where it comes from and is removed there, not here.
 class ExternalServiceDetailView extends StatefulWidget {
   const ExternalServiceDetailView({
     super.key,
@@ -117,6 +119,10 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
       if (s == null) {
         return Center(child: Text(appStrings.extRemoved));
       }
+      final fromConnector = ConnectorMcpServices.owns(s.id);
+      final connectorName = fromConnector
+          ? ConnectorMcpServices.current?.entryFor(s.id)?.connectorName ?? ''
+          : '';
       return SettingsListView(
         children: [
           if (_error != null)
@@ -151,7 +157,17 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                   ],
                 ),
               ),
-              SettingsRow(title: appStrings.address, description: s.endpoint),
+              if (fromConnector)
+                SettingsRow(
+                  key: const ValueKey('external-connector'),
+                  title: appStrings.connectorSources,
+                  description: [
+                    if (connectorName.isNotEmpty) connectorName,
+                    Uri.parse(s.endpoint).path,
+                  ].join(' · '),
+                )
+              else
+                SettingsRow(title: appStrings.address, description: s.endpoint),
               SettingsRow(
                 key: const ValueKey('external-ai'),
                 title: appStrings.extAiCalls,
@@ -176,12 +192,13 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                 accent: true,
                 onTap: _busy ? null : () => _recheck(s),
               ),
-              SettingsRow(
-                key: const ValueKey('external-remove'),
-                title: appStrings.remove,
-                destructive: true,
-                onTap: _busy ? null : () => _remove(s),
-              ),
+              if (!fromConnector)
+                SettingsRow(
+                  key: const ValueKey('external-remove'),
+                  title: appStrings.remove,
+                  destructive: true,
+                  onTap: _busy ? null : () => _remove(s),
+                ),
             ],
           ),
         ],

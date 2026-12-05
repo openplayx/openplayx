@@ -71,37 +71,50 @@ class DiscoveredSource {
     }
   }
 
-  SourceConfig draft({String? id}) {
-    final k = kind!;
+  /// A Connector MCP server, offered as an external capability (AI → 外部能力)
+  /// rather than as a media source.
+  bool get isMcp => type == 'mcp';
+
+  /// The service's application address as the runtime sees it: the TLS
+  /// name for HTTPS, otherwise a reserved name that only the Relay route
+  /// connects to, plus the published base path.
+  String applicationAddress({String? fallbackScheme}) {
     final app = descriptor?['application'] as Map<String, dynamic>?;
-    final scheme =
-        app?['scheme'] as String? ?? (k.remoteOnly ? k.scheme! : 'http');
-    final address = Uri(
-      scheme: scheme,
+    return Uri(
+      scheme: app?['scheme'] as String? ?? fallbackScheme ?? 'http',
       host:
           app?['tlsServerName'] as String? ??
           'source-${serviceId.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '-')}.opx.invalid',
       path: app?['basePath'] as String? ?? '',
     ).toString();
+  }
+
+  /// The Relay route reference for this service.
+  SourceRemote get remote => SourceRemote(
+    proxy: serviceId,
+    accountId: accountId,
+    connectorId: connectorId,
+    serviceName: name,
+    managedLocal: supportsLocal,
+    mode: supportsLocal
+        ? RemoteConnectionMode.automatic
+        : RemoteConnectionMode.remoteOnly,
+    localAddress: localAccess?['endpoint'] as String?,
+    localTlsSha256: (localAccess?['identity'] as Map?)?['value'] as String?,
+  );
+
+  SourceConfig draft({String? id}) {
+    final k = kind!;
     return SourceConfig(
       id: id ?? 'connector:$identity',
       kind: k,
       name: name,
-      address: address,
+      address: applicationAddress(
+        fallbackScheme: k.remoteOnly ? k.scheme! : 'http',
+      ),
       username: username,
       domain: k == SourceKind.smb ? domain : '',
-      remote: SourceRemote(
-        proxy: serviceId,
-        accountId: accountId,
-        connectorId: connectorId,
-        serviceName: name,
-        managedLocal: supportsLocal,
-        mode: supportsLocal
-            ? RemoteConnectionMode.automatic
-            : RemoteConnectionMode.remoteOnly,
-        localAddress: localAccess?['endpoint'] as String?,
-        localTlsSha256: (localAccess?['identity'] as Map?)?['value'] as String?,
-      ),
+      remote: remote,
     );
   }
 

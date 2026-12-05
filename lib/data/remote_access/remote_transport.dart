@@ -372,18 +372,29 @@ class RemoteTransport {
   }
 
   static final _cores = <String, _RemoteCoreEntry>{};
-  static Future<RemotePathLease> acquire(SourceConfig source) async {
-    final c = source.remoteAccess!;
-    if (await selector.useLocal(
-      source.id,
-      c,
-      policy: source.remoteRuntimePolicy,
-    )) {
-      selectPath(source.id, true);
+  static Future<RemotePathLease> acquire(SourceConfig source) => acquireRoute(
+    id: source.id,
+    address: source.address,
+    access: source.remoteAccess!,
+    policy: source.remoteRuntimePolicy,
+  );
+
+  /// A lease for any Connector service reached at [address] through
+  /// [access]; [id] keys its path and shared core like a source id. Used
+  /// directly by Connector services that are not media sources (MCP).
+  static Future<RemotePathLease> acquireRoute({
+    required String id,
+    required String address,
+    required RemoteAccessConfig access,
+    RemoteRuntimePolicy? policy,
+  }) async {
+    final c = access;
+    if (await selector.useLocal(id, c, policy: policy)) {
+      selectPath(id, true);
       return RemotePathLease(
         Uri.parse(c.localAddress!),
         localTlsSha256: c.localTlsSha256,
-        onClose: _holdPath(source.id),
+        onClose: _holdPath(id),
       );
     }
     if (!c.remoteReady) {
@@ -392,10 +403,8 @@ class RemoteTransport {
         appStrings.connectorSourceNotReady,
       );
     }
-    await checkNetworkPolicy(
-      allowCellular: source.remoteRuntimePolicy?.allowCellular,
-    );
-    final key = '${source.id}:${jsonEncode(c.toJson())}';
+    await checkNetworkPolicy(allowCellular: policy?.allowCellular);
+    final key = '$id:${jsonEncode(c.toJson())}';
     final entry = _cores.putIfAbsent(
       key,
       () => _RemoteCoreEntry(
@@ -437,10 +446,10 @@ class RemoteTransport {
 
     try {
       final (_, port, session) = await entry.ready;
-      selectPath(source.id, false);
-      final releasePath = _holdPath(source.id);
+      selectPath(id, false);
+      final releasePath = _holdPath(id);
       return RemotePathLease(
-        Uri.parse(source.address),
+        Uri.parse(address),
         loopbackPort: port,
         onClose: () {
           releasePath();
@@ -450,14 +459,11 @@ class RemoteTransport {
           await session?.beforeConnect();
           await checkNetworkPolicy(
             allowCellular:
-                (source.remoteRuntimePolicy?.allowCellular ?? _allowCellular) &&
-                _allowCellular,
+                (policy?.allowCellular ?? _allowCellular) && _allowCellular,
           );
         },
-        retryAttempts:
-            source.remoteRuntimePolicy?.reconnectAttempts ?? _retryAttempts,
-        retryDelayMs:
-            source.remoteRuntimePolicy?.reconnectDelayMs ?? _retryDelayMs,
+        retryAttempts: policy?.reconnectAttempts ?? _retryAttempts,
+        retryDelayMs: policy?.reconnectDelayMs ?? _retryDelayMs,
       );
     } catch (_) {
       release();
