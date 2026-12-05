@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -28,6 +30,18 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Google sign-in redirects only to the reverse client ID scheme, taken
+        // from the GOOGLE_DRIVE_CLIENT_ID dart-define of this build.
+        val googleClient = (project.findProperty("dart-defines") as String?)
+            ?.split(",")
+            ?.map { String(Base64.getDecoder().decode(it)) }
+            ?.firstOrNull { it.startsWith("GOOGLE_DRIVE_CLIENT_ID=") }
+            ?.substringAfter("=")
+            ?.removeSuffix(".apps.googleusercontent.com")
+            ?.takeIf { it.isNotEmpty() }
+        manifestPlaceholders["googleDriveScheme"] =
+            googleClient?.let { "com.googleusercontent.apps.$it" }
+                ?: "com.openplayx.app.googledrive"
     }
 
     // Compress native libraries inside the APK. AGP's default (minSdk >= 23) stores them

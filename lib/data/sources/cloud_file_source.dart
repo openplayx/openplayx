@@ -59,6 +59,9 @@ abstract class CloudFileSource
   Future<CloudFile> metadata(String id);
   Future<(List<CloudFile>, String?)> children(String id, String? cursor);
   Future<Uri> download(String id);
+
+  /// The signed-in account, compared across devices sharing a connection.
+  Future<String?> get accountId async => null;
   final _pages = <String, Map<int, String?>>{};
 
   @override
@@ -259,12 +262,14 @@ abstract class CloudFileSource
   }
 
   /// Signed links never leave this object. Every local GET/HEAD resolves a
-  /// fresh link and can retry once on expiry. No bearer header reaches a CDN.
+  /// fresh link and can retry once on expiry. A bearer header goes only to
+  /// the provider's API origin, never to a CDN it redirects to.
   Future<HttpClientResponse> content(
     String method,
     String id, {
     String? range,
   }) async {
+    String? rejected;
     for (var attempt = 0; attempt < 2; attempt++) {
       var uri = await download(id);
       for (var hop = 0; hop < 6; hop++) {
@@ -277,8 +282,17 @@ abstract class CloudFileSource
             appStrings.errInvalidServerAddress,
           );
         }
+        final token = uri.host == apiHost && uri.port == 443
+            ? await session.access(
+                force: rejected != null,
+                rejectedToken: rejected,
+              )
+            : null;
+        checkOpen();
         final request = await client.openUrl(method, uri).timeout(timeout);
         request.followRedirects = false;
+        if (token != null)
+          request.headers.set('Authorization', 'Bearer $token');
         if (range != null) request.headers.set('Range', range);
         final response = await request.close().timeout(timeout);
         if (response.isRedirect) {
@@ -292,6 +306,7 @@ abstract class CloudFileSource
                 response.statusCode == 403 ||
                 response.statusCode == 410) &&
             attempt == 0) {
+          rejected = token;
           await response.drain<void>();
           break;
         }

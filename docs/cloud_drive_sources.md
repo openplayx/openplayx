@@ -18,15 +18,19 @@ source adapters, accessed through the existing source/library AI tools.
   public OAuth app first; users do not supply developer keys.
 - **Dropbox**: Sources → Add → Dropbox → Sign in with browser. The publisher
   must configure a Scoped App with Full Dropbox content access first.
+- **Google Drive**: Sources → Add → Google Drive → Sign in with browser. Only
+  "My Drive" is browsed; Google Docs/Sheets/Slides and shortcuts are not
+  listed because they have no media bytes. The publisher must configure its
+  Google OAuth client first.
 
-For OneDrive/Dropbox, open a folder to select it as the root, then save. The
+For OneDrive/Dropbox/Google Drive, open a folder to select it as the root, then save. The
 current folder is selected; Back returns to the preceding selection. Opening
 Selected root folder loads its children when editing a saved connection.
 Signing in again starts selection from the account root. Add a file source
 under the saved connection to scan it into the library. Multiple instances have
 separate credentials and resource namespaces.
 
-坚果云、123 云盘位于 WebDAV 的预设中。OneDrive、Dropbox 使用浏览器登录，
+坚果云、123 云盘位于 WebDAV 的预设中。OneDrive、Dropbox、Google Drive 使用浏览器登录，
 打开文件夹即可选为根目录，再保存连接。编辑连接时点击“已选根目录”加载子目录；
 重新登录可从账号根目录重新选择。保存后在连接下添加文件来源，再扫描入库。
 每个来源实例单独保存凭据，可添加多个账号。
@@ -73,12 +77,29 @@ values, not secrets; real account credentials must not be committed.
 4. Set `DROPBOX_CLIENT_ID` (the app key); optionally `DROPBOX_REDIRECT_URI`.
    Complete Dropbox production approval before public rollout as required.
 
+### Google Drive
+
+1. In Google Cloud Console, enable the **Google Drive API** and configure the
+   OAuth consent screen with the restricted scope
+   `https://www.googleapis.com/auth/drive.readonly` (browsing existing files
+   needs it; `drive.file` only sees files the app created).
+2. Create an OAuth client of type **iOS** with bundle ID `com.openplayx.app`.
+   Its reverse client ID scheme is the redirect on every platform:
+   `com.googleusercontent.apps.<id>:/oauth2redirect`. No client secret is used.
+3. Set `GOOGLE_DRIVE_CLIENT_ID` (the full `….apps.googleusercontent.com` ID).
+   Android derives its callback scheme from this dart-define at build time;
+   iOS/macOS authentication sessions need no registration. Override with
+   `GOOGLE_DRIVE_REDIRECT_URI` only together with native callback handling.
+4. Until Google verifies the app (restricted scopes also require a yearly
+   security assessment), only listed test users can sign in.
+
 Example (replace placeholders with publisher public client IDs):
 
 ```sh
 flutter build macos --debug \
   --dart-define=ONEDRIVE_CLIENT_ID=MICROSOFT_PUBLIC_CLIENT_ID \
-  --dart-define=DROPBOX_CLIENT_ID=DROPBOX_APP_KEY
+  --dart-define=DROPBOX_CLIENT_ID=DROPBOX_APP_KEY \
+  --dart-define=GOOGLE_DRIVE_CLIENT_ID=GOOGLE_IOS_CLIENT_ID
 ```
 
 No configured client ID produces an explicit unavailable-in-this-build error.

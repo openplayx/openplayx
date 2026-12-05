@@ -58,6 +58,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'dlna',
       'onedrive',
       'dropbox',
+      'googledrive',
       'unknown',
     },
     'status': {'success', 'failed', 'cancelled'},

@@ -629,7 +629,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                 else
                   ...switch (_c.kind) {
                     SourceKind.onedrive ||
-                    SourceKind.dropbox => _cloudSections(),
+                    SourceKind.dropbox ||
+                    SourceKind.googledrive => _cloudSections(),
                     SourceKind.local => _localSections(),
                     SourceKind.plex => _plexSections(),
                     SourceKind.dlna => _dlnaSections(),

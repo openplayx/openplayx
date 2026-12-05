@@ -47,6 +47,11 @@ class SourceKindIcon extends StatelessWidget {
         width: inner,
         height: inner,
       ),
+      SourceKind.googledrive => SvgPicture.asset(
+        'assets/branding/googledrive.svg',
+        width: inner,
+        height: inner,
+      ),
       SourceKind.ftp => glyph(LucideIcons.hardDrive, const Color(0xFF8B5CF6)),
       SourceKind.sftp => glyph(LucideIcons.terminal, const Color(0xFF10B981)),
       SourceKind.s3 => glyph(LucideIcons.database, const Color(0xFFF97316)),

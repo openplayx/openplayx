@@ -22,7 +22,9 @@ class SourceSchemas {
     configSchema: PluginConfigSchema(
       version: 2,
       fields: switch (kind) {
-        SourceKind.onedrive || SourceKind.dropbox => [],
+        SourceKind.onedrive ||
+        SourceKind.dropbox ||
+        SourceKind.googledrive => [],
         SourceKind.local => [
           ConfigField(
             'address',

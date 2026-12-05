@@ -4660,7 +4660,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncConsent =>
-      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
+      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox、Google Drive 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
 
   @override
   String syncCatalogProgress(int done, int total) {
@@ -10126,7 +10126,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncConsent =>
-      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
+      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox、Google Drive 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
 
   @override
   String syncCatalogProgress(int done, int total) {
@@ -15592,7 +15592,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncConsent =>
-      '本機的網路來源（SMB、WebDAV、堅果雲、123 雲盤、FTP、SFTP、S3）和媒體伺服器（Jellyfin、Emby、Plex）會自動加入同步空間，密碼和權杖以空間金鑰加密，並上傳已掃描的媒體目錄和觀看記錄。OneDrive、Dropbox 只同步帳號和資料夾，其他裝置需自行登入。本機資料夾和 DLNA 留在本機。現有本機觀看記錄不會自動匯入。';
+      '本機的網路來源（SMB、WebDAV、堅果雲、123 雲盤、FTP、SFTP、S3）和媒體伺服器（Jellyfin、Emby、Plex）會自動加入同步空間，密碼和權杖以空間金鑰加密，並上傳已掃描的媒體目錄和觀看記錄。OneDrive、Dropbox、Google Drive 只同步帳號和資料夾，其他裝置需自行登入。本機資料夾和 DLNA 留在本機。現有本機觀看記錄不會自動匯入。';
 
   @override
   String syncCatalogProgress(int done, int total) {

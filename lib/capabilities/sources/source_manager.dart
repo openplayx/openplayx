@@ -19,6 +19,7 @@ import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/cloud_file_source.dart';
 import '../../data/sources/onedrive_source.dart';
 import '../../data/sources/dropbox_source.dart';
+import '../../data/sources/google_drive_source.dart';
 import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
@@ -58,6 +59,16 @@ SourceCapability createSourceProvider(
     ownsSession: ownsCloudSession,
   ),
   SourceKind.dropbox => DropboxSource(
+    config,
+    cloudSession ??
+        CloudTokenSession(
+          config.kind,
+          CloudTokens.decode(secret),
+          persist: (_) async {},
+        ),
+    ownsSession: ownsCloudSession,
+  ),
+  SourceKind.googledrive => GoogleDriveSource(
     config,
     cloudSession ??
         CloudTokenSession(

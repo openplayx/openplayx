@@ -14,41 +14,62 @@ import 'source_config.dart';
 /// Public application IDs are supplied by the publisher, never by end users.
 class CloudOAuthApp {
   CloudOAuthApp(this.kind, {String? clientId, Uri? redirect})
-    : clientId =
-          clientId ??
-          (kind == SourceKind.onedrive
-              ? const String.fromEnvironment('ONEDRIVE_CLIENT_ID')
-              : const String.fromEnvironment('DROPBOX_CLIENT_ID')),
-      redirect =
-          redirect ??
-          Uri.parse(
-            kind == SourceKind.onedrive
-                ? const String.fromEnvironment(
-                    'ONEDRIVE_REDIRECT_URI',
-                    defaultValue: 'com.openplayx.app://oauth/onedrive',
-                  )
-                : const String.fromEnvironment(
-                    'DROPBOX_REDIRECT_URI',
-                    defaultValue: 'com.openplayx.app://oauth/dropbox',
-                  ),
-          );
+    : clientId = clientId ?? _clientId(kind),
+      redirect = redirect ?? _redirect(kind, clientId ?? _clientId(kind));
+
+  static String _clientId(SourceKind kind) => switch (kind) {
+    SourceKind.onedrive => const String.fromEnvironment('ONEDRIVE_CLIENT_ID'),
+    SourceKind.googledrive => const String.fromEnvironment(
+      'GOOGLE_DRIVE_CLIENT_ID',
+    ),
+    _ => const String.fromEnvironment('DROPBOX_CLIENT_ID'),
+  };
+
+  /// Google accepts only its reverse client ID as a native app scheme.
+  static Uri _redirect(
+    SourceKind kind,
+    String clientId,
+  ) => Uri.parse(switch (kind) {
+    SourceKind.onedrive => const String.fromEnvironment(
+      'ONEDRIVE_REDIRECT_URI',
+      defaultValue: 'com.openplayx.app://oauth/onedrive',
+    ),
+    SourceKind.googledrive =>
+      const String.fromEnvironment('GOOGLE_DRIVE_REDIRECT_URI').isNotEmpty
+          ? const String.fromEnvironment('GOOGLE_DRIVE_REDIRECT_URI')
+          : clientId.endsWith(_googleSuffix)
+          ? 'com.googleusercontent.apps.'
+                '${clientId.substring(0, clientId.length - _googleSuffix.length)}'
+                ':/oauth2redirect'
+          : 'com.openplayx.app://oauth/googledrive',
+    _ => const String.fromEnvironment(
+      'DROPBOX_REDIRECT_URI',
+      defaultValue: 'com.openplayx.app://oauth/dropbox',
+    ),
+  });
+  static const _googleSuffix = '.apps.googleusercontent.com';
+
   bool get configured => clientId.isNotEmpty;
   final SourceKind kind;
   final String clientId;
   final Uri redirect;
-  Uri get authorize => Uri.parse(
-    kind == SourceKind.onedrive
-        ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
-        : 'https://www.dropbox.com/oauth2/authorize',
-  );
-  Uri get token => Uri.parse(
-    kind == SourceKind.onedrive
-        ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
-        : 'https://api.dropboxapi.com/oauth2/token',
-  );
-  String get scope => kind == SourceKind.onedrive
-      ? 'Files.Read offline_access'
-      : 'files.metadata.read files.content.read';
+  Uri get authorize => Uri.parse(switch (kind) {
+    SourceKind.onedrive =>
+      'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize',
+    SourceKind.googledrive => 'https://accounts.google.com/o/oauth2/v2/auth',
+    _ => 'https://www.dropbox.com/oauth2/authorize',
+  });
+  Uri get token => Uri.parse(switch (kind) {
+    SourceKind.onedrive =>
+      'https://login.microsoftonline.com/consumers/oauth2/v2.0/token',
+    SourceKind.googledrive => 'https://oauth2.googleapis.com/token',
+    _ => 'https://api.dropboxapi.com/oauth2/token',
+  });
+  String get scope => switch (kind) {
+    SourceKind.onedrive => 'Files.Read offline_access',
+    SourceKind.googledrive => 'https://www.googleapis.com/auth/drive.readonly',
+    _ => 'files.metadata.read files.content.read',
+  };
 }
 
 class CloudTokens {
@@ -99,6 +120,11 @@ class CloudOAuthAttempt {
       ).replaceAll('=', ''),
       if (app.kind == SourceKind.dropbox) 'token_access_type': 'offline',
       if (app.kind == SourceKind.onedrive) 'prompt': 'select_account',
+      // Google returns a refresh token only for offline access with consent.
+      if (app.kind == SourceKind.googledrive) ...{
+        'access_type': 'offline',
+        'prompt': 'select_account consent',
+      },
     },
   );
   String? code(Uri callback) {

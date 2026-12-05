@@ -23,7 +23,7 @@ documentation use MIT; that grant does not relicense third-party components.
 | Other Dart packages | `pubspec.lock` and resolved package configuration | [Resolved package license snapshot](LICENSES/DART_PACKAGES.txt), including development tools |
 | Go dependencies | `native/remote_access/go.mod` and `go.sum` | Preserve licenses from every module used in the release build, including transitive modules |
 | Media-server branding | [Branding inventory](assets/branding/README.md#第三方媒体服务器标识) | Plex, Jellyfin and Emby SVG provenance and licensing remain unverified; see the inventory for current records |
-| Cloud-drive branding | [Branding inventory](assets/branding/README.md#网盘品牌标识) | OneDrive SVG from Microsoft's product-icon CDN, subject to Microsoft brand terms; Dropbox SVG from Simple Icons (CC0 1.0), with brand rights retained by Dropbox |
+| Cloud-drive branding | [Branding inventory](assets/branding/README.md#网盘品牌标识) | OneDrive SVG from Microsoft's product-icon CDN, subject to Microsoft brand terms; Dropbox and Google Drive SVGs from Simple Icons (CC0 1.0), with brand rights retained by Dropbox and Google |
 
 The FFmpeg bridge is the public [package-ffmpeg](https://github.com/openplayx/package-ffmpeg)
 repository and records its own licensing status. The app's root license does

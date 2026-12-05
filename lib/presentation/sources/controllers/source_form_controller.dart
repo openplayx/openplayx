@@ -12,7 +12,6 @@ import '../../../data/sources/source_connection.dart';
 import '../../../data/sources/source_sign_in.dart';
 import '../../../data/sources/cloud_oauth.dart';
 import '../../../data/sources/cloud_file_source.dart';
-import '../../../data/sources/onedrive_source.dart';
 import '../../../l10n/l10n.dart';
 import '../../shared/components/forms/secret_input.dart';
 
@@ -521,7 +520,7 @@ class SourceFormController extends ChangeNotifier {
     ) as CloudFileSource;
     try {
       final folder = await provider.root();
-      if (provider is OneDriveSource) _cloudDriveId = await provider.driveId;
+      _cloudDriveId = await provider.accountId ?? '';
       _cloudRootId = folder.id;
       _cloudFolderName = folder.name;
       final folders = <SourceEntry>[];
@@ -642,7 +641,9 @@ class SourceFormController extends ChangeNotifier {
       if (_kind.oauth) await _loadCloudFolders();
       var draft = _draft();
       switch (_kind) {
-        case SourceKind.onedrive || SourceKind.dropbox:
+        case SourceKind.onedrive ||
+            SourceKind.dropbox ||
+            SourceKind.googledrive:
           secret = _cloudTokens?.encode() ?? '';
           await manager.testDraft(draft, secret);
         case SourceKind.local || SourceKind.dlna:

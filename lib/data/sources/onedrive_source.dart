@@ -85,6 +85,9 @@ class OneDriveSource extends CloudFileSource {
   }
 
   @override
+  Future<String?> get accountId => driveId;
+
+  @override
   Future<CloudFile> metadata(String id) async {
     await _initialize();
     return _file(await api(Uri.parse('https://$apiHost${itemPath(id)}')));

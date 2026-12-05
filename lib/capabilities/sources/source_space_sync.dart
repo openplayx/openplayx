@@ -37,6 +37,7 @@ class SourceSpaceSync {
     SourceKind.emby,
     SourceKind.onedrive,
     SourceKind.dropbox,
+    SourceKind.googledrive,
   };
 
   static bool eligible(SourceConfig c) =>

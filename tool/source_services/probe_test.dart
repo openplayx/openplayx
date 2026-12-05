@@ -54,7 +54,7 @@ Future<void> _probe() async {
     }
     // Same construction as SourceManager, which can't load under plain Dart.
     final SourceCapability source = switch (kind) {
-      SourceKind.onedrive || SourceKind.dropbox =>
+      SourceKind.onedrive || SourceKind.dropbox || SourceKind.googledrive =>
         throw UnsupportedError('Cloud sources require real OAuth accounts'),
       SourceKind.local => LocalFolderPlugin(config),
       SourceKind.smb => SmbPlugin(config, secret),

@@ -31,7 +31,7 @@ OpenPlayX is under active development. This overview follows the current source;
 | --- | --- |
 | Playback | Engine routing/fallback, seek, speed, audio/subtitle selection, keyboard controls and platform-specific Picture-in-Picture |
 | Sources | Local folders, SMB, WebDAV, FTP, SFTP, S3, Plex, Jellyfin, Emby and DLNA; capabilities vary by adapter |
-| Cloud drives | Jianguoyun/123 WebDAV presets and read-only OneDrive and Dropbox; OAuth requires publisher configuration |
+| Cloud drives | Jianguoyun/123 WebDAV presets and read-only OneDrive, Dropbox and Google Drive; OAuth requires publisher configuration |
 | Library | Scan, search, filters, watch progress, seasons/episodes, extras and resource versions |
 | Metadata | Filename parsing, NFO/artwork import, TMDB matching, candidate review, field locks and artwork selection |
 | AI and tools | OpenAI-compatible models, streaming chat, bounded capability tools, MCP connections and confirmation for sensitive actions |

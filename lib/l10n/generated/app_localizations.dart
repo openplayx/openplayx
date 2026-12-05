@@ -8928,7 +8928,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncConsent.
   ///
   /// In en, this message translates to:
-  /// **'Network sources on this device (SMB, WebDAV, Jianguoyun, 123 Cloud Drive, FTP, SFTP, S3) and media servers (Jellyfin, Emby, Plex) join the space automatically, with passwords and tokens encrypted by the space key; their scanned media and watch records are uploaded. OneDrive and Dropbox share only the account and folder, and each device signs in itself. Local folders and DLNA stay on this device. Existing local watch records are not imported automatically.'**
+  /// **'Network sources on this device (SMB, WebDAV, Jianguoyun, 123 Cloud Drive, FTP, SFTP, S3) and media servers (Jellyfin, Emby, Plex) join the space automatically, with passwords and tokens encrypted by the space key; their scanned media and watch records are uploaded. OneDrive, Dropbox and Google Drive share only the account and folder, and each device signs in itself. Local folders and DLNA stay on this device. Existing local watch records are not imported automatically.'**
   String get syncConsent;
 
   /// No description provided for @syncCatalogProgress.

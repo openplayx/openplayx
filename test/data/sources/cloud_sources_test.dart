@@ -10,6 +10,7 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/source_secure_store.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/dropbox_source.dart';
+import 'package:openplayx/data/sources/google_drive_source.dart';
 import 'package:openplayx/data/sources/onedrive_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -518,7 +519,11 @@ void main() {
             '@odata.nextLink': 'https://attacker.invalid/stolen',
           });
         }
-        return Response(200, {'id': 'root!1', 'name': 'root', 'folder': <String, Object?>{}});
+        return Response(200, {
+          'id': 'root!1',
+          'name': 'root',
+          'folder': <String, Object?>{},
+        });
       });
       final source = OneDriveSource(
         config(SourceKind.onedrive),
@@ -679,5 +684,211 @@ void main() {
     reader.close(force: true);
     await stream.release();
     await source.dispose();
+  });
+
+  test(
+    'Google sign-in uses the reverse client ID and asks for offline access',
+    () {
+      final app = CloudOAuthApp(
+        SourceKind.googledrive,
+        clientId: '123-abc.apps.googleusercontent.com',
+      );
+      expect(
+        app.redirect.toString(),
+        'com.googleusercontent.apps.123-abc:/oauth2redirect',
+      );
+      final attempt = CloudOAuthAttempt(app);
+      final login = attempt.loginUri;
+      expect(login.host, 'accounts.google.com');
+      expect(login.queryParameters['access_type'], 'offline');
+      expect(login.queryParameters['prompt'], contains('consent'));
+      expect(
+        login.queryParameters['scope'],
+        'https://www.googleapis.com/auth/drive.readonly',
+      );
+      expect(
+        attempt.code(
+          app.redirect.replace(
+            queryParameters: {'state': attempt.state, 'code': 'ok'},
+          ),
+        ),
+        'ok',
+      );
+      expect(app.token.host, 'oauth2.googleapis.com');
+    },
+  );
+
+  group('Google Drive', () {
+    Map<String, dynamic> file(
+      String id,
+      String name, {
+      String type = 'video/mp4',
+      String parent = 'root-id',
+    }) => {
+      'id': id,
+      'name': name,
+      'mimeType': type,
+      'size': '42',
+      'parents': [parent],
+    };
+
+    Client drive({String account = 'me', List<Uri>? seen}) => Client((r) {
+      seen?.add(r.uri);
+      expect(r.uri.host, 'www.googleapis.com');
+      expect(r.headers.value('authorization'), 'Bearer access');
+      final path = r.uri.path;
+      if (path == '/drive/v3/about') {
+        return Response(200, {
+          'user': {'permissionId': account},
+        });
+      }
+      if (path == '/drive/v3/files/root') {
+        return Response(200, {
+          'id': 'root-id',
+          'name': 'My Drive',
+          'mimeType': GoogleDriveSource.folderType,
+        });
+      }
+      if (path == '/drive/v3/files') {
+        final token = r.uri.queryParameters['pageToken'];
+        return Response(
+          200,
+          token == null
+              ? {
+                  'nextPageToken': 'page-2',
+                  'files': [
+                    file(
+                      'movies',
+                      'Movies',
+                      type: GoogleDriveSource.folderType,
+                    ),
+                    file(
+                      'doc',
+                      'Notes',
+                      type: 'application/vnd.google-apps.document',
+                    ),
+                    file(
+                      'link',
+                      'Shortcut',
+                      type: 'application/vnd.google-apps.shortcut',
+                    ),
+                  ],
+                }
+              : {
+                  'files': [file('movie', 'movie.mp4')],
+                },
+        );
+      }
+      final id = r.uri.pathSegments.last;
+      return Response(
+        200,
+        id == 'root-id'
+            ? {
+                'id': 'root-id',
+                'name': 'My Drive',
+                'mimeType': GoogleDriveSource.folderType,
+              }
+            : file(id, '$id.mp4'),
+      );
+    });
+
+    test('lists My Drive, skipping Google Docs and shortcuts', () async {
+      final seen = <Uri>[];
+      final source = GoogleDriveSource(
+        config(SourceKind.googledrive),
+        session(SourceKind.googledrive),
+        client: drive(seen: seen),
+      );
+      addTearDown(source.dispose);
+      expect(await source.accountId, 'me');
+      final page = await source.browse(const BrowseRequest(limit: 10), context);
+      expect(page.entries.map((e) => e.name), ['Movies', 'movie.mp4']);
+      expect(page.entries.first.isFolder, isTrue);
+      expect(page.entries.last.size, 42);
+      final query = seen
+          .firstWhere((u) => u.path == '/drive/v3/files')
+          .queryParameters['q'];
+      expect(query, "'root-id' in parents and trashed = false");
+    });
+
+    test('rejects query-shaped IDs and another account', () async {
+      final source = GoogleDriveSource(
+        config(SourceKind.googledrive),
+        session(SourceKind.googledrive),
+        client: drive(),
+      );
+      addTearDown(source.dispose);
+      await expectLater(
+        source.browse(
+          const BrowseRequest(
+            node: ResourceRef('account-a', "x' or name contains '"),
+          ),
+          context,
+        ),
+        throwsA(
+          isA<PluginException>().having(
+            (e) => e.code,
+            'code',
+            'permissionDenied',
+          ),
+        ),
+      );
+      final other = GoogleDriveSource(
+        config(SourceKind.googledrive).copyWith(cloudDriveId: 'someone-else'),
+        session(SourceKind.googledrive),
+        client: drive(),
+      );
+      addTearDown(other.dispose);
+      await expectLater(
+        other.root(),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'authRequired'),
+        ),
+      );
+    });
+
+    test('media requests carry the bearer only to the Drive API', () async {
+      final client = Client((r) {
+        if (r.uri.host == 'www.googleapis.com' &&
+            r.uri.queryParameters['alt'] == 'media') {
+          expect(r.headers.value('authorization'), 'Bearer access');
+          expect(r.followRedirects, isFalse);
+          return Response(
+            302,
+            {},
+            headers: {'location': 'https://doc-0.googleusercontent.com/m'},
+          );
+        }
+        if (r.uri.host == 'doc-0.googleusercontent.com') {
+          expect(r.headers.value('authorization'), isNull);
+          expect(r.headers.value('range'), 'bytes=0-2');
+          return Response(
+            206,
+            [1, 2, 3],
+            raw: true,
+            headers: {'content-range': 'bytes 0-2/42', 'content-length': '3'},
+          );
+        }
+        return drive().handler(r);
+      });
+      final source = GoogleDriveSource(
+        config(SourceKind.googledrive),
+        session(SourceKind.googledrive),
+        client: client,
+      );
+      addTearDown(source.dispose);
+      final stream = await source.resolve(
+        const ResolveRequest(ResourceRef('account-a', 'movie')),
+        context,
+      );
+      final reader = HttpClient();
+      addTearDown(() => reader.close(force: true));
+      final request = await reader.getUrl(stream.uri);
+      request.headers.set('Range', 'bytes=0-2');
+      final response = await request.close();
+      expect(response.statusCode, 206);
+      expect(await response.expand((c) => c).toList(), [1, 2, 3]);
+      await stream.release();
+    });
   });
 }

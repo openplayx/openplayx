@@ -31,7 +31,7 @@
 | --- | --- |
 | 播放 | 引擎路由及回退、定位、倍速、音轨与字幕选择、键盘控制和平台相关画中画 |
 | 来源 | 本地文件夹、SMB、WebDAV、FTP、SFTP、S3、Plex、Jellyfin、Emby、DLNA；能力因适配器而异 |
-| 网盘 | 坚果云/123 WebDAV 预设及 OneDrive、Dropbox 只读适配；OAuth 需要发布者配置 |
+| 网盘 | 坚果云/123 WebDAV 预设及 OneDrive、Dropbox、Google Drive 只读适配；OAuth 需要发布者配置 |
 | 媒体库 | 扫描、搜索、筛选、观看进度、季集、花絮和资源版本 |
 | 元数据 | 文件名解析、NFO/图片导入、TMDB 匹配、候选确认、字段锁定与海报选择 |
 | AI 与工具 | OpenAI 兼容模型、流式对话、受限基础能力工具、MCP 连接与敏感操作确认 |
