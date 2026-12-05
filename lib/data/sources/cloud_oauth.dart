@@ -13,23 +13,16 @@ import 'source_config.dart';
 
 /// Public application IDs are supplied by the publisher, never by end users.
 class CloudOAuthApp {
-  CloudOAuthApp(this.kind, {String? clientId, Uri? redirect, Uri? broker})
-    : broker =
-          broker ??
-          Uri.tryParse(const String.fromEnvironment('BAIDU_OAUTH_BROKER')),
-      clientId =
+  CloudOAuthApp(this.kind, {String? clientId, Uri? redirect})
+    : clientId =
           clientId ??
-          (kind == SourceKind.baidu
-              ? const String.fromEnvironment('BAIDU_CLIENT_ID')
-              : kind == SourceKind.onedrive
+          (kind == SourceKind.onedrive
               ? const String.fromEnvironment('ONEDRIVE_CLIENT_ID')
               : const String.fromEnvironment('DROPBOX_CLIENT_ID')),
       redirect =
           redirect ??
           Uri.parse(
-            kind == SourceKind.baidu
-                ? 'com.openplayx.app://oauth/baidu'
-                : kind == SourceKind.onedrive
+            kind == SourceKind.onedrive
                 ? const String.fromEnvironment(
                     'ONEDRIVE_REDIRECT_URI',
                     defaultValue: 'com.openplayx.app://oauth/onedrive',
@@ -39,40 +32,21 @@ class CloudOAuthApp {
                     defaultValue: 'com.openplayx.app://oauth/dropbox',
                   ),
           );
-  final Uri? broker;
-  bool get configured =>
-      clientId.isNotEmpty &&
-      (kind != SourceKind.baidu ||
-          (broker != null &&
-              broker!.scheme == 'https' &&
-              broker!.host.isNotEmpty &&
-              broker!.userInfo.isEmpty &&
-              !broker!.hasQuery &&
-              !broker!.hasFragment));
+  bool get configured => clientId.isNotEmpty;
   final SourceKind kind;
   final String clientId;
   final Uri redirect;
-  Uri get authorize => kind == SourceKind.baidu
-      ? broker!.resolve(
-          '${broker!.path.replaceFirst(RegExp(r"/+$"), "")}/authorize',
-        )
-      : Uri.parse(
-          kind == SourceKind.onedrive
-              ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
-              : 'https://www.dropbox.com/oauth2/authorize',
-        );
-  Uri get token => kind == SourceKind.baidu
-      ? broker!.resolve(
-          '${broker!.path.replaceFirst(RegExp(r"/+$"), "")}/token',
-        )
-      : Uri.parse(
-          kind == SourceKind.onedrive
-              ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
-              : 'https://api.dropboxapi.com/oauth2/token',
-        );
-  String get scope => kind == SourceKind.baidu
-      ? 'basic,netdisk'
-      : kind == SourceKind.onedrive
+  Uri get authorize => Uri.parse(
+    kind == SourceKind.onedrive
+        ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
+        : 'https://www.dropbox.com/oauth2/authorize',
+  );
+  Uri get token => Uri.parse(
+    kind == SourceKind.onedrive
+        ? 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
+        : 'https://api.dropboxapi.com/oauth2/token',
+  );
+  String get scope => kind == SourceKind.onedrive
       ? 'Files.Read offline_access'
       : 'files.metadata.read files.content.read';
 }
@@ -220,9 +194,6 @@ class CloudOAuth {
       );
       if (response.statusCode != 200) {
         await response.drain<void>();
-        if (response.statusCode == 503 && app.kind == SourceKind.baidu) {
-          throw PluginException('unsupported', appStrings.cloudNotConfigured);
-        }
         if (response.statusCode == 429 || response.statusCode >= 500) {
           throw PluginException(
             'networkUnavailable',

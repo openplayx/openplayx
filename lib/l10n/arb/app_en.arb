@@ -2064,8 +2064,6 @@
   "detailNoCatalogInfo": "No movie or TV details yet. This video can be played directly.",
   "detailPlaybackProgress": "Playback progress",
   "detailFiles": "Video files",
-  "baiduPermissionDenied": "Baidu Netdisk denied playback or file access. Check this account’s permissions, download entitlement and the app’s approved access.",
-  "baiduAllFiles": "Select all files",
   "voiceSettings": "Voice transcription",
   "voiceSettingsHint": "Audio uploads after recording. Stop to edit the text, or Send to transcribe and send.",
   "voiceSettingsError": "Check the transcription address, model and API key in settings. The key must be saved in secure local storage.",

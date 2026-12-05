@@ -13,7 +13,7 @@ SourceConfig sourceServiceConfig(
   kind: kind,
   name: '${kind.label} Test',
   address: switch (kind) {
-    SourceKind.onedrive || SourceKind.dropbox || SourceKind.baidu =>
+    SourceKind.onedrive || SourceKind.dropbox =>
       throw UnsupportedError('Cloud sources require real OAuth accounts'),
     SourceKind.local => '/',
     SourceKind.smb => 'smb://$host/media',

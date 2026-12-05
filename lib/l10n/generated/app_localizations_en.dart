@@ -4309,13 +4309,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailFiles => 'Video files';
 
   @override
-  String get baiduPermissionDenied =>
-      'Baidu Netdisk denied playback or file access. Check this account’s permissions, download entitlement and the app’s approved access.';
-
-  @override
-  String get baiduAllFiles => 'Select all files';
-
-  @override
   String get voiceSettings => 'Voice transcription';
 
   @override

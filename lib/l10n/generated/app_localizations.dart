@@ -7701,18 +7701,6 @@ abstract class AppLocalizations {
   /// **'Video files'**
   String get detailFiles;
 
-  /// No description provided for @baiduPermissionDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu Netdisk denied playback or file access. Check this account’s permissions, download entitlement and the app’s approved access.'**
-  String get baiduPermissionDenied;
-
-  /// No description provided for @baiduAllFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Select all files'**
-  String get baiduAllFiles;
-
   /// No description provided for @voiceSettings.
   ///
   /// In en, this message translates to:

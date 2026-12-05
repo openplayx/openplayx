@@ -57,7 +57,6 @@ void main() {
     await openForm(tester, MemorySources());
     await tester.tap(find.byKey(const ValueKey('source-kind')));
     await tester.pumpAndSettle();
-    expect(find.text('百度网盘'), findsNothing);
     for (final label in [
       'SMB',
       'WebDAV',

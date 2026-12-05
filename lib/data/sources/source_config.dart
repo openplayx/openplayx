@@ -7,7 +7,6 @@ enum SourceKind {
   webdav('WebDAV', files: true, scheme: 'http'),
   onedrive('OneDrive', files: true),
   dropbox('Dropbox', files: true),
-  baidu('百度网盘', files: true),
   ftp('FTP', files: true, scheme: 'ftp', standardPort: 21),
   sftp('SFTP', files: true, scheme: 'sftp', standardPort: 22),
   s3('S3', files: true, scheme: 'http'),
@@ -24,11 +23,6 @@ enum SourceKind {
     this.defaultPort,
   });
   final String _label;
-
-  /// Source types offered when adding a connection. Keep hidden types in the
-  /// enum so saved connections remain readable and editable.
-  static Iterable<SourceKind> get available =>
-      values.where((kind) => kind != baidu);
 
   /// Display name: the protocol or product name, localized for local folders.
   String get label => this == local ? appStrings.localFolder : _label;
@@ -49,7 +43,7 @@ enum SourceKind {
   bool get isHttp => scheme == 'http';
 
   /// Media servers that only work with a sign-in token.
-  bool get oauth => this == onedrive || this == dropbox || this == baidu;
+  bool get oauth => this == onedrive || this == dropbox;
 
   bool get requiresSecret =>
       oauth || this == plex || this == jellyfin || this == emby;

@@ -42,7 +42,6 @@ class SourceKindIcon extends StatelessWidget {
         width: inner,
         height: inner,
       ),
-      SourceKind.baidu => glyph(LucideIcons.cloud, const Color(0xFF2878FF)),
       SourceKind.dropbox => SvgPicture.asset(
         'assets/branding/dropbox.svg',
         width: inner,

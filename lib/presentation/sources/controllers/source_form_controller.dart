@@ -632,7 +632,7 @@ class SourceFormController extends ChangeNotifier {
       if (_kind.oauth) await _loadCloudFolders();
       var draft = _draft();
       switch (_kind) {
-        case SourceKind.onedrive || SourceKind.dropbox || SourceKind.baidu:
+        case SourceKind.onedrive || SourceKind.dropbox:
           secret = _cloudTokens?.encode() ?? '';
           await manager.testDraft(draft, secret);
         case SourceKind.local || SourceKind.dlna:

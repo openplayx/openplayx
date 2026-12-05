@@ -4028,12 +4028,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get detailFiles => '视频文件';
 
   @override
-  String get baiduPermissionDenied => '百度网盘限制了播放或文件访问，请检查账号权限、下载权益及应用获批权限。';
-
-  @override
-  String get baiduAllFiles => '选择全部文件';
-
-  @override
   String get voiceSettings => '语音转写';
 
   @override
@@ -9500,12 +9494,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get detailFiles => '视频文件';
 
   @override
-  String get baiduPermissionDenied => '百度网盘限制了播放或文件访问，请检查账号权限、下载权益及应用获批权限。';
-
-  @override
-  String get baiduAllFiles => '选择全部文件';
-
-  @override
   String get voiceSettings => '语音转写';
 
   @override
@@ -14970,12 +14958,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get detailFiles => '影片檔案';
-
-  @override
-  String get baiduPermissionDenied => '百度網盤限制了播放或檔案存取，請檢查帳號權限、下載權益及應用程式獲批權限。';
-
-  @override
-  String get baiduAllFiles => '選擇全部檔案';
 
   @override
   String get voiceSettings => '語音轉寫';

@@ -347,12 +347,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             description: _c.cloudFolderName,
             onTap: _c.busy ? null : () => _c.browseCloudFolder(),
           ),
-          if (_c.kind == SourceKind.baidu)
-            SettingsRow(
-              title: l.baiduAllFiles,
-              icon: AppIcons.folder,
-              onTap: _c.busy ? null : _c.selectAllCloudFiles,
-            ),
           if (_c.cloudCanBack)
             SettingsRow(
               title: l.backToParent,
@@ -596,7 +590,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                         enabled: !_c.busy && _c.initial == null,
                         options: {
                           for (final kind in {
-                            ...SourceKind.available,
+                            ...SourceKind.values,
                             if (_c.initial != null) _c.kind,
                           })
                             kind: _kindName(kind),
@@ -635,8 +629,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                 else
                   ...switch (_c.kind) {
                     SourceKind.onedrive ||
-                    SourceKind.dropbox ||
-                    SourceKind.baidu => _cloudSections(),
+                    SourceKind.dropbox => _cloudSections(),
                     SourceKind.local => _localSections(),
                     SourceKind.plex => _plexSections(),
                     SourceKind.dlna => _dlnaSections(),
