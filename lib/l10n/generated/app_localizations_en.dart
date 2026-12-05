@@ -4418,6 +4418,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remotePlatformLogin => 'Sign in';
 
   @override
+  String get remotePlatformGoogle => 'Continue with Google';
+
+  @override
+  String get remotePlatformApple => 'Continue with Apple';
+
+  @override
+  String get remotePlatformSocialEmailRequired =>
+      'Your email address is required. Allow access to your email (with Apple, sharing or hiding your email both work), then try again.';
+
+  @override
+  String get remotePlatformSocialFailed =>
+      'Sign-in did not complete. Please try again.';
+
+  @override
+  String get remotePlatformSocialUnavailable =>
+      'This sign-in method is not available yet.';
+
+  @override
   String get remotePlatformLogout => 'Sign out';
 
   @override

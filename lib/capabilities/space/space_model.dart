@@ -7,6 +7,7 @@ import '../../data/sync/sync_service.dart';
 import '../../data/sync/sync_space_identity.dart';
 import '../../data/sync/sync_store.dart';
 import '../../data/remote_access/relay_subscription.dart';
+import '../../data/remote_access/social_sign_in.dart';
 
 /// The application's Space boundary. Screens observe this model and submit
 /// business operations; transport, sync tables and key handling stay in this layer.
@@ -227,6 +228,13 @@ class SpaceModel extends ChangeNotifier {
 
   Future<void> login(String email, String password) =>
       _service.emailAccount.login(email, password);
+  Future<void> loginWithProvider(SocialCredential credential) =>
+      _service.emailAccount.loginWithProvider(
+        credential.provider.name,
+        credential.idToken,
+        nonce: credential.nonce,
+        displayName: credential.displayName,
+      );
   Future<void> requestRegistration(String email) =>
       _service.emailAccount.requestRegistration(email);
   Future<void> completeRegistration(

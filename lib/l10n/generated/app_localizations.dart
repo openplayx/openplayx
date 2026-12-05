@@ -7887,6 +7887,36 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get remotePlatformLogin;
 
+  /// No description provided for @remotePlatformGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get remotePlatformGoogle;
+
+  /// No description provided for @remotePlatformApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get remotePlatformApple;
+
+  /// No description provided for @remotePlatformSocialEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address is required. Allow access to your email (with Apple, sharing or hiding your email both work), then try again.'**
+  String get remotePlatformSocialEmailRequired;
+
+  /// No description provided for @remotePlatformSocialFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not complete. Please try again.'**
+  String get remotePlatformSocialFailed;
+
+  /// No description provided for @remotePlatformSocialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not available yet.'**
+  String get remotePlatformSocialUnavailable;
+
   /// No description provided for @remotePlatformLogout.
   ///
   /// In en, this message translates to:

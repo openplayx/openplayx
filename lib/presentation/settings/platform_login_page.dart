@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/remote_access/relay_subscription.dart';
+import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/forms/form_actions.dart';
@@ -16,11 +17,18 @@ class PlatformLoginPage extends StatefulWidget {
     this.email,
     required this.login,
     this.register,
+    this.socialProviders = const [],
+    this.socialLogin,
   });
 
   final String? email;
   final Future<String?> Function()? register;
   final Future<void> Function(String email, String password) login;
+
+  /// Google/Apple sign-in shown above the password form. [socialLogin]
+  /// returns false when the user cancels at the provider.
+  final List<SocialProvider> socialProviders;
+  final Future<bool> Function(SocialProvider provider)? socialLogin;
 
   @override
   State<PlatformLoginPage> createState() => _PlatformLoginPageState();
@@ -73,6 +81,41 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
     }
   }
 
+  Future<void> _social(SocialProvider provider) async {
+    if (_busy) return;
+    final l = AppLocalizations.of(context);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final done = await widget.socialLogin!(provider);
+      if (!mounted) return;
+      if (done) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _busy = false);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final code = error is RelayApiException
+          ? error.code
+          : error is SocialSignInException
+          ? error.code
+          : null;
+      setState(() {
+        _busy = false;
+        _error = switch (code) {
+          'oauth_email_required' => l.remotePlatformSocialEmailRequired,
+          'oauth_not_configured' => l.remotePlatformSocialUnavailable,
+          'invalid_login' => l.errSignInFailed,
+          _ => l.remotePlatformSocialFailed,
+        };
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -84,6 +127,26 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
         body: OrderedAutofillGroup(
           child: SettingsListView(
             children: [
+              if (widget.socialLogin != null &&
+                  widget.socialProviders.isNotEmpty)
+                SettingsSection(
+                  children: [
+                    for (final provider in widget.socialProviders)
+                      ShadButton.outline(
+                        key: ValueKey('social-login-${provider.name}'),
+                        width: double.infinity,
+                        onPressed: _busy ? null : () => _social(provider),
+                        leading: provider == SocialProvider.apple
+                            ? const Icon(Icons.apple, size: 18)
+                            : null,
+                        child: Text(
+                          provider == SocialProvider.apple
+                              ? l.remotePlatformApple
+                              : l.remotePlatformGoogle,
+                        ),
+                      ),
+                  ],
+                ),
               SettingsSection(
                 children: [
                   ShadInput(

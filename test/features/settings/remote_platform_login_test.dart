@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/remote_access/social_sign_in.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 
 import 'package:openplayx/presentation/settings/platform_login_page.dart';
@@ -17,6 +18,65 @@ import '../../app_test_host.dart';
 import '../../data/remote_access/relay_subscription_test.dart' show profile;
 
 void main() {
+  testWidgets(
+    'Google/Apple sign-in requires email, stays on cancel, pops on success',
+    (tester) async {
+      final results = <Object>[
+        false,
+        const RelayApiException('oauth_email_required', 400),
+        true,
+      ];
+      final used = <SocialProvider>[];
+      bool? popped;
+      await tester.pumpWidget(
+        TestApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                popped = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => PlatformLoginPage(
+                      login: (_, _) async {},
+                      socialProviders: SocialProvider.values,
+                      socialLogin: (provider) async {
+                        used.add(provider);
+                        final next = results.removeAt(0);
+                        if (next is Exception) throw next;
+                        return next as bool;
+                      },
+                    ),
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final google = find.byKey(const ValueKey('social-login-google'));
+      final apple = find.byKey(const ValueKey('social-login-apple'));
+      expect(google, findsOneWidget);
+      expect(apple, findsOneWidget);
+      await tester.tap(google);
+      await tester.pumpAndSettle();
+      expect(google, findsOneWidget, reason: 'cancel keeps the page');
+      await tester.tap(apple);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('需要获取你的邮箱地址'), findsOneWidget);
+      await tester.tap(apple);
+      await tester.pumpAndSettle();
+      expect(used, [
+        SocialProvider.google,
+        SocialProvider.apple,
+        SocialProvider.apple,
+      ]);
+      expect(popped, isTrue);
+    },
+  );
+
   testWidgets(
     'pending login shows progress, blocks duplicates, and retries in place',
     (tester) async {

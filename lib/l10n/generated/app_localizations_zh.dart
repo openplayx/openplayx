@@ -4125,6 +4125,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remotePlatformLogin => '登录平台账号';
 
   @override
+  String get remotePlatformGoogle => '使用谷歌账号登录';
+
+  @override
+  String get remotePlatformApple => '通过 Apple 登录';
+
+  @override
+  String get remotePlatformSocialEmailRequired =>
+      '需要获取你的邮箱地址。请允许共享邮箱（Apple 登录可选择共享或隐藏邮箱）后重试。';
+
+  @override
+  String get remotePlatformSocialFailed => '登录未完成，请重试。';
+
+  @override
+  String get remotePlatformSocialUnavailable => '该登录方式暂不可用。';
+
+  @override
   String get remotePlatformLogout => '退出平台账号';
 
   @override
@@ -9718,6 +9734,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remotePlatformLogin => '登录平台账号';
 
   @override
+  String get remotePlatformGoogle => '使用谷歌账号登录';
+
+  @override
+  String get remotePlatformApple => '通过 Apple 登录';
+
+  @override
+  String get remotePlatformSocialEmailRequired =>
+      '需要获取你的邮箱地址。请允许共享邮箱（Apple 登录可选择共享或隐藏邮箱）后重试。';
+
+  @override
+  String get remotePlatformSocialFailed => '登录未完成，请重试。';
+
+  @override
+  String get remotePlatformSocialUnavailable => '该登录方式暂不可用。';
+
+  @override
   String get remotePlatformLogout => '退出平台账号';
 
   @override
@@ -15309,6 +15341,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get remotePlatformLogin => '登录平台账号';
+
+  @override
+  String get remotePlatformGoogle => '使用 Google 帳號登入';
+
+  @override
+  String get remotePlatformApple => '透過 Apple 登入';
+
+  @override
+  String get remotePlatformSocialEmailRequired =>
+      '需要取得你的電子郵件地址。請允許分享電子郵件（Apple 登入可選擇分享或隱藏電子郵件）後重試。';
+
+  @override
+  String get remotePlatformSocialFailed => '登入未完成，請重試。';
+
+  @override
+  String get remotePlatformSocialUnavailable => '此登入方式暫不可用。';
 
   @override
   String get remotePlatformLogout => '退出平台账号';

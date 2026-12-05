@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/space/space_model.dart';
+import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -129,6 +130,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             builder: (_) => PlatformLoginPage(
               email: sync.email,
               login: sync.login,
+              socialProviders: SocialProvider.values
+                  .where(SocialSignIn.available)
+                  .toList(),
+              socialLogin: _socialLogin,
               register: () => Navigator.of(context).push<String>(
                 MaterialPageRoute(
                   builder: (_) => PlatformRegisterPage(
@@ -142,6 +147,13 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ) ??
         false;
+  }
+
+  Future<bool> _socialLogin(SocialProvider provider) async {
+    final credential = await SocialSignIn.signIn(provider);
+    if (credential == null) return false;
+    await sync.loginWithProvider(credential);
+    return true;
   }
 
   Future<bool> _registerWithEmail() async {

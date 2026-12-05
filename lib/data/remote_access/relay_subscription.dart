@@ -265,6 +265,32 @@ class RelaySubscription {
       method: 'POST',
       body: {'email': email.trim(), 'password': password, 'clientType': 'app'},
     );
+    await _adopt(tokens, email.trim());
+  });
+
+  /// Google/Apple sign-in. The API verifies the provider ID token and only
+  /// accepts a provider-verified email; the account email comes from the API.
+  Future<void> loginWithProvider(
+    String provider,
+    String idToken, {
+    String? nonce,
+    String? displayName,
+  }) => _serial(() async {
+    final tokens = await _request(
+      '/v1/auth/sessions/oauth',
+      method: 'POST',
+      body: {
+        'provider': provider,
+        'idToken': idToken,
+        'clientType': 'app',
+        if (nonce != null) 'nonce': nonce,
+        if (displayName != null) 'displayName': displayName,
+      },
+    );
+    await _adopt(tokens, null);
+  });
+
+  Future<void> _adopt(Map<String, dynamic> tokens, String? email) async {
     final profile = await _request(
       '/v1/auth/accounts/current',
       token: tokens['accessToken'] as String,
@@ -272,13 +298,14 @@ class RelaySubscription {
     _session = {
       ...tokens,
       'userId': profile['userId'],
-      'email': email.trim(),
+      'email': email ?? profile['email'] as String?,
       'expiresAt': DateTime.now()
           .add(Duration(seconds: tokens['expiresIn'] as int))
           .toIso8601String(),
     };
     _save();
-  });
+  }
+
   Future<Map<String, dynamic>> _authenticated(
     String path, {
     String method = 'GET',
