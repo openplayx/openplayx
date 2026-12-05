@@ -25,7 +25,7 @@ import '../../data/files/local_media_picker.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../library/home_page.dart';
-import '../sources/add_video_page.dart';
+import '../sources/add_source_flow.dart';
 import '../../app/navigation/app_destination.dart';
 import '../player/player_page.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
@@ -664,9 +664,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           trailing: [
             // Plain ghost icon, same look as the add button on Sources.
             Tooltip(
-              message: l.addVideo,
+              message: l.addSource,
               child: Semantics(
-                label: l.addVideo,
+                label: l.addSource,
                 button: true,
                 excludeSemantics: true,
                 child: ShadIconButton.ghost(
@@ -683,11 +683,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         );
 
   Future<void> _addVideo() async {
-    final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'AddVideoPage'),
-        builder: (_) => AddVideoPage(sources: _sources, library: _library!),
-      ),
+    final added = await openAddSource(
+      context,
+      _sources,
+      library: _library,
+      addToHome: true,
     );
     if (mounted) {
       if (added == true) _homeRevealRevision++;

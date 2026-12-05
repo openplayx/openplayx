@@ -15,6 +15,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
 import '../player/player_page_test.dart' show FakeBackend;
+import 'connector_source_setup_test.dart' show DiscoveredSources;
 import 'source_flow_test.dart' show MemorySources;
 
 class PagedSources extends MemorySources {
@@ -32,6 +33,13 @@ class PagedSources extends MemorySources {
       SourceEntry(ResourceRef(id, '/first.mp4'), 'First.mp4', isFolder: false),
     ], nextOffset: 100);
   }
+}
+
+Future<void> _chooseSmb(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('source-kind')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('SMB').last);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -59,8 +67,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('home-add-video-empty')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-video-smb')));
-      await tester.pumpAndSettle();
+      await _chooseSmb(tester);
       await tester.enterText(
         find.byType(EditableText).at(1),
         'smb://localhost/Movies',
@@ -90,42 +97,37 @@ void main() {
     },
   );
 
-  testWidgets('saved connection is reused and confirmed without credentials', (
+  testWidgets('home add opens the Sources add page with Connector sources', (
     tester,
   ) async {
     final library = LibraryService(sqlite3.openInMemory());
-    final sources = MemorySources()
-      ..saved.add(
-        const SourceConfig(
-          id: 'nas',
-          kind: SourceKind.smb,
-          name: 'Saved NAS',
-          address: 'smb://localhost/Movies',
-        ),
-      );
-    final backend = FakeBackend();
+    final sources = DiscoveredSources();
     addTearDown(library.close);
     addTearDown(sources.dispose);
     await tester.pumpWidget(
       TestApp(
-        home: AppShell(backend: backend, sources: sources, library: library),
+        home: AppShell(
+          backend: FakeBackend(),
+          sources: sources,
+          library: library,
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    for (var attempt = 0; attempt < 2; attempt++) {
-      await tester.tap(find.byKey(const ValueKey('home-add-video')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Saved NAS'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('添加并显示到首页'));
-      await tester.pumpAndSettle();
-    }
-    expect(sources.saved, hasLength(1));
-    expect(sources.secrets, isEmpty);
-    expect(library.fileSources(), hasLength(1));
-    expect(library.query(), hasLength(1));
-    expect(find.text('Demo.mp4'), findsWidgets);
-    expect(find.text('该范围暂未发现视频。'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('home-add-video')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceInstanceForm), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-source-connector')), findsOneWidget);
+    expect(find.text('手动添加'), findsOneWidget);
+    expect(find.byKey(const ValueKey('source-kind')), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('add-source-discovered-service_a')),
+    );
+    await tester.pumpAndSettle();
+    // The Connector's own setup form: login only, no type or address.
+    expect(find.byKey(const ValueKey('source-kind')), findsNothing);
+    expect(find.byKey(const ValueKey('用户名')), findsOneWidget);
+    expect(find.byKey(const ValueKey('地址')), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -149,8 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-add-video')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('add-video-smb')));
-    await tester.pumpAndSettle();
+    await _chooseSmb(tester);
     await tester.enterText(find.byType(EditableText).at(1), 'smb://localhost');
     await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
     await tester.tap(find.byKey(const ValueKey('source-save')));

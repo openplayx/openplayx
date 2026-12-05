@@ -22,6 +22,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/library/library_service.dart';
 import 'widgets/source_kind_icon.dart';
 import 'file_source_row.dart';
+import 'add_source_flow.dart';
 import 'source_instance_form.dart';
 import 'source_presentation.dart';
 import 'connector_source_setup.dart';
@@ -194,12 +195,7 @@ class _SourcePageState extends State<SourcePage> {
 
   /// Header button (top right, next to the assistant) that adds a connection.
   Future<void> _openAddSource() async {
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'SourceInstanceForm'),
-        builder: (_) => SourceInstanceForm(manager: widget.manager),
-      ),
-    );
+    await openAddSource(context, widget.manager, library: widget.library);
     if (mounted) await _load();
   }
 
