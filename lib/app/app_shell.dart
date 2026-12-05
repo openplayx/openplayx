@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../data/analytics/analytics_service.dart';
+import 'snapshot_tour.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
 
 import 'package:flutter/material.dart';
@@ -121,9 +122,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   PluginManager? _plugins;
   PlayerBackend? _backend;
   // Desktop playback opens in its own window; tests inject a backend and keep
-  // the embedded player.
+  // the embedded player. Snapshot tours also keep it, since they can only
+  // drive and wait on the main engine.
   late final PlayerWindows? _playerWindows =
       widget.backend == null &&
+          !SnapshotTour.requested &&
           supportsPlayerWindow &&
           !AppExperience.isTelevision(context)
       ? PlayerWindows()

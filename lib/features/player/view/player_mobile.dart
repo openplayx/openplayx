@@ -543,15 +543,21 @@ extension _MobilePlayer on PlayerPageState {
         ),
         SizedBox(width: compact ? 32 : 40),
         round(
-          PlayerIconButton(
-            tooltip: playing ? l.pause : l.play,
-            icon: playing ? AppIcons.pause : AppIcons.play,
-            size: 64,
-            iconSize: 32,
-            onPressed: _enabled ? _togglePlayback : null,
-            // Long press stops (design P07).
-            onLongPress: () => unawaited(_perform(PlayerAction.stop)),
-          ),
+          _loading
+              ? PlayerLoadingSpinner(
+                  key: const Key('player-loading'),
+                  semanticsLabel: l.loading,
+                )
+              : PlayerIconButton(
+                  key: const ValueKey('player-play-pause'),
+                  tooltip: playing ? l.pause : l.play,
+                  icon: playing ? AppIcons.pause : AppIcons.play,
+                  size: 64,
+                  iconSize: 32,
+                  onPressed: _enabled ? _togglePlayback : null,
+                  // Long press stops (design P07).
+                  onLongPress: () => unawaited(_perform(PlayerAction.stop)),
+                ),
           compact ? 60 : 68,
         ),
         SizedBox(width: compact ? 32 : 40),

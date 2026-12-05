@@ -32,6 +32,7 @@ import 'widgets/player_widgets.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
 import 'window_fullscreen.dart';
+import '../../../app/snapshot_tour.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -249,6 +250,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   String? get _name => _playerState.name;
   PlayerError? get _error => _playerState.error;
   bool get _busy => _playerState.busy;
+  bool get _loading => _busy || _backend.value.status == PlaybackStatus.opening;
   bool get _closing => _playerState.closing;
   PlayerMediaInfo? get _mediaInfo => _info.state.info;
   PlayerStats? get _stats => _info.state.stats;
@@ -1135,6 +1137,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _displayTitle = null;
         _resetMediaState();
       });
+      if (SnapshotTour.requested) await SnapshotTour.playerOpenHold();
       await _player.openSelection(selection);
     } finally {
       if (mounted) {
@@ -1221,6 +1224,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _hideTimer?.cancel();
     if (!mounted) return;
     if (_locked ||
+        SnapshotTour.pinPlayerControls ||
         _busy ||
         _boosting ||
         _drag != null ||
@@ -1816,13 +1820,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
       ),
     // VLCKit keeps reporting buffering during normal playback, so only the
-    // opening phase shows the loading indicator.
-    if (_busy || _backend.value.status == PlaybackStatus.opening)
+    // opening phase shows the loading spinner. On phones the centre play
+    // button turns into it while the controls are up, so the centred one only
+    // covers the controls-hidden case; desktop and TV have no centre button.
+    if (_loading && (!_mobileDisplay || !_controlsVisible))
       IgnorePointer(
         child: Center(
-          child: SizedBox(
-            width: 120,
-            child: ShadProgress(semanticsLabel: l.loading),
+          child: PlayerLoadingSpinner(
+            key: const ValueKey('player-loading-overlay'),
+            size: _television ? 56 : 40,
+            semanticsLabel: l.loading,
           ),
         ),
       ),

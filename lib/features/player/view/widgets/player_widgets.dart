@@ -438,6 +438,25 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   }
 }
 
+/// Indeterminate spinner sized to replace the centre play button while the
+/// player is opening media.
+class PlayerLoadingSpinner extends StatelessWidget {
+  const PlayerLoadingSpinner({super.key, this.size = 32, this.semanticsLabel});
+  final double size;
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CircularProgressIndicator(
+      strokeWidth: 3,
+      color: PlayerStyle.fg,
+      semanticsLabel: semanticsLabel,
+    ),
+  );
+}
+
 /// Small icon button on the video with a tooltip and semantic label.
 class PlayerIconButton extends StatelessWidget {
   const PlayerIconButton({

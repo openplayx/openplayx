@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../storage/snapshot_profile.dart';
+
 enum ServerTarget { production, test }
 
 /// The running process keeps its origin and storage fixed. A saved selection
@@ -41,8 +43,9 @@ abstract final class ServerEnvironment {
       : root;
 
   // Preserve existing production keychain entries and isolate all test keys.
-  static String secureKey(String key) =>
-      active == ServerTarget.test ? 'environment.test.$key' : key;
+  static String secureKey(String key) => SnapshotProfile.secureKey(
+    active == ServerTarget.test ? 'environment.test.$key' : key,
+  );
 
   static Future<void> select(ServerTarget target, Directory root) async {
     await initialize(root);

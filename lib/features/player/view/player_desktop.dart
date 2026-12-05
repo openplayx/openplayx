@@ -348,6 +348,7 @@ extension _DesktopPlayer on PlayerPageState {
                       onPressed: _seekable ? () => _skip(-10) : null,
                     ),
                   PlayerIconButton(
+                    key: const ValueKey('player-play-pause'),
                     tooltip: playing ? l.pause : l.play,
                     icon: playing ? AppIcons.pause : AppIcons.play,
                     iconSize: 24,

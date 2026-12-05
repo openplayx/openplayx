@@ -35,6 +35,7 @@ extension _DetailSections on _MediaDetailPageState {
         _titleArt(title),
         const SizedBox(height: 14),
         _GlassButton(
+          key: const ValueKey('media-detail-play'),
           height: _M.buttonHeight,
           semanticLabel: l.play,
           onPressed: !playable || _busy

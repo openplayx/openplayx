@@ -216,6 +216,7 @@ class _PressableState extends State<_Pressable> {
 /// Frosted translucent pill used for play and the icon actions.
 class _GlassButton extends StatelessWidget {
   const _GlassButton({
+    super.key,
     required this.onPressed,
     required this.child,
     this.height = _M.buttonHeight,

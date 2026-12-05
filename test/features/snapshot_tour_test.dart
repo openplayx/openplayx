@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -90,6 +91,7 @@ void main() {
               {'waitMs': 1},
               {'waitForText': 'Hidden', 'timeoutMs': 0},
               {'unknown': true},
+              {'tap': 'missing', 'timeoutMs': 0, 'optional': true},
               {'shot': 'home'},
             ],
           }, root).then(
@@ -147,4 +149,46 @@ void main() {
       SnapshotTour.startIfRequested(appearance);
     },
   );
+
+  testWidgets('player steps hold opening and pin controls until released', (
+    tester,
+  ) async {
+    final root = Directory.systemTemp.createTempSync('opx_tour_player');
+    addTearDown(() => root.deleteSync(recursive: true));
+    var holdDone = false;
+    bool? pinnedAtShot;
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) {
+      if (message?.startsWith('${SnapshotTour.marker} ') != true) return;
+      pinnedAtShot = SnapshotTour.pinPlayerControls;
+      unawaited(SnapshotTour.playerOpenHold().then((_) => holdDone = true));
+      File('${root.path}/ack-1').writeAsStringSync('ok');
+    };
+    addTearDown(() => debugPrint = original);
+    await tester.pumpWidget(const SizedBox());
+    expect(SnapshotTour.pinPlayerControls, isFalse);
+    var done = false;
+    final running = SnapshotTour.runPlan(_Appearance(), {
+      'startDelayMs': 0,
+      'shotDelayMs': 0,
+      'settleTimeoutMs': 0,
+      'steps': <Map<String, dynamic>>[
+        {'holdPlayerOpen': true},
+        {'pinPlayerControls': true},
+        {'shot': 'loading'},
+        {'waitMs': 50},
+      ],
+    }, root).then((_) => done = true);
+    for (var i = 0; i < 50 && !done; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await running;
+    expect(pinnedAtShot, isTrue);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    expect(holdDone, isTrue, reason: 'the tour releases the hold at its end');
+    expect(SnapshotTour.pinPlayerControls, isFalse);
+  });
 }

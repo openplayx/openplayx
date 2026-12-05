@@ -34,17 +34,39 @@ import '../features/settings/app_theme_controller.dart';
 /// frames to settle, prints `OPX_SNAPSHOT {"seq":…,"name":…}` and waits until
 /// the host creates `<ackDir>/ack-<seq>` (or `ackTimeoutMs` passes). A step that cannot run
 /// prints `OPX_SNAPSHOT_STEP_FAILED` and the tour continues, so one missing
-/// page never hides the others. `spaceOverride` substitutes Space display
-/// values (see [SpaceModel.debugDisplayOverride]); `{}` clears them.
-/// `tapKeyPrefix` taps the first visible control whose key starts with the
-/// prefix (rows keyed by a server-made id). `"last": true` makes a tap or
-/// wait prefer the last match in the tree. The tour ends with `OPX_SNAPSHOT_DONE`.
+/// page never hides the others; `"optional": true` steps fail silently.
+/// `holdPlayerOpen` keeps the player in its loading state and
+/// `pinPlayerControls` stops its controls from auto-hiding. `spaceOverride`
+/// substitutes Space display values (see [SpaceModel.debugDisplayOverride]);
+/// `{}` clears them. `tapKeyPrefix` taps the first visible control whose key
+/// starts with the prefix (rows keyed by a server-made id). `"last": true`
+/// makes a tap or wait prefer the last match in the tree. The tour ends with `OPX_SNAPSHOT_DONE`.
 abstract final class SnapshotTour {
   static const defineKey = 'OPENPLAYX_SNAPSHOT_TOUR';
   static const _encoded = String.fromEnvironment(defineKey);
   static const marker = 'OPX_SNAPSHOT';
 
   static bool get requested => !kReleaseMode && _encoded.isNotEmpty;
+
+  static Completer<void>? _openHold;
+  static bool _pinControls = false;
+
+  /// The player awaits this after it starts opening a title, so the tour can
+  /// capture the loading state; completes at once unless a
+  /// `holdPlayerOpen` step is active (released after a minute regardless).
+  static Future<void> playerOpenHold() {
+    final hold = _openHold;
+    if (hold == null) return Future.value();
+    return hold.future.timeout(const Duration(minutes: 1), onTimeout: () {});
+  }
+
+  /// While set, the player never auto-hides its controls.
+  static bool get pinPlayerControls => _pinControls;
+
+  static void _releaseOpenHold() {
+    _openHold?.complete();
+    _openHold = null;
+  }
 
   /// Called from main() after runApp; never throws.
   static void startIfRequested(AppThemeController appearance) {
@@ -113,6 +135,7 @@ class _TourRunner {
       try {
         await _step(step);
       } catch (error) {
+        if (step['optional'] == true) continue;
         SnapshotTour._emit('${SnapshotTour.marker}_STEP_FAILED', {
           'index': i,
           'step': step,
@@ -121,6 +144,8 @@ class _TourRunner {
         if (step['required'] == true) break;
       }
     }
+    SnapshotTour._releaseOpenHold();
+    SnapshotTour._pinControls = false;
     SpaceModel.debugDisplayOverride.value = const {};
     SnapshotTour._emit('${SnapshotTour.marker}_DONE', {'shots': _seq});
   }
@@ -163,6 +188,14 @@ class _TourRunner {
       await _waitFor(() => _byKey(key), 'key $key', step);
     } else if (step['waitForText'] case final String text) {
       await _waitFor(() => _byText(text), 'text "$text"', step);
+    } else if (step['holdPlayerOpen'] case final bool hold) {
+      if (hold) {
+        SnapshotTour._openHold ??= Completer<void>();
+      } else {
+        SnapshotTour._releaseOpenHold();
+      }
+    } else if (step['pinPlayerControls'] case final bool pin) {
+      SnapshotTour._pinControls = pin;
     } else if (step['waitMs'] case final num ms) {
       await Future<void>.delayed(Duration(milliseconds: ms.toInt()));
     } else {

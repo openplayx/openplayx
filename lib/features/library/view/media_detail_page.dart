@@ -145,8 +145,9 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
             child: ListView(
               shrinkWrap: true,
               children: [
-                for (final version in _c.versions(media))
+                for (final (index, version) in _c.versions(media).indexed)
                   ContentRow(
+                    key: ValueKey('media-version-$index'),
                     leading: Icon(AppIcons.playMedia),
                     title: Text(version.name),
                     subtitle: Text(_versionLabel(version)),
