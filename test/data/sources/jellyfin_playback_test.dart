@@ -11,11 +11,13 @@ void main() {
   late JellyfinPlugin plugin;
   late List<Map<String, dynamic>> negotiations;
   late List<String> stopped;
+  late List<(String, Map<String, dynamic>)> reports;
   late String transcodingUrl;
   late int bytesRequested;
   setUp(() async {
     negotiations = [];
     stopped = [];
+    reports = [];
     bytesRequested = 0;
     transcodingUrl = '/base/Videos/movie/stream.ts?VideoCodec=copy&AudioCodec=copy&ApiKey=secret';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -71,12 +73,14 @@ void main() {
               },
             ],
           };
-        case '/base/Sessions/Playing':
-          await r.drain<void>();
+        case '/base/Sessions/Playing' || '/base/Sessions/Playing/Progress':
+          final body = jsonDecode(await utf8.decoder.bind(r).join());
+          reports.add((r.uri.path, Map<String, dynamic>.from(body as Map)));
           r.response.statusCode = 204;
         case '/base/Sessions/Playing/Stopped':
           final body = jsonDecode(await utf8.decoder.bind(r).join());
           stopped.add(body['PlaySessionId'] as String);
+          reports.add((r.uri.path, Map<String, dynamic>.from(body as Map)));
           r.response.statusCode = 204;
         case '/base/Videos/movie/stream':
         case '/base/Videos/movie/stream.ts':
@@ -131,6 +135,43 @@ void main() {
     expect(stopped, ['session-1', 'session-2']);
     expect(bytesRequested, 2);
   });
+  test(
+    'reports the position so the server keeps resume and played state',
+    () async {
+      final stream = await resolve();
+      await stream.report(
+        const Duration(seconds: 90),
+        const Duration(seconds: 100),
+        paused: true,
+      );
+      await stream.report(
+        const Duration(seconds: 99),
+        const Duration(seconds: 100),
+        completed: true,
+      );
+      await stream.release();
+      await stream.report(Duration.zero, const Duration(seconds: 100));
+      expect(reports.map((r) => r.$1.split('/').last), [
+        'Playing',
+        'Progress',
+        'Progress',
+        'Stopped',
+      ]);
+      expect(reports[1].$2['PositionTicks'], 900000000);
+      expect(reports[1].$2['IsPaused'], isTrue);
+      expect(reports.last.$2['PositionTicks'], 1000000000);
+      expect(reports.last.$2['PlaySessionId'], 'session-1');
+    },
+  );
+
+  test(
+    'a stop without any report leaves the server position untouched',
+    () async {
+      await (await resolve()).release();
+      expect(reports.single.$2.containsKey('PositionTicks'), isFalse);
+    },
+  );
+
   test(
     'rejects foreign origin before credentials or media requests escape',
     () async {

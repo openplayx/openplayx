@@ -112,12 +112,22 @@ class ResolveRequest {
 
 /// A session-owned handle. URI contains no remote credentials and is never
 /// persisted. Release only after the playback backend has stopped using it.
+/// Reports the viewer's position back to a source that keeps its own watch
+/// state, such as a media server.
+typedef PlaybackProgressReport = Future<void> Function(
+  Duration position,
+  Duration duration, {
+  required bool paused,
+  required bool completed,
+});
+
 class PlayableStream {
   PlayableStream(
     this.uri, {
     Future<void> Function()? release,
     this.fallback,
     this.playbackMethod,
+    this.progress,
   })
     // Public named argument describes the resource lifecycle.
     // ignore: prefer_initializing_formals
@@ -127,6 +137,7 @@ class PlayableStream {
   /// One controlled server-side retry, after stopping the current backend.
   final Future<PlayableStream> Function()? fallback;
   final String? playbackMethod;
+  final PlaybackProgressReport? progress;
   final Future<void> Function()? _release;
   bool _released = false;
   bool _retried = false;
@@ -135,6 +146,20 @@ class PlayableStream {
     _retried = true;
     if (releaseCurrent) await release();
     return fallback!();
+  }
+
+  /// Passes the position to [progress]. A failed report never affects
+  /// playback; the next report or the release carries the position again.
+  Future<void> report(
+    Duration position,
+    Duration duration, {
+    bool paused = false,
+    bool completed = false,
+  }) async {
+    if (_released || progress == null) return;
+    try {
+      await progress!(position, duration, paused: paused, completed: completed);
+    } catch (_) {}
   }
 
   Future<void> release() async {

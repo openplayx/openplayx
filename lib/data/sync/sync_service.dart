@@ -1557,6 +1557,7 @@ class AccountSyncService extends ChangeNotifier {
           'webdav',
           'ftp',
           'sftp',
+          's3',
           'local',
         ].contains(source?['protocol']);
     final normalized = paths ? item.replaceAll('\\', '/') : item;
@@ -1673,6 +1674,7 @@ class AccountSyncService extends ChangeNotifier {
         'webdav',
         'ftp',
         'sftp',
+        's3',
         'local',
       ].contains(definition?['protocol']);
       final total = await worker.request('catalogStart', {
@@ -1962,6 +1964,7 @@ class AccountSyncService extends ChangeNotifier {
         'webdav',
         'ftp',
         'sftp',
+        's3',
         'local',
       ].contains(definition?['protocol']);
       String? keyFor(Row row) {
@@ -2330,7 +2333,7 @@ class AccountSyncService extends ChangeNotifier {
                   root = binding['root'] as String? ?? '',
                   item = remote['item_id'] as String;
               final localItem = root.isEmpty
-                  ? (const ['smb', 'webdav', 'ftp', 'sftp'].contains(
+                  ? (const ['smb', 'webdav', 'ftp', 'sftp', 's3'].contains(
                           (config['plugin_id'] as String).replaceFirst(
                             RegExp(r'^source\.'),
                             '',

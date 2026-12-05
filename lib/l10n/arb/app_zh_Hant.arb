@@ -1634,7 +1634,7 @@
   "syncNow": "立即同步",
   "syncEnabled": "空間同步已啟用",
   "syncDisabled": "空間同步未啟用",
-  "syncConsent": "本機的網路來源（SMB、WebDAV、FTP、SFTP）會自動加入同步空間，並上傳已掃描的媒體目錄。現有本機觀看記錄不會自動匯入。",
+  "syncConsent": "本機的網路來源（SMB、WebDAV、堅果雲、123 雲盤、FTP、SFTP、S3）和媒體伺服器（Jellyfin、Emby、Plex）會自動加入同步空間，密碼和權杖以空間金鑰加密，並上傳已掃描的媒體目錄和觀看記錄。OneDrive、Dropbox 只同步帳號和資料夾，其他裝置需自行登入。本機資料夾和 DLNA 留在本機。現有本機觀看記錄不會自動匯入。",
   "syncCatalogProgress": "正在上傳媒體目錄：{done} / {total}",
   "syncFailure": "同步未完成（{code}），快取資料已保留。",
   "@syncFailure": {

@@ -415,7 +415,20 @@ class SourceManager {
     return config == null ? null : _credentials.readForHost(config);
   }
 
-  Future<void> save(SourceConfig config, String secret) async {
+  Future<void> save(SourceConfig config, String secret) =>
+      _save(config, secret);
+
+  /// Saves a new connection whose sign-in token this device does not have
+  /// yet, such as a cloud drive shared through a Space. Opening it reports
+  /// that sign-in is required until the user signs in from its form.
+  Future<void> saveAwaitingSignIn(SourceConfig config) =>
+      _save(config, '', awaitingSignIn: true);
+
+  Future<void> _save(
+    SourceConfig config,
+    String secret, {
+    bool awaitingSignIn = false,
+  }) async {
     SourceSchemas.validate(config);
     await load();
     final previous = _configs.where((c) => c.id == config.id).firstOrNull;
@@ -444,7 +457,7 @@ class SourceManager {
                 config.username.isNotEmpty)) {
       newSecret = secret;
     }
-    if (config.kind.requiresSecret) {
+    if (config.kind.requiresSecret && !awaitingSignIn) {
       final effective =
           newSecret ??
           (previous == null ? null : await _credentials.readForHost(previous));

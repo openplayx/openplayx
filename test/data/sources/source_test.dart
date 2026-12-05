@@ -110,6 +110,7 @@ void main() {
   test('media servers browse, authenticate, select versions and proxy Range without exposing tokens', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final requests = <String>[];
+    final plexReports = <Map<String, String>>[];
     server.listen((request) async {
       requests.add(request.uri.path);
       expect(
@@ -161,8 +162,18 @@ void main() {
             ],
           };
         case '/base/Sessions/Playing':
+        case '/base/Sessions/Playing/Progress':
         case '/base/Sessions/Playing/Stopped':
           request.response.statusCode = 204;
+          await request.response.close();
+          return;
+        case '/base/:/timeline':
+        case '/base/:/scrobble':
+          plexReports.add({
+            'path': request.uri.path,
+            ...request.uri.queryParameters,
+          });
+          request.response.statusCode = 200;
           await request.response.close();
           return;
         case '/base/library/sections':
@@ -193,6 +204,7 @@ void main() {
             'MediaContainer': {
               'Metadata': [
                 {
+                  'ratingKey': '7',
                   'Media': [
                     {
                       'Part': [
@@ -257,6 +269,11 @@ void main() {
         2,
         3,
       ]);
+      await stream.report(
+        const Duration(seconds: 30),
+        const Duration(seconds: 60),
+        completed: true,
+      );
       await stream.release();
       expect(
         () => http.uri('https://evil.test/file'),
@@ -271,6 +288,15 @@ void main() {
       );
     }
     expect(requests, contains('/base/library/parts/7/file.mp4'));
+    expect(requests, contains('/base/Sessions/Playing/Progress'));
+    expect(plexReports.map((r) => r['state'] ?? r['path']), [
+      'playing',
+      '/base/:/scrobble',
+      'stopped',
+    ]);
+    expect(plexReports.first['ratingKey'], '7');
+    expect(plexReports.first['time'], '30000');
+    expect(plexReports.first['duration'], '60000');
   });
 
   test(

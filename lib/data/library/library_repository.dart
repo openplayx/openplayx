@@ -1081,7 +1081,7 @@ class LibraryRepository {
     final kind = protocol is String
         ? protocol.replaceFirst(RegExp(r'^source\.'), '')
         : protocol;
-    if (!const ['smb', 'webdav', 'ftp', 'sftp'].contains(kind)) {
+    if (!const ['smb', 'webdav', 'ftp', 'sftp', 's3'].contains(kind)) {
       return exact;
     }
     return db.select('${query}l.item IN (?,?) ORDER BY r.id LIMIT 1', [

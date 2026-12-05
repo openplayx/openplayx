@@ -53,6 +53,7 @@ class PlayerController extends ChangeNotifier {
       library: library,
       onSaveFailed: onSaveFailed,
       onTitle: onTitle,
+      currentStream: () => _stream,
       onTracked: () {
         onPlayback();
         unawaited(subtitles.reloadSaved());

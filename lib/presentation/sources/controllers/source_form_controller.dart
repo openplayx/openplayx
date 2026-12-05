@@ -470,9 +470,19 @@ class SourceFormController extends ChangeNotifier {
       final tokens = await CloudOAuth.signIn(_kind);
       if (_disposed || generation != _loginGeneration || tokens == null) return;
       _cloudTokens = tokens;
+      _cloudParents.clear();
+      // A drive shared through a Space keeps its folder when this device
+      // signs in to the same account; another account starts at its root.
+      if (initial?.hasSecret == false && _cloudRootId.isNotEmpty) {
+        try {
+          await _loadCloudFolders();
+          return;
+        } on PluginException {
+          if (_disposed || generation != _loginGeneration) return;
+        }
+      }
       _cloudRootId = '';
       _cloudDriveId = '';
-      _cloudParents.clear();
       await _loadCloudFolders();
     } catch (error) {
       if (!_disposed) {
@@ -648,6 +658,7 @@ class SourceFormController extends ChangeNotifier {
           final initial = _saved ?? this.initial;
           final reauthenticate =
               initial == null ||
+              !initial.hasSecret ||
               password.text.isNotEmpty ||
               draft.username != initial.username ||
               draft.address != initial.address ||

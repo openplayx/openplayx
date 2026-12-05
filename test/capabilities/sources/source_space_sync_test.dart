@@ -44,6 +44,13 @@ class _Sources extends SourceManager {
     if (secret.isNotEmpty) secrets[config.id] = secret;
   }
 
+  final awaitingSignIn = <String>{};
+  @override
+  Future<void> saveAwaitingSignIn(SourceConfig config) async {
+    awaitingSignIn.add(config.id);
+    await save(config, '');
+  }
+
   @override
   Future<void> remove(String id) async {
     list.removeWhere((c) => c.id == id);
@@ -483,4 +490,131 @@ void main() {
     expect(b.sources.list, isEmpty);
     expect(a.sources.list, hasLength(1));
   });
+
+  test(
+    'a WebDAV preset and an S3 bucket share their connection and secret',
+    () async {
+      final space = _Space(), key = SpaceKey.generate();
+      final a = _device(space, key), b = _device(space, key);
+      a.sources.list.addAll(const [
+        SourceConfig(
+          id: 'a-dav',
+          name: '',
+          kind: SourceKind.webdav,
+          address: 'https://dav.jianguoyun.com/dav/',
+          presetId: 'jianguoyun',
+          username: 'me@example.com',
+        ),
+        SourceConfig(
+          id: 'a-s3',
+          name: '',
+          kind: SourceKind.s3,
+          address: 'https://s3.example.com/movies',
+          username: 'AKIAFIXTURE',
+          domain: 'us-east-1',
+        ),
+      ]);
+      a.sources.secrets.addAll({'a-dav': 'app-password', 'a-s3': 's3-secret'});
+      await a.runner.run('a');
+      expect(space.wire.join(), isNot(contains('app-password')));
+      expect(space.wire.join(), isNot(contains('s3-secret')));
+
+      await b.sync.pull('a');
+      await b.runner.run('a');
+      final dav = b.sources.list.singleWhere(
+        (c) => c.kind == SourceKind.webdav,
+      );
+      final s3 = b.sources.list.singleWhere((c) => c.kind == SourceKind.s3);
+      expect(dav.presetId, 'jianguoyun');
+      expect(b.sources.secrets[dav.id], 'app-password');
+      expect(s3.domain, 'us-east-1');
+      expect(b.sources.secrets[s3.id], 's3-secret');
+      expect(b.sources.awaitingSignIn, isEmpty);
+    },
+  );
+
+  test('a media server shares its user and sealed token', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key), b = _device(space, key);
+    a.sources.list.add(
+      const SourceConfig(
+        id: 'a-jf',
+        name: 'Jellyfin',
+        kind: SourceKind.jellyfin,
+        address: 'http://192.168.1.107:8096',
+        username: 'zyl',
+        userId: 'user-1',
+      ),
+    );
+    a.sources.secrets['a-jf'] = 'jellyfin-token';
+    await a.runner.run('a');
+    expect(space.wire.join(), isNot(contains('jellyfin-token')));
+
+    await b.sync.pull('a');
+    await b.runner.run('a');
+    final created = b.sources.list.single;
+    expect(created.userId, 'user-1');
+    expect(b.sources.secrets[created.id], 'jellyfin-token');
+  });
+
+  test(
+    'a media server reaches a device without the key and waits for sign-in',
+    () async {
+      final space = _Space(), key = SpaceKey.generate();
+      final a = _device(space, key), b = _device(space, null);
+      a.sources.list.add(
+        const SourceConfig(
+          id: 'a-plex',
+          name: 'Plex',
+          kind: SourceKind.plex,
+          address: 'http://192.168.1.107:32400',
+        ),
+      );
+      a.sources.secrets['a-plex'] = 'plex-token';
+      await a.runner.run('a');
+      await b.sync.pull('a');
+      await b.runner.run('a');
+      expect(b.sources.awaitingSignIn, {b.sources.list.single.id});
+      expect(b.sources.secrets, isEmpty);
+    },
+  );
+
+  test(
+    'a cloud drive shares its account and folder, never its tokens',
+    () async {
+      final space = _Space(), key = SpaceKey.generate();
+      final a = _device(space, key), b = _device(space, key);
+      a.sources.list.add(
+        const SourceConfig(
+          id: 'a-od',
+          name: 'OneDrive',
+          kind: SourceKind.onedrive,
+          address: 'onedrive://account',
+          cloudDriveId: 'drive-1',
+          cloudRootId: 'drive-1!movies',
+        ),
+      );
+      a.sources.secrets['a-od'] = '{"refreshToken":"rotating-refresh"}';
+      await a.runner.run('a');
+      final uid = space.sources.keys.single;
+      final values = space.configs['source:$uid']!['values'] as Map;
+      expect(values['connection'], containsPair('cloud_drive_id', 'drive-1'));
+      expect(values.containsKey('secret'), isFalse);
+
+      await b.sync.pull('a');
+      await b.runner.run('a');
+      final created = b.sources.list.single;
+      expect(created.cloudDriveId, 'drive-1');
+      expect(created.cloudRootId, 'drive-1!movies');
+      expect(b.sources.awaitingSignIn, {created.id});
+
+      // Signing in on this device keeps its tokens on this device.
+      b.sources.secrets[created.id] = '{"refreshToken":"b-refresh"}';
+      await b.runner.run('a');
+      await a.sync.pull('a');
+      await a.runner.run('a');
+      expect(space.wire.join(), isNot(contains('refresh')));
+      expect(a.sources.secrets['a-od'], contains('rotating-refresh'));
+    },
+  );
 }

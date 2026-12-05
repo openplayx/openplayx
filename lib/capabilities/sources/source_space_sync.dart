@@ -11,8 +11,10 @@ import 'source_manager.dart';
 /// * Every eligible local connection joins the space automatically; one that
 ///   reaches the same server and account as a space source reuses it.
 /// * Space sources this device lacks are created locally.
-/// * Passwords travel only sealed with the space key. Without the key the
-///   connection still syncs and the password is entered on the device.
+/// * Passwords and media-server tokens travel only sealed with the space key.
+///   Without the key the connection still syncs and the device signs in.
+/// * Cloud drive sign-ins rotate their refresh tokens, so only the account and
+///   root folder are shared; every device signs in to that account itself.
 /// * Each side's last agreed state decides direction: a local edit is
 ///   uploaded, a remote edit is applied, and concurrent edits use their operation timestamps.
 /// * Deleting a synced connection on a device keeps it off that device; it is
@@ -22,17 +24,27 @@ class SourceSpaceSync {
   final AccountSyncService sync;
   final SourceManager sources;
 
-  /// Folder grants are per device and sign-in tokens rotate, so only
-  /// address-and-password connections are shared.
+  /// Local folder grants exist only on their device, and DLNA servers are
+  /// discovered on the local network, so neither connection is shared.
   static const kinds = {
     SourceKind.smb,
     SourceKind.webdav,
     SourceKind.ftp,
     SourceKind.sftp,
+    SourceKind.s3,
+    SourceKind.plex,
+    SourceKind.jellyfin,
+    SourceKind.emby,
+    SourceKind.onedrive,
+    SourceKind.dropbox,
   };
 
   static bool eligible(SourceConfig c) =>
-      kinds.contains(c.kind) && c.remote == null && c.presetId == null;
+      kinds.contains(c.kind) && c.remote == null;
+
+  /// Whether the stored secret may be sealed into the space. OAuth refresh
+  /// tokens rotate on use, so devices sharing one would invalidate each other.
+  static bool sharesSecret(SourceKind kind) => !kind.oauth;
 
   static Map<String, dynamic> connectionOf(SourceConfig c) => {
     'kind': c.kind.name,
@@ -40,7 +52,27 @@ class SourceSpaceSync {
     'username': c.username,
     'domain': c.domain,
     if (c.browseMode != null) 'browse_mode': c.browseMode,
+    if (c.presetId != null) 'preset_id': c.presetId,
+    if (c.kind.mediaBrowser && c.userId.isNotEmpty) 'user_id': c.userId,
+    if (c.kind.oauth && c.cloudDriveId.isNotEmpty)
+      'cloud_drive_id': c.cloudDriveId,
+    if (c.kind.oauth && c.cloudRootId.isNotEmpty)
+      'cloud_root_id': c.cloudRootId,
   };
+
+  static SourceConfig _withConnection(
+    SourceConfig config,
+    Map<dynamic, dynamic> connection,
+  ) => config.copyWith(
+    address: connection['address'] as String,
+    username: connection['username'] as String? ?? '',
+    domain: connection['domain'] as String? ?? '',
+    browseMode: connection['browse_mode'] as String?,
+    presetId: connection['preset_id'] as String?,
+    userId: connection['user_id'] as String?,
+    cloudDriveId: connection['cloud_drive_id'] as String? ?? '',
+    cloudRootId: connection['cloud_root_id'] as String? ?? '',
+  );
 
   static String _canonical(Map<String, dynamic> value) => jsonEncode({
     for (final key in value.keys.toList()..sort()) key: value[key],
@@ -52,7 +84,8 @@ class SourceSpaceSync {
     while (address.endsWith('/')) {
       address = address.substring(0, address.length - 1);
     }
-    return '${connection['kind']}|$address|${connection['username'] ?? ''}';
+    return '${connection['kind']}|$address|${connection['username'] ?? ''}'
+        '|${connection['cloud_drive_id'] ?? ''}';
   }
 
   Map<String, dynamic> _values(String uid) =>
@@ -371,18 +404,26 @@ class SourceSpaceSync {
     while (taken.contains('$stamp')) {
       stamp++;
     }
-    final config = SourceConfig(
-      id: '$stamp',
-      name: values['name'] as String? ?? '',
-      kind: kind,
-      address: connection['address'] as String,
-      username: connection['username'] as String? ?? '',
-      domain: connection['domain'] as String? ?? '',
-      browseMode: connection['browse_mode'] as String?,
+    final config = _withConnection(
+      SourceConfig(
+        id: '$stamp',
+        name: values['name'] as String? ?? '',
+        kind: kind,
+        address: '',
+      ),
+      connection,
     );
-    final secret = await _openSecret(owner, uid, values['secret'], key);
+    final secret = sharesSecret(kind)
+        ? await _openSecret(owner, uid, values['secret'], key)
+        : null;
     try {
-      await sources.save(config, secret ?? '');
+      if (kind.requiresSecret && secret == null) {
+        // Cloud drives, and media servers without the space key, appear
+        // here and wait for this device to sign in.
+        await sources.saveAwaitingSignIn(config);
+      } else {
+        await sources.save(config, secret ?? '');
+      }
     } on Object {
       return false;
     }
@@ -437,7 +478,9 @@ class SourceSpaceSync {
     final remoteSecret = await _openSecret(owner, uid, sealed, key);
     // A secret sealed by another key stays untouched until this device has
     // that key.
-    if (key != null && (sealed == null || remoteSecret != null)) {
+    if (sharesSecret(config.kind) &&
+        key != null &&
+        (sealed == null || remoteSecret != null)) {
       final localSecret = await sources.storedSecret(config.id) ?? '';
       final localDigest = await SpaceCrypto.digest(key, localSecret);
       Future<void> upload() async {
@@ -485,12 +528,7 @@ class SourceSpaceSync {
     if (applyConnection != null || applySecret != null) {
       final next = applyConnection == null
           ? config
-          : config.copyWith(
-              address: applyConnection['address'] as String,
-              username: applyConnection['username'] as String? ?? '',
-              domain: applyConnection['domain'] as String? ?? '',
-              browseMode: applyConnection['browse_mode'] as String?,
-            );
+          : _withConnection(config, applyConnection);
       await sources.save(next, applySecret ?? '');
     }
     sync.store.put(owner, 'source_sync', config.id, {

@@ -432,17 +432,35 @@ class JellyfinPlugin
       throw PluginException('notFound', appStrings.errNoPlayableVersion);
     }
     final sessionId = info['PlaySessionId'] as String?;
+    // The server keeps the resume point and played state from these reports.
+    // Ticks are 100 ns; an unreported position leaves the server's untouched.
+    int? positionTicks;
+    var started = false;
+    Map<String, dynamic> state() => {
+      'ItemId': id,
+      'MediaSourceId': sourceId,
+      'PlaySessionId': sessionId,
+      'PositionTicks': ?positionTicks,
+    };
     Future<void> stop() async {
       if (sessionId == null) return;
-      await http.request(
-        'Sessions/Playing/Stopped',
-        body: {
-          'ItemId': id,
-          'MediaSourceId': sourceId,
-          'PlaySessionId': sessionId,
-          'PositionTicks': 0,
-        },
-      );
+      await http.request('Sessions/Playing/Stopped', body: state());
+    }
+
+    Future<void> progress(
+      Duration position,
+      Duration duration, {
+      required bool paused,
+      required bool completed,
+    }) async {
+      if (sessionId == null) return;
+      positionTicks = (completed ? duration : position).inMicroseconds * 10;
+      final body = {...state(), 'IsPaused': paused, 'CanSeek': true};
+      if (!started) {
+        started = true;
+        await http.request('Sessions/Playing', body: body);
+      }
+      await http.request('Sessions/Playing/Progress', body: body);
     }
 
     PlayableStream? stream;
@@ -529,6 +547,7 @@ class JellyfinPlugin
         fallback: !fallback && method == 'DirectPlay'
             ? () => _playback(id, sourceId, fallback: true)
             : null,
+        progress: progress,
         release: () async {
           try {
             await opened.release();
@@ -858,7 +877,58 @@ class PlexPlugin
     if (parts.length > 1) {
       throw PluginException('unsupported', appStrings.errMultiPartUnsupported);
     }
-    return http.stream(parts.single['key'] as String);
+    final opened = await http.stream(parts.single['key'] as String);
+    final metadata = json['MediaContainer']['Metadata'] as List;
+    final ratingKey = metadata.length == 1
+        ? (metadata.single as Map)['ratingKey']?.toString()
+        : null;
+    if (ratingKey == null) return opened;
+    // Plex keeps the resume point from timeline reports and marks the item
+    // watched when it is scrobbled.
+    var position = Duration.zero, duration = Duration.zero;
+    var reported = false, scrobbled = false;
+    Future<void> timeline(String state) => http.request(
+      '/:/timeline',
+      method: 'GET',
+      query: {
+        'ratingKey': ratingKey,
+        'key': '/library/metadata/$ratingKey',
+        'state': state,
+        'time': '${position.inMilliseconds}',
+        'duration': '${duration.inMilliseconds}',
+      },
+    );
+    return PlayableStream(
+      opened.uri,
+      progress: (at, length, {required paused, required completed}) async {
+        position = at;
+        duration = length;
+        reported = true;
+        await timeline(paused ? 'paused' : 'playing');
+        if (completed && !scrobbled) {
+          scrobbled = true;
+          await http.request(
+            '/:/scrobble',
+            method: 'GET',
+            query: {
+              'key': ratingKey,
+              'identifier': 'com.plexapp.plugins.library',
+            },
+          );
+        }
+      },
+      release: () async {
+        try {
+          await opened.release();
+        } finally {
+          if (reported) {
+            try {
+              await timeline('stopped');
+            } catch (_) {}
+          }
+        }
+      },
+    );
   }
 
   List<Map<String, dynamic>> _parts(Map<String, dynamic> json) {

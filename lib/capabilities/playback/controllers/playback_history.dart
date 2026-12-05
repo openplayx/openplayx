@@ -20,6 +20,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     required this.onSaveFailed,
     required this.onTitle,
     required this.onTracked,
+    this.currentStream,
     LibraryService? library,
   }) : _library = library,
        _ownsLibrary = library == null;
@@ -35,6 +36,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// Tracking started; playback state should be re-evaluated (resume).
   final void Function() onTracked;
+
+  /// The stream now playing, which may report progress to its source.
+  final PlayableStream? Function()? currentStream;
 
   LibraryService? _library;
   final bool _ownsLibrary;
@@ -131,6 +135,15 @@ class PlaybackHistory implements SubtitleChoiceStore {
         );
         _lastCloudCheckpoint = now;
         _lastCloudStatus = value.status;
+        unawaited(
+          currentStream?.call()?.report(
+                value.position,
+                value.duration,
+                paused: value.status == PlaybackStatus.paused,
+                completed: value.status == PlaybackStatus.ended,
+              ) ??
+              Future.value(),
+        );
       }
     } catch (_) {
       if (!_disposed) onSaveFailed();
