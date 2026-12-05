@@ -190,11 +190,25 @@ void main() {
     );
   });
 
+  Future<void> showUnconfigured(WidgetTester tester) async {
+    final toggle = find.byKey(const ValueKey('plugin-unconfigured-toggle'));
+    await tester.scrollUntilVisible(
+      toggle,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('内部能力 page is read-only and opens the detail', (tester) async {
     await pump(tester);
     await openGroup(tester, 'builtIn');
     expect(find.textContaining('默认全部开放'), findsOneWidget);
+    // Only configured capabilities show up front; the rest are folded.
     expect(find.byKey(const ValueKey('plugin-row-source.smb')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plugin-row-source.plex')), findsNothing);
+    await showUnconfigured(tester);
     expect(
       find.byKey(const ValueKey('plugin-row-source.plex')),
       findsOneWidget,
@@ -242,6 +256,7 @@ void main() {
     // row's trailing slot at phone width.
     await pump(tester, size: const Size(375, 812), language: 'en');
     await openGroup(tester, 'builtIn');
+    await showUnconfigured(tester);
     final list = find.byType(Scrollable).first;
     for (final id in ['source.local', 'source.onedrive', 'source.dropbox']) {
       await tester.scrollUntilVisible(

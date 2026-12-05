@@ -105,6 +105,7 @@ class PluginGroupPage extends StatefulWidget {
 class _PluginGroupPageState extends State<PluginGroupPage> {
   static const _ext = 'ext:';
   late String? _selected = widget.initialSelected;
+  bool _showUnconfigured = false;
   StreamSubscription<void>? _externalChanges;
 
   PluginGroup get _group => widget.group;
@@ -314,6 +315,18 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
 
   List<Widget> _builtIn(BuildContext context, bool wide) {
     final visible = manager.snapshots.where(_matches).toList();
+    // Only configured capabilities are shown up front; the rest fold behind
+    // one toggle (kept open while one of them is selected on wide layouts).
+    final configured = [
+      for (final s in visible)
+        if (s.configured) s,
+    ];
+    final unconfigured = [
+      for (final s in visible)
+        if (!s.configured) s,
+    ];
+    final expanded =
+        _showUnconfigured || unconfigured.any((s) => s.id == _selected);
     return [
       // Counted per catalog entry: connections and tools never inflate it.
       _hint(context, appStrings.plgBuiltInHint(visible.length)),
@@ -328,15 +341,45 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
             SettingsRow(title: appStrings.plgGroupEmpty(_group.label)),
           ],
         )
-      else
-        for (final entry in _byCategory(visible).entries)
+      else ...[
+        if (configured.isEmpty)
           SettingsSection(
-            key: ValueKey('plugin-builtin-${entry.key.name}'),
-            title: entry.key.label,
-            children: [for (final s in entry.value) _row(context, s, wide)],
+            children: [SettingsRow(title: appStrings.plgNoneConfigured)],
           ),
+        ..._sections(context, configured, wide, 'plugin-builtin'),
+        if (unconfigured.isNotEmpty)
+          SettingsSection(
+            key: const ValueKey('plugin-unconfigured-toggle'),
+            children: [
+              SettingsRow(
+                title: expanded
+                    ? appStrings.plgHideUnconfigured
+                    : appStrings.plgShowUnconfigured(unconfigured.length),
+                accent: true,
+                control: Icon(expanded ? AppIcons.collapse : AppIcons.expand),
+                onTap: () => setState(() => _showUnconfigured = !expanded),
+              ),
+            ],
+          ),
+        if (expanded)
+          ..._sections(context, unconfigured, wide, 'plugin-unconfigured'),
+      ],
     ];
   }
+
+  Iterable<Widget> _sections(
+    BuildContext context,
+    List<PluginSnapshot> snapshots,
+    bool wide,
+    String keyPrefix,
+  ) => [
+    for (final entry in _byCategory(snapshots).entries)
+      SettingsSection(
+        key: ValueKey('$keyPrefix-${entry.key.name}'),
+        title: entry.key.label,
+        children: [for (final s in entry.value) _row(context, s, wide)],
+      ),
+  ];
 
   Widget _modelSettings() {
     final store = widget.assistantStore;

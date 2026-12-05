@@ -4455,6 +4455,24 @@ abstract class AppLocalizations {
   /// **'{count} capabilities ship with the App, all open by default — nothing to enable one by one'**
   String plgBuiltInHint(int count);
 
+  /// No description provided for @plgShowUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} not configured'**
+  String plgShowUnconfigured(int count);
+
+  /// No description provided for @plgHideUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide not configured'**
+  String get plgHideUnconfigured;
+
+  /// No description provided for @plgNoneConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing configured yet'**
+  String get plgNoneConfigured;
+
   /// No description provided for @plgGroupEmpty.
   ///
   /// In en, this message translates to:

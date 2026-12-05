@@ -2428,6 +2428,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String plgShowUnconfigured(int count) {
+    return 'Show $count not configured';
+  }
+
+  @override
+  String get plgHideUnconfigured => 'Hide not configured';
+
+  @override
+  String get plgNoneConfigured => 'Nothing configured yet';
+
+  @override
   String plgGroupEmpty(String group) {
     return 'No $group yet';
   }

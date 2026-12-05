@@ -2312,6 +2312,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String plgShowUnconfigured(int count) {
+    return '显示 $count 项未配置';
+  }
+
+  @override
+  String get plgHideUnconfigured => '收起未配置';
+
+  @override
+  String get plgNoneConfigured => '尚未配置任何能力';
+
+  @override
   String plgGroupEmpty(String group) {
     return '暂无$group';
   }
@@ -7886,6 +7897,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plgLocationDevice => '在本机运行';
 
   @override
+  @override
+  String plgShowUnconfigured(int count) {
+    return '显示 $count 项未配置';
+  }
+
+  @override
+  String get plgHideUnconfigured => '收起未配置';
+
+  @override
+  String get plgNoneConfigured => '尚未配置任何能力';
+
   String get plgLocationNetwork => 'App 在本机连接你配置的存储服务';
 
   @override
@@ -13460,6 +13482,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plgRefreshStatus => '重新整理狀態';
+
+  @override
+  String plgShowUnconfigured(int count) {
+    return '顯示 $count 項未設定';
+  }
+
+  @override
+  String get plgHideUnconfigured => '收起未設定';
+
+  @override
+  String get plgNoneConfigured => '尚未設定任何能力';
 
   @override
   String get plgCopyDiagnostics => '複製去識別化診斷資訊';

@@ -1205,6 +1205,16 @@
       }
     }
   },
+  "plgShowUnconfigured": "Show {count} not configured",
+  "@plgShowUnconfigured": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plgHideUnconfigured": "Hide not configured",
+  "plgNoneConfigured": "Nothing configured yet",
   "plgGroupEmpty": "No {group} yet",
   "@plgGroupEmpty": {
     "placeholders": {
