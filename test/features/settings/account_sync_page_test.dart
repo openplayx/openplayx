@@ -50,15 +50,29 @@ void main() {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
       expect(find.text('推荐方式'), findsOneWidget);
+      // The coverage table is one tap away, without asking for consent.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sync-coverage-entry')),
+      );
+      await tester.tap(find.byKey(const ValueKey('sync-coverage-entry')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sync-coverage-table')), findsOneWidget);
+      expect(find.text('Jellyfin、Emby、Plex'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
-      // Every way in asks for consent first; cancelling creates nothing.
+      expect(find.byKey(const ValueKey('sync-coverage-accept')), findsNothing);
+      await tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .maybePop();
+      await tester.pumpAndSettle();
+      // Every way in shows the table and asks for consent first; cancelling
+      // creates nothing.
       await tester.ensureVisible(
         find.byKey(const ValueKey('sync-space-create')),
       );
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await tester.pumpAndSettle();
-      expect(find.text('启用空间同步'), findsWidgets);
-      await tester.tap(find.text('取消'));
+      expect(find.byKey(const ValueKey('sync-coverage-table')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sync-coverage-cancel')));
       await tester.pumpAndSettle();
       expect(library.space.accountId, isNull);
       expect(library.space.enabled, isFalse);

@@ -106,7 +106,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('启用空间同步').last);
+      await tester.tap(find.byKey(const ValueKey('sync-coverage-accept')));
       await settle(tester);
       // The space already exists here, but onboarding must not be swapped
       // out before the person has seen the key.

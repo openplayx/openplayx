@@ -13,6 +13,7 @@ import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
 import 'platform_register_page.dart';
+import 'sync_coverage_page.dart';
 import 'sync_space_page.dart';
 import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
@@ -162,26 +163,35 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         false;
   }
 
-  Future<bool> _confirmConsent() {
-    final l = AppLocalizations.of(context);
-    return showSettingsConfirm(
-      context,
-      title: l.syncEnable,
-      message: l.syncConsent,
-      confirmLabel: l.syncEnable,
-      cancelLabel: l.cancel,
-    );
-  }
+  Future<bool> _confirmConsent() async =>
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'sync_coverage'),
+          builder: (_) => const SyncCoveragePage(askConsent: true),
+        ),
+      ) ??
+      false;
+
+  Widget _coverageEntry(AppLocalizations l) => SettingsSection(
+    children: [
+      SettingsRow(
+        key: const ValueKey('sync-coverage-entry'),
+        title: l.syncCoverageEntry,
+        description: l.syncCoverageEntryHint,
+        icon: Icons.table_chart_outlined,
+        chevron: true,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'sync_coverage'),
+            builder: (_) => const SyncCoveragePage(),
+          ),
+        ),
+      ),
+    ],
+  );
 
   Future<void> _enable() async {
-    final l = AppLocalizations.of(context);
-    final confirmed = await showSettingsConfirm(
-      context,
-      title: l.syncEnable,
-      message: l.syncConsent,
-      confirmLabel: l.syncEnable,
-      cancelLabel: l.cancel,
-    );
+    final confirmed = await _confirmConsent();
     if (!confirmed || !mounted) return;
     if (sync.accountId == null) {
       final connected = await Navigator.of(context).push<bool>(
@@ -573,15 +583,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             if (mounted && sync.accountId != null) await _run(sync.enable);
           },
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            l.syncConsent,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        _coverageEntry(l),
       ];
     }
     return [
@@ -840,7 +842,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   Widget _syncControls(AppLocalizations l) => SettingsSection(
     title: l.syncTitle,
-    footer: l.syncConsent,
     children: [
       SettingsRow(
         title: sync.enabled ? l.syncEnabled : l.syncDisabled,
@@ -1093,6 +1094,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     SpaceSettingsSection.account => _account(l),
     SpaceSettingsSection.sync => [
       _syncControls(l),
+      _coverageEntry(l),
       if (sync.accountId != null) _uploadSection(l),
     ],
     SpaceSettingsSection.media => [

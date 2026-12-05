@@ -5021,8 +5021,86 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncDisabled => 'Space sync paused';
 
   @override
-  String get syncConsent =>
-      'Network sources on this device (SMB, WebDAV, Jianguoyun, 123 Cloud Drive, FTP, SFTP, S3) and media servers (Jellyfin, Emby, Plex) join the space automatically, with passwords and tokens encrypted by the space key; their scanned media and watch records are uploaded. OneDrive, Dropbox and Google Drive share only the account and folder, and each device signs in itself. Local folders and DLNA stay on this device. Existing local watch records are not imported automatically.';
+  String get syncCoverageTitle => 'What syncs';
+
+  @override
+  String get syncCoverageEntry => 'What syncs';
+
+  @override
+  String get syncCoverageEntryHint =>
+      'See, by source type, whether connections, passwords, media catalogs and watch history sync.';
+
+  @override
+  String get syncCoverageIntro =>
+      'Once syncing starts, the space handles this device\'s media sources as shown below. Devices that join the space get these sources automatically.';
+
+  @override
+  String get syncCoverageSource => 'Source';
+
+  @override
+  String get syncCoverageConnection => 'Connection';
+
+  @override
+  String get syncCoverageSecret => 'Password';
+
+  @override
+  String get syncCoverageLibrary => 'Media & history';
+
+  @override
+  String get syncCoverageNetwork => 'SMB, WebDAV, FTP, SFTP, S3';
+
+  @override
+  String get syncCoverageMediaServers => 'Jellyfin, Emby, Plex';
+
+  @override
+  String get syncCoverageCloudDrives => 'OneDrive, Dropbox, Google Drive';
+
+  @override
+  String get syncCoverageLocal => 'Local folders, DLNA';
+
+  @override
+  String get syncCoverageAuto => 'Joins';
+
+  @override
+  String get syncCoverageEncrypted => 'Encrypted';
+
+  @override
+  String get syncCoverageSynced => 'Synced';
+
+  @override
+  String get syncCoverageAccountFolder => 'Account & folder';
+
+  @override
+  String get syncCoverageSignInEach => 'Sign in on each';
+
+  @override
+  String get syncCoverageStaysLocal => 'This device';
+
+  @override
+  String get syncCoverageNotSynced => 'No';
+
+  @override
+  String get syncCoverageNoteSecrets =>
+      'Passwords and media server tokens sync encrypted with the space key; the server never sees them. Cloud drive sign-ins rotate, so each device signs in to the same account itself.';
+
+  @override
+  String get syncCoverageNoteWebdav =>
+      'WebDAV includes Jianguoyun and 123 Cloud Drive.';
+
+  @override
+  String get syncCoverageNoteHistory =>
+      'Existing local watch history is not imported automatically.';
+
+  @override
+  String get syncCoverageNoteJoin =>
+      'When joining an existing space, this device\'s existing sources stay out of it and come back if you leave.';
+
+  @override
+  String get syncCoverageNoteDelete =>
+      'Deleting a synced connection on one device only removes it from that device.';
+
+  @override
+  String get syncCoverageAccept => 'Agree and continue';
 
   @override
   String syncCatalogProgress(int done, int total) {

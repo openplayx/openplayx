@@ -8943,11 +8943,155 @@ abstract class AppLocalizations {
   /// **'Space sync paused'**
   String get syncDisabled;
 
-  /// No description provided for @syncConsent.
+  /// No description provided for @syncCoverageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Network sources on this device (SMB, WebDAV, Jianguoyun, 123 Cloud Drive, FTP, SFTP, S3) and media servers (Jellyfin, Emby, Plex) join the space automatically, with passwords and tokens encrypted by the space key; their scanned media and watch records are uploaded. OneDrive, Dropbox and Google Drive share only the account and folder, and each device signs in itself. Local folders and DLNA stay on this device. Existing local watch records are not imported automatically.'**
-  String get syncConsent;
+  /// **'What syncs'**
+  String get syncCoverageTitle;
+
+  /// No description provided for @syncCoverageEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'What syncs'**
+  String get syncCoverageEntry;
+
+  /// No description provided for @syncCoverageEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'See, by source type, whether connections, passwords, media catalogs and watch history sync.'**
+  String get syncCoverageEntryHint;
+
+  /// No description provided for @syncCoverageIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Once syncing starts, the space handles this device\'s media sources as shown below. Devices that join the space get these sources automatically.'**
+  String get syncCoverageIntro;
+
+  /// No description provided for @syncCoverageSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get syncCoverageSource;
+
+  /// No description provided for @syncCoverageConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get syncCoverageConnection;
+
+  /// No description provided for @syncCoverageSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get syncCoverageSecret;
+
+  /// No description provided for @syncCoverageLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Media & history'**
+  String get syncCoverageLibrary;
+
+  /// No description provided for @syncCoverageNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB, WebDAV, FTP, SFTP, S3'**
+  String get syncCoverageNetwork;
+
+  /// No description provided for @syncCoverageMediaServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin, Emby, Plex'**
+  String get syncCoverageMediaServers;
+
+  /// No description provided for @syncCoverageCloudDrives.
+  ///
+  /// In en, this message translates to:
+  /// **'OneDrive, Dropbox, Google Drive'**
+  String get syncCoverageCloudDrives;
+
+  /// No description provided for @syncCoverageLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folders, DLNA'**
+  String get syncCoverageLocal;
+
+  /// No description provided for @syncCoverageAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins'**
+  String get syncCoverageAuto;
+
+  /// No description provided for @syncCoverageEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get syncCoverageEncrypted;
+
+  /// No description provided for @syncCoverageSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncCoverageSynced;
+
+  /// No description provided for @syncCoverageAccountFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & folder'**
+  String get syncCoverageAccountFolder;
+
+  /// No description provided for @syncCoverageSignInEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on each'**
+  String get syncCoverageSignInEach;
+
+  /// No description provided for @syncCoverageStaysLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncCoverageStaysLocal;
+
+  /// No description provided for @syncCoverageNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get syncCoverageNotSynced;
+
+  /// No description provided for @syncCoverageNoteSecrets.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords and media server tokens sync encrypted with the space key; the server never sees them. Cloud drive sign-ins rotate, so each device signs in to the same account itself.'**
+  String get syncCoverageNoteSecrets;
+
+  /// No description provided for @syncCoverageNoteWebdav.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV includes Jianguoyun and 123 Cloud Drive.'**
+  String get syncCoverageNoteWebdav;
+
+  /// No description provided for @syncCoverageNoteHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing local watch history is not imported automatically.'**
+  String get syncCoverageNoteHistory;
+
+  /// No description provided for @syncCoverageNoteJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'When joining an existing space, this device\'s existing sources stay out of it and come back if you leave.'**
+  String get syncCoverageNoteJoin;
+
+  /// No description provided for @syncCoverageNoteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting a synced connection on one device only removes it from that device.'**
+  String get syncCoverageNoteDelete;
+
+  /// No description provided for @syncCoverageAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get syncCoverageAccept;
 
   /// No description provided for @syncCatalogProgress.
   ///

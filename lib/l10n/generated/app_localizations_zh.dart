@@ -4670,8 +4670,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncDisabled => '空间同步未启用';
 
   @override
-  String get syncConsent =>
-      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox、Google Drive 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
+  String get syncCoverageTitle => '同步内容';
+
+  @override
+  String get syncCoverageEntry => '同步哪些内容';
+
+  @override
+  String get syncCoverageEntryHint => '按来源类型查看连接、密码、媒体目录和观看记录是否同步。';
+
+  @override
+  String get syncCoverageIntro => '开始同步后，空间按下表处理本机的媒体来源。其他设备加入空间后会自动获得这些来源。';
+
+  @override
+  String get syncCoverageSource => '来源';
+
+  @override
+  String get syncCoverageConnection => '连接';
+
+  @override
+  String get syncCoverageSecret => '密码';
+
+  @override
+  String get syncCoverageLibrary => '媒体与观看记录';
+
+  @override
+  String get syncCoverageNetwork => 'SMB、WebDAV、FTP、SFTP、S3';
+
+  @override
+  String get syncCoverageMediaServers => 'Jellyfin、Emby、Plex';
+
+  @override
+  String get syncCoverageCloudDrives => 'OneDrive、Dropbox、Google Drive';
+
+  @override
+  String get syncCoverageLocal => '本地文件夹、DLNA';
+
+  @override
+  String get syncCoverageAuto => '自动加入';
+
+  @override
+  String get syncCoverageEncrypted => '加密同步';
+
+  @override
+  String get syncCoverageSynced => '同步';
+
+  @override
+  String get syncCoverageAccountFolder => '账号与目录';
+
+  @override
+  String get syncCoverageSignInEach => '各自登录';
+
+  @override
+  String get syncCoverageStaysLocal => '留在本机';
+
+  @override
+  String get syncCoverageNotSynced => '不同步';
+
+  @override
+  String get syncCoverageNoteSecrets =>
+      '密码和媒体服务器令牌用空间密钥加密后同步，服务器看不到明文。云盘的登录令牌会轮换，每台设备需自行登录同一账号。';
+
+  @override
+  String get syncCoverageNoteWebdav => 'WebDAV 包含坚果云、123 云盘。';
+
+  @override
+  String get syncCoverageNoteHistory => '现有本机观看记录不会自动导入。';
+
+  @override
+  String get syncCoverageNoteJoin => '加入已有空间时，本机原有的来源不会带入空间，退出空间后恢复。';
+
+  @override
+  String get syncCoverageNoteDelete => '在某台设备上删除已同步的连接，只会从这台设备移除。';
+
+  @override
+  String get syncCoverageAccept => '同意并继续';
 
   @override
   String syncCatalogProgress(int done, int total) {
@@ -7833,6 +7905,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String plgShowUnconfigured(int count) {
+    return '显示 $count 项未配置';
+  }
+
+  @override
+  String get plgHideUnconfigured => '收起未配置';
+
+  @override
+  String get plgNoneConfigured => '尚未配置任何能力';
+
+  @override
   String plgGroupEmpty(String group) {
     return '暂无$group';
   }
@@ -7897,17 +7980,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plgLocationDevice => '在本机运行';
 
   @override
-  @override
-  String plgShowUnconfigured(int count) {
-    return '显示 $count 项未配置';
-  }
-
-  @override
-  String get plgHideUnconfigured => '收起未配置';
-
-  @override
-  String get plgNoneConfigured => '尚未配置任何能力';
-
   String get plgLocationNetwork => 'App 在本机连接你配置的存储服务';
 
   @override
@@ -10191,8 +10263,80 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncDisabled => '空间同步未启用';
 
   @override
-  String get syncConsent =>
-      '本机的网络来源（SMB、WebDAV、坚果云、123 云盘、FTP、SFTP、S3）和媒体服务器（Jellyfin、Emby、Plex）会自动加入同步空间，密码和令牌用空间密钥加密，并上传已扫描的媒体目录和观看记录。OneDrive、Dropbox、Google Drive 只同步账号和文件夹，其他设备需自行登录。本地文件夹和 DLNA 留在本机。现有本机观看记录不会自动导入。';
+  String get syncCoverageTitle => '同步内容';
+
+  @override
+  String get syncCoverageEntry => '同步哪些内容';
+
+  @override
+  String get syncCoverageEntryHint => '按来源类型查看连接、密码、媒体目录和观看记录是否同步。';
+
+  @override
+  String get syncCoverageIntro => '开始同步后，空间按下表处理本机的媒体来源。其他设备加入空间后会自动获得这些来源。';
+
+  @override
+  String get syncCoverageSource => '来源';
+
+  @override
+  String get syncCoverageConnection => '连接';
+
+  @override
+  String get syncCoverageSecret => '密码';
+
+  @override
+  String get syncCoverageLibrary => '媒体与观看记录';
+
+  @override
+  String get syncCoverageNetwork => 'SMB、WebDAV、FTP、SFTP、S3';
+
+  @override
+  String get syncCoverageMediaServers => 'Jellyfin、Emby、Plex';
+
+  @override
+  String get syncCoverageCloudDrives => 'OneDrive、Dropbox、Google Drive';
+
+  @override
+  String get syncCoverageLocal => '本地文件夹、DLNA';
+
+  @override
+  String get syncCoverageAuto => '自动加入';
+
+  @override
+  String get syncCoverageEncrypted => '加密同步';
+
+  @override
+  String get syncCoverageSynced => '同步';
+
+  @override
+  String get syncCoverageAccountFolder => '账号与目录';
+
+  @override
+  String get syncCoverageSignInEach => '各自登录';
+
+  @override
+  String get syncCoverageStaysLocal => '留在本机';
+
+  @override
+  String get syncCoverageNotSynced => '不同步';
+
+  @override
+  String get syncCoverageNoteSecrets =>
+      '密码和媒体服务器令牌用空间密钥加密后同步，服务器看不到明文。云盘的登录令牌会轮换，每台设备需自行登录同一账号。';
+
+  @override
+  String get syncCoverageNoteWebdav => 'WebDAV 包含坚果云、123 云盘。';
+
+  @override
+  String get syncCoverageNoteHistory => '现有本机观看记录不会自动导入。';
+
+  @override
+  String get syncCoverageNoteJoin => '加入已有空间时，本机原有的来源不会带入空间，退出空间后恢复。';
+
+  @override
+  String get syncCoverageNoteDelete => '在某台设备上删除已同步的连接，只会从这台设备移除。';
+
+  @override
+  String get syncCoverageAccept => '同意并继续';
 
   @override
   String syncCatalogProgress(int done, int total) {
@@ -13354,6 +13498,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String plgShowUnconfigured(int count) {
+    return '顯示 $count 項未設定';
+  }
+
+  @override
+  String get plgHideUnconfigured => '收起未設定';
+
+  @override
+  String get plgNoneConfigured => '尚未設定任何能力';
+
+  @override
   String plgGroupEmpty(String group) {
     return '暫無$group';
   }
@@ -13482,17 +13637,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plgRefreshStatus => '重新整理狀態';
-
-  @override
-  String plgShowUnconfigured(int count) {
-    return '顯示 $count 項未設定';
-  }
-
-  @override
-  String get plgHideUnconfigured => '收起未設定';
-
-  @override
-  String get plgNoneConfigured => '尚未設定任何能力';
 
   @override
   String get plgCopyDiagnostics => '複製去識別化診斷資訊';
@@ -15712,8 +15856,80 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncDisabled => '空間同步未啟用';
 
   @override
-  String get syncConsent =>
-      '本機的網路來源（SMB、WebDAV、堅果雲、123 雲盤、FTP、SFTP、S3）和媒體伺服器（Jellyfin、Emby、Plex）會自動加入同步空間，密碼和權杖以空間金鑰加密，並上傳已掃描的媒體目錄和觀看記錄。OneDrive、Dropbox、Google Drive 只同步帳號和資料夾，其他裝置需自行登入。本機資料夾和 DLNA 留在本機。現有本機觀看記錄不會自動匯入。';
+  String get syncCoverageTitle => '同步內容';
+
+  @override
+  String get syncCoverageEntry => '同步哪些內容';
+
+  @override
+  String get syncCoverageEntryHint => '按來源類型查看連線、密碼、媒體目錄和觀看記錄是否同步。';
+
+  @override
+  String get syncCoverageIntro => '開始同步後，空間按下表處理本機的媒體來源。其他裝置加入空間後會自動取得這些來源。';
+
+  @override
+  String get syncCoverageSource => '來源';
+
+  @override
+  String get syncCoverageConnection => '連線';
+
+  @override
+  String get syncCoverageSecret => '密碼';
+
+  @override
+  String get syncCoverageLibrary => '媒體與觀看記錄';
+
+  @override
+  String get syncCoverageNetwork => 'SMB、WebDAV、FTP、SFTP、S3';
+
+  @override
+  String get syncCoverageMediaServers => 'Jellyfin、Emby、Plex';
+
+  @override
+  String get syncCoverageCloudDrives => 'OneDrive、Dropbox、Google Drive';
+
+  @override
+  String get syncCoverageLocal => '本機資料夾、DLNA';
+
+  @override
+  String get syncCoverageAuto => '自動加入';
+
+  @override
+  String get syncCoverageEncrypted => '加密同步';
+
+  @override
+  String get syncCoverageSynced => '同步';
+
+  @override
+  String get syncCoverageAccountFolder => '帳號與目錄';
+
+  @override
+  String get syncCoverageSignInEach => '各自登入';
+
+  @override
+  String get syncCoverageStaysLocal => '留在本機';
+
+  @override
+  String get syncCoverageNotSynced => '不同步';
+
+  @override
+  String get syncCoverageNoteSecrets =>
+      '密碼和媒體伺服器權杖用空間金鑰加密後同步，伺服器看不到明文。雲端硬碟的登入權杖會輪替，每台裝置需自行登入同一帳號。';
+
+  @override
+  String get syncCoverageNoteWebdav => 'WebDAV 包含堅果雲、123 雲端硬碟。';
+
+  @override
+  String get syncCoverageNoteHistory => '現有本機觀看記錄不會自動匯入。';
+
+  @override
+  String get syncCoverageNoteJoin => '加入已有空間時，本機原有的來源不會帶入空間，離開空間後恢復。';
+
+  @override
+  String get syncCoverageNoteDelete => '在某台裝置上刪除已同步的連線，只會從這台裝置移除。';
+
+  @override
+  String get syncCoverageAccept => '同意並繼續';
 
   @override
   String syncCatalogProgress(int done, int total) {
