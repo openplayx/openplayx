@@ -188,4 +188,42 @@ void main() {
       );
     },
   );
+  test('platform 429 codes map to distinct failures', () async {
+    for (final (code, expected) in [
+      ('platform_rate_limited', 'requestRateLimited'),
+      ('platform_quota_exceeded', 'dailyQuotaExceeded'),
+      ('provider_rate_limited', 'providerBusy'),
+      ('rate_limit_exceeded', 'rateLimited'),
+    ]) {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        await request.drain<void>();
+        request.response.statusCode = 429;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'error': {
+              'message': 'limited',
+              'type': 'invalid_request_error',
+              'code': code,
+            },
+          }),
+        );
+        await request.response.close();
+      });
+      final model = LangChainModel(
+        apiKey: 'k',
+        model: 'm',
+        endpoint: 'http://127.0.0.1:${server.port}/v1',
+      );
+      await expectLater(
+        model
+            .infer(const ModelInferenceRequest([ModelMessage('user', 'hello')]))
+            .toList(),
+        throwsA(isA<ModelFailure>().having((e) => e.code, 'code', expected)),
+        reason: code,
+      );
+    }
+  });
 }

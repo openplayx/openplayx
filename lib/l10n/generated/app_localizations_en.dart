@@ -1099,6 +1099,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiRateLimited => 'Provider rate limit reached. Try again later.';
 
   @override
+  String get aiRequestRateLimited =>
+      'Requests are too frequent. Wait a minute and try again.';
+
+  @override
+  String get aiDailyQuotaExceeded =>
+      'Today\'s free allowance is used up. Try again tomorrow, or use your own model service in Settings.';
+
+  @override
+  String get aiProviderBusy => 'The model service is busy. Try again later.';
+
+  @override
   String get aiProtocolMismatch =>
       'The endpoint or model does not support this request. Check connection tests.';
 

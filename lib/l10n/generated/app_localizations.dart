@@ -2098,6 +2098,24 @@ abstract class AppLocalizations {
   /// **'Provider rate limit reached. Try again later.'**
   String get aiRateLimited;
 
+  /// No description provided for @aiRequestRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests are too frequent. Wait a minute and try again.'**
+  String get aiRequestRateLimited;
+
+  /// No description provided for @aiDailyQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s free allowance is used up. Try again tomorrow, or use your own model service in Settings.'**
+  String get aiDailyQuotaExceeded;
+
+  /// No description provided for @aiProviderBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The model service is busy. Try again later.'**
+  String get aiProviderBusy;
+
   /// No description provided for @aiProtocolMismatch.
   ///
   /// In en, this message translates to:

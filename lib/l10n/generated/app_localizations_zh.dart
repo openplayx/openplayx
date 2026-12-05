@@ -1049,6 +1049,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiRateLimited => '已达到供应商限流，请稍后重试。';
 
   @override
+  String get aiRequestRateLimited => '请求太频繁，请等一分钟再试。';
+
+  @override
+  String get aiDailyQuotaExceeded => '今天的免费额度已用完，请明天再试，或在设置中改用自己的模型服务。';
+
+  @override
+  String get aiProviderBusy => '模型服务繁忙，请稍后重试。';
+
+  @override
   String get aiProtocolMismatch => '端点或模型不支持此请求，请检查连接测试结果。';
 
   @override
@@ -6662,6 +6671,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiRateLimited => '已达到供应商限流，请稍后重试。';
 
   @override
+  String get aiRequestRateLimited => '请求太频繁，请等一分钟再试。';
+
+  @override
+  String get aiDailyQuotaExceeded => '今天的免费额度已用完，请明天再试，或在设置中改用自己的模型服务。';
+
+  @override
+  String get aiProviderBusy => '模型服务繁忙，请稍后重试。';
+
+  @override
   String get aiProtocolMismatch => '端点或模型不支持此请求，请检查连接测试结果。';
 
   @override
@@ -12273,6 +12291,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiRateLimited => '已達到供應商速率限制，請稍後重試。';
+
+  @override
+  String get aiRequestRateLimited => '請求太頻繁，請等一分鐘再試。';
+
+  @override
+  String get aiDailyQuotaExceeded => '今天的免費額度已用完，請明天再試，或在設定中改用自己的模型服務。';
+
+  @override
+  String get aiProviderBusy => '模型服務繁忙，請稍後重試。';
 
   @override
   String get aiProtocolMismatch => '端點或模型不支援此請求，請檢查連線測試結果。';

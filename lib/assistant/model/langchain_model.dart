@@ -102,7 +102,14 @@ class LangChainModel implements TextModelCapability {
       throw ModelFailure(switch (error.statusCode) {
         401 => 'authenticationFailed',
         403 => 'permissionDenied',
-        429 => 'rateLimited',
+        // The OpenPlayX platform Worker tags its 429s; other providers
+        // keep the generic provider rate-limit failure.
+        429 => switch (error.code) {
+          'platform_rate_limited' => 'requestRateLimited',
+          'platform_quota_exceeded' => 'dailyQuotaExceeded',
+          'provider_rate_limited' => 'providerBusy',
+          _ => 'rateLimited',
+        },
         400 || 404 || 422 => 'protocolMismatch',
         _ => 'providerUnavailable',
       });
