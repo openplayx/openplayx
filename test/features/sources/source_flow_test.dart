@@ -85,9 +85,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-source')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('source-kind')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SMB').last);
+      await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       final fields = find.byType(EditableText);
       await tester.enterText(fields.at(0), 'NAS');
@@ -95,8 +93,8 @@ void main() {
       await tester.enterText(fields.at(2), 'viewer');
       await tester.enterText(fields.at(3), 'password');
       expect(tester.widget<EditableText>(fields.at(3)).obscureText, isTrue);
-      await tester.ensureVisible(find.text('添加'));
-      await tester.tap(find.text('添加'));
+      await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
+      await tester.tap(find.byKey(const ValueKey('source-save')));
       await tester.pumpAndSettle();
       expect(sources.saved.single.kind, SourceKind.smb);
       expect(sources.secrets.single, 'password');

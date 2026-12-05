@@ -3579,12 +3579,6 @@ abstract class AppLocalizations {
   /// **'Add connection'**
   String get addSourceConnection;
 
-  /// No description provided for @addSourceManually.
-  ///
-  /// In en, this message translates to:
-  /// **'Add manually'**
-  String get addSourceManually;
-
   /// No description provided for @sourcesDescription.
   ///
   /// In en, this message translates to:
@@ -7815,6 +7809,12 @@ abstract class AppLocalizations {
   /// **'Transcription failed. Check your network and transcription settings, then try again.'**
   String get voiceTranscriptionError;
 
+  /// No description provided for @addVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add videos'**
+  String get addVideo;
+
   /// No description provided for @addAndShowHome.
   ///
   /// In en, this message translates to:
@@ -7833,10 +7833,16 @@ abstract class AppLocalizations {
   /// **'Videos in this scope and its subfolders will appear on Home. Choose a share, bucket or library next if needed.'**
   String get homeScanScopeHelp;
 
+  /// No description provided for @homeSavedConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved connections'**
+  String get homeSavedConnections;
+
   /// No description provided for @homeBindingFailed.
   ///
   /// In en, this message translates to:
-  /// **'Connection saved, but videos have not been added to Home. Retry here, or add a folder for this connection in Sources.'**
+  /// **'Connection saved, but videos have not been added to Home. Retry here or choose the saved connection from Add videos.'**
   String get homeBindingFailed;
 
   /// No description provided for @homeFindingVideos.

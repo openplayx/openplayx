@@ -23,9 +23,6 @@ import '../../data/sources/dlna_source.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/sources/source_sign_in.dart';
 import '../shared/components/feedback/app_feedback.dart';
-import '../../capabilities/library/library_service.dart';
-import '../../data/remote_access/discovered_source.dart';
-import 'connector_source_setup.dart';
 import 'controllers/source_form_controller.dart';
 
 class SourceInstanceForm extends StatefulWidget {
@@ -40,11 +37,7 @@ class SourceInstanceForm extends StatefulWidget {
     this.chooseDirectory,
     this.discoverDlna,
     this.onAddToHome,
-    this.library,
   });
-
-  /// Lets a Connector source set up from this page join Home as well.
-  final LibraryService? library;
 
   /// Saves the confirmed scope and schedules indexing before dismissing.
   final Future<bool> Function(String id)? onAddToHome;
@@ -89,15 +82,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   final _addressFocus = FocusNode();
   bool _submitting = false;
   String? _failure;
-  StreamSubscription<SourceChange>? _sourceChanges;
-  bool _settingUpConnector = false;
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_changed);
-    // Connector sources appear (or get set up elsewhere) while this is open.
-    _sourceChanges = widget.manager.changes.listen((_) => _changed());
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_c.pickDirectory());
@@ -114,7 +103,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   @override
   void dispose() {
-    unawaited(_sourceChanges?.cancel());
     _addressFocus.dispose();
     _c.dispose();
     super.dispose();
@@ -136,48 +124,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       if (mounted) setState(() => _submitting = false);
     }
   }
-
-  /// Connector-discovered sources offered on a new add page, above the form.
-  List<DiscoveredSource> get _connectorSources => widget.initial == null
-      ? widget.manager.pendingDiscoveredSources
-      : const [];
-
-  Future<void> _setupConnector(DiscoveredSource entry) async {
-    if (_settingUpConnector) return;
-    setState(() => _settingUpConnector = true);
-    final added = await setupConnectorSource(
-      context,
-      widget.manager,
-      entry,
-      library: widget.library,
-    );
-    if (!mounted) return;
-    if (added) {
-      Navigator.pop(context, true);
-    } else {
-      setState(() => _settingUpConnector = false);
-    }
-  }
-
-  Widget _connectorSection(List<DiscoveredSource> pending) => SettingsSection(
-    key: const ValueKey('add-source-connector'),
-    title: l.connectorSources,
-    children: [
-      for (final entry in pending)
-        SettingsRow(
-          key: ValueKey('add-source-discovered-${entry.serviceId}'),
-          title: entry.name,
-          description: entry.enabled
-              ? '${entry.kind!.label} · ${entry.connectorName}'
-              : l.connectorSourceDisabled,
-          leading: SourceKindIcon(entry.kind!, size: 28),
-          chevron: true,
-          onTap: entry.enabled && !_settingUpConnector && !_c.busy
-              ? () => _setupConnector(entry)
-              : null,
-        ),
-    ],
-  );
 
   String _kindName(SourceKind kind) =>
       kind == SourceKind.local ? l.localFolder : kind.label;
@@ -619,9 +565,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_connectorSources case final pending
-                    when pending.isNotEmpty)
-                  _connectorSection(pending),
                 if (_managed)
                   SettingsSection(
                     footer: l.connectorSourceManaged,
@@ -639,9 +582,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                   )
                 else
                   SettingsSection(
-                    title: _connectorSources.isEmpty
-                        ? null
-                        : l.addSourceManually,
                     children: [
                       SettingsChoiceRow<SourceKind>(
                         key: const ValueKey('source-kind'),

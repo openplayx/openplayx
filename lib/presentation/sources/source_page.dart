@@ -22,7 +22,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/library/library_service.dart';
 import 'widgets/source_kind_icon.dart';
 import 'file_source_row.dart';
-import 'add_source_flow.dart';
+import 'add_video_page.dart';
 import 'source_instance_form.dart';
 import 'source_presentation.dart';
 import 'connector_source_setup.dart';
@@ -193,17 +193,23 @@ class _SourcePageState extends State<SourcePage> {
     }
   }
 
-  /// Header button (top right, next to the assistant) that adds a connection.
+  /// Header and empty-state buttons: the same Add Video page as Home.
   Future<void> _openAddSource() async {
-    await openAddSource(context, widget.manager, library: widget.library);
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'AddVideoPage'),
+        builder: (_) =>
+            AddVideoPage(sources: widget.manager, library: widget.library),
+      ),
+    );
     if (mounted) await _load();
   }
 
   /// Plain ghost icon, same look as the assistant button beside it.
   Widget _addSourceButton() => Tooltip(
-    message: l.addSourceConnection,
+    message: l.addVideo,
     child: Semantics(
-      label: l.addSourceConnection,
+      label: l.addVideo,
       button: true,
       excludeSemantics: true,
       child: ShadIconButton.ghost(
@@ -235,7 +241,7 @@ class _SourcePageState extends State<SourcePage> {
             onPressed: _busy ? null : _openAddSource,
             enabled: !_busy,
             leading: const Icon(AppIcons.add),
-            child: Text(l.addSource),
+            child: Text(l.addVideo),
           ),
         ],
       ),

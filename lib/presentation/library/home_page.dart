@@ -309,7 +309,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                     primary: true,
                     onPressed: widget.onAddVideo,
                     child: Text(
-                      l.addSource,
+                      l.addVideo,
                       style: const TextStyle(fontSize: 22),
                     ),
                   )
@@ -317,8 +317,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                   ShadButton(
                     key: const ValueKey('home-add-video-empty'),
                     onPressed: widget.onAddVideo,
-                    leading: const Icon(AppIcons.add),
-                    child: Text(l.addSource),
+                    child: Text(l.addVideo),
                   ),
               ],
             ],

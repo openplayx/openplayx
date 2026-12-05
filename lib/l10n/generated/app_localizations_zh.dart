@@ -1842,9 +1842,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addSourceConnection => '添加连接';
 
   @override
-  String get addSourceManually => '手动添加';
-
-  @override
   String get sourcesDescription => '连接你的存储，整理你的媒体。';
 
   @override
@@ -4087,6 +4084,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceTranscriptionError => '转写失败，请检查网络和独立转写配置后重试。';
 
   @override
+  String get addVideo => '添加视频';
+
+  @override
   String get addAndShowHome => '添加并显示到首页';
 
   @override
@@ -4096,7 +4096,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeScanScopeHelp => '将此范围及子目录中的视频显示到首页；如需选择共享、桶或库，将在下一步确认。';
 
   @override
-  String get homeBindingFailed => '连接已保存，尚未加入首页。请就地重试，或在「来源」中为该连接添加文件夹。';
+  String get homeSavedConnections => '已保存的连接';
+
+  @override
+  String get homeBindingFailed => '连接已保存，尚未加入首页。请就地重试，或从“添加视频”选择已保存的连接。';
 
   @override
   String homeFindingVideos(int count) {
@@ -7432,9 +7435,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get addSourceConnection => '添加连接';
 
   @override
-  String get addSourceManually => '手动添加';
-
-  @override
   String get sourcesDescription => '连接你的存储，整理你的媒体。';
 
   @override
@@ -9677,6 +9677,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get voiceTranscriptionError => '转写失败，请检查网络和独立转写配置后重试。';
 
   @override
+  String get addVideo => '添加视频';
+
+  @override
   String get addAndShowHome => '添加并显示到首页';
 
   @override
@@ -9686,7 +9689,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get homeScanScopeHelp => '将此范围及子目录中的视频显示到首页；如需选择共享、桶或库，将在下一步确认。';
 
   @override
-  String get homeBindingFailed => '连接已保存，尚未加入首页。请就地重试，或在「来源」中为该连接添加文件夹。';
+  String get homeSavedConnections => '已保存的连接';
+
+  @override
+  String get homeBindingFailed => '连接已保存，尚未加入首页。请就地重试，或从“添加视频”选择已保存的连接。';
 
   @override
   String homeFindingVideos(int count) {
@@ -13022,9 +13028,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get addSourceConnection => '新增連線';
 
   @override
-  String get addSourceManually => '手動新增';
-
-  @override
   String get sourcesDescription => '連接你的儲存空間，整理你的媒體。';
 
   @override
@@ -15267,6 +15270,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get voiceTranscriptionError => '轉寫失敗，請檢查網路和獨立轉寫設定後重試。';
 
   @override
+  String get addVideo => '新增影片';
+
+  @override
   String get addAndShowHome => '新增並顯示於首頁';
 
   @override
@@ -15276,7 +15282,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get homeScanScopeHelp => '將此範圍及子目錄中的影片顯示於首頁；如需選擇共享、儲存桶或媒體庫，將於下一步確認。';
 
   @override
-  String get homeBindingFailed => '連線已儲存，尚未加入首頁。請重試，或在「來源」中為該連線新增資料夾。';
+  String get homeSavedConnections => '已儲存的連線';
+
+  @override
+  String get homeBindingFailed => '連線已儲存，尚未加入首頁。請重試，或從「新增影片」選擇已儲存的連線。';
 
   @override
   String homeFindingVideos(int count) {

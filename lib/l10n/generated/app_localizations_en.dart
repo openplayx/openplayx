@@ -1935,9 +1935,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSourceConnection => 'Add connection';
 
   @override
-  String get addSourceManually => 'Add manually';
-
-  @override
   String get sourcesDescription => 'Connect your storage. Organize your media.';
 
   @override
@@ -4376,6 +4373,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transcription failed. Check your network and transcription settings, then try again.';
 
   @override
+  String get addVideo => 'Add videos';
+
+  @override
   String get addAndShowHome => 'Add and show on Home';
 
   @override
@@ -4386,8 +4386,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Videos in this scope and its subfolders will appear on Home. Choose a share, bucket or library next if needed.';
 
   @override
+  String get homeSavedConnections => 'Saved connections';
+
+  @override
   String get homeBindingFailed =>
-      'Connection saved, but videos have not been added to Home. Retry here, or add a folder for this connection in Sources.';
+      'Connection saved, but videos have not been added to Home. Retry here or choose the saved connection from Add videos.';
 
   @override
   String homeFindingVideos(int count) {
