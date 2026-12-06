@@ -830,8 +830,7 @@ class SmbAccess {
       return await (quick ? attempt.timeout(staleCallTimeout) : attempt);
     } on PluginException {
       rethrow;
-    } catch (e) {
-      print('DIAG smb run failed ${e.runtimeType}, retrying'); // DIAG
+    } catch (_) {
       _discard(connection);
       if (_closed) rethrow;
     }
@@ -840,16 +839,11 @@ class SmbAccess {
 
   Future<SmbConnect> _liveConnection() async {
     final connection = await _connect();
-    print(
-      'DIAG smb idle=${connection.transport.idleFor.inSeconds}s closed=${connection.transport.isClosed}',
-    ); // DIAG
     if (connection.transport.idleFor < idleBeforeProbe) return connection;
     try {
       await connection.echo().timeout(probeTimeout);
-      print('DIAG smb probe ok'); // DIAG
       return connection;
-    } catch (e) {
-      print('DIAG smb probe failed ${e.runtimeType}'); // DIAG
+    } catch (_) {
       _discard(connection);
       if (_closed) rethrow;
       return _connect();

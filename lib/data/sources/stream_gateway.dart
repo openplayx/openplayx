@@ -70,7 +70,6 @@ class StreamGateway {
       filename: filename,
       read: (start, end, cancellation) async* {
         if (cancellation.cancelled) return;
-        print('DIAG gateway read $start-$end'); // DIAG
         final cursor = progress?.begin(start);
         final file = progressiveOpen == null
             ? await open()
