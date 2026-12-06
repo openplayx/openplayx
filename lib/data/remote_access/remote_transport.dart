@@ -175,18 +175,22 @@ class RemotePathSelector {
   Duration stabilityWindow = const Duration(seconds: 30);
   final DateTime Function() _now;
   final _checks = <String, Future<bool>>{};
+  // Last completed probe result per key (same network generation).
+  final _results = <String, bool>{};
   final _until = <String, DateTime>{};
   int _generation = 0;
   void networkChanged() {
     _generation++;
     _checks.clear();
     _until.clear();
+    _results.clear();
   }
 
   Future<bool> localAvailable(
     String sourceId,
     RemoteAccessConfig c, {
     RemoteRuntimePolicy? policy,
+    bool staleRemote = true,
   }) {
     final timeout = policy == null
         ? probeTimeout
@@ -200,7 +204,7 @@ class RemotePathSelector {
       _now(),
     )) {
       _until[key] = _now().add(window);
-      _checks[key] =
+      final check =
           (_probe ??
                   ((uri, expected) => verifyLocalTls(
                     uri,
@@ -209,7 +213,15 @@ class RemotePathSelector {
                   )))(Uri.parse(c.localAddress!), c.localTlsSha256!)
               .timeout(timeout, onTimeout: () => false)
               .catchError((_) => false);
+      unawaited(check.then((local) => _results[key] = local));
+      _checks[key] = check;
     }
+    // Away from home the probe only ends at its timeout (2 s). If the last
+    // answer on this network was "remote", keep using the Relay while the
+    // probe runs again in the background: the Relay always works, and a LAN
+    // that came back is picked up once that probe answers. A network change
+    // clears this, so a stale "remote" never outlives the network.
+    if (staleRemote && _results[key] == false) return Future.value(false);
     return _checks[key]!;
   }
 
@@ -220,7 +232,13 @@ class RemotePathSelector {
   }) async {
     c.validate();
     if (c.mode == RemoteConnectionMode.remoteOnly) return false;
-    final available = await localAvailable(sourceId, c, policy: policy);
+    // localOnly has no Relay to fall back to: it always waits for the probe.
+    final available = await localAvailable(
+      sourceId,
+      c,
+      policy: policy,
+      staleRemote: c.mode != RemoteConnectionMode.localOnly,
+    );
     if (!available && c.mode == RemoteConnectionMode.localOnly) {
       throw PluginException(
         'localIdentityUnavailable',

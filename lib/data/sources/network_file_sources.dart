@@ -79,11 +79,101 @@ Future<List<int>> readCapped(Stream<List<int>> stream, int maxBytes) async {
 /// Shared browse/resolve/attachment flow for path-addressed remote sources.
 /// A directory listing is cached briefly so later pages don't refetch it.
 abstract class RemoteFilePlugin
-    implements Plugin, SourceCapability, SourceAttachmentCapability {
+    implements
+        Plugin,
+        SourceCapability,
+        SourceAttachmentCapability,
+        SourceWarmupCapability {
   RemoteFilePlugin(this.config) : paths = RemotePaths(config);
   final SourceConfig config;
   final RemotePaths paths;
   final _listings = <String, (DateTime, List<RemoteFile>)>{};
+
+  /// A plugin of the same kind for one playback session over a Relay; null
+  /// when the kind does not use the Relay.
+  RemoteFilePlugin? playbackPlugin(SourceConfig scoped) => null;
+
+  /// Opens or confirms this plugin's connection (TCP/TLS, login) with one
+  /// cheap request; warm-up and keep-alive use it.
+  Future<void> warmConnection() async {}
+
+  // Warm-up over a Relay, as for SMB: the plugin's own connection and one
+  // spare playback plugin are prepared and kept fresh while the App is in
+  // the foreground; a playback takes the spare and another is prepared.
+  bool _cold = true;
+  RemoteFilePlugin? _spare;
+  Future<void>? _sparing;
+  Timer? _keepAlive;
+  static const keepAliveInterval = Duration(seconds: 10);
+
+  bool get _playbackScoped =>
+      config.remoteAccess?.managedSession != null &&
+      !config.remoteAccess!.managedSession!.containsKey('playbackKey');
+
+  @override
+  Future<void> warmUp() async {
+    if (config.remoteAccess == null) return;
+    _cold = false;
+    _keepAlive ??= Timer.periodic(keepAliveInterval, (_) {
+      unawaited(warmConnection().catchError((Object _) {}));
+      unawaited(_spare?.warmConnection().catchError((Object _) {}));
+    });
+    await Future.wait([
+      warmConnection().catchError((Object _) {}),
+      if (_playbackScoped) _prepareSpare().catchError((Object _) {}),
+    ]);
+  }
+
+  Future<void> _prepareSpare() => _sparing ??= () async {
+    if (_cold || _spare != null) return;
+    final spare = playbackPlugin(
+      config.copyWith(remoteAccess: config.remoteAccess!.forPlaybackSession()),
+    );
+    if (spare == null) return;
+    try {
+      await spare.warmConnection();
+    } catch (_) {
+      await spare.dispose();
+      rethrow;
+    }
+    if (_cold || _spare != null) {
+      await spare.dispose();
+      return;
+    }
+    _spare = spare;
+  }().whenComplete(() => _sparing = null);
+
+  @override
+  Future<void> coolDown() async {
+    _cold = true;
+    _keepAlive?.cancel();
+    _keepAlive = null;
+    final spare = _spare;
+    _spare = null;
+    await spare?.dispose();
+  }
+
+  Future<PlayableStream> _openOn(
+    RemoteFilePlugin dedicated,
+    String path,
+  ) async {
+    try {
+      final stream = await dedicated.open(path, RemotePaths.name(path));
+      return PlayableStream(
+        stream.uri,
+        release: () async {
+          try {
+            await stream.release();
+          } finally {
+            await dedicated.dispose();
+          }
+        },
+      );
+    } catch (_) {
+      await dedicated.dispose();
+      rethrow;
+    }
+  }
 
   Future<List<RemoteFile>> list(String path);
   Future<PlayableStream> open(String path, String name);
@@ -139,34 +229,25 @@ abstract class RemoteFilePlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     final path = paths.check(request.resource.id);
-    if (config.remoteAccess?.managedSession != null) {
-      final scoped = config.copyWith(
-        remoteAccess: config.remoteAccess!.forPlaybackSession(),
-      );
-      final RemoteFilePlugin? dedicated = switch (this) {
-        WebDavPlugin p => WebDavPlugin(scoped, p._password),
-        FtpPlugin p => FtpPlugin(scoped, p._password),
-        SftpPlugin p => SftpPlugin(scoped, p._password, connector: p.connector),
-        _ => null,
-      };
-      if (dedicated != null) {
+    if (_playbackScoped) {
+      final spare = _spare;
+      _spare = null;
+      if (!_cold) unawaited(_prepareSpare().catchError((Object _) {}));
+      if (spare != null) {
         try {
-          final stream = await dedicated.open(path, RemotePaths.name(path));
-          return PlayableStream(
-            stream.uri,
-            release: () async {
-              try {
-                await stream.release();
-              } finally {
-                await dedicated.dispose();
-              }
-            },
-          );
+          return await _openOn(spare, path);
+        } on PluginException catch (e) {
+          if (e.code == 'notFound' || e.code == 'permissionDenied') rethrow;
         } catch (_) {
-          await dedicated.dispose();
-          rethrow;
+          // The prepared connection went stale: open a new one.
         }
       }
+      final dedicated = playbackPlugin(
+        config.copyWith(
+          remoteAccess: config.remoteAccess!.forPlaybackSession(),
+        ),
+      );
+      if (dedicated != null) return _openOn(dedicated, path);
     }
     return open(path, RemotePaths.name(path));
   }
@@ -243,8 +324,21 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       });
   late final HttpClient _client = HttpClient()
     ..connectionTimeout = timeout
-    ..maxConnectionsPerHost = config.maxConcurrentRequests;
+    ..maxConnectionsPerHost = config.maxConcurrentRequests
+    // Over a Relay a new connection costs several round trips; keep idle
+    // ones longer than the 15 s default (warm-up pings every 10 s).
+    ..idleTimeout = Duration(seconds: config.remoteAccess == null ? 15 : 60);
   Uri get _base => _lease?.address ?? Uri.parse(config.address);
+
+  @override
+  RemoteFilePlugin? playbackPlugin(SourceConfig scoped) =>
+      WebDavPlugin(scoped, _password, remoteConnection: _remoteConnection);
+
+  @override
+  Future<void> warmConnection() async {
+    final response = await _send('OPTIONS', _uri('/'));
+    await response.drain<void>();
+  }
 
   Map<String, String> get _headers => {
     if (config.username.isNotEmpty)
@@ -480,6 +574,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
 
   @override
   Future<void> dispose() async {
+    await coolDown();
     _closed = true;
     _client.close(force: true);
     _lease?.close();
@@ -750,6 +845,10 @@ List<RemoteFile> parseFtpListing(
 class FtpPlugin extends RemoteFilePlugin {
   FtpPlugin(super.config, this._password);
   final String _password;
+
+  @override
+  RemoteFilePlugin? playbackPlugin(SourceConfig scoped) =>
+      FtpPlugin(scoped, _password);
   Future<FtpConnection>? _control;
   Future<void> _queue = Future.value();
 
@@ -826,11 +925,38 @@ class FtpPlugin extends RemoteFilePlugin {
 
 // ------------------------------------------------------------------ SFTP --
 
+const sftpReadChunk = 32 * 1024, sftpReadsInFlight = 64;
+
 class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   SftpPlugin(super.config, this._password, {this.connector});
   final Future<(SSHClient, SftpClient)> Function()? connector;
   final String _password;
   Future<(SSHClient, SftpClient)>? _session;
+
+  @override
+  RemoteFilePlugin? playbackPlugin(SourceConfig scoped) =>
+      SftpPlugin(scoped, _password, connector: connector);
+
+  /// SSH login and the SFTP subsystem, then a STAT of the home directory to
+  /// confirm the session answers; a dead session is dropped and reopened.
+  @override
+  Future<void> warmConnection() async {
+    final session = _session;
+    if (session != null) {
+      try {
+        final (ssh, _) = await session;
+        if (ssh.isClosed) _dropSession();
+      } catch (_) {
+        _dropSession();
+      }
+    }
+    try {
+      await (await _sftp()).stat('.').timeout(timeout);
+    } catch (_) {
+      _dropSession();
+      rethrow;
+    }
+  }
 
   Future<SftpClient> _sftp() async {
     final session = await (_session ??= _connect().catchError((Object error) {
@@ -948,7 +1074,16 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       read: (start, end) async* {
         final file = await (await _sftp()).open(path);
         try {
-          yield* file.read(offset: start, length: end - start + 1);
+          // 32 KiB x 64 requests = 2 MiB in flight, the SSH channel window:
+          // ~70 Mbps over a 230 ms Relay path instead of ~36 with the 16 KiB
+          // default. 32 KiB is the read size SFTP servers must support;
+          // dartssh2 does not tolerate short reads before EOF.
+          yield* file.read(
+            offset: start,
+            length: end - start + 1,
+            chunkSize: sftpReadChunk,
+            maxPendingRequests: sftpReadsInFlight,
+          );
         } finally {
           await file.close();
         }
@@ -1131,12 +1266,15 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
 
   @override
   Future<void> dispose() async {
+    await coolDown();
+    _dropSession();
+  }
+
+  void _dropSession() {
     final session = _session;
     _session = null;
     if (session != null) {
-      try {
-        (await session).$1.close();
-      } catch (_) {}
+      unawaited(session.then((s) => s.$1.close(), onError: (Object _) {}));
     }
   }
 }

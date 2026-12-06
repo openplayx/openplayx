@@ -1157,7 +1157,18 @@ class SourceManager {
   /// Prepares connections to sources reached over a Relay (session, tunnel,
   /// login) so the first browse and playback after opening the App start at
   /// once. Best effort: failures leave the source to connect on first use.
-  Future<void> warmUp({int limit = 3}) async {
+  // Kinds whose providers reach a Connector service over the Relay and
+  // implement SourceWarmupCapability (FTP and S3 do not use the Relay).
+  static const _warmKinds = {
+    SourceKind.smb,
+    SourceKind.webdav,
+    SourceKind.sftp,
+    SourceKind.jellyfin,
+    SourceKind.emby,
+    SourceKind.plex,
+  };
+
+  Future<void> warmUp({int limit = 4}) async {
     if (_disposed) return;
     _warm = true;
     try {
@@ -1169,7 +1180,7 @@ class SourceManager {
         .where(
           (c) =>
               c.enabled &&
-              c.kind == SourceKind.smb &&
+              _warmKinds.contains(c.kind) &&
               (c.remote != null || c.remoteAccess != null),
         )
         .take(limit)

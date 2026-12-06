@@ -91,6 +91,43 @@ void main() {
     expect(probes, 3);
   });
   test(
+    'after the window a known-remote path keeps the Relay while it reprobes',
+    () async {
+      var time = DateTime(2026);
+      var probes = 0;
+      final pending = <Completer<bool>>[];
+      final selector = RemotePathSelector(
+        probe: (_, _) {
+          probes++;
+          final c = Completer<bool>();
+          pending.add(c);
+          return c.future;
+        },
+        now: () => time,
+      );
+      // The first probe on a network is awaited.
+      final first = selector.useLocal('s', config());
+      pending.single.complete(false);
+      expect(await first, isFalse);
+      // Expired: answered "remote" at once while a new probe runs.
+      time = time.add(const Duration(seconds: 31));
+      expect(await selector.useLocal('s', config()), isFalse);
+      expect(probes, 2);
+      expect(await selector.useLocal('s', config()), isFalse);
+      expect(probes, 2);
+      // The LAN came back: once the probe answers, requests go local.
+      pending.last.complete(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(await selector.useLocal('s', config()), isTrue);
+      // A network change forgets "remote": the probe is awaited again.
+      selector.networkChanged();
+      final again = selector.useLocal('s', config());
+      expect(probes, 3);
+      pending.last.complete(false);
+      expect(await again, isFalse);
+    },
+  );
+  test(
     'unreachable or mismatched LAN falls back; localOnly never initiates relay',
     () async {
       final selector = RemotePathSelector(probe: (_, _) async => false);

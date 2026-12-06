@@ -45,6 +45,12 @@ class SourceHttp {
     if (_closed) {
       throw PluginException('cancelled', appStrings.errConnectionClosed);
     }
+    // While warm, API calls share one Relay route and HTTP client, so they
+    // reuse its session, tunnel and keep-alive connections.
+    final warm = _warmBase;
+    if (!playback && warm != null && !warm._closed) {
+      return _SourceHttpConnection(warm.client, warm.address, () {});
+    }
     final remote = config.remoteAccess == null
         ? null
         : await RemoteTransport.acquire(
@@ -60,7 +66,9 @@ class SourceHttp {
             ..connectionTimeout = Duration(
               seconds: config.requestTimeoutSeconds,
             )
-            ..maxConnectionsPerHost = config.maxConcurrentRequests);
+            ..maxConnectionsPerHost = config.maxConcurrentRequests
+            // A new connection over a Relay costs several round trips.
+            ..idleTimeout = const Duration(seconds: 60));
     remote?.configure(client);
     late final _SourceHttpConnection connection;
     connection = _SourceHttpConnection(
@@ -236,12 +244,123 @@ class SourceHttp {
     }
   }
 
+  // Warm-up over a Relay (see SourceWarmupCapability): the shared route for
+  // API calls and one spare playback route, each with an open HTTP
+  // connection, pinged every 10 s while the App is in the foreground.
+  bool _cold = true;
+  _SourceHttpConnection? _warmBase, _spare;
+  Future<void>? _sparing;
+  Timer? _keepAlive;
+  String? _pingPath;
+
+  bool get _playbackScoped =>
+      config.remoteAccess?.managedSession != null &&
+      !config.remoteAccess!.managedSession!.containsKey('playbackKey');
+
+  /// One cheap request on [connection]: opens (or keeps) its TCP/TLS
+  /// connection. Any HTTP answer counts.
+  Future<void> _ping(_SourceHttpConnection connection) async {
+    final request = await connection.client.getUrl(
+      uri(_pingPath!, const {}, connection.address),
+    );
+    request.followRedirects = false;
+    _headers.forEach(request.headers.set);
+    final response = await request.close().timeout(
+      Duration(seconds: config.requestTimeoutSeconds),
+      onTimeout: () {
+        request.abort();
+        throw TimeoutException('Media server ping timed out');
+      },
+    );
+    await response.drain<void>();
+  }
+
+  Future<void> warmUp(String pingPath) async {
+    if (config.remoteAccess == null || _closed) return;
+    _cold = false;
+    _pingPath = pingPath;
+    _keepAlive ??= Timer.periodic(const Duration(seconds: 10), (_) {
+      for (final c in [_warmBase, _spare]) {
+        if (c == null || c._closed) continue;
+        unawaited(
+          _ping(c).catchError((Object _) {
+            // A route that stopped answering is replaced, not handed out.
+            if (identical(_spare, c)) {
+              _spare = null;
+              c.close();
+              if (!_cold) unawaited(_prepareSpare().catchError((Object _) {}));
+            } else if (identical(_warmBase, c)) {
+              _warmBase = null;
+              c.close();
+            }
+          }),
+        );
+      }
+    });
+    Future<void> base() async {
+      var warm = _warmBase;
+      if (warm == null || warm._closed) {
+        warm = await _connect();
+        if (_cold || _warmBase != null) {
+          warm.close();
+          return;
+        }
+        _warmBase = warm;
+      }
+      try {
+        await _ping(warm);
+      } catch (_) {
+        if (identical(_warmBase, warm)) _warmBase = null;
+        warm.close();
+        rethrow;
+      }
+    }
+
+    await Future.wait([
+      base().catchError((Object _) {}),
+      if (_playbackScoped) _prepareSpare().catchError((Object _) {}),
+    ]);
+  }
+
+  Future<void> _prepareSpare() => _sparing ??= () async {
+    if (_cold || _spare != null) return;
+    final spare = await _connect(playback: true);
+    try {
+      await _ping(spare);
+    } catch (_) {
+      spare.close();
+      rethrow;
+    }
+    if (_cold || _spare != null) {
+      spare.close();
+      return;
+    }
+    _spare = spare;
+  }().whenComplete(() => _sparing = null);
+
+  Future<void> coolDown() async {
+    _cold = true;
+    _keepAlive?.cancel();
+    _keepAlive = null;
+    _spare?.close();
+    _spare = null;
+    _warmBase?.close();
+    _warmBase = null;
+  }
+
   Future<PlayableStream> stream(
     String path, {
     Map<String, String> query = const {},
     String? filename,
   }) async {
-    final connection = await _connect(playback: true);
+    final spare = _spare;
+    _spare = null;
+    if (!_cold && _playbackScoped) {
+      unawaited(_prepareSpare().catchError((Object _) {}));
+    }
+    final connection = spare != null && !spare._closed
+        ? spare
+        : await _connect(playback: true);
     try {
       final stream = await StreamGateway.http(
         uri(path, query, connection.address),
@@ -266,6 +385,7 @@ class SourceHttp {
   }
 
   void close() {
+    unawaited(coolDown());
     _closed = true;
     for (final connection in _connections.toList()) {
       connection.close();
@@ -296,8 +416,15 @@ class JellyfinPlugin
         SearchCapability,
         RecentCapability,
         MetadataCapability,
-        SourceAttachmentCapability {
+        SourceAttachmentCapability,
+        SourceWarmupCapability {
   JellyfinPlugin(this.config, this.http);
+
+  @override
+  Future<void> warmUp() => http.warmUp('/System/Info/Public');
+
+  @override
+  Future<void> coolDown() => http.coolDown();
   static const _fields =
       'MediaSourceCount,ParentId,Overview,Genres,ProviderIds,OriginalTitle';
   final _metadata = <String, ({SourceMediaInfo info, DateTime at})>{};
@@ -757,8 +884,15 @@ class PlexPlugin
         SearchCapability,
         RecentCapability,
         MetadataCapability,
-        SourceAttachmentCapability {
+        SourceAttachmentCapability,
+        SourceWarmupCapability {
   PlexPlugin(this.config, this.http);
+
+  @override
+  Future<void> warmUp() => http.warmUp('/identity');
+
+  @override
+  Future<void> coolDown() => http.coolDown();
 
   SourceEntry _entry(Map<String, dynamic> item, {bool root = false}) {
     final folder =
