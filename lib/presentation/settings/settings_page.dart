@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_theme_controller.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
+import '../shared/components/surfaces/media_canvas.dart';
 import 'server_environment_settings.dart';
 import 'app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
@@ -35,6 +36,7 @@ import '../../capabilities/speech/asr_model_store.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 
 part 'adaptations/settings_split_view.dart';
+part 'adaptations/settings_tv.dart';
 
 /// A navigation entry shared by compact and desktop settings layouts.
 class _Category {
@@ -331,10 +333,12 @@ class SettingsPage extends StatelessWidget {
     final groups = _groups(context)
         .where((g) => g.categories.isNotEmpty)
         .toList(growable: false);
+    if (AppExperience.isTelevision(context)) {
+      return _TvSettingsView(groups: groups);
+    }
     final wide =
-        AppExperience.isTelevision(context) ||
-        (AppExperience.interactionOf(context) == AppInteraction.desktop &&
-            MediaQuery.sizeOf(context).width >= 1000);
+        AppExperience.interactionOf(context) == AppInteraction.desktop &&
+        MediaQuery.sizeOf(context).width >= 1000;
     if (wide) return _SettingsSplitView(groups: groups);
     final children = [
       for (final group in groups)

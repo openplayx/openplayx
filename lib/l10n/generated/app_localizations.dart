@@ -10820,6 +10820,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.'**
   String get plProtectedAudioUnsupported;
+
+  /// No description provided for @tvSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust playback, subtitles, appearance and sharing.\nOpen a setting for more options.'**
+  String get tvSettingsDescription;
 }
 
 class _AppLocalizationsDelegate
