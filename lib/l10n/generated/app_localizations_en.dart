@@ -1456,6 +1456,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHeroDetails => 'Details';
 
   @override
+  String get detailResume => 'Resume';
+
+  @override
+  String detailResumeEpisode(int season, int episode) {
+    return 'Resume S$season · E$episode';
+  }
+
+  @override
+  String detailPlayEpisode(int season, int episode) {
+    return 'Play S$season · E$episode';
+  }
+
+  @override
+  String detailMinutesLeft(int n) {
+    return '$n min left';
+  }
+
+  @override
+  String detailVersionTag(String tag) {
+    return 'Version · $tag';
+  }
+
+  @override
+  String get detailStarring => 'Starring';
+
+  @override
+  String get detailSource => 'Source';
+
+  @override
+  String get detailMore => 'More';
+
+  @override
   String get tvShows => 'TV shows';
 
   @override

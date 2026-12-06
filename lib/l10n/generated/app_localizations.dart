@@ -2739,6 +2739,54 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get homeHeroDetails;
 
+  /// Detail play button when the title is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get detailResume;
+
+  /// No description provided for @detailResumeEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume S{season} · E{episode}'**
+  String detailResumeEpisode(int season, int episode);
+
+  /// No description provided for @detailPlayEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Play S{season} · E{episode}'**
+  String detailPlayEpisode(int season, int episode);
+
+  /// No description provided for @detailMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min left'**
+  String detailMinutesLeft(int n);
+
+  /// No description provided for @detailVersionTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Version · {tag}'**
+  String detailVersionTag(String tag);
+
+  /// No description provided for @detailStarring.
+  ///
+  /// In en, this message translates to:
+  /// **'Starring'**
+  String get detailStarring;
+
+  /// No description provided for @detailSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get detailSource;
+
+  /// No description provided for @detailMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get detailMore;
+
   /// No description provided for @tvShows.
   ///
   /// In en, this message translates to:

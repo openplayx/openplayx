@@ -461,31 +461,15 @@ extension _MobilePlayer on PlayerPageState {
             else
               const SizedBox(height: 44, width: 8),
             const SizedBox(width: 4),
-            Expanded(
-              // Keep the title in the same place in both orientations.
-              child: Text.rich(
-                TextSpan(
-                  text: _title,
-                  children: [
-                    if (_subtitle != null)
-                      TextSpan(
-                        text: ' · $_subtitle',
-                        style: const TextStyle(
-                          color: PlayerStyle.muted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: PlayerStyle.fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  shadows: PlayerStyle.shadow,
-                ),
+            const Spacer(),
+            PlayerControlSurface(
+              child: PlayerIconButton(
+                tooltip: l.playerVolume,
+                icon: _backend.value.volume == 0
+                    ? AppIcons.muted
+                    : AppIcons.volume,
+                size: 44,
+                onPressed: _enabled ? _toggleMute : null,
               ),
             ),
             PlayerIconButton(
@@ -517,74 +501,15 @@ extension _MobilePlayer on PlayerPageState {
     ),
   );
 
-  Widget _centerControls(PlayerSnapshot value, {bool compact = false}) {
-    final playing = value.status == PlaybackStatus.playing;
-    Widget round(Widget child, double size) => Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: Color(0x52000000),
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: child,
-    );
-    final step = '${_prefs.doubleTapJump.inSeconds}';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        round(
-          PlayerIconButton(
-            tooltip: l.rewind,
-            icon: AppIcons.rewind,
-            badge: step,
-            size: 50,
-            iconSize: 26,
-            onPressed: _seekable ? () => _jump(-_prefs.doubleTapJump) : null,
-          ),
-          52,
-        ),
-        SizedBox(width: compact ? 32 : 40),
-        round(
-          _loading
-              ? PlayerLoadingSpinner(
-                  key: const Key('player-loading'),
-                  semanticsLabel: l.loading,
-                )
-              : PlayerIconButton(
-                  key: const ValueKey('player-play-pause'),
-                  tooltip: playing ? l.pause : l.play,
-                  icon: playing ? AppIcons.pause : AppIcons.play,
-                  size: 64,
-                  iconSize: 32,
-                  onPressed: _enabled ? _togglePlayback : null,
-                  // Long press stops (design P07).
-                  onLongPress: () => unawaited(_perform(PlayerAction.stop)),
-                ),
-          compact ? 60 : 68,
-        ),
-        SizedBox(width: compact ? 32 : 40),
-        round(
-          PlayerIconButton(
-            tooltip: l.forward,
-            icon: AppIcons.forward,
-            badge: step,
-            size: 50,
-            iconSize: 26,
-            onPressed: _seekable ? () => _jump(_prefs.doubleTapJump) : null,
-          ),
-          52,
-        ),
-      ],
-    );
-  }
+  Widget _centerControls(PlayerSnapshot value, {bool compact = false}) =>
+      _transportControls(value, compact: true);
 
   /// A single compact control row; secondary actions live in More.
   Widget _mobileBottomBar(PlayerSnapshot value) => Container(
     key: const Key('player-control-bar'),
     padding: EdgeInsets.fromLTRB(
       20 + _insets.left,
-      28,
+      16,
       20 + _insets.right,
       4 + _insets.bottom,
     ),
@@ -598,14 +523,25 @@ extension _MobilePlayer on PlayerPageState {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _timeRow(value),
         Row(
-          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            if (_canPictureInPicture) _pictureInPictureButton(),
-            const SizedBox(width: 8),
-            _rotationButton(),
+            Expanded(child: _playbackHeading(fontSize: 20)),
+            const SizedBox(width: 12),
+            PlayerControlSurface(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_canPictureInPicture) _pictureInPictureButton(),
+                  _rotationButton(),
+                ],
+              ),
+            ),
           ],
+        ),
+        const SizedBox(height: 10),
+        PlayerControlSurface(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          child: _timeRow(value),
         ),
       ],
     ),

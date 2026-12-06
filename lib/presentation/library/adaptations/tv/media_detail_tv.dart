@@ -1,32 +1,30 @@
 part of '../../media_detail_page.dart';
 
-/// Remote presentation shares the detail controller, resource resolution,
-/// progress and season selection with desktop/mobile.
+/// Television detail page, after tvOS: the artwork fills the screen, the
+/// title, facts and a white focused play button sit at its lower left with
+/// short credits at the right, and the seasons, episode stills and cast
+/// follow below. Shares the controller, summary, resource resolution and
+/// season selection with phone and desktop.
 extension _TvMediaDetail on _MediaDetailPageState {
-  Widget _tvPortrait(Object? profile) {
-    final fallback = ColoredBox(
-      color: ShadTheme.of(context).colorScheme.card,
-      child: Icon(Icons.person_outline, size: 48),
-    );
-    return PersonPortrait(
-      service: widget.artwork,
-      profile: profile is String ? profile : null,
-      placeholder: fallback,
-    );
-  }
-
   Widget _tvDetail() {
     final colors = ShadTheme.of(context).colorScheme;
     final fields = _fields;
     final art =
         service.metadata.selectedArtwork(_id, type: 'backdrop') ??
         service.metadata.selectedArtwork(_id);
-    final target = _series ? _c.nextEpisode() : _id;
+    final summary = _summary;
+    final target = summary.target;
     final seasons = _c.seasons;
     final season = _c.selectedSeason(seasons);
     final episodes = _series ? _c.episodesOf(season) : <MediaItem>[];
-    final progress = target == null ? null : _c.latestProgress(target);
-    final versions = target == null ? <MediaVersion>[] : _c.versions(target);
+    final versions = summary.versions;
+    final overview = fields['overview']?.toString().trim() ?? '';
+    final credits = _credits(summary);
+    final versionLabel = _versionLabel2(summary);
+    final screen = MediaQuery.sizeOf(context);
+    final inset = MediaQuery.paddingOf(context).left;
+    final edge = EdgeInsets.only(left: inset + 48, right: 48);
+    const headline = TextStyle(fontSize: 24, fontWeight: FontWeight.w600);
     return PageContextScope(
       data: PageContextData(
         pageType: 'media_detail',
@@ -44,19 +42,39 @@ extension _TvMediaDetail on _MediaDetailPageState {
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: 660,
+                  height: screen.height,
                   child: _Hero(service: widget.artwork, art: art),
                 ),
+              // Readable text at the lower left, melting into the page.
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
                       colors: [
-                        colors.background,
-                        colors.background.withValues(alpha: .75),
+                        colors.background.withValues(alpha: .8),
                         colors.background.withValues(alpha: 0),
                       ],
-                      stops: [0, .38, 1],
+                      stops: const [0, .65],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: screen.height * .45,
+                height: screen.height * .55,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        colors.background.withValues(alpha: 0),
+                        colors.background,
+                      ],
                     ),
                   ),
                 ),
@@ -64,240 +82,283 @@ extension _TvMediaDetail on _MediaDetailPageState {
               FocusTraversalGroup(
                 child: ListView(
                   key: PageStorageKey('tv-detail-$_id'),
-                  padding: const EdgeInsets.fromLTRB(48, 24, 48, 48),
+                  padding: const EdgeInsets.only(top: 24, bottom: 56),
+                  clipBehavior: Clip.none,
                   children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TvAction(
-                        key: const ValueKey('tv-detail-back'),
-                        label: MaterialLocalizations.of(context)
-                            .backButtonTooltip,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        child: Icon(AppIcons.back, color: colors.foreground),
-                      ),
-                    ),
-                    const SizedBox(height: 58),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 550),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TitleLogo(
-                              service: widget.artwork,
-                              logos: ArtworkService.orderedLogos(
-                                service.metadata.artworkCandidates(_id),
-                                l.localeName,
-                              ),
-                              maxHeight: 110,
-                              fallback: Text(
-                                _c.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 48,
-                                  height: 1.12,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -1.5,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            Wrap(
-                              spacing: 14,
-                              runSpacing: 8,
-                              children: [
-                                if (fields['runtime'] case final int minutes
-                                    when minutes > 0)
-                                  Text(l.detailRuntime(minutes)),
-                                if (fields['year'] != null)
-                                  Text('${fields['year']}'),
-                                if (fields['certification']
-                                    case final String certification
-                                    when certification.isNotEmpty)
-                                  Text(certification),
-                                if (MediaTileInfo.rating(fields)
-                                    case final String rating)
-                                  Text(
-                                    '★ $rating',
-                                    style: TextStyle(color: colors.primary),
-                                  ),
-                              ],
-                            ),
-                            if (fields['genres'] is List) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                (fields['genres'] as List).take(3).join(' · '),
-                                style: TextStyle(
-                                  color: colors.mutedForeground,
-                                  fontSize: 18,
-                                ),
-                              ),
-                            ],
-                            if (fields['overview'] case final String overview
-                                when overview.isNotEmpty) ...[
-                              const SizedBox(height: 18),
-                              Text(
-                                overview,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  height: 1.5,
-                                  color: colors.mutedForeground,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 26),
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 12,
-                              children: [
-                                SizedBox(
-                                  width: 250,
-                                  child: TvAction(
-                                    key: const ValueKey('tv-detail-play'),
-                                    primary: true,
-                                    autofocus: _c.playable,
-                                    onPressed:
-                                        !_c.playable || _busy || target == null
-                                        ? null
-                                        : () => _playMedia(target),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(AppIcons.play, size: 26),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          progress?.inProgress == true
-                                              ? l.continueWatching
-                                              : l.play,
-                                          style: const TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                if (service.space.enabled)
-                                  TvAction(
-                                    onPressed: _busy ? null : _openSyncHistory,
-                                    child: Text(l.syncHistory),
-                                  ),
-                                if (versions.length > 1)
-                                  TvAction(
-                                    onPressed: _busy
-                                        ? null
-                                        : () async {
-                                            final picked = await _chooseVersion(
-                                              target!,
-                                            );
-                                            if (picked != null && mounted) {
-                                              await _play(picked);
-                                            }
-                                          },
-                                    child: Text(l.detailVersions),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 64),
-                    if (_busy) ...[
-                      const SizedBox(height: 16),
-                      Text(l.loading, key: const ValueKey('media-opening')),
-                    ],
-                    if (!_c.playable)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 20),
+                    Padding(
+                      padding: edge,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
                         child: TvAction(
-                          autofocus: true,
+                          key: const ValueKey('tv-detail-back'),
+                          label: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          shape: const CircleBorder(),
+                          padding: const EdgeInsets.all(10),
                           onPressed: () => Navigator.of(context).maybePop(),
-                          child: Text(
-                            MaterialLocalizations.of(context).backButtonTooltip,
+                          child: const Icon(
+                            Icons.chevron_left_rounded,
+                            size: 28,
                           ),
                         ),
                       ),
-                    if (seasons.isNotEmpty) ...[
-                      const SizedBox(height: 32),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
+                    ),
+                    // The header sits at the lower part of the first screen.
+                    SizedBox(height: (screen.height * .26).clamp(80, 260)),
+                    Padding(
+                      padding: edge,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          for (final s in seasons)
-                            TvAction(
-                              key: ValueKey('tv-season-${s.id}'),
-                              selected: season?.id == s.id,
-                              onPressed: () => _c.selectSeason(s.id),
-                              child: Text(
-                                s.title,
-                                style: const TextStyle(fontSize: 20),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (episodes.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
-                        children: [
-                          for (final e in episodes)
-                            SizedBox(
-                              width: 280,
-                              child: TvAction(
-                                key: ValueKey('tv-episode-${e.id}'),
-                                onPressed: _busy || _c.versions(e.id).isEmpty
-                                    ? null
-                                    : () => _playMedia(e.id),
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.bottomStart,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 580,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      e.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 20),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      l.seasonEpisodeShort(
-                                        e.season ?? 1,
-                                        e.episode ?? 1,
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 460,
                                       ),
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: colors.mutedForeground,
+                                      child: _heroTitle(
+                                        _c.title,
+                                        maxHeight: 120,
+                                        fontSize: 56,
                                       ),
                                     ),
+                                    const SizedBox(height: 16),
+                                    _metaLine(summary, fields, fontSize: 18),
+                                    if (overview.isNotEmpty) ...[
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        overview,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          height: 1.45,
+                                          color: colors.foreground.withValues(
+                                            alpha: .8,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 24),
+                                    Wrap(
+                                      spacing: 14,
+                                      runSpacing: 12,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        TvAction(
+                                          key: const ValueKey('tv-detail-play'),
+                                          primary: true,
+                                          autofocus: _c.playable,
+                                          shape: const StadiumBorder(),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 26,
+                                            vertical: 13,
+                                          ),
+                                          onPressed:
+                                              !_c.playable ||
+                                                  _busy ||
+                                                  target == null
+                                              ? null
+                                              : () => _playMedia(target),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.play_arrow_rounded,
+                                                size: 28,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                summary.playLabel(l),
+                                                style: const TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (versionLabel != null)
+                                          TvAction(
+                                            key: const ValueKey(
+                                              'tv-detail-versions',
+                                            ),
+                                            primary: true,
+                                            shape: const StadiumBorder(),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 22,
+                                              vertical: 14,
+                                            ),
+                                            onPressed: _busy
+                                                ? null
+                                                : _chooseAndPlay,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  LucideIcons.layers,
+                                                  size: 22,
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  versionLabel,
+                                                  style: const TextStyle(
+                                                    fontSize: 19,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        if (service.space.enabled)
+                                          TvAction(
+                                            key: const ValueKey(
+                                              'tv-detail-sync-history',
+                                            ),
+                                            label: l.syncHistory,
+                                            primary: true,
+                                            shape: const CircleBorder(),
+                                            padding: const EdgeInsets.all(14),
+                                            onPressed: _busy
+                                                ? null
+                                                : _openSyncHistory,
+                                            child: Icon(
+                                              AppIcons.history,
+                                              size: 24,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    if (summary.progressLabel(l) != null) ...[
+                                      const SizedBox(height: 14),
+                                      _progressLine(summary),
+                                    ],
                                   ],
                                 ),
                               ),
                             ),
+                          ),
+                          if (credits.isNotEmpty) ...[
+                            const SizedBox(width: 48),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 360),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final line in credits)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        line,
+                                        textAlign: TextAlign.end,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          color: colors.foreground.withValues(
+                                            alpha: .62,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                    ),
+                    if (_busy)
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(top: 16)),
+                        child: Text(
+                          l.loading,
+                          key: const ValueKey('media-opening'),
+                        ),
+                      ),
+                    if (!_c.playable)
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(top: 20)),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TvAction(
+                            autofocus: true,
+                            shape: const StadiumBorder(),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            child: Text(
+                              MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (seasons.isNotEmpty) ...[
+                      const SizedBox(height: 44),
+                      Padding(
+                        padding: edge,
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (final s in seasons)
+                              TvAction(
+                                key: ValueKey('tv-season-${s.id}'),
+                                selected: season?.id == s.id,
+                                shape: const StadiumBorder(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 10,
+                                ),
+                                onPressed: () => _c.selectSeason(s.id),
+                                child: Text(
+                                  l.seasonLabel(s.season ?? 0),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (episodes.isNotEmpty) ...[
+                      SizedBox(height: seasons.isEmpty ? 48 : 24),
+                      SizedBox(
+                        height: 300,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          padding: edge,
+                          itemCount: episodes.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 24),
+                          itemBuilder: (_, i) => _tvEpisode(episodes[i]),
+                        ),
                       ),
                     ],
                     if ((fields['cast'] as List? ?? []).isNotEmpty) ...[
-                      const SizedBox(height: 32),
-                      Text(
-                        l.detailCastAndCrew,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 18)),
+                        child: Text(l.detailCastAndCrew, style: headline),
                       ),
-                      const SizedBox(height: 20),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      SizedBox(
+                        height: 200,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          padding: edge,
                           children: [
                             for (final person
                                 in (fields['cast'] as List)
@@ -305,103 +366,42 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                     .take(20))
                               if (person['name'] is String)
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 24),
-                                  child: SizedBox(
-                                    width: 140,
-                                    child: TvAction(
-                                      label: person['name'] as String,
-                                      onPressed: () => showDialog<void>(
-                                        context: context,
-                                        builder: (context) => AlertDialog(
-                                          title: Text(person['name'] as String),
-                                          content: Text(
-                                            person['role'] as String? ?? '',
-                                          ),
-                                          actions: [
-                                            TvAction(
-                                              autofocus: true,
-                                              onPressed: () =>
-                                                  Navigator.of(context).pop(),
-                                              child: Text(
-                                                MaterialLocalizations.of(
-                                                  context,
-                                                ).closeButtonTooltip,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              16,
-                                            ),
-                                            child: SizedBox.square(
-                                              dimension: 134,
-                                              child: _tvPortrait(
-                                                person['profile'],
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            person['name'] as String,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 17,
-                                            ),
-                                          ),
-                                          if (person['role'] is String)
-                                            Text(
-                                              person['role'] as String,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                color: colors.mutedForeground,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                                  padding: const EdgeInsets.only(right: 28),
+                                  child: _tvPerson(person),
                                 ),
                           ],
                         ),
                       ),
                     ],
-                    if (!_series && versions.isNotEmpty) ...[
-                      const SizedBox(height: 32),
-                      Text(
-                        l.detailVersions,
-                        style: const TextStyle(fontSize: 24),
+                    if (!_series && versions.length > 1) ...[
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 14)),
+                        child: Text(l.detailVersions, style: headline),
                       ),
-                      const SizedBox(height: 12),
                       for (final version in versions)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: TvAction(
-                            onPressed: _busy ? null : () => _play(version),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  version.name,
-                                  style: const TextStyle(fontSize: 20),
-                                ),
-                                Text(
-                                  _versionLabel(version),
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: colors.mutedForeground,
+                          padding: edge.add(const EdgeInsets.only(bottom: 12)),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TvAction(
+                              onPressed: _busy ? null : () => _play(version),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    version.name,
+                                    style: const TextStyle(fontSize: 20),
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    _versionLabel(version),
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: colors.mutedForeground,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -411,6 +411,211 @@ extension _TvMediaDetail on _MediaDetailPageState {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// An episode still that lifts when focused, with its number, runtime,
+  /// title and a line of overview under it.
+  Widget _tvEpisode(MediaItem episode) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final id = episode.id;
+    final fields = service.metadata.fields(id);
+    final title = (fields['title'] ?? episode.title).toString();
+    final still =
+        service.metadata.selectedArtwork(id, type: 'thumbnail') ??
+        service.metadata.displayArtwork(id);
+    final checkpoint = _c.latestProgress(id);
+    final progress =
+        checkpoint != null &&
+            !checkpoint.completed &&
+            checkpoint.duration > Duration.zero
+        ? checkpoint.position.inMilliseconds /
+              checkpoint.duration.inMilliseconds
+        : null;
+    final overview = fields['overview']?.toString().trim() ?? '';
+    return SizedBox(
+      width: 300,
+      child: TvAction.lift(
+        key: ValueKey('tv-episode-$id'),
+        label: title,
+        onPressed: _busy || _c.versions(id).isEmpty
+            ? null
+            : () => _playMedia(id),
+        builder: (focused) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.duration(context, AppMotion.feedback),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: focused
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x99000000),
+                          blurRadius: 28,
+                          offset: Offset(0, 14),
+                        ),
+                      ]
+                    : const [],
+              ),
+              foregroundDecoration: focused
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: .35),
+                        width: 1.5,
+                      ),
+                    )
+                  : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (still != null)
+                        MetadataArtwork(
+                          service: widget.artwork,
+                          artwork: still,
+                          placeholder: const _ArtPlaceholder(),
+                        )
+                      else
+                        const _ArtPlaceholder(),
+                      if (checkpoint?.completed ?? false)
+                        const Positioned(
+                          top: 8,
+                          right: 8,
+                          child: _Badge(icon: Icons.check_rounded),
+                        ),
+                      if (progress != null && progress > 0)
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 10,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: progress.clamp(.02, 1),
+                              minHeight: 4,
+                              backgroundColor: const Color(0x55FFFFFF),
+                              valueColor: const AlwaysStoppedAnimation(
+                                Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_episodeCaption(episode.episode ?? 0, fields)
+                case final String caption)
+              Text(
+                caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, color: colors.mutedForeground),
+              ),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: focused ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+            if (overview.isNotEmpty)
+              Text(
+                overview,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, color: colors.mutedForeground),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A round portrait that lifts when focused, the name and role under it.
+  Widget _tvPerson(Map<Object?, Object?> person) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final name = person['name'] as String;
+    final role = person['role'];
+    return SizedBox(
+      width: 130,
+      child: TvAction.lift(
+        label: name,
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(name),
+            content: Text(role is String ? role : ''),
+            actions: [
+              TvAction(
+                autofocus: true,
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  MaterialLocalizations.of(context).closeButtonTooltip,
+                ),
+              ),
+            ],
+          ),
+        ),
+        builder: (focused) => Column(
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.duration(context, AppMotion.feedback),
+              width: 116,
+              height: 116,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: focused
+                    ? Border.all(
+                        color: Colors.white.withValues(alpha: .5),
+                        width: 2,
+                      )
+                    : null,
+              ),
+              child: ClipOval(
+                child: PersonPortrait(
+                  service: widget.artwork,
+                  profile: person['profile'] is String
+                      ? person['profile'] as String
+                      : null,
+                  placeholder: ColoredBox(
+                    color: colors.card,
+                    child: Center(
+                      child: Text(
+                        name.characters.first,
+                        style: const TextStyle(fontSize: 40),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            if (role is String)
+              Text(
+                role,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, color: colors.mutedForeground),
+              ),
+          ],
         ),
       ),
     );

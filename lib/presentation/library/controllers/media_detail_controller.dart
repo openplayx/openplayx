@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/library/media_models.dart';
+import '../state/detail_summary.dart';
 
 /// A season with the episodes of it that can be played.
 typedef EpisodeGroup = ({MediaItem? season, List<MediaItem> episodes});
@@ -202,8 +203,7 @@ class MediaDetailController extends ChangeNotifier {
   String? nextEpisode() {
     final episodes = [for (final g in playableEpisodes()) ...g.episodes];
     if (episodes.isEmpty) return null;
-    WatchProgress? state(MediaItem e) =>
-        service.progressOf(versions(e.id).first.id);
+    WatchProgress? state(MediaItem e) => latestProgress(e.id);
     for (final e in episodes) {
       if (state(e)?.inProgress ?? false) return e.id;
     }
@@ -211,6 +211,38 @@ class MediaDetailController extends ChangeNotifier {
       if (!(state(e)?.completed ?? false)) return e.id;
     }
     return episodes.first.id;
+  }
+
+  /// The primary action and facts every layout shows; [sourceName] names
+  /// the connection a version plays from.
+  DetailSummary summary({String Function(MediaVersion version)? sourceName}) {
+    final target = series ? nextEpisode() : (playable ? id : null);
+    MediaItem? episode;
+    if (series && target != null) {
+      for (final g in playableEpisodes()) {
+        for (final e in g.episodes) {
+          if (e.id == target) episode = e;
+        }
+      }
+    }
+    final versions = target == null
+        ? const <MediaVersion>[]
+        : this.versions(target);
+    return DetailSummary(
+      series: series,
+      fields: fields,
+      target: target,
+      episode: episode,
+      progress: target == null ? null : latestProgress(target),
+      versions: versions,
+      seasonCount: seasons.length,
+      sources: [
+        if (sourceName != null) ...{
+          for (final v in versions)
+            if (sourceName(v).trim().isNotEmpty) sourceName(v).trim(),
+        },
+      ],
+    );
   }
 
   // ---- Versions and progress --------------------------------------------------

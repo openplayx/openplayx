@@ -114,20 +114,9 @@ extension _TvPlayer on PlayerPageState {
     autofocus: autofocus,
     onPressed: action,
     label: label,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 28, color: AppSemanticColors.playerForeground),
-        const SizedBox(width: 10),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 20,
-            color: AppSemanticColors.playerForeground,
-          ),
-        ),
-      ],
-    ),
+    shape: const CircleBorder(),
+    padding: const EdgeInsets.all(14),
+    child: Tooltip(message: label, child: Icon(icon, size: 26)),
   );
 
   Widget _tvBody() => ValueListenableBuilder<PlayerSnapshot>(
@@ -160,7 +149,7 @@ extension _TvPlayer on PlayerPageState {
             excluding: _panel != PlayerPanel.none,
             child: FocusTraversalGroup(
               child: SafeArea(
-                minimum: const EdgeInsets.all(32),
+                minimum: const EdgeInsets.fromLTRB(48, 24, 48, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -172,22 +161,107 @@ extension _TvPlayer on PlayerPageState {
                           AppIcons.back,
                           () => unawaited(_exitPlayback()),
                         ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: _playbackHeading(fontSize: 34)),
                         const SizedBox(width: 24),
-                        Expanded(
-                          child: Text(
-                            _displayTitle ?? _name ?? l.playerEmpty,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              color: AppSemanticColors.playerForeground,
-                            ),
+                        Flexible(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _tvControl(
+                                'rewind',
+                                '−10 s',
+                                AppIcons.rewindOsd,
+                                _seekable
+                                    ? () {
+                                        _jump(const Duration(seconds: -10));
+                                        _scheduleHide();
+                                      }
+                                    : null,
+                              ),
+                              _tvControl(
+                                'play',
+                                value.status == PlaybackStatus.playing
+                                    ? l.pause
+                                    : l.play,
+                                value.status == PlaybackStatus.playing
+                                    ? AppIcons.pause
+                                    : AppIcons.play,
+                                _enabled
+                                    ? () {
+                                        _togglePlayback();
+                                        _scheduleHide();
+                                      }
+                                    : null,
+                                autofocus: widget.active,
+                              ),
+                              _tvControl(
+                                'forward',
+                                '+10 s',
+                                AppIcons.forwardOsd,
+                                _seekable
+                                    ? () {
+                                        _jump(const Duration(seconds: 10));
+                                        _scheduleHide();
+                                      }
+                                    : null,
+                              ),
+                              _tvControl(
+                                'audio',
+                                l.audioTrack,
+                                AppIcons.audio,
+                                _enabled
+                                    ? () => _tvOpenPanel(
+                                        PlayerPanel.audio,
+                                        'audio',
+                                      )
+                                    : null,
+                              ),
+                              _tvControl(
+                                'subtitles',
+                                l.subtitleTrack,
+                                AppIcons.captions,
+                                _enabled
+                                    ? () => _tvOpenPanel(
+                                        PlayerPanel.subtitles,
+                                        'subtitles',
+                                      )
+                                    : null,
+                              ),
+                              _tvControl(
+                                'speed',
+                                formatSpeed(_speed),
+                                AppIcons.speed,
+                                _enabled
+                                    ? () => _tvOpenPanel(
+                                        PlayerPanel.speed,
+                                        'speed',
+                                      )
+                                    : null,
+                              ),
+                              _tvControl(
+                                'more',
+                                l.plSettingsAndEffects,
+                                AppIcons.settings,
+                                _enabled
+                                    ? () =>
+                                          _tvOpenPanel(PlayerPanel.more, 'more')
+                                    : null,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const Spacer(),
-                    TvAction(
+                    const SizedBox(height: 16),
+                    TvAction.lift(
                       key: const ValueKey('tv-player-seek'),
                       focusNode: _tvFocus['seek'],
                       label: l.playbackPosition,
@@ -201,7 +275,7 @@ extension _TvPlayer on PlayerPageState {
                               }
                               _scheduleHide();
                             },
-                      child: Column(
+                      builder: (focused) => Column(
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -211,28 +285,22 @@ extension _TvPlayer on PlayerPageState {
                                   value,
                                   _shownPosition(value),
                                 ).current,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  color: AppSemanticColors.playerForeground,
-                                ),
+                                style: const TextStyle(fontSize: 20),
                               ),
                               Text(
-                                formatTime(value.duration),
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  color: AppSemanticColors.playerForeground,
-                                ),
+                                _timeLabels(value, _shownPosition(value)).end,
+                                style: const TextStyle(fontSize: 20),
                               ),
                             ],
                           ),
                           const SizedBox(height: 16),
                           LinearProgressIndicator(
-                            minHeight: 6,
+                            minHeight: focused ? 8 : 4,
                             value: value.duration.inMilliseconds <= 0
                                 ? 0
                                 : _shownPosition(value) /
                                       value.duration.inMilliseconds,
-                            color: PlayerStyle.accent(context),
+                            color: Colors.white,
                             backgroundColor: Colors.white24,
                           ),
                           if (_drag != null) ...[
@@ -247,87 +315,6 @@ extension _TvPlayer on PlayerPageState {
                           ],
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _tvControl(
-                          'rewind',
-                          '−10 s',
-                          AppIcons.rewindOsd,
-                          _seekable
-                              ? () {
-                                  _jump(const Duration(seconds: -10));
-                                  _scheduleHide();
-                                }
-                              : null,
-                        ),
-                        _tvControl(
-                          'play',
-                          value.status == PlaybackStatus.playing
-                              ? l.pause
-                              : l.play,
-                          value.status == PlaybackStatus.playing
-                              ? AppIcons.pause
-                              : AppIcons.play,
-                          _enabled
-                              ? () {
-                                  _togglePlayback();
-                                  _scheduleHide();
-                                }
-                              : null,
-                          autofocus: widget.active,
-                        ),
-                        _tvControl(
-                          'forward',
-                          '+10 s',
-                          AppIcons.forwardOsd,
-                          _seekable
-                              ? () {
-                                  _jump(const Duration(seconds: 10));
-                                  _scheduleHide();
-                                }
-                              : null,
-                        ),
-                        _tvControl(
-                          'audio',
-                          l.audioTrack,
-                          AppIcons.audio,
-                          _enabled
-                              ? () => _tvOpenPanel(PlayerPanel.audio, 'audio')
-                              : null,
-                        ),
-                        _tvControl(
-                          'subtitles',
-                          l.subtitleTrack,
-                          AppIcons.captions,
-                          _enabled
-                              ? () => _tvOpenPanel(
-                                  PlayerPanel.subtitles,
-                                  'subtitles',
-                                )
-                              : null,
-                        ),
-                        _tvControl(
-                          'speed',
-                          formatSpeed(_speed),
-                          AppIcons.speed,
-                          _enabled
-                              ? () => _tvOpenPanel(PlayerPanel.speed, 'speed')
-                              : null,
-                        ),
-                        _tvControl(
-                          'more',
-                          l.plSettingsAndEffects,
-                          AppIcons.settings,
-                          _enabled
-                              ? () => _tvOpenPanel(PlayerPanel.more, 'more')
-                              : null,
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -365,68 +352,73 @@ extension _TvPlayer on PlayerPageState {
       ),
     );
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: SizedBox(
-        width: math.min(560, MediaQuery.sizeOf(context).width),
-        child: ColoredBox(
-          color: AppTheme.dark.colorScheme.background,
-          child: FocusScope(
-            key: ValueKey('tv-panel-scope-${_panel.name}'),
-            autofocus: true,
-            node: _tvPanelScope,
-            child: ListView(
-              key: ValueKey('tv-panel-${_panel.name}'),
-              padding: const EdgeInsets.all(32),
-              children: [
-                TvAction(
-                  autofocus: true,
-                  onPressed: _closePanel,
-                  child: Row(
-                    children: [
-                      const Icon(AppIcons.close),
-                      const SizedBox(width: 12),
-                      Text(l.close),
-                    ],
+      alignment: AlignmentDirectional.bottomEnd,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 48, 150),
+        child: SizedBox(
+          width: math.min(400, MediaQuery.sizeOf(context).width - 72),
+          child: PlayerGlass(
+            radius: BorderRadius.circular(20),
+            padding: EdgeInsets.zero,
+            child: FocusScope(
+              key: ValueKey('tv-panel-scope-${_panel.name}'),
+              autofocus: true,
+              node: _tvPanelScope,
+              child: ListView(
+                key: ValueKey('tv-panel-${_panel.name}'),
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(24),
+                children: [
+                  TvAction(
+                    autofocus: true,
+                    onPressed: _closePanel,
+                    child: Row(
+                      children: [
+                        const Icon(AppIcons.close),
+                        const SizedBox(width: 12),
+                        Text(l.close),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                Text(_panelTitle, style: const TextStyle(fontSize: 28)),
-                const SizedBox(height: 24),
-                if (audio) ...[
-                  if (_audioState.tracks.isEmpty) Text(l.noAudioTracks),
-                  for (final track in _audioState.tracks)
+                  const SizedBox(height: 24),
+                  Text(_panelTitle, style: const TextStyle(fontSize: 28)),
+                  const SizedBox(height: 24),
+                  if (audio) ...[
+                    if (_audioState.tracks.isEmpty) Text(l.noAudioTracks),
+                    for (final track in _audioState.tracks)
+                      option(
+                        'audio-${track.id}',
+                        _audioName(track),
+                        _audioState.current == track.id,
+                        () => unawaited(_selectAudio(track.id)),
+                      ),
+                  ] else if (subtitles) ...[
                     option(
-                      'audio-${track.id}',
-                      _audioName(track),
-                      _audioState.current == track.id,
-                      () => unawaited(_selectAudio(track.id)),
+                      'off',
+                      l.subtitleOff,
+                      _subtitleState.isOff,
+                      () => unawaited(_subtitleOff()),
                     ),
-                ] else if (subtitles) ...[
-                  option(
-                    'off',
-                    l.subtitleOff,
-                    _subtitleState.isOff,
-                    () => unawaited(_subtitleOff()),
-                  ),
-                  for (final track in _subtitleState.options)
-                    option(
-                      'subtitle-${track.key}',
-                      _subtitleName(track),
-                      _subtitleState.isSelected(track),
-                      () => unawaited(_chooseSubtitle(track)),
-                    ),
-                  if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
-                ] else if (_panel == PlayerPanel.speed) ...[
-                  for (final speed in speedPresets)
-                    option(
-                      'speed-$speed',
-                      formatSpeed(speed),
-                      speed == _speed,
-                      () => unawaited(_setSpeed(speed)),
-                    ),
-                ] else
-                  _sharedPanelContent(),
-              ],
+                    for (final track in _subtitleState.options)
+                      option(
+                        'subtitle-${track.key}',
+                        _subtitleName(track),
+                        _subtitleState.isSelected(track),
+                        () => unawaited(_chooseSubtitle(track)),
+                      ),
+                    if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
+                  ] else if (_panel == PlayerPanel.speed) ...[
+                    for (final speed in speedPresets)
+                      option(
+                        'speed-$speed',
+                        formatSpeed(speed),
+                        speed == _speed,
+                        () => unawaited(_setSpeed(speed)),
+                      ),
+                  ] else
+                    _sharedPanelContent(),
+                ],
+              ),
             ),
           ),
         ),

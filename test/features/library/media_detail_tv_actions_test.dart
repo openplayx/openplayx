@@ -5,9 +5,7 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
-import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
-import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -85,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('TV movie'), findsOneWidget);
     expect(find.text('A TV synopsis'), findsOneWidget);
-    expect(find.text('★ 8.5'), findsOneWidget);
+    expect(find.textContaining('★ 8.5', findRichText: true), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tv-detail-play')));
     await tester.pumpAndSettle();
     expect(played, ['/movie.mkv']);
@@ -127,8 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(played, ['/movie.mkv', '/movie-4k.mkv']);
 
-    final l = AppLocalizations.of(tester.element(find.byType(MediaDetailPage)));
-    final versions = find.widgetWithText(TvAction, l.detailVersions);
+    final versions = find.byKey(const ValueKey('tv-detail-versions'));
     await tester.ensureVisible(versions);
     await tester.tap(versions);
     await tester.pumpAndSettle();
