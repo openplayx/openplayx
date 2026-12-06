@@ -183,6 +183,8 @@ class SourceManager {
         }
       })();
   StreamSubscription<void>? _networkChanges;
+  // Between [warmUp] and [coolDown]: network changes prepare connections again.
+  bool _warm = false;
   bool _hasBookmarks = false;
   bool _disposed = false;
   final _configs = <SourceConfig>[];
@@ -342,9 +344,10 @@ class SourceManager {
       ..clear()
       ..addAll(records.map(remote.attach));
     remote.onChanged = _reattach;
-    _networkChanges ??= RemoteTransport.networkChanges.listen(
-      (_) => networkChanged(),
-    );
+    _networkChanges ??= RemoteTransport.networkChanges.listen((_) {
+      networkChanged();
+      if (_warm) unawaited(warmUp());
+    });
     remote.startSubscription();
   }
 
@@ -1149,6 +1152,54 @@ class SourceManager {
       ..clear()
       ..addAll(next);
     announce(const SourceDirectoryChanged());
+  }
+
+  /// Prepares connections to sources reached over a Relay (session, tunnel,
+  /// login) so the first browse and playback after opening the App start at
+  /// once. Best effort: failures leave the source to connect on first use.
+  Future<void> warmUp({int limit = 3}) async {
+    if (_disposed) return;
+    _warm = true;
+    try {
+      await load();
+    } catch (_) {
+      return;
+    }
+    final ids = _configs
+        .where(
+          (c) =>
+              c.enabled &&
+              c.kind == SourceKind.smb &&
+              (c.remote != null || c.remoteAccess != null),
+        )
+        .take(limit)
+        .map((c) => c.id)
+        .toList();
+    await Future.wait(
+      ids.map((id) async {
+        try {
+          final provider = (await _runtime(id)).provider;
+          if (provider is SourceWarmupCapability) {
+            await (provider as SourceWarmupCapability).warmUp();
+          }
+        } catch (_) {}
+      }),
+    );
+  }
+
+  /// Releases prepared connections that are not in use (App in background).
+  Future<void> coolDown() async {
+    _warm = false;
+    await Future.wait(
+      _runtimes.values.map((r) async {
+        final provider = r.provider;
+        if (provider is SourceWarmupCapability) {
+          await (provider as SourceWarmupCapability).coolDown().catchError(
+            (Object _) {},
+          );
+        }
+      }),
+    );
   }
 
   void networkChanged() {

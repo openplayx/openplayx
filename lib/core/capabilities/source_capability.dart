@@ -251,6 +251,17 @@ abstract interface class SourceWriteCapability {
 }
 
 /// Newest additions on a media server, for its shelf in the library.
+/// Sources whose first request is slow to set up (a remote SMB session over a
+/// Relay: playback session, tunnel, TCP/TLS, SMB login) prepare it while the
+/// App is in the foreground, so browsing and playback start at once.
+abstract interface class SourceWarmupCapability {
+  /// Opens and keeps alive the connections a first request would need.
+  Future<void> warmUp();
+
+  /// Releases what [warmUp] prepared and is not in use (App in background).
+  Future<void> coolDown();
+}
+
 abstract interface class RecentCapability {
   Future<List<SourceEntry>> recent(int limit, CallContext context);
 }

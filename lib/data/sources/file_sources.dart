@@ -236,7 +236,8 @@ class SmbPlugin
         Plugin,
         SourceCapability,
         SourceAttachmentCapability,
-        SourceWriteCapability {
+        SourceWriteCapability,
+        SourceWarmupCapability {
   SmbPlugin(this.config, String password, {this.background = false})
     : _access = SmbAccess(config, password);
   SmbPlugin.withAccess(this.config, this._access) : background = false;
@@ -354,8 +355,33 @@ class SmbPlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     final path = _path(request.resource.id);
-    if (config.remoteAccess?.managedSession != null &&
-        !config.remoteAccess!.managedSession!.containsKey('playbackKey')) {
+    if (_playbackScoped) {
+      // A playback connection prepared by [warmUp] skips the session, tunnel
+      // and SMB login; another one is prepared for the next playback.
+      final warm = _takeWarmPlayback();
+      if (!_cold) unawaited(_prepareWarmPlayback().catchError((Object _) {}));
+      if (warm != null) {
+        final dedicated = SmbPlugin.withAccess(warm.config, warm);
+        try {
+          final stream = await dedicated.resolve(request, context);
+          return PlayableStream(
+            stream.uri,
+            release: () async {
+              try {
+                await stream.release();
+              } finally {
+                await dedicated.dispose();
+              }
+            },
+          );
+        } on PluginException catch (e) {
+          await dedicated.dispose();
+          if (e.code == 'notFound' || e.code == 'permissionDenied') rethrow;
+        } catch (_) {
+          // The prepared connection went stale: fall through to a new one.
+          await dedicated.dispose();
+        }
+      }
       final scoped = config.copyWith(
             remoteAccess: config.remoteAccess!.forPlaybackSession(),
           ),
@@ -640,8 +666,81 @@ class SmbPlugin
     });
   }
 
+  bool get _playbackScoped =>
+      config.remoteAccess?.managedSession != null &&
+      !config.remoteAccess!.managedSession!.containsKey('playbackKey');
+
+  // Warm-up: only for sources reached over a Relay, where a first request
+  // costs several seconds of setup. Cold until [warmUp]; [coolDown] or
+  // [dispose] closes whatever is prepared and not in use.
+  bool _cold = true;
+  SmbAccess? _warmPlayback;
+  Future<void>? _warming;
+  Timer? _keepAlive;
+
+  /// Echo interval: below [SmbAccess.idleBeforeProbe], so a prepared
+  /// connection is never probed (one more round trip) before it is used.
+  static const keepAliveInterval = Duration(seconds: 10);
+
+  @override
+  Future<void> warmUp() async {
+    if (config.remoteAccess == null) return;
+    _cold = false;
+    _keepAlive ??= Timer.periodic(keepAliveInterval, (_) {
+      unawaited(_access.keepAlive());
+      unawaited(_warmPlayback?.keepAlive());
+    });
+    await Future.wait([
+      _access.ping().catchError((Object _) {}),
+      if (_playbackScoped) _prepareWarmPlayback().catchError((Object _) {}),
+    ]);
+  }
+
+  Future<void> _prepareWarmPlayback() => _warming ??= () async {
+    if (_cold || _warmPlayback != null) return;
+    final scoped = config.copyWith(
+      remoteAccess: config.remoteAccess!.forPlaybackSession(),
+    );
+    final access = SmbAccess(
+      scoped,
+      _access._password,
+      connector: _access.connector,
+    );
+    try {
+      await access.ping();
+    } catch (_) {
+      await access.close();
+      rethrow;
+    }
+    if (_cold || _warmPlayback != null) {
+      await access.close();
+      return;
+    }
+    _warmPlayback = access;
+  }().whenComplete(() => _warming = null);
+
+  SmbAccess? _takeWarmPlayback() {
+    final warm = _warmPlayback;
+    _warmPlayback = null;
+    if (warm == null) return null;
+    if (warm.isLive) return warm;
+    unawaited(warm.close());
+    return null;
+  }
+
+  @override
+  Future<void> coolDown() async {
+    _cold = true;
+    _keepAlive?.cancel();
+    _keepAlive = null;
+    final warm = _warmPlayback;
+    _warmPlayback = null;
+    await warm?.close();
+  }
+
   @override
   Future<void> dispose() async {
+    await coolDown();
     await _worker?.close();
     _pages.clear();
     await _access.close();
@@ -677,6 +776,26 @@ class SmbAccess {
   /// otherwise wait out the library's retries (~15 s) before failing.
   static const idleBeforeProbe = Duration(seconds: 15);
   static const probeTimeout = Duration(seconds: 3);
+
+  /// A connection is open and its socket has not ended.
+  bool get isLive => _live != null && !_live!.transport.isClosed && !_closed;
+
+  /// Opens the shared connection (session, tunnel, SMB login) if needed and
+  /// confirms it answers.
+  Future<void> ping() => run((connection) => connection.echo(), quick: true);
+
+  /// Keeps an open connection fresh without opening one: an ECHO when it has
+  /// been quiet, so its next use skips the idle probe. A failure drops it.
+  Future<void> keepAlive() async {
+    final connection = _live;
+    if (connection == null || connection.transport.isClosed || _closed) return;
+    if (connection.transport.idleFor < const Duration(seconds: 8)) return;
+    try {
+      await connection.echo().timeout(probeTimeout);
+    } catch (_) {
+      _discard(connection);
+    }
+  }
 
   Future<SmbConnect> _connect() {
     if (_live?.transport.isClosed ?? false) _discard(_live!);

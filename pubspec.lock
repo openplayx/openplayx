@@ -1448,8 +1448,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "9f894cc65d5d391a7a295893703153d6f170041c"
-      resolved-ref: "9f894cc65d5d391a7a295893703153d6f170041c"
+      ref: c795b19caad3447e26938ffe5a225c65de2a7658
+      resolved-ref: c795b19caad3447e26938ffe5a225c65de2a7658
       url: "https://github.com/openplayx/package-smb.git"
     source: git
     version: "0.0.9"

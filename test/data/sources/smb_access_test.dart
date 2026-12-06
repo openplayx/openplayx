@@ -287,4 +287,42 @@ void main() {
     expect(watch.elapsed, lessThan(SmbAccess.probeTimeout * 2));
     expect(opened.first.closed, isTrue);
   });
+
+  test(
+    'ping opens the shared connection; keepAlive only freshens an open one',
+    () async {
+      // Nothing open yet: keepAlive must not open a connection.
+      await access.keepAlive();
+      expect(opened, isEmpty);
+      expect(access.isLive, isFalse);
+
+      await access.ping();
+      expect(opened, hasLength(1));
+      expect(opened.first.echoes, 1);
+      expect(access.isLive, isTrue);
+
+      // Recently active: no extra round trip.
+      await access.keepAlive();
+      expect(opened.first.echoes, 1);
+
+      // Quiet for a while: one ECHO keeps it from being probed before use.
+      opened.first.transport.idleFor = const Duration(seconds: 9);
+      await access.keepAlive();
+      expect(opened.first.echoes, 2);
+
+      // A half-open connection is dropped, so the next use reconnects.
+      opened.first.silent = true;
+      await access.keepAlive();
+      expect(access.isLive, isFalse);
+      expect(opened.first.closed, isTrue);
+    },
+  );
+
+  test('warm-up is a no-op for a source reached without a Relay', () async {
+    final plugin = SmbPlugin.withAccess(config, access);
+    addTearDown(plugin.dispose);
+    await plugin.warmUp();
+    expect(opened, isEmpty);
+    await plugin.coolDown();
+  });
 }
