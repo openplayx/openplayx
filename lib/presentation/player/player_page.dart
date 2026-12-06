@@ -1119,7 +1119,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _player.setBusy(true);
     try {
-      _player.beginMedia(selection.name);
+      _player.beginMedia(selection.name, startup: selection.stream.startup);
       setState(() {
         _displayTitle = null;
         _resetMediaState();

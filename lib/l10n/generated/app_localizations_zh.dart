@@ -5663,6 +5663,42 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get plProtectedAudioUnsupported =>
       '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
+
+  @override
+  String get videoCacheTitle => '视频缓存';
+
+  @override
+  String get videoCacheDescription => '缓存视频索引、最近观看和已预加载的片段，退出或重启 App 后仍保留。';
+
+  @override
+  String get videoCacheSize => '缓存大小';
+
+  @override
+  String get videoCacheLimitDescription => '空间不足时，自动清除最久未使用的视频缓存。';
+
+  @override
+  String get videoCacheUsed => '已缓存';
+
+  @override
+  String get videoCacheClear => '清理视频缓存';
+
+  @override
+  String get videoCacheClearTitle => '清理视频缓存？';
+
+  @override
+  String get videoCacheClearDescription => '清除已缓存的索引和视频片段，不影响原视频文件和观看记录。';
+
+  @override
+  String get videoCacheCleared => '视频缓存已清理。';
+
+  @override
+  String get videoCacheClearFailed => '清理失败，请重试。';
+
+  @override
+  String get videoCacheDisabled => '关闭';
+
+  @override
+  String get videoCacheUnavailable => '暂不可用';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11323,6 +11359,42 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get plProtectedAudioUnsupported =>
       '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
+
+  @override
+  String get videoCacheTitle => '视频缓存';
+
+  @override
+  String get videoCacheDescription => '缓存视频索引、最近观看和已预加载的片段，退出或重启 App 后仍保留。';
+
+  @override
+  String get videoCacheSize => '缓存大小';
+
+  @override
+  String get videoCacheLimitDescription => '空间不足时，自动清除最久未使用的视频缓存。';
+
+  @override
+  String get videoCacheUsed => '已缓存';
+
+  @override
+  String get videoCacheClear => '清理视频缓存';
+
+  @override
+  String get videoCacheClearTitle => '清理视频缓存？';
+
+  @override
+  String get videoCacheClearDescription => '清除已缓存的索引和视频片段，不影响原视频文件和观看记录。';
+
+  @override
+  String get videoCacheCleared => '视频缓存已清理。';
+
+  @override
+  String get videoCacheClearFailed => '清理失败，请重试。';
+
+  @override
+  String get videoCacheDisabled => '关闭';
+
+  @override
+  String get videoCacheUnavailable => '暂不可用';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -16984,4 +17056,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get plProtectedAudioUnsupported =>
       '此音訊已加密，暫不支援受保護的 Audible/AAX 播放。請選擇有權使用的未加密音訊。';
+
+  @override
+  String get videoCacheTitle => '影片快取';
+
+  @override
+  String get videoCacheDescription => '快取影片索引、最近觀看及已預載的片段，退出或重新啟動 App 後仍保留。';
+
+  @override
+  String get videoCacheSize => '快取大小';
+
+  @override
+  String get videoCacheLimitDescription => '空間不足時，自動清除最久未使用的影片快取。';
+
+  @override
+  String get videoCacheUsed => '已快取';
+
+  @override
+  String get videoCacheClear => '清除影片快取';
+
+  @override
+  String get videoCacheClearTitle => '清除影片快取？';
+
+  @override
+  String get videoCacheClearDescription => '清除已快取的索引及影片片段，不影響原始影片檔案和觀看記錄。';
+
+  @override
+  String get videoCacheCleared => '影片快取已清除。';
+
+  @override
+  String get videoCacheClearFailed => '清除失敗，請重試。';
+
+  @override
+  String get videoCacheDisabled => '關閉';
+
+  @override
+  String get videoCacheUnavailable => '暫時無法使用';
 }

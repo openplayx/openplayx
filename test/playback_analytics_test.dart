@@ -13,7 +13,12 @@ void main() {
     tracker.begin();
     clock = const Duration(seconds: 2);
     tracker.update(const PlayerSnapshot(status: PlaybackStatus.playing));
-    expect(events.last.$2['startup_ms'], 2000);
+    expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+    tracker.startup!.presented('displayed_frame', sampleIntervalMs: 100);
+    expect(
+      events.where((e) => e.$1 == 'playback_started').single.$2['startup_ms'],
+      2000,
+    );
     clock = const Duration(seconds: 12);
     tracker.update(
       const PlayerSnapshot(status: PlaybackStatus.playing, isBuffering: true),

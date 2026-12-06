@@ -55,14 +55,18 @@ const _dist = String.fromEnvironment('SENTRY_DIST');
 Future<void> reportDiagnostic(
   Object error,
   DiagnosticRole role,
-  StackTrace stack,
-) async {
+  StackTrace stack, {
+  String? playbackId,
+}) async {
   if (!Sentry.isEnabled) return;
   try {
     await Sentry.captureException(
       error,
       stackTrace: stack,
-      withScope: (scope) => scope.setTag('engine_role', role.name),
+      withScope: (scope) {
+        scope.setTag('engine_role', role.name);
+        if (playbackId != null) scope.setTag('playback_id', playbackId);
+      },
     ).timeout(const Duration(seconds: 2));
   } catch (_) {
     /* Diagnostics must never break playback or task completion. */
@@ -104,6 +108,9 @@ Future<void> runWithDiagnostics(
           ..beforeSendFeedback = (event, hint) {
             return event;
           }
+          ..traceLifecycle = SentryTraceLifecycle.static
+          ..tracesSampler = ((context) =>
+              context.transactionContext.name == 'playback.startup' ? 0.2 : 0.0)
           ..dsn = dsn
           ..environment = _environment
           ..release = _release.isEmpty ? null : _release

@@ -203,6 +203,15 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
               children: [
                 AnimatedSwitcher(
                   duration: AppMotion.duration(context, AppMotion.page),
+                  // Titles/logos can have different heights. Keep both
+                  // entries anchored to the actions while they cross-fade,
+                  // including when the outgoing entry is removed.
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: wide
+                        ? Alignment.bottomLeft
+                        : Alignment.bottomCenter,
+                    children: [...previous, ?current],
+                  ),
                   child: content,
                 ),
                 const SizedBox(height: 14),

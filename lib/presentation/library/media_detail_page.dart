@@ -8,6 +8,8 @@ import '../settings/app_theme_controller.dart';
 import '../settings/account_sync_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../../core/capabilities/metadata_capability.dart';
+import '../../core/capabilities/source_capability.dart';
+import '../../data/sources/source_config.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
@@ -79,7 +81,8 @@ class MediaDetailPage extends StatefulWidget {
   State<MediaDetailPage> createState() => _MediaDetailPageState();
 }
 
-class _MediaDetailPageState extends State<MediaDetailPage> {
+class _MediaDetailPageState extends State<MediaDetailPage>
+    with WidgetsBindingObserver {
   AppLocalizations get l => AppLocalizations.of(context);
   LibraryService get service => widget.service;
   late final MediaDetailController _c = MediaDetailController(
@@ -90,22 +93,117 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
   bool get _busy => _c.busy;
   final _episodeScroll = ScrollController();
   int _episodeChunk = 0;
+  Timer? _preparationTimer;
+  PlaybackPreparationCancellation? _preparation;
+  (String, String)? _preparedResource;
+  bool _foreground = true;
+  Animation<double>? _coverAnimation;
+
+  void _routeAnimationChanged(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _schedulePreparation();
+      });
+    } else {
+      _cancelPreparation();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.secondaryAnimation;
+    if (!identical(animation, _coverAnimation)) {
+      _coverAnimation?.removeStatusListener(_routeAnimationChanged);
+      _coverAnimation = animation;
+      animation?.addStatusListener(_routeAnimationChanged);
+    }
+  }
+
+  void _cancelPreparation() {
+    _preparationTimer?.cancel();
+    _preparation?.cancel();
+    _preparation = null;
+    _preparedResource = null;
+  }
+
+  void _schedulePreparation() {
+    if (!mounted ||
+        !_foreground ||
+        _busy ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final target = _c.snapshotMedia;
+    if (target == null) return;
+    final configs = {for (final c in widget.sources.configs) c.id: c};
+    final candidates = _c.versions(target).where((v) {
+      final source = configs[v.ref.instanceId];
+      return source?.kind == SourceKind.smb &&
+          source!.enabled &&
+          (source.remote != null || source.remoteAccess != null) &&
+          ['.mp4', '.m4v', '.mov'].any(v.ref.id.toLowerCase().endsWith);
+    });
+    if (candidates.isEmpty) {
+      _cancelPreparation();
+      return;
+    }
+    final resource = candidates.first.ref;
+    final key = (resource.instanceId, resource.id);
+    if (_preparedResource == key && _preparation?.cancelled == false) return;
+    _cancelPreparation();
+    _preparedResource = key;
+    final cancellation = _preparation = PlaybackPreparationCancellation(
+      wanted: () =>
+          mounted && _foreground && ModalRoute.of(context)?.isCurrent == true,
+    );
+    _preparationTimer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted && _foreground && ModalRoute.of(context)?.isCurrent == true) {
+        unawaited(widget.sources.preparePlayback(resource, cancellation));
+      } else {
+        cancellation.cancel();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      _schedulePreparation();
+    } else {
+      _cancelPreparation();
+    }
+  }
 
   Map<String, dynamic> get _fields => _c.fields;
   bool get _series => _c.series;
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _schedulePreparation();
+      });
+    }
   }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _foreground =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _schedulePreparation());
     _episodeScroll.addListener(_trackEpisodeChunk);
   }
 
   @override
   void dispose() {
+    _coverAnimation?.removeStatusListener(_routeAnimationChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _cancelPreparation();
     _c.dispose();
     _episodeScroll.dispose();
     super.dispose();
@@ -117,8 +215,10 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
     if (chunk != _episodeChunk) setState(() => _episodeChunk = chunk);
   }
 
-  Future<void> _play(MediaVersion version) =>
-      _c.play(() => widget.play(context, version));
+  Future<void> _play(MediaVersion version) {
+    _cancelPreparation();
+    return _c.play(() => widget.play(context, version));
+  }
 
   /// File size (when known) and where the version plays from.
   String _versionLabel(MediaVersion version) {

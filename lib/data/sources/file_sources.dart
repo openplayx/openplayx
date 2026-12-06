@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 import 'dart:io';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import 'directory_worker.dart';
 
@@ -11,6 +14,10 @@ import 'source_config.dart';
 import '../remote_access/remote_transport.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
+import 'mp4_index_cache.dart';
+import 'video_cache_pool.dart';
+import 'cached_video_reader.dart';
+import 'cached_file_range.dart';
 import 'disc_directory.dart';
 import '../../l10n/l10n.dart';
 
@@ -237,15 +244,173 @@ class SmbPlugin
         SourceCapability,
         SourceAttachmentCapability,
         SourceWriteCapability,
-        SourceWarmupCapability {
-  SmbPlugin(this.config, String password, {this.background = false})
-    : _access = SmbAccess(config, password);
-  SmbPlugin.withAccess(this.config, this._access) : background = false;
+        SourceWarmupCapability,
+        SourcePlaybackPreparationCapability {
+  SmbPlugin(
+    this.config,
+    String password, {
+    this.background = false,
+    String cacheNamespace = 'local',
+    VideoCachePool? cachePool,
+  }) : _access = SmbAccess(config, password),
+       _videoCache = cachePool ?? VideoCachePool.shared,
+       _cacheNamespace = cacheNamespace,
+       _inheritedCacheScope = null,
+       _indexOwner = Object(),
+       _ownsIndexOwner = true;
+  SmbPlugin.withAccess(
+    this.config,
+    this._access, {
+    Object? indexOwner,
+    String? cacheScope,
+    VideoCachePool? cachePool,
+  }) : background = false,
+       _videoCache = cachePool ?? VideoCachePool.shared,
+       _cacheNamespace = 'local',
+       _inheritedCacheScope = cacheScope,
+       _indexOwner = indexOwner ?? Object(),
+       _ownsIndexOwner = indexOwner == null;
   final bool background;
   DirectoryWorker? _worker;
   final SourceConfig config;
   final _pages = _DirectoryPages();
   final SmbAccess _access;
+  final VideoCachePool _videoCache;
+  final String _cacheNamespace;
+  final String? _inheritedCacheScope;
+  late final String _diskScope =
+      _inheritedCacheScope ??
+      sha256
+          .convert(
+            utf8.encode(
+              jsonEncode([
+                _cacheNamespace,
+                config.id,
+                config.address,
+                config.username,
+                config.domain,
+                config.remote?.accountId,
+                _access._password,
+              ]),
+            ),
+          )
+          .toString();
+
+  Future<VideoCacheFile?> _diskFile(String path, SmbFile file) async {
+    if (!_videoCache.enabled) return null;
+    try {
+      return await _videoCache.file(
+        scope: _diskScope,
+        path: path,
+        version: [
+          _fileVersion(file).$1,
+          _fileVersion(file).$2,
+          _fileVersion(file).$3,
+        ],
+        length: file.size,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final Object _indexOwner;
+  final bool _ownsIndexOwner;
+  final _indexPreparations = <PlaybackPreparationCancellation>{};
+  bool _disposed = false;
+
+  static (int, int, int) _fileVersion(SmbFile file) =>
+      (file.size, file.lastModified, file.createTime);
+  String _memoryPath(String path, VideoCacheFile? disk) =>
+      disk == null ? path : '$path#video-pool-${disk.generation}';
+
+  @override
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    CallContext context,
+    PlaybackPreparationCancellation cancellation,
+  ) async {
+    checkOwnership(config.id, resource, context);
+    final path = _path(resource.id);
+    // Both metered and unmetered sources use the normal RemoteTransport
+    // leases, so speculative bytes retain normal authorization and metering.
+    if (_disposed ||
+        !_videoCache.enabled ||
+        cancellation.cancelled ||
+        config.remoteAccess == null ||
+        !['.mp4', '.m4v', '.mov'].any(path.toLowerCase().endsWith)) {
+      return;
+    }
+    final access = SmbAccess(
+      config,
+      _access._password,
+      connector: _access.connector,
+    );
+    _indexPreparations.add(cancellation);
+    var cancelled = false;
+    final unlisten = cancellation.listen(() {
+      cancelled = true;
+      // This connection belongs only to prefetch; aborting it cannot close
+      // browsing or a player's independent SMB socket.
+      final live = access._live;
+      if (live != null) {
+        unawaited(live.transport.close().catchError((Object _) {}));
+      }
+      unawaited(access.close().catchError((Object _) {}));
+    });
+    bool wanted() =>
+        !cancelled &&
+        !cancellation.cancelled &&
+        !_disposed &&
+        _videoCache.enabled;
+    try {
+      if (!wanted()) return;
+      // Initialize the share on the connection playback will take. The large
+      // speculative read still owns its own independently cancellable socket.
+      if (_playbackScoped && !_cold) {
+        await _prepareWarmPlayback().catchError((Object _) {});
+      }
+      final playback = _playbackScoped ? _warmPlayback ?? _access : _access;
+      await playback.run((connection) async {
+        if (wanted()) await connection.file('/${SmbConnect.getShare(path)}');
+      }, quick: true);
+      if (!wanted()) return;
+      await access.run((connection) async {
+        if (!wanted()) return;
+        final file = await connection.file(path);
+        if (!file.isExists || file.isDirectory() || !wanted()) return;
+        final disk = await _diskFile(path, file);
+        await Mp4IndexCache.shared.prepare(
+          scope: _indexOwner,
+          path: _memoryPath(path, disk),
+          length: file.size,
+          version: _fileVersion(file),
+          open: () {
+            final ramp = SmbReadRamp();
+            return disk == null
+                ? connection.open(file, readRamp: ramp)
+                : Future.value(
+                    CachedVideoReader(
+                      disk,
+                      ramp: ramp,
+                      open: () => connection.open(file, readRamp: ramp),
+                    ),
+                  );
+          },
+          unchanged: () async =>
+              _fileVersion(await connection.file(path)) == _fileVersion(file),
+          wanted: wanted,
+        );
+      });
+    } catch (_) {
+      // Best effort; failures do not affect playback or source health.
+    } finally {
+      unlisten();
+      _indexPreparations.remove(cancellation);
+      await access.close().catchError((Object _) {});
+    }
+  }
+
   String get _root =>
       '/${Uri.parse(config.address).pathSegments.where((s) => s.isNotEmpty).join('/')}';
   String _path(String? path, {bool directory = false}) {
@@ -361,7 +526,13 @@ class SmbPlugin
       final warm = _takeWarmPlayback();
       if (!_cold) unawaited(_prepareWarmPlayback().catchError((Object _) {}));
       if (warm != null) {
-        final dedicated = SmbPlugin.withAccess(warm.config, warm);
+        final dedicated = SmbPlugin.withAccess(
+          warm.config,
+          warm,
+          indexOwner: _indexOwner,
+          cacheScope: _diskScope,
+          cachePool: _videoCache,
+        );
         try {
           final stream = await dedicated.resolve(request, context);
           return PlayableStream(
@@ -388,6 +559,9 @@ class SmbPlugin
           dedicated = SmbPlugin.withAccess(
             scoped,
             SmbAccess(scoped, _access._password, connector: _access.connector),
+            indexOwner: _indexOwner,
+            cacheScope: _diskScope,
+            cachePool: _videoCache,
           );
       try {
         final stream = await dedicated.resolve(request, context);
@@ -419,17 +593,52 @@ class SmbPlugin
     // failing on the dead one.
     Future<SmbFile> fileOn(SmbConnect live) async =>
         identical(live, connection) ? file : await live.file(path);
+    request.startup?.mark('connection_ms');
+    request.startup?.context({
+      'cache_status': _videoCache.enabled ? 'unknown' : 'disabled',
+    });
+    final disk = await _diskFile(path, file);
+    Future<RandomAccessFile> reader([SmbReadRamp? ramp]) {
+      Future<RandomAccessFile> open() => _access.run(
+        (live) async => live.open(await fileOn(live), readRamp: ramp),
+        quick: true,
+      );
+      return disk == null
+          ? open()
+          : Future.value(
+              CachedVideoReader(
+                disk,
+                open: open,
+                ramp: ramp,
+                startup: request.startup,
+              ),
+            );
+    }
+
+    final cachedRanges = !_videoCache.enabled
+        ? const <CachedFileRange>[]
+        : Mp4IndexCache.shared.lookup(
+            _indexOwner,
+            _memoryPath(path, disk),
+            _fileVersion(file),
+          );
+    if (disk != null) {
+      for (final range in cachedRanges) {
+        unawaited(
+          disk
+              .touch(range.offset, range.bytes.length)
+              .catchError((Object _) {}),
+        );
+      }
+    }
     return StreamGateway.randomAccess(
       length: file.size,
       filename: file.name,
-      open: () => _access.run(
-        (live) async => live.open(await fileOn(live)),
-        quick: true,
-      ),
-      progressiveOpen: (ramp) => _access.run(
-        (live) async => live.open(await fileOn(live), readRamp: ramp),
-        quick: true,
-      ),
+      cachedRanges: cachedRanges,
+      startup: request.startup,
+      observesSourceReads: disk != null,
+      open: reader,
+      progressiveOpen: reader,
     );
   }
 
@@ -730,6 +939,10 @@ class SmbPlugin
 
   @override
   Future<void> coolDown() async {
+    for (final cancellation in _indexPreparations.toList()) {
+      cancellation.cancel();
+    }
+    if (_ownsIndexOwner) Mp4IndexCache.shared.clear(_indexOwner);
     _cold = true;
     _keepAlive?.cancel();
     _keepAlive = null;
@@ -740,6 +953,7 @@ class SmbPlugin
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     await coolDown();
     await _worker?.close();
     _pages.clear();

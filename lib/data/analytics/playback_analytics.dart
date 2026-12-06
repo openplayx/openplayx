@@ -1,5 +1,7 @@
 import 'package:openplayx_playback/playback.dart';
 
+import '../../core/diagnostics/playback_startup.dart';
+
 /// Measures wall time in each playback state, excluding paused time and seeks.
 /// Does not retain media names, URLs, paths or resource identities.
 class PlaybackAnalytics {
@@ -9,22 +11,24 @@ class PlaybackAnalytics {
   }
   final void Function(String, Map<String, Object>) emit;
   late final Duration Function() _clock;
-  Duration? _started, _last, _lastReport;
+  Duration? _last, _lastReport;
+  PlaybackStartup? startup;
   PlayerSnapshot _previous = const PlayerSnapshot();
   int _playing = 0, _buffering = 0, _bufferCount = 0;
   bool _hasPlayed = false;
   String? _id;
-  static int _sequence = 0;
 
-  void begin() {
+  void begin({PlaybackStartup? attempt}) {
     finish();
-    _started = _last = _lastReport = _clock();
+    _last = _lastReport = _clock();
+    final origin = _clock();
+    startup =
+        attempt ?? PlaybackStartup(emit: emit, clock: () => _clock() - origin);
+    startup!.claim();
     _playing = _buffering = _bufferCount = 0;
     _hasPlayed = false;
     _previous = const PlayerSnapshot();
-    _id =
-        '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_sequence++}';
-    emit('playback_requested', {'playback_id': _id!});
+    _id = startup!.id;
   }
 
   void _account(Duration now) {
@@ -57,21 +61,20 @@ class PlaybackAnalytics {
     if (_id == null) return;
     final now = _clock();
     _account(now);
-    if (_hasPlayed && value.isBuffering && !_previous.isBuffering)
+    if (_hasPlayed && value.isBuffering && !_previous.isBuffering) {
       _bufferCount++;
+    }
     _previous = value;
     if (!_hasPlayed &&
         value.status == PlaybackStatus.playing &&
         !value.isBuffering) {
       _hasPlayed = true;
-      emit('playback_started', {
-        'playback_id': _id!,
-        'startup_ms': (now - _started!).inMilliseconds,
-      });
+      startup?.mark('ready_ms');
     }
     if (value.status == PlaybackStatus.ended) {
       finish(completed: true);
     } else if (value.status == PlaybackStatus.error) {
+      startup?.finish('failed');
       emit('playback_failed', {
         'playback_id': _id!,
         'error_category': 'playback',
@@ -87,6 +90,7 @@ class PlaybackAnalytics {
   void finish({bool completed = false}) {
     if (_id == null) return;
     _account(_clock());
+    startup?.finish('cancelled');
     emit('playback_finished', {..._summary, 'completed': completed});
     _id = null;
     _last = null;

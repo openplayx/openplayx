@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../diagnostics/playback_startup.dart';
+
 import '../../l10n/l10n.dart';
 
 import 'config_schema.dart';
@@ -106,8 +108,9 @@ class BrowseResult {
 }
 
 class ResolveRequest {
-  const ResolveRequest(this.resource);
+  const ResolveRequest(this.resource, {this.startup});
   final ResourceRef resource;
+  final PlaybackStartup? startup;
 }
 
 /// A session-owned handle. URI contains no remote credentials and is never
@@ -128,11 +131,13 @@ class PlayableStream {
     this.fallback,
     this.playbackMethod,
     this.progress,
+    this.startup,
   })
     // Public named argument describes the resource lifecycle.
     // ignore: prefer_initializing_formals
     : _release = release;
   final Uri uri;
+  PlaybackStartup? startup;
 
   /// One controlled server-side retry, after stopping the current backend.
   final Future<PlayableStream> Function()? fallback;
@@ -141,6 +146,7 @@ class PlayableStream {
   final Future<void> Function()? _release;
   bool _released = false;
   bool _retried = false;
+  bool get canRetry => !_released && !_retried && fallback != null;
   Future<PlayableStream?> retry({bool releaseCurrent = false}) async {
     if (_released || _retried || fallback == null) return null;
     _retried = true;
@@ -165,6 +171,7 @@ class PlayableStream {
   Future<void> release() async {
     if (_released) return;
     _released = true;
+    startup?.cancelIfUnclaimed();
     await _release?.call();
   }
 }
@@ -260,6 +267,41 @@ abstract interface class SourceWarmupCapability {
 
   /// Releases what [warmUp] prepared and is not in use (App in background).
   Future<void> coolDown();
+}
+
+/// Optional, bounded preparation for one visible detail-page resource.
+abstract interface class SourcePlaybackPreparationCapability {
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    CallContext context,
+    PlaybackPreparationCancellation cancellation,
+  );
+}
+
+class PlaybackPreparationCancellation {
+  PlaybackPreparationCancellation({this.wanted});
+  final bool Function()? wanted;
+  bool _cancelled = false;
+  bool get cancelled => _cancelled || wanted?.call() == false;
+  final _listeners = <void Function()>[];
+
+  void Function() listen(void Function() listener) {
+    if (cancelled) {
+      listener();
+    } else {
+      _listeners.add(listener);
+    }
+    return () => _listeners.remove(listener);
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    for (final listener in _listeners.toList()) {
+      listener();
+    }
+    _listeners.clear();
+  }
 }
 
 abstract interface class RecentCapability {

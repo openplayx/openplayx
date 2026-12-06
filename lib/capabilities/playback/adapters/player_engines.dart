@@ -15,3 +15,11 @@ PlayerBackend createPlayerBackend() => RoutedPlayerBackend(
     },
   ),
 );
+
+/// Stable telemetry label; never expose native debug strings or source URIs.
+String playbackEngineName(PlayerBackend backend) => switch (backend) {
+  RoutedPlayerBackend routed => routed.engine?.name ?? 'unknown',
+  LibVlcBackend() => 'vlc',
+  MpvBackend() || MacOSMpvBackend() => 'mpv',
+  _ => 'unknown',
+};

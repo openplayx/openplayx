@@ -21,6 +21,7 @@ import '../shared/foundations/icons/app_icons.dart';
 import '../../capabilities/sources/source_manager.dart';
 import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
+import 'video_cache_section.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
@@ -149,6 +150,13 @@ class SettingsPage extends StatelessWidget {
         ),
       ]),
       _SettingsGroup(l.plMenuPlayback, [
+        if (sources != null)
+          settingsPageCategory(
+            id: 'video-cache',
+            icon: AppIcons.folder,
+            title: l.videoCacheTitle,
+            sections: [VideoCacheSection(sources: sources!)],
+          ),
         settingsPageCategory(
           id: 'player',
           icon: AppIcons.playMedia,

@@ -10820,6 +10820,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.'**
   String get plProtectedAudioUnsupported;
+
+  /// No description provided for @videoCacheTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video cache'**
+  String get videoCacheTitle;
+
+  /// No description provided for @videoCacheDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.'**
+  String get videoCacheDescription;
+
+  /// No description provided for @videoCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache limit'**
+  String get videoCacheSize;
+
+  /// No description provided for @videoCacheLimitDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Least recently used video data is removed automatically when full.'**
+  String get videoCacheLimitDescription;
+
+  /// No description provided for @videoCacheUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached data'**
+  String get videoCacheUsed;
+
+  /// No description provided for @videoCacheClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear video cache'**
+  String get videoCacheClear;
+
+  /// No description provided for @videoCacheClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear video cache?'**
+  String get videoCacheClearTitle;
+
+  /// No description provided for @videoCacheClearDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes cached indexes and video segments. Source videos and playback history are kept.'**
+  String get videoCacheClearDescription;
+
+  /// No description provided for @videoCacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Video cache cleared.'**
+  String get videoCacheCleared;
+
+  /// No description provided for @videoCacheClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the video cache. Try again.'**
+  String get videoCacheClearFailed;
+
+  /// No description provided for @videoCacheDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get videoCacheDisabled;
+
+  /// No description provided for @videoCacheUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get videoCacheUnavailable;
 }
 
 class _AppLocalizationsDelegate

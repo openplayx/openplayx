@@ -16,6 +16,9 @@ import '../capabilities/playback/adapters/player_engines.dart';
 import 'app.dart';
 import '../presentation/settings/app_theme_controller.dart';
 import '../data/analytics/analytics_service.dart';
+import '../data/analytics/playback_startup_reporting.dart';
+import '../core/diagnostics/playback_startup.dart';
+import '../data/diagnostics/playback_startup_trace.dart';
 
 /// First dart-entrypoint argument desktop_multi_window gives to a sub-window.
 const playerWindowEntryArgument = 'multi_window';
@@ -24,6 +27,7 @@ const playerWindowEntryArgument = 'multi_window';
 const _nativeChannel = MethodChannel('openplayx/player_window');
 
 String? _analyticsOwner;
+final _windowStartups = <String, PlaybackStartup>{};
 Future<void> initializeAnalyticsWindowBridge() async {
   if (!supportsPlayerWindow) return;
   try {
@@ -40,10 +44,32 @@ Future<void> initializeAnalyticsWindowBridge() async {
           properties[entry.key as String] = entry.value as Object;
         }
       }
-      await AnalyticsService.instance.capture(
-        data['event'] as String,
-        properties,
-      );
+      final event = data['event'] as String;
+      final startup = _windowStartups[properties['playback_id']];
+      if (startup != null &&
+          {'playback_started', 'playback_startup_completed'}.contains(event)) {
+        for (final entry in startup.properties.entries) {
+          if ({
+            'cache_read_bytes',
+            'source_read_bytes',
+            'cache_status',
+            'first_byte_ms',
+            'first_source_read_ms',
+            'first_source_byte_ms',
+          }.contains(entry.key)) {
+            properties[entry.key] = entry.value;
+          }
+        }
+      }
+      if (startup != null && event == 'playback_started') {
+        startup.completeTransfer();
+      }
+      if (startup != null && event == 'playback_startup_completed') {
+        _windowStartups.remove(startup.id);
+        startup.completeTransfer();
+        unawaited(reportPlaybackStartup(startup.requestedAt!, properties));
+      }
+      await AnalyticsService.instance.capture(event, properties);
       return null;
     });
   } catch (_) {
@@ -162,6 +188,10 @@ class PlayerWindows {
   /// back to the embedded player. [selection]'s stream stays owned by the main
   /// window and is released once the player window closes.
   Future<bool> open(SourceSelection selection) async {
+    final startup = selection.stream.startup;
+    if (startup != null && _analyticsOwner != null) {
+      _windowStartups[startup.id!] = startup;
+    }
     try {
       final controller = await WindowController.create(
         WindowConfiguration(
@@ -170,6 +200,8 @@ class PlayerWindows {
             'serverEnvironment': ServerEnvironment.active.name,
             if (_analyticsOwner != null) 'analyticsOwner': _analyticsOwner,
             'uri': selection.stream.uri.toString(),
+            if (selection.stream.startup case final startup?)
+              'startup': startup.snapshot(),
             'name': selection.name,
             if (selection.ref != null)
               'ref': {
@@ -179,11 +211,13 @@ class PlayerWindows {
           }),
         ),
       );
+      startup?.transfer();
       _active = controller;
       lastSnapshot = null;
       unawaited(_releaseWhenClosed(controller.windowId, selection.stream));
       return true;
     } catch (_) {
+      if (startup != null) _windowStartups.remove(startup.id);
       return false;
     }
   }
@@ -201,6 +235,10 @@ class PlayerWindows {
       if (_active?.windowId == id) {
         _active = null;
         lastSnapshot = null;
+      }
+      final startup = stream.startup;
+      if (startup != null && _windowStartups.remove(startup.id) != null) {
+        startup.finish('cancelled');
       }
       await stream.release();
     }
@@ -238,7 +276,14 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     final ref = request['ref'] as Map<String, dynamic>?;
     final selection = SourceSelection(
       request['name'] as String? ?? '',
-      PlayableStream(Uri.parse(request['uri'] as String)),
+      PlayableStream(
+        Uri.parse(request['uri'] as String),
+        startup: request['startup'] is Map
+            ? createPlaybackStartup(
+                snapshot: Map<String, dynamic>.from(request['startup'] as Map),
+              )
+            : null,
+      ),
       ref: ref == null
           ? null
           : ResourceRef(ref['instance'] as String, ref['id'] as String),

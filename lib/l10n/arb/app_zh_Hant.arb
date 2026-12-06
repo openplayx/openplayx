@@ -1963,5 +1963,17 @@
   "usageScope": "僅透過官方 Relay 的傳輸消耗額度。區域網路直連和自建 Relay 不消耗這份流量。",
   "usageNotEnabled": "流量計量尚未啟用，啟用後可在這裡查看剩餘額度。",
   "plAudioCdRequired": "CDA 只是音樂 CD 的音軌索引。請插入原始光碟，從 Windows 光碟機開啟音軌。",
-  "plProtectedAudioUnsupported": "此音訊已加密，暫不支援受保護的 Audible/AAX 播放。請選擇有權使用的未加密音訊。"
+  "plProtectedAudioUnsupported": "此音訊已加密，暫不支援受保護的 Audible/AAX 播放。請選擇有權使用的未加密音訊。",
+  "videoCacheTitle": "影片快取",
+  "videoCacheDescription": "快取影片索引、最近觀看及已預載的片段，退出或重新啟動 App 後仍保留。",
+  "videoCacheSize": "快取大小",
+  "videoCacheLimitDescription": "空間不足時，自動清除最久未使用的影片快取。",
+  "videoCacheUsed": "已快取",
+  "videoCacheClear": "清除影片快取",
+  "videoCacheClearTitle": "清除影片快取？",
+  "videoCacheClearDescription": "清除已快取的索引及影片片段，不影響原始影片檔案和觀看記錄。",
+  "videoCacheCleared": "影片快取已清除。",
+  "videoCacheClearFailed": "清除失敗，請重試。",
+  "videoCacheDisabled": "關閉",
+  "videoCacheUnavailable": "暫時無法使用"
 }

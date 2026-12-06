@@ -44,6 +44,7 @@ class AnalyticsService with WidgetsBindingObserver {
     'library_scan_completed',
     'playback_requested',
     'playback_started',
+    'playback_startup_completed',
     'playback_failed',
     'ai_task_completed',
     'subtitle_generation_completed',
@@ -67,7 +68,17 @@ class AnalyticsService with WidgetsBindingObserver {
       'googledrive',
       'unknown',
     },
-    'status': {'success', 'failed', 'cancelled'},
+    'status': {'success', 'failed', 'cancelled', 'timeout'},
+    'media_kind': {'video', 'audio', 'unknown'},
+    'route': {'local', 'direct', 'relay', 'unknown'},
+    'playback_engine': {'vlc', 'mpv', 'unknown'},
+    'cache_status': {'hit', 'miss', 'disabled', 'unknown'},
+    'startup_boundary': {
+      'displayed_frame',
+      'estimated_frame',
+      'audio_output',
+      'playing_state',
+    },
     'backend': {'local', 'http', 'unknown'},
     'task_type': {'agent', 'subtitle'},
     'error_category': {
@@ -81,6 +92,17 @@ class AnalyticsService with WidgetsBindingObserver {
   static const numericKeys = {
     'duration_ms',
     'startup_ms',
+    'startup_metric_version',
+    'resolve_ms',
+    'open_started_ms',
+    'ready_ms',
+    'first_byte_ms',
+    'first_source_byte_ms',
+    'first_source_read_ms',
+    'connection_ms',
+    'sample_interval_ms',
+    'cache_read_bytes',
+    'source_read_bytes',
     'playing_ms',
     'buffering_ms',
     'buffering_count',
@@ -128,6 +150,7 @@ class AnalyticsService with WidgetsBindingObserver {
   String tabScreen = 'home';
   DateTime? _backgroundAt;
   Timer? _usageTimer;
+  bool get forwarding => _forward != null;
   bool get ownsSdk => _ready && _forward == null;
 
   Map<String, Object> get _context {

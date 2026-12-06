@@ -74,6 +74,8 @@ The shared [405-case regression baseline](https://github.com/openplayx/package-m
 
 ## Playback and subtitles
 
+SMB playback can retain downloaded ranges and MP4 indexes in a device-local cache (512 MiB by default). **Settings → Video cache** changes the quota or clears it; the operating system may also remove cached data. Remote detail-page preparation can use network traffic under the existing access policy. See [cache behavior and limits](docs/implement/mp4_index_cache.md). Startup diagnostics distinguish first output from the playing state; see [measurement boundaries](docs/implement/playback_startup_telemetry.md).
+
 Detail pages share playback, resume progress and version selection across phone, desktop and TV, with layouts tailored to touch, mouse and remote input. Phone and desktop players use glass controls; TV keeps its controls near the bottom with focus navigation and seek preview/confirmation.
 
 Home and detail pages keep a dark media canvas in either theme. Library search is available from the separate phone search button or the desktop/TV sidebar. TV navigation expands over a blurred page and collapses to the current destination.

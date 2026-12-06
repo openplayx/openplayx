@@ -1,4 +1,9 @@
 import 'dart:io';
+import 'dart:async';
+
+import '../../core/diagnostics/playback_startup.dart';
+import '../../data/analytics/playback_startup_reporting.dart';
+import '../../data/remote_access/remote_transport.dart';
 
 import '../../core/capabilities/source_capability.dart';
 import '../sources/source_manager.dart';
@@ -16,17 +21,27 @@ class MediaUnavailable implements Exception {
 /// else is resolved by its source. Home shelves, the detail page, the
 /// sources browser, continue watching and the assistant all use it.
 class PlaybackLauncher {
-  const PlaybackLauncher(this.sources);
+  const PlaybackLauncher(
+    this.sources, {
+    this.startupFactory = createPlaybackStartup,
+  });
+  final PlaybackStartup Function() startupFactory;
   final SourceManager sources;
 
   /// Opens a playable stream for [ref]. Throws [MediaUnavailable] for a
   /// missing local file, or what the source throws.
-  Future<PlayableStream> open(ResourceRef ref) async {
+  Future<PlayableStream> open(
+    ResourceRef ref, {
+    PlaybackStartup? startup,
+  }) async {
     if (ref.instanceId == '@local') {
       if (!await File(ref.id).exists()) throw MediaUnavailable(ref);
       return PlayableStream(Uri.file(ref.id));
     }
-    return sources.resolve(ref);
+    return runZoned(
+      () => sources.resolve(ref),
+      zoneValues: {PlaybackStartup.zoneKey: startup},
+    );
   }
 
   /// A selection for the player, or null when [wanted] says the caller no
@@ -37,11 +52,46 @@ class PlaybackLauncher {
     SourceEntry? entry,
     bool Function()? wanted,
   }) async {
-    final stream = await open(ref);
-    if (wanted != null && !wanted()) {
-      await stream.release();
-      return null;
+    final startup = startupFactory();
+    try {
+      var config = sources.configs
+          .where((c) => c.id == ref.instanceId)
+          .firstOrNull;
+      startup.context({
+        'source_type': ref.instanceId == '@local'
+            ? 'local'
+            : config?.kind.name ?? 'unknown',
+      });
+      final stream = await open(ref, startup: startup);
+      stream.startup = startup;
+      startup.mark('resolve_ms');
+      config = sources.configs.where((c) => c.id == ref.instanceId).firstOrNull;
+      startup.context({
+        'source_type': ref.instanceId == '@local'
+            ? 'local'
+            : config?.kind.name ?? 'unknown',
+      });
+      final route = RemoteTransport.selectedPaths[ref.instanceId];
+      startup.context({
+        'route': ref.instanceId == '@local' || config?.kind.name == 'local'
+            ? 'local'
+            : route == null
+            ? (config != null && config.remoteAccess == null
+                  ? 'direct'
+                  : 'unknown')
+            : route.$1
+            ? 'direct'
+            : 'relay',
+      });
+      if (wanted != null && !wanted()) {
+        startup.finish('cancelled');
+        await stream.release();
+        return null;
+      }
+      return SourceSelection(name, stream, ref: ref, entry: entry);
+    } catch (_) {
+      startup.finish('failed');
+      rethrow;
     }
-    return SourceSelection(name, stream, ref: ref, entry: entry);
   }
 }

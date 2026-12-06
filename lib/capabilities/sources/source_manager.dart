@@ -24,6 +24,9 @@ import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
 import '../../data/sources/file_sources.dart';
+import '../../data/sources/video_cache_pool.dart';
+import '../../core/diagnostics/playback_startup.dart';
+import '../../data/sources/mp4_index_cache.dart';
 import '../../data/sources/dlna_source.dart';
 import '../../data/sources/media_server_sources.dart';
 import '../../data/sources/network_file_sources.dart';
@@ -47,6 +50,8 @@ SourceCapability createSourceProvider(
   String secret, {
   CloudTokenSession? cloudSession,
   bool ownsCloudSession = true,
+  String cacheNamespace = 'local',
+  VideoCachePool? videoCache,
 }) => switch (config.kind) {
   SourceKind.onedrive => OneDriveSource(
     config,
@@ -79,7 +84,13 @@ SourceCapability createSourceProvider(
     ownsSession: ownsCloudSession,
   ),
   SourceKind.local => LocalFolderPlugin(config, background: true),
-  SourceKind.smb => SmbPlugin(config, secret, background: true),
+  SourceKind.smb => SmbPlugin(
+    config,
+    secret,
+    background: true,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
   SourceKind.webdav => WebDavPlugin(config, secret),
   SourceKind.ftp => FtpPlugin(config, secret),
   SourceKind.sftp => SftpPlugin(config, secret),
@@ -134,7 +145,9 @@ class SourceManager {
     SourceStateStore? sourceState,
     SourceSecureStore? secureStore,
     RemoteAccessService? remoteAccess,
+    VideoCachePool? videoCache,
   }) : _configuration = configuration,
+       videoCachePool = videoCache ?? VideoCachePool.shared,
        _ownsConfiguration = configuration == null,
        // An injected configuration (tests) gets a throwaway state store.
        _state =
@@ -151,6 +164,7 @@ class SourceManager {
         (configuration == null ? null : RemoteAccessService.memory());
   }
   SourceConfigurationService? _configuration;
+  final VideoCachePool videoCachePool;
   final bool _ownsConfiguration;
   void Function(String operationId, int occurredAt)? onLocalEdit;
 
@@ -330,6 +344,7 @@ class SourceManager {
   });
   Future<void> _load() async {
     _configuration ??= await SourceConfigurationService.open();
+    await videoCachePool.setLimit(videoCacheQuotaMb * 1024 * 1024);
     if (_state == null) {
       _state = SourceStateStore(
         await LibraryDatabase.open('library.sqlite3'),
@@ -665,6 +680,45 @@ class SourceManager {
     _configuration!.saveArtworkCacheQuotaMb(value);
   }
 
+  static const videoCacheQuotaChoicesMb = [0, 128, 256, 512, 1024, 2048, 4096];
+  int get videoCacheQuotaMb {
+    final value = _configuration?.videoCacheQuotaMb();
+    return videoCacheQuotaChoicesMb.contains(value) ? value! : 512;
+  }
+
+  void _cancelVideoPreparations() {
+    for (final runtime in [..._runtimes.values, ..._retired]) {
+      for (final token in runtime._preparations.toList()) {
+        token.cancel();
+      }
+    }
+  }
+
+  Future<void> setVideoCacheQuotaMb(int value) async {
+    await load();
+    if (!videoCacheQuotaChoicesMb.contains(value)) {
+      throw ArgumentError.value(value, 'value');
+    }
+    final previous = videoCacheQuotaMb;
+    try {
+      await videoCachePool.setLimit(value * 1024 * 1024);
+      _configuration!.saveVideoCacheQuotaMb(value);
+    } catch (_) {
+      await videoCachePool.setLimit(previous * 1024 * 1024);
+      rethrow;
+    }
+    if (value == 0) {
+      _cancelVideoPreparations();
+      Mp4IndexCache.shared.clearAll();
+    }
+  }
+
+  Future<void> clearVideoCache() async {
+    _cancelVideoPreparations();
+    Mp4IndexCache.shared.clearAll();
+    await videoCachePool.clear();
+  }
+
   Future<void> setScanExtensions(List<String> extensions) async {
     await load();
     if (extensions.length > 100 ||
@@ -817,6 +871,8 @@ class SourceManager {
       pluginConfig,
       secret,
       cloudSession: config.kind.oauth ? await cloudTokenSession(config) : null,
+      cacheNamespace: partition ?? 'local',
+      videoCache: videoCachePool,
     );
     if (_disposed ||
         !_configs.any(
@@ -939,15 +995,41 @@ class SourceManager {
         )).entries;
       });
 
+  /// Speculative work never changes source health or delays a play request.
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    PlaybackPreparationCancellation cancellation,
+  ) async {
+    try {
+      if (_disposed || !_warm || cancellation.cancelled) return;
+      await load();
+      if (_disposed || !_warm || cancellation.cancelled) return;
+      final runtime = await _runtime(resource.instanceId);
+      await runtime.prepare(cancellation, () async {
+        if (cancellation.cancelled || !_warm) return;
+        final provider = runtime.provider;
+        if (provider is SourcePlaybackPreparationCapability) {
+          await (provider as SourcePlaybackPreparationCapability)
+              .preparePlayback(
+                resource,
+                CallContext.forInstance(resource.instanceId),
+                cancellation,
+              );
+        }
+      });
+    } catch (_) {}
+  }
+
   Future<PlayableStream> resolve(ResourceRef resource) =>
       _call(resource.instanceId, (runtime) async {
         final stream = await runtime.provider.resolve(
-          ResolveRequest(resource),
+          ResolveRequest(resource, startup: PlaybackStartup.current),
           CallContext.forInstance(resource.instanceId),
         );
         runtime.streams++;
         return PlayableStream(
           stream.uri,
+          startup: stream.startup ?? PlaybackStartup.current,
           release: () async {
             try {
               await stream.release();
@@ -1402,7 +1484,24 @@ class _SourceRuntime {
   int streams = 0;
   bool retired = false;
   bool _closed = false;
+  final _preparations = <PlaybackPreparationCancellation>{};
   final _waiting = <Completer<void>>[];
+
+  // Retain the runtime without consuming an interactive request slot.
+  Future<void> prepare(
+    PlaybackPreparationCancellation cancellation,
+    Future<void> Function() action,
+  ) async {
+    if (retired || cancellation.cancelled) return;
+    _preparations.add(cancellation);
+    try {
+      await action();
+    } finally {
+      _preparations.remove(cancellation);
+      await cleanup();
+    }
+  }
+
   Future<T> run<T>(Future<T> Function() action) async {
     while (active >= config.maxConcurrentRequests && !retired) {
       if (_waiting.length >= 64) {
@@ -1427,6 +1526,9 @@ class _SourceRuntime {
 
   Future<void> retire() async {
     retired = true;
+    for (final preparation in _preparations.toList()) {
+      preparation.cancel();
+    }
     for (final waiter in _waiting) {
       waiter.complete();
     }
@@ -1435,7 +1537,11 @@ class _SourceRuntime {
   }
 
   Future<void> cleanup() async {
-    if (retired && active == 0 && streams == 0 && !_closed) {
+    if (retired &&
+        active == 0 &&
+        streams == 0 &&
+        _preparations.isEmpty &&
+        !_closed) {
       _closed = true;
       await (provider as Plugin).dispose();
     }

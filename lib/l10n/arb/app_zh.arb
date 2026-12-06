@@ -1963,5 +1963,17 @@
   "usageScope": "仅通过官方 Relay 的传输消耗额度。局域网直连和自建 Relay 不消耗这份流量。",
   "usageNotEnabled": "流量计量尚未启用，启用后可在这里查看剩余额度。",
   "plAudioCdRequired": "CDA 只是音乐 CD 的音轨索引。请插入原始光盘，从 Windows 光驱打开音轨。",
-  "plProtectedAudioUnsupported": "此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。"
+  "plProtectedAudioUnsupported": "此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。",
+  "videoCacheTitle": "视频缓存",
+  "videoCacheDescription": "缓存视频索引、最近观看和已预加载的片段，退出或重启 App 后仍保留。",
+  "videoCacheSize": "缓存大小",
+  "videoCacheLimitDescription": "空间不足时，自动清除最久未使用的视频缓存。",
+  "videoCacheUsed": "已缓存",
+  "videoCacheClear": "清理视频缓存",
+  "videoCacheClearTitle": "清理视频缓存？",
+  "videoCacheClearDescription": "清除已缓存的索引和视频片段，不影响原视频文件和观看记录。",
+  "videoCacheCleared": "视频缓存已清理。",
+  "videoCacheClearFailed": "清理失败，请重试。",
+  "videoCacheDisabled": "关闭",
+  "videoCacheUnavailable": "暂不可用"
 }

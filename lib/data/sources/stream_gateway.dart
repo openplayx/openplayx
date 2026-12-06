@@ -6,6 +6,8 @@ import 'package:smb_connect/smb_connect.dart';
 
 import '../../core/capabilities/source_capability.dart';
 import 'progressive_read_session.dart';
+import 'cached_file_range.dart';
+import '../../core/diagnostics/playback_startup.dart';
 
 class _ReadCancellation {
   bool cancelled = false;
@@ -63,6 +65,9 @@ class StreamGateway {
     String? filename,
     required Future<RandomAccessFile> Function() open,
     Future<RandomAccessFile> Function(SmbReadRamp ramp)? progressiveOpen,
+    List<CachedFileRange> cachedRanges = const [],
+    PlaybackStartup? startup,
+    bool observesSourceReads = false,
   }) {
     final progress = progressiveOpen == null ? null : ProgressiveReadSession();
     return _ranged(
@@ -71,27 +76,68 @@ class StreamGateway {
       read: (start, end, cancellation) async* {
         if (cancellation.cancelled) return;
         final cursor = progress?.begin(start);
-        final file = progressiveOpen == null
-            ? await open()
-            : await progressiveOpen(cursor!.ramp);
+        RandomAccessFile? file;
+        int? filePosition;
         try {
           if (cancellation.cancelled) return;
-          await file.setPosition(start);
+          var position = start;
           var remaining = end - start + 1;
           while (remaining > 0) {
             if (cancellation.cancelled) return;
+            CachedFileRange? cached;
+            var untilCache = remaining;
+            for (final range in cachedRanges) {
+              if (range.offset <= position && position < range.end) {
+                cached = range;
+                break;
+              }
+              if (range.offset > position) {
+                untilCache = min(untilCache, range.offset - position);
+              }
+            }
+            if (cached != null) {
+              final count = min(
+                256 * 1024,
+                min(remaining, cached.end - position),
+              );
+              final offset = position - cached.offset;
+              final bytes = cached.bytes.sublist(offset, offset + count);
+              // Cached bytes do not warm the SMB socket. Keep the first
+              // actual network READ small for quick video startup.
+              cursor?.advance(count);
+              startup?.bytes(count, cached: true);
+              startup?.mark('first_byte_ms');
+              yield bytes;
+              position += count;
+              remaining -= count;
+              continue;
+            }
+            file ??= progressiveOpen == null
+                ? await open()
+                : await progressiveOpen(cursor!.ramp);
+            if (cancellation.cancelled) return;
+            if (filePosition != position) {
+              await file.setPosition(position);
+            }
             final size = min(256 * 1024, cursor?.ramp.readSize ?? 256 * 1024);
-            final bytes = await file.read(min(remaining, size));
+            if (!observesSourceReads) startup?.mark('first_source_read_ms');
+            final bytes = await file.read(min(untilCache, size));
+            if (!observesSourceReads) {
+              startup?.bytes(bytes.length, cached: false);
+            }
+            if (bytes.isNotEmpty) startup?.mark('first_byte_ms');
+            filePosition = position + bytes.length;
             if (cancellation.cancelled) return;
             if (bytes.isEmpty) {
               throw const FileSystemException('Unexpected EOF');
             }
             cursor?.advance(bytes.length);
             yield bytes;
+            position += bytes.length;
             remaining -= bytes.length;
           }
         } finally {
-          await file.close();
+          await file?.close();
         }
       },
     );

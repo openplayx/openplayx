@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../capabilities/playback/playback_launcher.dart';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -86,17 +88,13 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
       _error = null;
     });
     try {
-      final stream = await widget.manager.resolve(entry.ref);
+      final selection = await PlaybackLauncher(widget.manager)
+          .select(entry.ref, entry.name, entry: entry, wanted: () => mounted);
+      if (selection == null) return;
       if (!mounted) {
-        await stream.release();
+        await selection.stream.release();
         return;
       }
-      final selection = SourceSelection(
-        entry.name,
-        stream,
-        ref: entry.ref,
-        entry: entry,
-      );
       if (widget.onPlay != null) {
         widget.onPlay!(selection);
         setState(() => _busy = false);

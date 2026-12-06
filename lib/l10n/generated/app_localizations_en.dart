@@ -6087,4 +6087,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plProtectedAudioUnsupported =>
       'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.';
+
+  @override
+  String get videoCacheTitle => 'Video cache';
+
+  @override
+  String get videoCacheDescription =>
+      'Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.';
+
+  @override
+  String get videoCacheSize => 'Cache limit';
+
+  @override
+  String get videoCacheLimitDescription =>
+      'Least recently used video data is removed automatically when full.';
+
+  @override
+  String get videoCacheUsed => 'Cached data';
+
+  @override
+  String get videoCacheClear => 'Clear video cache';
+
+  @override
+  String get videoCacheClearTitle => 'Clear video cache?';
+
+  @override
+  String get videoCacheClearDescription =>
+      'Removes cached indexes and video segments. Source videos and playback history are kept.';
+
+  @override
+  String get videoCacheCleared => 'Video cache cleared.';
+
+  @override
+  String get videoCacheClearFailed =>
+      'Could not clear the video cache. Try again.';
+
+  @override
+  String get videoCacheDisabled => 'Off';
+
+  @override
+  String get videoCacheUnavailable => 'Unavailable';
 }

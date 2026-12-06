@@ -3,6 +3,9 @@ import 'dart:io';
 
 import '../../../data/analytics/analytics_service.dart';
 import '../../../data/analytics/playback_analytics.dart';
+import '../../../data/analytics/playback_startup_reporting.dart';
+import '../../../core/diagnostics/playback_startup.dart';
+import '../adapters/player_engines.dart';
 import '../../display/screen_awake.dart';
 
 import 'package:flutter/foundation.dart';
@@ -139,6 +142,17 @@ class PlayerController extends ChangeNotifier {
     final path = _remoteSource == null
         ? null
         : RemoteTransport.selectedPaths[_remoteSource];
+    final config = sources.configs
+        .where((c) => c.id == _remoteSource)
+        .firstOrNull;
+    final route = _remoteSource == '@local' || config?.kind == SourceKind.local
+        ? 'local'
+        : path != null
+        ? (path.$1 ? 'direct' : 'relay')
+        : config != null && config.remoteAccess == null
+        ? 'direct'
+        : null;
+    if (route != null) _analytics.startup?.context({'route': route});
     final remote = path != null && !path.$1;
     if (remote != _state.remote) _set(_state.copyWith(remote: remote));
   }
@@ -153,6 +167,101 @@ class PlayerController extends ChangeNotifier {
       unawaited(AnalyticsService.instance.capture(event, properties));
     },
   );
+
+  Timer? _presentationTimer;
+  bool _presentationReady = false;
+  PlaybackStartup? _presentationInFlight;
+  bool? _presentationAudioOnly;
+
+  Future<void> _openBackend(Uri uri) async {
+    final startup = _analytics.startup;
+    final epoch = _mediaEpoch;
+    if (startup?.pending == true) {
+      startup!.mark('open_started_ms');
+      _presentationReady = false;
+      _presentationTimer?.cancel();
+      _presentationTimer = Timer.periodic(const Duration(milliseconds: 100), (
+        _,
+      ) {
+        unawaited(_samplePresentation());
+      });
+    }
+    await backend.open(uri);
+    if (!_disposed &&
+        epoch == _mediaEpoch &&
+        identical(startup, _analytics.startup)) {
+      _presentationReady = true;
+      unawaited(_samplePresentation());
+    }
+  }
+
+  Future<void> _samplePresentation() async {
+    final startup = _analytics.startup;
+    if (_disposed || startup == null || !startup.pending) {
+      _presentationTimer?.cancel();
+      return;
+    }
+    if (identical(_presentationInFlight, startup) || !_presentationReady) {
+      return;
+    }
+    final epoch = _mediaEpoch;
+    final engine = playbackEngineName(backend);
+    _presentationInFlight = startup;
+    bool current() =>
+        !_disposed &&
+        epoch == _mediaEpoch &&
+        identical(startup, _analytics.startup) &&
+        startup.pending &&
+        engine == playbackEngineName(backend);
+    startup.context({'playback_engine': engine});
+    try {
+      final stats = await backend.getStats();
+      if (!current()) return;
+      if (stats != null && stats.displayedPictures > 0) {
+        startup.context({'media_kind': 'video'});
+        startup.presented(
+          engine == 'mpv' ? 'estimated_frame' : 'displayed_frame',
+          sampleIntervalMs: 100,
+        );
+      } else if (backend.value.videoSize == null &&
+          backend.value.status == PlaybackStatus.playing &&
+          !backend.value.isBuffering) {
+        if (_presentationAudioOnly == null) {
+          final info = await backend.getMediaInfo();
+          if (!current()) return;
+          if (info.tracks.isNotEmpty) {
+            _presentationAudioOnly =
+                info.tracks.any((t) => t.type == 'audio') &&
+                !info.tracks.any((t) => t.type == 'video');
+          }
+        }
+        if (_presentationAudioOnly == true) {
+          startup.context({'media_kind': 'audio'});
+          startup.presented(
+            stats != null && stats.playedAudioBuffers > 0
+                ? 'audio_output'
+                : 'playing_state',
+            sampleIntervalMs: 100,
+          );
+        }
+      }
+    } on UnsupportedError {
+      // Keep unsupported engines distinguishable from observed video output.
+      if (current() &&
+          backend.value.status == PlaybackStatus.playing &&
+          !backend.value.isBuffering) {
+        startup.presented('playing_state');
+      }
+    } catch (_) {
+      // Optional counters can fail transiently during opening; retry later.
+    } finally {
+      if (identical(_presentationInFlight, startup))
+        _presentationInFlight = null;
+      if (!startup.pending && identical(startup, _analytics.startup)) {
+        _presentationTimer?.cancel();
+      }
+    }
+  }
 
   void _restoreSubtitle() {
     if (_restored || !_tracked || !_played || _disposed) return;
@@ -170,6 +279,7 @@ class PlayerController extends ChangeNotifier {
         event,
         data: {
           'media_epoch': _mediaEpoch,
+          if (_analytics.startup?.id case final id?) 'playback_id': id,
           'status': backend.value.status.name,
           'has_media': _state.hasMedia,
           'background': _state.background,
@@ -205,6 +315,7 @@ class PlayerController extends ChangeNotifier {
     try {
       await action();
     } catch (error, stack) {
+      _analytics.startup?.finish('failed');
       if (error is MediaInputUnsupported) {
         if (!_disposed) {
           _set(
@@ -220,7 +331,14 @@ class PlayerController extends ChangeNotifier {
         }
         return;
       }
-      unawaited(reportDiagnostic(error, DiagnosticRole.player, stack));
+      unawaited(
+        reportDiagnostic(
+          error,
+          DiagnosticRole.player,
+          stack,
+          playbackId: _analytics.startup?.id,
+        ),
+      );
       debugPrint('Playback command failed: $error\n$stack');
       if (!_disposed) {
         _set(_state.copyWith(error: () => PlayerError.playbackCommand));
@@ -233,7 +351,10 @@ class PlayerController extends ChangeNotifier {
   void setClosing(bool closing) => _set(_state.copyWith(closing: closing));
 
   /// The picked file could not be opened.
-  void failOpen() => _set(_state.copyWith(error: () => PlayerError.openFile));
+  void failOpen() {
+    _analytics.startup?.finish('failed');
+    _set(_state.copyWith(error: () => PlayerError.openFile));
+  }
 
   /// Phones pause in the background and stay paused until they return.
   void setBackground(bool background) {
@@ -252,7 +373,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Switches to a new media named [name]: saves and forgets the previous
   /// one, clears the error and every per-media state.
-  void beginMedia(String name) {
+  void beginMedia(String name, {PlaybackStartup? startup}) {
     _recordLifecycle(
       'media_selected',
       data: {'replacing_media': _state.hasMedia},
@@ -260,7 +381,10 @@ class PlayerController extends ChangeNotifier {
     _mediaEpoch++;
     _tracked = _played = _restored = false;
     _remoteSource = null;
-    _analytics.begin();
+    _presentationTimer?.cancel();
+    _presentationReady = false;
+    _presentationAudioOnly = null;
+    _analytics.begin(attempt: startup ?? createPlaybackStartup());
     history.finish();
     _resetFeatures();
     _set(_state.copyWith(name: () => name, error: () => null, remote: false));
@@ -268,6 +392,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Opens a picked local file (after [beginMedia]).
   Future<void> openLocal(LocalMedia media) async {
+    _analytics.startup?.context({'source_type': 'local', 'route': 'local'});
     _recordLifecycle('open_started', data: {'source': 'local_picker'});
     if (media.uri.isScheme('file') &&
         media.uri.path.toLowerCase().endsWith('.xsp')) {
@@ -285,7 +410,7 @@ class PlayerController extends ChangeNotifier {
         final previous = _stream;
         _stream = next;
         try {
-          await backend.open(next.uri);
+          await _openBackend(next.uri);
           await backend.setSpeed(tools.state.speed);
         } finally {
           await previous?.release();
@@ -296,7 +421,7 @@ class PlayerController extends ChangeNotifier {
       return;
     }
     await command(() async {
-      await backend.open(media.uri);
+      await _openBackend(media.uri);
       await backend.setSpeed(tools.state.speed);
       await _stream?.release();
       _stream = null;
@@ -311,12 +436,24 @@ class PlayerController extends ChangeNotifier {
   /// Opens a stream picked from a source (after [beginMedia]); the player
   /// holds the stream until the next media or stop.
   Future<void> openSelection(SourceSelection selection) async {
+    _remoteSource = selection.ref?.instanceId;
+    _refreshRemote();
+    final sourceType = sources.configs
+        .where((c) => c.id == _remoteSource)
+        .firstOrNull
+        ?.kind
+        .name;
+    if (_remoteSource == '@local' || sourceType != null) {
+      _analytics.startup?.context({
+        'source_type': _remoteSource == '@local' ? 'local' : sourceType!,
+      });
+    }
     _recordLifecycle('open_started', data: {'source': 'source_selection'});
     final previous = _stream;
     _stream = selection.stream;
     await command(() async {
       try {
-        await backend.open(selection.stream.uri);
+        await _openBackend(selection.stream.uri);
       } catch (_) {
         if (selection.stream.fallback == null) rethrow;
         await _recoverStream(selection.stream);
@@ -360,6 +497,7 @@ class PlayerController extends ChangeNotifier {
     _recordLifecycle('stop_started');
     _mediaEpoch++;
     history.checkpoint(force: true);
+    _presentationTimer?.cancel();
     _analytics.finish();
     await backend.stop();
     await restoreDisplay();
@@ -370,6 +508,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Forgets the stopped media.
   void endMedia() {
+    _presentationTimer?.cancel();
     _analytics.finish();
     tools.cancelSleep();
     _resetFeatures();
@@ -390,13 +529,16 @@ class PlayerController extends ChangeNotifier {
     final snapshot = backend.value;
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
-        stream?.fallback != null &&
+        stream?.canRetry == true &&
         _streamRecovery == null &&
         !_disposed &&
         !_state.closing) {
       unawaited(command(() => _recoverStream(stream!)));
     }
-    _analytics.update(snapshot);
+    if (snapshot.status == PlaybackStatus.opening) _presentationReady = true;
+    if (snapshot.status != PlaybackStatus.error || _streamRecovery == null) {
+      _analytics.update(snapshot);
+    }
     // Resuming history consumes the progress update, not the status change.
     // A paused backend may emit no more events after this seek, so the view
     // and background/boost handling must still see this snapshot.
@@ -448,7 +590,10 @@ class PlayerController extends ChangeNotifier {
         return;
       }
       _stream = next;
-      await backend.open(next.uri);
+      await _openBackend(next.uri);
+      if (backend.value.status == PlaybackStatus.error) {
+        _analytics.startup?.finish('failed');
+      }
       await backend.setSpeed(tools.state.speed);
       _recordLifecycle('stream_recovery_opened');
       if (_state.background && !_disposed) await backend.pause();
@@ -465,6 +610,7 @@ class PlayerController extends ChangeNotifier {
   void dispose() {
     _recordLifecycle('controller_disposing');
     _mediaEpoch++;
+    _presentationTimer?.cancel();
     _analytics.finish();
     history.dispose();
     _disposed = true;

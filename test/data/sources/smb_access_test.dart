@@ -6,6 +6,8 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:smb_connect/smb_connect.dart';
+import 'package:openplayx/data/remote_access/remote_config.dart';
+import 'package:openplayx/data/remote_access/remote_transport.dart';
 // SmbTransport is not exported by the package barrel.
 // ignore: implementation_imports
 import 'package:smb_connect/src/connect/smb_transport.dart';
@@ -324,5 +326,56 @@ void main() {
     await plugin.warmUp();
     expect(opened, isEmpty);
     await plugin.coolDown();
+  });
+
+  test('metered index preparation honors session authorization and never bypasses Relay', () async {
+    final original = RemoteTransport.openManagedSession;
+    addTearDown(() => RemoteTransport.openManagedSession = original);
+    var sessions = 0, directSockets = 0;
+    RemoteTransport.openManagedSession = (route) async {
+      sessions++;
+      expect(route.managedSession!['serviceId'], 'metered-smb');
+      throw const PluginException('quotaExceeded', 'fixture quota');
+    };
+    final metered = config.copyWith(
+      remoteAccess: const RemoteAccessConfig(
+        proxy: 'metered-smb',
+        remotePort: 18000,
+        credential: {'uuid': '00000000-0000-0000-0000-000000000001'},
+        outbound: {
+          'type': 'vless',
+          'server': 'relay.test',
+          'server_port': 443,
+          'tls': {'enabled': true, 'server_name': 'relay.test'},
+        },
+        managedSession: {
+          'spaceId': 'space-test',
+          'nodeId': 'node-test',
+          'serviceId': 'metered-smb',
+        },
+      ),
+    );
+    final plugin = SmbPlugin(metered, 'fixture');
+    addTearDown(plugin.dispose);
+    await IOOverrides.runZoned(
+      () => plugin.preparePlayback(
+        const ResourceRef('smb-1', '/share/movie.mp4'),
+        CallContext.forInstance('smb-1'),
+        PlaybackPreparationCancellation(),
+      ),
+      socketConnect:
+          (
+            host,
+            port, {
+            sourceAddress,
+            int sourcePort = 0,
+            Duration? timeout,
+          }) async {
+            directSockets++;
+            throw StateError('Must not dial directly');
+          },
+    );
+    expect(sessions, 1);
+    expect(directSockets, 0);
   });
 }

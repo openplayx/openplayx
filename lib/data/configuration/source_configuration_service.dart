@@ -269,6 +269,24 @@ class SourceConfigurationService {
     );
   });
 
+  int? videoCacheQuotaMb() {
+    final rows = _db.select(
+      "SELECT value_json FROM settings WHERE namespace='video_cache' "
+      "AND scope='device' AND owner_id='local' AND key='quotaMb'",
+    );
+    if (rows.isEmpty) return null;
+    final value = jsonDecode(rows.single['value_json'] as String);
+    return value is int ? value : null;
+  }
+
+  void saveVideoCacheQuotaMb(int value) => _transaction(() {
+    _db.execute(
+      "INSERT INTO settings VALUES ('video_cache','device','local','quotaMb',?,1) "
+      'ON CONFLICT(namespace,scope,owner_id,key) DO UPDATE SET value_json=excluded.value_json,revision=settings.revision+1',
+      [jsonEncode(value)],
+    );
+  });
+
   String get _appearanceOwner =>
       ConfigurationDatabase.dataAccount(_db) ?? 'local';
 
