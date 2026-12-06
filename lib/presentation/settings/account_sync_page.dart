@@ -44,7 +44,9 @@ class AccountSyncPage extends StatefulWidget {
     this.section = SpaceSettingsSection.overview,
     this.watchGroupId,
     this.deviceId,
+    this.embedded = false,
   });
+  final bool embedded;
   final SpaceSettingsSection section;
   final String? watchGroupId, deviceId;
   final LibraryService library;
@@ -1187,61 +1189,74 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         widget.section != SpaceSettingsSection.overview &&
         _initialOwner != sync.accountId &&
         sync.spaceProfile['accountId'] != _initialOwner;
+    final body = SettingsListView(
+      inset: !widget.embedded,
+      children: [
+        if (!ownerChanged) ...[
+          if (sync.catalogProgress case final progress? when progress.total > 0)
+            Column(
+              key: const ValueKey('sync-catalog-progress'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(
+                  value: (progress.done / progress.total).clamp(0.0, 1.0),
+                ),
+                Text(l.syncCatalogProgress(progress.done, progress.total)),
+              ],
+            )
+          else if (_busy)
+            const LinearProgressIndicator(),
+          if (_error != null || sync.error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                {
+                      'account_has_space',
+                      'space_has_account',
+                    }.contains(_error ?? sync.error)
+                    ? l.syncSpaceAccountConflict
+                    : l.syncFailure(_error ?? sync.error!),
+              ),
+            ),
+          if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
+          if (sync.error == 'sync_device_revoked')
+            ShadButton.outline(
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      if (sync.anonymous) {
+                        await recoverSyncSpace(context, sync, reactivate: true);
+                        return;
+                      }
+                      final signedIn = await _loginWithEmail();
+                      if (signedIn && mounted) await sync.reactivateDevice();
+                    }),
+              child: Text(l.syncReactivate),
+            ),
+        ] else
+          Text(l.syncEmpty),
+      ],
+    );
+    if (widget.embedded) {
+      return PageContextScope(
+        data: const PageContextData(pageType: 'space_overview'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _title(l),
+              style: ShadTheme.of(context).textTheme.h3.copyWith(fontSize: 22),
+            ),
+            const SizedBox(height: 18),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
     return AppPage(
       title: Text(_title(l)),
       pageContext: PageContextData(pageType: 'space_${widget.section.name}'),
-      body: SettingsListView(
-        children: [
-          if (!ownerChanged) ...[
-            if (sync.catalogProgress case final progress?
-                when progress.total > 0)
-              Column(
-                key: const ValueKey('sync-catalog-progress'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LinearProgressIndicator(
-                    value: (progress.done / progress.total).clamp(0.0, 1.0),
-                  ),
-                  Text(l.syncCatalogProgress(progress.done, progress.total)),
-                ],
-              )
-            else if (_busy)
-              const LinearProgressIndicator(),
-            if (_error != null || sync.error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  {
-                        'account_has_space',
-                        'space_has_account',
-                      }.contains(_error ?? sync.error)
-                      ? l.syncSpaceAccountConflict
-                      : l.syncFailure(_error ?? sync.error!),
-                ),
-              ),
-            if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
-            if (sync.error == 'sync_device_revoked')
-              ShadButton.outline(
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                        if (sync.anonymous) {
-                          await recoverSyncSpace(
-                            context,
-                            sync,
-                            reactivate: true,
-                          );
-                          return;
-                        }
-                        final signedIn = await _loginWithEmail();
-                        if (signedIn && mounted) await sync.reactivateDevice();
-                      }),
-                child: Text(l.syncReactivate),
-              ),
-          ] else
-            Text(l.syncEmpty),
-        ],
-      ),
+      body: body,
     );
   }
 }

@@ -332,15 +332,22 @@ class SettingsFieldRow extends StatelessWidget with SettingsRowContent {
 /// Width-limited scrolling body shared by every settings page, so the root
 /// page and its sub-pages line up.
 class SettingsListView extends StatelessWidget {
-  const SettingsListView({super.key, required this.children});
+  const SettingsListView({
+    super.key,
+    required this.children,
+    this.inset = true,
+  });
   final List<Widget> children;
+  final bool inset;
   @override
   Widget build(BuildContext context) => ListView(
-    padding: AppSpacing.page(context),
+    padding: inset ? AppSpacing.page(context) : EdgeInsets.zero,
     children: [
       Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppMetrics.formWidth),
+          constraints: BoxConstraints(
+            maxWidth: inset ? AppMetrics.formWidth : 760,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: children,
