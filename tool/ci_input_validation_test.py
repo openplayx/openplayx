@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 
 from record_recognition_mock import selected_tests
+from screen_awake_ios_power_sample import validate_cli, validate_identifier
 from screen_awake_review import report_output
 
 
@@ -46,6 +47,31 @@ class ReportOutputTest(unittest.TestCase):
             existing.symlink_to(outside / 'existing.json')
             with self.assertRaises(ValueError):
                 report_output(evidence, existing)
+
+
+class PowerSampleInputValidationTest(unittest.TestCase):
+    def test_validates_device_and_package_identifiers(self):
+        self.assertEqual(
+            validate_identifier('00008020-001234567890002E', '--device'),
+            '00008020-001234567890002E',
+        )
+        self.assertEqual(
+            validate_identifier('com.openplayx.app', '--package'),
+            'com.openplayx.app',
+        )
+        for bad in ['', '--help', '-d', 'device;id', 'a b', '../etc']:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_identifier(bad, '--device')
+
+    def test_allows_only_known_pymobiledevice3_cli_prefixes(self):
+        self.assertEqual(validate_cli('["pymobiledevice3"]'), ['pymobiledevice3'])
+        self.assertEqual(
+            validate_cli('["uvx", "pymobiledevice3"]'),
+            ['uvx', 'pymobiledevice3'],
+        )
+        for bad in ['[]', '["sh", "-c", "id"]', '["uvx", "--help"]', '["pymobiledevice3", "--bad"]']:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_cli(bad)
 
 
 if __name__ == '__main__':
