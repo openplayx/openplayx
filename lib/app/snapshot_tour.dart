@@ -9,6 +9,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
@@ -107,6 +108,15 @@ abstract final class SnapshotTour {
 }
 
 class _TourRunner {
+  void _dispatchKey(KeyEvent event) {
+    HardwareKeyboard.instance.handleKeyEvent(event);
+    // Flutter still dispatches focus through KeyMessage after hardware state.
+    // ignore: deprecated_member_use
+    ServicesBinding.instance.keyEventManager.keyMessageHandler?.call(
+      KeyMessage([event], null),
+    );
+  }
+
   _TourRunner(this.appearance, this.plan, this.ackDir);
   final AppThemeController appearance;
   final Map<String, dynamic> plan;
@@ -178,6 +188,33 @@ class _TourRunner {
       await SchedulerBinding.instance.endOfFrame;
     } else if (step['tapText'] case final String text) {
       await _tap(() => _byText(text), 'text "$text"', step);
+    } else if (step['key'] case final String key) {
+      final (logical, physical) = switch (key) {
+        'left' => (LogicalKeyboardKey.arrowLeft, PhysicalKeyboardKey.arrowLeft),
+        'right' => (
+          LogicalKeyboardKey.arrowRight,
+          PhysicalKeyboardKey.arrowRight,
+        ),
+        'up' => (LogicalKeyboardKey.arrowUp, PhysicalKeyboardKey.arrowUp),
+        'down' => (LogicalKeyboardKey.arrowDown, PhysicalKeyboardKey.arrowDown),
+        'escape' => (LogicalKeyboardKey.escape, PhysicalKeyboardKey.escape),
+        _ => throw ArgumentError('unsupported tour key $key'),
+      };
+      _dispatchKey(
+        KeyDownEvent(
+          logicalKey: logical,
+          physicalKey: physical,
+          timeStamp: Duration.zero,
+        ),
+      );
+      _dispatchKey(
+        KeyUpEvent(
+          logicalKey: logical,
+          physicalKey: physical,
+          timeStamp: Duration.zero,
+        ),
+      );
+      await SchedulerBinding.instance.endOfFrame;
     } else if (step['back'] == true) {
       await _back();
     } else if (step['theme'] case final String mode) {

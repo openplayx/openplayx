@@ -32,6 +32,8 @@ import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/components/surfaces/glass.dart';
 import 'state/detail_summary.dart';
+import '../shared/components/surfaces/media_canvas.dart';
+import '../shared/foundations/theme/app_theme.dart';
 
 part 'media_detail_sections.dart';
 part 'media_detail_widgets.dart';
@@ -335,7 +337,10 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      MediaCanvas(child: Builder(builder: _buildDetail));
+
+  Widget _buildDetail(BuildContext context) {
     if (AppExperience.isTelevision(context)) return _tvDetail();
     final fields = _fields;
     final title = _c.title;

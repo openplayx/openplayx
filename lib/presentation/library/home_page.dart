@@ -248,7 +248,10 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
 
   /// On TV the leading inset includes the space the sidebar reserves.
   EdgeInsets get _padding => _television
-      ? EdgeInsets.only(left: MediaQuery.paddingOf(context).left + 6, right: 48)
+      ? EdgeInsets.only(
+          left: MediaQuery.paddingOf(context).left + 54,
+          right: 48,
+        )
       : EdgeInsets.symmetric(
           horizontal: MediaQuery.sizeOf(context).width < 600 ? 16 : 30,
         );

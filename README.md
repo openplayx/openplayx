@@ -76,6 +76,8 @@ The shared [405-case regression baseline](https://github.com/openplayx/package-m
 
 Detail pages share playback, resume progress and version selection across phone, desktop and TV, with layouts tailored to touch, mouse and remote input. Phone and desktop players use glass controls; TV keeps its controls near the bottom with focus navigation and seek preview/confirmation.
 
+Home and detail pages keep a dark media canvas in either theme. Library search is available from the separate phone search button or the desktop/TV sidebar. TV navigation expands over a blurred page and collapses to the current destination.
+
 The engine router prefers bundled libmpv and uses libVLC for explicit format overrides, unsupported libmpv platforms or open failures. Desktop users do not need to install VLC or mpv separately. PiP behavior varies by platform and engine; see [engines and PiP](https://openplayx.com/docs/playback/engines-and-pip/).
 
 Speech recognition can use the platform Groq proxy, a local whisper.cpp model or a custom transcription API. Online recognition sends audio chunks to the chosen service; the local backend keeps audio on-device. Full generation uses checkpointed chunks and exports SRT/VTT. Availability depends on the build and platform; see [subtitle generation](https://openplayx.com/docs/playback/subtitles/) and [implementation](docs/implement/full_subtitle_generation.md).

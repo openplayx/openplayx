@@ -47,7 +47,7 @@ class SourceListRow extends StatelessWidget {
                     onTap: onTap,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md,
+                        vertical: AppSpacing.sm,
                         horizontal: AppSpacing.xs,
                       ),
                       child: Row(
@@ -58,16 +58,29 @@ class SourceListRow extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(title, style: theme.textTheme.small),
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.small.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                                 const SizedBox(height: AppSpacing.xs),
                                 DefaultTextStyle(
-                                  style: theme.textTheme.muted,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.muted.copyWith(
+                                    fontSize: 12,
+                                  ),
                                   child: subtitle,
                                 ),
-                                if (compact && status != null) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  status!,
-                                ],
+                                if (compact && status != null)
+                                  DefaultTextStyle.merge(
+                                    style: const TextStyle(fontSize: 11),
+                                    child: status!,
+                                  ),
                               ],
                             ),
                           ),
@@ -87,6 +100,15 @@ class SourceListRow extends StatelessWidget {
                 child: status!,
               ),
             ],
+            if (expanded != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  expanded! ? AppIcons.expand : AppIcons.next,
+                  size: 14,
+                  color: theme.colorScheme.mutedForeground,
+                ),
+              ),
             actions,
           ],
         );

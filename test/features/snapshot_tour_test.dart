@@ -6,6 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/snapshot_tour.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+
+import '../app_test_host.dart';
+
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 
 class _Appearance extends AppThemeController {
@@ -190,5 +194,62 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     expect(holdDone, isTrue, reason: 'the tour releases the hold at its end');
     expect(SnapshotTour.pinPlayerControls, isFalse);
+  });
+  testWidgets('tour remote keys move focus without activating controls', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final root = Directory.systemTemp.createTempSync('opx_tour_remote');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final first = FocusNode(), second = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    var activations = 0;
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: Scaffold(
+            body: FocusTraversalGroup(
+              child: Row(
+                children: [
+                  TextButton(
+                    focusNode: first,
+                    autofocus: true,
+                    onPressed: () => activations++,
+                    child: const Text('First'),
+                  ),
+                  TextButton(
+                    focusNode: second,
+                    onPressed: () => activations++,
+                    child: const Text('Second'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(first.hasFocus, isTrue);
+    var done = false;
+    final running = SnapshotTour.runPlan(_Appearance(), {
+      'startDelayMs': 0,
+      'steps': <Map<String, dynamic>>[
+        {'key': 'right'},
+      ],
+    }, root).then((_) => done = true);
+    for (var i = 0; i < 50 && !done; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await running;
+    expect(second.hasFocus, isTrue);
+    expect(activations, 0);
+    await tester.pumpWidget(const SizedBox());
   });
 }

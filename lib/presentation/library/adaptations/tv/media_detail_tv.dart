@@ -7,7 +7,7 @@ part of '../../media_detail_page.dart';
 /// season selection with phone and desktop.
 extension _TvMediaDetail on _MediaDetailPageState {
   Widget _tvDetail() {
-    final colors = ShadTheme.of(context).colorScheme;
+    final colors = AppTheme.dark.colorScheme;
     final fields = _fields;
     final art =
         service.metadata.selectedArtwork(_id, type: 'backdrop') ??
@@ -419,7 +419,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
   /// An episode still that lifts when focused, with its number, runtime,
   /// title and a line of overview under it.
   Widget _tvEpisode(MediaItem episode) {
-    final colors = ShadTheme.of(context).colorScheme;
+    final colors = AppTheme.dark.colorScheme;
     final id = episode.id;
     final fields = service.metadata.fields(id);
     final title = (fields['title'] ?? episode.title).toString();
@@ -545,7 +545,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
 
   /// A round portrait that lifts when focused, the name and role under it.
   Widget _tvPerson(Map<Object?, Object?> person) {
-    final colors = ShadTheme.of(context).colorScheme;
+    final colors = AppTheme.dark.colorScheme;
     final name = person['name'] as String;
     final role = person['role'];
     return SizedBox(

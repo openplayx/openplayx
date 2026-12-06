@@ -557,18 +557,7 @@ class _SourcePageState extends State<SourcePage> {
             key: ValueKey('source-${source.id}'),
             title: source.titleName,
             expanded: expanded,
-            leading: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  expanded ? AppIcons.expand : AppIcons.next,
-                  size: 14,
-                  color: theme.colorScheme.mutedForeground,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                SourceKindIcon(source.kind),
-              ],
-            ),
+            leading: SourceKindIcon(source.kind),
             subtitle: Text(
               '${source.kind == SourceKind.local ? l.localSource : source.typeLabel}'
               '${discovered == null ? '' : ' · ${discovered.connectorName}'}'
@@ -773,10 +762,29 @@ class _SourcePageState extends State<SourcePage> {
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding: AppSpacing.page(context),
                               children: [
-                                for (var i = 0; i < _visible.length; i++) ...[
-                                  if (i > 0) const Divider(height: 1),
-                                  _connectionGroup(_visible[i]),
-                                ],
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: ShadTheme.of(context)
+                                        .colorScheme
+                                        .card,
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      for (
+                                        var i = 0;
+                                        i < _visible.length;
+                                        i++
+                                      ) ...[
+                                        if (i > 0) const Divider(height: 1),
+                                        _connectionGroup(_visible[i]),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                                 ..._orphanFileSources(),
                                 ..._connectorSection(),
                               ],

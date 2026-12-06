@@ -340,7 +340,12 @@ void main() {
       canSeek: true,
     );
     await tester.pump();
-    expect(find.text('00:41:22 / 02:01:44'), findsOneWidget);
+    expect(find.text('00:41:22'), findsOneWidget);
+    expect(find.text('-01:20:22'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('playback-time')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.text('02:01:44'), findsOneWidget);
     final button = tester.getRect(find.byTooltip('音轨与字幕'));
     await tester.tap(find.byTooltip('音轨与字幕'));
     await tester.pumpAndSettle();

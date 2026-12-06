@@ -220,7 +220,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Snapshot'), findsOneWidget);
-    expect(find.text('00:05 / 00:10'), findsOneWidget);
+    expect(find.text('还剩 1 分钟'), findsOneWidget);
     await tester.tap(find.text('Snapshot'));
     await tester.tap(find.text('Movie'));
     expect(taps, 2);
