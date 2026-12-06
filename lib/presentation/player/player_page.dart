@@ -56,6 +56,7 @@ import '../../capabilities/speech/recognized_subtitles.dart';
 import '../shared/components/feedback/app_feedback.dart';
 
 part 'player_actions.dart';
+part 'widgets/player_chrome.dart';
 part 'adaptations/desktop/player_desktop.dart';
 part 'adaptations/mobile/player_mobile.dart';
 part 'player_panels.dart';
@@ -416,8 +417,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _endBoost() {
     if (_tools.endBoost()) _scheduleHide();
   }
-
-  void _skip(int seconds) => _jump(Duration(seconds: seconds));
 
   Future<void> _seekAbsolute(Duration target) => _tools.seekAbsolute(target);
 
@@ -812,8 +811,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
     _recordViewLifecycle('mounted');
-    // Phones show the remaining time on the right by default (design M-1).
-    _showRemaining = _mobileDisplay;
+    // Phones and TVs show the remaining time on the right by default.
+    _showRemaining = _mobileDisplay || _television;
     if (!_mobileDisplay) {
       // Probe native support once; unsupported platforms hide the control.
       unawaited(
@@ -1822,10 +1821,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
       ),
     // VLCKit keeps reporting buffering during normal playback, so only the
-    // opening phase shows the loading spinner. On phones the centre play
-    // button turns into it while the controls are up, so the centred one only
-    // covers the controls-hidden case; desktop and TV have no centre button.
-    if (_loading && (!_mobileDisplay || !_controlsVisible))
+    // opening phase shows the loading spinner. Phone and desktop transport
+    // controls already replace play with a spinner; TV and hidden controls
+    // use the separate overlay instead.
+    if (_loading && (_television || !_controlsVisible || _pip.active))
       IgnorePointer(
         child: Center(
           child: PlayerLoadingSpinner(

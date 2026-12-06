@@ -1386,6 +1386,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeHeroDetails => '详情';
 
   @override
+  String get detailResume => '继续播放';
+
+  @override
+  String detailResumeEpisode(int season, int episode) {
+    return '继续播放 S$season · E$episode';
+  }
+
+  @override
+  String detailPlayEpisode(int season, int episode) {
+    return '播放 S$season · E$episode';
+  }
+
+  @override
+  String detailMinutesLeft(int n) {
+    return '还剩 $n 分钟';
+  }
+
+  @override
+  String detailVersionTag(String tag) {
+    return '版本 · $tag';
+  }
+
+  @override
+  String get detailStarring => '主演';
+
+  @override
+  String get detailSource => '来源';
+
+  @override
+  String get detailMore => '更多';
+
+  @override
   String get tvShows => '电视剧';
 
   @override
@@ -7014,6 +7046,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get homeHeroDetails => '详情';
 
   @override
+  String get detailResume => '继续播放';
+
+  @override
+  String detailResumeEpisode(int season, int episode) {
+    return '继续播放 S$season · E$episode';
+  }
+
+  @override
+  String detailPlayEpisode(int season, int episode) {
+    return '播放 S$season · E$episode';
+  }
+
+  @override
+  String detailMinutesLeft(int n) {
+    return '还剩 $n 分钟';
+  }
+
+  @override
+  String detailVersionTag(String tag) {
+    return '版本 · $tag';
+  }
+
+  @override
+  String get detailStarring => '主演';
+
+  @override
+  String get detailSource => '来源';
+
+  @override
+  String get detailMore => '更多';
+
+  @override
   String get tvShows => '电视剧';
 
   @override
@@ -12640,6 +12704,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homeHeroDetails => '詳情';
+
+  @override
+  String get detailResume => '繼續播放';
+
+  @override
+  String detailResumeEpisode(int season, int episode) {
+    return '繼續播放 S$season · E$episode';
+  }
+
+  @override
+  String detailPlayEpisode(int season, int episode) {
+    return '播放 S$season · E$episode';
+  }
+
+  @override
+  String detailMinutesLeft(int n) {
+    return '還剩 $n 分鐘';
+  }
+
+  @override
+  String detailVersionTag(String tag) {
+    return '版本 · $tag';
+  }
+
+  @override
+  String get detailStarring => '主演';
+
+  @override
+  String get detailSource => '來源';
+
+  @override
+  String get detailMore => '更多';
 
   @override
   String get tvShows => '電視劇';

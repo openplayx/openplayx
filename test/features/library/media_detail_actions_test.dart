@@ -7,7 +7,6 @@ import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
-import 'package:openplayx/presentation/shared/foundations/tokens/app_spacing.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
@@ -29,7 +28,7 @@ void main() {
       final id = library.register(
         const SourceEntry(
           ResourceRef('s', '/movie.mkv'),
-          'Movie',
+          'Movie 2160p HDR.mkv',
           isFolder: false,
         ),
       );
@@ -87,18 +86,26 @@ void main() {
         expect(find.byTooltip(l.markWatched), findsNothing);
         expect(find.byTooltip(l.markUnwatched), findsNothing);
         expect(play, findsOneWidget);
-        expect(find.text('2017'), findsOneWidget);
-        final facts = tester.getRect(
-          find
-              .ancestor(of: find.text('7.4'), matching: find.byType(Wrap))
-              .first,
+        expect(
+          find.byKey(const ValueKey('media-detail-versions')),
+          findsNothing,
         );
-        final button = tester.getRect(play);
-        if (width < 640) {
-          expect(facts.top - button.bottom, closeTo(AppSpacing.xl, 0.01));
-        } else {
-          expect(facts.bottom, closeTo(button.bottom, 0.01));
-        }
+        expect(
+          find.textContaining('4K HDR', findRichText: true),
+          findsOneWidget,
+        );
+        // Facts (kind · year · rating) sit between the title and the play
+        // button on every width.
+        final facts = find.textContaining('2017', findRichText: true);
+        expect(facts, findsOneWidget);
+        expect(
+          find.textContaining('★ 7.4', findRichText: true),
+          findsOneWidget,
+        );
+        expect(
+          tester.getRect(facts).bottom,
+          lessThan(tester.getRect(play).top),
+        );
       }
 
       await tester.tap(play);

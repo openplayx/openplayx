@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -9,6 +11,9 @@ import 'package:openplayx/presentation/library/controllers/media_detail_controll
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/library_test_helpers.dart';
+import 'media_detail_preview_test.dart' show SeasonSources;
+
+import 'package:openplayx/l10n/generated/app_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +61,52 @@ void main() {
       final progress = controller.latestProgress(id)!;
       expect(progress.inProgress, isTrue);
       expect(progress.position, const Duration(minutes: 3));
+    });
+
+    testWidgets('series resumes progress from another version of an episode', (
+      tester,
+    ) async {
+      final sources = SeasonSources();
+      addTearDown(sources.dispose);
+      final binding = library.addFileSource('s', name: 'NAS');
+      await tester.runAsync(() => library.scan(binding, sources));
+      final show = library
+          .query(search: 'Show')
+          .firstWhere((m) => m['title'] == 'Show');
+      final controller = MediaDetailController(service: library, media: show);
+      addTearDown(controller.dispose);
+      final episodes = controller.playableEpisodes().single.episodes;
+      library.setWatched(episodes.first.id, true);
+      final episode = episodes[1];
+      library.db.execute(
+        'INSERT INTO resources(id,media_id,source,item,name,size) VALUES (?,?,?,?,?,?)',
+        [
+          'alternate',
+          episode.id,
+          's',
+          '/alternate.mkv',
+          'Episode 1080p HDR',
+          4096,
+        ],
+      );
+      library.repository.insertLocator('s', '/alternate.mkv', 'alternate');
+      addToLibrary(library, episode.id);
+      library.saveProgress(
+        'alternate',
+        library.beginSession('alternate'),
+        const Duration(minutes: 12),
+        const Duration(minutes: 50),
+      );
+      final summary = controller.summary(sourceName: (_) => 'NAS');
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(summary.target, episode.id);
+      expect(summary.episode?.episode, 2);
+      expect(summary.resumes, isTrue);
+      expect(summary.fraction, closeTo(.24, .001));
+      expect(summary.playLabel(l), l.detailResumeEpisode(1, 2));
+      expect(summary.sources, ['NAS']);
+      library.setWatched(episode.id, true);
+      expect(controller.nextEpisode(), episodes[2].id);
     });
 
     test('extras show without the series prefix', () {

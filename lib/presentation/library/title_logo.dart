@@ -22,6 +22,7 @@ class TitleLogo extends StatefulWidget {
     this.maxHeight = 80,
     this.cacheWidth = 800,
     this.patience = const Duration(seconds: 3),
+    this.alignment = Alignment.bottomCenter,
   });
   final ArtworkService service;
 
@@ -31,6 +32,9 @@ class TitleLogo extends StatefulWidget {
   final double maxHeight;
   final int cacheWidth;
   final Duration patience;
+
+  /// Where the logo sits in a box wider than it.
+  final AlignmentGeometry alignment;
 
   @override
   State<TitleLogo> createState() => _TitleLogoState();
@@ -110,7 +114,7 @@ class _TitleLogoState extends State<TitleLogo> {
         _file!,
         key: ValueKey(_logo!.id),
         fit: BoxFit.contain,
-        alignment: Alignment.bottomCenter,
+        alignment: widget.alignment,
         cacheWidth: widget.cacheWidth,
         errorBuilder: (_, _, _) => widget.fallback,
       );
@@ -137,7 +141,7 @@ class _TitleLogoState extends State<TitleLogo> {
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
         layoutBuilder: (current, previous) => Stack(
-          alignment: Alignment.bottomCenter,
+          alignment: widget.alignment,
           children: [...previous, ?current],
         ),
         child: child,

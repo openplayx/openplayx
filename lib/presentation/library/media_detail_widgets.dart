@@ -11,20 +11,16 @@ abstract final class _C {
   static Color secondary(BuildContext c) => text(c).withValues(alpha: .85);
   static Color muted(BuildContext c) =>
       ShadTheme.of(c).colorScheme.mutedForeground;
-  static Color divider(BuildContext c) => ShadTheme.of(c).colorScheme.border;
   static Color glass(BuildContext c) => text(c).withValues(alpha: .22);
   static Color glassHover(BuildContext c) => text(c).withValues(alpha: .30);
   static Color chip(BuildContext c) => text(c).withValues(alpha: .12);
   static Color chipHover(BuildContext c) => text(c).withValues(alpha: .20);
-  static const star = Color(0xFFFFB800);
 }
 
 /// Measurements taken from the reference design (logical pixels).
 abstract final class _M {
   static const gutter = 24.0;
   static const columnInset = 6.0;
-  static const columnWidth = 200.0;
-  static const columnGap = 30.0;
   static const rightPadding = 40.0;
   static const buttonHeight = 35.0;
   static const sectionGap = 36.0;
@@ -33,8 +29,8 @@ abstract final class _M {
   static const posterGap = 16.0;
   static const avatar = 80.0;
   static const avatarGap = 12.0;
-  static const stillWidth = 210.0;
-  static const stillGap = 23.0;
+  static const stillWidth = 248.0;
+  static const stillGap = 16.0;
   static const cardRadius = 10.0;
   static const episodeChunk = 10;
 }
@@ -216,7 +212,6 @@ class _PressableState extends State<_Pressable> {
 /// Frosted translucent pill used for play and the icon actions.
 class _GlassButton extends StatelessWidget {
   const _GlassButton({
-    super.key,
     required this.onPressed,
     required this.child,
     this.height = _M.buttonHeight,
@@ -425,63 +420,7 @@ class _Certification extends StatelessWidget {
   );
 }
 
-/// A score with its source mark: IMDb's yellow tag, TMDB's teal one, or the
-/// source name in small caps for anything else.
-class _RatingBadge extends StatelessWidget {
-  const _RatingBadge({required this.source, required this.value});
-  final String source;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, background, foreground) = switch (source.toLowerCase()) {
-      'imdb' => ('IMDb', const Color(0xFFF5C518), const Color(0xFF000000)),
-      'tmdb' || 'themoviedb' => (
-        'TMDB',
-        const Color(0xFF01B4E4),
-        const Color(0xFF0D253F),
-      ),
-      'douban' => ('豆瓣', const Color(0xFF00B51D), Colors.white),
-      'trakt' => ('trakt', const Color(0xFFED1C24), Colors.white),
-      'rottentomatoes' ||
-      'tomatometer' => ('RT', const Color(0xFFFA320A), Colors.white),
-      _ => (source.toUpperCase(), _C.chip(context), _C.text(context)),
-    };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              height: 1.25,
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          value,
-          style: TextStyle(
-            color: _C.body(context),
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-            height: 1.35,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Three lines of overview led by 「title」; tapping opens the full text.
+/// Three lines of overview led by the title; tapping opens the full text.
 class _Overview extends StatelessWidget {
   const _Overview({
     required this.title,
@@ -512,6 +451,62 @@ class _Overview extends StatelessWidget {
         fontSize: 13.5,
         fontWeight: FontWeight.w500,
         height: 1.3,
+      ),
+    ),
+  );
+}
+
+/// A round glass button with a caption and an optional value under it
+/// (版本 / 4K HDR), the secondary actions of the phone detail header.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.detail,
+    this.onPressed,
+  });
+  final IconData icon;
+  final String label;
+  final String? detail;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onPressed != null,
+    label: [label, ?detail].join(', '),
+    child: ExcludeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Column(
+          children: [
+            GlassIconButton(
+              icon: icon,
+              size: 46,
+              tooltip: '',
+              onPressed: onPressed ?? () {},
+            ),
+            const SizedBox(height: 7),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _C.text(context),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (detail != null)
+              Text(
+                detail!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _C.muted(context), fontSize: 11),
+              ),
+          ],
+        ),
       ),
     ),
   );

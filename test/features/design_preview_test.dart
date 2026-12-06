@@ -13,12 +13,44 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx_playback/playback.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
 
 import '../app_test_host.dart';
 import '../support/preview_library.dart';
 import 'player/player_page_test.dart' show FakeBackend;
+
+/// Plays a still frame so the player has a picture behind its controls.
+class PreviewBackend extends FakeBackend {
+  PreviewBackend(this.frame);
+  final List<int>? frame;
+  @override
+  Widget buildVideo() => frame == null
+      ? const ColoredBox(color: Colors.black)
+      : Image.memory(
+          Uint8List.fromList(frame!),
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        );
+  @override
+  Future<void> open(Uri uri) async {
+    await super.open(uri);
+    value = const PlayerSnapshot(
+      status: PlaybackStatus.paused,
+      position: Duration(minutes: 51, seconds: 6),
+      duration: Duration(hours: 2, minutes: 1, seconds: 58),
+      canSeek: true,
+      videoSize: Size(1920, 1080),
+    );
+  }
+
+  @override
+  Future<void> play() async {}
+  @override
+  Future<void> pause() async {}
+}
 
 const _output = String.fromEnvironment('OPX_PREVIEW_DIR');
 const _art = String.fromEnvironment('OPX_PREVIEW_ART_DIR');
@@ -59,7 +91,7 @@ void main() {
                 home: AppShell(
                   library: seeded.library,
                   sources: PreviewSources(seeded.images),
-                  backend: FakeBackend(),
+                  backend: PreviewBackend(seeded.images['backdrop2.jpg']),
                 ),
               ),
             ),
@@ -78,6 +110,7 @@ void main() {
 
       Future<void> shot(String file) async {
         await settleImages();
+        expect(tester.takeException(), isNull, reason: file);
         await tester.runAsync(() async {
           final boundary =
               capture.currentContext!.findRenderObject()!
@@ -91,16 +124,17 @@ void main() {
         });
       }
 
+      Future<void> key(LogicalKeyboardKey key) =>
+          tester.runAsync(() => tester.sendKeyEvent(key));
+      final series = find.text(previewSeries).hitTestable();
+
       await shot('$name-home');
       if (television) {
-        await tester.runAsync(
-          () => tester.sendKeyEvent(LogicalKeyboardKey.arrowDown),
-        );
+        await key(LogicalKeyboardKey.arrowDown);
         await shot('$name-home-rows');
-        await tester.runAsync(
-          () => tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft),
-        );
+        await key(LogicalKeyboardKey.arrowLeft);
         await shot('$name-sidebar');
+        await key(LogicalKeyboardKey.arrowRight);
       } else {
         await tester.runAsync(
           () => tester.drag(
@@ -110,6 +144,71 @@ void main() {
         );
         await shot('$name-home-rows');
       }
+      // The series detail, opened from its tile.
+      await tester.runAsync(
+        () => tester.scrollUntilVisible(
+          series,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const PageStorageKey('home')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        ),
+      );
+      await tester.runAsync(() => tester.tap(series.first));
+      await shot('$name-detail');
+      if (television) {
+        await key(LogicalKeyboardKey.arrowDown);
+      } else {
+        await tester.runAsync(
+          () => tester.drag(
+            find.byType(Scrollable).last,
+            Offset(0, -size.height * .5),
+          ),
+        );
+      }
+      await shot('$name-detail-rows');
+      if (television) {
+        await tester.runAsync(
+          () => tester.ensureVisible(
+            find.byKey(const ValueKey('tv-detail-play')),
+          ),
+        );
+        await tester.runAsync(
+          () => tester.tap(find.byKey(const ValueKey('tv-detail-play'))),
+        );
+      } else {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('media-detail-play')),
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => tester.tap(find.byKey(const ValueKey('media-detail-play'))),
+        );
+      }
+      await settleImages();
+      if (name == 'phone') {
+        // Phones play in landscape.
+        tester.view.physicalSize = Size(size.height, size.width) * ratio;
+        tester.view.padding = FakeViewPadding(
+          left: 47 * ratio,
+          right: 47 * ratio,
+          bottom: 21 * ratio,
+        );
+      }
+      await settleImages();
+      expect(find.byType(PlayerPage), findsOneWidget);
+      await shot('$name-player');
+      await tester.runAsync(
+        () => tester.tap(
+          television
+              ? find.byKey(const ValueKey('tv-player-subtitles'))
+              : find.byTooltip(name == 'phone' ? '更多播放设置' : '音轨与字幕'),
+        ),
+      );
+      await shot('$name-player-menu');
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));
     });

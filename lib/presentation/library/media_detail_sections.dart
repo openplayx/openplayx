@@ -3,87 +3,44 @@ part of 'media_detail_page.dart';
 /// The sections of the detail page: title block, facts, actions, episodes,
 /// extras, collection, cast and genres.
 extension _DetailSections on _MediaDetailPageState {
-  Widget _wideInfo(String title, Map<String, dynamic> fields) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      SizedBox(width: _M.columnWidth, child: _actionColumn(title)),
-      const SizedBox(width: _M.columnGap),
-      Expanded(child: _facts(title, fields)),
-    ],
-  );
+  DetailSummary get _summary => _c.summary(sourceName: _sourceName);
 
-  Widget _narrowInfo(String title, Map<String, dynamic> fields) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: _actionColumn(title),
-        ),
-      ),
-      const SizedBox(height: AppSpacing.xl),
-      _facts(title, fields),
-    ],
-  );
-
-  Widget _actionColumn(String title) {
-    final playable = _c.playable;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _titleArt(title),
-        const SizedBox(height: 14),
-        _GlassButton(
-          key: const ValueKey('media-detail-play'),
-          height: _M.buttonHeight,
-          semanticLabel: l.play,
-          onPressed: !playable || _busy
-              ? null
-              : () {
-                  final target = _series ? _c.nextEpisode() : _id;
-                  if (target != null) unawaited(_playMedia(target));
-                },
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.play_arrow_rounded, size: 26, color: _C.text(context)),
-              const SizedBox(width: 6),
-              Text(
-                l.play,
-                style: TextStyle(
-                  color: _C.text(context),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (service.space.enabled) _syncHistoryButton(),
-      ],
-    );
+  /// The connection a version plays from, for the credits.
+  String _sourceName(MediaVersion version) {
+    final source = version.ref.instanceId;
+    if (source == '@local') return l.localResource('');
+    return widget.sources.configs
+            .where((c) => c.id == source)
+            .firstOrNull
+            ?.titleName ??
+        '';
   }
 
   /// The title logo in the UI language (or a language-neutral one), else
   /// an English logo, else the title set in large type. Logos with an
   /// opaque background box are skipped.
-  Widget _titleArt(String title) {
+  Widget _heroTitle(
+    String title, {
+    required double maxHeight,
+    required double fontSize,
+    TextAlign align = TextAlign.start,
+  }) {
     final logos = ArtworkService.orderedLogos(
       service.metadata.artworkCandidates(_id),
       l.localeName,
     );
     final text = Text(
       title,
-      textAlign: TextAlign.center,
+      textAlign: align,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: _C.text(context),
-        fontSize: 22,
+        fontSize: fontSize,
         fontWeight: FontWeight.w700,
-        height: 1.25,
-        shadows: [Shadow(color: Color(0x66000000), blurRadius: 12)],
+        height: 1.12,
+        letterSpacing: -fontSize * .02,
+        shadows: const [Shadow(color: Color(0x66000000), blurRadius: 12)],
       ),
     );
     if (logos.isEmpty) return text;
@@ -91,117 +48,168 @@ extension _DetailSections on _MediaDetailPageState {
       label: title,
       image: true,
       child: ExcludeSemantics(
-        child: TitleLogo(service: widget.artwork, logos: logos, fallback: text),
+        child: TitleLogo(
+          service: widget.artwork,
+          logos: logos,
+          maxHeight: maxHeight,
+          alignment: align == TextAlign.center
+              ? Alignment.bottomCenter
+              : AlignmentDirectional.bottomStart,
+          fallback: text,
+        ),
       ),
     );
   }
 
-  Widget _facts(String title, Map<String, dynamic> fields) {
-    final ratings = fields['ratings'] is Map
-        ? Map<String, dynamic>.from(fields['ratings'] as Map)
-        : <String, dynamic>{};
-    final mainSource = ratings.containsKey('tmdb')
-        ? 'tmdb'
-        : ratings.keys.firstOrNull;
-    final mainScore = mainSource == null ? null : _score(ratings[mainSource]);
-    final date = DateTime.tryParse('${fields['airDate'] ?? ''}');
-    final countries = [
-      for (final c in fields['countries'] as List? ?? [])
-        if (c is String) countryName(c, l.localeName),
-    ].take(2).join(',');
-    final genres = (fields['genres'] as List? ?? []).take(4).join(',');
+  /// "剧集 · 悬疑 · 2025 · 2 季 · ★ 8.6".
+  Widget _metaLine(
+    DetailSummary summary,
+    Map<String, dynamic> fields, {
+    TextAlign align = TextAlign.start,
+    double fontSize = 13.5,
+  }) {
+    final rating = MediaTileInfo.rating(fields);
     final certification = fields['certification']?.toString();
-    final factStyle = TextStyle(
-      color: _C.text(context),
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      height: 1.4,
-    );
-    final facts = <Widget>[
-      if (mainScore != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.star_rounded, size: 17, color: _C.star),
-            const SizedBox(width: 2),
-            Text(mainScore, style: factStyle),
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: summary.meta(l).join(' · ')),
+          if (certification != null && certification.isNotEmpty) ...[
+            const TextSpan(text: '  '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: _Certification(certification),
+            ),
           ],
-        ),
-      if (date != null)
-        Text(
-          MaterialLocalizations.of(context).formatCompactDate(date),
-          style: factStyle,
-        )
-      else if (fields['year'] != null)
-        Text('${fields['year']}', style: factStyle),
-      if (countries.isNotEmpty) Text(countries, style: factStyle),
-      if (genres.isNotEmpty) Text(genres, style: factStyle),
-      if (certification != null && certification.isNotEmpty)
-        _Certification(certification),
-    ];
-    final runtime = fields['runtime'];
-    final subline = _series
-        ? _episodeCountLine()
-        : (runtime is int && runtime > 0 ? l.detailRuntime(runtime) : null);
-    final others = [
-      for (final entry in ratings.entries)
-        if (entry.key != mainSource && _score(entry.value) != null)
-          _RatingBadge(source: entry.key, value: _score(entry.value)!),
-    ];
-    final overview = fields['overview']?.toString().trim() ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (facts.isNotEmpty)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 2,
-            children: [
-              for (final (i, fact) in facts.indexed) ...[
-                if (i > 0)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 9),
-                    child: SizedBox(
-                      height: 14,
-                      child: VerticalDivider(
-                        width: 1.5,
-                        thickness: 1.5,
-                        color: _C.divider(context),
-                      ),
-                    ),
-                  ),
-                fact,
-              ],
-            ],
-          ),
-        if (subline != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            subline,
-            style: TextStyle(color: _C.secondary(context), fontSize: 13.5),
-          ),
+          if (rating != null) TextSpan(text: '  ★ $rating'),
+          if (summary.versionTag case final String tag)
+            TextSpan(text: '  $tag'),
         ],
-        if (others.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Wrap(spacing: 16, runSpacing: 4, children: others),
-        ],
-        if (overview.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _Overview(
-            title: title,
-            overview: overview,
-            onMore: () => _showOverview(title, overview),
-          ),
-        ],
-      ],
+      ),
+      textAlign: align,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: _C.secondary(context),
+        fontSize: fontSize,
+        fontWeight: FontWeight.w500,
+        height: 1.35,
+      ),
     );
   }
 
-  String? _episodeCountLine() {
-    final episodes = _c.episodesOf(_c.selectedSeason(_c.seasons));
-    return episodes.isEmpty ? null : l.detailEpisodeCount(episodes.length);
+  void _playSummary(DetailSummary summary) {
+    final target = summary.target;
+    if (target != null) unawaited(_playMedia(target));
   }
+
+  /// The white primary button: 播放, 继续播放 or 继续播放 S1 · E3.
+  Widget _playButton(
+    DetailSummary summary, {
+    required double height,
+    required double fontSize,
+    bool expand = false,
+  }) => PillButton(
+    key: const ValueKey('media-detail-play'),
+    label: summary.playLabel(l),
+    icon: Icons.play_arrow_rounded,
+    height: height,
+    fontSize: fontSize,
+    expand: expand,
+    onPressed: !_c.playable || _busy || summary.target == null
+        ? null
+        : () => _playSummary(summary),
+  );
+
+  /// A short bar of the watched part and the time left.
+  Widget _progressLine(DetailSummary summary) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        width: 92,
+        height: 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            value: (summary.fraction ?? 0).clamp(.02, 1),
+            backgroundColor: _C.text(context).withValues(alpha: .25),
+            valueColor: AlwaysStoppedAnimation(_C.text(context)),
+          ),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        summary.progressLabel(l)!,
+        style: TextStyle(color: _C.secondary(context), fontSize: 12.5),
+      ),
+    ],
+  );
+
+  /// A version picker only appears when there is a real choice.
+  String? _versionLabel2(DetailSummary summary) {
+    if (summary.versions.length < 2) return null;
+    final tag = summary.versionTag;
+    return tag == null ? l.detailVersions : l.detailVersionTag(tag);
+  }
+
+  Future<void> _chooseAndPlay() async {
+    final target = _summary.target;
+    if (target == null) return;
+    final versions = _c.versions(target);
+    if (versions.length == 1) return _play(versions.first);
+    final picked = await _chooseVersion(target);
+    if (picked != null && mounted) await _play(picked);
+  }
+
+  /// Round secondary actions: versions, sync history and where it plays
+  /// from. Watched is not toggled here; playback records it.
+  List<
+    ({
+      Key key,
+      IconData icon,
+      String label,
+      String? detail,
+      VoidCallback? onPressed,
+    })
+  >
+  _secondaryActions(DetailSummary summary, {bool includeVersion = true}) => [
+    if (includeVersion && _versionLabel2(summary) != null)
+      (
+        key: const ValueKey('media-detail-versions'),
+        icon: LucideIcons.layers,
+        label: l.detailVersions,
+        detail:
+            summary.versionTag ??
+            (summary.versions.length > 1 ? '${summary.versions.length}' : null),
+        onPressed: _busy ? null : _chooseAndPlay,
+      ),
+    if (service.space.enabled)
+      (
+        key: const ValueKey('media-detail-sync-history'),
+        icon: AppIcons.history,
+        label: l.syncHistory,
+        detail: null,
+        onPressed: _busy ? null : _openSyncHistory,
+      ),
+    if (summary.sources.isNotEmpty && includeVersion)
+      (
+        key: const ValueKey('media-detail-source'),
+        icon: LucideIcons.folder,
+        label: l.detailSource,
+        detail: summary.sources.first,
+        onPressed: null,
+      ),
+  ];
+
+  /// 主演 / 导演 / 来源 lines.
+  List<String> _credits(DetailSummary summary) => [
+    if (summary.cast.isNotEmpty)
+      '${l.detailStarring}  ${summary.cast.join(' · ')}',
+    if (summary.directors.isNotEmpty)
+      '${l.detailDirectors}  ${summary.directors.join(' · ')}',
+    if (summary.sources.isNotEmpty)
+      '${l.detailSource}  ${summary.sources.join(' · ')}',
+  ];
 
   static String? _score(dynamic rating) {
     if (rating is! Map || rating['value'] is! num) return null;
@@ -391,7 +399,7 @@ extension _DetailSections on _MediaDetailPageState {
           header,
           _shelf(
             controller: _episodeScroll,
-            height: stillHeight + 10 + _lines(13.5, 1) + 2,
+            height: stillHeight + 10 + _lines(12, 2) + _lines(13.5, 1) + 4,
             count: episodes.length,
             itemWidth: _M.stillWidth,
             gap: _M.stillGap,
@@ -522,20 +530,53 @@ extension _DetailSections on _MediaDetailPageState {
             ),
           ),
           const SizedBox(height: 10),
+          if (_episodeCaption(number, fields) case final String caption)
+            Text(
+              caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _C.muted(context),
+                fontSize: 12,
+                height: 1.35,
+              ),
+            ),
           Text(
-            number > 0 ? '$number. $title' : title,
+            title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: hover ? _C.text(context) : _C.secondary(context),
+              color: hover ? _C.text(context) : _C.body(context),
               fontSize: 13.5,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
               height: 1.35,
             ),
           ),
+          if (fields['overview'] case final String overview
+              when overview.trim().isNotEmpty)
+            Text(
+              overview.trim(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _C.muted(context),
+                fontSize: 12,
+                height: 1.35,
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  /// "第 3 集 · 46 分钟".
+  String? _episodeCaption(int number, Map<String, dynamic> fields) {
+    final runtime = fields['runtime'];
+    final parts = [
+      if (number > 0) l.episodeLabel(number),
+      if (runtime is int && runtime > 0) l.detailRuntime(runtime),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   void _openEpisodeList(String label, List<MediaItem> episodes) {

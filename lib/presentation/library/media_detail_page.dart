@@ -18,8 +18,8 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/assistant_action.dart';
 import '../shared/components/media/content_row.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import '../shared/foundations/tokens/app_motion.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
-import 'country_names.dart';
 import 'audio_subtitle_debug_page.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 import 'metadata_artwork.dart';
@@ -30,10 +30,14 @@ import 'media_tiles.dart' show MediaTileInfo;
 import '../../core/format/byte_size.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
+import '../shared/components/surfaces/glass.dart';
+import 'state/detail_summary.dart';
 
 part 'media_detail_sections.dart';
 part 'media_detail_widgets.dart';
 part 'media_file_detail.dart';
+part 'adaptations/desktop/media_detail_desktop.dart';
+part 'adaptations/mobile/media_detail_mobile.dart';
 part 'adaptations/tv/media_detail_tv.dart';
 
 /// Plays one resource of a media item; supplied by the library page.

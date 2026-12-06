@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/adaptive/app_experience.dart';
 import '../../shared/adaptations/tv/tv_action.dart';
+import '../../shared/components/surfaces/glass.dart';
 import '../adaptations/tv/player_panel_controls.dart';
 
 /// Player-only visual constants (design §2.2). The player is always dark.
@@ -25,8 +26,7 @@ abstract final class PlayerStyle {
     Shadow(color: Color(0x99000000), blurRadius: 3, offset: Offset(0, 1)),
   ];
 
-  static Color accent(BuildContext context) =>
-      ShadTheme.of(context).colorScheme.primary;
+  static Color accent(BuildContext context) => PlayerStyle.fg;
 }
 
 /// Semi-opaque dark surface for menus, panels and sheets.
@@ -66,6 +66,27 @@ class PlayerGlass extends StatelessWidget {
         child: child,
       ),
     ),
+  );
+}
+
+/// Translucent control chrome over video; clipping keeps blur local to the
+/// pill, so the native video surface and its lifecycle stay untouched.
+class PlayerControlSurface extends StatelessWidget {
+  const PlayerControlSurface({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.radius = const BorderRadius.all(Radius.circular(24)),
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius radius;
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    shape: RoundedRectangleBorder(borderRadius: radius),
+    padding: padding,
+    child: child,
   );
 }
 
@@ -495,7 +516,7 @@ class PlayerIconButton extends StatelessWidget {
           label: tooltip,
           onPressed: onPressed,
           selected: active,
-          child: Icon(icon, size: 28, color: foreground),
+          child: Icon(icon, size: 28),
         ),
       );
     }

@@ -45,6 +45,19 @@ extension _DesktopPlayer on PlayerPageState {
                       right: 0,
                       child: _chrome(_desktopTopBar()),
                     ),
+                    if (!_pip.active)
+                      Positioned.fill(
+                        child: _chrome(
+                          Center(
+                            child: ValueListenableBuilder<PlayerSnapshot>(
+                              valueListenable: _backend,
+                              builder: (context, value, _) =>
+                                  _transportControls(value),
+                            ),
+                          ),
+                          opaque: false,
+                        ),
+                      ),
                     Positioned(
                       bottom: 0,
                       left: 0,
@@ -188,11 +201,12 @@ extension _DesktopPlayer on PlayerPageState {
       // and start after them (~80pt wide).
       final windowButtons = _reservesWindowButtons(context);
       return Container(
-        padding:
-            (windowButtons
-                    ? const EdgeInsets.only(left: 80, right: 12, bottom: 24)
-                    : const EdgeInsets.fromLTRB(12, 6, 12, 24))
-                .add(_insets.copyWith(bottom: 0)),
+        padding: EdgeInsets.fromLTRB(
+          windowButtons ? 80 : 12,
+          windowButtons ? 0 : 6,
+          widget.onAssistantPressed == null ? 12 : 72,
+          24,
+        ).add(_insets.copyWith(bottom: 0)),
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -214,38 +228,14 @@ extension _DesktopPlayer on PlayerPageState {
             ] else
               SizedBox(height: windowButtons ? 28 : 40),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: PlayerStyle.fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      shadows: PlayerStyle.shadow,
-                    ),
-                  ),
-                  if (_subtitle != null)
-                    Text(
-                      _subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: PlayerStyle.muted,
-                        fontSize: 12.5,
-                        shadows: PlayerStyle.shadow,
-                      ),
-                    ),
-                ],
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: _statusChips(),
               ),
             ),
-            const SizedBox(width: 12),
-            Wrap(spacing: 8, children: _statusChips()),
-            const SizedBox(width: 4),
+            const SizedBox(width: 8),
             if (_canPictureInPicture) _pictureInPictureButton(),
             PlayerIconButton(
               tooltip: l.morePlaybackSettings,
@@ -282,7 +272,6 @@ extension _DesktopPlayer on PlayerPageState {
       );
     }
     final position = _shownPosition(value);
-    final playing = value.status == PlaybackStatus.playing;
     return Container(
       key: const Key('player-control-bar'),
       padding: const EdgeInsets.fromLTRB(
@@ -328,68 +317,13 @@ extension _DesktopPlayer on PlayerPageState {
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: _seekBar(value),
-          ),
           LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 720;
               return Row(
                 children: [
-                  if (wide)
-                    PlayerIconButton(
-                      tooltip: l.rewind,
-                      icon: AppIcons.rewind,
-                      badge: '${_prefs.shortJump.inSeconds}',
-                      onPressed: _seekable ? () => _skip(-10) : null,
-                    ),
-                  PlayerIconButton(
-                    key: const ValueKey('player-play-pause'),
-                    tooltip: playing ? l.pause : l.play,
-                    icon: playing ? AppIcons.pause : AppIcons.play,
-                    iconSize: 24,
-                    onPressed: _enabled ? _togglePlayback : null,
-                  ),
-                  if (wide)
-                    PlayerIconButton(
-                      tooltip: l.forward,
-                      icon: AppIcons.forward,
-                      badge: '${_prefs.shortJump.inSeconds}',
-                      onPressed: _seekable ? () => _skip(10) : null,
-                    ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Tooltip(
-                            message: l.plTimeTooltip,
-                            child: GestureDetector(
-                              key: const Key('playback-time'),
-                              onTap: () => _update(
-                                () => _showRemaining = !_showRemaining,
-                              ),
-                              onDoubleTap: _seekable ? _askJumpToTime : null,
-                              child: Text(
-                                _timeText(value, position),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: PlayerStyle.fg,
-                                  fontSize: 13,
-                                  fontFeatures: PlayerStyle.tabular,
-                                  shadows: PlayerStyle.shadow,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(child: _readSpeedLabel(value)),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: _playbackHeading(fontSize: wide ? 26 : 20)),
+                  const SizedBox(width: 12),
                   _desktopVolume(value),
                   PlayerIconButton(
                     key: _tracksButtonKey,
@@ -445,6 +379,38 @@ extension _DesktopPlayer on PlayerPageState {
               );
             },
           ),
+          const SizedBox(height: 12),
+          PlayerControlSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    GestureDetector(
+                      key: const Key('playback-time'),
+                      onTap: () =>
+                          _update(() => _showRemaining = !_showRemaining),
+                      onDoubleTap: _seekable ? _askJumpToTime : null,
+                      child: Text(
+                        _timeText(value, position),
+                        style: const TextStyle(
+                          color: PlayerStyle.fg,
+                          fontSize: 12,
+                          fontFeatures: PlayerStyle.tabular,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: _seekBar(value, lane: 32)),
+                    const SizedBox(width: 14),
+                    if (MediaQuery.sizeOf(context).width >= 600)
+                      SizedBox(width: 100, child: _readSpeedLabel(value)),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -499,7 +465,7 @@ extension _DesktopPlayer on PlayerPageState {
   );
 
   Widget _desktopPopover() {
-    final bottom = 76 + _insets.bottom;
+    final bottom = 124 + _insets.bottom;
     final available = MediaQuery.sizeOf(context).width - 32;
     double fit(double width) => math.min(width, available);
     Widget content() => switch (_panel) {
