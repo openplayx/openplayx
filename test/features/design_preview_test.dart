@@ -162,6 +162,15 @@ void main() {
           () => tester.tap(find.byKey(const ValueKey('settings-外观'))),
         );
         await shot('$name-settings-appearance');
+        if (television) {
+          final nav = Navigator.of(
+            tester.element(find.byKey(const ValueKey('appearance'))),
+          );
+          await tester.runAsync(() async {
+            nav.pop();
+          });
+          await tester.pumpAndSettle();
+        }
         if (!television) {
           await destination('sources');
           await shot('$name-sources');

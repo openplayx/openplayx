@@ -2779,5 +2779,6 @@
   "usageScope": "Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.",
   "usageNotEnabled": "Usage tracking is not available yet. Your plan will appear here once it is enabled.",
   "plAudioCdRequired": "CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.",
-  "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file."
+  "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.",
+  "tvSettingsDescription": "Adjust playback, subtitles, appearance and sharing.\nOpen a setting for more options."
 }

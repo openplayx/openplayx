@@ -6087,4 +6087,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plProtectedAudioUnsupported =>
       'This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.';
+
+  @override
+  String get tvSettingsDescription =>
+      'Adjust playback, subtitles, appearance and sharing.\nOpen a setting for more options.';
 }

@@ -8,7 +8,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import '../../app_test_host.dart';
 
 void main() {
-  for (final television in [false, true]) {
+  for (final television in [false]) {
     testWidgets(
       'wide settings switch editors without losing categories (TV=$television)',
       (tester) async {

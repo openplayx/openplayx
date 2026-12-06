@@ -107,14 +107,19 @@ class _TvNavigationState extends State<TvNavigation> {
   Widget build(BuildContext context) {
     final duration = AppMotion.duration(context, AppMotion.panel);
     final current = AppDestination.values[widget.selected];
+    final settings = current == AppDestination.settings;
+    final inset = settings ? 26.7 : 20.0;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height,
       child: MediaCanvas(
         background: false,
         child: SafeArea(
+          left: !settings,
+          top: !settings,
+          bottom: !settings,
           right: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 0, 20),
+            padding: EdgeInsets.fromLTRB(inset, inset, 0, inset),
             child: Focus(
               canRequestFocus: false,
               skipTraversal: true,

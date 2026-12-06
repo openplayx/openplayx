@@ -26,6 +26,7 @@ class TvAction extends StatefulWidget {
     this.primary = false,
     this.padding = const EdgeInsets.all(12),
     this.shape,
+    this.focusScale = 1.06,
   }) : builder = null;
 
   /// An artwork tile: scales up when focused and lets [builder] show it.
@@ -36,6 +37,7 @@ class TvAction extends StatefulWidget {
     this.label,
     this.autofocus = false,
     this.focusNode,
+    this.focusScale = 1.08,
   }) : child = null,
        selected = false,
        primary = false,
@@ -48,6 +50,7 @@ class TvAction extends StatefulWidget {
   final String? label;
   final bool autofocus, selected, primary;
   final FocusNode? focusNode;
+  final double focusScale;
   final EdgeInsetsGeometry padding;
 
   /// Outline of the fill; rounded rectangle by default.
@@ -135,12 +138,12 @@ class _TvActionState extends State<TvAction> {
               behavior: HitTestBehavior.opaque,
               child: widget.builder != null
                   ? AnimatedScale(
-                      scale: _focused ? 1.08 : 1,
+                      scale: _focused ? widget.focusScale : 1,
                       duration: AppMotion.duration(context, AppMotion.feedback),
                       child: ExcludeFocus(child: widget.builder!(_focused)),
                     )
                   : AnimatedScale(
-                      scale: _focused ? 1.06 : 1,
+                      scale: _focused ? widget.focusScale : 1,
                       duration: AppMotion.duration(context, AppMotion.feedback),
                       child: AnimatedContainer(
                         duration: AppMotion.duration(
