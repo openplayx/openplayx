@@ -115,8 +115,10 @@ class _BottomItem extends StatelessWidget {
           curve: Curves.easeOut,
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
+            // A neutral fill marks the current tab, as in the iPhone TV app;
+            // the accent colour stays for actions.
             color: selected
-                ? colors.primary.withValues(alpha: 0.16)
+                ? colors.foreground.withValues(alpha: 0.12)
                 : colors.foreground.withValues(alpha: 0),
           ),
           child: Column(
@@ -125,7 +127,7 @@ class _BottomItem extends StatelessWidget {
               Icon(
                 destination.icon,
                 size: 24,
-                color: selected ? colors.primary : colors.mutedForeground,
+                color: selected ? colors.foreground : colors.mutedForeground,
               ),
               const SizedBox(height: 3),
               Text(
@@ -136,7 +138,7 @@ class _BottomItem extends StatelessWidget {
                   fontSize: AppBottomBar._label,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
-                  color: selected ? colors.primary : colors.mutedForeground,
+                  color: selected ? colors.foreground : colors.mutedForeground,
                 ),
               ),
             ],

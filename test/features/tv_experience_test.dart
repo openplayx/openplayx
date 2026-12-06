@@ -31,6 +31,8 @@ class TvPreviewPaths extends PathProviderPlatform {
   final String directory;
   @override
   Future<String?> getApplicationCachePath() async => directory;
+  @override
+  Future<String?> getApplicationSupportPath() async => '$directory/support';
 }
 
 class TvSources extends Sources {
@@ -411,6 +413,14 @@ void main() {
         });
       }
       await screenshot('tv-home');
+      // With artwork the featured hero takes the first focus; the rows are
+      // one press below it.
+      if (find
+          .byKey(const ValueKey('tv-home-hero-play'))
+          .evaluate()
+          .isNotEmpty) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
       await key(tester, LogicalKeyboardKey.select);
       expect(find.byType(MediaDetailPage), findsOneWidget);
       expect(find.byKey(const ValueKey('tv-detail-play')), findsOneWidget);

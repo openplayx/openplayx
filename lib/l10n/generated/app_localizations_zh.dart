@@ -1380,6 +1380,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentlyAdded => '最近添加';
 
   @override
+  String get homeFeatured => '片库精选';
+
+  @override
+  String get homeHeroDetails => '详情';
+
+  @override
   String get tvShows => '电视剧';
 
   @override
@@ -7002,6 +7008,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get recentlyAdded => '最近添加';
 
   @override
+  String get homeFeatured => '片库精选';
+
+  @override
+  String get homeHeroDetails => '详情';
+
+  @override
   String get tvShows => '电视剧';
 
   @override
@@ -12622,6 +12634,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recentlyAdded => '最近添加';
+
+  @override
+  String get homeFeatured => '片庫精選';
+
+  @override
+  String get homeHeroDetails => '詳情';
 
   @override
   String get tvShows => '電視劇';

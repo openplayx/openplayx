@@ -119,14 +119,15 @@ void main() {
         homeSemantics.getSemanticsData().hasFlag(SemanticsFlag.isFocusable),
         isTrue,
       );
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      // The sidebar sits at the leading edge: ← from the page reaches it.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
       final action = FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<TvAction>();
       expect(action?.key, isA<ValueKey<String>>());
       expect((action!.key! as ValueKey<String>).value, startsWith('tv-nav-'));
       for (var index = 1; index < 4; index++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
@@ -136,7 +137,7 @@ void main() {
         );
       }
       for (var index = 2; index >= 0; index--) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();

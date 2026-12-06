@@ -439,11 +439,7 @@ class LandscapeTile extends StatelessWidget {
                             FractionallySizedBox(
                               alignment: Alignment.centerLeft,
                               widthFactor: progress!.clamp(0.0, 1.0),
-                              child: ColoredBox(
-                                color: AppExperience.isTelevision(context)
-                                    ? ShadTheme.of(context).colorScheme.ring
-                                    : Colors.white,
-                              ),
+                              child: const ColoredBox(color: Colors.white),
                             ),
                           ],
                         ),
@@ -477,8 +473,19 @@ class _Cover extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    // A focused TV tile is raised by TvAction.lift; it adds the hairline rim.
+    final raised = hover && AppExperience.isTelevision(context);
     return AnimatedContainer(
       duration: AppMotion.duration(context, AppMotion.feedback),
+      foregroundDecoration: raised
+          ? BoxDecoration(
+              borderRadius: ShelfMetrics.radius,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: .35),
+                width: 1.5,
+              ),
+            )
+          : null,
       decoration: BoxDecoration(
         borderRadius: ShelfMetrics.radius,
         color: theme.colorScheme.muted,
@@ -626,12 +633,11 @@ class _HoverableState extends State<_Hoverable> {
 
   @override
   Widget build(BuildContext context) => AppExperience.isTelevision(context)
-      ? TvAction(
+      ? TvAction.lift(
           autofocus: widget.autofocus,
           onPressed: widget.onTap,
           label: widget.semanticLabel,
-          padding: EdgeInsets.zero,
-          child: widget.builder(false),
+          builder: widget.builder,
         )
       : Semantics(
           button: widget.onTap != null,

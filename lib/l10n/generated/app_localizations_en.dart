@@ -1450,6 +1450,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentlyAdded => 'Recently added';
 
   @override
+  String get homeFeatured => 'Featured';
+
+  @override
+  String get homeHeroDetails => 'Details';
+
+  @override
   String get tvShows => 'TV shows';
 
   @override
