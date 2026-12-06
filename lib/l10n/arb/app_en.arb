@@ -650,19 +650,55 @@
   },
   "recentlyAdded": "Recently added",
   "homeFeatured": "Featured",
-  "@homeFeatured": {"description": "Badge above the randomly featured title on the home hero."},
+  "@homeFeatured": {
+    "description": "Badge above the randomly featured title on the home hero."
+  },
   "homeHeroDetails": "Details",
-  "@homeHeroDetails": {"description": "Secondary home hero button opening the featured title's detail page."},
+  "@homeHeroDetails": {
+    "description": "Secondary home hero button opening the featured title's detail page."
+  },
   "detailResume": "Resume",
-  "@detailResume": {"description": "Detail play button when the title is in progress."},
+  "@detailResume": {
+    "description": "Detail play button when the title is in progress."
+  },
   "detailResumeEpisode": "Resume S{season} · E{episode}",
-  "@detailResumeEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "@detailResumeEpisode": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
   "detailPlayEpisode": "Play S{season} · E{episode}",
-  "@detailPlayEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "@detailPlayEpisode": {
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
   "detailMinutesLeft": "{n} min left",
-  "@detailMinutesLeft": {"placeholders": {"n": {"type": "int"}}},
+  "@detailMinutesLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "detailVersionTag": "Version · {tag}",
-  "@detailVersionTag": {"placeholders": {"tag": {"type": "String"}}},
+  "@detailVersionTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
   "detailStarring": "Starring",
   "detailSource": "Source",
   "detailMore": "More",
@@ -2780,6 +2816,7 @@
   "usageNotEnabled": "Usage tracking is not available yet. Your plan will appear here once it is enabled.",
   "plAudioCdRequired": "CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.",
   "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.",
+  "tvSettingsDescription": "Adjust playback, subtitles, appearance and sharing.\nOpen a setting for more options.",
   "videoCacheTitle": "Video cache",
   "videoCacheDescription": "Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.",
   "videoCacheSize": "Cache limit",

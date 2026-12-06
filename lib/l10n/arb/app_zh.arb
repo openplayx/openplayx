@@ -1964,6 +1964,7 @@
   "usageNotEnabled": "流量计量尚未启用，启用后可在这里查看剩余额度。",
   "plAudioCdRequired": "CDA 只是音乐 CD 的音轨索引。请插入原始光盘，从 Windows 光驱打开音轨。",
   "plProtectedAudioUnsupported": "此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。",
+  "tvSettingsDescription": "设置播放、字幕、外观与共享。\n更多选项可在对应页面中调整。",
   "videoCacheTitle": "视频缓存",
   "videoCacheDescription": "缓存视频索引、最近观看和已预加载的片段，退出或重启 App 后仍保留。",
   "videoCacheSize": "缓存大小",

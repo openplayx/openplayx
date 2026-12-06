@@ -78,7 +78,7 @@ SMB playback can retain downloaded ranges and MP4 indexes in a device-local cach
 
 Detail pages share playback, resume progress and version selection across phone, desktop and TV, with layouts tailored to touch, mouse and remote input. Phone and desktop players use glass controls; TV keeps its controls near the bottom with focus navigation and seek preview/confirmation.
 
-Home and detail pages keep a dark media canvas in either theme. Library search is available from the separate phone search button or the desktop/TV sidebar. TV navigation expands over a blurred page and collapses to the current destination.
+Home and detail pages keep a dark media canvas in either theme. Library search is available from the separate phone search button or the desktop/TV sidebar. TV navigation expands over a blurred page and collapses to the current destination. Wide desktop windows keep settings categories beside the selected editor. TV uses a dark overview with a large icon and a short entry list; detailed editors open on separate pages and follow the selected theme. Compact windows use stacked navigation.
 
 The engine router prefers bundled libmpv and uses libVLC for explicit format overrides, unsupported libmpv platforms or open failures. Desktop users do not need to install VLC or mpv separately. PiP behavior varies by platform and engine; see [engines and PiP](https://openplayx.com/docs/playback/engines-and-pip/).
 

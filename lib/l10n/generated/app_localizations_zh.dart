@@ -5665,6 +5665,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
 
   @override
+  String get tvSettingsDescription => '设置播放、字幕、外观与共享。\n更多选项可在对应页面中调整。';
+
+  @override
   String get videoCacheTitle => '视频缓存';
 
   @override
@@ -11359,6 +11362,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get plProtectedAudioUnsupported =>
       '此音频已加密，暂不支持受保护的 Audible/AAX 播放。请选择有权使用的未加密音频。';
+
+  @override
+  String get tvSettingsDescription => '设置播放、字幕、外观与共享。\n更多选项可在对应页面中调整。';
 
   @override
   String get videoCacheTitle => '视频缓存';
@@ -17056,6 +17062,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get plProtectedAudioUnsupported =>
       '此音訊已加密，暫不支援受保護的 Audible/AAX 播放。請選擇有權使用的未加密音訊。';
+
+  @override
+  String get tvSettingsDescription => '設定播放、字幕、外觀與共享。\n更多選項可在對應頁面中調整。';
 
   @override
   String get videoCacheTitle => '影片快取';

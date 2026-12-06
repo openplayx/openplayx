@@ -107,14 +107,19 @@ class _TvNavigationState extends State<TvNavigation> {
   Widget build(BuildContext context) {
     final duration = AppMotion.duration(context, AppMotion.panel);
     final current = AppDestination.values[widget.selected];
+    final settings = current == AppDestination.settings;
+    final inset = settings ? 26.7 : 20.0;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height,
       child: MediaCanvas(
         background: false,
         child: SafeArea(
+          left: !settings,
+          top: !settings,
+          bottom: !settings,
           right: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 0, 20),
+            padding: EdgeInsets.fromLTRB(inset, inset, 0, inset),
             child: Focus(
               canRequestFocus: false,
               skipTraversal: true,
@@ -251,36 +256,44 @@ class _TvNavigationState extends State<TvNavigation> {
                       if (!_open)
                         Align(
                           alignment: AlignmentDirectional.topStart,
-                          child: TvAction(
-                            key: const ValueKey('tv-nav-toggle'),
-                            label: current.label(context),
-                            primary: true,
-                            shape: const StadiumBorder(),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
+                          child: DecoratedBox(
+                            // Keep the current-page entry readable over light
+                            // settings and source pages as well as artwork.
+                            decoration: const ShapeDecoration(
+                              color: Color(0xC02A2A2E),
+                              shape: StadiumBorder(),
                             ),
-                            onPressed: () =>
-                                _nodes[widget.selected].requestFocus(),
-                            child: ExcludeSemantics(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(AppIcons.back, size: 16),
-                                  const SizedBox(width: 8),
-                                  Icon(current.icon, size: 20),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      current.label(context),
-                                      maxLines: 1,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w600,
+                            child: TvAction(
+                              key: const ValueKey('tv-nav-toggle'),
+                              label: current.label(context),
+                              primary: true,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              onPressed: () =>
+                                  _nodes[widget.selected].requestFocus(),
+                              child: ExcludeSemantics(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(AppIcons.back, size: 16),
+                                    const SizedBox(width: 8),
+                                    Icon(current.icon, size: 20),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        current.label(context),
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

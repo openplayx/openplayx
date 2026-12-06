@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_theme_controller.dart';
+import '../shared/adaptive/app_experience.dart';
+import '../shared/adaptations/tv/tv_action.dart';
+import '../shared/components/surfaces/media_canvas.dart';
 import 'server_environment_settings.dart';
 import 'app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
@@ -33,6 +36,9 @@ import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 
+part 'adaptations/settings_split_view.dart';
+part 'adaptations/settings_tv.dart';
+
 /// A navigation entry shared by compact and desktop settings layouts.
 class _Category {
   const _Category({
@@ -40,6 +46,7 @@ class _Category {
     required this.title,
     this.sections = const [],
     this.onOpen,
+    this.detailBuilder,
     this.rowKey,
   });
   final IconData icon;
@@ -47,6 +54,7 @@ class _Category {
   final String title;
   final List<Widget> sections;
   final VoidCallback? onOpen;
+  final WidgetBuilder? detailBuilder;
 }
 
 class _SettingsGroup {
@@ -120,6 +128,12 @@ class SettingsPage extends StatelessWidget {
             rowKey: const ValueKey('settings-space'),
             icon: AppIcons.family,
             title: l.spaceManagementTitle,
+            detailBuilder: (_) => AccountSyncPage(
+              library: library!,
+              sources: sources!,
+              onResume: onSyncResume,
+              embedded: true,
+            ),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => AccountSyncPage(
@@ -327,6 +341,13 @@ class SettingsPage extends StatelessWidget {
     final groups = _groups(context)
         .where((g) => g.categories.isNotEmpty)
         .toList(growable: false);
+    if (AppExperience.isTelevision(context)) {
+      return _TvSettingsView(groups: groups);
+    }
+    final wide =
+        AppExperience.interactionOf(context) == AppInteraction.desktop &&
+        MediaQuery.sizeOf(context).width >= 1000;
+    if (wide) return _SettingsSplitView(groups: groups);
     final children = [
       for (final group in groups)
         SettingsSection(
@@ -366,20 +387,39 @@ class _SettingsSubPage extends StatelessWidget {
     required this.title,
     required this.sections,
     this.showSectionHeaders = false,
+    this.embedded = false,
   });
+  final bool embedded;
   final String title;
   final List<Widget> sections;
   final bool showSectionHeaders;
   @override
-  Widget build(BuildContext context) => AppPage(
-    pageContext: const PageContextData(pageType: 'settings_detail'),
-    title: Text(title),
-    body: SettingsHeaderScope(
-      // Keep headers when a category contains a differently named section.
+  Widget build(BuildContext context) {
+    final body = SettingsHeaderScope(
       hidden: !showSectionHeaders && sections.length == 1,
-      child: SettingsListView(children: sections),
-    ),
-  );
+      child: embedded
+          ? ListView(padding: EdgeInsets.zero, children: sections)
+          : SettingsListView(children: sections),
+    );
+    if (embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: ShadTheme.of(context).textTheme.h3.copyWith(fontSize: 22),
+          ),
+          const SizedBox(height: 18),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return AppPage(
+      pageContext: const PageContextData(pageType: 'settings_detail'),
+      title: Text(title),
+      body: body,
+    );
+  }
 }
 
 class _AppearanceSection extends StatelessWidget {

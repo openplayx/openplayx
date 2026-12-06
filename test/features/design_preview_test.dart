@@ -17,6 +17,7 @@ import 'package:openplayx_playback/playback.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 
 import '../app_test_host.dart';
 import '../support/preview_library.dart';
@@ -129,6 +130,55 @@ void main() {
       final series = find.text(previewSeries).hitTestable();
 
       await shot('$name-home');
+      if (name != 'phone') {
+        final appearance = AppAppearance.of(
+          tester.element(find.byType(AppShell)),
+        );
+        await tester.runAsync(() => appearance.setMode(ThemeMode.dark));
+        await tester.pumpAndSettle();
+        Future<void> destination(String name) async {
+          if (television) {
+            final toggle = find.byKey(const ValueKey('tv-nav-toggle'));
+            if (toggle.hitTestable().evaluate().isNotEmpty) {
+              await tester.runAsync(() => tester.tap(toggle));
+              await tester.pumpAndSettle();
+            }
+          }
+          await tester.runAsync(
+            () => tester.tap(
+              find.byKey(ValueKey('${television ? 'tv-nav' : 'nav'}-$name')),
+            ),
+          );
+          await tester.pumpAndSettle();
+          if (television) {
+            await key(LogicalKeyboardKey.arrowRight);
+            await tester.pumpAndSettle();
+          }
+        }
+
+        await destination('settings');
+        await shot('$name-settings');
+        await tester.runAsync(
+          () => tester.tap(find.byKey(const ValueKey('settings-外观'))),
+        );
+        await shot('$name-settings-appearance');
+        if (television) {
+          final nav = Navigator.of(
+            tester.element(find.byKey(const ValueKey('appearance'))),
+          );
+          await tester.runAsync(() async {
+            nav.pop();
+          });
+          await tester.pumpAndSettle();
+        }
+        if (!television) {
+          await destination('sources');
+          await shot('$name-sources');
+          await destination('plugins');
+          await shot('$name-ask');
+        }
+        await destination('home');
+      }
       if (television) {
         await key(LogicalKeyboardKey.arrowDown);
         await shot('$name-home-rows');
