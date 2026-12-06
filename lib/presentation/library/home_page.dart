@@ -11,17 +11,37 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/file_source.dart';
 import '../../capabilities/library/library_service.dart';
+import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/assistant_action.dart';
 import '../shared/components/media/media_shelf.dart';
+import '../shared/components/surfaces/glass.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import '../shared/foundations/theme/app_background.dart';
+import 'adaptations/desktop/home_hero_desktop.dart';
+import 'adaptations/mobile/home_hero_mobile.dart';
+import 'adaptations/tv/home_hero_tv.dart';
 import 'controllers/home_controller.dart';
+import 'controllers/media_detail_controller.dart';
 import 'media_opener.dart';
 import 'state/home_shelves.dart';
 import 'media_tiles.dart';
-import 'metadata_artwork.dart';
+import 'widgets/home_hero.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
 
-part 'adaptations/tv/home_tv.dart';
+/// A header button of the phone/desktop home ("添加视频").
+class HomeHeaderAction {
+  const HomeHeaderAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.key,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Key? key;
+}
 
 /// Home: VidHub-style shelves — continue watching, recently added, movies
 /// and TV shows — each with an "All · N" entry into a full poster wall.
@@ -34,8 +54,13 @@ class HomePage extends StatefulWidget {
     required this.onResume,
     this.onAddVideo,
     this.revealRevision = 0,
+    this.headerActions = const [],
   });
   final VoidCallback? onAddVideo;
+
+  /// Phone and desktop header buttons; drawn as glass circles over the hero,
+  /// or in the regular page header when there is no hero.
+  final List<HomeHeaderAction> headerActions;
   final int revealRevision;
   final SourceManager sources;
   final LibraryService service;
@@ -68,6 +93,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   HomeShelves get _shelves => _controller.shelves;
   ValueListenable<TickerModeData>? _visible;
   final _scroll = ScrollController();
+  final _hero = HomeHeroController();
 
   void _changed() {
     if (mounted) setState(() {});
@@ -96,13 +122,17 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     }
   }
 
-  void _onVisibility() =>
-      _controller.setVisible(_visible?.value.enabled ?? true);
+  void _onVisibility() {
+    final visible = _visible?.value.enabled ?? true;
+    _controller.setVisible(visible);
+    _hero.setVisible(visible);
+  }
 
   @override
   void dispose() {
     _visible?.removeListener(_onVisibility);
     _controller.dispose();
+    _hero.dispose();
     _scroll.dispose();
     _artwork.dispose();
     super.dispose();
@@ -168,6 +198,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           key: ValueKey(rows[i]['id']),
           autofocus:
               _television &&
+              _shelves.hero.isEmpty &&
               contentType == null &&
               _shelves.continueWatching.isEmpty &&
               i == 0,
@@ -205,7 +236,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         itemCount: shown.length,
         itemBuilder: (_, i) => LibraryResumeTile(
           key: ValueKey(shown[i]['resource_id'] ?? shown[i]['id']),
-          autofocus: _television && i == 0,
+          autofocus: _television && _shelves.hero.isEmpty && i == 0,
           service: widget.service,
           artwork: _artwork,
           row: shown[i],
@@ -215,13 +246,12 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     );
   }
 
-  EdgeInsets get _padding => EdgeInsets.symmetric(
-    horizontal: _television
-        ? 48
-        : MediaQuery.sizeOf(context).width < 600
-        ? 16
-        : 30,
-  );
+  /// On TV the leading inset includes the space the sidebar reserves.
+  EdgeInsets get _padding => _television
+      ? EdgeInsets.only(left: MediaQuery.paddingOf(context).left + 6, right: 48)
+      : EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 600 ? 16 : 30,
+        );
 
   bool get _television => AppExperience.isTelevision(context);
 
@@ -288,61 +318,220 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       );
     }).toList();
     if (empty && statuses.every((s) => s is SizedBox)) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                !_controller.hasFileSources
-                    ? l.libraryNoFileSources
-                    : l.libraryEmptyNoMedia,
-                textAlign: TextAlign.center,
-              ),
-              if (widget.onAddVideo != null) ...[
-                const SizedBox(height: 16),
-                if (_television)
-                  TvAction(
-                    key: const ValueKey('tv-home-add-video'),
-                    autofocus: true,
-                    primary: true,
-                    onPressed: widget.onAddVideo,
-                    child: Text(
-                      l.addVideo,
-                      style: const TextStyle(fontSize: 22),
+      return _framed(
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  !_controller.hasFileSources
+                      ? l.libraryNoFileSources
+                      : l.libraryEmptyNoMedia,
+                  textAlign: TextAlign.center,
+                ),
+                if (widget.onAddVideo != null) ...[
+                  const SizedBox(height: 16),
+                  if (_television)
+                    TvAction(
+                      key: const ValueKey('tv-home-add-video'),
+                      autofocus: true,
+                      primary: true,
+                      onPressed: widget.onAddVideo,
+                      child: Text(
+                        l.addVideo,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                    )
+                  else
+                    ShadButton(
+                      key: const ValueKey('home-add-video-empty'),
+                      onPressed: widget.onAddVideo,
+                      child: Text(l.addVideo),
                     ),
-                  )
-                else
-                  ShadButton(
-                    key: const ValueKey('home-add-video-empty'),
-                    onPressed: widget.onAddVideo,
-                    child: Text(l.addVideo),
-                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
     }
-    return ListView(
+    final heroItems = [
+      for (final row in _shelves.hero) ?HomeHeroItem.of(context, service, row),
+    ];
+    _hero.count = heroItems.length;
+    final hero = heroItems.isEmpty ? null : _heroData(heroItems);
+    final list = ListView(
       key: const PageStorageKey('home'),
       controller: _scroll,
       // Keep the last shelf reachable above the floating bar while allowing
       // earlier shelves to scroll behind its backdrop filter.
       padding: EdgeInsets.only(
-        top: 20,
+        top: hero == null ? 20 : 0,
         bottom: 12 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (_television &&
-            _shelves.continueWatching.isEmpty &&
-            _shelves.recentlyAdded.isNotEmpty)
-          _tvHero(_shelves.recentlyAdded.first),
+        if (hero != null) ...[
+          switch (AppExperience.interactionOf(context)) {
+            AppInteraction.tv => TvHomeHero(data: hero),
+            AppInteraction.mobile => _withHeader(MobileHomeHero(data: hero)),
+            AppInteraction.desktop => _withHeader(
+              DesktopHomeHero(data: hero, inset: _padding.left + 26),
+            ),
+          },
+          SizedBox(height: _television ? 8 : 4),
+        ],
         ...statuses,
         ...shelves,
       ],
     );
+    if (hero == null) return _framed(list);
+    if (_television) return list;
+    // The hero runs under the status bar; once it has scrolled away, a strip
+    // of page colour keeps the status bar legible over the shelves.
+    final top = MediaQuery.paddingOf(context).top;
+    final background = ShadTheme.of(context).colorScheme.background;
+    return AppBackground(
+      child: Stack(
+        children: [
+          MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: list,
+          ),
+          if (top > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: top,
+              child: IgnorePointer(
+                child: ListenableBuilder(
+                  listenable: _scroll,
+                  builder: (_, _) => Opacity(
+                    opacity: _scroll.hasClients
+                        ? ((_scroll.offset - 240) / 80).clamp(0.0, 1.0)
+                        : 0,
+                    child: ColoredBox(color: background),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Without a hero, phones and desktops keep the regular page header.
+  Widget _framed(Widget body) => _television
+      ? body
+      : AppPage(
+          bottomSafeArea: false,
+          pageContext: const PageContextData(pageType: 'home'),
+          title: Text(AppLocalizations.of(context).home),
+          trailing: [
+            for (final action in widget.headerActions)
+              Tooltip(
+                message: action.tooltip,
+                child: Semantics(
+                  label: action.tooltip,
+                  button: true,
+                  excludeSemantics: true,
+                  child: ShadIconButton.ghost(
+                    key: action.key,
+                    width: 40,
+                    height: 40,
+                    icon: Icon(action.icon),
+                    onPressed: action.onPressed,
+                  ),
+                ),
+              ),
+          ],
+          body: body,
+        );
+
+  /// The large title and header buttons float over the top of the hero and
+  /// scroll away with it.
+  Widget _withHeader(Widget hero) {
+    final mobile =
+        AppExperience.interactionOf(context) == AppInteraction.mobile;
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        hero,
+        Positioned(
+          top: top + (mobile ? 6 : 14),
+          left: _padding.left + (mobile ? 4 : 26),
+          right: _padding.right + (mobile ? 0 : 14),
+          child: Row(
+            children: [
+              if (mobile)
+                Text(
+                  AppLocalizations.of(context).home,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.6,
+                    shadows: [Shadow(blurRadius: 12, color: Color(0x66000000))],
+                  ),
+                ),
+              const Spacer(),
+              for (final action in widget.headerActions) ...[
+                GlassIconButton(
+                  key: action.key,
+                  icon: action.icon,
+                  tooltip: action.tooltip,
+                  size: 38,
+                  onPressed: action.onPressed,
+                ),
+                const SizedBox(width: 10),
+              ],
+              AssistantButton(
+                builder: (context, action) => GlassIconButton(
+                  icon: AppIcons.assistant,
+                  tooltip: action.label,
+                  size: 38,
+                  onPressed: () => action.open(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  HomeHeroData _heroData(List<HomeHeroItem> items) {
+    final l = AppLocalizations.of(context);
+    final resuming = {for (final row in _shelves.continueWatching) row['id']};
+    return HomeHeroData(
+      items: items,
+      controller: _hero,
+      artwork: _artwork,
+      onPlay: _playHero,
+      onDetails: (item) => openDetail(item.row),
+      playLabel: (item) =>
+          resuming.contains(item.id) ? l.continueWatching : l.play,
+    );
+  }
+
+  /// Plays the featured movie, or the series' next episode; a choice of
+  /// versions goes through the detail page instead.
+  Future<void> _playHero(HomeHeroItem item) async {
+    final detail = MediaDetailController(
+      service: widget.service,
+      media: item.row,
+    );
+    final target = detail.series ? detail.nextEpisode() : detail.id;
+    final versions = target == null ? null : detail.versions(target);
+    detail.dispose();
+    if (versions != null && versions.length == 1) {
+      await playResource(context, versions.first);
+    } else {
+      await openDetail(item.row);
+    }
   }
 
   final _expandedScanErrors = <Object>{};

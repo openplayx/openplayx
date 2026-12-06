@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>OpenPlayX 电脑端重设计 · 效果图</title>
+<style>body{margin:0;background:#0d0e10;color:#eee;font:15px/1.6 -apple-system,"PingFang SC",sans-serif}main{max-width:1500px;margin:auto;padding:32px}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:44px 0 8px}p.lead{color:#9a9ba1;max-width:1100px}figure{margin:0}img{display:block;width:100%;border-radius:10px;box-shadow:0 10px 30px #0008}figcaption{color:#b4b5bb;margin-top:10px;max-width:1100px}figcaption b{color:#fff}ul{margin:6px 0 0;padding-left:20px}
+nav.sw{display:flex;gap:8px;margin:0 0 22px}nav.sw a{color:#d8d8dc;text-decoration:none;padding:5px 14px;border-radius:16px;background:#ffffff12;font-size:14px}nav.sw a.on{background:#f5f5f7;color:#111;font-weight:600}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:start}.ph img{border-radius:28px}</style>
+<main>
+<nav class="sw"><a href="index.html">电视端</a><a href="phone.html">手机端</a><a href="desktop.html" class="on">电脑端</a></nav>
+
+<h1>OpenPlayX 电脑端 · 参照 Mac 版 Apple TV 重设计（效果图）</h1>
+<p class="lead">参照 learn-app 里 Mac Apple TV App 的真机复原（m01–m20）：贴住窗口左边的整高侧栏（只有左侧随窗口圆角，右侧是直边分隔线，搜索是第一项）、内容区通栏主推、下方内容行；播放器是整窗视频加玻璃胶囊控件和弹出菜单。Windows / Linux 用同一套布局，只把红绿灯换成各自的窗口按钮。图片是示意素材，片名是虚构的；App 代码还没改。</p>
+
+<h2>1 · 首页</h2>
+<figure><img src="renders/desktop-home.png"><figcaption><b>侧栏</b>：贴住窗口左边、整高，左侧圆角跟随窗口，右侧直边加细分隔线，红绿灯在侧栏里（同 Mac 版 Apple TV）。第一项是搜索（⌘K）、首页 / 电影 / 剧集；“来源”分组直接列出每个来源和状态点，点进去只看这个来源的内容；问问、设置在下面，账户在底部。<b>主推</b>是内容区通栏背景图，随机 5 部，鼠标悬停显示左右箭头，圆点可点。下面是继续观看（悬停放大）和最近添加。</figcaption></figure>
+
+<h2>2 · 详情</h2>
+<figure><img src="renders/desktop-detail.png"><figcaption>背景图 + Logo + 元数据标签；主按钮“继续播放 S1·E3”，旁边“版本 · 4K HDR”下拉、同步记录、更多。季切换是药丸按钮，分集卡片悬停时出现播放按钮，已看的显示满进度。</figcaption></figure>
+
+<h2>3 · 播放器</h2>
+<figure><img src="renders/desktop-player.png"><figcaption>整窗视频。左上画中画 / 投屏 / 全屏，右上音量滑块；中间 −10 / 暂停 / +10；片名左下，右下一组 4 个圆钮（字幕、音频、倍速、版本），时间轴是通栏玻璃胶囊。菜单从按钮上方弹出，<b>✓ 是当前选择、浅底是鼠标悬停</b>。底部提示快捷键：空格、←/→、F、S。</figcaption></figure>
+
+<h2>4 · 来源</h2>
+<figure><img src="renders/desktop-sources.png"><figcaption>来源用卡片网格，显示地址、视频数、容量、上次扫描；扫描中的卡片带进度条。下面是“添加来源”大按钮（列出支持的协议，可以用手机扫码填写）和扫描/刮削设置。</figcaption></figure>
+
+<h2>5 · 问问</h2>
+<figure><img src="renders/desktop-ask.png"><figcaption>居中的对话列，回答里直接嵌片库影片卡片，可以一键播放；输入框悬浮在底部。</figcaption></figure>
+
+<h2>6 · 设置</h2>
+<figure><img src="renders/desktop-settings.png"><figcaption>参照 macOS 系统设置：左边分类（账户与空间、共享与同步、播放、字幕与音频、元数据、问问、外观、关于），右边是分组表单。示例页展示账户订阅、空间成员和设备、同步开关、中继连接与流量。</figcaption></figure>
+</main></html>

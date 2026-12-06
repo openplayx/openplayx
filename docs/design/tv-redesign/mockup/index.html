@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>OpenPlayX TV 重设计 · 效果图</title>
+<style>body{margin:0;background:#0d0e10;color:#eee;font:15px/1.6 -apple-system,"PingFang SC",sans-serif}main{max-width:1500px;margin:auto;padding:32px}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:44px 0 8px}p.lead{color:#9a9ba1;max-width:1100px}figure{margin:0}img{display:block;width:100%;border-radius:10px;box-shadow:0 10px 30px #0008}figcaption{color:#b4b5bb;margin-top:10px;max-width:1100px}figcaption b{color:#fff}.pair{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}ul{margin:6px 0 0;padding-left:20px}nav.sw{display:flex;gap:8px;margin:0 0 22px}nav.sw a{color:#d8d8dc;text-decoration:none;padding:5px 14px;border-radius:16px;background:#ffffff12;font-size:14px}nav.sw a.on{background:#f5f5f7;color:#111;font-weight:600}</style>
+<main>
+<nav class="sw"><a href="index.html" class="on">电视端</a><a href="phone.html">手机端</a><a href="desktop.html">电脑端</a></nav>
+<h1>OpenPlayX TV 端 · 按 Apple TV 模式重设计（效果图）</h1>
+<p class="lead">HTML 效果图，图片为程序生成的示意素材，片名都是虚构的。参照 learn-app 的 Apple TV 真机复原（尤其是 s039 首页主推、s040 首页下滚）。Android TV 与 Apple TV 共用同一套 Flutter TV 界面。这一版只是方向确认，还没有改 App 代码。</p>
+
+<h2>1 · 首页：全屏主推轮播</h2>
+<figure><img src="renders/home-hero.png"><figcaption><b>从片库随机挑 5 部已刮削的电影/剧集</b>做全屏轮播，约 8 秒自动切换，焦点在主推按钮上时左右键手动切换。左上角是当前页面的小标签（‹ 首页），不再占用整行导航。主操作是白底药丸“播放”（有进度时改为“继续播放”），旁边是圆形“详情”。底部露出“继续观看”第一排，提示下面还有内容。
+<ul><li>焦点统一为：白底深色字 + 轻微放大 + 投影；去掉现在的橙色描边和橙色主按钮。</li><li>没有刮削图的片子不进入轮播；片库为空时显示添加来源的引导。</li></ul></figcaption></figure>
+
+<h2>2 · 首页下滚：主推收起为顶部横条</h2>
+<figure><img src="renders/home-rows.png"><figcaption>按 ↓ 进入内容行后，主推区收缩成顶部约 30% 的横条（对应 Apple TV s040）。<b>继续观看</b>用 16:9 卡片，把播放进度和“还剩多少 / S1·E3”放在卡片图片里；聚焦卡片放大 1.1 倍并加细浅描边。下面依次是最近添加、电影、剧集等海报行。按 ↑ 回到全屏主推。</figcaption></figure>
+
+<h2>3 · 侧边导航</h2>
+<figure><img src="renders/sidebar.png"><figcaption>在页面最左侧按 ← 或在顶层按返回键时，左侧滑出半透明侧栏，背景模糊但保留上下文。入口：搜索、首页、电影、剧集、来源、问问、设置（搜索、电影、剧集是新增的建议入口，可以先不做）。选中某项后侧栏收起，焦点落到新页面的第一个内容。替代现在顶部常驻的横排标签。</figcaption></figure>
+
+<h2>4 · 详情页（剧集）</h2>
+<figure><img src="renders/detail.png"><figcaption>全屏背景图，片名 Logo 和元数据在左下，标签显示 4K / 杜比视界 / CC。主按钮直接是“继续播放 S1·E3”，下面带进度；“版本”按钮显示当前选中的版本（多来源/多分辨率时打开选择面板）。演职人员和来源放在右侧小字。底部露出第一季分集。</figcaption></figure>
+<figure style="margin-top:24px"><img src="renders/detail-episodes.png"><figcaption>向下进入分集：季切换（第 1 季 / 第 2 季 / 花絮）是一排药丸按钮，下面是分集卡片，已看完的显示满进度条。<b>图片和文字说明是两层焦点</b>（参照 Apple TV s013/s014）。再往下是演职人员。</figcaption></figure>
+
+<h2>5 · 播放器</h2>
+<figure><img src="renders/player.png"><figcaption>去掉现在底部一整排“-10s / 暂停 / +10s / 音轨 / 字幕 / 1×”文字按钮。改成 Apple TV 的方式：片名和时间轴在底部，播放/暂停与快进快退交给遥控器（确认键暂停，左右键跳转，滑动拖动），右下角只保留 4 个圆形按钮：字幕、音频、倍速、版本。菜单是浮在按钮上方的玻璃面板，<b>焦点（白底）和当前选择（✓）分开显示</b>（参照 s020）。</figcaption></figure>
+
+<h2>6 · 来源 / 设置</h2>
+<figure><img src="renders/sources.png"><figcaption>采用 tvOS 设置的样式：左边是大图标加一句说明，右边是带当前值的列表行，聚焦行白底。来源列表、添加来源、扫码添加、重新扫描都在这一页。设置页用同一套样式。</figcaption></figure>
+
+<h2>7 · 手机端和电脑端的随机轮播</h2>
+<div class="pair"><figure><img src="renders/phone.png"><figcaption>手机：顶部全宽主推，左右滑动切换，样式和 TV 一致但居中排版。</figcaption></figure>
+<figure><img src="renders/desktop.png"><figcaption>电脑：内容区顶部一张圆角主推卡片，鼠标悬停时显示左右箭头，圆点可以点击切换。三端共用同一套随机选片逻辑（每次启动重新抽取，同一次运行内保持不变）。</figcaption></figure></div>
+</main></html>

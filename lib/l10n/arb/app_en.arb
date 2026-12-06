@@ -649,6 +649,10 @@
     }
   },
   "recentlyAdded": "Recently added",
+  "homeFeatured": "Featured",
+  "@homeFeatured": {"description": "Badge above the randomly featured title on the home hero."},
+  "homeHeroDetails": "Details",
+  "@homeHeroDetails": {"description": "Secondary home hero button opening the featured title's detail page."},
   "tvShows": "TV shows",
   "seasonCount": "{n, plural, =1{1 season} other{{n} seasons}}",
   "@seasonCount": {

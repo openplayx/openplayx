@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../navigation/app_destination.dart';
-import '../../../shared/foundations/tokens/app_metrics.dart';
-import '../../../shared/foundations/tokens/app_spacing.dart';
+import '../../../shared/foundations/tokens/app_motion.dart';
 
+/// Desktop sidebar in the manner of the Mac TV app: full height and flush
+/// with the window's leading edge (only the window's own corner is rounded),
+/// a hairline divider on the trailing side, tinted icons, and a quiet rounded
+/// fill for the current page. On macOS the window controls sit at its top.
 class AppSidebar extends StatelessWidget {
   const AppSidebar({
     super.key,
@@ -15,32 +19,37 @@ class AppSidebar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
   final bool compact;
+
+  /// Room for the macOS traffic lights drawn over the full-size content view.
+  static double get windowControlsInset =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS ? 52 : 14;
+
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    // A leading cutout (a phone on its side) widens the bar instead of
+    // squeezing its items.
+    final inset = MediaQuery.paddingOf(context).left;
     return Container(
-      width: compact ? 80 : 208,
+      width: (compact ? 76 : 220) + inset,
       decoration: BoxDecoration(
-        color: theme.colorScheme.card,
+        color: Color.alphaBlend(
+          theme.colorScheme.foreground.withValues(alpha: dark ? .05 : .035),
+          theme.colorScheme.background,
+        ),
         border: BorderDirectional(
-          end: BorderSide(color: theme.colorScheme.border),
+          end: BorderSide(color: theme.colorScheme.border, width: .5),
         ),
       ),
       child: SafeArea(
+        right: false,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+          padding: EdgeInsets.fromLTRB(10, windowControlsInset, 10, 12),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: Text(
-                compact ? 'OPX' : 'OpenPlayX',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.h4,
-              ),
-            ),
             for (final destination in AppDestination.values)
               Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.only(bottom: 2),
                 child: _NavigationItem(
                   destination: destination,
                   selected: selected == destination.index,
@@ -55,7 +64,7 @@ class AppSidebar extends StatelessWidget {
   }
 }
 
-class _NavigationItem extends StatelessWidget {
+class _NavigationItem extends StatefulWidget {
   const _NavigationItem({
     required this.destination,
     required this.selected,
@@ -65,41 +74,79 @@ class _NavigationItem extends StatelessWidget {
   final AppDestination destination;
   final bool selected, compact;
   final VoidCallback onPressed;
+
+  @override
+  State<_NavigationItem> createState() => _NavigationItemState();
+}
+
+class _NavigationItemState extends State<_NavigationItem> {
+  bool _hover = false;
+
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-    final label = destination.label(context);
-    final content = Row(
-      mainAxisAlignment: compact
-          ? MainAxisAlignment.center
-          : MainAxisAlignment.start,
-      children: [
-        Icon(destination.icon, size: 20),
-        if (!compact) ...[
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(label)),
+    final colors = ShadTheme.of(context).colorScheme;
+    final label = widget.destination.label(context);
+    final selected = widget.selected;
+    final item = AnimatedContainer(
+      duration: AppMotion.duration(context, AppMotion.feedback),
+      height: widget.compact ? 44 : 34,
+      padding: EdgeInsets.symmetric(horizontal: widget.compact ? 0 : 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: selected
+            ? colors.foreground.withValues(alpha: .1)
+            : _hover
+            ? colors.foreground.withValues(alpha: .05)
+            : Colors.transparent,
+      ),
+      child: Row(
+        mainAxisAlignment: widget.compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        children: [
+          Icon(widget.destination.icon, size: 18, color: colors.primary),
+          if (!widget.compact) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: colors.foreground,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
     return Semantics(
-      key: ValueKey('nav-${destination.name}'),
+      key: ValueKey('nav-${widget.destination.name}'),
       selected: selected,
       button: true,
-      label: compact ? label : null,
+      label: widget.compact ? label : null,
       child: Tooltip(
-        message: compact ? label : '',
-        child: ShadButton.ghost(
-          width: double.infinity,
-          expands: true,
-          height: AppMetrics.touchTarget,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.md,
+        message: widget.compact ? label : '',
+        child: FocusableActionDetector(
+          mouseCursor: SystemMouseCursors.click,
+          onShowHoverHighlight: (v) => setState(() => _hover = v),
+          onShowFocusHighlight: (v) => setState(() => _hover = v),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                widget.onPressed();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: item,
           ),
-          backgroundColor: selected ? theme.colorScheme.accent : null,
-          foregroundColor: selected ? theme.colorScheme.accentForeground : null,
-          onPressed: onPressed,
-          child: content,
         ),
       ),
     );

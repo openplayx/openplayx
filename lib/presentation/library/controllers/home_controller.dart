@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/library/file_source.dart';
+import '../state/home_hero.dart';
 import '../state/home_shelves.dart';
 
 /// Home snapshots use the read worker for file databases, refresh only while
@@ -82,6 +83,7 @@ class HomeController extends ChangeNotifier {
         recentlyAdded: _shelves.recentlyAdded,
         movies: _shelves.movies,
         series: _shelves.series,
+        hero: _shelves.hero,
       );
       notifyListeners();
       return;
@@ -107,17 +109,20 @@ class HomeController extends ChangeNotifier {
       _posterRevision = revision;
       await _loadScanStatesAsync();
       final resume = await service.continueWatchingAsync();
+      final hero = await _heroAsync(rows[1], rows[2]);
       if (_disposed || generation != _generation) return;
       _shelves = HomeShelves(
         continueWatching: resume,
         recentlyAdded: rows[0],
         movies: rows[1],
         series: rows[2],
+        hero: hero,
       );
       for (final page in [
         _shelves.recentlyAdded,
         _shelves.movies,
         _shelves.series,
+        _shelves.hero,
       ]) {
         for (final row in page) {
           _boost(row['id'] as String);
@@ -171,22 +176,99 @@ class HomeController extends ChangeNotifier {
     _loadScanStates();
     List<dynamic> posters(String? contentType) =>
         service.query(contentType: contentType, limit: shelfLimit);
+    final movies = posters('movie'), series = posters('series');
     final shelves = HomeShelves(
       continueWatching: service.continueWatching(limit: 200),
       recentlyAdded: posters(null),
-      movies: posters('movie'),
-      series: posters('series'),
+      movies: movies,
+      series: series,
+      hero: _hero([
+        _heroPool('movie', movies, (offset) {
+          return service.query(contentType: 'movie', offset: offset, limit: 1);
+        }),
+        _heroPool('series', series, (offset) {
+          return service.query(contentType: 'series', offset: offset, limit: 1);
+        }),
+      ]),
     );
     for (final rows in [
       shelves.recentlyAdded,
       shelves.movies,
       shelves.series,
+      shelves.hero,
     ]) {
       for (final row in rows) {
         _boost(row['id'] as String);
       }
     }
     return shelves;
+  }
+
+  bool _hasBackdrop(dynamic row) =>
+      service.metadata.selectedArtwork(row['id'] as String, type: 'backdrop') !=
+      null;
+
+  /// The newest page of [kind] plus a few rows at random library positions.
+  List<dynamic> _heroPool(
+    String kind,
+    List<dynamic> first,
+    List<dynamic> Function(int offset) at,
+  ) {
+    final pool = {for (final row in first) row['id']: row};
+    final total = first.isEmpty
+        ? 0
+        : first.first['total'] as int? ?? first.length;
+    for (final offset in HomeHeroPicker.offsets(total, kind: kind)) {
+      if (offset < first.length) continue;
+      for (final row in at(offset)) {
+        pool[row['id']] = row;
+      }
+    }
+    return pool.values.toList();
+  }
+
+  Future<List<dynamic>> _heroAsync(
+    List<dynamic> movies,
+    List<dynamic> series,
+  ) async {
+    final extra = <String, List<dynamic>>{};
+    for (final (kind, first) in [('movie', movies), ('series', series)]) {
+      final total = first.isEmpty
+          ? 0
+          : first.first['total'] as int? ?? first.length;
+      extra[kind] = [
+        for (final offset in HomeHeroPicker.offsets(total, kind: kind))
+          if (offset >= first.length)
+            ...await service.queryAsync(
+              contentType: kind,
+              offset: offset,
+              limit: 1,
+              includeTotal: false,
+            ),
+      ];
+      if (_disposed || service.isClosing) return const [];
+    }
+    return _hero([
+      [...movies, ...extra['movie']!],
+      [...series, ...extra['series']!],
+    ]);
+  }
+
+  /// Featured rows: backdrop art required, see [HomeHeroPicker.pick].
+  List<dynamic> _hero(List<List<dynamic>> pools) {
+    final byId = <String, dynamic>{};
+    final groups = <List<String>>[];
+    for (final pool in pools) {
+      final ids = <String>[];
+      for (final row in pool) {
+        final id = row['id'] as String;
+        if (byId.containsKey(id) || !_hasBackdrop(row)) continue;
+        byId[id] = row;
+        ids.add(id);
+      }
+      groups.add(ids);
+    }
+    return [for (final id in HomeHeroPicker.pick(groups)) byId[id]];
   }
 
   /// Whether any file source exists (explains an empty home).

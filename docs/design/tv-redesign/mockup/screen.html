@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>OpenPlayX TV · Apple TV 模式效果图</title>
+<style>
+:root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;--muted:#a9abb1;--glass:rgba(80,80,86,.55);--menu:rgba(44,44,48,.86);--focus:#f8f8f8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;font-family:var(--font);color:#f5f5f7;-webkit-font-smoothing:antialiased}
+.tv{position:relative;width:1920px;height:1080px;overflow:hidden;background:#17181b}
+.abs{position:absolute}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.scrim-l{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 38%,transparent 62%),linear-gradient(0deg,rgba(14,15,17,.95) 0%,transparent 42%)}
+.chip-nav{position:absolute;left:38px;top:40px;height:48px;padding:0 22px 0 14px;border-radius:24px;background:var(--glass);backdrop-filter:blur(30px);display:flex;align-items:center;gap:10px;font-size:25px;font-weight:600}
+.chip-nav .ico{width:34px;height:34px;border-radius:17px;background:#ffffff26;display:grid;place-items:center}
+.chev{opacity:.8;font-size:28px;margin-right:2px}
+.badge{display:inline-block;border:2px solid #ffffffb0;border-radius:10px;padding:4px 12px;font-size:22px;font-weight:600}
+.meta{font-size:27px;color:#e6e6ea;display:flex;gap:14px;align-items:center}
+.meta .tag{border:1.5px solid #ffffffa0;border-radius:6px;padding:0 7px;font-size:19px;font-weight:700;line-height:26px}
+.overview{font-size:27px;line-height:1.35;color:#c9cad0}
+.btn{height:72px;border-radius:36px;padding:0 34px;display:inline-flex;align-items:center;gap:12px;font-size:30px;font-weight:600;background:var(--glass);backdrop-filter:blur(30px);color:#fff}
+.btn.f{background:var(--focus);color:#1d1d1f;box-shadow:0 14px 36px #0007;transform:scale(1.06)}
+.circle{width:72px;height:72px;border-radius:36px;display:inline-grid;place-items:center;background:var(--glass);backdrop-filter:blur(30px)}
+.circle.f{background:var(--focus);color:#1d1d1f;transform:scale(1.08)}
+.circle svg,.btn svg{width:34px;height:34px}
+.row-title{font-size:32px;font-weight:600;color:#c4c5ca;letter-spacing:-.01em}
+.card{position:absolute;border-radius:14px;overflow:hidden;background:#333 center/cover;box-shadow:0 6px 18px #0005}
+.card.f{transform:scale(1.1);box-shadow:0 26px 50px #000c;outline:2px solid #ffffff55;z-index:3}
+.card .cap{position:absolute;left:0;right:0;bottom:0;padding:44px 18px 14px;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent);display:flex;align-items:center;gap:12px;font-size:21px;font-weight:600}
+.prog{width:44px;height:5px;border-radius:3px;background:#ffffff55;position:relative}.prog i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:#fff}
+.dots{position:absolute;display:flex;gap:12px;align-items:center}.dots i{width:9px;height:9px;border-radius:5px;background:#ffffff66}.dots i.on{width:26px;background:#fff}
+.focus-hint{position:absolute;right:40px;bottom:30px;font-size:18px;color:#ffffff70}
+.sidebar{position:absolute;left:30px;top:30px;bottom:30px;width:380px;border-radius:36px;background:rgba(48,48,52,.72);backdrop-filter:blur(50px) saturate(1.4);padding:36px 18px}
+.side-item{height:68px;border-radius:34px;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:28px;font-weight:500;color:#e8e8ec}
+.side-item.f{background:var(--focus);color:#1d1d1f;font-weight:600}
+.side-item.sel:not(.f){background:#ffffff1f}
+.side-item svg{width:30px;height:30px}
+.blurwrap{position:absolute;inset:0;filter:blur(18px) brightness(.6);transform:scale(1.04)}
+.panel{position:absolute;border-radius:40px;background:var(--menu);backdrop-filter:blur(40px) saturate(1.3);padding:26px 20px;box-shadow:0 24px 60px #0008}
+.mi{height:64px;border-radius:32px;display:flex;align-items:center;padding:0 24px;font-size:27px;gap:14px}
+.mi.f{background:var(--focus);color:#1d1d1f;font-weight:600}
+.mi .chk{width:26px;text-align:center}
+.mh{font-size:22px;color:#9a9ba1;padding:10px 24px 6px;font-weight:600}
+.set-row{position:absolute;left:1040px;width:800px;height:76px;border-radius:20px;display:flex;align-items:center;padding:0 30px;font-size:31px;background:#ffffff10}
+.set-row .v{margin-left:auto;color:#8e8f95;font-size:29px}
+.set-row.f{background:var(--focus);color:#1d1d1f;transform:scale(1.03);box-shadow:0 16px 40px #0007}
+.set-row.f .v{color:#55555a}
+.note{position:absolute;right:28px;top:28px;background:#ff9f0ae6;color:#1b1203;font-size:18px;font-weight:700;padding:6px 14px;border-radius:10px}
+</style>
+<link rel="stylesheet" href="devices.css">
+<body>
+<div id="root"></div>
+<script>
+const A='art/';
+const I={
+play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2v.6"/></svg>',
+chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>',
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>',
+search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',
+tvs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m9 2 3 4 3-4M8 21h8"/></svg>',
+folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+sub:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="13" rx="3"/><path d="M6.5 10h4M13 10h4.5M6.5 14h7M16 14h1.5"/></svg>',
+audio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9q3 3 0 6M18.5 6.5q6 5.5 0 11"/></svg>',
+speed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 17a8 8 0 1 1 15 0"/><path d="m12 13 4-4"/></svg>',
+layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 4 9 5-9 5-9-5z"/><path d="m3 14 9 5 9-5"/></svg>',
+plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const titles=['远山来信','北岸灯塔','夜航者','雾林','沙海','极光站','第七个冬天','霓虹边境'];
+const h=(s)=>s;
+function navChip(label,icon=I.home){return `<div class="chip-nav"><span class="chev">‹</span><span class="ico" style="width:34px;height:34px">${icon.replace('<svg','<svg style="width:22px;height:22px"')}</span>${label}</div>`}
+function cw(i,x,y,w,hh,f,label,p){return `<div class="card${f?' f':''}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background-image:url(${A}still${i}.jpg)"><div class="cap">${I.play.replace('<svg','<svg style="width:20px;height:20px"')}<span class="prog"><i style="width:${p}%"></i></span>${label}</div></div>`}
+function poster(i,x,y,w,hh,f){return `<div class="card${f?' f':''}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background-image:url(${A}poster${i}.jpg)"></div>`}
+const cwLabels=['还剩 52 分钟','S1 · E3 · 还剩 38 分钟','还剩 1 小时 05 分','S2 · E1 · 还剩 44 分钟','还剩 16 分钟','S1 · E7'];
+function cwRow(y,focus){let s='';for(let j=0;j<6;j++)s+=cw((j+1)%8,80+j*380,y,340,191,focus===j,cwLabels[j],[30,62,15,80,90,45][j]);return s}
+
+const screens={
+'home-hero':()=>`<div class="tv">
+ <div class="bg" style="background-image:url(${A}backdrop0.jpg)"></div><div class="scrim-l"></div>
+ ${navChip('首页')}
+ <div class="abs" style="left:80px;top:330px;width:760px">
+  <span class="badge">片库精选 · 随机</span>
+  <img src="${A}logo0.png" style="display:block;height:150px;margin:24px 0 14px -6px">
+  <div class="meta"><span>电影</span>·<span>剧情</span>·<span>2026</span>·<span>2 小时 04 分</span><span class="tag">4K</span><span class="tag">HDR</span><span>★ 8.2</span></div>
+  <p class="overview" style="margin-top:18px;width:680px">沿着山脊与海岸，寻找一段被时间遗忘的旅程。一次意外的相遇，让远方的故事重新开始。</p>
+  <div style="display:flex;gap:22px;align-items:center;margin-top:36px">
+   <span class="btn f">${I.play}播放</span><span class="circle">${I.info}</span><span class="circle" style="background:none">${I.chev}</span>
+  </div>
+  <p style="margin-top:16px;font-size:21px;color:#9fa0a6">来自 家庭 NAS · SMB</p>
+ </div>
+ <div class="dots" style="left:880px;top:900px"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+ <div class="row-title abs" style="left:80px;top:950px">继续观看</div>
+ ${cwRow(1010,-1)}
+</div>`,
+'home-rows':()=>`<div class="tv" style="background:linear-gradient(90deg,#1f2124,#2c2e33 45%,#36373a)">
+ <div class="abs" style="left:0;top:0;width:1920px;height:325px;overflow:hidden"><div class="bg" style="background-image:url(${A}backdrop0.jpg);background-position:center 70%"></div><div class="bg" style="background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.2) 60%)"></div></div>
+ <div class="abs" style="left:80px;top:40px"><img src="${A}logo0.png" style="height:84px"></div>
+ <div class="abs" style="left:80px;top:150px;display:flex;gap:18px;align-items:center"><span class="btn" style="height:62px;font-size:26px">${I.play}播放</span><span class="circle" style="width:62px;height:62px">${I.info}</span></div>
+ <div class="dots" style="left:880px;top:280px"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+ <div class="row-title abs" style="left:80px;top:368px">继续观看</div>
+ ${cwRow(432,0)}
+ <div class="row-title abs" style="left:80px;top:705px">最近添加</div>
+ ${[0,1,2,3,4,5,6].map(j=>poster((j+2)%8,80+j*260,770,232,348,false)).join('')}
+</div>`,
+'sidebar':()=>`<div class="tv"><div class="blurwrap">${screens['home-hero']().replace('<div class="tv">','<div style="position:absolute;inset:0">')}</div>
+ <div class="sidebar">
+  <div style="display:flex;align-items:center;gap:16px;padding:0 20px 26px"><div style="width:54px;height:54px;border-radius:27px;background:linear-gradient(135deg,#ff9f0a,#ff375f);display:grid;place-items:center;font-weight:800;font-size:24px">X</div><div><div style="font-size:26px;font-weight:600">OpenPlayX</div><div style="font-size:19px;color:#9fa0a6">平台账户已登录</div></div></div>
+  ${[['搜索',I.search],['首页',I.home,1,1],['电影',I.film],['剧集',I.tvs],['来源',I.folder],['问问',I.chat],['设置',I.gear]].map(([l,ic,f,sel])=>`<div class="side-item${f?' f':''}${sel?' sel':''}">${ic}${l}</div>`).join('<div style="height:8px"></div>')}
+ </div>
+</div>`,
+'detail':()=>`<div class="tv">
+ <div class="bg" style="background-image:url(${A}backdrop1.jpg)"></div><div class="scrim-l"></div>
+ ${navChip('首页')}
+ <div class="abs" style="left:80px;top:420px;width:900px">
+  <img src="${A}logo1.png" style="display:block;height:140px;margin:0 0 18px -6px">
+  <div class="meta"><span>剧集</span>·<span>悬疑</span>·<span>2025</span>·<span>2 季</span><span class="tag">4K</span><span class="tag">杜比视界</span><span class="tag">CC</span></div>
+  <p class="overview" style="margin-top:18px;width:760px">风暴季来临前，灯塔看守人收到一封寄往二十年前的信。北岸小镇的每个人，似乎都在守着同一个秘密。</p>
+  <div style="display:flex;gap:22px;align-items:center;margin-top:36px"><span class="btn f">${I.play}继续播放 S1 · E3</span><span class="btn">${I.layers}版本 · 4K HDR</span><span class="circle">${I.info}</span></div>
+  <div style="margin-top:18px;display:flex;align-items:center;gap:14px;font-size:21px;color:#a6a7ad"><span class="prog" style="width:180px"><i style="width:40%"></i></span>第 3 集 · 还剩 38 分钟</div>
+ </div>
+ <div class="abs" style="left:1340px;top:780px;width:500px;font-size:23px;line-height:1.5;color:#9c9da3">主演 林初 · 周默 · 何远<br>导演 唐一舟<br>来源 家庭 NAS · Jellyfin</div>
+ <div class="row-title abs" style="left:80px;top:975px">第 1 季</div>
+ ${[0,1,2,3,4].map(j=>`<div class="card" style="left:${80+j*380}px;top:1030px;width:350px;height:197px;background-image:url(${A}ep${j}.jpg)"></div>`).join('')}
+</div>`,
+'detail-episodes':()=>`<div class="tv" style="background:#141518">
+ <div class="abs" style="left:0;top:0;width:1920px;height:420px;overflow:hidden"><div class="bg" style="background-image:url(${A}backdrop1.jpg);filter:blur(2px) brightness(.55)"></div><div class="bg" style="background:linear-gradient(0deg,#141518,transparent 70%)"></div></div>
+ <div class="abs" style="left:0;right:0;top:60px;text-align:center"><img src="${A}logo1.png" style="height:96px"></div>
+ <div class="abs" style="left:80px;top:220px;display:flex;gap:14px">${['第 1 季','第 2 季','花絮'].map((l,i)=>`<span class="btn" style="height:58px;font-size:25px;padding:0 28px;${i===0?'background:#ffffff3a':''}">${l}</span>`).join('')}</div>
+ ${[0,1,2,3,4].map(j=>{const f=j===2;const x=80+j*450;return `<div class="card${f?' f':''}" style="left:${x}px;top:330px;width:420px;height:236px;background-image:url(${A}ep${j}.jpg)">${j<2?'<div class="cap" style="padding:30px 14px 10px"><span class="prog" style="width:390px"><i style="width:100%"></i></span></div>':j===2?'<div class="cap" style="padding:30px 14px 10px"><span class="prog" style="width:390px"><i style="width:40%"></i></span></div>':''}</div>
+ <div class="abs" style="left:${x}px;top:${f?592:582}px;width:420px;${f?'':'opacity:.75'}"><div style="font-size:20px;color:#9fa0a6">第 ${j+1} 集 · ${[48,51,46,52,49][j]} 分钟</div><div style="font-size:26px;font-weight:600;margin:6px 0">${['风暴前夜','回信','第三盏灯','退潮','守望者'][j]}</div><div style="font-size:21px;line-height:1.4;color:#a9aab0">${['看守人在旧档案里找到一封未寄出的信。','小镇邮局收到来自过去的地址。','灯塔第三层的灯在午夜自行亮起。','退潮后，海滩上露出一艘旧船的残骸。','所有线索都指向同一个夜晚。'][j]}</div></div>`}).join('')}
+ <div class="row-title abs" style="left:80px;top:760px">演职人员</div>
+ ${[0,1,2,3,4,5,6].map(j=>`<div class="abs" style="left:${80+j*250}px;top:815px;width:190px;text-align:center"><div style="width:150px;height:150px;margin:0 auto;border-radius:75px;background:url(${A}still${(j+4)%8}.jpg) center/cover;filter:saturate(.7)"></div><div style="font-size:23px;margin-top:14px">${['林初','周默','何远','苏棠','陈野','唐一舟','许知'][j]}</div><div style="font-size:19px;color:#8e8f95">${['饰 灯塔看守人','饰 邮差','饰 渔夫','饰 记者','饰 镇长','导演','编剧'][j]}</div></div>`).join('')}
+</div>`,
+'player':()=>`<div class="tv" style="background:#000">
+ <div class="bg" style="background-image:url(${A}backdrop2.jpg)"></div>
+ <div class="bg" style="background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.35) 22%,transparent 40%)"></div>
+ <div class="abs" style="left:86px;top:808px;font-size:52px;font-weight:700;letter-spacing:-.02em">夜航者</div>
+ <div class="abs" style="left:88px;top:772px;font-size:24px;color:#c8c9ce">电影 · 来自 家庭 NAS</div>
+ <div class="abs" style="left:80px;top:906px;width:1760px;height:8px;border-radius:4px;background:#ffffff4d"><div style="width:42%;height:100%;border-radius:4px;background:#fff"></div><div style="position:absolute;left:42%;top:-7px;width:22px;height:22px;margin-left:-11px;border-radius:11px;background:#fff;box-shadow:0 2px 8px #0008"></div></div>
+ <div class="abs" style="left:80px;top:930px;font-size:26px;font-variant-numeric:tabular-nums">51:06</div>
+ <div class="abs" style="right:80px;top:930px;font-size:26px;color:#c8c9ce;font-variant-numeric:tabular-nums">-1:10:52</div>
+ <div class="abs" style="right:80px;top:800px;display:flex;gap:18px">${[['sub',1],['audio'],['speed'],['layers']].map(([k,f])=>`<span class="circle${f?' f':''}" style="width:64px;height:64px">${I[k].replace('<svg','<svg style="width:30px;height:30px"')}</span>`).join('')}</div>
+ <div class="panel" style="left:1238px;top:300px;width:460px">
+  <div class="mh">字幕</div>
+  <div class="mi"><span class="chk">✓</span>自动（中文简体）</div>
+  <div class="mi f"><span class="chk"></span>中文（简体） · 内嵌</div>
+  <div class="mi"><span class="chk"></span>English · SRT</div>
+  <div class="mi"><span class="chk"></span>关闭</div>
+  <div style="height:1px;background:#ffffff1f;margin:10px 20px"></div>
+  <div class="mi"><span class="chk"></span>在线搜索字幕…</div>
+  <div class="mi"><span class="chk"></span>样式 · 时间偏移<span style="margin-left:auto;color:#9a9ba1">›</span></div>
+ </div>
+</div>`,
+'sources':()=>`<div class="tv" style="background:radial-gradient(ellipse at 10% 85%,#283344,#1c1c21 70%)">
+ <div class="abs" style="left:0;right:0;top:62px;text-align:center;font-size:50px;font-weight:650;color:#6e6f78">来源</div>
+ <div class="abs" style="left:250px;top:300px;width:520px;height:400px;border-radius:40px;background:linear-gradient(135deg,#3a6df0,#7a4df5);display:grid;place-items:center;box-shadow:0 30px 70px #0006">${I.folder.replace('<svg','<svg style="width:220px;height:220px;color:#fff" stroke-width="1.4"')}</div>
+ <div class="abs" style="left:190px;top:750px;width:640px;text-align:center;font-size:25px;line-height:1.5;color:#8b8c92">连接家里的 NAS、媒体服务器或网盘。<br>用 iPhone 扫码即可在手机上输入账号密码。</div>
+ ${[['家庭 NAS','SMB · 已连接'],['Jellyfin','2 个媒体库'],['阿里云盘','扫描中 62%'],['下载目录','本机']].map(([l,v],i)=>`<div class="set-row" style="top:${200+i*92}px">${l}<span class="v">${v}  ›</span></div>`).join('')}
+ <div class="abs" style="left:1060px;top:592px;font-size:22px;color:#77787f;font-weight:600">添加</div>
+ <div class="set-row f" style="top:630px">${I.plus.replace('<svg','<svg style="width:30px;height:30px;margin-right:14px"')}添加来源<span class="v">SMB · WebDAV · Jellyfin · 网盘  ›</span></div>
+ <div class="set-row" style="top:722px">用手机扫码添加<span class="v">›</span></div>
+ <div class="abs" style="left:1060px;top:840px;font-size:22px;color:#77787f;font-weight:600">扫描</div>
+ <div class="set-row" style="top:878px">立即重新扫描片库<span class="v">上次 10 分钟前</span></div>
+ ${navChip('来源',I.folder)}
+</div>`,
+'phone':()=>`<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#0f1013">
+ <div class="abs" style="left:0;top:0;width:390px;height:520px;overflow:hidden"><div class="bg" style="background-image:url(${A}backdrop4.jpg)"></div><div class="bg" style="background:linear-gradient(0deg,#0f1013 2%,rgba(15,16,19,.4) 40%,transparent 70%)"></div></div>
+ <div class="abs" style="left:0;right:0;top:54px;text-align:center;font-size:17px;font-weight:600">首页</div>
+ <div class="abs" style="left:0;right:0;top:300px;text-align:center"><span class="badge" style="font-size:12px;padding:2px 8px;border-radius:6px;border-width:1.5px">片库精选</span>
+  <img src="${A}logo4.png" style="display:block;height:64px;margin:10px auto 6px">
+  <div style="font-size:13px;color:#d6d6da">电影 · 冒险 · 2024 · 1 小时 58 分</div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><span class="btn f" style="height:44px;font-size:16px;padding:0 26px;transform:none">${I.play.replace('<svg','<svg style="width:18px;height:18px"')}播放</span><span class="circle" style="width:44px;height:44px">${I.info.replace('<svg','<svg style="width:20px;height:20px"')}</span></div>
+  <div class="dots" style="position:static;justify-content:center;margin-top:16px;gap:7px"><i style="width:6px;height:6px"></i><i class="on" style="width:16px;height:6px"></i><i style="width:6px;height:6px"></i><i style="width:6px;height:6px"></i><i style="width:6px;height:6px"></i></div>
+ </div>
+ <div class="abs" style="left:16px;top:548px;font-size:19px;font-weight:700">继续观看</div>
+ ${[0,1].map(j=>`<div class="card" style="left:${16+j*232}px;top:582px;width:220px;height:124px;background-image:url(${A}still${j+1}.jpg);border-radius:10px"><div class="cap" style="font-size:11px;padding:20px 8px 7px;gap:6px"><span class="prog" style="width:26px;height:3px"><i style="width:50%"></i></span>${['还剩 52 分钟','S1·E3'][j]}</div></div>`).join('')}
+ <div class="abs" style="left:16px;top:724px;font-size:19px;font-weight:700">最近添加</div>
+ ${[0,1,2,3].map(j=>`<div class="card" style="left:${16+j*112}px;top:756px;width:102px;height:153px;background-image:url(${A}poster${j+2}.jpg);border-radius:8px"></div>`).join('')}
+ <div class="abs" style="left:0;right:0;bottom:0;height:84px;background:rgba(30,30,34,.85);backdrop-filter:blur(20px);display:flex;justify-content:space-around;padding-top:10px;font-size:10px;color:#8e8f95">${[['首页',I.home,1],['来源',I.folder],['问问',I.chat],['设置',I.gear]].map(([l,ic,on])=>`<div style="text-align:center;${on?'color:#ff9f0a':''}">${ic.replace('<svg','<svg style="width:24px;height:24px;display:block;margin:0 auto 3px"')}${l}</div>`).join('')}</div>
+</div>`,
+'desktop':()=>`<div style="position:relative;width:1440px;height:900px;overflow:hidden;background:#111215;display:flex">
+ <div style="width:220px;background:#18191d;padding:30px 14px;border-right:1px solid #ffffff10">
+  <div style="font-size:20px;font-weight:700;padding:0 12px 26px">OpenPlayX</div>
+  ${[['首页',I.home,1],['来源',I.folder],['问问',I.chat],['设置',I.gear]].map(([l,ic,on])=>`<div style="display:flex;gap:12px;align-items:center;height:40px;padding:0 12px;border-radius:9px;font-size:15px;${on?'background:#ffffff14':''}">${ic.replace('<svg','<svg style="width:18px;height:18px"')}${l}</div>`).join('')}
+ </div>
+ <div style="position:relative;flex:1;overflow:hidden">
+  <div class="abs" style="left:28px;right:28px;top:24px;height:430px;border-radius:18px;overflow:hidden"><div class="bg" style="background-image:url(${A}backdrop5.jpg)"></div><div class="bg" style="background:linear-gradient(90deg,rgba(0,0,0,.7),transparent 60%)"></div>
+   <div class="abs" style="left:44px;bottom:44px;width:520px"><span class="badge" style="font-size:13px;padding:2px 9px;border-radius:7px">片库精选 · 随机</span><img src="${A}logo5.png" style="display:block;height:84px;margin:14px 0 8px -4px"><div style="font-size:15px;color:#ddd">剧集 · 科幻 · 2026 · 1 季</div><p style="font-size:15px;line-height:1.5;color:#c3c4c9;margin-top:10px">极地观测站失去联络的第四十天，一束极光把留守的六个人带到了另一个冬天。</p>
+    <div style="display:flex;gap:10px;margin-top:18px"><span class="btn f" style="height:42px;font-size:15px;padding:0 22px;transform:none">${I.play.replace('<svg','<svg style="width:16px;height:16px"')}播放</span><span class="btn" style="height:42px;font-size:15px;padding:0 20px">${I.info.replace('<svg','<svg style="width:16px;height:16px"')}详情</span></div></div>
+   <div class="abs" style="right:22px;top:50%;margin-top:-20px;width:40px;height:40px;border-radius:20px;background:#0006;display:grid;place-items:center">${I.chev.replace('<svg','<svg style="width:20px;height:20px"')}</div>
+   <div class="dots" style="right:44px;bottom:28px;gap:8px"><i style="width:7px;height:7px"></i><i style="width:7px;height:7px"></i><i class="on" style="width:20px;height:7px"></i><i style="width:7px;height:7px"></i><i style="width:7px;height:7px"></i></div>
+  </div>
+  <div class="abs" style="left:28px;top:484px;font-size:20px;font-weight:700">继续观看</div>
+  ${[0,1,2,3].map(j=>`<div class="card" style="left:${28+j*290}px;top:522px;width:274px;height:154px;background-image:url(${A}still${j+2}.jpg);border-radius:10px"><div class="cap" style="font-size:13px;padding:24px 10px 9px;gap:8px"><span class="prog" style="width:30px;height:4px"><i style="width:${[30,70,20,55][j]}%"></i></span>${['还剩 38 分钟','S1·E4','还剩 1 小时','S2·E2'][j]}</div></div>`).join('')}
+  <div class="abs" style="left:28px;top:700px;font-size:20px;font-weight:700">最近添加</div>
+  ${[0,1,2,3,4,5,6,7].map(j=>`<div class="card" style="left:${28+j*146}px;top:738px;width:134px;height:201px;background-image:url(${A}poster${j}.jpg);border-radius:9px"></div>`).join('')}
+ </div>
+</div>`,
+};
+</script>
+<script src="phone.js"></script>
+<script src="desktop.js"></script>
+<script>
+const id=location.hash.slice(1)||'home-hero';
+document.getElementById('root').innerHTML=(screens[id]||screens['home-hero'])();
+Promise.all([...document.images].map(i=>i.decode().catch(()=>{}))).then(()=>document.documentElement.dataset.ready='1');
+</script>
+</body></html>

@@ -566,6 +566,8 @@
   "addFileSourceShort": "添加文件源",
   "shelfViewAll": "全部 · {count}",
   "recentlyAdded": "最近添加",
+  "homeFeatured": "片库精选",
+  "homeHeroDetails": "详情",
   "tvShows": "电视剧",
   "seasonCount": "共{n}季",
   "seasonEpisodeShort": "第{season}季 第{episode}集",

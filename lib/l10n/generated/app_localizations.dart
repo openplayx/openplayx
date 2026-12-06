@@ -2727,6 +2727,18 @@ abstract class AppLocalizations {
   /// **'Recently added'**
   String get recentlyAdded;
 
+  /// Badge above the randomly featured title on the home hero.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get homeFeatured;
+
+  /// Secondary home hero button opening the featured title's detail page.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get homeHeroDetails;
+
   /// No description provided for @tvShows.
   ///
   /// In en, this message translates to:

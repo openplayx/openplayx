@@ -33,6 +33,7 @@ import '../sources/source_page.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/metadata/metadata_runtime.dart';
+import 'adaptations/tv/tv_navigation.dart';
 import 'navigation/shell_navigation.dart';
 import 'state/shell_layout.dart';
 import '../settings/settings_page.dart';
@@ -659,35 +660,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     builder: (_, _, _) => _homeContent(),
   );
 
-  Widget _homeContent() => AppExperience.isTelevision(context)
-      ? PageContextScope(
-          data: const PageContextData(pageType: 'home'),
-          child: _homeMedia(),
-        )
-      : AppPage(
-          bottomSafeArea: false,
-          pageContext: const PageContextData(pageType: 'home'),
-          title: Text(l.home),
-          trailing: [
-            // Plain ghost icon, same look as the add button on Sources.
-            Tooltip(
-              message: l.addVideo,
-              child: Semantics(
-                label: l.addVideo,
-                button: true,
-                excludeSemantics: true,
-                child: ShadIconButton.ghost(
-                  key: const ValueKey('home-add-video'),
-                  width: 40,
-                  height: 40,
-                  icon: const Icon(AppIcons.add),
-                  onPressed: _addVideo,
-                ),
-              ),
-            ),
-          ],
-          body: _homeMedia(),
-        );
+  /// Phone and desktop draw the header themselves: over the hero when there
+  /// is one, otherwise as the regular page header.
+  Widget _homeContent() => PageContextScope(
+    data: const PageContextData(pageType: 'home'),
+    child: _homeMedia(),
+  );
 
   Future<void> _addVideo() async {
     final added = await Navigator.of(context).push<bool>(
@@ -709,6 +687,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     onResume: _playHistory,
     onAddVideo: _addVideo,
     revealRevision: _homeRevealRevision,
+    headerActions: AppExperience.isTelevision(context)
+        ? const []
+        : [
+            HomeHeaderAction(
+              key: const ValueKey('home-add-video'),
+              icon: AppIcons.add,
+              tooltip: l.addVideo,
+              onPressed: _addVideo,
+            ),
+          ],
   );
 
   Widget _settings() => SettingsPage(
@@ -792,6 +780,66 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
     ),
   );
+
+  /// The update reminder above the current tab's navigator.
+  Widget _shellPages() => Column(
+    children: [
+      if (_destination == 0 &&
+          _depths[0].depth <= 1 &&
+          !(_playerWindows?.hasActive ?? false))
+        AppUpdateReminder(
+          service: AppUpdateService.instance,
+          visible: !_showPlayer,
+        ),
+      Expanded(
+        child: _withAssistant(
+          IndexedStack(
+            index: _destination,
+            children: [
+              for (final d in AppDestination.values)
+                d == AppDestination.plugins && !_chatVisited
+                    ? const SizedBox.shrink()
+                    : _branch(d.index),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// The TV sidebar floats over the page: pages reserve its collapsed width
+  /// through their leading padding, full-bleed art runs underneath it.
+  Widget _televisionLayout(ShellLayout layout, Widget content) {
+    final rail = _depths[_destination].depth <= 1;
+    final media = MediaQuery.of(context);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(
+                left: media.padding.left + (rail ? TvNavigation.reserved : 0),
+              ),
+            ),
+            child: content,
+          ),
+        ),
+        if (rail)
+          Positioned(
+            left: 0,
+            top: 0,
+            child: ExcludeFocus(
+              excluding: _showPlayer,
+              child: ShellNavigation(
+                layout: layout,
+                selected: _destination,
+                onSelected: _select,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   void _select(int index) {
     final screen = _analyticsObservers[index].current == 'home'
@@ -891,53 +939,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     // Pauses animations and deferred page refreshes under the player.
                     child: TickerMode(
                       enabled: !_showPlayer,
-                      child: Flex(
-                        direction: television ? Axis.vertical : Axis.horizontal,
-                        children: [
-                          if (television && _depths[_destination].depth <= 1)
-                            ExcludeFocus(
-                              excluding: _showPlayer,
-                              child: ShellNavigation(
-                                layout: layout,
-                                selected: _destination,
-                                onSelected: _select,
-                              ),
-                            )
-                          else if (sidebar && !television)
-                            ShellNavigation(
-                              layout: layout,
-                              selected: _destination,
-                              onSelected: _select,
-                            ),
-                          Expanded(
-                            child: Column(
+                      child: television
+                          ? _televisionLayout(layout, _shellPages())
+                          : Flex(
+                              direction: Axis.horizontal,
                               children: [
-                                if (_destination == 0 &&
-                                    _depths[0].depth <= 1 &&
-                                    !(_playerWindows?.hasActive ?? false))
-                                  AppUpdateReminder(
-                                    service: AppUpdateService.instance,
-                                    visible: !_showPlayer,
+                                if (sidebar)
+                                  ShellNavigation(
+                                    layout: layout,
+                                    selected: _destination,
+                                    onSelected: _select,
                                   ),
-                                Expanded(
-                                  child: _withAssistant(
-                                    IndexedStack(
-                                      index: _destination,
-                                      children: [
-                                        for (final d in AppDestination.values)
-                                          d == AppDestination.plugins &&
-                                                  !_chatVisited
-                                              ? const SizedBox.shrink()
-                                              : _branch(d.index),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                                Expanded(child: _shellPages()),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                   if (_backend != null)
