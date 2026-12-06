@@ -19,13 +19,17 @@ class FlyerChatAdapter {
   final chat = flyer.InMemoryChatController();
   final parts = <String, AiChatPart>{};
 
-  /// Bumped after every projection, including per-frame text reveals.
+  /// Bumped after every projection, including buffered text batches.
   final version = ValueNotifier<int>(0);
   StreamTextSmoother? _smoother;
   final _textSources = <String, ({String text, bool live})>{};
   String _text(String id, String text, {required bool live}) {
     final shown = _smoother?.view(id, text, live: live) ?? text;
-    if (_revealing(id)) _textSources[id] = (text: text, live: live);
+    if (_revealing(id)) {
+      _textSources[id] = (text: text, live: live);
+    } else {
+      _textSources.remove(id);
+    }
     return shown;
   }
 
@@ -35,7 +39,7 @@ class FlyerChatAdapter {
     metadata: {'revision': part.revision},
   );
 
-  // Animation frames only touch text still being revealed. In particular,
+  // Batch releases only touch text still being revealed. In particular,
   // they do not project history or decode completed tool arguments/results.
   void _reveal() {
     if (_disposed) return;
@@ -131,8 +135,7 @@ class FlyerChatAdapter {
         }
         if (message.text.isNotEmpty) {
           final user = message.role == 'user';
-          // A finished reply keeps its streaming id, so a reveal still in
-          // progress carries on instead of jumping to the end.
+          // A finished reply keeps its streaming id and flushes buffered text.
           final text = user
               ? message.text
               : _text(message.id!, message.text, live: false);
