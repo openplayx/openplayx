@@ -13,6 +13,7 @@ import '../shared/foundations/icons/app_icons.dart';
 import 'adapters/flyer_chat_adapter.dart';
 import 'adapters/flyer_chat_theme.dart';
 import 'controllers/ai_chat_controller.dart';
+import 'controllers/ai_chat_scroll_controller.dart';
 import 'state/ai_chat_part.dart';
 import 'widgets/ai_composer.dart';
 import 'widgets/ai_motion.dart';
@@ -52,7 +53,9 @@ class _AiChatViewState extends State<AiChatView> {
   late final _controller =
       widget.controller ?? AiChatController(widget.coordinator);
   late final _adapter = FlyerChatAdapter(widget.coordinator, smooth: true);
-  final _scroll = ScrollController();
+  late final _scroll = AiChatScrollController(
+    shouldFollow: () => _atBottom && !_restoring,
+  );
   bool _atBottom = true;
   final _viewportKey = GlobalKey();
   final _messageKeys = <String, GlobalKey>{};
@@ -109,7 +112,6 @@ class _AiChatViewState extends State<AiChatView> {
   @override
   void initState() {
     super.initState();
-    _adapter.version.addListener(_onUpdate);
     _scroll.addListener(_scrolled);
     _followedTurn = widget.coordinator.currentTurn;
     widget.coordinator.addListener(_onCoordinator);
@@ -152,29 +154,9 @@ class _AiChatViewState extends State<AiChatView> {
     }
   }
 
-  // Text is revealed a little every frame, so following it with a fresh
-  // eased animation per update would keep restarting and stutter. Pin to the
-  // end once the frame has laid out instead; leave the user's own drags and
-  // flings alone.
-  bool _followScheduled = false;
-  void _onUpdate() {
-    if (!_atBottom || _followScheduled) return;
-    _followScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _followScheduled = false;
-      if (!mounted || !_atBottom || _restoring || !_scroll.hasClients) return;
-      final position = _scroll.position;
-      if (position.isScrollingNotifier.value) return;
-      if (position.maxScrollExtent - position.pixels > 0.5) {
-        position.jumpTo(position.maxScrollExtent);
-      }
-    });
-  }
-
   @override
   void dispose() {
     widget.coordinator.removeListener(_onCoordinator);
-    _adapter.version.removeListener(_onUpdate);
     _adapter.dispose();
     _scroll.dispose();
     if (widget.controller == null) _controller.dispose();
@@ -433,121 +415,109 @@ class _AiChatViewState extends State<AiChatView> {
           Expanded(
             child: SizedBox(
               key: _viewportKey,
-              child: NotificationListener<ScrollMetricsNotification>(
-                onNotification: (_) {
-                  // The composer can resize without receiving another token.
-                  // Keep the latest reply in view throughout that transition.
-                  _onUpdate();
-                  return false;
-                },
-                child: flyer_ui.Chat(
-                  key: ValueKey(c.conversationId),
-                  currentUserId: 'user',
-                  resolveUser: (id) async => flyer.User(id: id),
-                  chatController: _adapter.chat,
-                  theme: flyerChatTheme(theme),
-                  builders: flyer.Builders(
-                    composerBuilder: (_) => const SizedBox.shrink(),
-                    linkPreviewBuilder: (_, _, _) => null,
-                    emptyChatListBuilder: (_) => _empty(context),
-                    customMessageBuilder: (
-                      context,
-                      message,
-                      index, {
-                      required isSentByMe,
-                      groupStatus,
-                    }) => _part(message.id),
-                    chatMessageBuilder:
-                        (
-                          context,
-                          message,
-                          index,
-                          animation,
-                          child, {
-                          isRemoved,
-                          required isSentByMe,
-                          groupStatus,
-                        }) => Padding(
-                          key: _messageKeys.putIfAbsent(
-                            message.id,
-                            () => GlobalKey(),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          child: RepaintBoundary(
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 760,
-                                ),
-                                child: AiMessageEntrance(
-                                  animate:
-                                      _entrances.add(message.id) &&
-                                      identical(
-                                        _adapter.parts[message.id]?.turn,
-                                        c.currentTurn,
-                                      ),
-                                  child: child,
-                                ),
+              child: flyer_ui.Chat(
+                key: ValueKey(c.conversationId),
+                currentUserId: 'user',
+                resolveUser: (id) async => flyer.User(id: id),
+                chatController: _adapter.chat,
+                theme: flyerChatTheme(theme),
+                builders: flyer.Builders(
+                  composerBuilder: (_) => const SizedBox.shrink(),
+                  linkPreviewBuilder: (_, _, _) => null,
+                  emptyChatListBuilder: (_) => _empty(context),
+                  customMessageBuilder: (
+                    context,
+                    message,
+                    index, {
+                    required isSentByMe,
+                    groupStatus,
+                  }) => _part(message.id),
+                  chatMessageBuilder:
+                      (
+                        context,
+                        message,
+                        index,
+                        animation,
+                        child, {
+                        isRemoved,
+                        required isSentByMe,
+                        groupStatus,
+                      }) => Padding(
+                        key: _messageKeys.putIfAbsent(
+                          message.id,
+                          () => GlobalKey(),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        child: RepaintBoundary(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: AiMessageEntrance(
+                                animate:
+                                    _entrances.add(message.id) &&
+                                    identical(
+                                      _adapter.parts[message.id]?.turn,
+                                      c.currentTurn,
+                                    ),
+                                child: child,
                               ),
                             ),
                           ),
                         ),
-                    chatAnimatedListBuilder: (context, itemBuilder) =>
-                        flyer_ui.ChatAnimatedList(
-                          itemBuilder: itemBuilder,
-                          scrollController: _scroll,
-                          insertAnimationDuration: Duration.zero,
-                          removeAnimationDuration: Duration.zero,
-                          shouldScrollToEndWhenSendingMessage: false,
-                          shouldScrollToEndWhenAtBottom: false,
-                          scrollToBottomAppearanceThreshold: 80,
-                          initialScrollToEndMode:
-                              _entryAnchor?.atBottom == false
-                              ? flyer_ui.InitialScrollToEndMode.none
-                              : flyer_ui.InitialScrollToEndMode.jump,
-                          onEndReached: c.hasEarlier
-                              ? () async {
-                                  c.loadEarlier();
-                                }
-                              : null,
-                        ),
-                    scrollToBottomBuilder: (context, animation, onPressed) =>
-                        Positioned(
-                          left: 12,
-                          right: 12,
-                          bottom: 12,
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: ScaleTransition(
-                              scale: animation,
-                              child: Tooltip(
-                                message: l.aiLatest,
-                                child: Semantics(
-                                  label: l.aiLatest,
-                                  button: true,
-                                  child: ShadIconButton.outline(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: const ShadDecoration(
-                                      shape: BoxShape.circle,
-                                    ),
-                                    backgroundColor:
-                                        theme.colorScheme.background,
-                                    icon: const Icon(
-                                      AppIcons.scrollDown,
-                                      size: 18,
-                                    ),
-                                    onPressed: onPressed,
+                      ),
+                  chatAnimatedListBuilder: (context, itemBuilder) =>
+                      flyer_ui.ChatAnimatedList(
+                        itemBuilder: itemBuilder,
+                        scrollController: _scroll,
+                        insertAnimationDuration: Duration.zero,
+                        removeAnimationDuration: Duration.zero,
+                        shouldScrollToEndWhenSendingMessage: false,
+                        shouldScrollToEndWhenAtBottom: false,
+                        scrollToBottomAppearanceThreshold: 80,
+                        initialScrollToEndMode: _entryAnchor?.atBottom == false
+                            ? flyer_ui.InitialScrollToEndMode.none
+                            : flyer_ui.InitialScrollToEndMode.jump,
+                        onEndReached: c.hasEarlier
+                            ? () async {
+                                c.loadEarlier();
+                              }
+                            : null,
+                      ),
+                  scrollToBottomBuilder: (context, animation, onPressed) =>
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: ScaleTransition(
+                            scale: animation,
+                            child: Tooltip(
+                              message: l.aiLatest,
+                              child: Semantics(
+                                label: l.aiLatest,
+                                button: true,
+                                child: ShadIconButton.outline(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: const ShadDecoration(
+                                    shape: BoxShape.circle,
                                   ),
+                                  backgroundColor: theme.colorScheme.background,
+                                  icon: const Icon(
+                                    AppIcons.scrollDown,
+                                    size: 18,
+                                  ),
+                                  onPressed: onPressed,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                  ),
+                      ),
                 ),
               ),
             ),

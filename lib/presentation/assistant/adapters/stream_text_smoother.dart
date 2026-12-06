@@ -1,114 +1,96 @@
-import 'dart:math' as math;
+import 'dart:async';
 
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/foundation.dart';
 
-/// Decouples how text arrives from how it is shown.
-///
-/// Model output lands in bursts (nothing for a while, then a few dozen
-/// characters at once). Showing each burst as it lands reads as stutter. This
-/// keeps a per-message cursor and advances it every frame at a rate
-/// proportional to the backlog, so the visible text approaches the received
-/// text exponentially: a steady trickle while text keeps flowing, a quick
-/// catch-up after a large burst, and never more than about [catchUp] behind.
-///
-/// Only text first seen while still streaming is smoothed; history and text
-/// that was already long when first seen are shown as-is.
+/// Coalesces incoming tokens into readable batches rather than revealing a
+/// few characters every frame. Prefer complete lines; a short deadline also
+/// releases replies without newlines and the trailing partial line.
 class StreamTextSmoother {
   StreamTextSmoother(this._onChanged);
   final VoidCallback _onChanged;
 
-  /// Time constant of the exponential catch-up.
-  static const catchUp = Duration(milliseconds: 220);
+  static const batchDelay = Duration(milliseconds: 120);
+  static const maxWait = Duration(milliseconds: 220);
 
-  /// Floor so the tail of a reply does not crawl, in characters per second.
-  static const minRate = 45.0;
-
-  /// Text already this long when first seen live (a view opened mid-reply)
-  /// is shown as-is rather than retyped.
+  /// Approximate line width: CJK and emoji count as two display cells. Actual
+  /// wrapping is left to the message widget and its available width.
+  static const lineWidth = 80;
   static const replayLimit = 200;
 
-  final _shown = <String, double>{};
-  final _targets = <String, int>{};
-  Ticker? _ticker;
-  Duration _last = Duration.zero;
+  final _shown = <String, int>{};
+  final _targets = <String, String>{};
+  final _timers = <String, Timer>{};
   bool _disposed = false;
 
-  /// The prefix of [text] to display for [id]. [live] means more text may
-  /// still arrive for it.
   String view(String id, String text, {required bool live}) {
-    var shown = _shown[id];
-    if (shown == null) {
-      if (!live || _disposed) return text;
-      shown = text.length > replayLimit ? text.length.toDouble() : 0.0;
-      _shown[id] = shown;
-    }
-    _targets[id] = text.length;
-    final cursor = shown.floor();
-    if (cursor >= text.length) {
-      if (!live) _forget(id);
+    if (_disposed) return text;
+    if (!live) {
+      // Completion, cancellation and errors flush the tail immediately.
+      _forget(id);
       return text;
     }
-    _start();
-    return text.substring(0, _boundary(text, cursor));
+    final shown = _shown.putIfAbsent(
+      id,
+      () => text.length > replayLimit ? text.length : 0,
+    );
+    _targets[id] = text;
+    if (shown < text.length) _schedule(id);
+    return text.substring(0, shown.clamp(0, text.length));
   }
 
-  /// Whether [id] still has received text that is not on screen yet.
-  bool revealing(String id) {
-    final shown = _shown[id], target = _targets[id];
-    return shown != null && target != null && shown.floor() < target;
+  bool revealing(String id) => (_shown[id] ?? 0) < (_targets[id]?.length ?? 0);
+
+  void _schedule(String id) {
+    _timers.putIfAbsent(id, () => Timer(batchDelay, () => _flush(id)));
   }
 
-  void reset() {
-    _shown.clear();
-    _targets.clear();
-    _ticker?.stop();
-  }
-
-  void dispose() {
-    _disposed = true;
-    _ticker?.dispose();
-    _ticker = null;
+  void _flush(String id, {bool force = false}) {
+    _timers.remove(id);
+    final text = _targets[id];
+    if (_disposed || text == null) return;
+    final shown = _shown[id]!;
+    final pending = text.substring(shown);
+    if (pending.isEmpty) return;
+    final newline = pending.lastIndexOf('\n');
+    final cells = pending.runes.fold<int>(
+      0,
+      (width, rune) => width + (rune >= 0x2E80 ? 2 : 1),
+    );
+    final end = force || cells >= lineWidth
+        ? text.length
+        : newline >= 0
+        ? shown + newline + 1
+        : shown;
+    if (end == shown) {
+      // This deadline is measured from the first pending token; receiving
+      // more tokens does not keep postponing a short reply.
+      _timers[id] = Timer(maxWait - batchDelay, () => _flush(id, force: true));
+      return;
+    }
+    _shown[id] = end;
+    if (end < text.length) {
+      _timers[id] = Timer(maxWait - batchDelay, () => _flush(id, force: true));
+    }
+    _onChanged();
   }
 
   void _forget(String id) {
+    _timers.remove(id)?.cancel();
     _shown.remove(id);
     _targets.remove(id);
   }
 
-  void _start() {
-    if (_disposed) return;
-    final ticker = _ticker ??= Ticker(_tick, debugLabel: 'StreamTextSmoother');
-    if (ticker.isActive) return;
-    _last = Duration.zero;
-    ticker.start();
-  }
-
-  void _tick(Duration elapsed) {
-    final dt =
-        (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
-    _last = elapsed;
-    var changed = false, pending = false;
-    for (final MapEntry(key: id, value: target) in _targets.entries) {
-      final shown = _shown[id]!;
-      final backlog = target - shown;
-      if (backlog <= 0) continue;
-      final rate = math.max(
-        minRate,
-        backlog * Duration.microsecondsPerSecond / catchUp.inMicroseconds,
-      );
-      final next = math.min(target.toDouble(), shown + rate * dt);
-      if (next.floor() != shown.floor()) changed = true;
-      _shown[id] = next;
-      if (next < target) pending = true;
+  void reset() {
+    for (final timer in _timers.values) {
+      timer.cancel();
     }
-    if (!pending) _ticker?.stop();
-    if (changed) _onChanged();
+    _timers.clear();
+    _shown.clear();
+    _targets.clear();
   }
 
-  /// Never split a UTF-16 surrogate pair (emoji, rare CJK).
-  static int _boundary(String text, int cursor) {
-    if (cursor <= 0 || cursor >= text.length) return cursor;
-    final unit = text.codeUnitAt(cursor - 1);
-    return unit >= 0xD800 && unit <= 0xDBFF ? cursor + 1 : cursor;
+  void dispose() {
+    _disposed = true;
+    reset();
   }
 }

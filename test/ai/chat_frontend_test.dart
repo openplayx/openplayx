@@ -9,6 +9,7 @@ import 'package:openplayx/core/models/text_model.dart';
 import 'package:openplayx/presentation/assistant/controllers/ai_chat_controller.dart';
 import 'package:openplayx/presentation/assistant/ai_chat_view.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_composer.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_activity.dart';
 import 'package:openplayx/presentation/assistant/adapters/flyer_chat_adapter.dart';
 import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_text_message.dart';
@@ -84,7 +85,7 @@ void main() {
   );
 
   testWidgets(
-    'reveal frames leave history and composer presentation untouched',
+    'text batches leave history and composer presentation untouched',
     (tester) async {
       store.saveTurn('history', 'completed', [
         const ModelMessage(
@@ -111,7 +112,7 @@ void main() {
       final history = adapter.chat.messages.first;
       final responseId = c.currentTurn!.streamingMessageId!;
       final initial = adapter.parts[responseId]!.text;
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
       expect(
@@ -291,7 +292,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
       events.add(const ModelTextDelta('Hello'));
       await tester.pump();
-      // Text is revealed over a few frames rather than in one jump.
+      // Buffered text is released within the short batching deadline.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -337,6 +338,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       projection.dispose();
       ui.dispose();
+      c.dispose();
+      unawaited(events.close());
+      await tester.pump();
+    },
+  );
+  testWidgets(
+    'streaming growth paints the bottom row at a stable position each frame',
+    (tester) async {
+      final events = StreamController<ModelDelta>();
+      final c = coordinator(FakeModel((_) => events.stream));
+      await tester.pumpWidget(host(view(c)));
+      await tester.pumpAndSettle();
+      unawaited(c.send('question', toolsEnabled: false));
+      await tester.pumpAndSettle();
+      events.add(
+        ModelTextDelta(List.filled(35, 'A line of the reply.\n').join()),
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final activity = find.byType(AiActivityRow);
+      expect(activity, findsOneWidget);
+      final bottom = tester.getTopLeft(activity).dy;
+      events.add(ModelTextDelta(List.filled(12, 'Another line.\n').join()));
+      for (var i = 0; i < 70; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          tester.getTopLeft(activity).dy,
+          closeTo(bottom, 0.5),
+          reason:
+              'The painted content must follow the scroll offset in frame $i',
+        );
+      }
+      c.stop();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
       c.dispose();
       unawaited(events.close());
       await tester.pump();
