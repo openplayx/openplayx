@@ -132,7 +132,14 @@ void main() {
       if (television) {
         await key(LogicalKeyboardKey.arrowDown);
         await shot('$name-home-rows');
-        await key(LogicalKeyboardKey.arrowLeft);
+        await tester.runAsync(
+          () => tester.tap(find.byKey(const ValueKey('tv-nav-toggle'))),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('tv-nav-search')).hitTestable(),
+          findsOneWidget,
+        );
         await shot('$name-sidebar');
         await key(LogicalKeyboardKey.arrowRight);
       } else {

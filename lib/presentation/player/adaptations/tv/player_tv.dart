@@ -277,6 +277,16 @@ extension _TvPlayer on PlayerPageState {
                             },
                       builder: (focused) => Column(
                         children: [
+                          LinearProgressIndicator(
+                            minHeight: focused ? 8 : 4,
+                            value: value.duration.inMilliseconds <= 0
+                                ? 0
+                                : _shownPosition(value) /
+                                      value.duration.inMilliseconds,
+                            color: Colors.white,
+                            backgroundColor: Colors.white24,
+                          ),
+                          const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -292,16 +302,6 @@ extension _TvPlayer on PlayerPageState {
                                 style: const TextStyle(fontSize: 20),
                               ),
                             ],
-                          ),
-                          const SizedBox(height: 16),
-                          LinearProgressIndicator(
-                            minHeight: focused ? 8 : 4,
-                            value: value.duration.inMilliseconds <= 0
-                                ? 0
-                                : _shownPosition(value) /
-                                      value.duration.inMilliseconds,
-                            color: Colors.white,
-                            backgroundColor: Colors.white24,
                           ),
                           if (_drag != null) ...[
                             const SizedBox(height: 14),

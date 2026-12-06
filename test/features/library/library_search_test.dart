@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:openplayx/l10n/generated/app_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/presentation/library/library_search_page.dart';
+import 'package:openplayx/presentation/library/media_tiles.dart';
+import 'package:openplayx/presentation/shared/components/surfaces/media_canvas.dart';
+
+import '../../app_test_host.dart';
+import '../../support/fake_sources.dart';
+import '../../support/library_test_helpers.dart';
+
+void main() {
+  testWidgets('search filters the paged library and clearing restores it', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = Sources();
+    addTearDown(library.close);
+    addTearDown(sources.dispose);
+    for (final name in ['Alpha', 'Beta']) {
+      final id = library.register(
+        SourceEntry(ResourceRef('s', '/$name.mp4'), name, isFolder: false),
+      );
+      addToLibrary(library, id);
+    }
+    await tester.pumpWidget(
+      TestApp(
+        home: MediaCanvas(
+          child: LibrarySearchPage(
+            service: library,
+            sources: sources,
+            onPlay: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+    final input = find.byKey(const ValueKey('library-search-input'));
+    expect(ShadTheme.of(tester.element(input)).brightness, Brightness.dark);
+    await tester.enterText(input, 'Alpha');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryPosterTile), findsOneWidget);
+    expect(find.text('Alpha'), findsWidgets);
+    expect(find.text('Beta'), findsNothing);
+    await tester.enterText(input, 'not a title');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryPosterTile), findsNothing);
+    expect(
+      find.text(
+        AppLocalizations.of(tester.element(find.byType(LibrarySearchPage)))
+            .aiNoResults,
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(input, '');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

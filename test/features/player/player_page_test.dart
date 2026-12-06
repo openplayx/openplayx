@@ -577,23 +577,23 @@ void main() {
     expect(find.byKey(const Key('slide-to-unlock')), findsOneWidget);
   });
 
-  testWidgets('control bar shows the read speed, measured or placeholder', (
-    tester,
-  ) async {
-    final backend = FakeBackend();
-    await openPlayer(tester, backend);
-    final speed = find.byKey(const Key('playback-read-speed'));
-    expect(speed, findsOneWidget);
-    expect(tester.widget<Text>(speed).data, '-- MB/s');
-    backend.value = const PlayerSnapshot(
-      status: PlaybackStatus.playing,
-      readSpeedMBps: 12.345,
-      duration: Duration(seconds: 60),
-      canSeek: true,
-    );
-    await tester.pump();
-    expect(tester.widget<Text>(speed).data, '12.35 MB/s');
-  });
+  testWidgets(
+    'local playback keeps technical read speed out of the main chrome',
+    (tester) async {
+      final backend = FakeBackend();
+      await openPlayer(tester, backend);
+      final speed = find.byKey(const Key('playback-read-speed'));
+      expect(speed, findsNothing);
+      backend.value = const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        readSpeedMBps: 12.345,
+        duration: Duration(seconds: 60),
+        canSeek: true,
+      );
+      await tester.pump();
+      expect(speed, findsNothing);
+    },
+  );
 
   testWidgets('remote access streams carry a badge that follows the path', (
     tester,

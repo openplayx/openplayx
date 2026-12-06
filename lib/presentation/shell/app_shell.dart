@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter, TileMode;
 
 import '../../data/analytics/analytics_service.dart';
 import '../../app/snapshot_tour.dart';
@@ -25,6 +26,8 @@ import '../../data/files/local_media_picker.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../library/home_page.dart';
+import '../library/library_search_page.dart';
+import '../shared/components/surfaces/media_canvas.dart';
 import '../sources/add_video_page.dart';
 import 'navigation/app_destination.dart';
 import '../player/player_page.dart';
@@ -680,24 +683,44 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  Widget _homeMedia() => HomePage(
-    sources: _sources,
-    service: _library!,
-    onPlay: _play,
-    onResume: _playHistory,
-    onAddVideo: _addVideo,
-    revealRevision: _homeRevealRevision,
-    headerActions: AppExperience.isTelevision(context)
-        ? const []
-        : [
-            HomeHeaderAction(
-              key: const ValueKey('home-add-video'),
-              icon: AppIcons.add,
-              tooltip: l.addVideo,
-              onPressed: _addVideo,
-            ),
-          ],
+  Widget _homeMedia() => MediaCanvas(
+    child: HomePage(
+      sources: _sources,
+      service: _library!,
+      onPlay: _play,
+      onResume: _playHistory,
+      onAddVideo: _addVideo,
+      revealRevision: _homeRevealRevision,
+      headerActions: AppExperience.isTelevision(context)
+          ? const []
+          : [
+              HomeHeaderAction(
+                key: const ValueKey('home-add-video'),
+                icon: AppIcons.add,
+                tooltip: l.addVideo,
+                onPressed: _addVideo,
+              ),
+            ],
+    ),
   );
+
+  void _openLibrarySearch() {
+    final library = _library;
+    final navigator = _branches[_destination].currentState;
+    if (library == null || navigator == null) return;
+    navigator.push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'LibrarySearchPage'),
+        builder: (_) => MediaCanvas(
+          child: LibrarySearchPage(
+            service: library,
+            sources: _sources,
+            onPlay: _play,
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _settings() => SettingsPage(
     library: _library,
@@ -809,6 +832,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// The TV sidebar floats over the page: pages reserve its collapsed width
   /// through their leading padding, full-bleed art runs underneath it.
+  bool _tvNavigationOpen = false;
+
   Widget _televisionLayout(ShellLayout layout, Widget content) {
     final rail = _depths[_destination].depth <= 1;
     final media = MediaQuery.of(context);
@@ -818,22 +843,39 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           child: MediaQuery(
             data: media.copyWith(
               padding: media.padding.copyWith(
-                left: media.padding.left + (rail ? TvNavigation.reserved : 0),
+                left:
+                    media.padding.left +
+                    (rail && _destination != 0 ? TvNavigation.reserved : 0),
               ),
             ),
-            child: content,
+            child: ImageFiltered(
+              enabled: _tvNavigationOpen,
+              imageFilter: ImageFilter.blur(
+                sigmaX: 18,
+                sigmaY: 18,
+                tileMode: TileMode.clamp,
+              ),
+              child: content,
+            ),
           ),
         ),
         if (rail)
           Positioned(
             left: 0,
             top: 0,
+            bottom: 0,
             child: ExcludeFocus(
               excluding: _showPlayer,
               child: ShellNavigation(
                 layout: layout,
                 selected: _destination,
                 onSelected: _select,
+                onSearch: _library == null ? null : _openLibrarySearch,
+                cinematic: _destination == 0,
+                onExpandedChanged: (open) {
+                  if (mounted && _tvNavigationOpen != open)
+                    setState(() => _tvNavigationOpen = open);
+                },
               ),
             ),
           ),
@@ -949,6 +991,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     layout: layout,
                                     selected: _destination,
                                     onSelected: _select,
+                                    onSearch: _library == null
+                                        ? null
+                                        : _openLibrarySearch,
+                                    cinematic: _destination == 0,
                                   ),
                                 Expanded(child: _shellPages()),
                               ],
@@ -992,6 +1038,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       layout: layout,
                       selected: _destination,
                       onSelected: _select,
+                      onSearch: _library == null ? null : _openLibrarySearch,
+                      cinematic: _destination == 0,
                     ),
             );
           },

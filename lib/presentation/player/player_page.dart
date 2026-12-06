@@ -811,8 +811,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
     _recordViewLifecycle('mounted');
-    // Phones and TVs show the remaining time on the right by default.
-    _showRemaining = _mobileDisplay || _television;
+    // Every media layout starts with the remaining time, matching the design.
+    _showRemaining = true;
     if (!_mobileDisplay) {
       // Probe native support once; unsupported platforms hide the control.
       unawaited(
@@ -1363,18 +1363,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   String get _title => _displayTitle ?? _name ?? 'OpenPlayX';
 
-  /// Second header line (design D-1): the file name when the library
-  /// supplied a different display title.
-  String? get _subtitle {
-    String strip(String text) =>
-        text.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '').trim();
-    final name = _name == null ? null : strip(_name!);
-    final title = _displayTitle == null ? null : strip(_displayTitle!);
-    return title != null && name != null && name.isNotEmpty && name != title
-        ? name
-        : null;
-  }
-
   /// Current position text, honouring the remaining-time preference.
   /// Player input read speed shown beside the time (docs: 读取速度), tagged
   /// when the stream goes through remote access and uses server traffic.
@@ -1445,11 +1433,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
     }
     return (current: current, end: formatClock(duration, duration));
-  }
-
-  String _timeText(PlayerSnapshot value, double position) {
-    final labels = _timeLabels(value, position);
-    return '${labels.current} / ${labels.end}';
   }
 
   SeekMarks _marks(PlayerSnapshot value) {

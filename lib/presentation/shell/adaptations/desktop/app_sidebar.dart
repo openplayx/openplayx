@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../navigation/app_destination.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../../shared/foundations/icons/app_icons.dart';
 import '../../../shared/foundations/tokens/app_motion.dart';
 
 /// Desktop sidebar in the manner of the Mac TV app: full height and flush
@@ -15,10 +17,12 @@ class AppSidebar extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.compact,
+    this.onSearch,
   });
   final int selected;
   final ValueChanged<int> onSelected;
   final bool compact;
+  final VoidCallback? onSearch;
 
   /// Room for the macOS traffic lights drawn over the full-size content view.
   static double get windowControlsInset =>
@@ -47,6 +51,39 @@ class AppSidebar extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.fromLTRB(10, windowControlsInset, 10, 12),
           children: [
+            if (onSearch != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Tooltip(
+                  message: AppLocalizations.of(context).searchLibrary,
+                  child: InkWell(
+                    key: const ValueKey('nav-search'),
+                    onTap: onSearch,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          Icon(
+                            AppIcons.search,
+                            size: 18,
+                            color: theme.colorScheme.mutedForeground,
+                          ),
+                          if (!compact) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(context).searchLibrary,
+                                style: const TextStyle(fontSize: 13.5),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             for (final destination in AppDestination.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),

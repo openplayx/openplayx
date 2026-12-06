@@ -1,19 +1,26 @@
-<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>OpenPlayX 真实代码渲染</title>
-<style>body{margin:0;background:#111;color:#eee;font:15px -apple-system,PingFang SC,sans-serif;padding:32px}h2{font-weight:600;margin:36px 0 12px}img{max-width:100%;border-radius:12px;display:block}</style>
-<h1>OpenPlayX：三端真实代码渲染</h1>
-<p>使用合成片库和静态视频帧，从 Flutter 实际页面渲染。播放器截图不代表真机播放验收。</p>
-<h2>手机端（iOS / Android 同款）</h2><img src="review-phone.jpg">
-<h2>桌面端（macOS / Windows 同款）</h2><img src="review-desktop.jpg">
-<h2>电视端（Apple TV / Android TV 同款）：首页、焦点下移到片单、按 ← 展开侧边栏</h2><img src="review-tv.jpg">
-</html>
-
-<h1>详情页与播放器</h1>
-<h2>手机详情页</h2><img src="phone-detail.png" loading="lazy">
-<h2>手机播放器</h2><img src="phone-player.png" loading="lazy">
-<h2>手机播放菜单</h2><img src="phone-player-menu.png" loading="lazy">
-<h2>桌面详情页</h2><img src="desktop-detail.png" loading="lazy">
-<h2>桌面播放器</h2><img src="desktop-player.png" loading="lazy">
-<h2>桌面播放菜单</h2><img src="desktop-player-menu.png" loading="lazy">
-<h2>电视详情页</h2><img src="tv-detail.png" loading="lazy">
-<h2>电视播放器</h2><img src="tv-player.png" loading="lazy">
-<h2>电视播放菜单</h2><img src="tv-player-menu.png" loading="lazy">
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><title>OpenPlayX 设计对齐检查</title>
+<style>body{margin:0;background:#111;color:#eee;font:15px -apple-system,PingFang SC,sans-serif;padding:32px}h2{font-weight:600;margin:36px 0 12px}img{max-width:100%;max-height:1000px;border-radius:12px;display:block}a{color:#9bcfff}</style></head><body>
+<h1>OpenPlayX：真实代码渲染</h1>
+<p>使用合成片库和静态视频帧，从 Flutter 实际页面渲染。播放器截图不代表原生播放验收。</p>
+<p>对照 <a href="../mockup/renders/phone-home.png">手机设计稿</a>、<a href="../mockup/renders/home-hero.png">TV 设计稿</a>。内容和媒体元数据不同，检查布局、遮罩、控件与焦点状态。</p>
+<h2>手机 · 首页</h2><img src="phone-home.png" loading="lazy">
+<h2>手机 · 片单</h2><img src="phone-home-rows.png" loading="lazy">
+<h2>手机 · 详情页</h2><img src="phone-detail.png" loading="lazy">
+<h2>手机 · 详情内容</h2><img src="phone-detail-rows.png" loading="lazy">
+<h2>手机 · 播放器</h2><img src="phone-player.png" loading="lazy">
+<h2>手机 · 播放菜单</h2><img src="phone-player-menu.png" loading="lazy">
+<h2>桌面 · 首页</h2><img src="desktop-home.png" loading="lazy">
+<h2>桌面 · 片单</h2><img src="desktop-home-rows.png" loading="lazy">
+<h2>桌面 · 详情页</h2><img src="desktop-detail.png" loading="lazy">
+<h2>桌面 · 详情内容</h2><img src="desktop-detail-rows.png" loading="lazy">
+<h2>桌面 · 播放器</h2><img src="desktop-player.png" loading="lazy">
+<h2>桌面 · 播放菜单</h2><img src="desktop-player-menu.png" loading="lazy">
+<h2>电视 · 首页</h2><img src="tv-home.png" loading="lazy">
+<h2>电视 · 片单</h2><img src="tv-home-rows.png" loading="lazy">
+<h2>电视 · 展开侧栏</h2><img src="tv-sidebar.png" loading="lazy">
+<h2>电视 · 详情页</h2><img src="tv-detail.png" loading="lazy">
+<h2>电视 · 详情内容</h2><img src="tv-detail-rows.png" loading="lazy">
+<h2>电视 · 播放器</h2><img src="tv-player.png" loading="lazy">
+<h2>电视 · 播放菜单</h2><img src="tv-player-menu.png" loading="lazy">
+</body></html>

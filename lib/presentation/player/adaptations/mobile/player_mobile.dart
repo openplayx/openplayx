@@ -473,6 +473,7 @@ extension _MobilePlayer on PlayerPageState {
               ),
             ),
             PlayerIconButton(
+              key: const ValueKey('player-more'),
               tooltip: l.morePlaybackSettings,
               icon: AppIcons.more,
               size: 44,
@@ -541,44 +542,14 @@ extension _MobilePlayer on PlayerPageState {
         const SizedBox(height: 10),
         PlayerControlSurface(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          child: _timeRow(value),
+          child: _timelineRow(value),
         ),
       ],
     ),
   );
 
-  /// Time row: current position, seek bar, remaining/total (tap toggles).
-  Widget _timeRow(PlayerSnapshot value, {bool readSpeed = true}) {
-    final labels = _timeLabels(value, _shownPosition(value));
-    const timeStyle = TextStyle(
-      color: PlayerStyle.fg,
-      fontSize: 13,
-      fontFeatures: PlayerStyle.tabular,
-      shadows: PlayerStyle.shadow,
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (readSpeed) _readSpeedLabel(value),
-        Row(
-          children: [
-            Text(labels.current, style: timeStyle),
-            const SizedBox(width: 10),
-            Expanded(child: _seekBar(value, lane: 32)),
-            const SizedBox(width: 10),
-            GestureDetector(
-              key: const Key('playback-time'),
-              onTap: () => _update(() => _showRemaining = !_showRemaining),
-              child: Text(labels.end, style: timeStyle),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _rotationButton() => Tooltip(
+    key: const ValueKey('player-rotation'),
     message: _rotateLabel,
     child: Semantics(
       button: true,
@@ -633,13 +604,13 @@ extension _MobilePlayer on PlayerPageState {
     final sheet = PlayerGlass(
       key: Key('panel-${_panel.name}'),
       radius: landscape
-          ? const BorderRadius.horizontal(left: Radius.circular(20))
+          ? const BorderRadius.all(Radius.circular(20))
           : const BorderRadius.vertical(top: Radius.circular(20)),
       padding: EdgeInsets.fromLTRB(
         12,
-        landscape ? 12 + _insets.top : 8,
-        12 + (landscape ? _insets.right : 0),
-        12 + _insets.bottom,
+        landscape ? 12 : 8,
+        12,
+        12 + (landscape ? 0 : _insets.bottom),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -700,14 +671,18 @@ extension _MobilePlayer on PlayerPageState {
       ),
       if (landscape)
         Positioned(
-          top: 0,
-          bottom: 0,
-          right: 0,
+          top: 16 + _insets.top,
+          right: 16 + _insets.right,
           width: math.min(
-            size.width * 0.6,
-            _panel == PlayerPanel.tracks ? 560 : 380,
+            size.width * .48,
+            _panel == PlayerPanel.tracks ? 480 : 320,
           ),
-          child: sheet,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: size.height - _insets.top - _insets.bottom - 32,
+            ),
+            child: sheet,
+          ),
         )
       else
         Positioned(

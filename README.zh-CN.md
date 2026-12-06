@@ -76,6 +76,8 @@
 
 详情页在手机、桌面和电视端共用播放、续播进度与版本选择逻辑，并分别适配触摸、鼠标和遥控器布局。手机与桌面播放器采用玻璃质感控件；电视播放器将控件集中在底部，支持焦点导航和确认后跳转的进度预览。
 
+首页和详情页在两种主题下均使用深色媒体背景。手机独立搜索按钮与桌面、电视侧栏可搜索片库。电视导航展开时模糊背后页面，收起时显示当前位置。
+
 引擎路由优先使用已打包的 libmpv；指定格式覆盖、平台未提供 libmpv 或打开失败时回退到 libVLC。桌面无需额外安装 VLC 或 mpv。画中画行为取决于平台与引擎，见[播放引擎与画中画](https://openplayx.com/docs/zh-Hans/playback/engines-and-pip/)。
 
 语音识别可选择平台 Groq 代理、本机 whisper.cpp 模型或自定义转录 API。在线识别向所选服务发送音频分块，本机识别不上传音频。完整字幕生成使用可恢复的分块检查点，支持 SRT/VTT 导出。可用性取决于构建和平台，见[字幕生成](https://openplayx.com/docs/zh-Hans/playback/subtitles/)与[实现说明](docs/implement/full_subtitle_generation.md)。

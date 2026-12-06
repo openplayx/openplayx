@@ -13,7 +13,7 @@ import '../../widgets/home_hero.dart';
 /// Apple TV home). The play button takes focus; ← on it and → on the details
 /// button page through the featured items, and rotation continues meanwhile.
 class TvHomeHero extends StatefulWidget {
-  const TvHomeHero({super.key, required this.data, this.peek = 150});
+  const TvHomeHero({super.key, required this.data, this.peek = 100});
   final HomeHeroData data;
 
   /// Height left for the shelf below so the viewer sees there is more.
@@ -60,10 +60,6 @@ class _TvHomeHeroState extends State<TvHomeHero> {
       return KeyEventResult.ignored;
     }
     if (_controller.count < 2) return KeyEventResult.ignored;
-    if (event.logicalKey == LogicalKeyboardKey.arrowLeft && _play.hasFocus) {
-      _controller.previous();
-      return KeyEventResult.handled;
-    }
     if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
         _details.hasFocus) {
       _controller.next();
@@ -108,7 +104,7 @@ class _TvHomeHeroState extends State<TvHomeHero> {
             ),
           ),
           Positioned(
-            left: MediaQuery.paddingOf(context).left + 12,
+            left: MediaQuery.paddingOf(context).left + 54,
             bottom: 36,
             width: 560,
             child: Column(

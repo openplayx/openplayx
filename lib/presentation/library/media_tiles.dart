@@ -190,7 +190,9 @@ class LibraryResumeTile extends StatelessWidget {
       subtitle: MediaTileInfo.subtitle(context, service, id, fields),
       artwork: MediaTileInfo.artwork(service, artwork, id, landscape: true),
       timeLabel: duration > 0
-          ? '${MediaTileInfo.clock(position)} / ${MediaTileInfo.clock(duration)}'
+          ? AppLocalizations.of(context).detailMinutesLeft(
+              ((duration - position).clamp(0, duration) / 60000).ceil(),
+            )
           : null,
       progress: duration > 0 ? position / duration : null,
       onTap: onTap,
@@ -250,6 +252,8 @@ class LibraryGridPage extends StatefulWidget {
     required this.service,
     required this.fetch,
     required this.tileBuilder,
+    this.embedded = false,
+    this.emptyLabel,
     this.landscape = false,
     this.posterQuery = false,
     this.contentType,
@@ -259,6 +263,8 @@ class LibraryGridPage extends StatefulWidget {
   final FutureOr<List<dynamic>> Function(int offset, int limit) fetch;
   final Widget Function(BuildContext context, dynamic row) tileBuilder;
   final bool landscape, posterQuery;
+  final bool embedded;
+  final String? emptyLabel;
   final String? contentType;
 
   @override
@@ -471,52 +477,60 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
+    final body = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (_more && !_loading && !_failed && n.metrics.extentAfter < 600) {
+          final offset = rows.length;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && offset == _rows.length) {
+              unawaited(_loadNext());
+            }
+          });
+        }
+        return false;
+      },
+      child: CustomScrollView(
+        slivers: [
+          if (rows.isEmpty &&
+              !_loading &&
+              !_failed &&
+              widget.emptyLabel != null)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Text(widget.emptyLabel!)),
+            ),
+          if (_failed)
+            SliverToBoxAdapter(
+              child: Center(
+                child: TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () =>
+                            unawaited(_retryRefresh ? _refresh() : _loadNext()),
+                  child: Text(AppLocalizations.of(context).retry),
+                ),
+              ),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+            sliver: AdaptiveTileGrid(
+              minWidth: widget.landscape
+                  ? ShelfMetrics.landscapeGridMinWidth
+                  : ShelfMetrics.gridMinWidth,
+              minColumns: widget.landscape ? 2 : 3,
+              aspectRatio: widget.landscape ? 16 / 9 : 2 / 3,
+              itemCount: rows.length,
+              itemBuilder: (context, i) => widget.tileBuilder(context, rows[i]),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.embedded) return body;
     return AppPage(
       pageContext: const PageContextData(pageType: 'library_grid'),
       title: Text(widget.title),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: (n) {
-          if (_more && !_loading && !_failed && n.metrics.extentAfter < 600) {
-            final offset = rows.length;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && offset == _rows.length) {
-                unawaited(_loadNext());
-              }
-            });
-          }
-          return false;
-        },
-        child: CustomScrollView(
-          slivers: [
-            if (_failed)
-              SliverToBoxAdapter(
-                child: Center(
-                  child: TextButton(
-                    onPressed: _loading
-                        ? null
-                        : () => unawaited(
-                            _retryRefresh ? _refresh() : _loadNext(),
-                          ),
-                    child: Text(AppLocalizations.of(context).retry),
-                  ),
-                ),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-              sliver: AdaptiveTileGrid(
-                minWidth: widget.landscape
-                    ? ShelfMetrics.landscapeGridMinWidth
-                    : ShelfMetrics.gridMinWidth,
-                minColumns: widget.landscape ? 2 : 3,
-                aspectRatio: widget.landscape ? 16 / 9 : 2 / 3,
-                itemCount: rows.length,
-                itemBuilder: (context, i) =>
-                    widget.tileBuilder(context, rows[i]),
-              ),
-            ),
-          ],
-        ),
-      ),
+      body: body,
     );
   }
 }

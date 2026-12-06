@@ -828,8 +828,7 @@ extension _DetailSections on _MediaDetailPageState {
       excludeSemantics: true,
       child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+          ClipOval(
             child: SizedBox.square(
               dimension: _M.avatar,
               child: PersonPortrait(

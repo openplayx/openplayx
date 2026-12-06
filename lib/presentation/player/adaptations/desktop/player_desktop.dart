@@ -271,7 +271,6 @@ extension _DesktopPlayer on PlayerPageState {
         ),
       );
     }
-    final position = _shownPosition(value);
     return Container(
       key: const Key('player-control-bar'),
       padding: const EdgeInsets.fromLTRB(
@@ -382,34 +381,7 @@ extension _DesktopPlayer on PlayerPageState {
           const SizedBox(height: 12),
           PlayerControlSurface(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    GestureDetector(
-                      key: const Key('playback-time'),
-                      onTap: () =>
-                          _update(() => _showRemaining = !_showRemaining),
-                      onDoubleTap: _seekable ? _askJumpToTime : null,
-                      child: Text(
-                        _timeText(value, position),
-                        style: const TextStyle(
-                          color: PlayerStyle.fg,
-                          fontSize: 12,
-                          fontFeatures: PlayerStyle.tabular,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(child: _seekBar(value, lane: 32)),
-                    const SizedBox(width: 14),
-                    if (MediaQuery.sizeOf(context).width >= 600)
-                      SizedBox(width: 100, child: _readSpeedLabel(value)),
-                  ],
-                ),
-              ],
-            ),
+            child: _timelineRow(value),
           ),
         ],
       ),
