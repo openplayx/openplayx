@@ -109,6 +109,7 @@ Future<void> runWithDiagnostics(
             return event;
           }
           ..traceLifecycle = SentryTraceLifecycle.static
+          ..enableAppHangTracking = !kDebugMode
           ..tracesSampler = ((context) =>
               context.transactionContext.name == 'playback.startup' ? 0.2 : 0.0)
           ..dsn = dsn

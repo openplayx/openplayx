@@ -26,6 +26,9 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
   public static func registerBackgroundTask() {
     BGTaskScheduler.shared.register(forTaskWithIdentifier: taskID, using: .main) { task in
       let engine = FlutterEngine(name: "openplayx-tvos-metadata", project: nil, allowHeadlessExecution: true)
+      guard engine.run(withEntrypoint: "tvosMetadataBackgroundMain", libraryURI: "package:openplayx/capabilities/metadata/metadata_background.dart") else {
+        task.setTaskCompleted(success: false); return
+      }
       self.engine = engine
       let channel = FlutterMethodChannel(name: "openplayx/tvos_background", binaryMessenger: engine.binaryMessenger)
       self.channel = channel
@@ -36,12 +39,11 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
         result(nil)
       }
       task.expirationHandler = {
-        self.channel?.invokeMethod("stop", arguments: nil)
         task.setTaskCompleted(success: false)
-        DispatchQueue.main.async { self.engine?.destroyContext(); self.engine = nil; self.channel = nil }
-      }
-      guard engine.run(withEntrypoint: "tvosMetadataBackgroundMain", libraryURI: "package:openplayx/capabilities/metadata/metadata_background.dart") else {
-        task.setTaskCompleted(success: false); return
+        DispatchQueue.main.async {
+          self.channel?.invokeMethod("stop", arguments: nil)
+          self.engine?.destroyContext(); self.engine = nil; self.channel = nil
+        }
       }
       registerBackgroundPlugins?(engine)
     }
