@@ -412,12 +412,19 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
               child: IgnorePointer(
                 child: ListenableBuilder(
                   listenable: _scroll,
-                  builder: (_, _) => Opacity(
-                    opacity: _scroll.hasClients
-                        ? ((_scroll.offset - 240) / 80).clamp(0.0, 1.0)
-                        : 0,
-                    child: ColoredBox(color: background),
-                  ),
+                  builder: (_, _) {
+                    // Gaining a hero reparents the list. Until the old list
+                    // detaches, use the newly attached position rather than
+                    // ScrollController.offset, which requires a single client.
+                    final position = _scroll.positions.lastOrNull;
+                    final offset = position != null && position.hasPixels
+                        ? position.pixels
+                        : 0.0;
+                    return Opacity(
+                      opacity: ((offset - 240) / 80).clamp(0.0, 1.0),
+                      child: ColoredBox(color: background),
+                    );
+                  },
                 ),
               ),
             ),

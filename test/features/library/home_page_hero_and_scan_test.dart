@@ -37,7 +37,11 @@ void main() {
 
   String seedMovie(String name, {bool withBackdrop = true}) {
     final id = library.register(
-      SourceEntry(ResourceRef('nas', '/movies/$name.mp4'), '$name.mp4', isFolder: false),
+      SourceEntry(
+        ResourceRef('nas', '/movies/$name.mp4'),
+        '$name.mp4',
+        isFolder: false,
+      ),
     );
     addToLibrary(library, id);
     library.transaction(
@@ -81,10 +85,11 @@ void main() {
       });
 
       final movieId = seedMovie('Interstellar');
-      final resourceId = library.db.select(
-        'SELECT id FROM resources WHERE media_id=?',
-        [movieId],
-      ).first['id'] as String;
+      final resourceId =
+          library.db.select('SELECT id FROM resources WHERE media_id=?', [
+                movieId,
+              ]).first['id']
+              as String;
       final session = library.beginSession(resourceId);
       library.saveProgress(
         resourceId,
@@ -97,7 +102,11 @@ void main() {
       final failedSourceId = library.addFileSource('nas', name: 'Broken NAS');
       library.db.execute(
         'INSERT OR REPLACE INTO file_source_state(file_source_id, status, error) VALUES (?, ?, ?)',
-        [failedSourceId, ScanStatus.failed, 'connection_refused: host unreachable'],
+        [
+          failedSourceId,
+          ScanStatus.failed,
+          'connection_refused: host unreachable',
+        ],
       );
 
       var headerTapped = false;
@@ -142,7 +151,9 @@ void main() {
       expect(headerTapped, isTrue);
 
       // Expand and collapse the failed scan row, and tap its retry button.
-      final failedRow = find.byKey(ValueKey('home-scan-failed-$failedSourceId'));
+      final failedRow = find.byKey(
+        ValueKey('home-scan-failed-$failedSourceId'),
+      );
       expect(failedRow, findsOneWidget);
       await tester.tap(find.textContaining('Broken NAS'));
       await tester.pump();
@@ -213,35 +224,92 @@ void main() {
     },
   );
 
-  testWidgets('HomePage empty state shows failed scan status card and retry/adjust buttons', (
-    tester,
-  ) async {
-    final failedId = library.addFileSource('nas', name: 'Empty NAS');
-    library.db.execute(
-      'INSERT OR REPLACE INTO file_source_state(file_source_id, status, error) VALUES (?, ?, ?)',
-      [failedId, ScanStatus.interrupted, 'timeout'],
-    );
-    var adjustTapped = false;
+  testWidgets(
+    'HomePage gains a hero while its previous list is still attached',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      TestApp(
-        home: HomePage(
-          sources: sources,
-          service: library,
-          onPlay: (_) {},
-          onResume: (_) {},
-          onAddVideo: () => adjustTapped = true,
+      seedMovie('Without backdrop', withBackdrop: false);
+      Widget buildHome({int reveal = 0}) => TestApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 844),
+            padding: EdgeInsets.only(top: 44),
+          ),
+          child: HomePage(
+            sources: sources,
+            service: library,
+            revealRevision: reveal,
+            onPlay: (_) {},
+            onResume: (_) {},
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
 
-    expect(find.text('Empty NAS'), findsOneWidget);
-    final buttons = find.byType(ShadButton);
-    expect(buttons, findsNWidgets(2));
-    await tester.tap(buttons.last);
-    expect(adjustTapped, isTrue);
+      await tester.pumpWidget(buildHome());
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileHomeHero), findsNothing);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      // Metadata arriving changes the list's ancestors from AppPage to the
+      // full-bleed hero layout. The old list detaches at the end of this frame.
+      seedMovie('With backdrop');
+      await tester.pumpWidget(buildHome());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MobileHomeHero), findsOneWidget);
+
+      final listFinder = find.byKey(const PageStorageKey('home'));
+      final scroll = tester.widget<ListView>(listFinder).controller!;
+      scroll.jumpTo(280);
+      await tester.pump();
+      final overlay = find.descendant(
+        of: find.byType(HomePage),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == .5,
+        ),
+      );
+      expect(overlay, findsOneWidget);
+
+      await tester.pumpWidget(buildHome(reveal: 1));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'HomePage empty state shows failed scan status card and retry/adjust buttons',
+    (tester) async {
+      final failedId = library.addFileSource('nas', name: 'Empty NAS');
+      library.db.execute(
+        'INSERT OR REPLACE INTO file_source_state(file_source_id, status, error) VALUES (?, ?, ?)',
+        [failedId, ScanStatus.interrupted, 'timeout'],
+      );
+      var adjustTapped = false;
+
+      await tester.pumpWidget(
+        TestApp(
+          home: HomePage(
+            sources: sources,
+            service: library,
+            onPlay: (_) {},
+            onResume: (_) {},
+            onAddVideo: () => adjustTapped = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Empty NAS'), findsOneWidget);
+      final buttons = find.byType(ShadButton);
+      expect(buttons, findsNWidgets(2));
+      await tester.tap(buttons.last);
+      expect(adjustTapped, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
