@@ -207,6 +207,7 @@ class _PluginDetailViewState extends State<PluginDetailView> {
           control: ShadSwitch(
             key: ValueKey('source-write-switch-${instance.id}'),
             value: manager.sourceWriteGranted(instance.id),
+            enabled: !_busy,
             onChanged: _busy
                 ? null
                 : (value) => _run(() async {

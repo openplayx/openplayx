@@ -787,9 +787,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     explicitChildNodes: true,
     child: Navigator(
       key: _branches[index],
-      routeDirectionalTraversalEdgeBehavior: AppExperience.isTelevision(context)
-          ? TraversalEdgeBehavior.parentScope
-          : kDefaultRouteDirectionalTraversalEdgeBehavior,
+      // Focus must stop at a route's edge: leaving it would land on the pages
+      // underneath. The TV navigation is opened explicitly instead.
       observers: [_depths[index], _analyticsObservers[index]],
       onGenerateRoute: (_) => MaterialPageRoute<void>(
         settings: RouteSettings(name: AppDestination.values[index].name),
@@ -836,6 +835,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// The TV sidebar floats over the page: pages reserve its collapsed width
   /// through their leading padding, full-bleed art runs underneath it.
   bool _tvNavigationOpen = false;
+  final _tvNavigation = GlobalKey<TvNavigationState>();
 
   Widget _televisionLayout(ShellLayout layout, Widget content) {
     final rail = _depths[_destination].depth <= 1;
@@ -870,6 +870,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             child: ExcludeFocus(
               excluding: _showPlayer,
               child: ShellNavigation(
+                tvKey: _tvNavigation,
                 layout: layout,
                 selected: _destination,
                 onSelected: _select,
@@ -920,7 +921,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     return PopScope(
       canPop:
-          !_showPlayer && _destination == 0 && _depths[_destination].depth <= 1,
+          !_showPlayer &&
+          !_tvNavigationOpen &&
+          _destination == 0 &&
+          _depths[_destination].depth <= 1,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (_showPlayer) {
@@ -929,6 +933,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           } else {
             await _exitPlayer();
           }
+        } else if (_tvNavigation.currentState?.close() ?? false) {
+          return;
         } else if (!await _branches[_destination].currentState!.maybePop()) {
           if (mounted) _select(0);
         }
@@ -939,10 +945,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onKeyEvent: (_, event) {
           if (!AppExperience.isTelevision(context) ||
               _showPlayer ||
-              ModalRoute.of(context)?.isCurrent != true ||
-              (event.logicalKey != LogicalKeyboardKey.escape &&
-                  event.logicalKey != LogicalKeyboardKey.goBack)) {
+              ModalRoute.of(context)?.isCurrent != true) {
             return KeyEventResult.ignored;
+          }
+          final navigation = _tvNavigation.currentState;
+          // Holding an arrow runs along the page but stops at its edge.
+          if (event is KeyDownEvent &&
+              (navigation?.leavePage(event.logicalKey) ?? false)) {
+            return KeyEventResult.handled;
+          }
+          if ((event.logicalKey != LogicalKeyboardKey.escape &&
+              event.logicalKey != LogicalKeyboardKey.goBack)) {
+            return KeyEventResult.ignored;
+          }
+          if (_tvNavigationOpen) {
+            if (event is KeyDownEvent) navigation?.close();
+            return KeyEventResult.handled;
           }
           if (_depths[_destination].depth <= 1 && _destination == 0) {
             return KeyEventResult.ignored;

@@ -89,16 +89,18 @@ extension _TvMediaDetail on _MediaDetailPageState {
                       padding: edge,
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: TvAction(
-                          key: const ValueKey('tv-detail-back'),
-                          label: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(10),
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          child: const Icon(
-                            Icons.chevron_left_rounded,
-                            size: 28,
+                        child: TvPageChrome(
+                          child: TvAction(
+                            key: const ValueKey('tv-detail-back'),
+                            label: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            shape: const CircleBorder(),
+                            padding: const EdgeInsets.all(10),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            child: const Icon(
+                              Icons.chevron_left_rounded,
+                              size: 28,
+                            ),
                           ),
                         ),
                       ),

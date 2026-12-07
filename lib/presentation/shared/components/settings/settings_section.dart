@@ -6,6 +6,7 @@ import '../../foundations/icons/app_icons.dart';
 import '../../adaptive/app_experience.dart';
 import '../../foundations/tokens/app_metrics.dart';
 import '../../foundations/tokens/app_spacing.dart';
+import 'menu_back_scope.dart';
 import 'settings_adaptive.dart';
 
 /// Hides [SettingsSection] headers below it, used when a sub-page already
@@ -477,6 +478,11 @@ class _SettingsMenuRowState extends State<SettingsMenuRow> {
               ),
             ),
         ],
+        builder: (_, menu, child) => MenuBackScope(
+          open: menu.isOpen,
+          onClose: menu.close,
+          child: child!,
+        ),
         child: value == null
             ? Icon(AppIcons.more, size: 18, color: colors.mutedForeground)
             : Row(

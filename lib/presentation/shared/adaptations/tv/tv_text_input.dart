@@ -24,10 +24,11 @@ class TvTextInput extends StatelessWidget {
     if (editable == null) return KeyEventResult.ignored;
     final direction = _directions[event.logicalKey];
     if (direction != null) {
-      if (event is KeyDownEvent || event is KeyRepeatEvent) {
-        focus!.focusInDirection(direction);
-      }
-      return KeyEventResult.handled;
+      if (event is KeyUpEvent) return KeyEventResult.handled;
+      // At the edge the page decides, e.g. Left opens the navigation.
+      return focus!.focusInDirection(direction)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
     }
     if ({
       LogicalKeyboardKey.select,

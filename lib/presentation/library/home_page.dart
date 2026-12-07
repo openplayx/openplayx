@@ -28,6 +28,7 @@ import 'media_tiles.dart';
 import 'widgets/home_hero.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
+import '../shared/foundations/tokens/app_motion.dart';
 
 /// A header button of the phone/desktop home ("添加视频").
 class HomeHeaderAction {
@@ -377,7 +378,14 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       children: [
         if (hero != null) ...[
           switch (AppExperience.interactionOf(context)) {
-            AppInteraction.tv => TvHomeHero(data: hero),
+            AppInteraction.tv => Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (focused) {
+                if (focused) _showHero();
+              },
+              child: TvHomeHero(data: hero),
+            ),
             AppInteraction.mobile => _withHeader(MobileHomeHero(data: hero)),
             AppInteraction.desktop => _withHeader(
               DesktopHomeHero(data: hero, inset: _padding.left + 26),
@@ -544,6 +552,22 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     }
   }
 
+  /// Coming back up to the hero's buttons shows all of it, not just them.
+  void _showHero() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // After the button itself was scrolled into view.
+      scheduleMicrotask(() {
+        if (!mounted || !_scroll.hasClients || _scroll.offset == 0) return;
+        final duration = AppMotion.duration(context, AppMotion.feedback);
+        if (duration == Duration.zero) return _scroll.jumpTo(0);
+        unawaited(
+          _scroll.animateTo(0, duration: duration, curve: Curves.easeOut),
+        );
+      });
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   final _expandedScanErrors = <Object>{};
 
   Widget _failedScanRow(AppLocalizations l, FileSource f) {
@@ -553,6 +577,43 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     final status = f.status == ScanStatus.failed
         ? l.scanStatusFailed
         : l.scanStatusInterrupted;
+    final toggle = reason == null
+        ? null
+        : () => setState(() {
+            if (!_expandedScanErrors.remove(f.id)) {
+              _expandedScanErrors.add(f.id);
+            }
+          });
+    final focusable = _television && toggle != null;
+    // Inside a TvAction the text takes the color that contrasts with its fill.
+    Widget text(BuildContext context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${f.name ?? l.sourceRootFolder} · $status',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: focusable
+              ? theme.textTheme.small.copyWith(
+                  color: DefaultTextStyle.of(context).style.color,
+                )
+              : theme.textTheme.small,
+        ),
+        if (reason != null)
+          Text(
+            reason,
+            maxLines: expanded ? null : 1,
+            overflow: expanded ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.muted.copyWith(
+              fontSize: 12,
+              color: focusable
+                  ? DefaultTextStyle.of(context).style.color
+                        ?.withValues(alpha: .7)
+                  : null,
+            ),
+          ),
+      ],
+    );
     return Padding(
       key: ValueKey('home-scan-failed-${f.id}'),
       padding: _padding.add(const EdgeInsets.only(bottom: 12)),
@@ -569,34 +630,18 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: reason == null
-                  ? null
-                  : () => setState(() {
-                      if (!_expandedScanErrors.remove(f.id)) {
-                        _expandedScanErrors.add(f.id);
-                      }
-                    }),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${f.name ?? l.sourceRootFolder} · $status',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.small,
+            child: focusable
+                ? TvAction(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    focusScale: 1,
+                    onPressed: toggle,
+                    child: Builder(builder: text),
+                  )
+                : GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: toggle,
+                    child: text(context),
                   ),
-                  if (reason != null)
-                    Text(
-                      reason,
-                      maxLines: expanded ? null : 1,
-                      overflow: expanded ? null : TextOverflow.ellipsis,
-                      style: theme.textTheme.muted.copyWith(fontSize: 12),
-                    ),
-                ],
-              ),
-            ),
           ),
           ShadButton.ghost(
             size: ShadButtonSize.sm,

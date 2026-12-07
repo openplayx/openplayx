@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/rendering.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../foundations/tokens/app_motion.dart';
@@ -68,23 +67,18 @@ class _TvActionState extends State<TvAction> {
     if (!value) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_focused) return;
-      final target = context.findRenderObject();
-      final viewport = target == null
-          ? null
-          : RenderAbstractViewport.maybeOf(target);
-      var leading = false;
-      if (target is RenderBox && viewport is RenderBox) {
-        final origin = target.localToGlobal(Offset.zero, ancestor: viewport);
-        leading = origin.dx < 0 || origin.dy < 0;
+      // Shelves nest in the page's list and each may need to scroll either
+      // way; a policy does nothing where the tile is already past its edge.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: policy,
+          duration: AppMotion.duration(context, AppMotion.feedback),
+        );
       }
-      Scrollable.ensureVisible(
-        context,
-        alignmentPolicy: leading
-            ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
-            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        duration: AppMotion.duration(context, AppMotion.feedback),
-        alignment: .35,
-      );
     });
   }
 

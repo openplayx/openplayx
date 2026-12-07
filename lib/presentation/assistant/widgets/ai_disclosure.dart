@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../shared/foundations/icons/app_icons.dart';
+import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/foundations/tokens/app_motion.dart';
 import 'ai_motion.dart';
 
@@ -132,6 +133,7 @@ class _AiDisclosureState extends State<AiDisclosure>
     with SingleTickerProviderStateMixin {
   late bool _expanded = widget.initiallyExpanded;
   bool _hover = false;
+  bool _focus = false;
   late final _expansion = AnimationController(
     vsync: this,
     value: _expanded ? 1 : 0,
@@ -176,7 +178,7 @@ class _AiDisclosureState extends State<AiDisclosure>
     final theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
     final canToggle = widget.body != null;
-    final color = _hover && canToggle
+    final color = (_hover || _focus) && canToggle
         ? colors.foreground
         : colors.mutedForeground;
     final label = DefaultTextStyle.merge(
@@ -222,14 +224,26 @@ class _AiDisclosureState extends State<AiDisclosure>
               : Semantics(
                   button: true,
                   expanded: _expanded,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    onEnter: (_) => setState(() => _hover = true),
-                    onExit: (_) => setState(() => _hover = false),
+                  // Focusable too, for the TV remote and keyboards.
+                  child: FocusableActionDetector(
+                    mouseCursor: SystemMouseCursors.click,
+                    onShowHoverHighlight: (v) => setState(() => _hover = v),
+                    onShowFocusHighlight: (v) => setState(() => _focus = v),
+                    actions: {
+                      ActivateIntent: CallbackAction<ActivateIntent>(
+                        onInvoke: (_) => _toggle(),
+                      ),
+                    },
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _toggle,
-                      child: header,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _focus ? colors.accent : null,
+                          borderRadius: AppMetrics.controlRadius,
+                        ),
+                        child: header,
+                      ),
                     ),
                   ),
                 ),

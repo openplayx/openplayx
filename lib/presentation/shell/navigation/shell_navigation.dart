@@ -14,6 +14,7 @@ class ShellNavigation extends StatelessWidget {
     required this.onSelected,
     this.onSearch,
     this.onExpandedChanged,
+    this.tvKey,
   });
 
   final ShellLayout layout;
@@ -21,6 +22,7 @@ class ShellNavigation extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final VoidCallback? onSearch;
   final ValueChanged<bool>? onExpandedChanged;
+  final GlobalKey<TvNavigationState>? tvKey;
 
   @override
   Widget build(BuildContext context) => _navigation(context);
@@ -38,6 +40,7 @@ class ShellNavigation extends StatelessWidget {
       compact: !layout.wide,
     ),
     ShellNavigationLayout.tv => TvNavigation(
+      key: tvKey,
       selected: selected,
       onSelected: onSelected,
       onSearch: onSearch,

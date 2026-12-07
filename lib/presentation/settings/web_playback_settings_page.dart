@@ -95,6 +95,7 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                     control: ShadSwitch(
                       key: const ValueKey('web-playback-toggle'),
                       value: service.running,
+                      enabled: !_busy && (service.running || _selected != null),
                       onChanged:
                           _busy || (!service.running && _selected == null)
                           ? null
@@ -224,6 +225,7 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                       title: scope.name,
                       control: ShadSwitch(
                         value: service.sharedScopes.contains(scope.id),
+                        enabled: !_busy,
                         onChanged: _busy
                             ? null
                             : (value) => _run(() async {

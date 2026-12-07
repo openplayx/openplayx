@@ -32,6 +32,7 @@ import 'media_tiles.dart' show MediaTileInfo;
 import '../../core/format/byte_size.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/components/surfaces/glass.dart';
 import 'state/detail_summary.dart';
 import '../shared/components/surfaces/media_canvas.dart';

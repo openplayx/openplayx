@@ -159,6 +159,9 @@ class AiComposer extends StatelessWidget {
                         ),
                       ),
                     Focus(
+                      // Only listens; the field inside takes the focus.
+                      canRequestFocus: false,
+                      skipTraversal: true,
                       onKeyEvent: (_, event) {
                         if (!desktop ||
                             event is! KeyDownEvent ||

@@ -9,6 +9,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/forms/settings_text_input.dart';
+import '../shared/components/settings/menu_back_scope.dart';
 import '../shared/components/settings/settings_section.dart';
 
 class AsrHttpServiceSettingsPage extends StatefulWidget {
@@ -39,6 +40,7 @@ class _AsrHttpServiceSettingsPageState
     defaultValue: 'auto',
   );
   final _token = SecretController();
+  final _protocolMenu = ShadPopoverController();
   late bool _insecure = widget.existing?.allowInsecureHttp ?? false;
   late String _protocol = widget.existing?.protocol ?? 'openai';
   String? _error;
@@ -57,6 +59,7 @@ class _AsrHttpServiceSettingsPageState
     for (final controller in [_name, _url, _model, _language, _token]) {
       controller.dispose();
     }
+    _protocolMenu.dispose();
     super.dispose();
   }
 
@@ -112,24 +115,35 @@ class _AsrHttpServiceSettingsPageState
             children: [
               SettingsRow(
                 title: l.asrProtocol,
-                control: ShadSelect<String>(
-                  initialValue: _protocol,
-                  options: [
-                    ShadOption(
-                      value: 'openai',
-                      child: Text(l.asrOpenAiCompatible),
-                    ),
-                    const ShadOption(
-                      value: 'openplayx',
-                      child: Text('OpenPlayX ASR'),
-                    ),
-                  ],
-                  selectedOptionBuilder: (_, value) => Text(
-                    value == 'openai' ? l.asrOpenAiCompatible : 'OpenPlayX ASR',
+                control: ListenableBuilder(
+                  listenable: _protocolMenu,
+                  builder: (_, child) => MenuBackScope(
+                    open: _protocolMenu.isOpen,
+                    onClose: _protocolMenu.hide,
+                    child: child!,
                   ),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _protocol = value);
-                  },
+                  child: ShadSelect<String>(
+                    popoverController: _protocolMenu,
+                    initialValue: _protocol,
+                    options: [
+                      ShadOption(
+                        value: 'openai',
+                        child: Text(l.asrOpenAiCompatible),
+                      ),
+                      const ShadOption(
+                        value: 'openplayx',
+                        child: Text('OpenPlayX ASR'),
+                      ),
+                    ],
+                    selectedOptionBuilder: (_, value) => Text(
+                      value == 'openai'
+                          ? l.asrOpenAiCompatible
+                          : 'OpenPlayX ASR',
+                    ),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _protocol = value);
+                    },
+                  ),
                 ),
               ),
               _field(l.asrServiceName, SettingsTextInput(controller: _name)),

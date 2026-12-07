@@ -1,3 +1,4 @@
+import '../presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import '../presentation/shared/adaptations/tv/tv_style.dart';
 
 import '../presentation/shared/adaptations/tv/remote_select.dart';
@@ -83,7 +84,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
           builder: (context, child) {
             // All television runners share a design canvas and content gutters.
             final content = AppExperience.isTelevision(context)
-                ? TvViewport(child: child!)
+                ? TvViewport(child: TvFocusGuard(child: child!))
                 : child!;
             // Services format messages without a BuildContext.
             setAppStrings(AppLocalizations.of(context));

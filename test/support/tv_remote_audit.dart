@@ -56,6 +56,20 @@ class TvRemoteAudit {
         node,
   ];
 
+  /// The route on top, across nested navigators and dialogs.
+  Route<dynamic>? get route {
+    Route<dynamic>? found;
+    for (final node in targets()) {
+      found = ModalRoute.of(node.context!) ?? found;
+    }
+    return found;
+  }
+
+  Future<void> menu() async {
+    await tester.binding.handlePopRoute();
+    await settle();
+  }
+
   FocusNode? get focused {
     final node = FocusManager.instance.primaryFocus;
     return node == null || node is FocusScopeNode || node.context == null
@@ -86,6 +100,16 @@ class TvRemoteAudit {
     ].join(' ');
   }
 
+  void _checkVisible(FocusNode node, List<String> problems) {
+    final box = node.context?.findRenderObject();
+    if (!node.hasPrimaryFocus || box is! RenderBox || !box.attached) return;
+    final at = box.localToGlobal(box.size.center(Offset.zero));
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    if (!(Offset.zero & size).contains(at)) {
+      problems.add('focused off screen: ${describe(node)} at $at');
+    }
+  }
+
   /// Problems on the page on screen; empty when the remote can use all of it.
   Future<List<String>> page() async {
     final problems = <String>[];
@@ -96,34 +120,43 @@ class TvRemoteAudit {
       problems.add('initial focus is ${describe(start)}');
     }
     // Like a viewer whose page shows no focus: the first press must find it.
-    if (start == null) await press(LogicalKeyboardKey.arrowDown);
+    for (final arrow in _arrows) {
+      if (focused == null) await press(arrow);
+    }
     final first = focused;
     if (first == null) return [...problems, 'arrows never find a control'];
     final seen = <FocusNode>{first};
+    final labels = {describe(first)};
     final queue = [first];
     while (queue.isNotEmpty && seen.length < 150) {
       final from = queue.removeLast();
       var moved = false;
       for (final arrow in _arrows) {
-        if (from.context == null || !from.context!.mounted) break;
+        if (from.context == null || !from.context!.mounted) {
+          moved = true;
+          break;
+        }
         from.requestFocus();
         await settle();
         await press(arrow);
         final to = focused;
+        if (to != null && !identical(to, from)) _checkVisible(to, problems);
         if (to == null) {
           problems.add('${arrow.keyLabel} on ${describe(from)} loses focus');
           continue;
         }
         if (!identical(to, from)) moved = true;
         if (inNavigation(to)) continue;
+        labels.add(describe(to));
         if (seen.add(to)) queue.add(to);
       }
-      if (!moved && targets().length > 1) {
+      if (!moved && (from.context?.mounted ?? false) && targets().length > 1) {
         problems.add('${describe(from)} traps the remote');
       }
     }
+    // Lists rebuild rows that scroll away and return, with new focus nodes.
     for (final node in targets()) {
-      if (!seen.contains(node)) {
+      if (!seen.contains(node) && !labels.contains(describe(node))) {
         problems.add('unreachable: ${describe(node)}');
       }
     }

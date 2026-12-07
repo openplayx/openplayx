@@ -1,14 +1,21 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
+import 'package:openplayx/capabilities/speech/asr_model_store.dart';
+import 'package:openplayx/presentation/settings/asr_http_service_settings_page.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
@@ -16,6 +23,8 @@ import 'package:openplayx/presentation/shared/components/settings/settings_secti
 import '../app_test_host.dart';
 import '../features/player/player_page_test.dart' show FakeBackend;
 import '../features/sources/source_flow_test.dart' show MemorySources;
+import '../support/preview_library.dart';
+import '../support/tv_remote_audit.dart';
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -84,7 +93,7 @@ void main() {
       },
     );
 
-    testWidgets('TV content can return to the navigation tabs ($platform)', (
+    testWidgets('the TV sidebar opens only on request ($platform)', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -109,45 +118,287 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('首页'), findsOneWidget);
-      final homeSemantics = tester.getSemantics(find.bySemanticsLabel('首页'));
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      String? focused() {
+        final key = FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<TvAction>()
+            ?.key;
+        return key is ValueKey<String> ? key.value : null;
+      }
+
+      // The collapsed entry is only on screen while the sidebar is closed.
+      final entry = find.byKey(const ValueKey('tv-nav-toggle'));
+      int selected() =>
+          tester.widget<TvNavigation>(find.byType(TvNavigation)).selected;
+
+      expect(entry, findsOneWidget, reason: 'closed at startup');
+      expect(focused(), 'tv-home-add-video');
       expect(
-        homeSemantics.getSemanticsData().hasFlag(SemanticsFlag.isButton),
+        tester
+            .getSemantics(find.bySemanticsLabel('首页'))
+            .getSemanticsData()
+            .hasFlag(SemanticsFlag.isButton),
         isTrue,
       );
-      expect(
-        homeSemantics.getSemanticsData().hasFlag(SemanticsFlag.isFocusable),
-        isTrue,
-      );
-      // The sidebar sits at the leading edge: ← from the page reaches it.
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+
+      // Focus passing over the entry does not open the sidebar.
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(focused(), 'tv-nav-toggle');
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(focused(), 'tv-home-add-video');
+      expect(entry, findsOneWidget);
+
+      // Select on the entry opens it; Menu closes it and stays on the page.
+      await press(LogicalKeyboardKey.arrowUp);
+      await press(LogicalKeyboardKey.select);
+      expect(focused(), 'tv-nav-home');
+      expect(entry, findsNothing);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      final action = FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<TvAction>();
-      expect(action?.key, isA<ValueKey<String>>());
-      expect((action!.key! as ValueKey<String>).value, startsWith('tv-nav-'));
+      expect(entry, findsOneWidget);
+      expect(focused(), 'tv-home-add-video');
+
+      // Left at the page's edge opens it; a choice hands over to the page.
       for (var index = 1; index < 4; index++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        await tester.pumpAndSettle();
-        expect(
-          tester.widget<TvNavigation>(find.byType(TvNavigation)).selected,
-          index,
-        );
+        await press(LogicalKeyboardKey.arrowLeft);
+        for (var i = 0; i < 6 && entry.evaluate().isNotEmpty; i++) {
+          await press(LogicalKeyboardKey.arrowLeft);
+        }
+        expect(focused(), startsWith('tv-nav-'));
+        await press(LogicalKeyboardKey.arrowDown);
+        await press(LogicalKeyboardKey.select);
+        expect(selected(), index);
+        expect(entry, findsOneWidget, reason: 'closed after choosing');
       }
-      for (var index = 2; index >= 0; index--) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-        await tester.pumpAndSettle();
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
-        expect(
-          tester.widget<TvNavigation>(find.byType(TvNavigation)).selected,
-          index,
-        );
+      expect(focused(), startsWith('settings-'));
+
+      // Closing the sidebar returns to a header button, too.
+      await press(LogicalKeyboardKey.arrowLeft);
+      await press(LogicalKeyboardKey.arrowUp);
+      await press(LogicalKeyboardKey.select);
+      await press(LogicalKeyboardKey.arrowUp);
+      final header = FocusManager.instance.primaryFocus!;
+      expect(
+        header.context!.findAncestorWidgetOfExactType<TvPageChrome>(),
+        isNotNull,
+      );
+      tester.state<TvNavigationState>(find.byType(TvNavigation)).open();
+      await tester.pumpAndSettle();
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(header.hasPrimaryFocus, isTrue);
+      await press(LogicalKeyboardKey.arrowLeft);
+      for (var i = 0; i < 6 && entry.evaluate().isNotEmpty; i++) {
+        await press(LogicalKeyboardKey.arrowLeft);
       }
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.select);
+
+      // Choosing the current page, and going back to home, leave it closed.
+      await press(LogicalKeyboardKey.arrowLeft);
+      await press(LogicalKeyboardKey.select);
+      expect(selected(), 3);
+      expect(entry, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(selected(), 0);
+      expect(entry, findsOneWidget);
+      expect(focused(), 'tv-home-add-video');
       semantics.dispose();
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a TV page that disables its rows gets its focus back', (
+    tester,
+  ) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    var busy = false;
+    late StateSetter update;
+    late BuildContext page;
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              page = context;
+              return Column(
+                children: [
+                  TvPageChrome(
+                    child: TvAction(
+                      key: const ValueKey('back'),
+                      onPressed: () {},
+                      child: const Text('Back'),
+                    ),
+                  ),
+                  for (final row in ['one', 'two'])
+                    TvAction(
+                      key: ValueKey(row),
+                      onPressed: busy ? null : () {},
+                      child: Text(row),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Key? focused() => FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<TvAction>()
+        ?.key;
+    expect(focused(), const ValueKey('one'), reason: 'content before header');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(focused(), const ValueKey('two'));
+
+    update(() => busy = true);
+    final navigator = Navigator.of(page);
+    navigator.push<void>(
+      MaterialPageRoute(
+        builder: (_) => TvAction(
+          key: const ValueKey('child'),
+          onPressed: () {},
+          child: const Text('Child'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(focused(), const ValueKey('child'));
+    for (final key in [
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowLeft,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      expect(focused(), const ValueKey('child'), reason: 'stays on the page');
+    }
+    navigator.pop();
+    await tester.pumpAndSettle();
+    update(() => busy = false);
+    await tester.pumpAndSettle();
+    expect(focused(), const ValueKey('two'));
+  });
+
+  testWidgets('Up from the TV shelves shows the whole hero again', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final seeded = await seedPreviewLibrary(tester, '');
+    addTearDown(seeded.library.close);
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: AppShell(
+            library: seeded.library,
+            sources: PreviewSources(seeded.images),
+            backend: FakeBackend(),
+          ),
+        ),
+      ),
+    );
+    final audit = TvRemoteAudit(tester);
+    await audit.settle();
+    final scroll = tester
+        .widget<ListView>(find.byKey(const PageStorageKey('home')))
+        .controller!;
+    await audit.press(LogicalKeyboardKey.arrowDown);
+    await audit.press(LogicalKeyboardKey.arrowDown);
+    expect(scroll.offset, greaterThan(0));
+    await audit.press(LogicalKeyboardKey.arrowUp);
+    await audit.press(LogicalKeyboardKey.arrowUp);
+    expect(scroll.offset, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Menu closes an open menu before it leaves the TV page', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final seeded = await seedPreviewLibrary(tester, '');
+    addTearDown(seeded.library.close);
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: AppShell(
+            library: seeded.library,
+            sources: PreviewSources(seeded.images),
+            backend: FakeBackend(),
+          ),
+        ),
+      ),
+    );
+    final audit = TvRemoteAudit(tester);
+    await audit.settle();
+    await audit.press(LogicalKeyboardKey.arrowLeft);
+    await audit.press(LogicalKeyboardKey.arrowDown);
+    await audit.press(LogicalKeyboardKey.select);
+    int selected() =>
+        tester.widget<TvNavigation>(find.byType(TvNavigation)).selected;
+    expect(selected(), 1);
+    await audit.press(LogicalKeyboardKey.arrowRight);
+    await audit.press(LogicalKeyboardKey.select);
+    expect(find.byType(MenuItemButton), findsWidgets);
+    await audit.menu();
+    expect(find.byType(MenuItemButton), findsNothing);
+    expect(selected(), 1);
+    await audit.menu();
+    expect(selected(), 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Menu closes an open choice on a TV form', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: Builder(
+            builder: (context) => TvAction(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => AsrHttpServiceSettingsPage(
+                    registry: AsrBackendRegistry(
+                      db: db,
+                      models: AsrModelStore(Future.value(Directory.systemTemp)),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final audit = TvRemoteAudit(tester);
+    await audit.settle();
+    await audit.press(LogicalKeyboardKey.select);
+    await audit.press(LogicalKeyboardKey.select);
+    expect(find.byType(ShadOption<String>), findsWidgets);
+    await audit.menu();
+    expect(find.byType(ShadOption<String>), findsNothing);
+    expect(find.byType(AsrHttpServiceSettingsPage), findsOneWidget);
+    await audit.menu();
+    expect(find.byType(AsrHttpServiceSettingsPage), findsNothing);
+  });
 }

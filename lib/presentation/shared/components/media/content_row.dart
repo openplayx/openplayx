@@ -29,12 +29,16 @@ class ContentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
-    final text = Column(
+    // A focused TvAction is filled with the foreground color and gives its
+    // content a contrasting one.
+    Widget text(BuildContext context, {bool inherit = false}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DefaultTextStyle(
           style: theme.textTheme.small.copyWith(
-            color: theme.colorScheme.foreground,
+            color: inherit
+                ? DefaultTextStyle.of(context).style.color
+                : theme.colorScheme.foreground,
           ),
           child: title,
         ),
@@ -43,7 +47,10 @@ class ContentRow extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: DefaultTextStyle(
               style: theme.textTheme.muted.copyWith(
-                color: theme.colorScheme.mutedForeground,
+                color: inherit
+                    ? DefaultTextStyle.of(context).style.color
+                          ?.withValues(alpha: .7)
+                    : theme.colorScheme.mutedForeground,
               ),
               child: subtitle!,
             ),
@@ -68,7 +75,11 @@ class ContentRow extends StatelessWidget {
                         leading!,
                         const SizedBox(width: 16),
                       ],
-                      Expanded(child: text),
+                      Expanded(
+                        child: Builder(
+                          builder: (context) => text(context, inherit: true),
+                        ),
+                      ),
                     ],
                   ),
                 )
@@ -96,7 +107,7 @@ class ContentRow extends StatelessWidget {
                                 leading!,
                                 const SizedBox(width: AppSpacing.md),
                               ],
-                              Expanded(child: text),
+                              Expanded(child: text(context)),
                             ],
                           ),
                         ),

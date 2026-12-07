@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/components/settings/menu_back_scope.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
@@ -207,19 +208,24 @@ class _SourceActionsMenuState extends State<SourceActionsMenu> {
           ),
         ],
       ],
-      builder: (context, controller, _) => Tooltip(
-        message: AppLocalizations.of(context).sourceActions(widget.label),
-        child: ShadIconButton.ghost(
-          focusNode: _buttonFocus,
-          width: AppMetrics.touchTarget,
-          height: AppMetrics.touchTarget,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          icon: const Icon(AppIcons.more, size: 18),
-          enabled: enabled,
-          onPressed: !enabled
-              ? null
-              : () =>
-                    controller.isOpen ? controller.close() : controller.open(),
+      builder: (context, controller, _) => MenuBackScope(
+        open: controller.isOpen,
+        onClose: controller.close,
+        child: Tooltip(
+          message: AppLocalizations.of(context).sourceActions(widget.label),
+          child: ShadIconButton.ghost(
+            focusNode: _buttonFocus,
+            width: AppMetrics.touchTarget,
+            height: AppMetrics.touchTarget,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            icon: const Icon(AppIcons.more, size: 18),
+            enabled: enabled,
+            onPressed: !enabled
+                ? null
+                : () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+          ),
         ),
       ),
     );

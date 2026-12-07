@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../assistant/conversation/conversation_coordinator.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -411,7 +412,7 @@ class _AiChatViewState extends State<AiChatView> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header(context),
+          TvPageChrome(child: _header(context)),
           Expanded(
             child: SizedBox(
               key: _viewportKey,
@@ -493,8 +494,16 @@ class _AiChatViewState extends State<AiChatView> {
                         bottom: 12,
                         child: Align(
                           alignment: Alignment.bottomCenter,
-                          child: ScaleTransition(
-                            scale: animation,
+                          child: AnimatedBuilder(
+                            animation: animation,
+                            // Scaled away it must not take the focus.
+                            builder: (_, child) => ExcludeFocus(
+                              excluding: animation.value == 0,
+                              child: Transform.scale(
+                                scale: animation.value,
+                                child: child,
+                              ),
+                            ),
                             child: Tooltip(
                               message: l.aiLatest,
                               child: Semantics(

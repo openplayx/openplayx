@@ -197,11 +197,13 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
                     ],
                   ),
                 ),
-              SettingsRow(
-                title: l.asrModelImport,
-                chevron: true,
-                onTap: _import,
-              ),
+              // tvOS has no file picker.
+              if (Platform.operatingSystem != 'tvos')
+                SettingsRow(
+                  title: l.asrModelImport,
+                  chevron: true,
+                  onTap: _import,
+                ),
             ],
           ),
         SettingsSection(
