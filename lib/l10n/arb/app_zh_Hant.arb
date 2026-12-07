@@ -1978,5 +1978,8 @@
   "videoCacheCleared": "影片快取已清除。",
   "videoCacheClearFailed": "清除失敗，請重試。",
   "videoCacheDisabled": "關閉",
-  "videoCacheUnavailable": "暫時無法使用"
+  "videoCacheUnavailable": "暫時無法使用",
+  "plInfoDynamicRange": "片源動態範圍",
+  "plInfoVideoOutput": "顯示輸出",
+  "plInfoRenderer": "影片渲染器"
 }

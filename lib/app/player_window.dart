@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../core/capabilities/source_capability.dart';
 import '../data/configuration/server_environment.dart';
+import '../data/remote_access/remote_transport.dart';
 import '../capabilities/sources/source_manager.dart';
 import '../presentation/player/player_page.dart';
 import '../capabilities/playback/adapters/player_engines.dart';
@@ -188,6 +189,7 @@ class PlayerWindows {
   /// back to the embedded player. [selection]'s stream stays owned by the main
   /// window and is released once the player window closes.
   Future<bool> open(SourceSelection selection) async {
+    final sourceId = selection.ref?.instanceId;
     final startup = selection.stream.startup;
     if (startup != null && _analyticsOwner != null) {
       _windowStartups[startup.id!] = startup;
@@ -203,6 +205,8 @@ class PlayerWindows {
             if (selection.stream.startup case final startup?)
               'startup': startup.snapshot(),
             'name': selection.name,
+            if (sourceId != null)
+              'localPath': RemoteTransport.selectedPaths[sourceId]?.$1 ?? true,
             if (selection.ref != null)
               'ref': {
                 'instance': selection.ref!.instanceId,
@@ -214,7 +218,12 @@ class PlayerWindows {
       startup?.transfer();
       _active = controller;
       lastSnapshot = null;
-      unawaited(_releaseWhenClosed(controller.windowId, selection.stream));
+      final path = sourceId == null
+          ? null
+          : _PlayerWindowPath(controller, sourceId);
+      unawaited(
+        _releaseWhenClosed(controller.windowId, selection.stream, path),
+      );
       return true;
     } catch (_) {
       if (startup != null) _windowStartups.remove(startup.id);
@@ -222,7 +231,11 @@ class PlayerWindows {
     }
   }
 
-  Future<void> _releaseWhenClosed(String id, PlayableStream stream) async {
+  Future<void> _releaseWhenClosed(
+    String id,
+    PlayableStream stream,
+    _PlayerWindowPath? path,
+  ) async {
     try {
       // The window exists as soon as create() returns; wait until it is gone.
       await for (final _ in onWindowsChanged) {
@@ -232,6 +245,7 @@ class PlayerWindows {
         if (!open) break;
       }
     } finally {
+      await path?.dispose();
       if (_active?.windowId == id) {
         _active = null;
         lastSnapshot = null;
@@ -242,6 +256,70 @@ class PlayerWindows {
       }
       await stream.release();
     }
+  }
+}
+
+/// Transport state lives in the main engine, which also owns the stream.
+/// Keep each child updated independently, including changes during startup.
+class _PlayerWindowPath {
+  _PlayerWindowPath(this.window, this.sourceId) {
+    _changes = RemoteTransport.pathChanges.listen((id) {
+      if (id == sourceId) _schedule();
+    });
+    _schedule();
+  }
+
+  final WindowController window;
+  final String sourceId;
+  late final StreamSubscription<String> _changes;
+  bool _disposed = false;
+  bool _sending = false;
+  bool _pending = false;
+
+  void _schedule() {
+    _pending = true;
+    if (!_sending) unawaited(_send());
+  }
+
+  Future<void> _send() async {
+    _sending = true;
+    try {
+      while (!_disposed && _pending) {
+        _pending = false;
+        try {
+          await window
+              .invokeMethod<void>('playback_path', {
+                'sourceId': sourceId,
+                'local': RemoteTransport.selectedPaths[sourceId]?.$1 ?? true,
+              })
+              .timeout(const Duration(seconds: 2));
+        } on MissingPluginException {
+          _pending = true;
+        } on TimeoutException {
+          _pending = true;
+        } on WindowChannelException catch (e) {
+          if (!{
+            'CHANNEL_NOT_FOUND',
+            'CHANNEL_UNREGISTERED',
+            'NO_HANDLER',
+          }.contains(e.code)) {
+            debugPrint('Player window path update failed: $e');
+            return;
+          }
+          _pending = true;
+        }
+        if (_pending && !_disposed) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+    } finally {
+      _sending = false;
+    }
+  }
+
+  Future<void> dispose() async {
+    _disposed = true;
+    await _changes.cancel();
   }
 }
 
@@ -274,6 +352,12 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
   Future<void> _start() async {
     final request = widget.request;
     final ref = request['ref'] as Map<String, dynamic>?;
+    if (ref != null && request['localPath'] is bool) {
+      RemoteTransport.selectPath(
+        ref['instance'] as String,
+        request['localPath'] as bool,
+      );
+    }
     final selection = SourceSelection(
       request['name'] as String? ?? '',
       PlayableStream(
@@ -290,6 +374,18 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     );
     final window = await WindowController.fromCurrentEngine();
     await window.setWindowMethodHandler((call) async {
+      if (call.method == 'playback_path') {
+        if (_closing) return null;
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        if (args['sourceId'] == selection.ref?.instanceId) {
+          RemoteTransport.selectPath(
+            args['sourceId'] as String,
+            args['local'] as bool,
+          );
+        }
+        return null;
+      }
+
       final player = _player.currentState;
       if (player == null || _closing) {
         throw PlatformException(code: 'staleSession');

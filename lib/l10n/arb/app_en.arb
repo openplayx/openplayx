@@ -2830,5 +2830,8 @@
   "videoCacheCleared": "Video cache cleared.",
   "videoCacheClearFailed": "Could not clear the video cache. Try again.",
   "videoCacheDisabled": "Off",
-  "videoCacheUnavailable": "Unavailable"
+  "videoCacheUnavailable": "Unavailable",
+  "plInfoDynamicRange": "Source dynamic range",
+  "plInfoVideoOutput": "Display output",
+  "plInfoRenderer": "Video renderer"
 }

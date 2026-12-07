@@ -10910,6 +10910,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unavailable'**
   String get videoCacheUnavailable;
+
+  /// No description provided for @plInfoDynamicRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Source dynamic range'**
+  String get plInfoDynamicRange;
+
+  /// No description provided for @plInfoVideoOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Display output'**
+  String get plInfoVideoOutput;
+
+  /// No description provided for @plInfoRenderer.
+  ///
+  /// In en, this message translates to:
+  /// **'Video renderer'**
+  String get plInfoRenderer;
 }
 
 class _AppLocalizationsDelegate

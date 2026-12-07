@@ -5708,6 +5708,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get videoCacheUnavailable => '暂不可用';
+
+  @override
+  String get plInfoDynamicRange => '片源动态范围';
+
+  @override
+  String get plInfoVideoOutput => '显示输出';
+
+  @override
+  String get plInfoRenderer => '视频渲染器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11413,6 +11422,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get videoCacheUnavailable => '暂不可用';
+
+  @override
+  String get plInfoDynamicRange => '片源动态范围';
+
+  @override
+  String get plInfoVideoOutput => '显示输出';
+
+  @override
+  String get plInfoRenderer => '视频渲染器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17120,4 +17138,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get videoCacheUnavailable => '暫時無法使用';
+
+  @override
+  String get plInfoDynamicRange => '片源動態範圍';
+
+  @override
+  String get plInfoVideoOutput => '顯示輸出';
+
+  @override
+  String get plInfoRenderer => '影片渲染器';
 }

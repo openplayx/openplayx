@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter, TileMode;
 
 import '../../data/analytics/analytics_service.dart';
+import '../shared/foundations/theme/app_background.dart';
 import '../../app/snapshot_tour.dart';
 import '../../data/analytics/analytics_navigation_observer.dart';
 
@@ -734,11 +735,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }),
   );
 
-  Widget _chatPage() => Scaffold(
-    body: SafeArea(
-      child: _assistant == null
-          ? ContentState(message: l.statusUnavailable)
-          : _assistantView(),
+  Widget _chatPage() => AppBackground(
+    child: Scaffold(
+      body: SafeArea(
+        child: _assistant == null
+            ? ContentState(message: l.statusUnavailable)
+            : _assistantView(),
+      ),
     ),
   );
 

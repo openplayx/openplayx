@@ -359,7 +359,8 @@ class RemoteTransport {
   /// Source ids whose path was just (re)selected; reconnects can move a
   /// source between LAN and remote access in the middle of playback.
   static Stream<String> get pathChanges => _pathChanges.stream;
-  @visibleForTesting
+
+  /// Record a selected path, including updates forwarded to a player engine.
   static void selectPath(String sourceId, bool local) {
     selectedPaths[sourceId] = (local, DateTime.now());
     _pathChanges.add(sourceId);

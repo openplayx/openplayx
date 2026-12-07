@@ -1978,5 +1978,8 @@
   "videoCacheCleared": "视频缓存已清理。",
   "videoCacheClearFailed": "清理失败，请重试。",
   "videoCacheDisabled": "关闭",
-  "videoCacheUnavailable": "暂不可用"
+  "videoCacheUnavailable": "暂不可用",
+  "plInfoDynamicRange": "片源动态范围",
+  "plInfoVideoOutput": "显示输出",
+  "plInfoRenderer": "视频渲染器"
 }
