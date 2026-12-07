@@ -108,175 +108,195 @@ class _TvSettingsMenu extends StatelessWidget {
   final List<_TvSettingsEntry> entries;
 
   @override
-  Widget build(BuildContext context) => PageContextScope(
-    data: PageContextData(pageType: 'settings', title: title),
-    child: MediaCanvas(
-      background: false,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(-.8, .7),
-            radius: 1.2,
-            colors: [Color(0xff283344), Color(0xff1c1c21)],
-            stops: [0, .7],
+  Widget build(BuildContext context) {
+    final light = ShadTheme.of(context).brightness == Brightness.light;
+    return PageContextScope(
+      data: PageContextData(pageType: 'settings', title: title),
+      child: MediaCanvas(
+        background: false,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-.8, .7),
+              radius: 1.2,
+              colors: light
+                  ? const [Color(0xffdde5f2), Color(0xfff5f5f7)]
+                  : const [Color(0xff283344), Color(0xff1c1c21)],
+              stops: const [0, .7],
+            ),
           ),
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final x = box.maxWidth / 1280;
-            final y = box.maxHeight / 720;
-            final rowHeight =
-                MediaQuery.textScalerOf(context).scale(20.7) * 1.3;
-            return Stack(
-              key: const ValueKey('tv-settings-menu'),
-              children: [
-                Positioned(
-                  top: 41.3 * y,
-                  left: 0,
-                  right: 0,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 33.3,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xff6e6f78),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final x = box.maxWidth / 1280;
+              final y = box.maxHeight / 720;
+              final rowHeight =
+                  MediaQuery.textScalerOf(context).scale(20.7) * 1.3;
+              return Stack(
+                key: const ValueKey('tv-settings-menu'),
+                children: [
+                  Positioned(
+                    top: 41.3 * y,
+                    left: 0,
+                    right: 0,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 33.3,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xff6e6f78),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 166.7 * x,
-                  top: 200 * y,
-                  width: 346.7 * x,
-                  height: 266.7 * y,
-                  child: ExcludeSemantics(
-                    child: DecoratedBox(
-                      key: const ValueKey('tv-settings-symbol'),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26.7),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xff3a6df0), Color(0xff7a4df5)],
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x66000000),
-                            offset: Offset(0, 20),
-                            blurRadius: 46.7,
+                  Positioned(
+                    left: 166.7 * x,
+                    top: 200 * y,
+                    width: 346.7 * x,
+                    height: 266.7 * y,
+                    child: ExcludeSemantics(
+                      child: DecoratedBox(
+                        key: const ValueKey('tv-settings-symbol'),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(26.7),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xff3a6df0), Color(0xff7a4df5)],
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Icon(icon, size: 146.7 * y, color: Colors.white),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              offset: Offset(0, 20),
+                              blurRadius: 46.7,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Icon(
+                            icon,
+                            size: 146.7 * y,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 126.7 * x,
-                  top: 500 * y,
-                  width: 426.7 * x,
-                  bottom: 40 * y,
-                  child: Text(
-                    description,
-                    textAlign: TextAlign.center,
-                    maxLines: 5,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16.7,
-                      height: 1.5,
-                      color: Color(0xff8b8c92),
+                  Positioned(
+                    left: 126.7 * x,
+                    top: 500 * y,
+                    width: 426.7 * x,
+                    bottom: 40 * y,
+                    child: Text(
+                      description,
+                      textAlign: TextAlign.center,
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.7,
+                        height: 1.5,
+                        color: light
+                            ? const Color(0xff5f6068)
+                            : const Color(0xff8b8c92),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 681.3 * x,
-                  top: 125.3 * y,
-                  width: 557.3 * x,
-                  bottom: 53.3 * y,
-                  child: FocusTraversalGroup(
-                    child: SingleChildScrollView(
-                      key: const PageStorageKey('tv-settings-entries'),
-                      // Give scaled focus targets enough room on every edge.
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Column(
-                        children: [
-                          for (final (i, entry) in entries.indexed)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10.7),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: const Color(0x10ffffff),
-                                  borderRadius: BorderRadius.circular(13.3),
-                                ),
-                                child: TvAction(
-                                  key: entry.key,
-                                  autofocus: i == 0,
-                                  focusScale: 1.03,
-                                  shape: RoundedRectangleBorder(
+                  Positioned(
+                    left: 681.3 * x,
+                    top: 125.3 * y,
+                    width: 557.3 * x,
+                    bottom: 53.3 * y,
+                    child: FocusTraversalGroup(
+                      child: SingleChildScrollView(
+                        key: const PageStorageKey('tv-settings-entries'),
+                        // Give scaled focus targets enough room on every edge.
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Column(
+                          children: [
+                            for (final (i, entry) in entries.indexed)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10.7),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: light
+                                        ? const Color(0x0d000000)
+                                        : const Color(0x10ffffff),
                                     borderRadius: BorderRadius.circular(13.3),
                                   ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  onPressed: entry.open,
-                                  child: SizedBox(
-                                    height: rowHeight > 50.7 ? rowHeight : 50.7,
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            entry.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 20.7,
-                                            ),
-                                          ),
-                                        ),
-                                        if (entry.value case final value?) ...[
-                                          const SizedBox(width: 16),
-                                          Flexible(
-                                            child: Opacity(
-                                              opacity: .6,
-                                              child: Text(
-                                                value,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 19.3,
-                                                ),
+                                  child: TvAction(
+                                    key: entry.key,
+                                    autofocus: i == 0,
+                                    focusScale: 1.03,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(13.3),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    onPressed: entry.open,
+                                    child: SizedBox(
+                                      height: rowHeight > 50.7
+                                          ? rowHeight
+                                          : 50.7,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              entry.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 20.7,
                                               ),
                                             ),
                                           ),
+                                          if (entry.value
+                                              case final value?) ...[
+                                            const SizedBox(width: 16),
+                                            Flexible(
+                                              child: Opacity(
+                                                opacity: .6,
+                                                child: Text(
+                                                  value,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 19.3,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(width: 8),
+                                          const Opacity(
+                                            opacity: .6,
+                                            child: Icon(
+                                              AppIcons.next,
+                                              size: 20,
+                                            ),
+                                          ),
                                         ],
-                                        const SizedBox(width: 8),
-                                        const Opacity(
-                                          opacity: .6,
-                                          child: Icon(AppIcons.next, size: 20),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

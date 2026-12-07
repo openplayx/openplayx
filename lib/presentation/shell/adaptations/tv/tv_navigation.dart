@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../shared/foundations/icons/app_icons.dart';
@@ -12,6 +13,7 @@ import '../../../shared/components/surfaces/media_canvas.dart';
 import '../../navigation/app_destination.dart';
 import '../../../shared/adaptations/tv/tv_action.dart';
 import '../../../shared/adaptations/tv/tv_focus_guard.dart';
+import '../../../shared/foundations/theme/app_theme.dart';
 import '../../../shared/foundations/tokens/app_motion.dart';
 
 /// Television navigation: a compact current-page entry when collapsed and a
@@ -207,155 +209,164 @@ class TvNavigationState extends State<TvNavigation> {
     final current = AppDestination.values[widget.selected];
     final settings = current == AppDestination.settings;
     final inset = settings ? 26.7 : 20.0;
+    final theme = ShadTheme.of(context);
+    // The panel and its entry are dark in every theme, as they float over
+    // artwork.
     return TvPageChrome(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height,
-        child: MediaCanvas(
-          background: false,
-          child: SafeArea(
-            left: !settings,
-            top: !settings,
-            bottom: !settings,
-            right: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(inset, inset, 0, inset),
-              child: Focus(
-                canRequestFocus: false,
-                skipTraversal: true,
-                onFocusChange: _focusChanged,
-                onKeyEvent: _navigate,
-                child: FocusTraversalGroup(
-                  child: SizedBox(
-                    width: _open ? 252 : 172,
-                    child: Stack(
-                      children: [
-                        // Hidden items take no focus, so the remote can never end
-                        // up in a collapsed sidebar.
-                        IgnorePointer(
-                          ignoring: !_open,
-                          child: ExcludeSemantics(
-                            excluding: !_open,
-                            child: ExcludeFocus(
+      child: ShadTheme(
+        data: theme.brightness == Brightness.light ? AppTheme.dark : theme,
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height,
+          child: MediaCanvas(
+            background: false,
+            child: SafeArea(
+              left: !settings,
+              top: !settings,
+              bottom: !settings,
+              right: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(inset, inset, 0, inset),
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onFocusChange: _focusChanged,
+                  onKeyEvent: _navigate,
+                  child: FocusTraversalGroup(
+                    child: SizedBox(
+                      width: _open ? 252 : 172,
+                      child: Stack(
+                        children: [
+                          // Hidden items take no focus, so the remote can never end
+                          // up in a collapsed sidebar.
+                          IgnorePointer(
+                            ignoring: !_open,
+                            child: ExcludeSemantics(
                               excluding: !_open,
-                              child: AnimatedOpacity(
-                                opacity: _open ? 1 : 0,
-                                duration: duration,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(
-                                      sigmaX: 24,
-                                      sigmaY: 24,
-                                    ),
-                                    child: Container(
-                                      height: double.infinity,
-                                      width: 252,
-                                      color: const Color(0xD92A2A2E),
-                                      padding: const EdgeInsets.all(12),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          const Padding(
-                                            padding: EdgeInsets.fromLTRB(
-                                              14,
-                                              14,
-                                              14,
-                                              24,
-                                            ),
-                                            child: Text(
-                                              'OpenPlayX',
-                                              style: TextStyle(
-                                                fontSize: 20,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
+                              child: ExcludeFocus(
+                                excluding: !_open,
+                                child: AnimatedOpacity(
+                                  opacity: _open ? 1 : 0,
+                                  duration: duration,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(
+                                        sigmaX: 24,
+                                        sigmaY: 24,
+                                      ),
+                                      child: Container(
+                                        height: double.infinity,
+                                        width: 252,
+                                        color: const Color(0xD92A2A2E),
+                                        padding: const EdgeInsets.all(12),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            const Padding(
+                                              padding: EdgeInsets.fromLTRB(
+                                                14,
+                                                14,
+                                                14,
+                                                24,
                                               ),
-                                            ),
-                                          ),
-                                          if (widget.onSearch != null)
-                                            TvAction(
-                                              key: const ValueKey(
-                                                'tv-nav-search',
-                                              ),
-                                              focusNode: _search,
-                                              onPressed: _searchLibrary,
-                                              label: AppLocalizations.of(
-                                                context,
-                                              ).searchLibrary,
-                                              shape: const StadiumBorder(),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(
-                                                    AppIcons.search,
-                                                    size: 22,
-                                                  ),
-                                                  const SizedBox(width: 14),
-                                                  Expanded(
-                                                    child: Text(
-                                                      AppLocalizations.of(
-                                                        context,
-                                                      ).searchLibrary,
-                                                      style: const TextStyle(
-                                                        fontSize: 18,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          for (final destination
-                                              in AppDestination.values)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 6,
-                                              ),
-                                              child: TvAction(
-                                                key: ValueKey(
-                                                  'tv-nav-${destination.name}',
+                                              child: Text(
+                                                'OpenPlayX',
+                                                style: TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
                                                 ),
-                                                focusNode:
-                                                    _nodes[destination.index],
-                                                selected:
-                                                    widget.selected ==
-                                                    destination.index,
-                                                label: destination.label(
+                                              ),
+                                            ),
+                                            if (widget.onSearch != null)
+                                              TvAction(
+                                                key: const ValueKey(
+                                                  'tv-nav-search',
+                                                ),
+                                                focusNode: _search,
+                                                onPressed: _searchLibrary,
+                                                label: AppLocalizations.of(
                                                   context,
-                                                ),
+                                                ).searchLibrary,
                                                 shape: const StadiumBorder(),
-                                                onPressed: () =>
-                                                    _select(destination.index),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 12,
-                                                    ),
                                                 child: Row(
                                                   children: [
-                                                    Icon(
-                                                      destination.icon,
+                                                    const Icon(
+                                                      AppIcons.search,
                                                       size: 22,
                                                     ),
                                                     const SizedBox(width: 14),
                                                     Expanded(
                                                       child: Text(
-                                                        destination.label(
+                                                        AppLocalizations.of(
                                                           context,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
+                                                        ).searchLibrary,
                                                         style: const TextStyle(
-                                                          fontSize: 19,
-                                                          fontWeight:
-                                                              FontWeight.w600,
+                                                          fontSize: 18,
                                                         ),
                                                       ),
                                                     ),
                                                   ],
                                                 ),
                                               ),
-                                            ),
-                                        ],
+                                            for (final destination
+                                                in AppDestination.values)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  bottom: 6,
+                                                ),
+                                                child: TvAction(
+                                                  key: ValueKey(
+                                                    'tv-nav-${destination.name}',
+                                                  ),
+                                                  focusNode:
+                                                      _nodes[destination.index],
+                                                  selected:
+                                                      widget.selected ==
+                                                      destination.index,
+                                                  label: destination.label(
+                                                    context,
+                                                  ),
+                                                  shape: const StadiumBorder(),
+                                                  onPressed: () => _select(
+                                                    destination.index,
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 16,
+                                                        vertical: 12,
+                                                      ),
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        destination.icon,
+                                                        size: 22,
+                                                      ),
+                                                      const SizedBox(width: 14),
+                                                      Expanded(
+                                                        child: Text(
+                                                          destination.label(
+                                                            context,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 19,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -363,53 +374,53 @@ class TvNavigationState extends State<TvNavigation> {
                               ),
                             ),
                           ),
-                        ),
-                        if (!_open)
-                          Align(
-                            alignment: AlignmentDirectional.topStart,
-                            child: DecoratedBox(
-                              // Keep the current-page entry readable over light
-                              // settings and source pages as well as artwork.
-                              decoration: const ShapeDecoration(
-                                color: Color(0xC02A2A2E),
-                                shape: StadiumBorder(),
-                              ),
-                              child: TvAction(
-                                key: const ValueKey('tv-nav-toggle'),
-                                focusNode: _toggle,
-                                label: current.label(context),
-                                primary: true,
-                                shape: const StadiumBorder(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
+                          if (!_open)
+                            Align(
+                              alignment: AlignmentDirectional.topStart,
+                              child: DecoratedBox(
+                                // Keep the current-page entry readable over light
+                                // settings and source pages as well as artwork.
+                                decoration: const ShapeDecoration(
+                                  color: Color(0xC02A2A2E),
+                                  shape: StadiumBorder(),
                                 ),
-                                onPressed: open,
-                                child: ExcludeSemantics(
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(AppIcons.back, size: 16),
-                                      const SizedBox(width: 8),
-                                      Icon(current.icon, size: 20),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: Text(
-                                          current.label(context),
-                                          maxLines: 1,
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w600,
+                                child: TvAction(
+                                  key: const ValueKey('tv-nav-toggle'),
+                                  focusNode: _toggle,
+                                  label: current.label(context),
+                                  primary: true,
+                                  shape: const StadiumBorder(),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  onPressed: open,
+                                  child: ExcludeSemantics(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(AppIcons.back, size: 16),
+                                        const SizedBox(width: 8),
+                                        Icon(current.icon, size: 20),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            current.label(context),
+                                            maxLines: 1,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

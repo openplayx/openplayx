@@ -401,4 +401,75 @@ void main() {
     await audit.menu();
     expect(find.byType(AsrHttpServiceSettingsPage), findsNothing);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'TV navigation and settings are readable (${brightness.name})',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final library = LibraryService(
+          sqlite3.openInMemory(),
+          startSync: false,
+        );
+        addTearDown(library.close);
+        await tester.pumpWidget(
+          AppExperience(
+            television: true,
+            child: TestApp(
+              home: AppShell(
+                library: library,
+                sources: MemorySources(),
+                backend: FakeBackend(),
+              ),
+            ),
+          ),
+        );
+        final audit = TvRemoteAudit(tester);
+        await audit.settle();
+        double textLuminance(Finder control) {
+          final text = find.descendant(
+            of: control,
+            matching: find.byType(Text),
+          );
+          return DefaultTextStyle.of(tester.element(text.first)).style.color!
+              .computeLuminance();
+        }
+
+        // Light text on the entry and the panel, which are always dark.
+        final entry = find.byKey(const ValueKey('tv-nav-toggle'));
+        expect(textLuminance(entry), greaterThan(.6));
+        await audit.press(LogicalKeyboardKey.arrowLeft);
+        final settings = find.byKey(const ValueKey('tv-nav-settings'));
+        expect(textLuminance(settings), greaterThan(.6));
+        for (var i = 0; i < 3; i++) {
+          await audit.press(LogicalKeyboardKey.arrowDown);
+        }
+        await audit.press(LogicalKeyboardKey.select);
+
+        // The settings overview follows the theme, background and text alike.
+        final menu = find.byKey(const ValueKey('tv-settings-menu'));
+        final box = tester.widget<DecoratedBox>(
+          find.ancestor(of: menu, matching: find.byType(DecoratedBox)).first,
+        );
+        final gradient = (box.decoration as BoxDecoration).gradient!;
+        final row = textLuminance(
+          find.byKey(const ValueKey('settings-group-application')),
+        );
+        for (final color in gradient.colors) {
+          final background = color.computeLuminance();
+          final (high, low) = row > background
+              ? (row, background)
+              : (background, row);
+          expect((high + .05) / (low + .05), greaterThan(7));
+        }
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
 }
