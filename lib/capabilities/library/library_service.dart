@@ -446,6 +446,7 @@ class LibraryService {
       root,
       name?.trim().isEmpty == true ? null : name,
     );
+    _sync.shareFolder(source, root, selected: true);
     if (rootEntry?.media != null) {
       final media = register(rootEntry!);
       transaction(() => _observe(id, media));
@@ -469,6 +470,7 @@ class LibraryService {
       root,
       name?.trim().isEmpty == true ? null : name,
     );
+    _sync.shareFolder(source, root, selected: true);
     if (rootEntry?.media != null) {
       await write(_observeEntry, (id, rootEntry!));
     }
@@ -783,7 +785,9 @@ class LibraryService {
   List<Row> collection(String media) {
     final collection = metadata.fields(media)['collection'];
     final id = collection is Map ? collection['id'] : null;
-    return id is String ? repository.collectionMembers(id) : const [];
+    return id is String
+        ? repository.collectionMembers(id, preferredMedia: media)
+        : const [];
   }
 
   /// The playable resources of a movie, or of every episode under a series.
@@ -1265,19 +1269,44 @@ class LibraryService {
   /// everything they brought into the library.
   Future<void> removeFileSourcesOf(String source) async {
     for (final id in fileSourcesOf(source)) {
-      await removeFileSourceAsync(id);
+      // Dropping the connection here keeps its folders shared in the Space.
+      await removeFileSourceAsync(id, unshare: false);
     }
   }
 
   /// [removeFileSource] from the main isolate, its files removed in
   /// bounded batches.
-  Future<void> removeFileSourceAsync(String fileSource) async {
+  Future<void> removeFileSourceAsync(
+    String fileSource, {
+    bool unshare = true,
+  }) async {
     while (await writer.write(_removeFileSourceBatch, fileSource)) {}
     await writer.write(_removeFileSourceData, fileSource);
     // Configuration last: if this fails the file source stays, without
     // results, and can be scanned or removed again.
-    repository.deleteFileSource(fileSource);
+    _deleteFileSource(fileSource, unshare: unshare);
     notifyChanged();
+  }
+
+  void _deleteFileSource(String id, {bool unshare = true}) {
+    final row = configuration.select(
+      'SELECT source_id,root FROM file_sources WHERE id=?',
+      [id],
+    ).firstOrNull;
+    repository.deleteFileSource(id);
+    // Projected folders are another administrator's selection.
+    if (!unshare ||
+        row == null ||
+        id.startsWith('sync:') ||
+        id.startsWith('sync-folder:')) {
+      return;
+    }
+    final source = row['source_id'] as String, root = row['root'] as String?;
+    final stillSelected = configuration.select(
+      "SELECT 1 FROM file_sources WHERE source_id=? AND COALESCE(root,'')=?",
+      [source, root ?? ''],
+    ).isNotEmpty;
+    if (!stillSelected) _sync.shareFolder(source, root, selected: false);
   }
 
   static bool _removeFileSourceBatch(LibraryWriteScope scope, String id) =>
@@ -1302,7 +1331,7 @@ class LibraryService {
     });
     // Configuration last: if this fails the file source stays, without
     // results, and can be scanned or removed again.
-    repository.deleteFileSource(fileSource);
+    _deleteFileSource(fileSource);
     notifyChanged();
   }
 

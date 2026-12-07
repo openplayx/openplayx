@@ -146,7 +146,7 @@
   "scanExtensionsSelectAll": "Select all",
   "scanExtensionsSelectNone": "Clear",
   "scanExtensionsAddHint": "e.g. iso",
-  "scanExtensionsInvalid": "Use letters and digits only, up to 16 characters each.",
+  "scanExtensionsInvalid": "Use letters, digits, - and + only, starting with a letter or digit, up to 16 characters each.",
   "scanExtensionsRemove": "Remove {extension}",
   "@scanExtensionsRemove": {
     "placeholders": {
@@ -1462,6 +1462,8 @@
     }
   },
   "extConfigureFooter": "Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.",
+  "extPresets": "Included with OpenPlayX",
+  "extPresetHint": "Tap to add. No address or token needed.",
   "extServiceAddress": "Service address",
   "extAccessToken": "Access token",
   "extNameOptional": "Name (optional)",
@@ -1641,7 +1643,7 @@
   "srcStatusInitialized": "Initialized · Awaiting connection check",
   "srcStatusSaved": "Saved · Applies on next access",
   "errArtworkCacheLimit": "Unsupported image cache limit.",
-  "errExtensions": "File extensions may contain only letters and digits, up to 100.",
+  "errExtensions": "File extensions may contain only letters, digits, - and +, up to 256.",
   "errSourceDisabled": "The media source is disabled; its configuration is kept.",
   "errPluginDisabled": "This plugin is disabled; instance settings are kept.",
   "errTokenExpired": "The token has expired. Please update the credentials.",

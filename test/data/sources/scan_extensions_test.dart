@@ -26,5 +26,14 @@ void main() {
     }
     expect(matchesScanExtension('Concert.DSF', defaultScanExtensions), isTrue);
     expect(matchesScanExtension('show.wtv', defaultScanExtensions), isTrue);
+    expect(matchesScanExtension('Show.DVR-MS', defaultScanExtensions), isTrue);
+    expect(matchesScanExtension('song.mp+', defaultScanExtensions), isTrue);
+  });
+  test('every default can be saved, with room for custom suffixes', () {
+    expect(defaultScanExtensions.every(isValidScanExtension), isTrue);
+    expect(defaultScanExtensions.length, lessThan(maxScanExtensions - 50));
+    for (final e in ['', '-a', 'a_b', 'a/b', 'A', 'a' * 17]) {
+      expect(isValidScanExtension(e), isFalse, reason: e);
+    }
   });
 }

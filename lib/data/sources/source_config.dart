@@ -80,7 +80,7 @@ const scanExtensionVideoPresets = [
   'flv', 'rmvb', 'mpg', 'mpeg', '3gp', 'vob', //
   'asf', 'rm', 'divx', 'xvid', 'qt', 'm2t', 'm2v', 'tp', 'wtv', 'mxf', //
   'dv', '3g2', 'amv', 'f4v', 'mk3d', 'mpe', 'ogv', 'ogm', 'pva', 'nsv', //
-  'fli', 'svq3', 'vp3', 'ty', 'rec',
+  'fli', 'svq3', 'vp3', 'ty', 'rec', 'dvr-ms', 'nuv',
 ];
 const scanExtensionAudioPresets = [
   'mp3', 'flac', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'ape', 'wma', 'aiff', //
@@ -88,7 +88,9 @@ const scanExtensionAudioPresets = [
   'mpa', 'oga', 'aif', 'aifc', 'au', 'ra', 'gsm', 'm4b', 'adx', 'ast', //
   'mmf', 'amr', 'awb', 'act', 'mod', 'xm', 'it', 's3m', '669', 'amf', //
   'far', 'med', 'okt', 'stm', 'ult', 'dmf', 'gdm', 'imf', 'm15', 'sfx', //
-  'nsf', 'gym', 'dsm', 'aax', 'uni', 'dsp', 'hps', 'ymf', 'nmf', 'sid',
+  'nsf', 'gym', 'dsm', 'aax', 'uni', 'dsp', 'hps', 'ymf', 'nmf', 'sid', //
+  'mpc', 'mpp', 'mp+', 'shn', 'aa', 'thd', 'caf', 'w64', 'oma', //
+  'aa3',
 ];
 
 /// Every video and audio preset is selected until the user changes it.
@@ -96,6 +98,16 @@ const defaultScanExtensions = [
   ...scanExtensionVideoPresets,
   ...scanExtensionAudioPresets,
 ];
+
+/// Upper bound on saved suffixes; leaves room for custom ones on top of the
+/// presets.
+const maxScanExtensions = 256;
+
+/// Letters and digits, plus the `-` and `+` of suffixes like dvr-ms and mp+.
+final _scanExtensionPattern = RegExp(r'^[a-z0-9][a-z0-9+-]{0,15}$');
+
+bool isValidScanExtension(String value) =>
+    _scanExtensionPattern.hasMatch(value);
 
 /// Parses user input such as "mp4, .MKV；avi" into normalized suffixes.
 List<String> parseScanExtensions(String text) => text

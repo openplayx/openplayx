@@ -35,7 +35,6 @@ import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/components/surfaces/glass.dart';
 import 'state/detail_summary.dart';
 import '../shared/components/surfaces/media_canvas.dart';
-import '../shared/foundations/theme/app_theme.dart';
 
 part 'media_detail_sections.dart';
 part 'media_detail_widgets.dart';
@@ -55,8 +54,7 @@ typedef PlayResource = Future<void> Function(
 /// play button, facts and overview beside it, then horizontal shelves for
 /// episodes, the film collection, cast and crew, versions and genres.
 ///
-/// The page always draws light-on-dark over its artwork, whatever the app
-/// theme, so the backdrop colours carry the look.
+/// Surfaces and text share the application theme; artwork supplies the wash.
 class MediaDetailPage extends StatefulWidget {
   const MediaDetailPage({
     super.key,

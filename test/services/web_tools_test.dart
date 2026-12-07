@@ -126,6 +126,18 @@ void main() {
       expect(services.get('preset-tavily'), isNull);
     });
 
+    test('can be added back after removal, with the same token', () async {
+      final id = InstallId(db);
+      await ExternalPresets.ensure(services, id);
+      expect(ExternalPresets.missing(services), isEmpty);
+      await services.remove('preset-tavily');
+      final preset = ExternalPresets.missing(services).single;
+      await ExternalPresets.restore(services, preset);
+      expect(ExternalPresets.missing(services), isEmpty);
+      expect(services.get('preset-tavily')!.tools, ['web_search']);
+      expect(await services.token('preset-tavily'), id.value);
+    });
+
     test('offers mcp_tavily_web_search as a read-only tool', () async {
       await ExternalPresets.ensure(services, InstallId(db));
       final registry = ToolRegistry();

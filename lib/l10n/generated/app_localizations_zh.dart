@@ -420,7 +420,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scanExtensionsAddHint => '例如 iso';
 
   @override
-  String get scanExtensionsInvalid => '后缀只能包含字母和数字，每个最多 16 个字符。';
+  String get scanExtensionsInvalid => '后缀只能包含字母、数字、- 和 +，以字母或数字开头，每个最多 16 个字符。';
 
   @override
   String scanExtensionsRemove(String extension) {
@@ -2576,6 +2576,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
 
   @override
+  String get extPresets => '预置能力';
+
+  @override
+  String get extPresetHint => '点按即可添加，无需填写地址和令牌';
+
+  @override
   String get extServiceAddress => '服务地址';
 
   @override
@@ -2934,7 +2940,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errArtworkCacheLimit => '不支持的图片缓存上限。';
 
   @override
-  String get errExtensions => '文件后缀只能包含字母和数字，最多 100 个。';
+  String get errExtensions => '文件后缀只能包含字母、数字、- 和 +，最多 256 个。';
 
   @override
   String get errSourceDisabled => '媒体源已禁用，配置仍保留。';
@@ -6119,7 +6125,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get scanExtensionsAddHint => '例如 iso';
 
   @override
-  String get scanExtensionsInvalid => '后缀只能包含字母和数字，每个最多 16 个字符。';
+  String get scanExtensionsInvalid => '后缀只能包含字母、数字、- 和 +，以字母或数字开头，每个最多 16 个字符。';
 
   @override
   String scanExtensionsRemove(String extension) {
@@ -8275,6 +8281,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
 
   @override
+  String get extPresets => '预置能力';
+
+  @override
+  String get extPresetHint => '点按即可添加，无需填写地址和令牌';
+
+  @override
   String get extServiceAddress => '服务地址';
 
   @override
@@ -8633,7 +8645,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errArtworkCacheLimit => '不支持的图片缓存上限。';
 
   @override
-  String get errExtensions => '文件后缀只能包含字母和数字，最多 100 个。';
+  String get errExtensions => '文件后缀只能包含字母、数字、- 和 +，最多 256 个。';
 
   @override
   String get errSourceDisabled => '媒体源已禁用，配置仍保留。';
@@ -11818,7 +11830,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scanExtensionsAddHint => '例如 iso';
 
   @override
-  String get scanExtensionsInvalid => '副檔名只能包含字母與數字，每個最多 16 個字元。';
+  String get scanExtensionsInvalid =>
+      '副檔名只能包含字母、數字、- 和 +，以字母或數字開頭，每個最多 16 個字元。';
 
   @override
   String scanExtensionsRemove(String extension) {
@@ -13974,6 +13987,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '填寫服務位址和存取權杖，App 會透過 MCP 連線，讀取它是什麼服務、提供哪些工具。';
 
   @override
+  String get extPresets => '預設能力';
+
+  @override
+  String get extPresetHint => '點一下即可新增，無需填寫位址和權杖';
+
+  @override
   String get extServiceAddress => '服務位址';
 
   @override
@@ -14332,7 +14351,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errArtworkCacheLimit => '不支援的圖片快取上限。';
 
   @override
-  String get errExtensions => '副檔名只能包含字母和數字，最多 100 個。';
+  String get errExtensions => '副檔名只能包含字母、數字、- 和 +，最多 256 個。';
 
   @override
   String get errSourceDisabled => '媒體來源已停用，設定仍保留。';

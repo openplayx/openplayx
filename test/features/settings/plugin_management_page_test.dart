@@ -201,6 +201,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a removed preset is added back from 配置 on a phone', (
+    tester,
+  ) async {
+    final registry = ExternalServiceRegistry(db: sqlite3.openInMemory())
+      ..loaded = true;
+    await pump(tester, external: registry);
+    await openGroup(tester, 'external');
+    await tester.tap(find.byKey(const ValueKey('external-configure-empty')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('external-restore-preset-tavily')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('external-service-preset-tavily')),
+      findsOneWidget,
+    );
+    // The toast covers the header button until it goes away.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    // Nothing left to add back.
+    await tester.tap(find.byKey(const ValueKey('external-configure')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('external-connect')), findsOneWidget);
+    expect(find.byKey(const ValueKey('external-presets')), findsNothing);
+  });
+
   testWidgets('内部能力 page is read-only and opens the detail', (tester) async {
     await pump(tester);
     await openGroup(tester, 'builtIn');

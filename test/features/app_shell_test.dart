@@ -1,5 +1,11 @@
 import '../app_test_host.dart';
 
+import 'package:openplayx/app/app.dart';
+import 'package:openplayx/data/configuration/source_configuration_service.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 
@@ -36,6 +42,72 @@ class ShellSources extends Sources {
 }
 
 void main() {
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('all tabs share the selected theme at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      final config = SourceConfigurationService(sqlite3.openInMemory());
+      final appearance = AppThemeController(
+        configuration: config,
+        initialLanguage: 'zh-Hans',
+      );
+      final sources = ShellSources();
+      await tester.pumpWidget(
+        OpenPlayXApp(
+          appearance: appearance,
+          home: AppShell(
+            library: library,
+            sources: sources,
+            backend: FakeBackend(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final palette in [
+        AppPalette.dark,
+        AppPalette.light,
+        AppPalette.blueradiance,
+      ]) {
+        await appearance.setPalette(palette);
+        await tester.pumpAndSettle();
+        for (final tab in ['home', 'sources', 'plugins', 'settings', 'home']) {
+          await tester.tap(find.byKey(ValueKey('nav-$tab')));
+          await tester.pumpAndSettle();
+          final contexts = [
+            tester.element(find.byKey(ValueKey('nav-$tab'))),
+            ...tester.elementList(find.byType(AppPage)),
+            if (tab == 'home') tester.element(find.byType(HomePage)),
+          ];
+          for (final context in contexts) {
+            final theme = ShadTheme.of(context);
+            expect(
+              theme.brightness,
+              palette.brightness,
+              reason: '${palette.name}: $tab',
+            );
+            expect(
+              theme.colorScheme.background,
+              palette.background,
+              reason: '${palette.name}: $tab',
+            );
+            expect(Theme.of(context).brightness, palette.brightness);
+          }
+          expect(tester.takeException(), isNull);
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      appearance.dispose();
+      sources.dispose();
+      config.close();
+      library.close();
+    });
+  }
+
   for (final layout in [
     (TargetPlatform.android, const Size(390, 844)),
     (TargetPlatform.iOS, const Size(844, 390)),

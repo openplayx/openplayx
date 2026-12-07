@@ -3,14 +3,14 @@ part of 'media_detail_page.dart';
 // Palette, measurements and the private building blocks of the detail
 // page; the page itself lays them out.
 
-/// Detail artwork uses the same dark media palette in both app themes.
+/// Detail surfaces and text follow the application's selected palette.
 abstract final class _C {
-  static Color base(BuildContext c) => AppTheme.dark.colorScheme.background;
-  static Color text(BuildContext c) => AppTheme.dark.colorScheme.foreground;
+  static Color base(BuildContext c) => ShadTheme.of(c).colorScheme.background;
+  static Color text(BuildContext c) => ShadTheme.of(c).colorScheme.foreground;
   static Color body(BuildContext c) => text(c).withValues(alpha: .92);
   static Color secondary(BuildContext c) => text(c).withValues(alpha: .85);
   static Color muted(BuildContext c) =>
-      AppTheme.dark.colorScheme.mutedForeground;
+      ShadTheme.of(c).colorScheme.mutedForeground;
   static Color glass(BuildContext c) => text(c).withValues(alpha: .22);
   static Color glassHover(BuildContext c) => text(c).withValues(alpha: .30);
   static Color chip(BuildContext c) => text(c).withValues(alpha: .12);

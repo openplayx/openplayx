@@ -933,14 +933,23 @@ class LibraryRepository {
     [jsonEncode(enabledFileSourceIds()), jsonEncode(versionGroup(media))],
   );
 
-  /// Media whose projected metadata names the same collection, oldest first.
-  ResultSet collectionMembers(String collection) => db.select(
-    '''SELECT m.* FROM metadata_projection mp JOIN media m ON m.id=mp.media_id
+  /// One entry per identified film in the collection, oldest first.
+  /// Prefer the open media so its card stays highlighted across file versions.
+  ResultSet collectionMembers(String collection, {String? preferredMedia}) =>
+      db.select(
+        '''WITH members AS (
+    SELECT m.*,mp.fields,${_versionGroup('m.id')} AS version_group
+    FROM metadata_projection mp JOIN media m ON m.id=mp.media_id
     WHERE json_extract(mp.fields,'\$.collection.id')=?
-    AND EXISTS (SELECT 1 FROM memberships ms WHERE ms.media_id=m.id)
-    ORDER BY COALESCE(json_extract(mp.fields,'\$.airDate'),json_extract(mp.fields,'\$.year')),m.id''',
-    [collection],
-  );
+    AND EXISTS (SELECT 1 FROM memberships ms WHERE ms.media_id=m.id)),
+    grouped AS (SELECT *,ROW_NUMBER() OVER (
+      PARTITION BY version_group ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END,id
+    ) AS version_rank FROM members)
+    SELECT m.* FROM grouped g JOIN media m ON m.id=g.id
+    WHERE g.version_rank=1
+    ORDER BY COALESCE(json_extract(g.fields,'\$.airDate'),json_extract(g.fields,'\$.year')),m.id''',
+        [collection, preferredMedia],
+      );
 
   /// Clears a finished mark; the progress row stays for recently played.
   void resetProgress(String resource) {

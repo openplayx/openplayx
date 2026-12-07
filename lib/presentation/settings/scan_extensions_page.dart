@@ -11,8 +11,6 @@ import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 
-final _validExtension = RegExp(r'^[a-z0-9]{1,16}$');
-
 /// Picks the global scan suffixes: toggle chips for common video and audio
 /// types, removable chips for custom ones, and Save at the bottom.
 ///
@@ -57,7 +55,7 @@ class _ScanExtensionsPageState extends State<ScanExtensionsPage> {
     final l = AppLocalizations.of(context);
     final values = parseScanExtensions(_input.text);
     if (values.isEmpty) return;
-    if (values.any((e) => !_validExtension.hasMatch(e))) {
+    if (!values.every(isValidScanExtension)) {
       setState(() => _inputError = l.scanExtensionsInvalid);
       return;
     }

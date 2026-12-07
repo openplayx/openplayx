@@ -871,7 +871,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 selected: _destination,
                 onSelected: _select,
                 onSearch: _library == null ? null : _openLibrarySearch,
-                cinematic: _destination == 0,
                 onExpandedChanged: (open) {
                   if (mounted && _tvNavigationOpen != open)
                     setState(() => _tvNavigationOpen = open);
@@ -994,7 +993,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     onSearch: _library == null
                                         ? null
                                         : _openLibrarySearch,
-                                    cinematic: _destination == 0,
                                   ),
                                 Expanded(child: _shellPages()),
                               ],
@@ -1039,7 +1037,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       selected: _destination,
                       onSelected: _select,
                       onSearch: _library == null ? null : _openLibrarySearch,
-                      cinematic: _destination == 0,
                     ),
             );
           },

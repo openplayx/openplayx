@@ -1261,6 +1261,18 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 }
 
+/// "12月8日 05:05" in the device's time zone; the year shows only when it is
+/// not the current one.
+String _localTime(BuildContext context, Object? value) {
+  final time = DateTime.tryParse('$value')?.toLocal();
+  if (time == null) return '${value ?? ''}';
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  final date = time.year == DateTime.now().year
+      ? DateFormat.MMMd(locale)
+      : DateFormat.yMMMd(locale);
+  return '${date.format(time)} ${DateFormat.Hm(locale).format(time)}';
+}
+
 String _time(int ms) {
   final seconds = ms ~/ 1000;
   return '${(seconds ~/ 3600).toString().padLeft(2, '0')}:${(seconds ~/ 60 % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -1379,23 +1391,8 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
       pageContext: const PageContextData(pageType: 'sync_history'),
       body: SettingsListView(
         children: [
-          Text(widget.resource['name'] as String),
-          const SizedBox(height: 12),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Text(l.syncFailure(_error!)),
-          SettingsSection(
-            title: l.syncCurrent,
-            children: [
-              SettingsRow(
-                title: _time(_current?['position_ms'] as int? ?? 0),
-                description: '${_current?['device_id'] ?? ''}',
-              ),
-              ShadButton.outline(
-                onPressed: _busy ? null : _load,
-                child: Text(l.syncNow),
-              ),
-            ],
-          ),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -1405,61 +1402,27 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                   onPressed: widget.editMetadata,
                   child: Text(l.syncMediaOverrides),
                 ),
-              ...[
-                ('watched', l.syncStateWatched),
-                ('unwatched', l.syncStateUnwatched),
-                ('clear', l.syncStateClear),
-              ].map(
-                (entry) => ShadButton.outline(
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          try {
-                            await widget.space.setStateFor(
-                              widget.resource['local_id'] as String,
-                              entry.$1,
-                            );
-                            await _load(refresh: false);
-                          } catch (e) {
-                            if (context.mounted) {
-                              showAppToast(
-                                context,
-                                l.syncFailure(SpaceModel.failureCode(e)),
-                                kind: FeedbackKind.error,
-                              );
-                            }
-                          }
-                        },
-                  child: Text(entry.$2),
-                ),
-              ),
               ShadButton.outline(
-                onPressed: () async {
-                  final ok = await showSettingsConfirm(
-                    context,
-                    title: l.syncReplace,
-                    message: l.syncReplaceConfirm,
-                    confirmLabel: l.syncReplace,
-                    cancelLabel: l.cancel,
-                  );
-                  if (ok) {
-                    try {
-                      await widget.space.replaceResource(
-                        widget.resource['local_id'] as String,
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (e) {
-                      if (context.mounted) {
-                        showAppToast(
-                          context,
-                          l.syncFailure('sync_unavailable'),
-                          kind: FeedbackKind.error,
-                        );
-                      }
-                    }
-                  }
-                },
-                child: Text(l.syncReplace),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        try {
+                          await widget.space.setStateFor(
+                            widget.resource['local_id'] as String,
+                            'clear',
+                          );
+                          await _load(refresh: false);
+                        } catch (e) {
+                          if (context.mounted) {
+                            showAppToast(
+                              context,
+                              l.syncFailure(SpaceModel.failureCode(e)),
+                              kind: FeedbackKind.error,
+                            );
+                          }
+                        }
+                      },
+                child: Text(l.syncStateClear),
               ),
             ],
           ),
@@ -1490,7 +1453,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                             'seek_before' => l.syncEventSeekBefore,
                             null => l.syncEventProgress,
                             _ => l.syncEvent,
-                          }} · ${h['received_at']}',
+                          }} · ${_localTime(context, h['received_at'])}',
                       control: ShadButton.outline(
                         onPressed: _busy ? null : () => _restore(h),
                         child: Text(l.syncRestore),

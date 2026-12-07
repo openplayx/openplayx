@@ -34,8 +34,9 @@ class InstallId {
 /// Each is added to [ExternalServiceRegistry] once, like a service the user
 /// configured, so it shows under AI → 外部能力 and its tools reach the
 /// assistant through the normal external-tool path. A user who removes one
-/// keeps it removed. The tool definitions are bundled so the tools exist
-/// before the first online check, which then refreshes them.
+/// keeps it removed until they add it back from 外部能力 → 配置. The tool
+/// definitions are bundled so the tools exist before the first online check,
+/// which then refreshes them.
 abstract final class ExternalPresets {
   /// mcp-tavily (repository `mcp-tavily`): web search on OpenPlayX's
   /// Cloudflare Worker; the search provider's key stays on the server.
@@ -97,6 +98,25 @@ abstract final class ExternalPresets {
 
   static const _namespace = 'external_presets';
 
+  static bool _isMissing(
+    ExternalServiceRegistry registry,
+    ExternalService preset,
+  ) =>
+      registry.get(preset.id) == null &&
+      registry.byBaseUrl(preset.baseUrl) == null;
+
+  /// Presets the user removed and can add back.
+  static List<ExternalService> missing(ExternalServiceRegistry registry) => [
+    for (final preset in all)
+      if (_isMissing(registry, preset)) preset,
+  ];
+
+  /// Adds a removed [preset] back, with the same install id as before.
+  static Future<void> restore(
+    ExternalServiceRegistry registry,
+    ExternalService preset,
+  ) => registry.save(preset, token: InstallId(registry.db).value);
+
   /// Adds presets not added before. Returns the ids it added.
   static Future<List<String>> ensure(
     ExternalServiceRegistry registry,
@@ -111,8 +131,7 @@ abstract final class ExternalPresets {
         preset.id,
       );
       if (seeded == true) continue;
-      if (registry.get(preset.id) == null &&
-          registry.byBaseUrl(preset.baseUrl) == null) {
+      if (_isMissing(registry, preset)) {
         await registry.save(preset, token: installId.value);
         added.add(preset.id);
       }

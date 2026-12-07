@@ -919,7 +919,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanExtensionsInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Use letters and digits only, up to 16 characters each.'**
+  /// **'Use letters, digits, - and + only, starting with a letter or digit, up to 16 characters each.'**
   String get scanExtensionsInvalid;
 
   /// No description provided for @scanExtensionsRemove.
@@ -4893,6 +4893,18 @@ abstract class AppLocalizations {
   /// **'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.'**
   String get extConfigureFooter;
 
+  /// No description provided for @extPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Included with OpenPlayX'**
+  String get extPresets;
+
+  /// No description provided for @extPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add. No address or token needed.'**
+  String get extPresetHint;
+
   /// No description provided for @extServiceAddress.
   ///
   /// In en, this message translates to:
@@ -5580,7 +5592,7 @@ abstract class AppLocalizations {
   /// No description provided for @errExtensions.
   ///
   /// In en, this message translates to:
-  /// **'File extensions may contain only letters and digits, up to 100.'**
+  /// **'File extensions may contain only letters, digits, - and +, up to 256.'**
   String get errExtensions;
 
   /// No description provided for @errSourceDisabled.

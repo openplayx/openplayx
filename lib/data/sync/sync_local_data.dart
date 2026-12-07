@@ -45,6 +45,38 @@ extension LocalSpaceData on AccountSyncService {
     captureSourceEditClock(id, time);
   }
 
+  /// Adds or removes an administrator's folder in the shared scope of a
+  /// Connector source. Saved locally first, with its own clock: the scan that
+  /// follows already sees the new scope, also offline.
+  void shareFolder(String source, String? root, {required bool selected}) {
+    final owner = accountId;
+    if (_closed || owner == null || !spaceAdmin) return;
+    final binding = store.get(owner, 'source_binding', source);
+    if (binding == null) return;
+    final uid = binding['source_uid'] as String;
+    final namespace = store.get(owner, 'source', uid)?['namespace'];
+    if (namespace is! String || !namespace.startsWith('connector:')) return;
+    final shared = (config('source:$uid')['values'] as Map)['scan_roots'];
+    // Not published yet: source sync publishes the whole selection at once.
+    if (shared is! List) return;
+    final String path;
+    try {
+      path = sharedFolder(binding, root);
+    } on StateError {
+      return; // Outside this binding: no shared identity.
+    }
+    final roots = shared.cast<String>().toSet();
+    if (selected ? !roots.add(path) : !roots.remove(path)) return;
+    saveConfiguration('source:$uid', {'scan_roots': roots.toList()..sort()});
+  }
+
+  /// A local folder as spelled in `scan_roots`.
+  String sharedFolder(Map<String, dynamic> binding, String? root) =>
+      canonicalItem(
+        binding,
+        root ?? '',
+      ).replaceAll('\\', '/').replaceFirst(RegExp(r'/+$'), '');
+
   void captureScanClock(String scope) {
     final row = library.select(
       'SELECT operation_id,completed FROM scan_clocks WHERE file_source_id=?',

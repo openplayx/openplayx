@@ -222,39 +222,7 @@ class SourceSpaceSync {
         ? remoteEnabled
         : config.enabled;
     final patch = <String, dynamic>{};
-    // An administrator's explicit folder selection is the shared scope.
-    // Projected folders on other devices must never become a new selection.
-    List<String>? connectorRoots;
-    if (config.remote?.connectorId != null && sync.spaceAdmin) {
-      final selected = sync.configuration.select(
-        "SELECT root FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
-        [config.id],
-      );
-      if (selected.isNotEmpty || previous?['connector_roots'] != null) {
-        connectorRoots =
-            selected
-                .map(
-                  (row) => sync
-                      .canonicalItem(binding, row['root'] as String? ?? '')
-                      .replaceAll('\\', '/')
-                      .replaceFirst(RegExp(r'/+$'), ''),
-                )
-                .toSet()
-                .toList()
-              ..sort();
-        final remoteRoots =
-            (values['scan_roots'] as List? ?? [])
-                .cast<String>()
-                .toSet()
-                .toList()
-              ..sort();
-        if (values['scan_roots'] == null ||
-            _canonical({'roots': connectorRoots}) !=
-                _canonical({'roots': remoteRoots})) {
-          patch['scan_roots'] = connectorRoots;
-        }
-      }
-    }
+    await _shareFolders(config, binding, values);
     if (enabled != remoteEnabled) {
       patch['scan_enabled'] = enabled;
     }
@@ -331,8 +299,49 @@ class SourceSpaceSync {
     sync.store.put(owner, 'source_visibility', config.id, {
       'enabled': enabled,
       'folders': folders,
-      'connector_roots': ?connectorRoots,
     });
+  }
+
+  /// An administrator's explicit folder selection is the shared scope.
+  /// Projected folders on other devices must never become a new selection.
+  ///
+  /// Folder edits are shared as they are made (`shareFolder`). This publishes
+  /// the first selection, and adds folders chosen after the shared scope last
+  /// changed but missing from it: chosen before the source was bound, or by
+  /// versions that sent them with an outdated clock. Older ones stay out, as
+  /// the later shared edit dropped them.
+  Future<void> _shareFolders(
+    SourceConfig config,
+    Map<String, dynamic> binding,
+    Map<String, dynamic> values,
+  ) async {
+    if (config.remote?.connectorId == null || !sync.spaceAdmin) return;
+    final document = 'source:${binding['source_uid']}';
+    final shared = (values['scan_roots'] as List?)?.cast<String>();
+    final current = sync.config(document);
+    final clock = (current['field_clocks'] as Map?)?['scan_roots'] as Map?;
+    final changedAt =
+        clock?['time'] as int? ??
+        DateTime.tryParse(current['updated_at'] as String? ?? '')
+            ?.millisecondsSinceEpoch ??
+        0;
+    final roots = {...?shared};
+    for (final row in sync.configuration.select(
+      "SELECT root,created FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
+      [config.id],
+    )) {
+      // `created` is in microseconds.
+      if (shared != null && (row['created'] as int) ~/ 1000 <= changedAt) {
+        continue;
+      }
+      try {
+        roots.add(sync.sharedFolder(binding, row['root'] as String?));
+      } on StateError {
+        continue; // A folder outside this binding has no shared identity.
+      }
+    }
+    if (roots.length == (shared?.toSet().length ?? 0)) return;
+    await sync.patchConfig(document, {'scan_roots': roots.toList()..sort()});
   }
 
   Future<String?> _openSecret(

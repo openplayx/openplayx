@@ -57,10 +57,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('scan-ext-iso')), findsOneWidget);
 
-    await tester.enterText(find.byKey(const ValueKey('scan-ext-input')), 'a-b');
+    await tester.enterText(find.byKey(const ValueKey('scan-ext-input')), 'a_b');
     await tester.tap(find.byKey(const ValueKey('scan-ext-add')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('scan-ext-a-b')), findsNothing);
+    expect(find.byKey(const ValueKey('scan-ext-a_b')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('scan-ext-strm')));
     await tester.pumpAndSettle();

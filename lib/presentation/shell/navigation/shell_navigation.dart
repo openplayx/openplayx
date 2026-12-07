@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../../shared/components/surfaces/media_canvas.dart';
-
 import '../adaptations/desktop/app_sidebar.dart';
 import '../adaptations/mobile/app_bottom_bar.dart';
 import '../adaptations/tv/tv_navigation.dart';
@@ -15,7 +13,6 @@ class ShellNavigation extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.onSearch,
-    this.cinematic = false,
     this.onExpandedChanged,
   });
 
@@ -23,13 +20,10 @@ class ShellNavigation extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
   final VoidCallback? onSearch;
-  final bool cinematic;
   final ValueChanged<bool>? onExpandedChanged;
 
   @override
-  Widget build(BuildContext context) => cinematic && !layout.television
-      ? MediaCanvas(background: false, child: _navigation(context))
-      : _navigation(context);
+  Widget build(BuildContext context) => _navigation(context);
 
   Widget _navigation(BuildContext context) => switch (layout.navigation) {
     ShellNavigationLayout.bottom => AppBottomBar(

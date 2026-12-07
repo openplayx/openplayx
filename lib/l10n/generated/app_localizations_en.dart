@@ -440,7 +440,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanExtensionsInvalid =>
-      'Use letters and digits only, up to 16 characters each.';
+      'Use letters, digits, - and + only, starting with a letter or digit, up to 16 characters each.';
 
   @override
   String scanExtensionsRemove(String extension) {
@@ -2704,6 +2704,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.';
 
   @override
+  String get extPresets => 'Included with OpenPlayX';
+
+  @override
+  String get extPresetHint => 'Tap to add. No address or token needed.';
+
+  @override
   String get extServiceAddress => 'Service address';
 
   @override
@@ -3110,7 +3116,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errExtensions =>
-      'File extensions may contain only letters and digits, up to 100.';
+      'File extensions may contain only letters, digits, - and +, up to 256.';
 
   @override
   String get errSourceDisabled =>

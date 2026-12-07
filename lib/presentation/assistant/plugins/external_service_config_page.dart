@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../assistant/plugins/external/external_presets.dart';
+import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../shared/adaptive/app_page.dart';
 import '../../shared/components/feedback/app_feedback.dart';
@@ -7,11 +9,13 @@ import '../../shared/components/forms/form_actions.dart';
 import '../../shared/components/forms/secret_input.dart';
 import '../../shared/components/forms/settings_text_input.dart';
 import '../../shared/components/settings/settings_section.dart';
+import '../../shared/foundations/icons/app_icons.dart';
 import '../../../l10n/l10n.dart';
 
 /// 外部能力 → 配置: one address and token. The App connects over MCP, reads
 /// what the service is and which tools it offers, and saves it as a custom
-/// external capability.
+/// external capability. Presets the user removed are listed first and come
+/// back with one tap.
 class ExternalServiceConfigPage extends StatefulWidget {
   const ExternalServiceConfigPage({super.key, required this.setup});
   final ExternalServiceSetup setup;
@@ -77,14 +81,24 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
     final probe = _probe;
     if (probe == null) return;
     final saved = await widget.setup.save(probe, _token.text, name: _name.text);
+    _added(saved);
+  });
+
+  Future<void> _restore(ExternalService preset) =>
+      _run(appStrings.saving, () async {
+        await ExternalPresets.restore(widget.setup.registry, preset);
+        _added(preset);
+      });
+
+  void _added(ExternalService service) {
     if (!mounted) return;
     showAppToast(
       context,
-      appStrings.extAdded(saved.displayName),
+      appStrings.extAdded(service.displayName),
       kind: FeedbackKind.success,
     );
     Navigator.of(context).pop(true);
-  });
+  }
 
   Widget _field(
     String key,
@@ -117,6 +131,7 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final probe = _probe;
+    final presets = ExternalPresets.missing(widget.setup.registry);
     return AppPage(
       pageContext: const PageContextData(
         pageType: 'external_service_configuration',
@@ -124,6 +139,21 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
       title: Text(l.extConfigureTitle),
       body: SettingsListView(
         children: [
+          if (presets.isNotEmpty)
+            SettingsSection(
+              key: const ValueKey('external-presets'),
+              title: l.extPresets,
+              children: [
+                for (final p in presets)
+                  SettingsRow(
+                    key: ValueKey('external-restore-${p.id}'),
+                    title: p.displayName,
+                    description: l.extPresetHint,
+                    control: const Icon(AppIcons.add),
+                    onTap: _busy ? null : () => _restore(p),
+                  ),
+              ],
+            ),
           SettingsSection(
             footer: l.extConfigureFooter,
             children: [

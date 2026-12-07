@@ -107,12 +107,34 @@ class _Space {
           configs[id] ??
           {'id': id, 'version': 0, 'values': <String, dynamic>{}};
       if (req.method == 'GET') return _json(old, path);
-      final values = Map<String, dynamic>.from(old['values'] as Map)
-        ..addAll(Map<String, dynamic>.from(body['patch'] as Map));
+      // Like the server: a field only takes a write with a newer clock.
+      final values = Map<String, dynamic>.from(old['values'] as Map);
+      final clocks = Map<String, dynamic>.from(
+        old['field_clocks'] as Map? ?? {},
+      );
+      final stamp = body['write_clock'] as Map;
+      var changed = false;
+      for (final MapEntry(:key, :value) in (body['patch'] as Map).entries) {
+        final last = clocks[key] as Map?;
+        if (last != null) {
+          final order = (stamp['time'] as int).compareTo(last['time'] as int);
+          if (order < 0 ||
+              order == 0 &&
+                  (stamp['id'] as String).compareTo(last['id'] as String) <=
+                      0) {
+            continue;
+          }
+        }
+        values[key as String] = value;
+        clocks[key] = stamp;
+        changed = true;
+      }
+      if (!changed) return _json(old, path);
       final next = configs[id] = {
         'id': id,
         'version': (old['version'] as int) + 1,
         'values': values,
+        'field_clocks': clocks,
       };
       _changed('config', id, next);
       return _json(next, path);
@@ -269,6 +291,64 @@ void main() {
       '/other',
     );
     expect(b.sync.library.select('SELECT * FROM evidence'), isEmpty);
+  });
+
+  test('a folder missing from the shared Connector scope is added once, beside other folders', () async {
+    final space = _Space(), key = SpaceKey.generate();
+    final a = _device(space, key);
+    const uid = '33333333-3333-4333-8333-333333333333';
+    const clock = '44444444-4444-4444-8444-444444444444';
+    final config = _nas.copyWith(
+      address: 'smb://source-test.opx.invalid',
+      remote: const SourceRemote(
+        accountId: 'a',
+        connectorId: 'connector-test',
+        proxy: 'service_$uid',
+      ),
+    );
+    a.sources.list.add(config);
+    a.sync.store.put('a', 'meta', 'device', {'role': 'admin'});
+    final changedAt = DateTime.now().millisecondsSinceEpoch - 60000;
+    void folder(String id, String root, int time) =>
+        a.sync.configuration.execute(
+          'INSERT INTO file_sources(id,source_id,root,name,enabled,created) VALUES (?,?,?,?,1,?)',
+          [id, config.id, root, id, time * 1000],
+        );
+    // The connection was last saved with the clock the shared scope carries.
+    ConfigurationDatabase.writeSetting(
+      a.sync.configuration,
+      'source_edit_clocks',
+      config.id,
+      {'id': clock, 'time': changedAt},
+    );
+    space.configs['source:$uid'] = {
+      'id': 'source:$uid',
+      'version': 1,
+      'values': {
+        'scan_roots': ['other-admin', 'video'],
+      },
+      'field_clocks': {
+        'scan_roots': {'id': clock, 'time': changedAt, 'source': 'local'},
+      },
+    };
+    a.sync.cacheConfig('a', 'source:$uid', space.configs['source:$uid']!);
+    folder('video', '/video', changedAt - 1000);
+    folder('dropped', '/dropped', changedAt - 1000);
+    folder('youtube', '/movie/Downloads/Youtube', changedAt + 1000);
+    await a.runner.run('a');
+    List<Object?> roots() =>
+        (space.configs['source:$uid']!['values'] as Map)['scan_roots'] as List;
+    expect(roots(), ['movie/Downloads/Youtube', 'other-admin', 'video']);
+    final writes = space.changes.length;
+    await a.runner.run('a');
+    expect(space.changes.length, writes);
+
+    // A later shared edit that drops the folder is respected.
+    await a.sync.patchConfig('source:$uid', {
+      'scan_roots': ['video'],
+    });
+    await a.runner.run('a');
+    expect(roots(), ['video']);
   });
 
   test('Connector adoption waits for its Space directory and key, and respects local choices', () async {

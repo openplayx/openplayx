@@ -13,7 +13,6 @@ class _History extends SpaceModel {
   _History(super.service);
   bool fail = false;
   final states = <String>[];
-  int replacements = 0;
   @override
   Map<String, dynamic> cachedProgress(String resource) =>
       progress(version: 1, position: 10000);
@@ -28,7 +27,9 @@ class _History extends SpaceModel {
         'position_ms': 5000,
         'seq': 1,
         'event': event,
-        'received_at': '2026-12-03T01:00:00Z',
+        'received_at': event == 'exit'
+            ? '2020-06-15T01:05:32.891Z'
+            : DateTime.utc(DateTime.now().year, 6, 15, 1, 5).toIso8601String(),
       },
   ];
   @override
@@ -49,16 +50,11 @@ class _History extends SpaceModel {
   @override
   Future<void> restore(String resource, String checkpoint, int base) async =>
       throw StateError('version_conflict');
-  @override
-  Future<void> replaceResource(String local) async {
-    replacements++;
-    if (fail) throw StateError('offline');
-  }
 }
 
 void main() {
   testWidgets(
-    'history handles refresh and mutation errors and confirms replacement before leaving',
+    'history offers only clear and restore and survives their errors',
     (tester) async {
       tester.view.physicalSize = const Size(1100, 1600);
       tester.view.devicePixelRatio = 1;
@@ -104,16 +100,26 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      String two(int n) => '$n'.padLeft(2, '0');
+      String label(DateTime t) =>
+          '${t.month}月${t.day}日 ${two(t.hour)}:${two(t.minute)}';
+      final recent = DateTime.utc(DateTime.now().year, 6, 15, 1, 5).toLocal();
+      final old = DateTime.utc(2020, 6, 15, 1, 5).toLocal();
+      expect(find.text('${l.syncEventComplete} · ${label(recent)}'), findsOne);
+      expect(find.text('${l.syncEventExit} · 2020年${label(old)}'), findsOne);
       await press(l.syncMediaOverrides);
       expect(edits, 1);
       for (final label in [
+        l.syncCurrent,
+        l.syncNow,
         l.syncStateWatched,
         l.syncStateUnwatched,
-        l.syncStateClear,
+        l.syncReplace,
       ]) {
-        await press(label);
+        expect(find.text(label), findsNothing);
       }
-      expect(model.states, ['watched', 'unwatched', 'clear']);
+      await press(l.syncStateClear);
+      expect(model.states, ['clear']);
       await press(l.syncRestore);
       await press(l.syncRestore);
       expect(
@@ -122,21 +128,9 @@ void main() {
         reason: 'A restore conflict preserves the current history route',
       );
       model.fail = true;
-      await press(l.syncNow);
-      await press(l.syncStateWatched);
-      expect(model.states, hasLength(3));
-      await press(l.syncReplace);
-      await press(l.cancel);
-      expect(model.replacements, 0);
-      await press(l.syncReplace);
-      await press(l.syncReplace);
-      expect(model.replacements, 1);
+      await press(l.syncStateClear);
+      expect(model.states, hasLength(1));
       expect(find.byType(SyncHistoryPage), findsOneWidget);
-      model.fail = false;
-      await press(l.syncReplace);
-      await press(l.syncReplace);
-      expect(find.text('History'), findsOneWidget);
-      expect(model.replacements, 2);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));

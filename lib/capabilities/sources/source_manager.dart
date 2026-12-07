@@ -721,8 +721,8 @@ class SourceManager {
 
   Future<void> setScanExtensions(List<String> extensions) async {
     await load();
-    if (extensions.length > 100 ||
-        extensions.any((e) => !RegExp(r'^[a-z0-9]{1,16}$').hasMatch(e))) {
+    if (extensions.length > maxScanExtensions ||
+        !extensions.every(isValidScanExtension)) {
       throw PluginException('invalidInput', appStrings.errExtensions);
     }
     _configuration!.saveScanExtensions(extensions);
