@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -31,14 +32,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      showAiChatPage(
-        pageContext,
-        builder: (context, close) => Column(
-          children: [
-            TextButton(onPressed: close, child: const Text('Close')),
-            const Spacer(),
-            const TextField(key: Key('composer')),
-          ],
+      unawaited(
+        showAiChatPage(
+          pageContext,
+          builder: (context, close) => Column(
+            children: [
+              TextButton(onPressed: close, child: const Text('Close')),
+              const Spacer(),
+              const TextField(key: Key('composer')),
+            ],
+          ),
         ),
       );
       await tester.pumpAndSettle();

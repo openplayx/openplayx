@@ -39,7 +39,7 @@ void main() {
 
   test('child receives initial path, startup changes and reconnects; close cancels updates', () async {
     Map<String, dynamic>? request;
-    final paths = <Map>[];
+    final paths = <Map<Object?, Object?>>[];
     var ready = false;
     var released = false;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(native, (
@@ -51,7 +51,7 @@ void main() {
         ) as Map<String, dynamic>;
         return 'path-child';
       }
-      if (call.method == 'getAllWindows') return <Map>[];
+      if (call.method == 'getAllWindows') return <Map<Object?, Object?>>[];
       throw MissingPluginException();
     });
     binding.defaultBinaryMessenger.setMockMethodCallHandler(ipc, (call) async {
@@ -59,7 +59,7 @@ void main() {
       expect(payload['channel'], 'mixin.one/window_controller/path-child');
       expect(payload['method'], 'playback_path');
       if (!ready) throw PlatformException(code: 'CHANNEL_NOT_FOUND');
-      paths.add(payload['arguments'] as Map);
+      paths.add(payload['arguments'] as Map<Object?, Object?>);
       return null;
     });
     RemoteTransport.selectPath('source', false);

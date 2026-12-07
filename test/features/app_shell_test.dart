@@ -102,7 +102,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       appearance.dispose();
-      sources.dispose();
+      await sources.dispose();
       config.close();
       library.close();
     });
