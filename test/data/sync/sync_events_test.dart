@@ -55,7 +55,11 @@ void main() {
       final h = setup((request) async {
         paths.add(request.url.path);
         return http.Response(
-          jsonEncode({'changes': const [], 'cursor': 'c1', 'has_more': false}),
+          jsonEncode({
+            'changes': const <Object>[],
+            'cursor': 'c1',
+            'has_more': false,
+          }),
           200,
         );
       });
@@ -77,6 +81,7 @@ void main() {
       expect(sockets, hasLength(1));
 
       final first = sockets.first;
+      addTearDown(first.close);
       // Non-string, malformed JSON, non-Map JSON, and unknown type are ignored.
       first.emit([1, 2, 3]);
       first.emit('{invalid-json');
@@ -88,7 +93,7 @@ void main() {
       expect(first.pingInterval, const Duration(seconds: 45));
 
       // Ignored hints: empty kinds, and progress for another watch group.
-      first.emit(jsonEncode({'t': 'changed', 'kinds': []}));
+      first.emit(jsonEncode({'t': 'changed', 'kinds': const <String>[]}));
       first.emit(
         jsonEncode({
           't': 'changed',

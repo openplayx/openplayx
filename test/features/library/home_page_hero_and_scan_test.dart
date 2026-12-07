@@ -30,9 +30,9 @@ void main() {
     sources = SourceManager();
   });
 
-  tearDown(() {
+  tearDown(() async {
     library.close();
-    sources.dispose();
+    await sources.dispose();
   });
 
   String seedMovie(String name, {bool withBackdrop = true}) {

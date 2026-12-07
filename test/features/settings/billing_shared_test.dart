@@ -175,8 +175,8 @@ void main() {
               'usedBytes': 100000000,
               'availableBytes': 900000000,
             },
-            'plans': const [],
-            'products': const [],
+            'plans': const <Object>[],
+            'products': const <Object>[],
           };
         }
         return pendingRefresh.future;

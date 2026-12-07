@@ -63,9 +63,9 @@ Future<void> reportDiagnostic(
     await Sentry.captureException(
       error,
       stackTrace: stack,
-      withScope: (scope) {
-        scope.setTag('engine_role', role.name);
-        if (playbackId != null) scope.setTag('playback_id', playbackId);
+      withScope: (scope) async {
+        await scope.setTag('engine_role', role.name);
+        if (playbackId != null) await scope.setTag('playback_id', playbackId);
       },
     ).timeout(const Duration(seconds: 2));
   } catch (_) {

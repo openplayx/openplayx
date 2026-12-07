@@ -139,7 +139,7 @@ class _ObservedController extends SmbRandomAccessFileController {
   @override
   Future<int?> open() => source.open();
   @override
-  Future close() => source.close();
+  Future<dynamic> close() => source.close();
   @override
   bool get supportsConcurrentReads => source.supportsConcurrentReads;
   @override
