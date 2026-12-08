@@ -169,8 +169,9 @@ extension _TvPlayer on PlayerPageState {
                       children: [
                         Expanded(child: _playbackHeading(fontSize: 34)),
                         const SizedBox(width: 24),
-                        Flexible(
+                        Expanded(
                           child: Wrap(
+                            alignment: WrapAlignment.end,
                             spacing: 8,
                             runSpacing: 12,
                             crossAxisAlignment: WrapCrossAlignment.center,
