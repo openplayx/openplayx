@@ -74,7 +74,6 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
                 child: ShadInput(
                   key: const ValueKey('library-search-input'),
                   controller: _input,
-                  autofocus: true,
                   placeholder: Text(l.searchLibrary),
                   leading: const Padding(
                     padding: EdgeInsets.all(4),

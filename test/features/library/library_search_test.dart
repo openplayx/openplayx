@@ -42,6 +42,16 @@ void main() {
     expect(find.byType(LibraryPosterTile), findsNWidgets(2));
     final input = find.byKey(const ValueKey('library-search-input'));
     expect(ShadTheme.of(tester.element(input)).brightness, Brightness.dark);
+    final editable = find.descendant(
+      of: input,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tap(input);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
     await tester.enterText(input, 'Alpha');
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
