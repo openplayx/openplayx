@@ -469,7 +469,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           body: body,
         );
 
-  /// The large title and header buttons float over the top of the hero and
+  /// Header buttons float over the top of the hero and
   /// scroll away with it.
   Widget _withHeader(Widget hero) {
     final mobile =
@@ -484,17 +484,6 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           right: _padding.right + (mobile ? 0 : 14),
           child: Row(
             children: [
-              if (mobile)
-                Text(
-                  AppLocalizations.of(context).home,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.6,
-                    shadows: [Shadow(blurRadius: 12, color: Color(0x66000000))],
-                  ),
-                ),
               const Spacer(),
               for (final action in widget.headerActions) ...[
                 GlassIconButton(
