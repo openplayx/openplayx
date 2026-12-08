@@ -143,12 +143,10 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
         ),
       ],
     );
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          NotificationListener<ScrollNotification>(
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
               if (n is ScrollStartNotification && n.dragDetails != null) {
                 _controller.hold(this);
@@ -174,7 +172,9 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
               ),
             ),
           ),
-          IgnorePointer(
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -192,40 +192,54 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
               ),
             ),
           ),
-          Positioned(
-            left: wide ? 32 : 20,
-            right: wide ? null : 20,
-            bottom: 20,
-            child: Column(
-              crossAxisAlignment: wide
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: AppMotion.duration(context, AppMotion.page),
-                  // Titles/logos can have different heights. Keep both
-                  // entries anchored to the actions while they cross-fade,
-                  // including when the outgoing entry is removed.
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: wide
-                        ? Alignment.bottomLeft
-                        : Alignment.bottomCenter,
-                    children: [...previous, ?current],
+        ),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: Padding(
+            // Keep content below the overlaid home title and toolbar. In
+            // landscape the hero can grow and scroll instead of painting
+            // its title over the toolbar or outside the content pane.
+            padding: EdgeInsets.fromLTRB(
+              wide ? 32 : 20,
+              MediaQuery.paddingOf(context).top + 64,
+              wide ? 32 : 20,
+              20,
+            ),
+            child: Align(
+              alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
+              heightFactor: 1,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: wide
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  AnimatedSwitcher(
+                    duration: AppMotion.duration(context, AppMotion.page),
+                    // Titles/logos can have different heights. Keep both
+                    // entries anchored to the actions while they cross-fade,
+                    // including when the outgoing entry is removed.
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: wide
+                          ? Alignment.bottomLeft
+                          : Alignment.bottomCenter,
+                      children: [...previous, ?current],
+                    ),
+                    child: content,
                   ),
-                  child: content,
-                ),
-                const SizedBox(height: 14),
-                if (data.items.length > 1)
-                  PageDots(
-                    count: data.items.length,
-                    index: _controller.index,
-                    onSelected: _controller.jump,
-                  ),
-              ],
+                  const SizedBox(height: 14),
+                  if (data.items.length > 1)
+                    PageDots(
+                      count: data.items.length,
+                      index: _controller.index,
+                      onSelected: _controller.jump,
+                    ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

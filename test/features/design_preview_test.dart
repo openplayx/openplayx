@@ -60,6 +60,7 @@ const _font = String.fromEnvironment('OPX_PREVIEW_FONT');
 void main() {
   final devices = [
     ('phone', TargetPlatform.iOS, const Size(390, 844), 3.0, false),
+    ('phone-landscape', TargetPlatform.iOS, const Size(844, 390), 2.0, false),
     ('desktop', TargetPlatform.macOS, const Size(1440, 900), 2.0, false),
     ('tv', TargetPlatform.android, const Size(1920, 1080), 1.0, true),
   ];
@@ -73,6 +74,13 @@ void main() {
         tester.view.padding = FakeViewPadding(
           top: 47 * ratio,
           bottom: 34 * ratio,
+        );
+      }
+      if (name == 'phone-landscape') {
+        tester.view.padding = FakeViewPadding(
+          left: 47 * ratio,
+          right: 47 * ratio,
+          bottom: 21 * ratio,
         );
       }
       addTearDown(tester.view.reset);
@@ -129,7 +137,20 @@ void main() {
           tester.runAsync(() => tester.sendKeyEvent(key));
       final series = find.text(previewSeries).hitTestable();
 
+      if (name == 'phone-landscape') {
+        await settleImages();
+        await tester.runAsync(
+          () =>
+              AppAppearance.of(tester.element(find.byType(AppShell)))
+                  .setMode(ThemeMode.light),
+        );
+        await tester.pumpAndSettle();
+      }
       await shot('$name-home');
+      if (name == 'phone-landscape') {
+        await tester.pumpWidget(const SizedBox());
+        return;
+      }
       if (name != 'phone') {
         final appearance = AppAppearance.of(
           tester.element(find.byType(AppShell)),

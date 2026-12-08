@@ -23,6 +23,66 @@ class _PendingArtwork implements ArtworkService {
 }
 
 void main() {
+  for (final size in [const Size(844, 390), const Size(932, 430)]) {
+    testWidgets(
+      'landscape hero stays below toolbar and inside content pane at $size',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        final controller = HomeHeroController()..count = 1;
+        addTearDown(controller.dispose);
+        final item = HomeHeroItem(
+          row: const {'id': 'landscape'},
+          title: '这是一个很长的电影名称：横屏布局不能覆盖顶部工具栏或侧栏',
+          overview: '很长的电影简介，需要在侧栏以外的内容区域内换行，不应超出屏幕或覆盖其他操作。' * 3,
+          backdrop: const ArtworkDescriptor(id: 'landscape', type: 'backdrop'),
+          logos: const [],
+          meta: const ['电影', '科幻', '2026'],
+        );
+        await tester.pumpWidget(
+          TestApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  const SizedBox(width: 220),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        MobileHomeHero(
+                          data: HomeHeroData(
+                            items: [item],
+                            controller: controller,
+                            artwork: _PendingArtwork(),
+                            onPlay: (_) {},
+                            onDetails: (_) {},
+                            playLabel: (_) => '继续观看',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final title = tester.getRect(find.byType(HomeHeroTitle));
+        expect(title.top, greaterThanOrEqualTo(64));
+        expect(title.left, greaterThanOrEqualTo(220 + 32));
+        expect(title.right, lessThanOrEqualTo(size.width - 32));
+        final hero = tester.getRect(find.byType(MobileHomeHero));
+        final play = tester.getRect(
+          find.byKey(const ValueKey('home-hero-play')),
+        );
+        expect(play.bottom, lessThanOrEqualTo(hero.bottom));
+        expect(play.right, lessThanOrEqualTo(size.width - 32));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   for (final width in [390.0, 800.0]) {
     testWidgets('hero actions and metadata stay anchored at width $width', (
       tester,
