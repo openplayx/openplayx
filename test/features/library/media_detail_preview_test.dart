@@ -515,7 +515,12 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       for (final MapEntry(key: name, value: media) in targets.entries) {
-        final appearance = AppThemeController(initialLanguage: 'zh-Hans');
+        final appearance = AppThemeController(
+          initialLanguage: 'zh-Hans',
+          initialMode: const bool.fromEnvironment('OPENPLAYX_DETAIL_PREVIEW_LIGHT')
+              ? ThemeMode.light
+              : null,
+        );
         final boundary = GlobalKey();
         // Image files are read and decoded on the real clock.
         await tester.runAsync(() async {

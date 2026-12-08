@@ -77,7 +77,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('选择文件夹'), findsOneWidget);
-      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
       expect(find.textContaining('修订'), findsNothing);
       expect(find.text('实例与连接策略'), findsNothing);
       expect(find.text('目录范围与扫描策略'), findsNothing);
@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('登录 Plex'), findsOneWidget);
       expect(find.text('X-Plex-Token'), findsNothing);
-      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
     },
   );
   testWidgets(

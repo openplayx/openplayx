@@ -56,6 +56,7 @@ class PreviewBackend extends FakeBackend {
 const _output = String.fromEnvironment('OPX_PREVIEW_DIR');
 const _art = String.fromEnvironment('OPX_PREVIEW_ART_DIR');
 const _font = String.fromEnvironment('OPX_PREVIEW_FONT');
+const _homeOnly = bool.fromEnvironment('OPX_PREVIEW_HOME_ONLY');
 
 void main() {
   final devices = [
@@ -63,6 +64,13 @@ void main() {
     ('phone-landscape', TargetPlatform.iOS, const Size(844, 390), 2.0, false),
     ('desktop', TargetPlatform.macOS, const Size(1440, 900), 2.0, false),
     ('tv', TargetPlatform.android, const Size(1920, 1080), 1.0, true),
+    if (_homeOnly) ...[
+      ('tablet-portrait', TargetPlatform.iOS, const Size(768, 1024), 1.5, false),
+      ('tablet-landscape', TargetPlatform.iOS, const Size(1024, 768), 1.5, false),
+      ('desktop-portrait', TargetPlatform.macOS, const Size(900, 1440), 1.0, false),
+      ('desktop-short', TargetPlatform.macOS, const Size(1920, 600), 1.0, false),
+      ('tv-portrait', TargetPlatform.android, const Size(720, 1280), 1.0, true),
+    ],
   ];
   for (final (name, platform, size, ratio, television) in devices) {
     testWidgets('$name design preview', skip: _output.isEmpty, (tester) async {
@@ -82,6 +90,9 @@ void main() {
           right: 47 * ratio,
           bottom: 21 * ratio,
         );
+      }
+      if (name.startsWith('tablet-')) {
+        tester.view.padding = FakeViewPadding(top: 24 * ratio, bottom: 20 * ratio);
       }
       addTearDown(tester.view.reset);
       await tester.runAsync(() => loadPreviewFonts(_font));
@@ -137,7 +148,7 @@ void main() {
           tester.runAsync(() => tester.sendKeyEvent(key));
       final series = find.text(previewSeries).hitTestable();
 
-      if (name == 'phone-landscape') {
+      if (_homeOnly || name == 'phone-landscape') {
         await settleImages();
         await tester.runAsync(
           () =>
@@ -147,7 +158,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       await shot('$name-home');
-      if (name == 'phone-landscape') {
+      if (_homeOnly || name == 'phone-landscape') {
         await tester.pumpWidget(const SizedBox());
         return;
       }

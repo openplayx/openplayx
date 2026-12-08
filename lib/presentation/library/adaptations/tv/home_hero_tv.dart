@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -9,7 +11,7 @@ import '../../../shared/foundations/icons/app_icons.dart';
 import '../../../shared/foundations/tokens/app_motion.dart';
 import '../../widgets/home_hero.dart';
 
-/// Television hero: fills the screen above a peek of the first shelf (the
+/// Television hero: leaves part of the screen for the first shelf (the
 /// Apple TV home). The play button takes focus; ← on it and → on the details
 /// button page through the featured items, and rotation continues meanwhile.
 class TvHomeHero extends StatefulWidget {
@@ -74,7 +76,15 @@ class _TvHomeHeroState extends State<TvHomeHero> {
     final l = AppLocalizations.of(context);
     final item = data.current;
     final background = ShadTheme.of(context).colorScheme.background;
-    final height = MediaQuery.sizeOf(context).height - widget.peek;
+    final size = MediaQuery.sizeOf(context);
+    final portrait = size.height > size.width;
+    final height = math.max(
+      420.0,
+      math.min(
+        size.height - widget.peek,
+        portrait ? size.width * .75 : size.height * .78,
+      ),
+    );
     return SizedBox(
       height: height,
       child: Stack(

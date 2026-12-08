@@ -88,11 +88,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       final fields = find.byType(EditableText);
-      await tester.enterText(fields.at(0), 'NAS');
-      await tester.enterText(fields.at(1), 'smb://localhost/media');
-      await tester.enterText(fields.at(2), 'viewer');
-      await tester.enterText(fields.at(3), 'password');
-      expect(tester.widget<EditableText>(fields.at(3)).obscureText, isTrue);
+      await tester.enterText(fields.at(0), 'smb://localhost/media');
+      await tester.enterText(fields.at(1), 'viewer');
+      await tester.enterText(fields.at(2), 'password');
+      expect(tester.widget<EditableText>(fields.at(2)).obscureText, isTrue);
+      expect(find.text('名称（可选）'), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('advanced-smb')));
+      await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.at(3), 'NAS');
+      await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
       await tester.tap(find.byKey(const ValueKey('source-save')));
       await tester.pumpAndSettle();
@@ -104,8 +110,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('source-edit-$id')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('advanced-smb')));
+      await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(EditableText).first,
+        find.byType(EditableText).at(3),
         'Living Room NAS',
       );
       await tester.ensureVisible(find.text('保存'));

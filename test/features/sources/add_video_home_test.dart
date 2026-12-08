@@ -62,7 +62,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(EditableText).at(1),
+        find.byType(EditableText).at(0),
         'smb://localhost/Movies',
       );
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
@@ -151,7 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-video-smb')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).at(1), 'smb://localhost');
+    await tester.enterText(find.byType(EditableText).at(0), 'smb://localhost');
     await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
     await tester.tap(find.byKey(const ValueKey('source-save')));
     await tester.pumpAndSettle();

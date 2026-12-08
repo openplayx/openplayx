@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -63,137 +65,169 @@ class _DesktopHomeHeroState extends State<DesktopHomeHero> {
     final l = AppLocalizations.of(context);
     final item = data.current;
     final background = ShadTheme.of(context).colorScheme.background;
-    final width = MediaQuery.sizeOf(context).width;
-    final height = (width * .4).clamp(360.0, 600.0);
+    final size = MediaQuery.sizeOf(context);
     final many = data.items.length > 1;
     return MouseRegion(
       onEnter: (_) => _setHover(true),
       onExit: (_) => _setHover(false),
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            HomeHeroBackdrop(
-              artwork: data.artwork,
-              item: item,
-              alignment: const Alignment(.3, -.2),
-              cacheWidth: 2400,
-            ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    stops: const [0, .45, .7],
-                    colors: [
-                      Colors.black.withValues(alpha: .72),
-                      Colors.black.withValues(alpha: .25),
-                      Colors.black.withValues(alpha: 0),
-                    ],
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.hasBoundedWidth
+              ? constraints.maxWidth
+              : size.width;
+          final height = math
+              .min(width * .4, size.height * .55)
+              .clamp(320.0, 600.0);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: HomeHeroBackdrop(
+                  artwork: data.artwork,
+                  item: item,
+                  alignment: const Alignment(.3, -.2),
+                  cacheWidth: 2400,
                 ),
               ),
-            ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    stops: const [0, .32],
-                    colors: [background, background.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: widget.inset,
-              bottom: 56,
-              width: 540,
-              child: AnimatedSwitcher(
-                duration: AppMotion.duration(context, AppMotion.page),
-                child: Column(
-                  key: ValueKey('desktop-hero-content-${item.id}'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const HomeHeroBadge(),
-                    const SizedBox(height: 12),
-                    HomeHeroTitle(
-                      artwork: data.artwork,
-                      item: item,
-                      maxHeight: 100,
-                      fontSize: 44,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        stops: const [0, .45, .7],
+                        colors: [
+                          Colors.black.withValues(alpha: .72),
+                          Colors.black.withValues(alpha: .25),
+                          Colors.black.withValues(alpha: 0),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    HomeHeroMeta(item: item),
-                    if (item.overview != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        item.overview!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: .8),
-                          fontSize: 14,
-                          height: 1.55,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        stops: const [0, .32],
+                        colors: [background, background.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: height),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    widget.inset,
+                    MediaQuery.paddingOf(context).top + 64,
+                    24,
+                    56,
+                  ),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    heightFactor: 1,
+                    child: SizedBox(
+                      width: 540,
+                      child: AnimatedSwitcher(
+                        duration: AppMotion.duration(context, AppMotion.page),
+                        child: Column(
+                          key: ValueKey('desktop-hero-content-${item.id}'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const HomeHeroBadge(),
+                            const SizedBox(height: 12),
+                            HomeHeroTitle(
+                              artwork: data.artwork,
+                              item: item,
+                              maxHeight: 100,
+                              fontSize: 44,
+                            ),
+                            const SizedBox(height: 10),
+                            HomeHeroMeta(item: item),
+                            if (size.height >= 700 &&
+                                item.overview != null) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                item.overview!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .8),
+                                  fontSize: 14,
+                                  height: 1.55,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                PillButton(
+                                  key: const ValueKey('home-hero-play'),
+                                  label: data.playLabel(item),
+                                  icon: AppIcons.play,
+                                  height: 38,
+                                  fontSize: 14,
+                                  onPressed: () => data.onPlay(item),
+                                ),
+                                PillButton(
+                                  key: const ValueKey('home-hero-details'),
+                                  label: l.homeHeroDetails,
+                                  icon: AppIcons.info,
+                                  glass: true,
+                                  height: 38,
+                                  fontSize: 14,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                  ),
+                                  onPressed: () => data.onDetails(item),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        PillButton(
-                          key: const ValueKey('home-hero-play'),
-                          label: data.playLabel(item),
-                          icon: AppIcons.play,
-                          height: 38,
-                          fontSize: 14,
-                          onPressed: () => data.onPlay(item),
-                        ),
-                        const SizedBox(width: 10),
-                        PillButton(
-                          key: const ValueKey('home-hero-details'),
-                          label: l.homeHeroDetails,
-                          icon: AppIcons.info,
-                          glass: true,
-                          height: 38,
-                          fontSize: 14,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          onPressed: () => data.onDetails(item),
-                        ),
-                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            if (many) ...[
-              _Arrow(
-                visible: _hover,
-                alignment: Alignment.centerLeft,
-                icon: AppIcons.previous,
-                tooltip: l.previousPage,
-                onPressed: _controller.previous,
-              ),
-              _Arrow(
-                visible: _hover,
-                alignment: Alignment.centerRight,
-                icon: AppIcons.next,
-                tooltip: l.nextPage,
-                onPressed: _controller.next,
-              ),
-              Positioned(
-                right: widget.inset,
-                bottom: 52,
-                child: PageDots(
-                  count: data.items.length,
-                  index: _controller.index,
-                  onSelected: _controller.jump,
+              if (many) ...[
+                Positioned.fill(
+                  child: _Arrow(
+                    visible: _hover,
+                    alignment: Alignment.centerLeft,
+                    icon: AppIcons.previous,
+                    tooltip: l.previousPage,
+                    onPressed: _controller.previous,
+                  ),
                 ),
-              ),
+                Positioned.fill(
+                  child: _Arrow(
+                    visible: _hover,
+                    alignment: Alignment.centerRight,
+                    icon: AppIcons.next,
+                    tooltip: l.nextPage,
+                    onPressed: _controller.next,
+                  ),
+                ),
+                Positioned(
+                  right: widget.inset,
+                  bottom: 20,
+                  child: PageDots(
+                    count: data.items.length,
+                    index: _controller.index,
+                    onSelected: _controller.jump,
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }

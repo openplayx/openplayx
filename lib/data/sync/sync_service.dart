@@ -2616,6 +2616,32 @@ class AccountSyncService extends ChangeNotifier {
     return owner == null ? null : store.get(owner, 'resource_binding', local);
   }
 
+  /// Resolve only the selected resource. Opening history must not drain the
+  /// outbox or register unrelated catalog items before it can read checkpoints.
+  Future<Map<String, dynamic>?> resourceForHistory(String local) async {
+    final cached = resourceBinding(local);
+    if (cached != null) return cached;
+    if (!enabled) return null;
+    final owner = accountId!;
+    final row = library.select('SELECT * FROM resources WHERE id=?', [
+      local,
+    ]).firstOrNull;
+    if (row == null) return null;
+    final source = row['source'] as String;
+    if (store.get(owner, 'source_binding', source) == null) {
+      await _syncSources(owner);
+      checkAccount(owner);
+    }
+    final binding = store.get(owner, 'source_binding', source);
+    if (binding == null) return null;
+    // A concurrent background sync may already have registered this resource.
+    if (resourceBinding(local) == null) {
+      await registerResource(owner, binding, row);
+    }
+    checkAccount(owner);
+    return resourceBinding(local);
+  }
+
   String? _indexOwner;
   int _indexRevision = -1, _indexDataVersion = -1;
   final _mediaOverlay = <String, Map<String, dynamic>>{};

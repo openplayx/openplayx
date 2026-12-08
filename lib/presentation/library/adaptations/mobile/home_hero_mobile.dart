@@ -71,9 +71,10 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
     final data = widget.data;
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 600;
+    final shortLandscape = size.width > size.height && size.height < 600;
     final height = wide
-        ? math.min(size.height * .62, size.width * .56)
-        : math.min(size.width * 1.36, size.height * .68).clamp(420.0, 640.0);
+        ? math.min(size.height * .55, size.width * .56).clamp(0.0, 480.0)
+        : math.min(size.width * 1.05, size.height * .55).clamp(340.0, 480.0);
     final item = data.current;
     final background = ShadTheme.of(context).colorScheme.background;
     final l = AppLocalizations.of(context);
@@ -89,8 +90,8 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
         HomeHeroTitle(
           artwork: data.artwork,
           item: item,
-          maxHeight: wide ? 90 : 72,
-          fontSize: wide ? 38 : 32,
+          maxHeight: shortLandscape ? 56 : (wide ? 90 : 72),
+          fontSize: shortLandscape ? 28 : (wide ? 38 : 32),
           align: wide ? TextAlign.start : TextAlign.center,
         ),
         const SizedBox(height: 8),
@@ -99,7 +100,7 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
           fontSize: 13,
           align: wide ? TextAlign.start : TextAlign.center,
         ),
-        if (wide && item.overview != null) ...[
+        if (wide && !shortLandscape && item.overview != null) ...[
           const SizedBox(height: 8),
           SizedBox(
             width: 460,

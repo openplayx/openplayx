@@ -7,6 +7,7 @@ import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/presentation/library/adaptations/mobile/home_hero_mobile.dart';
 import 'package:openplayx/presentation/library/widgets/home_hero.dart';
+import 'package:openplayx/presentation/shared/components/surfaces/glass.dart';
 
 import '../../app_test_host.dart';
 
@@ -23,7 +24,79 @@ class _PendingArtwork implements ArtworkService {
 }
 
 void main() {
-  for (final size in [const Size(844, 390), const Size(932, 430)]) {
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(430, 932),
+    const Size(768, 1024),
+    const Size(1024, 1366),
+  ]) {
+    testWidgets('portrait hero leaves room for shelves at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final controller = HomeHeroController()..count = 2;
+      addTearDown(controller.dispose);
+      final item = HomeHeroItem(
+        row: const {'id': 'portrait'},
+        title: '这是一个很长的电影名称：手机首页精选',
+        backdrop: const ArtworkDescriptor(id: 'portrait', type: 'backdrop'),
+        logos: const [],
+        meta: const ['电影', '纪录', '2026', '175 分钟', '★ 8.3'],
+      );
+      await tester.pumpWidget(
+        TestApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                padding: const EdgeInsets.only(top: 59, bottom: 34),
+              ),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  MobileHomeHero(
+                    data: HomeHeroData(
+                      items: [item, item],
+                      controller: controller,
+                      artwork: _PendingArtwork(),
+                      onPlay: (_) {},
+                      onDetails: (_) {},
+                      playLabel: (_) => '继续观看',
+                    ),
+                  ),
+                  const SizedBox(height: 220, child: Text('继续观看')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final hero = tester.getRect(find.byType(MobileHomeHero));
+      // Small screens may grow to fit the title and safe-area padding.
+      expect(hero.height, lessThanOrEqualTo(size.width * 1.15));
+      expect(hero.height, lessThanOrEqualTo(size.height * .65));
+      expect(
+        tester.getRect(find.byType(HomeHeroTitle)).top,
+        greaterThanOrEqualTo(59 + 64),
+      );
+      expect(
+        tester.getRect(find.byType(PageDots)).bottom,
+        lessThanOrEqualTo(hero.bottom),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  for (final size in [
+    const Size(844, 390),
+    const Size(932, 430),
+    const Size(1024, 768),
+    const Size(1366, 1024),
+  ]) {
     testWidgets(
       'landscape hero stays below toolbar and inside content pane at $size',
       (tester) async {
@@ -77,6 +150,12 @@ void main() {
           find.byKey(const ValueKey('home-hero-play')),
         );
         expect(play.bottom, lessThanOrEqualTo(hero.bottom));
+        if (size.height < 600) {
+          expect(hero.height, lessThanOrEqualTo(size.height - 64));
+          expect(find.text(item.overview!), findsNothing);
+        } else {
+          expect(hero.height, lessThanOrEqualTo(size.height * .6));
+        }
         expect(play.right, lessThanOrEqualTo(size.width - 32));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());

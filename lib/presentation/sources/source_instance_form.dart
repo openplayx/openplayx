@@ -312,43 +312,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           password: true,
           help: _c.initial != null ? l.keepCredentials : null,
         ),
-        if (_c.kind == SourceKind.s3) ...[
-          _field(_c.domain, l.s3Region, hint: 'us-east-1'),
-          _pathField(),
-        ],
-      ],
-    ),
-    SettingsSection(
-      children: [
-        _advancedToggle(),
-        if (_c.advanced) ...[
-          if (_c.kind == SourceKind.smb)
-            SettingsRow(title: l.port, control: const Text('445'))
-          else if (!_c.kind.isHttp)
-            _field(
-              _c.port,
-              l.port,
-              number: true,
-              hint: '${_c.kind.standardPort}',
-            )
-          else ...[
-            _switchRow(
-              'HTTPS',
-              _c.https,
-              _c.setHttps,
-              key: const ValueKey('https-switch'),
-            ),
-            _field(
-              _c.port,
-              l.port,
-              number: true,
-              hint: _c.https ? '443' : '${_c.kind.defaultPort ?? 80}',
-            ),
-          ],
-          if (_c.kind != SourceKind.s3) _pathField(),
-          if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
-          if (_c.kind.mediaBrowser || _c.kind.remoteOnly) ..._remoteRows(),
-        ],
       ],
     ),
   ];
@@ -478,10 +441,20 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             ),
         ],
       ),
-    SettingsSection(
-      children: [
-        _advancedToggle(),
-        if (_c.advanced) ...[
+  ];
+
+  Widget _advancedSection() => SettingsSection(
+    children: [
+      _advancedToggle(),
+      if (_c.advanced) ...[
+        _field(
+          _c.name,
+          l.optionalName,
+          hint: _managed ? widget.initial!.name : _nameHint,
+        ),
+        if (_managed) ...[
+          if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
+        ] else if (_c.kind == SourceKind.plex) ...[
           _switchRow(
             l.manualServer,
             _c.manualPlex,
@@ -503,10 +476,41 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             ),
           ],
           ..._remoteRows(),
+        ] else if (_c.kind != SourceKind.local &&
+            _c.kind != SourceKind.dlna &&
+            !_c.kind.oauth) ...[
+          if (_c.kind == SourceKind.smb)
+            SettingsRow(title: l.port, control: const Text('445'))
+          else if (!_c.kind.isHttp)
+            _field(
+              _c.port,
+              l.port,
+              number: true,
+              hint: '${_c.kind.standardPort}',
+            )
+          else ...[
+            _switchRow(
+              'HTTPS',
+              _c.https,
+              _c.setHttps,
+              key: const ValueKey('https-switch'),
+            ),
+            _field(
+              _c.port,
+              l.port,
+              number: true,
+              hint: _c.https ? '443' : '${_c.kind.defaultPort ?? 80}',
+            ),
+          ],
+          if (_c.kind == SourceKind.s3)
+            _field(_c.domain, l.s3Region, hint: 'us-east-1'),
+          _pathField(),
+          if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
+          if (_c.kind.mediaBrowser || _c.kind.remoteOnly) ..._remoteRows(),
         ],
       ],
-    ),
-  ];
+    ],
+  );
 
   List<Widget> _remoteRows() => [
     _switchRow(
@@ -599,11 +603,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                         title: widget.initial!.name,
                         description: widget.initial!.kind.label,
                       ),
-                      _field(
-                        _c.name,
-                        l.optionalName,
-                        hint: widget.initial!.name,
-                      ),
                     ],
                   )
                 else
@@ -624,7 +623,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                         leading: (kind) => SourceKindIcon(kind, size: 28),
                         onChanged: _c.changeKind,
                       ),
-                      _field(_c.name, l.optionalName, hint: _nameHint),
                     ],
                   ),
                 // A Connector-published Plex server signs in with a token;
@@ -648,8 +646,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     children: [
                       _field(_c.username, l.username, help: _usernameHelp),
                       _field(_c.password, l.password, password: true),
-                      if (_c.kind == SourceKind.smb)
-                        _field(_c.domain, l.optionalDomain),
                     ],
                   )
                 else
@@ -662,6 +658,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     SourceKind.dlna => _dlnaSections(),
                     _ => _networkSections(),
                   },
+                _advancedSection(),
                 const SizedBox(height: AppSpacing.lg),
                 if (_failure != null)
                   Padding(

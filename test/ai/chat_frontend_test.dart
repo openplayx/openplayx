@@ -527,6 +527,10 @@ void main() {
       expect(find.text('Tool calls · 2'), findsOneWidget);
       expect(find.text('First tool'), findsNothing);
       expect(find.text('Second tool'), findsNothing);
+      expect(find.text('Tool calls · 1'), findsOneWidget);
+      expect(find.text('Third tool'), findsNothing);
+      await tester.tap(find.text('Tool calls · 1'));
+      await tester.pumpAndSettle();
       expect(find.text('Third tool'), findsOneWidget);
       expect(find.text('Results are ready.'), findsOneWidget);
       await tester.tap(find.text('Tool calls · 2'));
@@ -564,10 +568,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpWidget(group(2, AiToolPhase.running));
+    await tester.pumpWidget(group(1, AiToolPhase.running));
     expect(find.text('Lookup 0'), findsNothing);
     expect(tester.widget<AiShimmer>(find.byType(AiShimmer)).enabled, isTrue);
-    await tester.tap(find.text('Tool calls · 2'));
+    await tester.tap(find.text('Tool calls · 1'));
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Lookup 0'), findsOneWidget);
     await tester.pumpWidget(group(3, AiToolPhase.success));
@@ -697,11 +701,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Intermediate tool output is folded under the step header by default.
+      // Even one call is folded under the group, then its own step header.
       expect(find.text('A real film'), findsNothing);
       expect(find.textContaining('"media_id"'), findsNothing);
       expect(find.text('Ready'), findsOneWidget);
-      await tester.tap(find.byIcon(AppIcons.expand).first);
+      await tester.tap(find.text('Tool calls · 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('A real film'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AiToolExecutionCard),
+          matching: find.byIcon(AppIcons.expand),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('A real film'), findsOneWidget);
       expect(

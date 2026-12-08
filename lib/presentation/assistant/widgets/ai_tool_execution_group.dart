@@ -30,7 +30,6 @@ class AiToolExecutionGroup extends StatelessWidget {
       coordinator: coordinator,
       onOpenMedia: onOpenMedia,
     );
-    if (parts.length == 1) return card(parts.single);
     final colors = ShadTheme.of(context).colorScheme;
     final active = parts.any(
       (p) => p.phase == AiToolPhase.preparing || p.phase == AiToolPhase.running,

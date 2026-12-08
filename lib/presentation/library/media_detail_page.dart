@@ -16,6 +16,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
+import '../../capabilities/space/space_model.dart';
 import 'controllers/media_detail_controller.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/assistant_action.dart';
@@ -280,19 +281,21 @@ class _MediaDetailPageState extends State<MediaDetailPage>
         ? versions.first
         : await _chooseVersion(media);
     if (selected == null || !mounted) return;
-    var binding = service.space.resourceBinding(selected.id);
-    if (binding == null) {
-      await service.space.refresh();
-      binding = service.space.resourceBinding(selected.id);
+    Map<String, dynamic>? binding;
+    try {
+      binding = await service.space.resourceForHistory(selected.id);
+    } catch (e) {
+      if (!mounted) return;
+      showAppToast(
+        context,
+        l.syncFailure(SpaceModel.failureCode(e)),
+        kind: FeedbackKind.error,
+      );
+      return;
     }
     if (!mounted) return;
     if (binding == null) {
-      final error = service.space.error;
-      showAppToast(
-        context,
-        error == null ? l.syncHistoryNotSynced : l.syncFailure(error),
-        kind: error == null ? FeedbackKind.info : FeedbackKind.error,
-      );
+      showAppToast(context, l.syncHistoryNotSynced, kind: FeedbackKind.info);
       return;
     }
     await Navigator.of(context).push(

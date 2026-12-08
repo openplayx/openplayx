@@ -113,6 +113,11 @@ class SpaceModel extends ChangeNotifier {
     return value == null ? null : _snapshot(value);
   }
 
+  Future<Map<String, dynamic>?> resourceForHistory(String local) async {
+    final value = await _service.resourceForHistory(local);
+    return value == null ? null : _snapshot(value);
+  }
+
   Map<String, dynamic>? subtitleRule(String local) {
     final value = _service.localSubtitleRule(local);
     return value == null ? null : _snapshot(value);

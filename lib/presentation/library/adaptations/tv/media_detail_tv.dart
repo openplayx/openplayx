@@ -53,7 +53,9 @@ extension _TvMediaDetail on _MediaDetailPageState {
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                       colors: [
-                        colors.background.withValues(alpha: .8),
+                        colors.background.withValues(
+                          alpha: _C.light(context) ? .7 : .8,
+                        ),
                         colors.background.withValues(alpha: 0),
                       ],
                       stops: const [0, .65],

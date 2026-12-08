@@ -6,6 +6,10 @@ part of 'media_detail_page.dart';
 /// Detail surfaces and text follow the application's selected palette.
 abstract final class _C {
   static Color base(BuildContext c) => ShadTheme.of(c).colorScheme.background;
+  // A white tint washes out artwork sooner than a dark tint. Keep more of
+  // the image in light mode while retaining contrast beneath page content.
+  static bool light(BuildContext c) =>
+      ShadTheme.of(c).brightness == Brightness.light;
   static Color text(BuildContext c) => ShadTheme.of(c).colorScheme.foreground;
   static Color body(BuildContext c) => text(c).withValues(alpha: .92);
   static Color secondary(BuildContext c) => text(c).withValues(alpha: .85);
@@ -89,8 +93,12 @@ class _Wash extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    _C.base(context).withValues(alpha: .78),
-                    _C.base(context).withValues(alpha: .94),
+                    _C
+                        .base(context)
+                        .withValues(alpha: _C.light(context) ? .60 : .78),
+                    _C
+                        .base(context)
+                        .withValues(alpha: _C.light(context) ? .86 : .94),
                   ],
                 ),
               ),
@@ -103,7 +111,7 @@ class _Wash extends StatelessWidget {
 }
 
 /// The full-width backdrop, fading out at the bottom into the wash and
-/// darkened bottom-left where the title and buttons sit.
+/// tinted bottom-left where the title and buttons sit.
 class _Hero extends StatelessWidget {
   const _Hero({required this.service, required this.art});
   final ArtworkService service;
@@ -136,9 +144,15 @@ class _Hero extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  _C.base(context).withValues(alpha: .6),
-                  _C.base(context).withValues(alpha: .25),
-                  _C.base(context).withValues(alpha: .85),
+                  _C
+                      .base(context)
+                      .withValues(alpha: _C.light(context) ? .32 : .6),
+                  _C
+                      .base(context)
+                      .withValues(alpha: _C.light(context) ? .08 : .25),
+                  _C
+                      .base(context)
+                      .withValues(alpha: _C.light(context) ? .68 : .85),
                 ],
                 stops: [0, 0.3, 1],
               ),
@@ -150,7 +164,9 @@ class _Hero extends StatelessWidget {
                 center: Alignment(-0.85, 0.75),
                 radius: 1.0,
                 colors: [
-                  _C.base(context).withValues(alpha: .65),
+                  _C
+                      .base(context)
+                      .withValues(alpha: _C.light(context) ? .45 : .65),
                   _C.base(context).withValues(alpha: 0),
                 ],
               ),

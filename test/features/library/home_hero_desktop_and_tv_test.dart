@@ -47,6 +47,94 @@ List<HomeHeroItem> _sampleItems() => [
 ];
 
 void main() {
+  for (final television in [false, true]) {
+    final sizes = television
+        ? [const Size(1280, 720), const Size(1920, 1080), const Size(720, 1280)]
+        : [
+            const Size(1440, 900),
+            const Size(1920, 600),
+            const Size(600, 900),
+            const Size(900, 1440),
+          ];
+    for (final size in sizes) {
+      testWidgets('${television ? 'TV' : 'desktop'} hero fits $size', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        final controller = HomeHeroController()..count = 2;
+        addTearDown(controller.dispose);
+        final data = HomeHeroData(
+          items: [
+            for (final id in ['one', 'two'])
+              HomeHeroItem(
+                row: {'id': id},
+                title: 'A very long featured film title that wraps onto a second line',
+                backdrop: ArtworkDescriptor(id: id, type: 'backdrop'),
+                logos: const [],
+                meta: const ['Movie', 'Documentary', '2026', '175 min'],
+                overview:
+                    'A longer overview that wraps across the available space. ' *
+                    5,
+              ),
+          ],
+          controller: controller,
+          artwork: _PendingArtwork(),
+          onPlay: (_) {},
+          onDetails: (_) {},
+          playLabel: (_) => 'Continue Watching',
+        );
+        await tester.pumpWidget(
+          TestApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  if (!television) const SizedBox(width: 220),
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      children: [
+                        if (television)
+                          TvHomeHero(data: data)
+                        else
+                          DesktopHomeHero(data: data),
+                        const SizedBox(height: 240, child: Text('Shelf')),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final hero = tester.getRect(
+          find.byType(television ? TvHomeHero : DesktopHomeHero),
+        );
+        final title = tester.getRect(find.byType(HomeHeroTitle));
+        final play = tester.getRect(
+          find.byKey(
+            ValueKey(television ? 'tv-home-hero-play' : 'home-hero-play'),
+          ),
+        );
+        expect(title.top, greaterThanOrEqualTo(television ? 0 : 64));
+        expect(title.left, greaterThanOrEqualTo(hero.left));
+        expect(title.right, lessThanOrEqualTo(hero.right));
+        expect(play.bottom, lessThanOrEqualTo(hero.bottom));
+        expect(
+          hero.height,
+          lessThanOrEqualTo(size.height * (television ? .8 : .65)),
+        );
+        if (television && size.height > size.width) {
+          expect(hero.height, lessThanOrEqualTo(size.width * .75));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+
   test('HomeHeroController rotates, wraps, holds, and releases', () async {
     final controller = HomeHeroController(
       interval: const Duration(milliseconds: 50),

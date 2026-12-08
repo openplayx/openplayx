@@ -114,9 +114,9 @@ void main() {
     await openForm(tester, sources);
     await chooseKind(tester, 'WebDAV');
     final fields = find.byType(EditableText);
-    await tester.enterText(fields.at(1), 'https://dav.example.com/remote');
-    await tester.enterText(fields.at(2), 'viewer');
-    await tester.enterText(fields.at(3), 'secret');
+    await tester.enterText(fields.at(0), 'https://dav.example.com/remote');
+    await tester.enterText(fields.at(1), 'viewer');
+    await tester.enterText(fields.at(2), 'secret');
     expect(find.text('匿名访问时，用户名和密码都留空'), findsOneWidget);
     await tester.tap(find.text('添加'));
     await tester.pumpAndSettle();
@@ -138,8 +138,8 @@ void main() {
     await tester.tap(find.text('坚果云').last);
     await tester.pumpAndSettle();
     final fields = find.byType(EditableText);
-    await tester.enterText(fields.at(2), 'account@example.com');
-    await tester.enterText(fields.at(3), 'app-password');
+    await tester.enterText(fields.at(1), 'account@example.com');
+    await tester.enterText(fields.at(2), 'app-password');
     await tester.tap(find.text('添加'));
     await tester.pumpAndSettle();
     final saved = sources.saved.single;
@@ -160,7 +160,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<EditableText>(find.byType(EditableText).at(1))
+            .widget<EditableText>(find.byType(EditableText).at(0))
             .controller
             .text,
         isEmpty,
@@ -175,10 +175,10 @@ void main() {
       await openForm(tester, MemorySources());
       await chooseKind(tester, 'OneDrive');
       expect(find.text('使用浏览器登录'), findsOneWidget);
-      expect(
-        find.byType(EditableText),
-        findsOneWidget,
-      ); // optional instance name
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('advanced-onedrive')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditableText), findsOneWidget);
       expect(
         tester
             .widget<ShadButton>(find.byKey(const ValueKey('source-save')))
@@ -195,11 +195,14 @@ void main() {
     expect(find.text('Access Key ID'), findsOneWidget);
     expect(find.text('Secret Access Key'), findsOneWidget);
     final fields = find.byType(EditableText);
-    await tester.enterText(fields.at(1), 'http://minio.lan:9000');
-    await tester.enterText(fields.at(2), 'key');
-    await tester.enterText(fields.at(3), 'secret');
-    await tester.enterText(fields.at(4), 'eu-west-1');
-    await tester.enterText(fields.at(5), 'media/movies');
+    await tester.enterText(fields.at(0), 'http://minio.lan:9000');
+    await tester.enterText(fields.at(1), 'key');
+    await tester.enterText(fields.at(2), 'secret');
+    expect(find.text('us-east-1'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('advanced-s3')));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(5), 'eu-west-1');
+    await tester.enterText(fields.at(6), 'media/movies');
     await tester.tap(find.text('添加'));
     await tester.pumpAndSettle();
     final saved = sources.saved.single;

@@ -17,8 +17,17 @@ void main() {
     );
     expect(find.byType(AiShimmer), findsOneWidget);
     expect(tester.widget<AiShimmer>(find.byType(AiShimmer)).enabled, isTrue);
-    expect(find.byType(Text), findsNothing);
-    expect(tester.getSize(find.byType(AiActivityRow)).height, lessThan(20));
+    expect(find.text('Thinking...'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.constraints?.maxWidth == 40 &&
+            widget.constraints?.maxHeight == 3,
+      ),
+      findsNothing,
+    );
+    expect(tester.getSize(find.byType(AiActivityRow)).height, lessThan(32));
     expect(find.bySemanticsLabel('Thinking'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
@@ -31,12 +40,21 @@ void main() {
       host(const AiReasoningBlock(text: 'Inspect the source', streaming: true)),
     );
     expect(find.text('Reasoning'), findsNothing);
-    expect(find.byType(Text), findsNothing);
+    expect(find.text('Thinking...'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.constraints?.maxWidth == 40 &&
+            widget.constraints?.maxHeight == 3,
+      ),
+      findsNothing,
+    );
     expect(tester.widget<AiShimmer>(find.byType(AiShimmer)).enabled, isTrue);
     expect(find.bySemanticsLabel('Thinking'), findsOneWidget);
     expect(find.text('Inspect the source'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    await tester.tap(find.bySemanticsLabel('Thinking'));
+    await tester.tap(find.text('Thinking...'));
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Inspect the source'), findsOneWidget);
     await tester.pumpWidget(

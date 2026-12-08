@@ -31,30 +31,27 @@ class AiActivityRow extends StatelessWidget {
       heightFactor: 1,
       child: AiShimmer(
         enabled: activity != 'confirm',
-        child: const _AiActivityBand(),
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              activity == 'thinking'
+                  ? AppLocalizations.of(context).aiReasoningStreaming
+                  : AppLocalizations.of(context).aiActivityRunningDefault,
+              style: ShadTheme.of(context).textTheme.small.copyWith(
+                color: ShadTheme.of(context).colorScheme.mutedForeground,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+        ),
       ),
     ),
   );
 }
 
-/// Shared shape so thinking and other running states use the same sweep.
-class _AiActivityBand extends StatelessWidget {
-  const _AiActivityBand();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 3,
-    margin: const EdgeInsets.symmetric(vertical: 7),
-    decoration: BoxDecoration(
-      color: ShadTheme.of(context).colorScheme.mutedForeground,
-      borderRadius: BorderRadius.circular(2),
-    ),
-  );
-}
-
-/// While thinking, show only the same sweep as other running states.
-/// The disclosure keeps reasoning available without a visible status label.
+/// Thinking uses a light sweep across its label, like running tool titles.
+/// The reasoning remains folded until the user opens the disclosure.
 class AiReasoningBlock extends StatelessWidget {
   const AiReasoningBlock({
     super.key,
@@ -75,7 +72,9 @@ class AiReasoningBlock extends StatelessWidget {
       label: streaming
           ? Semantics(
               label: AiToolLabels.activity(context, 'thinking', null),
-              child: const _AiActivityBand(),
+              child: ExcludeSemantics(
+                child: Text(AppLocalizations.of(context).aiReasoningStreaming),
+              ),
             )
           : Text(AppLocalizations.of(context).aiReasoningDetails),
       body: body.isEmpty
