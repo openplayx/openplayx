@@ -75,6 +75,81 @@ Map<String, dynamic> progress({
 }
 
 void main() {
+  test(
+    'clear fences a late clock probe for an older queued playback sample',
+    () async {
+      final clockStarted = Completer<Map<String, dynamic>>();
+      final clockReply = Completer<http.Response>();
+      final reports = <Map<String, dynamic>>[];
+      final cleared = progress(version: 2, epoch: 2);
+      final h = setup(
+        (request) async {
+          if (request.url.path.contains('/playback/')) {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode(progress(version: 1, position: 20000, epoch: 1)),
+                200,
+              );
+            }
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            if (request.url.path.endsWith('/state')) {
+              return http.Response(jsonEncode({'current': cleared}), 200);
+            }
+            if (request.url.path.endsWith('/report')) {
+              reports.add(body);
+              return http.Response(
+                jsonEncode({'accepted': false, 'current': cleared}),
+                200,
+              );
+            }
+          }
+          return http.Response('{"error":{"code":"sync_unavailable"}}', 503);
+        },
+        clockHandler: (request) {
+          clockStarted.complete(
+            jsonDecode(request.body) as Map<String, dynamic>,
+          );
+          return clockReply.future;
+        },
+      );
+      h.sync.store.put('a', 'resource_binding', 'local', {
+        'local_id': 'local',
+        'media_id': 'm',
+        'resource_uid': resource,
+      });
+      h.sync.store.put('a', 'active', 'local', {
+        'local_id': 'local',
+        'local_session': 'older-session',
+        'session_id': 'older-session',
+        'resource_uid': resource,
+        'playback_epoch': 1,
+        'seq': 0,
+        'closed': false,
+      });
+      h.sync.sample('local', 'older-session', 30000, 100000, event: 'exit');
+      final probe = await clockStarted.future;
+      await h.sync.setStateFor('local', 'clear');
+      final laterTime = DateTime.now().millisecondsSinceEpoch + 10000;
+      clockReply.complete(
+        http.Response(
+          jsonEncode({
+            'writeClock': {
+              'id': probe['operationId'],
+              'time': laterTime,
+              'source': 'server',
+            },
+          }),
+          200,
+        ),
+      );
+      await h.sync.flush('a');
+      expect(reports, isNotEmpty);
+      final stamp = reports.last['writeClock'] as Map;
+      expect(stamp['source'], 'local');
+      expect(stamp['time'] as int, lessThan(laterTime));
+    },
+  );
+
   test('import prepares source bindings and uses only the current space local history', () async {
     final h = setup((_) async => http.Response('{}', 503));
     h.library.execute('INSERT INTO media VALUES (?,?)', ['m', 'Movie']);

@@ -276,6 +276,7 @@ class AccountSyncService extends ChangeNotifier {
   DateTime? _lastSync;
   static final _random = Random();
   final _clockRequests = <(String, String), Future<void>>{};
+  final _discardClockResults = <(String, String)>{};
   Future<void>? _running, _progressRunning, _flushRunning;
   bool _closed = false;
   final String _runtime = SyncStore.newId();
@@ -3028,6 +3029,7 @@ class AccountSyncService extends ChangeNotifier {
     int baseVersion,
   ) async {
     final owner = accountId!;
+    _fencePendingPlaybackClocks(owner, resource);
     final result = await mutation(
       owner,
       '/playback/$resource/restore',
@@ -3049,6 +3051,7 @@ class AccountSyncService extends ChangeNotifier {
     final owner = accountId!, binding = resourceBinding(local);
     if (binding == null) return;
     final resource = binding['resource_uid'] as String;
+    _fencePendingPlaybackClocks(owner, resource);
     final p = await request(owner, '/playback/$resource');
     final result = await mutation(
       owner,
@@ -3317,6 +3320,7 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<void> acceptCandidate(Map<String, dynamic> candidate, int base) async {
     final owner = accountId!, resource = candidate['resource_uid'] as String;
+    _fencePendingPlaybackClocks(owner, resource);
     final result = await mutation(
       owner,
       '/playback/$resource/resume',
