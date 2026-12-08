@@ -65,16 +65,17 @@ void main() {
         final fields = tester
             .widgetList<EditableText>(find.byType(EditableText))
             .toList();
-        final name = fields[0].focusNode;
-        final address = fields[1].focusNode;
-        name.requestFocus();
+        final address = fields[0].focusNode;
+        final username = fields[1].focusNode;
+        final password = fields[2].focusNode;
+        address.requestFocus();
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
         expect(
-          address.hasFocus,
+          username.hasFocus,
           isTrue,
-          reason: 'Down leaves the name field instead of moving its caret',
+          reason: 'Down leaves the address field instead of moving its caret',
         );
         tester.testTextInput.hide();
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -82,10 +83,7 @@ void main() {
         expect(tester.testTextInput.isVisible, isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
-        expect(fields[2].focusNode.hasFocus, isTrue);
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        expect(fields[3].focusNode.hasFocus, isTrue);
+        expect(password.hasFocus, isTrue);
         tester.testTextInput.hide();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
@@ -96,7 +94,7 @@ void main() {
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
-        expect(fields[2].focusNode.hasFocus, isTrue);
+        expect(username.hasFocus, isTrue);
       },
     );
 
