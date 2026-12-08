@@ -719,25 +719,27 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final navigator = _branches[_destination].currentState;
     if (navigator == null) return;
     if (contentType != null) navigator.popUntil((route) => route.isFirst);
-    navigator
-        .push<void>(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: 'LibrarySearchPage'),
-            builder: (_) => MediaCanvas(
-              child: LibrarySearchPage(
-                service: library,
-                sources: _sources,
-                onPlay: _play,
-                contentType: contentType,
+    unawaited(
+      navigator
+          .push<void>(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'LibrarySearchPage'),
+              builder: (_) => MediaCanvas(
+                child: LibrarySearchPage(
+                  service: library,
+                  sources: _sources,
+                  onPlay: _play,
+                  contentType: contentType,
+                ),
               ),
             ),
-          ),
-        )
-        .then((_) {
-          if (mounted && _desktopContentType == contentType) {
-            setState(() => _desktopContentType = null);
-          }
-        });
+          )
+          .then((_) {
+            if (mounted && _desktopContentType == contentType) {
+              setState(() => _desktopContentType = null);
+            }
+          }),
+    );
   }
 
   void _openSidebarSource(SourceConfig source) {

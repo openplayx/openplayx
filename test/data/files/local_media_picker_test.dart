@@ -105,7 +105,7 @@ void main() {
                   'public.movie',
                   'public.audio',
                 ]);
-                final vvc = groups.cast<Map>().singleWhere(
+                final vvc = groups.cast<Map<Object?, Object?>>().singleWhere(
                   (group) => group['label'] == 'H.266 / VVC',
                 );
                 expect(vvc['extensions'], ['266', 'h266', 'vvc']);

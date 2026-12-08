@@ -116,9 +116,10 @@ void main() {
     expect(await direct.retry(), isNull);
     expect(remux.fallback, isNull);
     expect(negotiations.map((n) => n['EnableDirectPlay']), [true, false]);
-    Map videoProfile(Map<String, dynamic> negotiation) =>
-        ((negotiation['DeviceProfile'] as Map)['DirectPlayProfiles'] as List)
-            .cast<Map>()
+    Map<Object?, Object?> videoProfile(Map<String, dynamic> negotiation) =>
+        ((negotiation['DeviceProfile'] as Map<Object?, Object?>)['DirectPlayProfiles']
+                as List<Object?>)
+            .cast<Map<Object?, Object?>>()
             .singleWhere((profile) => profile['Type'] == 'Video');
     expect(
       (videoProfile(negotiations.first)['VideoCodec'] as String).split(','),
