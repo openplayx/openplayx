@@ -105,6 +105,11 @@ void main() {
                   'public.movie',
                   'public.audio',
                 ]);
+                final vvc = groups.cast<Map>().singleWhere(
+                  (group) => group['label'] == 'H.266 / VVC',
+                );
+                expect(vvc['extensions'], ['266', 'h266', 'vvc']);
+                expect(vvc['uniformTypeIdentifiers'], ['public.data']);
                 return path == null ? null : [path];
               },
             );

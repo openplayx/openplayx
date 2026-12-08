@@ -632,7 +632,9 @@ extension _PlayerPanels on PlayerPageState {
           ),
           PlayerMenuRow(
             label: l.plInfoVideoOutput,
-            value: value.videoOutput.hdr ? 'HDR (EDR)' : 'SDR',
+            value: value.videoOutput.hdr
+                ? (value.videoOutput.edrReady ? 'HDR (EDR)' : 'HDR')
+                : 'SDR',
           ),
           PlayerMenuRow(
             label: l.plInfoRenderer,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ import '../../core/format/byte_size.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/adaptations/tv/tv_focus_guard.dart';
+import '../shared/adaptations/tv/tv_page_top.dart';
 import '../shared/components/surfaces/glass.dart';
 import 'state/detail_summary.dart';
 import '../shared/components/surfaces/media_canvas.dart';
@@ -485,9 +487,15 @@ class _MediaDetailPageState extends State<MediaDetailPage>
                   if (_c.usesFileDetails) {
                     return _fileDetails(title, backdrop ?? poster, top, wide);
                   }
+                  final maxHeroHeight = box.maxHeight * 0.85;
                   final heroHeight = backdrop == null
                       ? (wide ? 420.0 : 300.0)
-                      : (width * 9 / 16).clamp(260.0, box.maxHeight * 0.85);
+                      : (width * 9 / 16)
+                            .clamp(
+                              math.min(260.0, maxHeroHeight),
+                              maxHeroHeight,
+                            )
+                            .toDouble();
                   return Stack(
                     children: [
                       if (backdrop != null)
@@ -503,7 +511,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
                         children: [
                           Container(
                             constraints: BoxConstraints(
-                              minHeight: heroHeight - 42,
+                              minHeight: math.max(0.0, heroHeight - 42),
                             ),
                             alignment: Alignment.bottomLeft,
                             padding: EdgeInsets.fromLTRB(

@@ -28,7 +28,7 @@ import 'media_tiles.dart';
 import 'widgets/home_hero.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
-import '../shared/foundations/tokens/app_motion.dart';
+import '../shared/adaptations/tv/tv_page_top.dart';
 
 /// A header button of the phone/desktop home ("添加视频").
 class HomeHeaderAction {
@@ -378,14 +378,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       children: [
         if (hero != null) ...[
           switch (AppExperience.interactionOf(context)) {
-            AppInteraction.tv => Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onFocusChange: (focused) {
-                if (focused) _showHero();
-              },
-              child: TvHomeHero(data: hero),
-            ),
+            AppInteraction.tv => TvPageTop(child: TvHomeHero(data: hero)),
             AppInteraction.mobile => _withHeader(MobileHomeHero(data: hero)),
             AppInteraction.desktop => _withHeader(
               DesktopHomeHero(data: hero, inset: _padding.left + 26),
@@ -539,22 +532,6 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     } else {
       await openDetail(item.row);
     }
-  }
-
-  /// Coming back up to the hero's buttons shows all of it, not just them.
-  void _showHero() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // After the button itself was scrolled into view.
-      scheduleMicrotask(() {
-        if (!mounted || !_scroll.hasClients || _scroll.offset == 0) return;
-        final duration = AppMotion.duration(context, AppMotion.feedback);
-        if (duration == Duration.zero) return _scroll.jumpTo(0);
-        unawaited(
-          _scroll.animateTo(0, duration: duration, curve: Curves.easeOut),
-        );
-      });
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   final _expandedScanErrors = <Object>{};

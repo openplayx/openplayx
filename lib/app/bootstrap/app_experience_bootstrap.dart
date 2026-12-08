@@ -1,8 +1,26 @@
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+
 import '../../platform/experience/device_experience.dart';
 import '../../presentation/shared/adaptive/app_experience.dart';
 
 Future<void> initializeAppExperience() async {
-  AppExperience.configure(
-    television: await const DeviceExperience().isTelevision(),
-  );
+  final television = await const DeviceExperience().isTelevision();
+  AppExperience.configure(television: television);
+  if (television && defaultTargetPlatform == TargetPlatform.iOS) {
+    ignoreNativeScrollPositions(PlatformDispatcher.instance);
+  }
+}
+
+/// With semantics on (always in the simulator, with VoiceOver on a device) the
+/// tvOS engine mirrors every list in a native scroll view and reports that
+/// view's old position back, which undoes the scroll that follows the remote's
+/// focus. Nothing else on a television scrolls natively.
+@visibleForTesting
+void ignoreNativeScrollPositions(PlatformDispatcher dispatcher) {
+  final handle = dispatcher.onSemanticsActionEvent;
+  dispatcher.onSemanticsActionEvent = (event) {
+    if (event.type != SemanticsAction.scrollToOffset) handle?.call(event);
+  };
 }

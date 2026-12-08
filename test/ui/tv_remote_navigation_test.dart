@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher, SemanticsActionEventCallback;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/app/bootstrap/app_experience_bootstrap.dart';
 import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
 import 'package:openplayx/presentation/settings/asr_http_service_settings_page.dart';
@@ -25,6 +27,11 @@ import '../features/player/player_page_test.dart' show FakeBackend;
 import '../features/sources/source_flow_test.dart' show MemorySources;
 import '../support/preview_library.dart';
 import '../support/tv_remote_audit.dart';
+
+class _Dispatcher extends Fake implements PlatformDispatcher {
+  @override
+  SemanticsActionEventCallback? onSemanticsActionEvent;
+}
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -320,6 +327,80 @@ void main() {
     await audit.press(LogicalKeyboardKey.arrowUp);
     await audit.press(LogicalKeyboardKey.arrowUp);
     expect(scroll.offset, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('native scroll positions are ignored, other actions are not', () {
+    final dispatcher = _Dispatcher();
+    final handled = <SemanticsAction>[];
+    dispatcher.onSemanticsActionEvent = (event) => handled.add(event.type);
+    ignoreNativeScrollPositions(dispatcher);
+    for (final type in [SemanticsAction.scrollToOffset, SemanticsAction.tap]) {
+      dispatcher.onSemanticsActionEvent!(
+        SemanticsActionEvent(type: type, viewId: 0, nodeId: 0),
+      );
+    }
+    expect(handled, [SemanticsAction.tap]);
+  });
+
+  testWidgets('the remote walks a TV series from its title to its cast', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final seeded = await seedPreviewLibrary(tester, '');
+    addTearDown(seeded.library.close);
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: AppShell(
+            library: seeded.library,
+            sources: PreviewSources(seeded.images),
+            backend: FakeBackend(),
+          ),
+        ),
+      ),
+    );
+    final audit = TvRemoteAudit(tester);
+    await audit.settle();
+    audit
+        .targets()
+        .firstWhere((node) => TvRemoteAudit.describe(node).contains('北岸灯塔'))
+        .requestFocus();
+    await audit.settle();
+    await audit.press(LogicalKeyboardKey.select);
+    final play = find.byKey(const ValueKey('tv-detail-play'));
+    final scroll = Scrollable.of(
+      tester.element(play),
+      axis: Axis.vertical,
+    ).position;
+    for (var i = 0; i < 2; i++) {
+      await audit.press(LogicalKeyboardKey.arrowDown);
+    }
+    expect(scroll.pixels, greaterThan(0));
+
+    // Further down, a person opens in a dialog and gets the focus back.
+    await audit.press(LogicalKeyboardKey.arrowDown);
+    final person = TvRemoteAudit.describe(audit.focused);
+    expect(person, contains('周默'));
+    final detail = audit.route;
+    await audit.press(LogicalKeyboardKey.select);
+    expect(audit.route, isNot(detail));
+    expect(await audit.page(), isEmpty);
+    await audit.menu();
+    expect(audit.route, detail);
+    expect(TvRemoteAudit.describe(audit.focused), person);
+    await audit.press(LogicalKeyboardKey.arrowUp);
+
+    // Back at the top, all of the header is on screen.
+    for (var i = 0; i < 2; i++) {
+      await audit.press(LogicalKeyboardKey.arrowUp);
+    }
+    expect(scroll.pixels, 0);
     await tester.pumpWidget(const SizedBox());
   });
 

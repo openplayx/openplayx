@@ -199,7 +199,14 @@ void main() {
 
     final movie = library.query().firstWhere((m) => m['id'] == movieId);
     var played = 0;
-    for (final size in const [Size(1280, 1200), Size(420, 1200)]) {
+    addTearDown(tester.view.reset);
+    for (final size in const [
+      Size(1280, 1200),
+      Size(844, 300),
+      Size(420, 300),
+      Size(844, 40),
+      Size(420, 1200),
+    ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
@@ -216,6 +223,7 @@ void main() {
       );
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'Viewport: $size');
       expect(find.textContaining('The Lighthouse'), findsWidgets);
       expect(find.text('Play'), findsWidgets);
     }

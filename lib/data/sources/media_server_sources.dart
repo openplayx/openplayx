@@ -515,7 +515,7 @@ class JellyfinPlugin
         'Container': 'mp4,mkv,webm,avi,mov,ts,m2ts',
         'VideoCodec': fallback
             ? 'h264'
-            : 'h264,hevc,av1,vp8,vp9,mpeg2video,mpeg4,vc1',
+            : 'h264,hevc,vvc,av1,vp8,vp9,mpeg2video,mpeg4,vc1',
         'AudioCodec': fallback
             ? 'aac'
             : 'aac,ac3,eac3,dts,truehd,flac,opus,vorbis,mp3',

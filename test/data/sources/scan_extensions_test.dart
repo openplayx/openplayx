@@ -28,6 +28,12 @@ void main() {
     expect(matchesScanExtension('show.wtv', defaultScanExtensions), isTrue);
     expect(matchesScanExtension('Show.DVR-MS', defaultScanExtensions), isTrue);
     expect(matchesScanExtension('song.mp+', defaultScanExtensions), isTrue);
+    for (final suffix in ['266', 'h266', 'vvc', 'H266', 'VVC']) {
+      expect(
+        matchesScanExtension('movie.$suffix', defaultScanExtensions),
+        isTrue,
+      );
+    }
   });
   test('every default can be saved, with room for custom suffixes', () {
     expect(defaultScanExtensions.every(isValidScanExtension), isTrue);

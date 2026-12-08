@@ -50,6 +50,12 @@ Future<LocalMedia?> pickLocalMedia() async {
         mimeTypes: ['video/*', 'audio/*'],
         uniformTypeIdentifiers: ['public.movie', 'public.audio'],
       ),
+      XTypeGroup(
+        label: 'H.266 / VVC',
+        extensions: ['266', 'h266', 'vvc'],
+        // Raw bitstreams may have no movie UTI registered on Apple platforms.
+        uniformTypeIdentifiers: ['public.data'],
+      ),
       XTypeGroup(label: appStrings.pickerAllFiles),
     ],
   );

@@ -116,6 +116,15 @@ void main() {
     expect(await direct.retry(), isNull);
     expect(remux.fallback, isNull);
     expect(negotiations.map((n) => n['EnableDirectPlay']), [true, false]);
+    Map videoProfile(Map<String, dynamic> negotiation) =>
+        ((negotiation['DeviceProfile'] as Map)['DirectPlayProfiles'] as List)
+            .cast<Map>()
+            .singleWhere((profile) => profile['Type'] == 'Video');
+    expect(
+      (videoProfile(negotiations.first)['VideoCodec'] as String).split(','),
+      contains('vvc'),
+    );
+    expect(videoProfile(negotiations.last)['VideoCodec'], 'h264');
     for (final stream in [direct, remux]) {
       expect(stream.uri.host, '127.0.0.1');
       expect(stream.uri.toString(), isNot(contains('secret')));

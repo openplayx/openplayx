@@ -107,178 +107,187 @@ extension _TvMediaDetail on _MediaDetailPageState {
                     ),
                     // The header sits at the lower part of the first screen.
                     SizedBox(height: (screen.height * .26).clamp(80, 260)),
-                    Padding(
-                      padding: edge,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Align(
-                              alignment: AlignmentDirectional.bottomStart,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 580,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 460,
-                                      ),
-                                      child: _heroTitle(
-                                        _c.title,
-                                        maxHeight: 120,
-                                        fontSize: 56,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    _metaLine(summary, fields, fontSize: 18),
-                                    if (overview.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        overview,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          height: 1.45,
-                                          color: colors.foreground.withValues(
-                                            alpha: .8,
-                                          ),
+                    TvPageTop(
+                      child: Padding(
+                        padding: edge,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.bottomStart,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 580,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 460,
+                                        ),
+                                        child: _heroTitle(
+                                          _c.title,
+                                          maxHeight: 120,
+                                          fontSize: 56,
                                         ),
                                       ),
-                                    ],
-                                    const SizedBox(height: 24),
-                                    Wrap(
-                                      spacing: 14,
-                                      runSpacing: 12,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        TvAction(
-                                          key: const ValueKey('tv-detail-play'),
-                                          primary: true,
-                                          autofocus: _c.playable,
-                                          shape: const StadiumBorder(),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 26,
-                                            vertical: 13,
-                                          ),
-                                          onPressed:
-                                              !_c.playable ||
-                                                  _busy ||
-                                                  target == null
-                                              ? null
-                                              : () => _playMedia(target),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(
-                                                Icons.play_arrow_rounded,
-                                                size: 28,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                summary.playLabel(l),
-                                                style: const TextStyle(
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
+                                      const SizedBox(height: 16),
+                                      _metaLine(summary, fields, fontSize: 18),
+                                      if (overview.isNotEmpty) ...[
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          overview,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            height: 1.45,
+                                            color: colors.foreground.withValues(
+                                              alpha: .8,
+                                            ),
                                           ),
                                         ),
-                                        if (versionLabel != null)
+                                      ],
+                                      const SizedBox(height: 24),
+                                      Wrap(
+                                        spacing: 14,
+                                        runSpacing: 12,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
                                           TvAction(
                                             key: const ValueKey(
-                                              'tv-detail-versions',
+                                              'tv-detail-play',
                                             ),
                                             primary: true,
+                                            autofocus: _c.playable,
                                             shape: const StadiumBorder(),
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 22,
-                                              vertical: 14,
+                                              horizontal: 26,
+                                              vertical: 13,
                                             ),
-                                            onPressed: _busy
+                                            onPressed:
+                                                !_c.playable ||
+                                                    _busy ||
+                                                    target == null
                                                 ? null
-                                                : _chooseAndPlay,
+                                                : () => _playMedia(target),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 const Icon(
-                                                  LucideIcons.layers,
-                                                  size: 22,
+                                                  Icons.play_arrow_rounded,
+                                                  size: 28,
                                                 ),
-                                                const SizedBox(width: 10),
+                                                const SizedBox(width: 8),
                                                 Text(
-                                                  versionLabel,
+                                                  summary.playLabel(l),
                                                   style: const TextStyle(
-                                                    fontSize: 19,
+                                                    fontSize: 20,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        if (service.space.enabled)
-                                          TvAction(
-                                            key: const ValueKey(
-                                              'tv-detail-sync-history',
+                                          if (versionLabel != null)
+                                            TvAction(
+                                              key: const ValueKey(
+                                                'tv-detail-versions',
+                                              ),
+                                              primary: true,
+                                              shape: const StadiumBorder(),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 22,
+                                                    vertical: 14,
+                                                  ),
+                                              onPressed: _busy
+                                                  ? null
+                                                  : _chooseAndPlay,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    LucideIcons.layers,
+                                                    size: 22,
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Text(
+                                                    versionLabel,
+                                                    style: const TextStyle(
+                                                      fontSize: 19,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                            label: l.syncHistory,
-                                            primary: true,
-                                            shape: const CircleBorder(),
-                                            padding: const EdgeInsets.all(14),
-                                            onPressed: _busy
-                                                ? null
-                                                : _openSyncHistory,
-                                            child: Icon(
-                                              AppIcons.history,
-                                              size: 24,
+                                          if (service.space.enabled)
+                                            TvAction(
+                                              key: const ValueKey(
+                                                'tv-detail-sync-history',
+                                              ),
+                                              label: l.syncHistory,
+                                              primary: true,
+                                              shape: const CircleBorder(),
+                                              padding: const EdgeInsets.all(14),
+                                              onPressed: _busy
+                                                  ? null
+                                                  : _openSyncHistory,
+                                              child: Icon(
+                                                AppIcons.history,
+                                                size: 24,
+                                              ),
                                             ),
-                                          ),
+                                        ],
+                                      ),
+                                      if (summary.progressLabel(l) != null) ...[
+                                        const SizedBox(height: 14),
+                                        _progressLine(summary),
                                       ],
-                                    ),
-                                    if (summary.progressLabel(l) != null) ...[
-                                      const SizedBox(height: 14),
-                                      _progressLine(summary),
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (credits.isNotEmpty) ...[
-                            const SizedBox(width: 48),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 360),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  for (final line in credits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 6),
-                                      child: Text(
-                                        line,
-                                        textAlign: TextAlign.end,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          color: colors.foreground.withValues(
-                                            alpha: .62,
+                            if (credits.isNotEmpty) ...[
+                              const SizedBox(width: 48),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 360,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final line in credits)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 6),
+                                        child: Text(
+                                          line,
+                                          textAlign: TextAlign.end,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            color: colors.foreground.withValues(
+                                              alpha: .62,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                     if (_busy)

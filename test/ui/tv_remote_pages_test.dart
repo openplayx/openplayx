@@ -33,7 +33,7 @@ const _textOnly = ['同步内容', '订阅'];
 /// Opens every page it can find with the remote alone and checks each one.
 void main() {
   for (final (tab, pages) in [
-    (AppDestination.home, 8),
+    (AppDestination.home, 7),
     (AppDestination.sources, 12),
     (AppDestination.plugins, 2),
     (AppDestination.settings, 20),

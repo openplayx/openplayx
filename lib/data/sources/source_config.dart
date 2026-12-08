@@ -81,6 +81,7 @@ const scanExtensionVideoPresets = [
   'asf', 'rm', 'divx', 'xvid', 'qt', 'm2t', 'm2v', 'tp', 'wtv', 'mxf', //
   'dv', '3g2', 'amv', 'f4v', 'mk3d', 'mpe', 'ogv', 'ogm', 'pva', 'nsv', //
   'fli', 'svq3', 'vp3', 'ty', 'rec', 'dvr-ms', 'nuv',
+  '266', 'h266', 'vvc', // H.266 / VVC elementary video streams.
 ];
 const scanExtensionAudioPresets = [
   'mp3', 'flac', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'ape', 'wma', 'aiff', //
