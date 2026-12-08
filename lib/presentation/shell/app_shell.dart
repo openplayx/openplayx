@@ -927,9 +927,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           child: MediaQuery(
             data: media.copyWith(
               padding: media.padding.copyWith(
-                left:
-                    media.padding.left +
-                    (rail && _destination != 0 ? TvNavigation.reserved : 0),
+                left: media.padding.left + (rail ? TvNavigation.reserved : 0),
               ),
             ),
             child: ImageFiltered(

@@ -36,12 +36,14 @@ class TvAction extends StatefulWidget {
     this.label,
     this.autofocus = false,
     this.focusNode,
-    this.focusScale = 1.08,
+    this.focusScale = artworkFocusScale,
   }) : child = null,
        selected = false,
        primary = false,
        padding = EdgeInsets.zero,
        shape = null;
+
+  static const artworkFocusScale = 1.08;
 
   final Widget? child;
   final Widget Function(bool focused)? builder;

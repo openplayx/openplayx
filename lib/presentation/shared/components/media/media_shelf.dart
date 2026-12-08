@@ -188,6 +188,15 @@ class _MediaShelfState extends State<MediaShelf> {
   Widget build(BuildContext context) {
     final padding = widget.padding;
     final television = AppExperience.isTelevision(context);
+    final captionHeight = ShelfMetrics.captionHeight(context);
+    // Let the transformed card and focus rim paint into the vertical row
+    // gaps without letting horizontally scrolled cards escape the viewport.
+    final focusInset = television
+        ? (widget.tileHeight + captionHeight) *
+                  (TvAction.artworkFocusScale - 1) /
+                  2 +
+              4
+        : 0.0;
     // Recompute edges after layout (item count or window width changes).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _updateEdges();
@@ -208,28 +217,29 @@ class _MediaShelfState extends State<MediaShelf> {
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
           child: SizedBox(
-            height:
-                widget.tileHeight +
-                ShelfMetrics.captionHeight(context) +
-                (television ? 12 : 4),
+            height: widget.tileHeight + captionHeight + (television ? 12 : 4),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
                   child: television
-                      ? SingleChildScrollView(
-                          controller: _controller,
-                          scrollDirection: Axis.horizontal,
-                          padding: padding,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (var i = 0; i < widget.itemCount; i++) ...[
-                                if (i > 0)
-                                  const SizedBox(width: ShelfMetrics.gap),
-                                _tvTile(context, i),
+                      ? ClipRect(
+                          clipper: _ShelfFocusClipper(focusInset),
+                          child: SingleChildScrollView(
+                            controller: _controller,
+                            scrollDirection: Axis.horizontal,
+                            clipBehavior: Clip.none,
+                            padding: padding,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (var i = 0; i < widget.itemCount; i++) ...[
+                                  if (i > 0)
+                                    const SizedBox(width: ShelfMetrics.gap),
+                                  _tvTile(context, i),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         )
                       : ListView.separated(
@@ -284,6 +294,21 @@ class _MediaShelfState extends State<MediaShelf> {
       ],
     );
   }
+}
+
+/// Allow the focus lift above and below the row while keeping horizontally
+/// scrolled cards clipped at the page edges.
+class _ShelfFocusClipper extends CustomClipper<Rect> {
+  const _ShelfFocusClipper(this.overflow);
+  final double overflow;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -overflow, size.width, size.height + overflow);
+
+  @override
+  bool shouldReclip(_ShelfFocusClipper oldClipper) =>
+      overflow != oldClipper.overflow;
 }
 
 /// Round translucent paging button over a shelf.

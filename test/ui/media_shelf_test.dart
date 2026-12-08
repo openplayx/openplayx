@@ -1,3 +1,5 @@
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,66 @@ Widget host(Widget child) => ShadApp.custom(
 );
 
 void main() {
+  testWidgets('TV focused posters fit inside the shelf paint bounds', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: host(
+          MediaShelf(
+            title: 'Posters',
+            itemCount: 1,
+            tileWidth: 176,
+            tileHeight: 264,
+            padding: const EdgeInsets.symmetric(horizontal: 54),
+            itemBuilder: (_, _) => TvAction.lift(
+              focusNode: focus,
+              onPressed: () {},
+              builder: (_) => const SizedBox(
+                key: ValueKey('scaled-poster'),
+                width: 176,
+                height: 324,
+                child: ColoredBox(color: Colors.blue),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    final box = tester.renderObject<RenderBox>(
+      find.byKey(const ValueKey('scaled-poster')),
+    );
+    final top = box.localToGlobal(Offset.zero).dy;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final viewport = tester.getRect(find.byType(SingleChildScrollView));
+    final clip = tester
+        .widget<ClipRect>(
+          find
+              .ancestor(
+                of: find.byType(SingleChildScrollView),
+                matching: find.byType(ClipRect),
+              )
+              .first,
+        )
+        .clipper!
+        .getClip(viewport.size);
+    expect(top, greaterThanOrEqualTo(viewport.top + clip.top));
+    expect(bottom, lessThanOrEqualTo(viewport.top + clip.bottom));
+    expect(clip.left, 0);
+    expect(clip.right, viewport.width);
+    expect(top, greaterThan(tester.getRect(find.byType(ShelfHeader)).bottom));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('hover arrows page the shelf one group at a time', (
     tester,
   ) async {
