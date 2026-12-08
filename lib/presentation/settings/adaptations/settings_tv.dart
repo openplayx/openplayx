@@ -257,11 +257,12 @@ class _TvSettingsMenu extends StatelessWidget {
                                           if (entry.value
                                               case final value?) ...[
                                             const SizedBox(width: 16),
-                                            Flexible(
+                                            Expanded(
                                               child: Opacity(
                                                 opacity: .6,
                                                 child: Text(
                                                   value,
+                                                  textAlign: TextAlign.end,
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,

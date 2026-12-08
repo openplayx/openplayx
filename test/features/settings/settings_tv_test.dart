@@ -4,11 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx/presentation/settings/settings_page.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../app_test_host.dart';
 import '../../support/fake_sources.dart';
@@ -89,6 +90,25 @@ void main() {
         tester,
         SettingsPage(library: library, sources: sources),
       );
+      final arrows = find.byIcon(AppIcons.next);
+      for (var i = 0; i < arrows.evaluate().length; i++) {
+        final arrow = arrows.at(i);
+        final icon = tester.renderObject<RenderBox>(arrow);
+        final row = tester.renderObject<RenderBox>(
+          find.ancestor(of: arrow, matching: find.byType(Row)).first,
+        );
+        // Compare within the row so the selected row's focus scale is
+        // included without mistaking it for a different trailing inset.
+        final right = icon
+            .localToGlobal(Offset(icon.size.width, 0), ancestor: row)
+            .dx;
+        expect(
+          right,
+          closeTo(row.size.width, .01),
+          reason:
+              'Every arrow reaches the row edge, including rows with summaries',
+        );
+      }
       expect(find.byType(AccountSyncPage), findsNothing);
       expect(find.byType(SettingsRow), findsNothing);
       await tester.tap(find.byKey(const ValueKey('settings-group-library')));
