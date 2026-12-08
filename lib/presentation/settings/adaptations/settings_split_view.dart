@@ -2,20 +2,32 @@ part of '../settings_page.dart';
 
 /// Wide settings keep category navigation beside the current editor.
 class _SettingsSplitView extends StatefulWidget {
-  const _SettingsSplitView({required this.groups});
-  final List<_SettingsGroup> groups;
+  const _SettingsSplitView({required this.groupsBuilder});
+  final List<_SettingsGroup> Function(BuildContext) groupsBuilder;
 
   @override
   State<_SettingsSplitView> createState() => _SettingsSplitViewState();
 }
 
 class _SettingsSplitViewState extends State<_SettingsSplitView> {
-  int _selected = 0;
+  final _selection = ValueNotifier(0);
+  int get _selected => _selection.value;
+
+  @override
+  void dispose() {
+    _selection.dispose();
+    super.dispose();
+  }
+
+  final _editor = GlobalKey<NavigatorState>();
+  BuildContext? _editorContext;
 
   @override
   Widget build(BuildContext context) {
     final television = AppExperience.isTelevision(context);
-    final categories = [for (final group in widget.groups) ...group.categories];
+    final categories = [
+      for (final group in widget.groupsBuilder(context)) ...group.categories,
+    ];
     final selected = _selected.clamp(0, categories.length - 1);
     final colors = ShadTheme.of(context).colorScheme;
     final current = categories[selected];
@@ -31,10 +43,18 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
     void select(int index) {
       final item = categories[index];
       if (item.sections.isEmpty && item.detailBuilder == null) {
-        item.onOpen?.call();
+        final inner = _editorContext;
+        final entries = inner == null
+            ? categories
+            : [
+                for (final group in widget.groupsBuilder(inner))
+                  ...group.categories,
+              ];
+        entries[index].onOpen?.call();
         return;
       }
-      setState(() => _selected = index);
+      setState(() => _selection.value = index);
+      _editor.currentState?.popUntil((route) => route.isFirst);
     }
 
     Widget entry(int index) {
@@ -139,15 +159,37 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
                     child: FocusTraversalGroup(
-                      child: KeyedSubtree(
-                        key: ValueKey('settings-content-$selected'),
-                        child:
-                            current.detailBuilder?.call(context) ??
-                            _SettingsSubPage(
-                              title: current.title,
-                              sections: current.sections,
-                              embedded: true,
-                            ),
+                      child: Navigator(
+                        key: _editor,
+                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          builder: (context) => ValueListenableBuilder<int>(
+                            valueListenable: _selection,
+                            builder: (context, selected, _) {
+                              _editorContext = context;
+                              final entries = [
+                                for (final group in widget.groupsBuilder(
+                                  context,
+                                ))
+                                  ...group.categories,
+                              ];
+                              final item =
+                                  entries[selected.clamp(
+                                    0,
+                                    entries.length - 1,
+                                  )];
+                              return KeyedSubtree(
+                                key: ValueKey('settings-content-$selected'),
+                                child:
+                                    item.detailBuilder?.call(context) ??
+                                    _SettingsSubPage(
+                                      title: item.title,
+                                      sections: item.sections,
+                                      embedded: true,
+                                    ),
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     ),
                   ),

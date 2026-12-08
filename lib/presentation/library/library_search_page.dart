@@ -20,7 +20,9 @@ class LibrarySearchPage extends StatefulWidget {
     required this.service,
     required this.sources,
     required this.onPlay,
+    this.contentType,
   });
+  final String? contentType;
   final LibraryService service;
   final SourceManager sources;
   final ValueChanged<SourceSelection> onPlay;
@@ -55,41 +57,50 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _query;
+    final title = widget.contentType == null
+        ? l.searchLibrary
+        : widget.contentType == 'movie'
+        ? l.movie
+        : l.tvShows;
     return AppPage(
       pageContext: const PageContextData(pageType: 'library_search'),
-      title: Text(l.searchLibrary),
+      title: Text(title),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: TvTextInput(
-              child: ShadInput(
-                key: const ValueKey('library-search-input'),
-                controller: _input,
-                autofocus: true,
-                placeholder: Text(l.searchLibrary),
-                leading: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(AppIcons.search, size: 18),
+          if (widget.contentType == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: TvTextInput(
+                child: ShadInput(
+                  key: const ValueKey('library-search-input'),
+                  controller: _input,
+                  autofocus: true,
+                  placeholder: Text(l.searchLibrary),
+                  leading: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(AppIcons.search, size: 18),
+                  ),
+                  onChanged: (value) {
+                    _debounce?.cancel();
+                    _debounce = Timer(const Duration(milliseconds: 200), () {
+                      if (mounted) setState(() => _query = value.trim());
+                    });
+                  },
                 ),
-                onChanged: (value) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 200), () {
-                    if (mounted) setState(() => _query = value.trim());
-                  });
-                },
               ),
             ),
-          ),
           Expanded(
             child: LibraryGridPage(
               key: ValueKey(query),
               embedded: true,
               emptyLabel: l.aiNoResults,
-              title: l.searchLibrary,
+              title: title,
+              contentType: widget.contentType,
+              posterQuery: true,
               service: widget.service,
               fetch: (offset, limit) => widget.service.queryAsync(
                 search: query,
+                contentType: widget.contentType,
                 offset: offset,
                 limit: limit,
               ),

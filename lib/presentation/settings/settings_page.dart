@@ -121,6 +121,29 @@ class SettingsPage extends StatelessWidget {
       );
     }
 
+    Widget advancedPage(BuildContext context) => AppPage(
+      pageContext: const PageContextData(
+        pageType: 'assistant_advanced_settings',
+      ),
+      title: Text(l.assistantAdvancedSettings),
+      body: SettingsListView(
+        children: [
+          SettingsSection(
+            children: [
+              for (final group in PluginGroup.advanced)
+                SettingsRow(
+                  key: ValueKey('plugin-group-${group.name}'),
+                  icon: group.icon,
+                  title: group.label,
+                  chevron: true,
+                  onTap: () => openAi(group),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
     return [
       _SettingsGroup(l.settingsAccount, [
         if (library != null && sources != null)
@@ -149,6 +172,7 @@ class SettingsPage extends StatelessWidget {
             rowKey: const ValueKey('settings-billing'),
             icon: Icons.receipt_long_outlined,
             title: l.billingTitle,
+            detailBuilder: (_) => BillingPage(sources: sources!),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => BillingPage(sources: sources!),
@@ -221,6 +245,8 @@ class SettingsPage extends StatelessWidget {
             rowKey: const ValueKey('settings-web-playback'),
             icon: AppIcons.server,
             title: l.webPlaybackTitle,
+            detailBuilder: (_) =>
+                WebPlaybackSettingsPage(service: webPlayback!),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 settings: const RouteSettings(name: 'WebPlaybackSettingsPage'),
@@ -273,6 +299,7 @@ class SettingsPage extends StatelessWidget {
               rowKey: ValueKey('plugin-group-${group.name}'),
               icon: group.icon,
               title: group.label,
+              detailBuilder: (_) => aiGroupBuilder!(group),
               onOpen: () => openAi(group),
             ),
         // LLM / Whisper sit one level down, beside 外部能力 and 内部能力.
@@ -281,33 +308,13 @@ class SettingsPage extends StatelessWidget {
             rowKey: const ValueKey('assistant-advanced-settings'),
             icon: AppIcons.preferences,
             title: l.assistantAdvancedSettings,
+            detailBuilder: advancedPage,
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 settings: const RouteSettings(
                   name: 'AssistantAdvancedSettingsPage',
                 ),
-                builder: (context) => AppPage(
-                  pageContext: const PageContextData(
-                    pageType: 'assistant_advanced_settings',
-                  ),
-                  title: Text(l.assistantAdvancedSettings),
-                  body: SettingsListView(
-                    children: [
-                      SettingsSection(
-                        children: [
-                          for (final group in PluginGroup.advanced)
-                            SettingsRow(
-                              key: ValueKey('plugin-group-${group.name}'),
-                              icon: group.icon,
-                              title: group.label,
-                              chevron: true,
-                              onTap: () => openAi(group),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                builder: advancedPage,
               ),
             ),
           ),
@@ -347,7 +354,7 @@ class SettingsPage extends StatelessWidget {
     final wide =
         AppExperience.interactionOf(context) == AppInteraction.desktop &&
         MediaQuery.sizeOf(context).width >= 1000;
-    if (wide) return _SettingsSplitView(groups: groups);
+    if (wide) return _SettingsSplitView(groupsBuilder: _groups);
     final children = [
       for (final group in groups)
         SettingsSection(

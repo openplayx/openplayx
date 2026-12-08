@@ -3,7 +3,7 @@
 //
 //   flutter test test/features/design_preview_test.dart \
 //     --dart-define=OPX_PREVIEW_DIR=/tmp/previews \
-//     --dart-define=OPX_PREVIEW_ART_DIR=docs/design/tv-redesign/mockup/art \
+//     --dart-define=OPX_PREVIEW_ART_DIR=../design/ui/tv-redesign/mockup/art \
 //     --dart-define="OPX_PREVIEW_FONT=/Library/Fonts/Arial Unicode.ttf"
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -170,6 +170,27 @@ void main() {
             nav.pop();
           });
           await tester.pumpAndSettle();
+        }
+        if (!television) {
+          await tester.runAsync(
+            () =>
+                tester.tap(find.byKey(const ValueKey('settings-video-cache'))),
+          );
+          await shot('$name-settings-video-cache');
+          await tester.runAsync(
+            () => tester.tap(
+              find.byKey(const ValueKey('assistant-advanced-settings')),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+            () => tester.tap(find.byKey(const ValueKey('plugin-group-model'))),
+          );
+          await shot('$name-settings-nested');
+          expect(
+            find.byKey(const ValueKey('settings-player')).hitTestable(),
+            findsOneWidget,
+          );
         }
         if (!television) {
           await destination('sources');

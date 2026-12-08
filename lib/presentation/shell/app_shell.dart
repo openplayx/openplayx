@@ -31,6 +31,8 @@ import '../library/library_search_page.dart';
 import '../shared/components/surfaces/media_canvas.dart';
 import '../sources/add_video_page.dart';
 import 'navigation/app_destination.dart';
+import 'adaptations/desktop/app_sidebar.dart';
+import '../../data/sources/source_config.dart';
 import '../player/player_page.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
 import '../sources/source_page.dart';
@@ -705,23 +707,102 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     ),
   );
 
-  void _openLibrarySearch() {
+  String? _desktopContentType;
+
+  void _openLibrarySearch({String? contentType}) {
     final library = _library;
+    if (library == null) return;
+    if (contentType != null) {
+      _select(AppDestination.home.index);
+      setState(() => _desktopContentType = contentType);
+    }
     final navigator = _branches[_destination].currentState;
-    if (library == null || navigator == null) return;
+    if (navigator == null) return;
+    if (contentType != null) navigator.popUntil((route) => route.isFirst);
+    navigator
+        .push<void>(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'LibrarySearchPage'),
+            builder: (_) => MediaCanvas(
+              child: LibrarySearchPage(
+                service: library,
+                sources: _sources,
+                onPlay: _play,
+                contentType: contentType,
+              ),
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted && _desktopContentType == contentType) {
+            setState(() => _desktopContentType = null);
+          }
+        });
+  }
+
+  void _openSidebarSource(SourceConfig source) {
+    _select(AppDestination.sources.index);
+    final navigator = _branches[AppDestination.sources.index].currentState!;
+    navigator.popUntil((route) => route.isFirst);
     navigator.push<void>(
       MaterialPageRoute(
-        settings: const RouteSettings(name: 'LibrarySearchPage'),
-        builder: (_) => MediaCanvas(
-          child: LibrarySearchPage(
-            service: library,
-            sources: _sources,
-            onPlay: _play,
-          ),
+        builder: (_) => SourcePage(
+          manager: _sources,
+          library: _library,
+          onPlay: _play,
+          initialSource: source,
         ),
       ),
     );
   }
+
+  Widget _desktopNavigation(ShellLayout layout) => StreamBuilder(
+    stream: _sources.changes,
+    builder: (context, _) => ShellNavigation(
+      layout: layout,
+      selected: _destination,
+      onSelected: (index) {
+        setState(() => _desktopContentType = null);
+        if (index == AppDestination.home.index) {
+          _branches[index].currentState?.popUntil((route) => route.isFirst);
+        }
+        _select(index);
+      },
+      onSearch: _openLibrarySearch,
+      libraryLinks: [
+        SidebarLink(
+          id: 'movies',
+          label: l.movie,
+          icon: AppIcons.movie,
+          selected: _destination == 0 && _desktopContentType == 'movie',
+          onPressed: () => _openLibrarySearch(contentType: 'movie'),
+        ),
+        SidebarLink(
+          id: 'series',
+          label: l.tvShows,
+          icon: AppIcons.movie,
+          selected: _destination == 0 && _desktopContentType == 'series',
+          onPressed: () => _openLibrarySearch(contentType: 'series'),
+        ),
+      ],
+      sourceLinks: [
+        for (final source in _sources.visibleConfigs)
+          SidebarLink(
+            id: 'source-${source.id}',
+            label: source.name,
+            icon: AppIcons.folder,
+            onPressed: () => _openSidebarSource(source),
+          ),
+      ],
+      onAccount: () {
+        _select(AppDestination.settings.index);
+        final navigator =
+            _branches[AppDestination.settings.index].currentState!;
+        navigator.popUntil((route) => route.isFirst);
+        navigator.push<void>(MaterialPageRoute(builder: (_) => _settings()));
+      },
+    ),
+  );
 
   Widget _settings() => SettingsPage(
     library: _library,
@@ -1006,15 +1087,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           : Flex(
                               direction: Axis.horizontal,
                               children: [
-                                if (sidebar)
-                                  ShellNavigation(
-                                    layout: layout,
-                                    selected: _destination,
-                                    onSelected: _select,
-                                    onSearch: _library == null
-                                        ? null
-                                        : _openLibrarySearch,
-                                  ),
+                                if (sidebar) _desktopNavigation(layout),
                                 Expanded(child: _shellPages()),
                               ],
                             ),

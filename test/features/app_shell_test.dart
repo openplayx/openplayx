@@ -7,6 +7,8 @@ import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
+import 'package:openplayx/presentation/library/library_search_page.dart';
+import 'package:openplayx/presentation/sources/source_page.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 
 import 'dart:async';
@@ -317,9 +319,38 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byKey(const ValueKey('nav-library')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('nav-movies')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<LibrarySearchPage>(find.byType(LibrarySearchPage))
+            .contentType,
+        'movie',
+      );
+      expect(
+        find.byKey(const ValueKey('nav-settings')).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-home')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibrarySearchPage), findsNothing);
+
       await tester.tap(find.byKey(const ValueKey('nav-sources')));
       await tester.pumpAndSettle();
-      expect(find.text('NAS'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppSidebar),
+          matching: find.text('NAS'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SourcePage),
+          matching: find.text('NAS'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(SegmentedButton<bool>), findsNothing);
       tester.view.physicalSize = const Size(390, 760);
       await tester.pumpAndSettle();

@@ -39,8 +39,10 @@ class SourcePage extends StatefulWidget {
     required this.manager,
     this.library,
     this.onPlay,
+    this.initialSource,
   });
   final SourceManager manager;
+  final SourceConfig? initialSource;
 
   /// File sources are grouped beneath their connection when available.
   final LibraryService? library;
@@ -77,6 +79,9 @@ class _SourcePageState extends State<SourcePage> {
     // Opening the page picks up connector changes without a manual refresh.
     unawaited(
       _load().then((_) {
+        if (mounted && widget.initialSource != null) {
+          _controller.browse(widget.initialSource!);
+        }
         if (mounted && widget.manager.syncsDiscoveredSources) {
           unawaited(_syncDirectory());
         }
