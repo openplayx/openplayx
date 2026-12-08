@@ -58,6 +58,19 @@ void main() {
     expect(find.byType(LibraryPosterTile), findsOneWidget);
     expect(find.text('Alpha'), findsWidgets);
     expect(find.text('Beta'), findsNothing);
+    await tester.tapAt(
+      tester.getRect(find.byType(LibraryGridPage)).bottomRight -
+          const Offset(20, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(tester.widget<EditableText>(editable).controller.text, 'Alpha');
+    expect(find.byType(LibraryPosterTile), findsOneWidget);
+    await tester.tap(input);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
     await tester.enterText(input, 'not a title');
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
