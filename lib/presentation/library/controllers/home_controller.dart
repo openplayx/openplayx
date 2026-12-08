@@ -74,10 +74,15 @@ class HomeController extends ChangeNotifier {
     if (_disposed || service.isClosing) return;
     final revision = service.repository.posterRevision;
     if (_loadingRevision == revision) return;
-    if (_posterRevision == revision) {
+    if (_posterRevision == revision && _loadingRevision == null) {
+      final generation = ++_generation;
       await _loadScanStatesAsync();
       final resume = await service.continueWatchingAsync();
-      if (_disposed || service.isClosing) return;
+      if (_disposed || service.isClosing || generation != _generation) return;
+      if (!_visible) {
+        _stale = true;
+        return;
+      }
       _shelves = HomeShelves(
         continueWatching: resume,
         recentlyAdded: _shelves.recentlyAdded,
@@ -92,6 +97,9 @@ class HomeController extends ChangeNotifier {
         jsonEncode((jsonDecode(_posterRevision!) as List).skip(1).toList()) !=
             jsonEncode((jsonDecode(revision) as List).skip(1).toList())) {
       _shelves = const HomeShelves();
+      // The cached revision describes the discarded shelves. In particular,
+      // re-enabling a source must reload even if it restores that revision.
+      _posterRevision = null;
       notifyListeners();
     }
     _loadingRevision = revision;
@@ -106,11 +114,15 @@ class HomeController extends ChangeNotifier {
         _stale = true;
         return;
       }
-      _posterRevision = revision;
       await _loadScanStatesAsync();
       final resume = await service.continueWatchingAsync();
       final hero = await _heroAsync(rows[1], rows[2]);
       if (_disposed || generation != _generation) return;
+      if (!_visible) {
+        _stale = true;
+        return;
+      }
+      _posterRevision = revision;
       _shelves = HomeShelves(
         continueWatching: resume,
         recentlyAdded: rows[0],

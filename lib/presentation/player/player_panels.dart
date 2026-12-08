@@ -598,6 +598,15 @@ extension _PlayerPanels on PlayerPageState {
     ],
   );
 
+  String _videoDecodingLabel(PlayerStats? stats) {
+    if (stats?.hardwareDecoding == null) return l.plDecodingUnknown;
+    if (!stats!.hardwareDecoding!) return l.plDecodingSoftware;
+    final decoder = stats.hardwareDecoder;
+    return decoder == null || decoder.isEmpty
+        ? l.plDecodingHardware
+        : '${l.plDecodingHardware} ($decoder)';
+  }
+
   Widget _infoContent() {
     final info = _mediaInfo;
     final stats = _stats;
@@ -660,6 +669,10 @@ extension _PlayerPanels on PlayerPageState {
           ),
         PlayerSectionLabel(l.plStatistics),
         PlayerMenuRow(
+          label: l.plStatsDecoding,
+          value: _videoDecodingLabel(stats),
+        ),
+        PlayerMenuRow(
           label: l.plStatsRead,
           value: value.readSpeedMBps == null
               ? '-- MB/s'
@@ -702,6 +715,7 @@ extension _PlayerPanels on PlayerPageState {
     final stats = _stats;
     String kbps(double v) => v <= 0 ? '--' : '${v.toStringAsFixed(0)} kb/s';
     final rows = <(String, String)>[
+      (l.plStatsDecoding, _videoDecodingLabel(stats)),
       (
         l.plInfoResolution,
         value.videoSize == null

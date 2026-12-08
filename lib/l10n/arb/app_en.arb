@@ -1136,6 +1136,10 @@
   "plStatistics": "Statistics",
   "plStatsAudio": "Audio played / lost",
   "plStatsDemux": "Demux bitrate",
+  "plStatsDecoding": "Video decoding",
+  "plDecodingHardware": "Hardware",
+  "plDecodingSoftware": "Software",
+  "plDecodingUnknown": "Unknown",
   "plStatsFrames": "Frames shown / lost",
   "plStatsInput": "Input bitrate",
   "plStatsOverlay": "Statistics overlay",
@@ -2833,5 +2837,14 @@
   "videoCacheUnavailable": "Unavailable",
   "plInfoDynamicRange": "Source dynamic range",
   "plInfoVideoOutput": "Display output",
-  "plInfoRenderer": "Video renderer"
+  "plInfoRenderer": "Video renderer",
+  "aiToolCallsSummary": "Tool calls · {count}",
+  "@aiToolCallsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReasoningDetails": "Reasoning"
 }

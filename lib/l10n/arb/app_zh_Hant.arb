@@ -798,6 +798,10 @@
   "plStatistics": "統計資訊",
   "plStatsAudio": "音訊區塊 播放/遺失",
   "plStatsDemux": "解多工位元率",
+  "plStatsDecoding": "影片解碼",
+  "plDecodingHardware": "硬體解碼",
+  "plDecodingSoftware": "軟體解碼",
+  "plDecodingUnknown": "暫未取得",
   "plStatsFrames": "影格 顯示/遺失",
   "plStatsInput": "輸入位元率",
   "plStatsOverlay": "統計浮層",
@@ -1981,5 +1985,14 @@
   "videoCacheUnavailable": "暫時無法使用",
   "plInfoDynamicRange": "片源動態範圍",
   "plInfoVideoOutput": "顯示輸出",
-  "plInfoRenderer": "影片渲染器"
+  "plInfoRenderer": "影片渲染器",
+  "aiToolCallsSummary": "工具呼叫 · {count}",
+  "@aiToolCallsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReasoningDetails": "推理過程"
 }

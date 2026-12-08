@@ -4119,6 +4119,30 @@ abstract class AppLocalizations {
   /// **'Demux bitrate'**
   String get plStatsDemux;
 
+  /// No description provided for @plStatsDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Video decoding'**
+  String get plStatsDecoding;
+
+  /// No description provided for @plDecodingHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get plDecodingHardware;
+
+  /// No description provided for @plDecodingSoftware.
+  ///
+  /// In en, this message translates to:
+  /// **'Software'**
+  String get plDecodingSoftware;
+
+  /// No description provided for @plDecodingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get plDecodingUnknown;
+
   /// No description provided for @plStatsFrames.
   ///
   /// In en, this message translates to:
@@ -10928,6 +10952,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video renderer'**
   String get plInfoRenderer;
+
+  /// No description provided for @aiToolCallsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool calls · {count}'**
+  String aiToolCallsSummary(int count);
+
+  /// No description provided for @aiReasoningDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning'**
+  String get aiReasoningDetails;
 }
 
 class _AppLocalizationsDelegate

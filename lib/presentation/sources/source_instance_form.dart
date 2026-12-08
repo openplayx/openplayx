@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../platform/network/local_network_access.dart';
 import 'widgets/source_kind_icon.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -80,6 +81,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   );
   bool get _managed => widget.initial?.remote?.accountId != null;
   final _addressFocus = FocusNode();
+  bool _localNetworkRequested = false;
   bool _submitting = false;
   String? _failure;
 
@@ -87,6 +89,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   void initState() {
     super.initState();
     _c.addListener(_changed);
+    _requestLocalNetworkAfterFrame();
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_c.pickDirectory());
@@ -98,8 +101,31 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      _requestLocalNetworkAfterFrame();
+    }
   }
+
+  void _requestLocalNetworkAfterFrame() {
+    if (_localNetworkRequested || !_usesLocalNetwork) return;
+    _localNetworkRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_usesLocalNetwork) {
+        _localNetworkRequested = false;
+        return;
+      }
+      unawaited(LocalNetworkAccess.request());
+    });
+  }
+
+  bool get _usesLocalNetwork =>
+      _c.kind != SourceKind.local &&
+      !_c.kind.oauth &&
+      _c.kind != SourceKind.s3 &&
+      _c.preset == null &&
+      (!_c.remoteEnabled ||
+          _c.connectionMode != RemoteConnectionMode.remoteOnly);
 
   @override
   void dispose() {

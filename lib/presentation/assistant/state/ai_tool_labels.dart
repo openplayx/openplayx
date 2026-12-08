@@ -123,8 +123,8 @@ abstract final class AiToolLabels {
   static String toolStep(BuildContext context, AiToolPhase phase, String name) {
     final l = AppLocalizations.of(context);
     return switch (phase) {
-      AiToolPhase.preparing => l.aiStepPreparing(name),
-      AiToolPhase.running => l.aiStepRunning(name),
+      AiToolPhase.preparing => name,
+      AiToolPhase.running => name,
       AiToolPhase.waiting => l.aiStepWaiting(name),
       AiToolPhase.success => name,
       AiToolPhase.failed => l.aiStepFailed(name),

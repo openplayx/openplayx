@@ -265,7 +265,46 @@ class FlyerChatAdapter {
     parts
       ..clear()
       ..addEntries(projected.map((p) => MapEntry(p.id, p)));
-    final messages = projected.map(_message).toList();
+    final visible = <AiChatPart>[];
+    for (var i = 0; i < projected.length; i++) {
+      final part = projected[i];
+      if (part.kind == AiPartKind.activity &&
+          visible.isNotEmpty &&
+          identical(visible.last.turn, part.turn) &&
+          (visible.last.phase == AiToolPhase.running ||
+              visible.last.phase == AiToolPhase.preparing ||
+              visible.last.children.any(
+                (p) =>
+                    p.phase == AiToolPhase.running ||
+                    p.phase == AiToolPhase.preparing,
+              ) ||
+              (visible.last.kind == AiPartKind.reasoning &&
+                  visible.last.streaming))) {
+        // The last disclosure already conveys activity; avoid a second row.
+        continue;
+      }
+      if (part.kind != AiPartKind.tool || part.confirmation != null) {
+        visible.add(part);
+        continue;
+      }
+      final calls = <AiChatPart>[part];
+      while (i + 1 < projected.length &&
+          projected[i + 1].kind == AiPartKind.tool &&
+          identical(projected[i + 1].turn, part.turn) &&
+          projected[i + 1].confirmation == null) {
+        calls.add(projected[++i]);
+      }
+      // Keep the first call's message identity stable as more calls arrive.
+      final group = AiChatPart(
+        id: '${part.id}:group',
+        turn: part.turn,
+        kind: AiPartKind.toolGroup,
+        children: List.unmodifiable(calls),
+      );
+      visible.add(group);
+      parts[group.id] = group;
+    }
+    final messages = visible.map(_message).toList();
     if (_conversation != coordinator.conversationId) {
       _conversation = coordinator.conversationId;
       unawaited(chat.setMessages(messages, animated: false));

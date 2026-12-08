@@ -1,6 +1,8 @@
 import '../../app_test_host.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
@@ -51,6 +53,39 @@ Future<void> chooseKind(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('LAN prompt precedes saving and skips local and cloud forms', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    const channel = MethodChannel('openplayx/local_network');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+    });
+    final sources = MemorySources();
+    await openForm(tester, sources);
+    expect(calls, isEmpty);
+    await chooseKind(tester, 'OneDrive');
+    expect(calls, isEmpty);
+    await chooseKind(tester, 'S3');
+    expect(calls, isEmpty);
+    await chooseKind(tester, 'SMB');
+    expect(calls.map((call) => call.method), ['request']);
+    expect(sources.saved, isEmpty);
+    await chooseKind(tester, 'DLNA');
+    expect(calls, hasLength(1));
+  });
+
   testWidgets('available source kinds are offered with their icons', (
     tester,
   ) async {

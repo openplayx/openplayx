@@ -22,6 +22,7 @@ import 'widgets/ai_failure_message.dart';
 import 'widgets/ai_text_message.dart';
 import 'widgets/ai_tool_execution_card.dart';
 import 'widgets/ai_activity.dart';
+import 'widgets/ai_tool_execution_group.dart';
 
 class AiChatView extends StatefulWidget {
   const AiChatView({
@@ -382,6 +383,11 @@ class _AiChatViewState extends State<AiChatView> {
         activity: part.text,
         tool: part.tool,
         step: part.data['step'] as int? ?? 0,
+      ),
+      AiPartKind.toolGroup => AiToolExecutionGroup(
+        parts: part.children,
+        coordinator: c,
+        onOpenMedia: widget.onOpenMedia,
       ),
       AiPartKind.tool => AiToolExecutionCard(
         part: part,

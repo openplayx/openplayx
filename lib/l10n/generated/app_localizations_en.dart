@@ -2232,6 +2232,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plStatsDemux => 'Demux bitrate';
 
   @override
+  String get plStatsDecoding => 'Video decoding';
+
+  @override
+  String get plDecodingHardware => 'Hardware';
+
+  @override
+  String get plDecodingSoftware => 'Software';
+
+  @override
+  String get plDecodingUnknown => 'Unknown';
+
+  @override
   String get plStatsFrames => 'Frames shown / lost';
 
   @override
@@ -6146,4 +6158,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plInfoRenderer => 'Video renderer';
+
+  @override
+  String aiToolCallsSummary(int count) {
+    return 'Tool calls · $count';
+  }
+
+  @override
+  String get aiReasoningDetails => 'Reasoning';
 }

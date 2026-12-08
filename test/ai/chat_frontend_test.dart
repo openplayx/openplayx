@@ -10,6 +10,8 @@ import 'package:openplayx/presentation/assistant/controllers/ai_chat_controller.
 import 'package:openplayx/presentation/assistant/ai_chat_view.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_composer.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_activity.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_disclosure.dart';
+import 'package:openplayx/presentation/assistant/widgets/ai_tool_execution_group.dart';
 import 'package:openplayx/presentation/assistant/adapters/flyer_chat_adapter.dart';
 import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_text_message.dart';
@@ -351,7 +353,7 @@ void main() {
       await tester.pumpWidget(host(view(c)));
       await tester.pumpAndSettle();
       unawaited(c.send('question', toolsEnabled: false));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 120));
       events.add(
         ModelTextDelta(List.filled(35, 'A line of the reply.\n').join()),
       );
@@ -382,6 +384,13 @@ void main() {
   testWidgets(
     'reading history stays in place during streaming and panel expansion restores its anchor',
     (tester) async {
+      // The running shimmer never settles; advance layout and scroll frames.
+      Future<void> finishMotion() async {
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
       for (var i = 0; i < 20; i++) {
         store.saveTurn('history-$i', 'completed', [
           ModelMessage(
@@ -408,10 +417,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       unawaited(c.send('new question', toolsEnabled: false));
-      await tester.pumpAndSettle();
+      await finishMotion();
       final list = find.byType(CustomScrollView);
       await tester.drag(list, const Offset(0, 650));
-      await tester.pumpAndSettle();
+      await finishMotion();
       final before = ui.anchorFor('panel');
       expect(before, isNotNull);
       expect(before!.atBottom, false);
@@ -425,15 +434,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.pumpAndSettle();
+      await finishMotion();
       expect(position.pixels, closeTo(pixels, 1));
       await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
+      await finishMotion();
       await tester.tap(find.text('Expand on Home'));
-      await tester.pumpAndSettle();
+      await finishMotion();
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(host(view(c, controller: ui)));
-      await tester.pumpAndSettle();
+      await finishMotion();
       expect(ui.anchorFor('home')!.messageId, before.messageId);
       expect(
         find
@@ -484,6 +493,95 @@ void main() {
     expect(position.extentAfter, lessThan(1));
     await tester.pumpWidget(const SizedBox());
     ui.dispose();
+    c.dispose();
+  });
+  testWidgets(
+    'consecutive tools fold into a nested list and keep text boundaries',
+    (tester) async {
+      final c = coordinator(FakeModel((_) => const Stream.empty()));
+      c.turns.add(
+        ConversationTurn('grouped', [
+          const ModelMessage(
+            'assistant',
+            '',
+            id: 'calls',
+            calls: [
+              ModelToolCall('one', 'first_tool', '{}'),
+              ModelToolCall('two', 'second_tool', '{}'),
+            ],
+          ),
+          const ModelMessage('tool', '{"status":"success"}', callId: 'one'),
+          const ModelMessage('tool', '{"status":"success"}', callId: 'two'),
+          const ModelMessage('assistant', 'Results are ready.', id: 'reply'),
+          const ModelMessage(
+            'assistant',
+            '',
+            id: 'next',
+            calls: [ModelToolCall('three', 'third_tool', '{}')],
+          ),
+          const ModelMessage('tool', '{"status":"success"}', callId: 'three'),
+        ], status: 'completed'),
+      );
+      await tester.pumpWidget(host(view(c)));
+      await tester.pumpAndSettle();
+      expect(find.text('Tool calls · 2'), findsOneWidget);
+      expect(find.text('First tool'), findsNothing);
+      expect(find.text('Second tool'), findsNothing);
+      expect(find.text('Third tool'), findsOneWidget);
+      expect(find.text('Results are ready.'), findsOneWidget);
+      await tester.tap(find.text('Tool calls · 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('First tool'), findsOneWidget);
+      expect(find.text('Second tool'), findsOneWidget);
+      expect(find.text('Tool input'), findsNothing);
+      await tester.tap(find.text('First tool'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('"status"'), findsOneWidget);
+      await tester.tap(find.text('Tool calls · 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('First tool'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    },
+  );
+  testWidgets('expanded tool group survives new calls and stops shimmering', (
+    tester,
+  ) async {
+    final c = coordinator(FakeModel((_) => const Stream.empty()));
+    final turn = ConversationTurn('live-group', []);
+    Widget group(int count, AiToolPhase phase) => host(
+      AiToolExecutionGroup(
+        coordinator: c,
+        parts: List.generate(
+          count,
+          (i) => AiChatPart(
+            id: 'call-$i',
+            turn: turn,
+            kind: AiPartKind.tool,
+            tool: 'lookup_$i',
+            phase: phase,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(group(2, AiToolPhase.running));
+    expect(find.text('Lookup 0'), findsNothing);
+    expect(tester.widget<AiShimmer>(find.byType(AiShimmer)).enabled, isTrue);
+    await tester.tap(find.text('Tool calls · 2'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Lookup 0'), findsOneWidget);
+    await tester.pumpWidget(group(3, AiToolPhase.success));
+    await tester.pumpAndSettle();
+    expect(find.text('Tool calls · 3'), findsOneWidget);
+    expect(find.text('Lookup 0'), findsOneWidget);
+    expect(find.text('Lookup 2'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<AiShimmer>(find.byType(AiShimmer))
+          .every((w) => !w.enabled),
+      isTrue,
+    );
+    await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
   test('reused model call IDs keep distinct host cards and confirmation identities', () async {

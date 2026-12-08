@@ -798,6 +798,10 @@
   "plStatistics": "统计信息",
   "plStatsAudio": "音频块 播放/丢失",
   "plStatsDemux": "解复用码率",
+  "plStatsDecoding": "视频解码",
+  "plDecodingHardware": "硬解",
+  "plDecodingSoftware": "软解",
+  "plDecodingUnknown": "暂未获取",
   "plStatsFrames": "帧 显示/丢失",
   "plStatsInput": "输入码率",
   "plStatsOverlay": "统计浮层",
@@ -1981,5 +1985,14 @@
   "videoCacheUnavailable": "暂不可用",
   "plInfoDynamicRange": "片源动态范围",
   "plInfoVideoOutput": "显示输出",
-  "plInfoRenderer": "视频渲染器"
+  "plInfoRenderer": "视频渲染器",
+  "aiToolCallsSummary": "工具调用 · {count}",
+  "@aiToolCallsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReasoningDetails": "推理过程"
 }

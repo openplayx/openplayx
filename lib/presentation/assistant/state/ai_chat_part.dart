@@ -1,6 +1,6 @@
 import '../../../assistant/conversation/conversation_coordinator.dart';
 
-enum AiPartKind { text, reasoning, tool, activity, error }
+enum AiPartKind { text, reasoning, tool, toolGroup, activity, error }
 
 enum AiToolPhase { preparing, running, waiting, success, failed, cancelled }
 
@@ -22,7 +22,9 @@ class AiChatPart {
     this.duration,
     this.rawArguments = '',
     this.rawResult = '',
+    this.children = const [],
   });
+  final List<AiChatPart> children;
   final String id;
   final ConversationTurn turn;
   final AiPartKind kind;
@@ -46,5 +48,5 @@ class AiChatPart {
   /// the step's details panel (shown only when the user opens it).
   final String rawArguments, rawResult;
   String get revision =>
-      '$text|$streaming|$tool|$phase|$data|$progress|${confirmation?.id}|$duration|$rawResult';
+      '$text|$streaming|$tool|$phase|$data|$progress|${confirmation?.id}|$duration|$rawResult|${children.map((p) => p.revision).join(';')}';
 }

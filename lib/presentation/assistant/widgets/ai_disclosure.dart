@@ -81,27 +81,6 @@ class _AiShimmerState extends State<AiShimmer>
   }
 }
 
-/// Small ring spinner with a faint track.
-class AiSpinner extends StatelessWidget {
-  const AiSpinner({super.key, this.size = 14});
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    final color = ShadTheme.of(context).colorScheme.mutedForeground;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return Icon(AppIcons.loading, size: size, color: color);
-    }
-    return SizedBox.square(
-      dimension: size,
-      child: CircularProgressIndicator(
-        strokeWidth: 2,
-        color: color,
-        backgroundColor: color.withValues(alpha: 0.25),
-      ),
-    );
-  }
-}
-
 /// A one-line muted header that folds a body open below it: the shape used
 /// for reasoning and tool steps. [trailing] replaces the chevron (e.g. with
 /// approve / deny buttons); without a [body] there is nothing to toggle.

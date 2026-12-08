@@ -111,10 +111,7 @@ class AiTextMessage extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 32),
           child: streaming
-              ? Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(l.aiReplying, style: theme.textTheme.muted),
-                )
+              ? const SizedBox.shrink()
               : Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Tooltip(

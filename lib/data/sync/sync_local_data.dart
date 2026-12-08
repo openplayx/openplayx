@@ -45,6 +45,30 @@ extension LocalSpaceData on AccountSyncService {
     captureSourceEditClock(id, time);
   }
 
+  /// Apply an explicit connection switch to the local Space view immediately.
+  /// Listing queries also honor that view, so waiting for source reconciliation
+  /// over the network would leave a re-enabled connection's media hidden.
+  void setSourceEnabled(String source, bool enabled) {
+    final owner = accountId;
+    if (_closed || owner == null) return;
+    final binding = store.get(owner, 'source_binding', source);
+    if (binding == null) return;
+    final clock = ConfigurationDatabase.readSetting(
+      configuration,
+      'source_edit_clocks',
+      source,
+    );
+    _stageConfig(
+      'source:${binding['source_uid']}',
+      {'scan_enabled': enabled},
+      latestOnly: true,
+      occurredAt: clock is Map ? clock['time'] as int? : null,
+      clockId: clock is Map ? clock['id'] as String? : null,
+    );
+    _notifyDataChanged();
+    _scheduleDataSync();
+  }
+
   /// Adds or removes an administrator's folder in the shared scope of a
   /// Connector source. Saved locally first, with its own clock: the scan that
   /// follows already sees the new scope, also offline.

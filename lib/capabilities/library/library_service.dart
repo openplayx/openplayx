@@ -207,6 +207,9 @@ class LibraryService {
           unawaited(removeFileSourcesOf(id).catchError((Object _) {}));
         case SourceDirectoryChanged():
         case SourceEnabledChanged():
+          if (change case SourceEnabledChanged(:final id, :final enabled)) {
+            _sync.setSourceEnabled(id, enabled);
+          }
           _sync.accountChanged();
           _sync.requestDataSync();
           notifyChanged();

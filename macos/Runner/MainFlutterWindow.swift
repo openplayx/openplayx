@@ -1,4 +1,5 @@
 import Cocoa
+import Darwin
 import IOKit.pwr_mgt
 // FlutterMethodNotImplemented is a constant sentinel that C exports as a
 // mutable global; @preconcurrency keeps references to it from being flagged.
@@ -257,6 +258,12 @@ class MainFlutterWindow: NSWindow {
           result((attrs[.systemFreeSize] as? NSNumber)?.int64Value)
         } catch { result(FlutterError(code: "storage_unavailable", message: "Unable to check cache space", details: nil)) }
       }
+    FlutterMethodChannel(name: "openplayx/local_network", binaryMessenger: flutterViewController.engine.binaryMessenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "request" else { result(FlutterMethodNotImplemented); return }
+        requestLocalNetworkAccess()
+        result(nil)
+      }
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
@@ -479,6 +486,38 @@ final class PictureInPictureWindowChannel: NSObject {
     if restoreFullscreen {
       restoreFullscreen = false
       FullScreenGuard.shared.request(window, fullScreen: true)
+    }
+  }
+}
+
+// Best-effort LAN privacy trigger following Apple TN3179. Connecting UDP
+// sends no packets; the OS owns the prompt and remembers the user's decision.
+private func requestLocalNetworkAccess() {
+  var interfaces: UnsafeMutablePointer<ifaddrs>?
+  guard getifaddrs(&interfaces) == 0, let first = interfaces else { return }
+  defer { freeifaddrs(first) }
+  for entry in sequence(first: first, next: { $0.pointee.ifa_next }) {
+    guard entry.pointee.ifa_flags & UInt32(IFF_BROADCAST) != 0,
+          let raw = entry.pointee.ifa_addr,
+          raw.pointee.sa_family == UInt8(AF_INET6),
+          Int(raw.pointee.sa_len) >= MemoryLayout<sockaddr_in6>.size else { continue }
+    let original = UnsafeRawPointer(raw).load(as: sockaddr_in6.self)
+    let bytes = original.sin6_addr.__u6_addr.__u6_addr8
+    guard bytes.0 == 0xfe, bytes.1 & 0xc0 == 0x80 else { continue }
+    for _ in 0..<2 {
+      var address = original
+      address.sin6_port = UInt16(9).bigEndian
+      withUnsafeMutableBytes(of: &address.sin6_addr) { buffer in
+        for index in 8..<16 { buffer[index] = UInt8.random(in: 0...255) }
+      }
+      let descriptor = socket(AF_INET6, SOCK_DGRAM, 0)
+      guard descriptor >= 0 else { continue }
+      withUnsafePointer(to: address) { pointer in
+        pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          _ = connect(descriptor, $0, socklen_t($0.pointee.sa_len))
+        }
+      }
+      close(descriptor)
     }
   }
 }

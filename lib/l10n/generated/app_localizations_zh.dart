@@ -2136,6 +2136,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plStatsDemux => '解复用码率';
 
   @override
+  String get plStatsDecoding => '视频解码';
+
+  @override
+  String get plDecodingHardware => '硬解';
+
+  @override
+  String get plDecodingSoftware => '软解';
+
+  @override
+  String get plDecodingUnknown => '暂未获取';
+
+  @override
   String get plStatsFrames => '帧 显示/丢失';
 
   @override
@@ -5717,6 +5729,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plInfoRenderer => '视频渲染器';
+
+  @override
+  String aiToolCallsSummary(int count) {
+    return '工具调用 · $count';
+  }
+
+  @override
+  String get aiReasoningDetails => '推理过程';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -7850,6 +7870,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plStatsDemux => '解复用码率';
 
   @override
+  String get plStatsDecoding => '视频解码';
+
+  @override
+  String get plDecodingHardware => '硬解';
+
+  @override
+  String get plDecodingSoftware => '软解';
+
+  @override
+  String get plDecodingUnknown => '暂未获取';
+
+  @override
   String get plStatsFrames => '帧 显示/丢失';
 
   @override
@@ -11431,6 +11463,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plInfoRenderer => '视频渲染器';
+
+  @override
+  String aiToolCallsSummary(int count) {
+    return '工具调用 · $count';
+  }
+
+  @override
+  String get aiReasoningDetails => '推理过程';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -13563,6 +13603,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plStatsDemux => '解多工位元率';
+
+  @override
+  String get plStatsDecoding => '影片解碼';
+
+  @override
+  String get plDecodingHardware => '硬體解碼';
+
+  @override
+  String get plDecodingSoftware => '軟體解碼';
+
+  @override
+  String get plDecodingUnknown => '暫未取得';
 
   @override
   String get plStatsFrames => '影格 顯示/遺失';
@@ -17147,4 +17199,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plInfoRenderer => '影片渲染器';
+
+  @override
+  String aiToolCallsSummary(int count) {
+    return '工具呼叫 · $count';
+  }
+
+  @override
+  String get aiReasoningDetails => '推理過程';
 }

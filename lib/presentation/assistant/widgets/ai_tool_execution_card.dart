@@ -8,7 +8,6 @@ import '../../../assistant/conversation/conversation_coordinator.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../state/ai_chat_part.dart';
 import '../state/ai_tool_labels.dart';
-import 'ai_activity.dart';
 import 'ai_disclosure.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/components/feedback/app_feedback.dart';
@@ -120,7 +119,11 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
   Widget _statusIcon(AiToolPhase phase, ShadThemeData theme) {
     final colors = theme.colorScheme;
     return switch (phase) {
-      AiToolPhase.preparing || AiToolPhase.running => const AiSpinner(),
+      AiToolPhase.preparing || AiToolPhase.running => Icon(
+        AppIcons.tool,
+        size: 15,
+        color: colors.mutedForeground,
+      ),
       AiToolPhase.success => Icon(
         AppIcons.success,
         size: 15,
@@ -519,24 +522,7 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
           active:
               phase == AiToolPhase.preparing || phase == AiToolPhase.running,
           leading: _statusIcon(phase, theme),
-          label: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: AiToolLabels.toolStep(context, phase, name)),
-                if (phase == AiToolPhase.running)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 6),
-                      child: AiElapsed(
-                        since: p.turn.activitySince,
-                        style: muted.copyWith(fontSize: 12),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          label: Text(AiToolLabels.toolStep(context, phase, name)),
           trailing: decide,
           body: body,
         ),
