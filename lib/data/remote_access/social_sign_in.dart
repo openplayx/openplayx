@@ -39,21 +39,30 @@ class SocialSignInException implements Exception {
 abstract final class SocialSignIn {
   /// Google uses the same public iOS-type client (and its reverse-client-ID
   /// callback scheme) as Google Drive unless a separate one is configured.
-  static String get googleClientId =>
-      const String.fromEnvironment('GOOGLE_SIGNIN_CLIENT_ID').isNotEmpty
-      ? const String.fromEnvironment('GOOGLE_SIGNIN_CLIENT_ID')
-      : const String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID');
+  static String get googleClientId {
+    if (const bool.hasEnvironment('GOOGLE_SIGNIN_CLIENT_ID')) {
+      return const String.fromEnvironment('GOOGLE_SIGNIN_CLIENT_ID');
+    }
+    if (const bool.hasEnvironment('GOOGLE_DRIVE_CLIENT_ID')) {
+      return const String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID');
+    }
+    return CloudOAuthApp.defaultGoogleClientId;
+  }
 
   static bool get googleAvailable =>
       googleClientId.isNotEmpty &&
       (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
   /// Native Sign in with Apple only; tvOS reports a different OS name.
-  /// Builds opt in with APPLE_SIGNIN=true once the App ID has the Sign in
-  /// with Apple capability and the entitlement is in the signed build.
+  /// iOS enables it by default now that `com.openplayx.client` has the
+  /// capability and entitlement (can still opt out with APPLE_SIGNIN=false).
+  /// Direct-distribution macOS Developer ID profiles cannot grant the
+  /// applesignin entitlement, so macOS stays opt-in via APPLE_SIGNIN=true
+  /// (for Mac App Store builds).
   static bool get appleAvailable =>
-      const bool.fromEnvironment('APPLE_SIGNIN') &&
-      (Platform.isIOS || Platform.isMacOS);
+      (Platform.isIOS &&
+          const bool.fromEnvironment('APPLE_SIGNIN', defaultValue: true)) ||
+      (Platform.isMacOS && const bool.fromEnvironment('APPLE_SIGNIN'));
 
   static bool available(SocialProvider provider) => switch (provider) {
     SocialProvider.google => googleAvailable,
