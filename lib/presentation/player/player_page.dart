@@ -125,6 +125,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   AppLocalizations get l => AppLocalizations.of(context);
   PlayerPrefs get _prefs => widget.prefs;
   late final PlayerBackend _backend;
+  final _videoSize = ValueNotifier<Size?>(null);
+  void _syncVideoSize() {
+    final size = _backend.value.videoSize;
+    if (_videoSize.value != size) _videoSize.value = size;
+  }
   late final SourceManager _sources;
   late final WindowFullscreen _window;
   late final PictureInPictureController _pip;
@@ -807,6 +812,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _backend = widget.backend ?? createPlayerBackend();
+    _videoSize.value = _backend.value.videoSize;
+    _backend.addListener(_syncVideoSize);
     _sources = widget.sourceManager ?? SourceManager();
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
@@ -1162,6 +1169,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _feedbackTimer?.cancel();
     _unlockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _backend.removeListener(_syncVideoSize);
+    _videoSize.dispose();
     _backend.dispose();
     unawaited(
       recordDiagnosticBreadcrumb('player_view', 'backend_dispose_called'),
@@ -1751,8 +1760,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     fit: StackFit.expand,
     children: [
       IgnorePointer(
-        child: ValueListenableBuilder<PlayerSnapshot>(
-          valueListenable: _backend,
+        child: ValueListenableBuilder<Size?>(
+          valueListenable: _videoSize,
           builder: (context, _, _) => _video(),
         ),
       ),

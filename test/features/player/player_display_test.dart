@@ -452,4 +452,53 @@ void main() {
       lessThanOrEqualTo(screen.height - insets.bottom),
     );
   });
+
+  testWidgets('position ticks do not rebuild the video view when size is stable', (
+    tester,
+  ) async {
+    var videoBuilds = 0;
+    final backend = _CountingVideoBackend(() => videoBuilds++);
+    await tester.pumpWidget(
+      OpenPlayXApp(
+        home: PlayerPage(
+          backend: backend,
+          pickMedia: () async => LocalMedia(
+            Uri.parse('https://example.test/demo.mp4'),
+            'demo.mp4',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    backend.value = const PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      position: Duration(seconds: 1),
+      duration: Duration(seconds: 60),
+      videoSize: Size(1280, 720),
+    );
+    await tester.pump();
+    final buildsAfterResize = videoBuilds;
+
+    for (var i = 2; i <= 6; i++) {
+      backend.value = PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        position: Duration(seconds: i),
+        duration: const Duration(seconds: 60),
+        videoSize: const Size(1280, 720),
+      );
+      await tester.pump();
+    }
+    expect(videoBuilds, buildsAfterResize);
+  });
+}
+
+class _CountingVideoBackend extends FakeBackend {
+  _CountingVideoBackend(this.onBuildVideo);
+  final VoidCallback onBuildVideo;
+
+  @override
+  Widget buildVideo() {
+    onBuildVideo();
+    return super.buildVideo();
+  }
 }
