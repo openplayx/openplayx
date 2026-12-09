@@ -53,16 +53,30 @@ abstract final class SocialSignIn {
       googleClientId.isNotEmpty &&
       (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
-  /// Native Sign in with Apple only; tvOS reports a different OS name.
-  /// iOS enables it by default now that `com.openplayx.client` has the
-  /// capability and entitlement (can still opt out with APPLE_SIGNIN=false).
-  /// Direct-distribution macOS Developer ID profiles cannot grant the
-  /// applesignin entitlement, so macOS stays opt-in via APPLE_SIGNIN=true
-  /// (for Mac App Store builds).
+  /// Apple Web Services ID used for Sign in with Apple on macOS (Developer ID
+  /// direct distribution) and Android, where the native applesignin
+  /// entitlement is unavailable.
+  static const defaultAppleWebClientId = 'com.openplayx.web';
+  static const defaultAppleWebRedirectUri =
+      'https://openplayx.com/account/oauth/app-callback';
+  static const appleCallbackScheme = 'com.openplayx.client';
+
+  static String get appleWebClientId => const String.fromEnvironment(
+    'APPLE_WEB_CLIENT_ID',
+    defaultValue: defaultAppleWebClientId,
+  );
+
+  static String get appleWebRedirectUri => const String.fromEnvironment(
+    'APPLE_WEB_REDIRECT_URI',
+    defaultValue: defaultAppleWebRedirectUri,
+  );
+
+  /// iOS uses native Sign in with Apple; macOS and Android use Apple's Web
+  /// OAuth flow via the `com.openplayx.web` Services ID and the stateless
+  /// `/account/oauth/app-callback` relay. Opt out with APPLE_SIGNIN=false.
   static bool get appleAvailable =>
-      (Platform.isIOS &&
-          const bool.fromEnvironment('APPLE_SIGNIN', defaultValue: true)) ||
-      (Platform.isMacOS && const bool.fromEnvironment('APPLE_SIGNIN'));
+      const bool.fromEnvironment('APPLE_SIGNIN', defaultValue: true) &&
+      (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
   static bool available(SocialProvider provider) => switch (provider) {
     SocialProvider.google => googleAvailable,
@@ -80,7 +94,10 @@ abstract final class SocialSignIn {
         SocialProvider.apple => _apple(),
       };
 
-  static Future<SocialCredential?> _apple() async {
+  static Future<SocialCredential?> _apple() =>
+      Platform.isIOS ? _appleNative() : _appleWeb();
+
+  static Future<SocialCredential?> _appleNative() async {
     final nonce = _random();
     try {
       final credential = await SignInWithApple.getAppleIDCredential(
@@ -110,6 +127,77 @@ abstract final class SocialSignIn {
       if (e.code == AuthorizationErrorCode.canceled) return null;
       throw const SocialSignInException('oauth_failed');
     }
+  }
+
+  static Future<SocialCredential?> _appleWeb() async {
+    final clientId = appleWebClientId;
+    if (clientId.isEmpty) {
+      throw const SocialSignInException('oauth_not_configured');
+    }
+    final state = _random(), nonce = _random();
+    final login = Uri.https('appleid.apple.com', '/auth/authorize', {
+      'client_id': clientId,
+      'response_type': 'code id_token',
+      'response_mode': 'form_post',
+      'scope': 'name email',
+      'redirect_uri': appleWebRedirectUri,
+      'state': state,
+      'nonce': nonce,
+    });
+    final String callback;
+    try {
+      callback = await FlutterWebAuth2.authenticate(
+        url: login.toString(),
+        callbackUrlScheme: appleCallbackScheme,
+        options: const FlutterWebAuth2Options(
+          preferEphemeral: true,
+          useWebview: false,
+        ),
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED' || e.code == 'cancelled') return null;
+      throw const SocialSignInException('oauth_failed');
+    }
+    return parseAppleWebCallback(callback, expectedState: state, nonce: nonce);
+  }
+
+  static SocialCredential? parseAppleWebCallback(
+    String callback, {
+    required String expectedState,
+    required String nonce,
+  }) {
+    final uri = Uri.parse(callback);
+    if (uri.scheme != appleCallbackScheme ||
+        uri.host != 'oauth' ||
+        uri.path != '/apple') {
+      throw const SocialSignInException('oauth_failed');
+    }
+    final params = uri.fragment.isNotEmpty
+        ? Uri.splitQueryString(uri.fragment)
+        : uri.queryParameters;
+    if (params['state'] != expectedState) {
+      throw const SocialSignInException('oauth_failed');
+    }
+    final err = params['error'];
+    if (err != null && err.isNotEmpty) {
+      if (err == 'user_cancelled_authorize' || err == 'access_denied') {
+        return null;
+      }
+      throw const SocialSignInException('oauth_failed');
+    }
+    final idToken = params['id_token'];
+    if (idToken == null || idToken.isEmpty) {
+      throw const SocialSignInException('oauth_failed');
+    }
+    final displayName = params['display_name']?.trim();
+    return SocialCredential(
+      SocialProvider.apple,
+      idToken,
+      nonce: nonce,
+      displayName: (displayName == null || displayName.isEmpty)
+          ? null
+          : displayName,
+    );
   }
 
   static Future<SocialCredential?> _google() async {
