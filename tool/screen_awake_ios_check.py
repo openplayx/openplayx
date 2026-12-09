@@ -21,7 +21,7 @@ def main():
     parser.add_argument('--app', required=True, type=Path)
     parser.add_argument('--attach', action='store_true', help='Observe a probe already opened manually after unlocking')
     parser.add_argument('--record-only', action='store_true', help='Collect evidence without treating backlight API results as an acceptance verdict')
-    parser.add_argument('--package', default='com.openplayx.app')
+    parser.add_argument('--package', default='com.openplayx.client')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

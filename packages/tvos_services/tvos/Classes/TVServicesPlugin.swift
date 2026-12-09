@@ -7,7 +7,7 @@ import BackgroundTasks
 
 public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevicePickerViewControllerDelegate {
   public static var registerBackgroundPlugins: ((FlutterPluginRegistry) -> Void)?
-  private static let taskID = "com.openplayx.app.metadata"
+  private static let taskID = "com.openplayx.client.metadata"
   private static var engine: FlutterEngine?
   private static var channel: FlutterMethodChannel?
   private var authentication: ASWebAuthenticationSession?

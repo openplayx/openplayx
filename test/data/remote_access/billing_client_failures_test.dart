@@ -339,7 +339,7 @@ void main() {
     final purchase = GooglePlayPurchaseDetails.fromPurchase(
       const play.PurchaseWrapper(
         orderId: 'order',
-        packageName: 'com.openplayx.app',
+        packageName: 'com.openplayx.client',
         purchaseTime: 123,
         purchaseToken: 'owned-token',
         signature: 'signature',

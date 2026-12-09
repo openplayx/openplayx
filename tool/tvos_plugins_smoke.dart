@@ -50,7 +50,7 @@ Future<void> main() async {
       await const MethodChannel('flutter_web_auth_2')
           .invokeMethod<String>('authenticate', {
             'url': 'file:///not-permitted',
-            'callbackUrlScheme': 'com.openplayx.app',
+            'callbackUrlScheme': 'com.openplayx.client',
           });
       throw StateError('Invalid OAuth URL accepted');
     } on PlatformException catch (e) {

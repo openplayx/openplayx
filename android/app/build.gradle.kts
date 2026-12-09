@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = providers.gradleProperty("openplayxApplicationId").getOrElse("com.openplayx.app")
+        applicationId = providers.gradleProperty("openplayxApplicationId").getOrElse("com.openplayx.client")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // vlc_player 2.1.2 要求 Android API 29（Android 10）及以上，高于 Flutter 默认的 24。
@@ -41,7 +41,7 @@ android {
             ?.takeIf { it.isNotEmpty() }
         manifestPlaceholders["googleDriveScheme"] =
             googleClient?.let { "com.googleusercontent.apps.$it" }
-                ?: "com.openplayx.app.googledrive"
+                ?: "com.openplayx.client.googledrive"
     }
 
     // Compress native libraries inside the APK. AGP's default (minSdk >= 23) stores them

@@ -59,7 +59,7 @@ values, not secrets; real account credentials must not be committed.
 
 1. Register a Microsoft identity public/native app supporting personal accounts.
 2. Register the native redirect URI used by the build. The default is
-   `com.openplayx.app://oauth/onedrive`.
+   `com.openplayx.client://oauth/onedrive`.
 3. Grant delegated `Files.Read` and `offline_access`. The adapter uses the
    `/consumers` authority and rejects drives whose `driveType` is not `personal`.
 4. Set `ONEDRIVE_CLIENT_ID` when building. If the registered redirect differs,
@@ -71,7 +71,7 @@ values, not secrets; real account credentials must not be committed.
 2. Enable only `files.metadata.read` and `files.content.read`; allow public
    clients/PKCE. Request offline access to obtain a refresh token.
 3. Register the exact redirect used by the build. The default is
-   `com.openplayx.app://oauth/dropbox`. Validate the URI in the actual console
+   `com.openplayx.client://oauth/dropbox`. Validate the URI in the actual console
    and on each target platform before release. If registration requires a
    different URI, update the build setting and native handling together.
 4. Set `DROPBOX_CLIENT_ID` (the app key); optionally `DROPBOX_REDIRECT_URI`.
@@ -83,7 +83,7 @@ values, not secrets; real account credentials must not be committed.
    OAuth consent screen with the restricted scope
    `https://www.googleapis.com/auth/drive.readonly` (browsing existing files
    needs it; `drive.file` only sees files the app created).
-2. Create an OAuth client of type **iOS** with bundle ID `com.openplayx.app`.
+2. Create an OAuth client of type **iOS** with bundle ID `com.openplayx.client`.
    Its reverse client ID scheme is the redirect on every platform:
    `com.googleusercontent.apps.<id>:/oauth2redirect`. No client secret is used.
 3. Set `GOOGLE_DRIVE_CLIENT_ID` (the full `….apps.googleusercontent.com` ID).
@@ -108,12 +108,12 @@ It never falls back to a password/token or asks users for a developer secret.
 ### Platforms
 
 - macOS/iOS use `ASWebAuthenticationSession`; Android uses the system browser
-  auth flow. Android's callback activity handles `com.openplayx.app` and the
+  auth flow. Android's callback activity handles `com.openplayx.client` and the
   Dart callback verifier additionally checks exact host/path, state, duplicate
   parameters and errors. iOS/macOS authentication sessions handle the custom
   callback scheme directly. No login embedded in the app is used.
 - macOS already has Keychain access entitlements. iOS Runner now declares
-  its Keychain group. Signing/provisioning must match `com.openplayx.app`.
+  its Keychain group. Signing/provisioning must match `com.openplayx.client`.
 - The project uses Android Gradle Plugin 9. The OAuth plugin is pinned to
   `flutter_web_auth_2 6.0.0-alpha.11`, which supports built-in Kotlin. This is
   a prerelease dependency and requires native platform regression before release.

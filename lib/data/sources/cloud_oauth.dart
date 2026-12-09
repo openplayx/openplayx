@@ -32,7 +32,7 @@ class CloudOAuthApp {
   ) => Uri.parse(switch (kind) {
     SourceKind.onedrive => const String.fromEnvironment(
       'ONEDRIVE_REDIRECT_URI',
-      defaultValue: 'com.openplayx.app://oauth/onedrive',
+      defaultValue: 'com.openplayx.client://oauth/onedrive',
     ),
     SourceKind.googledrive =>
       const String.fromEnvironment('GOOGLE_DRIVE_REDIRECT_URI').isNotEmpty
@@ -41,10 +41,10 @@ class CloudOAuthApp {
           ? 'com.googleusercontent.apps.'
                 '${clientId.substring(0, clientId.length - _googleSuffix.length)}'
                 ':/oauth2redirect'
-          : 'com.openplayx.app://oauth/googledrive',
+          : 'com.openplayx.client://oauth/googledrive',
     _ => const String.fromEnvironment(
       'DROPBOX_REDIRECT_URI',
-      defaultValue: 'com.openplayx.app://oauth/dropbox',
+      defaultValue: 'com.openplayx.client://oauth/dropbox',
     ),
   });
   static const _googleSuffix = '.apps.googleusercontent.com';

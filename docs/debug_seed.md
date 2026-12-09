@@ -42,10 +42,10 @@ make seed-check
 
 | 平台 | 位置 |
 |---|---|
-| macOS | `~/Library/Application Support/com.openplayx.app/`（debug 构建未开沙盒） |
-| iOS 模拟器 | `xcrun simctl get_app_container booted com.openplayx.app data` 下的 `Library/Application Support/` |
+| macOS | `~/Library/Application Support/com.openplayx.client/`（debug 构建未开沙盒） |
+| iOS 模拟器 | `xcrun simctl get_app_container booted com.openplayx.client data` 下的 `Library/Application Support/` |
 | Android | 应用的 `files/`，经 `adb push` + `run-as`，需 debuggable 构建；多台设备用 `ANDROID_SERIAL` 选择 |
-| Linux | `$XDG_DATA_HOME`（默认 `~/.local/share`）`/com.openplayx.app/` |
+| Linux | `$XDG_DATA_HOME`（默认 `~/.local/share`）`/com.openplayx.client/` |
 | Windows | `%APPDATA%\com.openplayx\openplayx\` |
 
 iOS 真机没有可写入的位置，用 `make run-seeded` 或 `make ios-install-seeded`。
@@ -54,7 +54,7 @@ iOS 真机没有可写入的位置，用 `make run-seeded` 或 `make ios-install
 
 - 安装包里带着 seed 的全部凭据，只装在自己的设备上，不要分发。
 - 每次构建前会删除 `build/ios`。在 release 和 profile 之间复用它，会让 `Flutter.framework` 在签名后被改动，设备拒绝安装（`integrity could not be verified`）。
-- `debugPrint` 的导入日志在真机上传不到 Mac（`devicectl ... --console` 看不到），所以每次导入的结果另写一份到 App 支持目录下的 `debug-seed.log`（非 release 构建）。取回查看：`xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.openplayx.app --source "Library/Application Support/debug-seed.log" --destination debug-seed.log`。每次启动覆盖重写；seed 内容没变时记为 `unchanged since last import, skipped`。
+- `debugPrint` 的导入日志在真机上传不到 Mac（`devicectl ... --console` 看不到），所以每次导入的结果另写一份到 App 支持目录下的 `debug-seed.log`（非 release 构建）。取回查看：`xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.openplayx.client --source "Library/Application Support/debug-seed.log" --destination debug-seed.log`。每次启动覆盖重写；seed 内容没变时记为 `unchanged since last import, skipped`。
 
 ## 导入规则
 

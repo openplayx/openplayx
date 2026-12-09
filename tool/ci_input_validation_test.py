@@ -56,8 +56,8 @@ class PowerSampleInputValidationTest(unittest.TestCase):
             '00008020-001234567890002E',
         )
         self.assertEqual(
-            validate_identifier('com.openplayx.app', '--package'),
-            'com.openplayx.app',
+            validate_identifier('com.openplayx.client', '--package'),
+            'com.openplayx.client',
         )
         for bad in ['', '--help', '-d', 'device;id', 'a b', '../etc']:
             with self.subTest(bad=bad), self.assertRaises(ValueError):

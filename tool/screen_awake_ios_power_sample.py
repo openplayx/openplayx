@@ -47,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', required=True)
     parser.add_argument('--directory', required=True, type=Path)
-    parser.add_argument('--package', default='com.openplayx.app')
+    parser.add_argument('--package', default='com.openplayx.client')
     parser.add_argument('--cli-json', default='["pymobiledevice3"]', help='JSON argv prefix, e.g. ["uvx","pymobiledevice3"]')
     args = parser.parse_args()
     try:

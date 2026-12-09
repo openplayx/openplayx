@@ -11,7 +11,7 @@ void main() {
   ) async {
     PackageInfo.setMockInitialValues(
       appName: 'OpenPlayX',
-      packageName: 'com.openplayx.app',
+      packageName: 'com.openplayx.client',
       version: '0.0.5',
       buildNumber: '5',
       buildSignature: '',
