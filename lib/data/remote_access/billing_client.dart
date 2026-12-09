@@ -75,6 +75,7 @@ class BillingClient extends ChangeNotifier {
       return providerOverride == 'stripe' ? null : providerOverride;
     }
     if (Platform.isIOS ||
+        Platform.operatingSystem == 'tvos' ||
         Platform.isMacOS &&
             const bool.fromEnvironment('OPENPLAYX_STORE_BILLING')) {
       return 'apple';

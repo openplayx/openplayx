@@ -42,6 +42,13 @@ Dart 3.14.0 and Xcode 27.2.
   store installs them into writable cache and restores them if tvOS purges it.
   Other catalogue models remain downloadable.
 
+- Native StoreKit purchases through `packages/in_app_purchase_storekit_tvos`, the
+  tvOS build of in_app_purchase_storekit 0.4.17. Dart keeps using `in_app_purchase`
+  as on iOS (flutter-tvos reports `TargetPlatform.iOS`); tvOS uses the `apple`
+  billing provider with the same bundle ID and server-created purchase intents.
+  The App Store's subscription-management and offer-code sheets do not exist on
+  tvOS. Sandbox purchase, restore, renewal and refund on Apple TV are unverified.
+
 Physical Apple TV installation, OS-scheduled task execution, nearby-device OAuth,
 Continuity microphone capture and physical remote interaction remain unverified.
 The APIs and plugins are compiled and wired; this is not a claim of hardware tests.
@@ -102,6 +109,10 @@ Hardware-dependent checks are reported explicitly, not fabricated as passed.
 ```sh
 flutter-tvos run -d <Apple-TV-simulator-id> -t tool/tvos_plugins_smoke.dart
 ```
+
+`tool/tvos_billing_smoke.dart` checks that the native StoreKit plugin answers
+(`isAvailable` and a product query) without purchasing or signing in. The simulator
+has no StoreKit configuration, so an unknown-product response is the expected pass.
 
 Reports are written under `Library/Caches/OpenPlayX/`. tvOS may purge configuration,
 indexes and generated artifacts in that directory; use server sources as the

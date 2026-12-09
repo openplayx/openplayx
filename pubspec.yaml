@@ -44,6 +44,8 @@ dependencies:
     path: packages/tvos_services
   vlc_player_tvos:
     path: packages/vlc_player_tvos
+  in_app_purchase_storekit_tvos:
+    path: packages/in_app_purchase_storekit_tvos
   path_provider_tvos:
     git:
       url: https://github.com/fluttertv/plugins.git

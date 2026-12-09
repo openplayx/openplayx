@@ -1,0 +1,19 @@
+name: in_app_purchase_storekit_tvos
+description: "tvOS native registration for in_app_purchase_storekit."
+version: 0.4.17
+homepage: https://github.com/openplayx/openplayx
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.13.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      tvos:
+        pluginClass: InAppPurchasePlugin
