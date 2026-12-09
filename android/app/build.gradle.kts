@@ -31,17 +31,27 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Google sign-in redirects only to the reverse client ID scheme, taken
-        // from the GOOGLE_DRIVE_CLIENT_ID dart-define of this build.
-        val googleClient = (project.findProperty("dart-defines") as String?)
+        // from GOOGLE_SIGNIN_CLIENT_ID / GOOGLE_DRIVE_CLIENT_ID dart-defines,
+        // falling back to the default public OpenPlayX iOS OAuth client.
+        val dartDefines = (project.findProperty("dart-defines") as String?)
             ?.split(",")
-            ?.map { String(Base64.getDecoder().decode(it)) }
-            ?.firstOrNull { it.startsWith("GOOGLE_DRIVE_CLIENT_ID=") }
+            ?.mapNotNull {
+                runCatching { String(Base64.getDecoder().decode(it)) }.getOrNull()
+            }
+            ?: emptyList()
+        val googleClient = (
+            dartDefines.firstOrNull { it.startsWith("GOOGLE_SIGNIN_CLIENT_ID=") }
+                ?: dartDefines.firstOrNull { it.startsWith("GOOGLE_DRIVE_CLIENT_ID=") }
+            )
             ?.substringAfter("=")
             ?.removeSuffix(".apps.googleusercontent.com")
-            ?.takeIf { it.isNotEmpty() }
+            ?: "1036011608594-05fgrt9mdu9jolhve40rv7a55gub9v10"
         manifestPlaceholders["googleDriveScheme"] =
-            googleClient?.let { "com.googleusercontent.apps.$it" }
-                ?: "com.openplayx.client.googledrive"
+            if (googleClient.isNotEmpty()) {
+                "com.googleusercontent.apps.$googleClient"
+            } else {
+                "com.openplayx.client.googledrive"
+            }
     }
 
     // Compress native libraries inside the APK. AGP's default (minSdk >= 23) stores them

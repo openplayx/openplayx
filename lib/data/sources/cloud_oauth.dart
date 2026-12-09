@@ -13,16 +13,33 @@ import 'source_config.dart';
 
 /// Public application IDs are supplied by the publisher, never by end users.
 class CloudOAuthApp {
+  /// Public Microsoft Entra native app client ID (PKCE, personal accounts).
+  static const defaultOneDriveClientId = '8ebd85e4-47bb-4a37-b905-ec371f2ed558';
+
+  /// Public iOS-type OAuth client ID (shared across iOS, macOS, and Android).
+  static const defaultGoogleClientId =
+      '1036011608594-05fgrt9mdu9jolhve40rv7a55gub9v10.apps.googleusercontent.com';
+
+  /// Public Dropbox Scoped App key (PKCE, no client secret).
+  static const defaultDropboxClientId = 'ru75cnr96xg9igz';
+
   CloudOAuthApp(this.kind, {String? clientId, Uri? redirect})
     : clientId = clientId ?? _clientId(kind),
       redirect = redirect ?? _redirect(kind, clientId ?? _clientId(kind));
 
   static String _clientId(SourceKind kind) => switch (kind) {
-    SourceKind.onedrive => const String.fromEnvironment('ONEDRIVE_CLIENT_ID'),
-    SourceKind.googledrive => const String.fromEnvironment(
-      'GOOGLE_DRIVE_CLIENT_ID',
-    ),
-    _ => const String.fromEnvironment('DROPBOX_CLIENT_ID'),
+    SourceKind.onedrive =>
+      const bool.hasEnvironment('ONEDRIVE_CLIENT_ID')
+          ? const String.fromEnvironment('ONEDRIVE_CLIENT_ID')
+          : defaultOneDriveClientId,
+    SourceKind.googledrive =>
+      const bool.hasEnvironment('GOOGLE_DRIVE_CLIENT_ID')
+          ? const String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID')
+          : defaultGoogleClientId,
+    _ =>
+      const bool.hasEnvironment('DROPBOX_CLIENT_ID')
+          ? const String.fromEnvironment('DROPBOX_CLIENT_ID')
+          : defaultDropboxClientId,
   };
 
   /// Google accepts only its reverse client ID as a native app scheme.
