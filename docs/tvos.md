@@ -129,7 +129,7 @@ The tvOS 0.0.4 (4) archive was uploaded to App Store Connect on 2026-11-22.
 Upload success is separate from processing, export compliance and beta review;
 check TestFlight before announcing that a build is installable.
 
-For the existing public group, use https://testflight.apple.com/join/dmt8K5er.
+For the existing public group, use https://testflight.apple.com/join/qFCPsKf4.
 Install TestFlight on an iPhone/iPad and the Apple TV, using the same App Store
 account. Accept the invitation on the iPhone/iPad, then open TestFlight on the
 Apple TV and install OpenPlayX when an eligible tvOS build is available. An email
