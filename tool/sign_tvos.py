@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='openplayx-tvos-sign-') as temp:
  text=(temp/'asc-api-key.txt').read_text();key=re.search(r'KEY_ID=([A-Z0-9]{10})',text).group(1);issuer=re.search(r'[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}',text).group(0)
  auth=['-allowProvisioningUpdates','-authenticationKeyPath',str(temp/'asc-api-key.p8'),'-authenticationKeyID',key,'-authenticationKeyIssuerID',issuer]
  archive=root/'build/tvos-signing/Runner.xcarchive';opts=temp/'export.plist'
- opts.write_bytes(plistlib.dumps({'method':'app-store-connect','destination':'export','signingStyle':'automatic','teamID':'7UVYD43NRC','manageAppVersionAndBuildNumber':False,'uploadSymbols':True}))
+ opts.write_bytes(plistlib.dumps({'method':'app-store-connect','destination':'export','signingStyle':'automatic','teamID':'89JB6MV74Q','manageAppVersionAndBuildNumber':False,'uploadSymbols':True}))
  subprocess.run(['xcodebuild','-workspace','tvos/Runner.xcworkspace','-scheme','Runner','-configuration','Release','-destination','generic/platform=tvOS','-archivePath',str(archive),'-derivedDataPath','build/tvos-signing/DerivedData','archive','CODE_SIGNING_ALLOWED=NO',*auth],cwd=root,check=True)
  # Xcode emits a resource-only dylib for Sentry's static Swift package. Its
  # linker signature uses "Sentry", while Info.plist says "io.sentry.Sentry".
