@@ -1937,6 +1937,8 @@
   "billingReserved": "工作階段預留中",
   "billingHeld": "待核對流量",
   "billingExpiry": "本期到期時間",
+  "billingNextPlan": "{date} 起改為{plan}",
+  "billingScheduledPlan": "已預約",
   "billingMonthly": "每月",
   "billingProcessing": "正在等待購買確認…",
   "billingOriginalChannel": "請在原購買管道管理此訂閱。",

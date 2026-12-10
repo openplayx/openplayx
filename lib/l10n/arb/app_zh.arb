@@ -1937,6 +1937,8 @@
   "billingReserved": "会话预留中",
   "billingHeld": "待核对流量",
   "billingExpiry": "本期到期时间",
+  "billingNextPlan": "{date} 起改为{plan}",
+  "billingScheduledPlan": "已预约",
   "billingMonthly": "每月",
   "billingProcessing": "正在等待购买确认…",
   "billingOriginalChannel": "请在原购买渠道管理此订阅。",

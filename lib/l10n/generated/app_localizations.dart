@@ -10659,6 +10659,18 @@ abstract class AppLocalizations {
   /// **'Current period ends'**
   String get billingExpiry;
 
+  /// No description provided for @billingNextPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to {plan} on {date}'**
+  String billingNextPlan(String plan, String date);
+
+  /// No description provided for @billingScheduledPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get billingScheduledPlan;
+
   /// No description provided for @billingMonthly.
   ///
   /// In en, this message translates to:

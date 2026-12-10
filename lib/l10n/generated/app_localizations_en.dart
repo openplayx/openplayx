@@ -5981,6 +5981,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingExpiry => 'Current period ends';
 
   @override
+  String billingNextPlan(String plan, String date) {
+    return 'Changes to $plan on $date';
+  }
+
+  @override
+  String get billingScheduledPlan => 'Scheduled';
+
+  @override
   String get billingMonthly => 'per month';
 
   @override

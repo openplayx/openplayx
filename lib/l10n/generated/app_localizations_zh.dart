@@ -5567,6 +5567,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get billingExpiry => '本期到期时间';
 
   @override
+  String billingNextPlan(String plan, String date) {
+    return '$date 起改为$plan';
+  }
+
+  @override
+  String get billingScheduledPlan => '已预约';
+
+  @override
   String get billingMonthly => '每月';
 
   @override
@@ -11305,6 +11313,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get billingExpiry => '本期到期时间';
+
+  @override
+  String billingNextPlan(String plan, String date) {
+    return '$date 起改为$plan';
+  }
+
+  @override
+  String get billingScheduledPlan => '已预约';
 
   @override
   String get billingMonthly => '每月';
@@ -17046,6 +17062,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get billingExpiry => '本期到期時間';
+
+  @override
+  String billingNextPlan(String plan, String date) {
+    return '$date 起改為$plan';
+  }
+
+  @override
+  String get billingScheduledPlan => '已預約';
 
   @override
   String get billingMonthly => '每月';

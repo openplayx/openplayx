@@ -51,7 +51,11 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
         currentPlan =
             (entitlement?['plan'] as Map<Object?, Object?>?) ??
             plans.where((p) => p['id'] == currentId).firstOrNull,
-        periodEnd = entitlement?['end'] as String?;
+        periodEnd = entitlement?['end'] as String?,
+            // An App Store downgrade takes effect at renewal; the server reports it.
+            nextPlan =
+            entitlement?['nextPlan'] as Map<Object?, Object?>?,
+        nextId = nextPlan?['id'] as String?;
     final selected =
         paid.where((p) => p['id'] == (selectedId ?? currentId)).firstOrNull ??
         paid.firstOrNull;
@@ -60,7 +64,8 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
         channelSubscription = ['stripe', 'apple', 'google'].contains(source),
         originalChannel =
             channelSubscription && (source == 'stripe' || source != c.provider),
-        current = currentId == id;
+        current = currentId == id,
+        scheduled = nextId != null && nextId == id;
     final mapping = (summary['products'] as List? ?? [])
             .whereType<Map<Object?, Object?>>()
             .where(
@@ -147,6 +152,19 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                                 '${l.billingExpiry} · ${billingDate(context, periodEnd)}',
                                 style: theme.textTheme.muted,
                               ),
+                              if (nextId != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  key: const ValueKey('billing-next-plan'),
+                                  l.billingNextPlan(
+                                    billingPlanName(l, nextId),
+                                    billingDate(context, periodEnd),
+                                  ),
+                                  style: theme.textTheme.small.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
                             ],
                             const SizedBox(height: 14),
                             Wrap(
@@ -349,7 +367,10 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                     ShadButton(
                       key: const ValueKey('billing-subscribe'),
                       onPressed:
-                          c.busy || current || !originalChannel && !canBuy
+                          c.busy ||
+                              current ||
+                              scheduled ||
+                              !originalChannel && !canBuy
                           ? null
                           : originalChannel
                           ? c.manage
@@ -357,6 +378,8 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                       child: Text(
                         current
                             ? l.billingCurrentPlan
+                            : scheduled
+                            ? l.billingScheduledPlan
                             : originalChannel
                             ? l.billingManage
                             : canBuy

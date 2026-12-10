@@ -14,10 +14,17 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 
 class PreviewAccount extends RelaySubscription {
-  PreviewAccount(super.db, {this.planIndex = 0, this.source = 'free'});
+  PreviewAccount(
+    super.db, {
+    this.planIndex = 0,
+    this.source = 'free',
+    this.nextPlanIndex,
+  });
   final int planIndex;
+  final int? nextPlanIndex;
   final String source;
   final calls = <String>[];
   @override
@@ -41,6 +48,7 @@ class PreviewAccount extends RelaySubscription {
         'source': source,
         'plan': plans[planIndex],
         'end': '2027-01-01T00:00:00Z',
+        if (nextPlanIndex != null) 'nextPlan': plans[nextPlanIndex!],
       },
       'period': {
         'grantedBytes': 2000000000,
@@ -106,6 +114,7 @@ void main() {
     double scale = 1,
     int planIndex = 0,
     String source = 'free',
+    int? nextPlanIndex,
   }) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
@@ -114,6 +123,7 @@ void main() {
           sqlite3.openInMemory(),
           planIndex: planIndex,
           source: source,
+          nextPlanIndex: nextPlanIndex,
         );
     final remote = PreviewRemote(db, account),
         sources = PreviewSources(remote),
@@ -233,6 +243,33 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'scheduled downgrade shows the next plan and cannot be bought again',
+    (tester) async {
+      await host(tester, planIndex: 2, source: 'apple', nextPlanIndex: 1);
+      final next = find.byKey(const ValueKey('billing-next-plan'));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('billing-current-plan')),
+          matching: next,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<Text>(next).data, contains('家庭基础版'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('billing-plan-family6')),
+      );
+      await tester.tap(find.byKey(const ValueKey('billing-plan-family6')));
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('billing-subscribe'));
+      expect(
+        find.descendant(of: button, matching: find.text('已预约')),
+        findsOneWidget,
+      );
+      expect(tester.widget<ShadButton>(button).onPressed, isNull);
       expect(tester.takeException(), isNull);
     },
   );

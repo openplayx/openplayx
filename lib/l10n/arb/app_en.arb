@@ -2730,6 +2730,14 @@
   "billingReserved": "Reserved for active sessions",
   "billingHeld": "Awaiting usage reconciliation",
   "billingExpiry": "Current period ends",
+  "billingNextPlan": "Changes to {plan} on {date}",
+  "@billingNextPlan": {
+    "placeholders": {
+      "plan": {"type": "String"},
+      "date": {"type": "String"}
+    }
+  },
+  "billingScheduledPlan": "Scheduled",
   "billingMonthly": "per month",
   "billingProcessing": "Waiting for purchase confirmation…",
   "billingOriginalChannel": "Manage this subscription in the original purchase channel.",
