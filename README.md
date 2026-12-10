@@ -13,7 +13,9 @@ English | [简体中文](README.zh-CN.md)
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 
-A Flutter media player for local files, network storage and media servers, with a local library and an optional AI assistant. Playback uses **libmpv by default where bundled**, with **libVLC fallback** through the shared engine router.
+[OpenPlayX](https://openplayx.com/) is an open-source, cross-platform media player built with Flutter for local files, NAS, cloud storage and media servers such as Jellyfin, Plex and Emby. It combines a local media library, AI subtitle generation and MCP tools. Playback uses **libmpv by default where bundled**, with **libVLC fallback** through the shared engine router.
+
+**Keywords:** media player, video player, NAS, SMB, WebDAV, Jellyfin, Plex, Emby, AI subtitles, Whisper, MCP, Android TV, Apple TV.
 
 [Website](https://openplayx.com/) · [Download](https://openplayx.com/download/) · [User guide](https://openplayx.com/docs/) · [Releases](https://github.com/openplayx/openplayx/releases)
 
@@ -70,7 +72,7 @@ Start with [your first video](https://openplayx.com/docs/getting-started/first-v
 
 See the [full format, codec and compatibility guide](https://openplayx.com/docs/playback/formats/) for rare extensions, subtitle types, scanning behavior and platform limits. Container support does not guarantee every codec combination. Known gaps include AC-4, MPEG-H, IAMF presentation, VIV/DVF/MSV and specific RealAudio samples. Native HDR display, smooth 8K, DRM decryption and audio passthrough are not implied. Browser/TV LAN playback uses its own client codecs.
 
-The shared [405-case regression baseline](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json) records per-platform expectations and known exceptions, rather than universal device certification.
+The shared [414-case regression baseline](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json) records per-platform expectations and known exceptions, rather than universal device certification.
 
 ## Playback and subtitles
 
@@ -118,7 +120,7 @@ Task cards and `task_get`, `task_list`, `task_cancel`, `task_retry` expose progr
 
 ## Data and privacy
 
-- `configuration.sqlite3` stores settings, source configuration, keys/tokens and sync queues. Space recovery keys are stored in SQLite. Some cloud credentials and pairing proofs use OS secure storage. Existing session tokens and other credentials retain their current storage; there is no whole-database application encryption.
+- `configuration.sqlite3` stores settings, source credentials, keys/tokens and sync queues. Space recovery keys and temporary pairing proofs/private keys are stored in local SQLite; pairing material is cleaned up after completion, cancellation or expiry. Current business Keychain access is limited to device identity. There is no whole-database application encryption; protect the device and backups.
 - `library.sqlite3` stores media, progress, conversations, jobs and artifacts. Account progress is separate from unclaimed local progress. Version-5 sync tables are additive; unsupported older libraries are preserved and refused rather than silently cleared.
 - Model requests may include conversations and authorized tool context. Online metadata, subtitle recognition and remote services send data to their respective endpoints. Native App Sentry error reporting is enabled by default; see [SENTRY.md](SENTRY.md).
 - Protect the app data directory and backups. Never publish databases, recovery keys, enrollment files or logs containing credentials. See [data, privacy and backups](https://openplayx.com/docs/help/data-and-privacy/) and [security reporting](SECURITY.md).

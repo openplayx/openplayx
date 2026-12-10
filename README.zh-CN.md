@@ -13,7 +13,9 @@
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 
-基于 Flutter 的媒体播放器，支持本地文件、网络存储和媒体服务器，提供本机媒体库及可选 AI 助手。已打包的平台默认使用 **libmpv**，由共享引擎路由提供 **libVLC 回退**。
+[OpenPlayX](https://openplayx.com/zh/) 是基于 Flutter 的开源跨平台媒体播放器，支持本地文件、NAS、网盘及 Jellyfin、Plex、Emby 等媒体服务器，提供本机媒体库、AI 字幕生成和 MCP 工具。已打包的平台默认使用 **libmpv**，由共享引擎路由提供 **libVLC 回退**。
+
+**关键词：** 媒体播放器、视频播放器、NAS、SMB、WebDAV、Jellyfin、Plex、Emby、AI 字幕、Whisper、MCP、Android TV、Apple TV。
 
 [官网](https://openplayx.com/zh/) · [下载](https://openplayx.com/zh/download/) · [用户指南](https://openplayx.com/docs/zh-Hans/) · [Releases](https://github.com/openplayx/openplayx/releases)
 
@@ -70,7 +72,7 @@
 
 完整后缀、字幕类别、扫描行为及平台限制见[格式与编码兼容指南](https://openplayx.com/docs/zh-Hans/playback/formats/)。支持封装不代表每种编码组合都能播放；已知缺口包括 AC-4、MPEG-H、IAMF 呈现、VIV/DVF/MSV 及特定 RealAudio 样本。不能据此推断原生 HDR 显示、流畅 8K、DRM 解密或音频透传；浏览器／电视局域网播放使用客户端自己的解码器。
 
-共享的 [405 项格式回归基线](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json)记录各平台预期与已知例外，不等于所有设备均已认证。
+共享的 [414 项格式回归基线](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json)记录各平台预期与已知例外，不等于所有设备均已认证。
 
 ## 播放与字幕
 
@@ -118,7 +120,7 @@ MCP 下载完成后，助手可调用 `external_file_save_to_source(service_id, 
 
 ## 数据与隐私
 
-- `configuration.sqlite3` 保存设置、来源配置、密钥/令牌与同步队列。空间恢复密钥存入 SQLite；部分网盘凭据及配对证明使用系统安全存储；现有会话令牌及其他凭据沿用原存储方式，没有整个数据库的应用层加密。
+- `configuration.sqlite3` 保存设置、来源凭据、密钥/令牌与同步队列。空间恢复密钥及临时配对证明/私钥使用本地 SQLite，配对材料在完成、取消或过期后清理。当前业务钥匙串访问仅限设备 ID。没有整个数据库的应用层加密，请保护设备和备份。
 - `library.sqlite3` 保存媒体、进度、对话、任务和产物。账号进度与未认领本机进度分开；版本 5 的同步表增量添加，不支持的旧媒体库会保留并拒绝打开，不再自动清空。
 - 模型请求可能包含对话及已授权工具上下文。在线元数据、字幕识别和远程服务各自发送数据到对应端点。原生 App 默认启用 Sentry 错误上报，见 [SENTRY.md](SENTRY.md)。
 - 保护 App 数据目录及备份，不要公开数据库、恢复密钥、绑定文件或含凭据的日志。见[数据、隐私与备份](https://openplayx.com/docs/zh-Hans/help/data-and-privacy/)及[安全报告](SECURITY.md)。
