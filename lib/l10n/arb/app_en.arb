@@ -2524,7 +2524,7 @@
   "syncSpaceVerify": "Check that the device and code match. Approving gives this device access to this space’s data and remote media services.",
   "syncSpaceReject": "Reject",
   "syncSpaceCode": "Pairing code",
-  "syncSpaceScan": "Scan pairing QR code",
+  "syncSpaceScan": "Scan the new device QR code",
   "syncSpaceCameraFallback": "Camera unavailable or access denied. Go back and enter the pairing code.",
   "syncSpaceRequestFailed": "Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.",
   "syncSpaceRetry": "Get a new code",
@@ -2678,13 +2678,13 @@
   "spaceHomeHint": "Manage shared media, viewing groups and connected devices.",
   "spaceFamilyWatching": "Family watching",
   "spaceViewingGroups": "Viewing groups",
-  "spaceDevicesTitle": "Devices and pairing",
+  "spaceDevicesTitle": "Devices and viewing groups",
   "spaceMediaConnections": "Media and connections",
-  "spaceSharedMedia": "Shared media",
-  "spaceConnections": "Connectors and remote access",
+  "spaceSharedMedia": "Shared content",
+  "spaceConnections": "Connection management",
   "spaceConnectionDetails": "Connection details and diagnostics",
   "spaceSettingsTitle": "Space settings",
-  "spaceSyncPreferences": "Sync and preferences",
+  "spaceSyncPreferences": "Sync details",
   "spaceAccountRecovery": "Account and recovery",
   "spaceThisViewingGroup": "This device’s group",
   "spaceSearchResources": "Search resources by name",
@@ -2857,5 +2857,40 @@
       }
     }
   },
-  "aiReasoningDetails": "Reasoning"
+  "aiReasoningDetails": "Reasoning",
+  "deviceEnrollmentTitle": "Set up this device",
+  "deviceEnrollmentCount": "Devices: {used}/{limit}",
+  "@deviceEnrollmentCount": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceEnrollmentFull": "Your device limit has been reached. Select a device to sign out and replace with this one.",
+  "deviceEnrollmentAvailable": "You can continue on this device, or select an old device to replace.",
+  "deviceEnrollmentReplace": "Replace selected device and continue",
+  "deviceEnrollmentContinue": "Continue on this device",
+  "deviceEnrollmentConfirm": "The selected device will be signed out and its access credentials revoked. Its viewing history will be kept, and this device will use its watch group.",
+  "deviceEnrollmentAuthRequired": "Sign in again with a space administrator account to manage devices.",
+  "deviceEnrollmentRefresh": "Refresh devices",
+  "spaceAutomaticSync": "Automatic sync is on",
+  "spaceAutomaticSyncHint": "Changes sync automatically in the background.",
+  "spaceSyncWaiting": "Waiting to sync",
+  "spaceSyncWorking": "Syncing",
+  "pairingDeviceHeading": "Add a viewing device",
+  "pairingDevicePrepare": "On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.",
+  "pairingDeviceReview": "Check the device name and choose its viewing group. It joins only after you confirm.",
+  "pairingConnectorHeading": "Connect your media services",
+  "pairingConnectorPrepare": "Open the Connector management page and generate a pairing QR code. Keep that page open.",
+  "pairingConnectorReview": "Check the Connector name before confirming. Its published media services will then be available to this Space.",
+  "pairingPrepare": "Prepare on the other device",
+  "pairingConfirm": "Review before confirming",
+  "pairingManual": "Enter a pairing code instead",
+  "pairingCodeHint": "Use the code shown on the other device. You can also paste its pairing link.",
+  "pairingReview": "Next: review details",
+  "pairingScanHint": "Scan the QR code shown on the other device. You will review the details before anything is added."
 }

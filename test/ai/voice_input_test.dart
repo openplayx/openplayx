@@ -8,26 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/voice/voice_service.dart';
 import 'package:openplayx/assistant/voice/voice_settings.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
-import 'package:openplayx/data/configuration/source_secure_store.dart';
 import 'package:openplayx/presentation/assistant/controllers/voice_input_controller.dart';
 import 'package:sqlite3/sqlite3.dart';
-
-class MemoryVoiceSecrets implements SourceSecureStore {
-  final values = <String, String>{};
-  bool failWrites = false;
-  @override
-  Future<String?> read(String key) async => values[key];
-  @override
-  Future<void> write(String key, String value) async {
-    if (failWrites) throw StateError('secure storage unavailable');
-    values[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    values.remove(key);
-  }
-}
 
 class FakeVoiceRecorder implements VoiceRecorder {
   @override
@@ -91,7 +73,6 @@ class FakeVoiceTranscriber implements VoiceTranscriber {
 
 void main() {
   late Database db;
-  late MemoryVoiceSecrets secrets;
   late VoiceSettings settings;
   late FakeVoiceRecorder recorder;
   late FakeVoiceTranscriber transcriber;
@@ -101,8 +82,7 @@ void main() {
   setUp(() async {
     db = sqlite3.openInMemory();
     ConfigurationDatabase.initialize(db);
-    secrets = MemoryVoiceSecrets();
-    settings = VoiceSettings(db, secrets: secrets);
+    settings = VoiceSettings(db);
     await settings.save(const VoiceConfig(), 'mock-voice-key');
     recorder = FakeVoiceRecorder();
     transcriber = FakeVoiceTranscriber();
@@ -128,8 +108,9 @@ void main() {
       db.execute(
         "DELETE FROM settings WHERE namespace='assistant' AND key='voice'",
       );
-      secrets.values.clear();
-      secrets.failWrites = true;
+      db.execute(
+        "DELETE FROM settings WHERE namespace='assistant_voice_credentials'",
+      );
       final config = settings.load();
       expect(config.usePlatform, true);
       expect(config.effectiveEndpoint, VoiceConfig.platformEndpoint);
@@ -141,7 +122,7 @@ void main() {
       expect(transcriber.lastConfig!.usePlatform, true);
       expect(transcriber.lastKey, 'platform');
       expect(draft.text, contains('recognized words'));
-      expect(secrets.values, isEmpty);
+      expect(await settings.key(), isEmpty);
     },
   );
 
@@ -175,7 +156,7 @@ void main() {
   );
 
   test(
-    'settings and key stay independent of chat and key stays out of SQLite',
+    'voice key stays separate from chat and voice configuration documents',
     () async {
       ConfigurationDatabase.writeSetting(db, 'assistant', 'config', {
         'model': 'chat-model',
@@ -187,7 +168,11 @@ void main() {
         'model': 'chat-model',
       });
       expect(
-        db.select('SELECT value_json FROM settings').toString(),
+        db
+            .select(
+              "SELECT value_json FROM settings WHERE namespace='assistant'",
+            )
+            .toString(),
         isNot(contains('mock-voice-key')),
       );
       expect(
@@ -210,13 +195,32 @@ void main() {
     },
   );
 
-  test('secure storage failure does not save a new configuration', () async {
-    secrets.failWrites = true;
-    await expectLater(
-      settings.save(const VoiceConfig(model: 'changed'), 'new-mock-key'),
-      throwsStateError,
+  test(
+    'SQLite failure rolls back both voice credentials and configuration',
+    () async {
+      db.execute(
+        "CREATE TRIGGER voice_settings_failure BEFORE INSERT ON settings "
+        "WHEN NEW.namespace='assistant' AND NEW.key='voice' "
+        "BEGIN SELECT RAISE(ABORT, 'forced failure'); END",
+      );
+      await expectLater(
+        settings.save(const VoiceConfig(model: 'changed'), 'new-mock-key'),
+        throwsA(isA<SqliteException>()),
+      );
+      expect(settings.load().model, 'whisper-1');
+      expect(await settings.key(), 'mock-voice-key');
+    },
+  );
+
+  test('custom voice key survives reopening and is separate from the configuration document', () async {
+    final reopened = VoiceSettings(db);
+    expect(await reopened.key(), 'mock-voice-key');
+    expect(
+      ConfigurationDatabase.readSetting(db, 'assistant', 'voice').toString(),
+      isNot(contains('mock-voice-key')),
     );
-    expect(settings.load().model, 'whisper-1');
+    await reopened.save(const VoiceConfig(), '');
+    expect(await reopened.key(), 'mock-voice-key');
   });
 
   test('stop appends to the latest editable draft and does not send', () async {
@@ -315,7 +319,9 @@ void main() {
       await controller.toggle();
       expect(controller.error, 'unsupported');
       recorder.supported = true;
-      secrets.values.clear();
+      db.execute(
+        "DELETE FROM settings WHERE namespace='assistant_voice_credentials'",
+      );
       await controller.toggle();
       expect(controller.error, 'settings');
       await settings.save(const VoiceConfig(), 'mock');

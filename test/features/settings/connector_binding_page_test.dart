@@ -83,10 +83,17 @@ void main() {
           TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
         );
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('connector-binding-code')),
           'ABCDEFGH23',
         );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('connector-binding-review')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('connector-binding-review')),
         );
@@ -146,12 +153,19 @@ void main() {
           TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
         );
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const ValueKey('connector-binding-code')),
           scanned
               ? 'openplayx://connector-bind?v=2&code=ABCDEFGH23&pk=${pair.publicKey}'
               : 'ABCDEFGH23',
         );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('connector-binding-review')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('connector-binding-review')),
         );
@@ -189,7 +203,9 @@ void main() {
       TestApp(home: ConnectorBindingPage(space: spaceTestModel(sync))),
     );
     await tester.pumpAndSettle();
-    final button = tester.widget<FilledButton>(
+    await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+    await tester.pumpAndSettle();
+    final button = tester.widget<OutlinedButton>(
       find.byKey(const ValueKey('connector-binding-review')),
     );
     expect(button.onPressed, isNull);

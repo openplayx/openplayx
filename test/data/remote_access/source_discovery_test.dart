@@ -349,12 +349,12 @@ void main() {
     final id = manager.configs.single.id;
     response = profile(revision: '2', name: 'New NAS');
     await manager.syncDiscoveredSources();
-    expect(manager.configs.single.name, 'New NAS');
+    expect(manager.configs.single.configuredName, 'New NAS');
     expect(manager.configs.single.id, id);
     await manager.save(manager.configs.single.copyWith(name: 'My alias'), '');
     response = profile(revision: '3', name: 'Another NAS');
     await manager.syncDiscoveredSources();
-    expect(manager.configs.single.name, 'My alias');
+    expect(manager.configs.single.configuredName, 'My alias');
   });
 
   test('HTTPS descriptions seed verified LAN mode; malformed catalogs never replace a good snapshot', () async {

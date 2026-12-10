@@ -31,8 +31,9 @@ target has already been saved for the next launch.
   first-party API hostname in a feature, provider or client.
 - Use `appSupportDirectory()` and `appCacheDirectory()` for private app state
   and generated caches. Never place sessions or queues in the unscoped root.
-- Use `SystemSourceSecureStore` for OS-protected secrets; do not access the
-  Flutter secure-storage plugin directly from product modules.
+- New Keychain usage is restricted to device identity, through its dedicated
+  device-only store. Provider credentials, voice keys and temporary Space pairing
+  proofs/private keys use SQLite. The shared OS credential store was removed.
 - Do not mutate the active environment or implement live switching. Stop all
   app windows and reopen to initialize the chosen environment.
 - New external services and native/plugin storage need an explicit isolation

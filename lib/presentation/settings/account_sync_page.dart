@@ -13,6 +13,7 @@ import '../shared/components/settings/settings_section.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
+import 'device_enrollment_page.dart';
 import 'platform_register_page.dart';
 import 'sync_coverage_page.dart';
 import 'sync_space_page.dart';
@@ -20,20 +21,8 @@ import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
 import 'connector_connection_details.dart';
 
-enum SpaceSettingsSection {
-  overview,
-  groups,
-  devices,
-  device,
-  media,
-  sources,
-  resources,
-  connections,
-  services,
-  diagnostics,
-  sync,
-  account,
-}
+/// Permanent management destinations; action flows remain separate routes.
+enum SpaceSettingsSection { overview, devices, media, connections, account }
 
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({
@@ -42,13 +31,10 @@ class AccountSyncPage extends StatefulWidget {
     required this.sources,
     this.onResume,
     this.section = SpaceSettingsSection.overview,
-    this.watchGroupId,
-    this.deviceId,
     this.embedded = false,
   });
   final bool embedded;
   final SpaceSettingsSection section;
-  final String? watchGroupId, deviceId;
   final LibraryService library;
   final SourceManager sources;
   final Future<void> Function(Map<String, dynamic>)? onResume;
@@ -60,18 +46,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   SpaceModel get sync => widget.library.space;
   bool get _canManage => sync.spaceAdmin;
   List<Map<String, dynamic>> get _visibleDevices => sync.devices
-      .where((d) => _canManage || d['device_id'] == sync.localDeviceId)
+      .where(
+        (d) =>
+            d['revoked'] != true &&
+            (_canManage || d['device_id'] == sync.localDeviceId),
+      )
       .toList();
 
-  bool get _sectionAllowed => switch (widget.section) {
-    SpaceSettingsSection.connections ||
-    SpaceSettingsSection.services ||
-    SpaceSettingsSection.diagnostics ||
-    SpaceSettingsSection.sources => _canManage,
-    SpaceSettingsSection.device =>
-      _canManage || widget.deviceId == sync.localDeviceId,
-    _ => true,
-  };
+  bool get _sectionAllowed =>
+      widget.section != SpaceSettingsSection.connections || _canManage;
 
   bool _busy = false;
   bool _choosingGroup = false;
@@ -116,7 +99,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       _error = null;
     });
     try {
-      await action();
+      await withDeviceEnrollment<void>(context, sync, action);
     } catch (e) {
       if (mounted) {
         _error = SpaceModel.failureCode(e);
@@ -472,15 +455,36 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         children: [
           if (connectors.isEmpty) SettingsRow(title: l.syncSpaceNoConnectors),
           ...connectors.map(
-            (c) => SettingsRow(
+            (c) => ExpansionTile(
               key: ValueKey('sync-connector-${c['connectorId']}'),
-              title: c['name'] as String? ?? '${c['connectorId']}',
-              description: l.syncSpaceServiceCount(
-                services
-                    .where((s) => s['connectorId'] == c['connectorId'])
-                    .length,
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(c['name'] as String? ?? '${c['connectorId']}'),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(_statusLabel(l, c['status'])),
+                ],
               ),
-              control: Text(_statusLabel(l, c['status'])),
+              subtitle: Text(
+                l.syncSpaceServiceCount(
+                  services
+                      .where((s) => s['connectorId'] == c['connectorId'])
+                      .length,
+                ),
+              ),
+              children: [
+                for (final service in services.where(
+                  (s) => s['connectorId'] == c['connectorId'],
+                ))
+                  SettingsRow(
+                    key: ValueKey('sync-service-${service['serviceId']}'),
+                    title:
+                        service['name'] as String? ?? '${service['serviceId']}',
+                    description: service['type'] as String?,
+                    control: Text(_statusLabel(l, service['status'])),
+                  ),
+              ],
             ),
           ),
         ],
@@ -490,17 +494,23 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         title: l.syncSpaceServices,
         children: [
           if (services.isEmpty) SettingsRow(title: l.syncSpaceNoServices),
-          ...services.map(
-            (s) => SettingsRow(
-              key: ValueKey('sync-service-${s['serviceId']}'),
-              title: s['name'] as String? ?? '${s['serviceId']}',
-              description: [
-                if (s['type'] != null) '${s['type']}',
-                connectorName(s['connectorId']),
-              ].join(' · '),
-              control: Text(_statusLabel(l, s['status'])),
-            ),
-          ),
+          ...services
+              .where(
+                (s) => !connectors.any(
+                  (c) => c['connectorId'] == s['connectorId'],
+                ),
+              )
+              .map(
+                (s) => SettingsRow(
+                  key: ValueKey('sync-service-${s['serviceId']}'),
+                  title: s['name'] as String? ?? '${s['serviceId']}',
+                  description: [
+                    if (s['type'] != null) '${s['type']}',
+                    connectorName(s['connectorId']),
+                  ].join(' · '),
+                  control: Text(_statusLabel(l, s['status'])),
+                ),
+              ),
         ],
       ),
     ];
@@ -523,28 +533,13 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   String _title(AppLocalizations l) => switch (widget.section) {
     SpaceSettingsSection.overview => l.spaceManagementTitle,
-    SpaceSettingsSection.groups => l.spaceViewingGroups,
-    SpaceSettingsSection.devices =>
-      widget.watchGroupId == null
-          ? l.spaceDevicesTitle
-          : _groupName(l, widget.watchGroupId!),
-    SpaceSettingsSection.device =>
-      _sectionAllowed ? sync.deviceName(widget.deviceId!) : l.spaceDevicesTitle,
+    SpaceSettingsSection.devices => l.spaceDevicesTitle,
     SpaceSettingsSection.media => l.spaceSharedMedia,
-    SpaceSettingsSection.sources => l.syncSources,
-    SpaceSettingsSection.resources => l.syncResources,
     SpaceSettingsSection.connections => l.spaceConnections,
-    SpaceSettingsSection.services => l.syncSpaceServices,
-    SpaceSettingsSection.diagnostics => l.spaceConnectionDetails,
-    SpaceSettingsSection.sync => l.spaceSyncPreferences,
     SpaceSettingsSection.account => l.spaceAccountRecovery,
   };
 
-  Future<void> _open(
-    SpaceSettingsSection section, {
-    String? group,
-    String? device,
-  }) async {
+  Future<void> _open(SpaceSettingsSection section) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: 'space_${section.name}'),
@@ -553,8 +548,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           sources: widget.sources,
           onResume: widget.onResume,
           section: section,
-          watchGroupId: group,
-          deviceId: device,
         ),
       ),
     );
@@ -601,37 +594,22 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       ];
     }
     return [
+      _syncControls(l),
       SettingsSection(
         children: [
           SettingsRow(
             key: const ValueKey('sync-current-device-role'),
-            title: l.syncCurrentDeviceRole,
+            title: sync.linkedEmail ?? sync.email ?? l.syncCurrentDeviceRole,
             control: Text(_roleLabel(l, sync.deviceRole)),
-          ),
-        ],
-      ),
-      SettingsSection(
-        title: l.spaceFamilyWatching,
-        children: [
-          _entry(
-            'space-nav-groups',
-            l.spaceViewingGroups,
-            SpaceSettingsSection.groups,
-            summary: _groupName(l, sync.watchGroupId),
-            icon: Icons.people_outline,
           ),
           _entry(
             'space-nav-devices',
             l.spaceDevicesTitle,
             SpaceSettingsSection.devices,
+            description: _groupName(l, sync.watchGroupId),
             summary: '${_activeDevices.length}',
             icon: Icons.devices_outlined,
           ),
-        ],
-      ),
-      SettingsSection(
-        title: l.spaceMediaConnections,
-        children: [
           _entry(
             'space-nav-media',
             l.spaceSharedMedia,
@@ -650,18 +628,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               summary: '${sync.spaceConnectors.length}',
               icon: Icons.lan_outlined,
             ),
-        ],
-      ),
-      SettingsSection(
-        title: l.spaceSettingsTitle,
-        children: [
-          _entry(
-            'space-nav-sync',
-            l.spaceSyncPreferences,
-            SpaceSettingsSection.sync,
-            summary: sync.enabled ? l.syncEnabled : l.syncDisabled,
-            icon: Icons.sync,
-          ),
           _entry(
             'space-nav-account',
             l.spaceAccountRecovery,
@@ -670,68 +636,44 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ],
       ),
-    ];
-  }
-
-  List<Widget> _groups(AppLocalizations l) {
-    final ids = {
-      if (_canManage) 'default',
-      sync.watchGroupId,
-      ...sync.watchGroups
-          .where((g) => _canManage || g['watch_group_id'] == sync.watchGroupId)
-          .map((g) => g['watch_group_id'] as String),
-      ..._activeDevices.map((d) => d['watch_group_id'] as String? ?? 'default'),
-    };
-    final groups = ids.toList()
-      ..sort(
-        (a, b) => a == b
-            ? 0
-            : a == sync.watchGroupId
-            ? -1
-            : b == sync.watchGroupId
-            ? 1
-            : _groupName(l, a).compareTo(_groupName(l, b)),
-      );
-    return [
-      Text(l.syncWatchGroupHint),
-      const SizedBox(height: 16),
-      SettingsSection(
-        children: [
-          for (final id in groups)
-            SettingsRow(
-              key: ValueKey('space-group-$id'),
-              title: _groupName(l, id),
-              accent: id == sync.watchGroupId,
-              description: id == sync.watchGroupId
-                  ? l.spaceThisViewingGroup
-                  : null,
-              control: Text(
-                '${_activeDevices.where((d) => (d['watch_group_id'] ?? 'default') == id).length}',
-              ),
-              chevron: true,
-              onTap: () => _open(SpaceSettingsSection.devices, group: id),
-            ),
-        ],
+      ExpansionTile(
+        key: const ValueKey('space-sync-details'),
+        title: Text(l.spaceSyncPreferences),
+        children: [_uploadSection(l), _coverageEntry(l)],
       ),
     ];
   }
 
   List<Widget> _devices(AppLocalizations l) {
-    final devices =
-        _visibleDevices
-            .where(
-              (d) =>
-                  widget.watchGroupId == null ||
-                  (d['watch_group_id'] ?? 'default') == widget.watchGroupId,
-            )
-            .toList()
-          ..sort(
-            (a, b) =>
-                (b['device_id'] == sync.localDeviceId ? 1 : 0) -
-                (a['device_id'] == sync.localDeviceId ? 1 : 0),
-          );
+    final devices = _visibleDevices.toList()
+      ..sort(
+        (a, b) =>
+            (b['device_id'] == sync.localDeviceId ? 1 : 0) -
+            (a['device_id'] == sync.localDeviceId ? 1 : 0),
+      );
+    final groups =
+        {
+          sync.watchGroupId,
+          if (_canManage) 'default',
+          ...sync.watchGroups
+              .where(
+                (g) => _canManage || g['watch_group_id'] == sync.watchGroupId,
+              )
+              .map((g) => g['watch_group_id'] as String),
+          ...devices.map((d) => d['watch_group_id'] as String? ?? 'default'),
+        }.toList()..sort(
+          (a, b) => a == b
+              ? 0
+              : a == sync.watchGroupId
+              ? -1
+              : b == sync.watchGroupId
+              ? 1
+              : _groupName(l, a).compareTo(_groupName(l, b)),
+        );
     return [
-      if (sync.spaceAdmin && sync.usesSpaceSession)
+      Text(l.syncWatchGroupHint),
+      const SizedBox(height: 16),
+      if (_canManage)
         SettingsSection(
           children: [
             SettingsRow(
@@ -747,34 +689,95 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ),
           ],
         ),
-      SettingsSection(
-        children: [
-          if (devices.isEmpty) SettingsRow(title: l.syncEmpty),
-          for (final device in devices)
-            SettingsRow(
-              key: ValueKey('sync-device-${device['device_id']}'),
-              title: device['name'] as String,
-              accent: device['device_id'] == sync.localDeviceId,
-              description: [
-                if (device['device_id'] == sync.localDeviceId) l.syncThisDevice,
-                _groupName(l, device['watch_group_id'] as String? ?? 'default'),
-                if (device['revoked'] == true) l.syncSpaceDeviceRevoked,
-              ].join(' · '),
-              chevron: true,
-              onTap: () => _open(
-                SpaceSettingsSection.device,
-                device: device['device_id'] as String,
+      for (final group in groups)
+        SettingsSection(
+          key: ValueKey('space-group-$group'),
+          title: _groupName(l, group),
+          footer: group == sync.watchGroupId ? l.spaceThisViewingGroup : null,
+          children: [
+            if (!devices.any(
+              (d) => (d['watch_group_id'] ?? 'default') == group,
+            ))
+              SettingsRow(title: l.syncEmpty),
+            for (final device in devices.where(
+              (d) => (d['watch_group_id'] ?? 'default') == group,
+            ))
+              SettingsRow(
+                key: ValueKey('sync-device-${device['device_id']}'),
+                title: device['name'] as String,
+                accent: device['device_id'] == sync.localDeviceId,
+                description: device['device_id'] == sync.localDeviceId
+                    ? l.syncThisDevice
+                    : null,
+                chevron: true,
+                onTap: () => _showDevice(device['device_id'] as String),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
     ];
+  }
+
+  Future<void> _showDevice(String id) async {
+    final owner = sync.accountId;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => ListenableBuilder(
+          listenable: sync,
+          builder: (context, _) {
+            final device = sync.accountId == owner
+                ? _visibleDevices.where((d) => d['device_id'] == id).firstOrNull
+                : null;
+            final l = AppLocalizations.of(context);
+            return AlertDialog(
+              key: const ValueKey('space-device-details'),
+              semanticLabel: device?['name'] as String? ?? l.spaceDevicesTitle,
+              content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (device == null)
+                        Text(l.syncEmpty)
+                      else
+                        _deviceCard(
+                          l,
+                          device,
+                          perform: (action) async {
+                            final future = action();
+                            update(() {});
+                            await future;
+                            if (dialogContext.mounted) update(() {});
+                          },
+                        ),
+                      if (_error != null) Text(syncFailureText(l, _error!)),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l.close),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 
   List<Widget> _account(AppLocalizations l) {
     final owner = sync.accountId;
     return [
-      if (_canManage) ..._overview(l, _resources.length).take(1),
+      if (_canManage)
+        ExpansionTile(
+          key: const ValueKey('space-account-advanced'),
+          title: Text(l.advanced),
+          children: [_overview(l, _resources.length).first],
+        ),
       if (owner != null && !sync.usesSpaceSession)
         SettingsSection(
           children: [
@@ -858,8 +861,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     title: l.syncTitle,
     children: [
       SettingsRow(
-        title: sync.enabled ? l.syncEnabled : l.syncDisabled,
-        description: sync.spaceId ?? sync.accountId ?? l.syncSpaceDescription,
+        key: const ValueKey('space-sync-status'),
+        title: !sync.enabled
+            ? l.syncDisabled
+            : sync.busy
+            ? l.spaceSyncWorking
+            : sync.pendingCount > 0
+            ? l.spaceSyncWaiting
+            : l.spaceAutomaticSync,
+        description: sync.enabled ? l.spaceAutomaticSyncHint : null,
       ),
       if (sync.pendingCount > 0)
         SettingsRow(
@@ -867,28 +877,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           title: l.syncProgressQueued,
           control: Text('${sync.pendingCount}'),
         ),
-      Padding(
-        padding: const EdgeInsets.all(12),
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            ShadButton(
-              onPressed: _busy
-                  ? null
-                  : sync.enabled
-                  ? () => _run(sync.refresh)
-                  : _enable,
-              child: Text(sync.enabled ? l.syncNow : l.syncEnable),
-            ),
-            if (sync.enabled)
-              ShadButton.outline(
-                onPressed: _busy ? null : sync.disable,
-                child: Text(l.syncDisable),
-              ),
-          ],
+      if (!sync.enabled)
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: ShadButton(
+            onPressed: _busy ? null : _enable,
+            child: Text(l.syncEnable),
+          ),
         ),
-      ),
       if (sync.enabled && sync.spaceKeyMissing)
         SettingsRow(
           key: const ValueKey('sync-space-key-missing'),
@@ -918,7 +914,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               widget.sources.configs
                   .where((s) => s.id == b['local_id'])
                   .firstOrNull
-                  ?.titleName ??
+                  ?.displayName ??
               b['local_id'] as String,
           description: b['source_uid'] as String,
           onTap: _busy ? null : () => _sourceRules(b),
@@ -960,7 +956,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         confirmLabel: l.save,
         initialGroup: device['watch_group_id'] as String? ?? 'default',
       );
-      if (group != null && mounted && sync.accountId == owner) {
+      if (group != null && mounted && sync.accountId == owner && _canManage) {
         await _run(
           () => sync.setDeviceWatchGroup(
             device['device_id'] as String,
@@ -978,9 +974,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   Widget _deviceCard(
     AppLocalizations l,
-    Map<String, dynamic> device,
-  ) => SettingsRow(
-    key: ValueKey('sync-device-${device['device_id']}'),
+    Map<String, dynamic> device, {
+    required Future<void> Function(Future<void> Function()) perform,
+  }) => SettingsRow(
+    key: ValueKey('space-device-card-${device['device_id']}'),
+    stacked: true,
     title: device['name'] as String,
     accent: device['device_id'] == sync.localDeviceId,
     description: [
@@ -1011,27 +1009,35 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                   key: ValueKey('watch-group-device-${device['device_id']}'),
                   onPressed: _busy || _choosingGroup
                       ? null
-                      : () => _editDeviceGroup(device),
+                      : () => perform(() => _editDeviceGroup(device)),
                   child: Text(l.syncWatchGroup),
                 ),
               if (sync.spaceAdmin || device['device_id'] == sync.localDeviceId)
                 ShadButton.outline(
                   onPressed: _busy
                       ? null
-                      : () => _run(() async {
-                          final ok = await showSettingsConfirm(
-                            context,
-                            title: l.syncRevoke,
-                            message: l.syncRevokeConfirm,
-                            confirmLabel: l.syncRevoke,
-                            cancelLabel: l.cancel,
-                          );
-                          if (ok) {
-                            await sync.revokeDevice(
-                              device['device_id'] as String,
+                      : () => perform(
+                          () => _run(() async {
+                            final owner = sync.accountId;
+                            final ok = await showSettingsConfirm(
+                              context,
+                              title: l.syncRevoke,
+                              message: l.syncRevokeConfirm,
+                              confirmLabel: l.syncRevoke,
+                              cancelLabel: l.cancel,
                             );
-                          }
-                        }),
+                            if (ok &&
+                                mounted &&
+                                sync.accountId == owner &&
+                                (_canManage ||
+                                    device['device_id'] ==
+                                        sync.localDeviceId)) {
+                              await sync.revokeDevice(
+                                device['device_id'] as String,
+                              );
+                            }
+                          }),
+                        ),
                   child: Text(l.syncRevoke),
                 ),
             ],
@@ -1097,43 +1103,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   List<Widget> _content(AppLocalizations l) => switch (widget.section) {
     SpaceSettingsSection.overview => _home(l),
-    SpaceSettingsSection.groups => _groups(l),
     SpaceSettingsSection.devices => _devices(l),
-    SpaceSettingsSection.device => [
-      for (final device in sync.devices.where(
-        (d) => d['device_id'] == widget.deviceId,
-      ))
-        SettingsSection(children: [_deviceCard(l, device)]),
-    ],
     SpaceSettingsSection.account => _account(l),
-    SpaceSettingsSection.sync => [
-      _syncControls(l),
-      _coverageEntry(l),
-      if (sync.accountId != null) _uploadSection(l),
-    ],
     SpaceSettingsSection.media => [
-      SettingsSection(
-        children: [
-          if (_canManage)
-            _entry(
-              'space-nav-sources',
-              l.syncSources,
-              SpaceSettingsSection.sources,
-              summary: '${sync.sourceBindings().length}',
-            ),
-          _entry(
-            'space-nav-resources',
-            l.syncResources,
-            SpaceSettingsSection.resources,
-            summary: '${_resources.length}',
-          ),
-        ],
-      ),
+      if (_canManage) _sourcesSection(l),
+      ..._resourceList(l),
     ],
-    SpaceSettingsSection.sources => [_sourcesSection(l)],
-    SpaceSettingsSection.resources => _resourceList(l),
     SpaceSettingsSection.connections => [
-      if (sync.usesSpaceSession && sync.spaceAdmin)
+      if (_canManage)
         SettingsSection(
           children: [
             SettingsRow(
@@ -1146,32 +1123,23 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     builder: (_) => ConnectorBindingPage(space: sync),
                   ),
                 );
-                if (bound == true && mounted)
+                if (bound == true && mounted) {
                   await _run(sync.loadSpaceOverview);
+                }
               },
             ),
           ],
         ),
       _overview(l, _resources.length)[1],
-      SettingsSection(
-        children: [
-          _entry(
-            'space-nav-services',
-            l.syncSpaceServices,
-            SpaceSettingsSection.services,
-            summary: '${sync.spaceServices.length}',
-          ),
-          _entry(
-            'space-nav-diagnostics',
-            l.spaceConnectionDetails,
-            SpaceSettingsSection.diagnostics,
-          ),
-        ],
-      ),
-    ],
-    SpaceSettingsSection.services => [_overview(l, _resources.length)[2]],
-    SpaceSettingsSection.diagnostics => [
-      SettingsSection(
+      if (sync.spaceServices.any(
+        (s) => !sync.spaceConnectors.any(
+          (c) => c['connectorId'] == s['connectorId'],
+        ),
+      ))
+        _overview(l, _resources.length)[2],
+      ExpansionTile(
+        key: const ValueKey('space-connection-details'),
+        title: Text(l.spaceConnectionDetails),
         children: [
           ConnectorConnectionDetails(
             key: ValueKey(sync.accountId),
@@ -1219,6 +1187,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               ),
             ),
           if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
+          if ({
+            'device_limit',
+            'device_enrollment_cancelled',
+          }.contains(_error ?? sync.error))
+            ShadButton.outline(
+              key: const ValueKey('device-enrollment-retry'),
+              onPressed: _busy ? null : () => _run(sync.enable),
+              child: Text(l.deviceEnrollmentContinue),
+            ),
           if (sync.error == 'sync_device_revoked')
             ShadButton.outline(
               onPressed: _busy

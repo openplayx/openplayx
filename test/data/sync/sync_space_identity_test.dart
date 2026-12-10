@@ -6,34 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
-import 'package:openplayx/data/configuration/source_secure_store.dart';
 import 'package:openplayx/data/library/library_repository.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 import 'package:openplayx/data/sync/sync_space_identity.dart';
-
-class SpaceSecrets implements SourceSecureStore {
-  final values = <String, String>{};
-  bool unavailable = false, deleteFails = false;
-  @override
-  Future<String?> read(String key) async {
-    if (unavailable) throw StateError('system store unavailable');
-    return values[key];
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (unavailable) throw StateError('system store unavailable');
-    values[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    if (unavailable || deleteFails)
-      throw StateError('system store unavailable');
-    values.remove(key);
-  }
-}
 
 const spaceUid = '11111111-1111-4111-8111-111111111111';
 Map<String, dynamic> spaceSession([String id = spaceUid]) => {
@@ -43,12 +19,7 @@ Map<String, dynamic> spaceSession([String id = spaceUid]) => {
   'refreshToken': 'opxs_r_${'r' * 43}',
   'expiresIn': 900,
 };
-({
-  Database db,
-  RelaySubscription account,
-  SyncSpaceIdentity space,
-  SpaceSecrets secrets,
-})
+({Database db, RelaySubscription account, SyncSpaceIdentity space})
 spaceFixture(Future<http.Response> Function(http.Request) handler) {
   final db = sqlite3.openInMemory();
   ConfigurationDatabase.initialize(db);
@@ -57,20 +28,187 @@ spaceFixture(Future<http.Response> Function(http.Request) handler) {
     namespace: 'sync_space',
     client: MockClient(handler),
   );
-  final secrets = SpaceSecrets(),
-      space = SyncSpaceIdentity(db, account, secrets: SpaceSecrets());
-  final identity = SyncSpaceIdentity(db, account, secrets: secrets);
+  final identity = SyncSpaceIdentity(db, account);
   addTearDown(() {
     account.close();
     db.close();
   });
   // A second coordinator can reopen the same opaque key references.
-  expect(space.userId, isNull);
-  return (db: db, account: account, space: identity, secrets: secrets);
+  expect(identity.userId, isNull);
+  return (db: db, account: account, space: identity);
 }
+
+List<Map<String, Object?>> _pairingRows(Database db) => db.select(
+  "SELECT * FROM settings WHERE namespace='sync_space_pairing_secrets'",
+);
 
 String? owner;
 void main() {
+  Map<String, dynamic> pendingResponse() => {
+    'pairingId': spaceUid,
+    'code': 'ABCDEFGH23',
+    'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
+  };
+
+  test('a late pairing result cannot replace a different identity activated while waiting', () async {
+    final started = Completer<void>(), reply = Completer<http.Response>();
+    final f = spaceFixture((req) async {
+      if (req.url.path.endsWith('/start'))
+        return http.Response(jsonEncode(pendingResponse()), 200);
+      started.complete();
+      return reply.future;
+    });
+    await f.space.startPairing();
+    final claiming = f.space.claimPairing();
+    await started.future;
+    const other = '22222222-2222-4222-8222-222222222222';
+    f.account.adoptSpaceSession(spaceSession(other));
+    reply.complete(http.Response(jsonEncode(spaceSession()), 200));
+    expect(await claiming, isFalse);
+    expect(f.space.userId, 'space_$other');
+    expect(_pairingRows(f.db), isEmpty);
+  });
+
+  test(
+    'lost start response reuses SQLite proof and private key after restart',
+    () async {
+      final bodies = <String>[];
+      final f = spaceFixture((req) async {
+        if (req.url.path.endsWith('/start')) {
+          bodies.add(req.body);
+          if (bodies.length == 1)
+            throw http.ClientException('lost start response');
+          return http.Response(jsonEncode(pendingResponse()), 200);
+        }
+        return http.Response('{"status":"cancelled"}', 200);
+      });
+      await expectLater(
+        f.space.startPairing(),
+        throwsA(isA<http.ClientException>()),
+      );
+      expect(_pairingRows(f.db), hasLength(2));
+      final reopened = SyncSpaceIdentity(f.db, f.account);
+      await reopened.startPairing();
+      expect(bodies, hasLength(2));
+      expect(bodies.first, bodies.last);
+      await reopened.cancelPairing();
+      expect(_pairingRows(f.db), isEmpty);
+    },
+  );
+
+  test(
+    'expired pairings are cleaned on restart and cannot be claimed',
+    () async {
+      var claims = 0;
+      final f = spaceFixture((req) async {
+        if (req.url.path.endsWith('/claim')) claims++;
+        return http.Response(jsonEncode(pendingResponse()), 200);
+      });
+      final pair = await f.space.startPairing();
+      expect(_pairingRows(f.db), hasLength(2));
+      ConfigurationDatabase.writeSetting(f.db, 'sync_space_ops', 'pairing', {
+        ...pair,
+        'expiresAt': 0,
+      });
+      final reopened = SyncSpaceIdentity(f.db, f.account);
+      expect(reopened.pendingPairing, isNull);
+      expect(_pairingRows(f.db), isEmpty);
+      expect(await reopened.claimPairing(), isFalse);
+      expect(claims, 0);
+    },
+  );
+
+  test(
+    'server expiry cleans temporary material despite a future local expiry',
+    () async {
+      final f = spaceFixture(
+        (req) async => req.url.path.endsWith('/start')
+            ? http.Response(jsonEncode(pendingResponse()), 200)
+            : http.Response('{"error":{"code":"pairing_expired"}}', 410),
+      );
+      await f.space.startPairing();
+      await expectLater(
+        f.space.claimPairing(),
+        throwsA(isA<RelayApiException>()),
+      );
+      expect(f.space.pendingPairing, isNull);
+      expect(_pairingRows(f.db), isEmpty);
+    },
+  );
+
+  test(
+    'cancel clears SQLite material even if the server cannot be reached',
+    () async {
+      final f = spaceFixture(
+        (req) async => req.url.path.endsWith('/start')
+            ? http.Response(jsonEncode(pendingResponse()), 200)
+            : http.Response('{"error":{"code":"offline"}}', 503),
+      );
+      await f.space.startPairing();
+      await expectLater(
+        f.space.cancelPairing(),
+        throwsA(isA<RelayApiException>()),
+      );
+      expect(f.space.pendingPairing, isNull);
+      expect(_pairingRows(f.db), isEmpty);
+      await f.space.cancelPairing();
+    },
+  );
+
+  test('cancel during start prevents a delayed response from restoring pairing data', () async {
+    final started = Completer<void>(), reply = Completer<http.Response>();
+    final f = spaceFixture((_) async {
+      started.complete();
+      return reply.future;
+    });
+    final starting = f.space.startPairing();
+    await started.future;
+    final assertion = expectLater(starting, throwsStateError);
+    await f.space.cancelPairing();
+    reply.complete(http.Response(jsonEncode(pendingResponse()), 200));
+    await assertion;
+    expect(f.space.pendingPairing, isNull);
+    expect(_pairingRows(f.db), isEmpty);
+  });
+
+  test('old Keychain-only pairing metadata is discarded without compatibility reads', () async {
+    final f = spaceFixture(
+      (_) async => http.Response(jsonEncode(pendingResponse()), 200),
+    );
+    ConfigurationDatabase.writeSetting(f.db, 'sync_space_ops', 'pairing', {
+      ...pendingResponse(),
+      'ref': 'old-keychain-proof',
+      'key_ref': 'old-keychain-private-key',
+    });
+    final reopened = SyncSpaceIdentity(f.db, f.account);
+    expect(reopened.pendingPairing, isNull);
+    await reopened.startPairing();
+    expect(_pairingRows(f.db), hasLength(2));
+  });
+
+  test('local adoption failure rolls back the session and retains retryable pairing material', () async {
+    final f = spaceFixture(
+      (req) async => http.Response(
+        jsonEncode(
+          req.url.path.endsWith('/start') ? pendingResponse() : spaceSession(),
+        ),
+        200,
+      ),
+    );
+    await f.space.startPairing();
+    f.db.execute(
+      "CREATE TRIGGER pairing_adoption_failure BEFORE INSERT ON settings "
+      "WHEN NEW.namespace='remote_access' AND NEW.key='identity' "
+      "BEGIN SELECT RAISE(ABORT, 'forced failure'); END",
+    );
+    await expectLater(f.space.claimPairing(), throwsA(isA<SqliteException>()));
+    expect(f.space.userId, isNull);
+    expect(f.space.pendingPairing, isNotNull);
+    expect(_pairingRows(f.db), hasLength(2));
+    f.db.execute('DROP TRIGGER pairing_adoption_failure');
+    expect(await f.space.claimPairing(), isTrue);
+    expect(_pairingRows(f.db), isEmpty);
+  });
   test(
     'create, reopen, recover and rotate use SQLite without system storage',
     () async {
@@ -82,18 +220,17 @@ void main() {
           200,
         );
       });
-      f.secrets.unavailable = true;
       await f.space.create();
       final key = await f.space.recoveryKey();
       expect(key, startsWith('OPX1.$spaceUid.'));
-      final reopened = SyncSpaceIdentity(f.db, f.account, secrets: f.secrets);
+      final reopened = SyncSpaceIdentity(f.db, f.account);
       expect(await reopened.recoveryKey(), key);
       await reopened.recover(key!);
       expect(await reopened.recoveryKey(), key);
       final replacement = await reopened.rotateRecovery();
       expect(replacement, isNot(key));
       expect(await reopened.recoveryKey(), replacement);
-      expect(f.secrets.values, isEmpty);
+      expect(_pairingRows(f.db), isEmpty);
       expect(
         ConfigurationDatabase.readSetting(f.db, 'sync_space_ops', 'create'),
         isNull,
@@ -101,9 +238,9 @@ void main() {
     },
   );
 
-  for (final cleanupFails in [false, true]) {
+  for (final localCopy in [false, true]) {
     test(
-      'legacy key migrates to SQLite before system cleanup (retry=$cleanupFails)',
+      'recovery uses only SQLite and does not inspect legacy Keychain entries (local=$localCopy)',
       () async {
         final f = spaceFixture(
           (_) async => http.Response(jsonEncode(spaceSession()), 200),
@@ -111,63 +248,63 @@ void main() {
         f.account.adoptSpaceSession(spaceSession());
         const ref = 'opx.sync-space.create.legacy';
         final secret = 'k' * 43;
-        await f.secrets.write(ref, secret);
-        f.secrets.deleteFails = cleanupFails;
         ConfigurationDatabase.writeSetting(
           f.db,
           'sync_space_ops',
           'recovery:space_$spaceUid',
           {'ref': ref, 'version': 1},
         );
-        expect(await f.space.recoveryKey(), 'OPX1.$spaceUid.$secret');
-        expect(
-          ConfigurationDatabase.readSetting(
+        if (localCopy) {
+          ConfigurationDatabase.writeSetting(
             f.db,
             'sync_space_recovery_keys',
             ref,
-          ),
-          secret,
+            secret,
+          );
+        }
+        expect(
+          await f.space.recoveryKey(),
+          localCopy ? 'OPX1.$spaceUid.$secret' : null,
         );
-        if (cleanupFails) expect(f.secrets.values[ref], secret);
-        f.secrets.deleteFails = false;
-        final reopened = SyncSpaceIdentity(f.db, f.account, secrets: f.secrets);
-        expect(await reopened.recoveryKey(), 'OPX1.$spaceUid.$secret');
-        expect(f.secrets.values, isEmpty);
-        f.secrets.unavailable = true;
-        expect(await reopened.recoveryKey(), 'OPX1.$spaceUid.$secret');
+        expect(
+          ConfigurationDatabase.readSetting(
+            f.db,
+            'sync_space_key_cleanup',
+            ref,
+          ),
+          isNull,
+        );
       },
     );
   }
 
-  test(
-    'an old pending create migrates without changing request or recovery proof',
-    () async {
-      final proof = await SpaceCrypto.recoveryProof('k' * 43);
-      final f = spaceFixture((req) async {
-        final body = jsonDecode(req.body) as Map;
-        expect(body['requestId'], spaceUid);
-        expect(body['recoverySecret'], proof);
-        return http.Response(jsonEncode(spaceSession()), 200);
-      });
-      const ref = 'opx.sync-space.create.pending';
-      await f.secrets.write(ref, 'k' * 43);
-      ConfigurationDatabase.writeSetting(f.db, 'sync_space_ops', 'create', {
-        'request_id': spaceUid,
-        'ref': ref,
-        'space': null,
-      });
-      await f.space.create();
-      expect(f.secrets.values, isEmpty);
-      expect(
-        ConfigurationDatabase.readSetting(
-          f.db,
-          'sync_space_recovery_keys',
-          ref,
-        ),
-        'k' * 43,
-      );
-    },
-  );
+  test('a pending SQLite create reuses its request and proof without system storage', () async {
+    final proof = await SpaceCrypto.recoveryProof('k' * 43);
+    final f = spaceFixture((req) async {
+      final body = jsonDecode(req.body) as Map;
+      expect(body['requestId'], spaceUid);
+      expect(body['recoverySecret'], proof);
+      return http.Response(jsonEncode(spaceSession()), 200);
+    });
+    const ref = 'opx.sync-space.create.pending';
+    ConfigurationDatabase.writeSetting(
+      f.db,
+      'sync_space_recovery_keys',
+      ref,
+      'k' * 43,
+    );
+    ConfigurationDatabase.writeSetting(f.db, 'sync_space_ops', 'create', {
+      'request_id': spaceUid,
+      'ref': ref,
+      'space': null,
+    });
+    await f.space.create();
+    expect(_pairingRows(f.db), isEmpty);
+    expect(
+      ConfigurationDatabase.readSetting(f.db, 'sync_space_recovery_keys', ref),
+      'k' * 43,
+    );
+  });
 
   test('rotation retries the same proof and returns the committed key without another read', () async {
     final bodies = <String>[];
@@ -213,7 +350,7 @@ void main() {
       ),
       secret,
     );
-    expect(f.secrets.values, isEmpty);
+    expect(_pairingRows(f.db), isEmpty);
   });
   test('lost create response retries the exact request and persists the recovery proof in SQLite', () async {
     final bodies = <String>[];
@@ -329,13 +466,13 @@ void main() {
       );
     });
     final pair = await f.space.startPairing();
-    final reopened = SyncSpaceIdentity(f.db, f.account, secrets: f.secrets);
+    final reopened = SyncSpaceIdentity(f.db, f.account);
     expect(await reopened.startPairing(), pair);
     expect(requests, 1);
     expect(await reopened.claimPairing(), isTrue);
     expect(reopened.userId, 'space_$spaceUid');
     expect(await reopened.recoveryKey(), isNull);
-    expect(f.secrets.values, isEmpty);
+    expect(_pairingRows(f.db), isEmpty);
   });
   test('space and email account watch records remain separate', () {
     final db = sqlite3.openInMemory(), config = sqlite3.openInMemory();
@@ -469,7 +606,7 @@ void main() {
       expect((await b.space.spaceKey())!.bytes, key.bytes);
       expect(bodies.join(), isNot(contains(SpaceCrypto.encode(key.bytes))));
       // The pairing private key is gone once the key has been received.
-      expect(b.secrets.values, isEmpty);
+      expect(_pairingRows(b.db), isEmpty);
     },
   );
 

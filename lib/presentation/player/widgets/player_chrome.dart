@@ -14,7 +14,7 @@ extension _PlayerChrome on PlayerPageState {
         : _sources.configs
               .where((s) => s.id == ref.instanceId)
               .firstOrNull
-              ?.titleName;
+              ?.displayName;
     final height = _backend.value.videoSize?.height ?? 0;
     return [
       if (fields?['kind'] == 'movie') l.movie,

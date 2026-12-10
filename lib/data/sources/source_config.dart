@@ -134,7 +134,7 @@ class SourceConfig {
   const SourceConfig({
     required this.id,
     required this.kind,
-    required this.name,
+    required String name,
     required this.address,
     this.presetId,
     this.cloudDriveId = '',
@@ -161,10 +161,13 @@ class SourceConfig {
     this.remote,
     this.remoteAccess,
     this.remoteRuntimePolicy,
-  });
+  }) : configuredName = name;
   final String id;
   final SourceKind kind;
-  final String name;
+
+  /// Raw persisted name, only for configuration editing and synchronization.
+  /// All user-facing connection labels must use [displayName].
+  final String configuredName;
   final String address;
   final String? presetId;
   final String cloudDriveId;
@@ -181,7 +184,7 @@ class SourceConfig {
   final int revision;
 
   /// A password or token is saved for this instance (in its configuration
-  /// row or OS secure store; never part of [toJson]).
+  /// row; never part of [toJson]).
   final bool hasSecret;
   final DateTime? credentialExpiresAt;
   final bool includeInSearch;
@@ -201,15 +204,11 @@ class SourceConfig {
   final RemoteAccessConfig? remoteAccess;
   final RemoteRuntimePolicy? remoteRuntimePolicy;
 
-  /// Name shown when the connection appears in another place (pickers,
-  /// filters, file source rows): always prefixed with the type. A blank name
-  /// falls back to the address, so the default is "type + address".
-  String get displayName =>
-      '$typeLabel · ${name.trim().isEmpty ? address : name.trim()}';
-
-  /// Name for the connection's own management row: the user's name, or the
-  /// type-prefixed default when none was entered.
-  String get titleName => name.trim().isEmpty ? displayName : name.trim();
+  /// The single user-facing connection label, shared by every screen.
+  /// A custom name takes precedence; unnamed connections show type and address.
+  String get displayName => configuredName.trim().isEmpty
+      ? '$typeLabel · $address'
+      : configuredName.trim();
   bool get isFileSource => kind.files;
 
   /// Decoded root path inside the server ("/" or "/share/movies"); resource ids
@@ -261,7 +260,7 @@ class SourceConfig {
   }) => SourceConfig(
     id: id,
     kind: kind,
-    name: name ?? this.name,
+    name: name ?? configuredName,
     address: address ?? this.address,
     presetId: presetId ?? this.presetId,
     cloudDriveId: cloudDriveId ?? this.cloudDriveId,
@@ -297,7 +296,7 @@ class SourceConfig {
   Map<String, dynamic> toJson() => {
     'id': id,
     'kind': kind.name,
-    'name': name,
+    'name': configuredName,
     'address': address,
     if (presetId != null) 'presetId': presetId,
     if (kind.oauth) 'cloudDriveId': cloudDriveId,

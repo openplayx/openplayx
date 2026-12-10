@@ -7,7 +7,13 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../l10n/l10n.dart';
 
 class PairingScanPage extends StatefulWidget {
-  const PairingScanPage({super.key, required this.validate});
+  const PairingScanPage({
+    super.key,
+    required this.validate,
+    this.title,
+    this.instruction,
+  });
+  final String? title, instruction;
   final String Function(String) validate;
   @override
   State<PairingScanPage> createState() => PairingScanPageState();
@@ -83,13 +89,17 @@ class PairingScanPageState extends State<PairingScanPage>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.syncSpaceScan)),
+      appBar: AppBar(title: Text(widget.title ?? l.syncSpaceScan)),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.instruction != null) ...[
+                Text(widget.instruction!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+              ],
               if (_imageFailed) Text(l.syncScanImageFailed),
               OutlinedButton.icon(
                 key: const ValueKey('pairing-scan-image'),

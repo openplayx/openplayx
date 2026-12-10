@@ -228,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
     final saved = sources.saved.single;
     expect(saved.kind, SourceKind.dlna);
-    expect(saved.name, '客厅 NAS');
+    expect(saved.configuredName, '客厅 NAS');
     expect(saved.address, 'http://192.168.1.5:8200/rootDesc.xml');
     expect(sources.secrets.single, '');
   });

@@ -7,28 +7,12 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
-import 'package:openplayx/data/configuration/source_secure_store.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/dropbox_source.dart';
 import 'package:openplayx/data/sources/google_drive_source.dart';
 import 'package:openplayx/data/sources/onedrive_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:sqlite3/sqlite3.dart';
-
-class MemorySecrets implements SourceSecureStore {
-  final values = <String, String>{};
-  @override
-  Future<String?> read(String key) async => values[key];
-  @override
-  Future<void> write(String key, String value) async {
-    values[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    values.remove(key);
-  }
-}
 
 class Headers implements HttpHeaders {
   final values = <String, String>{};
@@ -140,6 +124,30 @@ SourceConfig config(SourceKind kind, {String root = ''}) => SourceConfig(
 final context = CallContext.forInstance('account-a');
 
 void main() {
+  test(
+    'preset connection passwords use SQLite without a secure-storage plugin',
+    () async {
+      final service = SourceConfigurationService(sqlite3.openInMemory());
+      final manager = SourceManager(configuration: service);
+      const source = SourceConfig(
+        id: 'preset-webdav',
+        kind: SourceKind.webdav,
+        name: '',
+        address: 'https://dav.jianguoyun.com/dav/',
+        username: 'user',
+        presetId: 'jianguoyun',
+      );
+      await manager.save(source, 'preset-password');
+      expect(service.readSecret(source.id), 'preset-password');
+      expect(await manager.storedSecret(source.id), 'preset-password');
+      expect(
+        jsonEncode(manager.configs.single.toJson()),
+        isNot(contains('preset-password')),
+      );
+      await manager.dispose();
+      service.close();
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
   // These tests exercise the real loopback HTTP gateway.
   HttpOverrides.global = null;
@@ -248,8 +256,7 @@ void main() {
 
   test('root picker and runtime share a persistent session; stale rotation is rejected', () async {
     final service = SourceConfigurationService(sqlite3.openInMemory());
-    final store = MemorySecrets();
-    final manager = SourceManager(configuration: service, secureStore: store);
+    final manager = SourceManager(configuration: service);
     await manager.save(config(SourceKind.dropbox), tokens().encode());
     final saved = manager.configs.single;
     final first = await manager.cloudTokenSession(saved);
@@ -262,20 +269,20 @@ void main() {
       CloudTokens.decode((await manager.storedSecret(saved.id))!).accessToken,
       'rotated',
     );
-    expect(store.values.length, 1);
+    expect(service.readSecret(saved.id), isNotNull);
     await manager.save(saved.copyWith(name: 'changed'), '');
     expect(first.isClosed, isTrue);
     await expectLater(
       first.persist(tokens('stale')),
       throwsA(isA<PluginException>()),
     );
-    expect(store.values.length, 1);
+    expect(service.readSecret(saved.id), isNotNull);
     expect(
       CloudTokens.decode((await manager.storedSecret(saved.id))!).accessToken,
       'rotated',
     );
     await manager.remove(saved.id);
-    expect(store.values, isEmpty);
+    expect(service.readSecret(saved.id), isNull);
     await manager.dispose();
     service.close();
   });
@@ -302,58 +309,75 @@ void main() {
     },
   );
 
-  test('OS storage references survive restart, isolate accounts and clear on removal', () async {
+  test(
+    'SQLite cloud tokens survive restart, remain separate and clear on removal',
+    () async {
+      final service = SourceConfigurationService(sqlite3.openInMemory());
+      var manager = SourceManager(configuration: service);
+      await manager.save(config(SourceKind.dropbox), tokens('one').encode());
+      await manager.save(
+        SourceConfig(
+          id: 'account-b',
+          kind: SourceKind.dropbox,
+          name: '',
+          address: 'dropbox://account',
+        ),
+        tokens('two').encode(),
+      );
+      expect(
+        CloudTokens.decode(service.readSecret('account-a')!).accessToken,
+        'one',
+      );
+      expect(
+        jsonEncode(service.load().map((e) => e.toJson()).toList()),
+        isNot(contains('refresh')),
+      );
+      await manager.dispose();
+      manager = SourceManager(configuration: service);
+      await manager.load();
+      expect(
+        CloudTokens.decode((await manager.storedSecret('account-a'))!)
+            .accessToken,
+        'one',
+      );
+      expect(
+        CloudTokens.decode((await manager.storedSecret('account-b'))!)
+            .accessToken,
+        'two',
+      );
+      await manager.remove('account-a');
+      expect(service.readSecret('account-a'), isNull);
+      expect(
+        CloudTokens.decode((await manager.storedSecret('account-b'))!)
+            .accessToken,
+        'two',
+      );
+      await manager.dispose();
+      service.close();
+    },
+  );
+
+  test('retired Keychain references require reauthorization and are never used as tokens', () async {
     final service = SourceConfigurationService(sqlite3.openInMemory());
-    final store = MemorySecrets();
-    var manager = SourceManager(configuration: service, secureStore: store);
-    await manager.save(config(SourceKind.dropbox), tokens('one').encode());
-    await manager.save(
-      SourceConfig(
-        id: 'account-b',
-        kind: SourceKind.dropbox,
-        name: '',
-        address: 'dropbox://account',
-      ),
-      tokens('two').encode(),
+    final saved = service.save(
+      config(SourceKind.dropbox),
+      expectedRevision: 0,
+      secret: 'secure-source:account-a:${'a' * 48}',
     );
-    expect(
-      service.readSecret('account-a'),
-      startsWith('secure-source:account-a:'),
-    );
-    expect(
-      jsonEncode(service.load().map((e) => e.toJson()).toList()),
-      isNot(contains('refresh')),
-    );
-    await manager.dispose();
-    manager = SourceManager(configuration: service, secureStore: store);
+    expect(saved.hasSecret, isFalse);
+    expect(service.load().single.hasSecret, isFalse);
+    expect(service.readSecret(saved.id), isNull);
+    final manager = SourceManager(configuration: service);
     await manager.load();
+    await expectLater(
+      manager.cloudTokenSession(manager.configs.single),
+      throwsA(isA<PluginException>()),
+    );
+    await manager.save(manager.configs.single, tokens('reauthorized').encode());
     expect(
-      CloudTokens.decode((await manager.storedSecret('account-a'))!)
-          .accessToken,
-      'one',
+      CloudTokens.decode((await manager.storedSecret(saved.id))!).accessToken,
+      'reauthorized',
     );
-    expect(
-      CloudTokens.decode((await manager.storedSecret('account-b'))!)
-          .accessToken,
-      'two',
-    );
-    final refA = service.readSecret('account-a');
-    final refB = service.readSecret('account-b');
-    service.db.execute(
-      'UPDATE plugin_instance_configs SET secret=? WHERE instance_id=?',
-      [refA, 'account-b'],
-    );
-    expect(
-      await manager.storedSecret('account-b'),
-      isNull,
-    ); // cross-account reference denied
-    service.db.execute(
-      'UPDATE plugin_instance_configs SET secret=? WHERE instance_id=?',
-      [refB, 'account-b'],
-    );
-    await manager.remove('account-a');
-    expect(store.values.length, 1);
-    expect(service.readSecret('account-a'), isNull);
     await manager.dispose();
     service.close();
   });
@@ -399,10 +423,7 @@ void main() {
       });
       await HttpOverrides.runZoned(() async {
         final service = SourceConfigurationService(sqlite3.openInMemory());
-        final manager = SourceManager(
-          configuration: service,
-          secureStore: MemorySecrets(),
-        );
+        final manager = SourceManager(configuration: service);
         final library = LibraryService(sqlite3.openInMemory());
         try {
           await manager.save(

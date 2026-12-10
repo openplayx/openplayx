@@ -14,7 +14,6 @@ import '../../core/capabilities/metadata_capability.dart';
 import '../capability_switches.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../data/configuration/source_credential_broker.dart';
-import '../../data/configuration/source_secure_store.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/cloud_file_source.dart';
 import '../../data/sources/onedrive_source.dart';
@@ -143,7 +142,6 @@ class SourceManager {
   SourceManager({
     SourceConfigurationService? configuration,
     SourceStateStore? sourceState,
-    SourceSecureStore? secureStore,
     RemoteAccessService? remoteAccess,
     VideoCachePool? videoCache,
   }) : _configuration = configuration,
@@ -155,10 +153,7 @@ class SourceManager {
            (configuration == null
                ? null
                : SourceStateStore(sqlite3.openInMemory())) {
-    _credentials = SourceCredentialBroker(
-      () => _configuration!,
-      secureStore: secureStore,
-    );
+    _credentials = SourceCredentialBroker(() => _configuration!);
     _remote =
         remoteAccess ??
         (configuration == null ? null : RemoteAccessService.memory());
@@ -390,9 +385,9 @@ class SourceManager {
           ? entry.localAccess
           : null;
       final next = c.copyWith(
-        name: link.serviceName != null && c.name == link.serviceName
+        name: link.serviceName != null && c.configuredName == link.serviceName
             ? entry.name
-            : c.name,
+            : c.configuredName,
         address: link.accountId != null && entry.descriptor != null
             ? entry.draft().address
             : c.address,
@@ -509,25 +504,11 @@ class SourceManager {
       }
     }
     if (config.kind.oauth) await _retire(config.id);
-    final oldReference = _configuration!.readSecret(config.id);
-    String? staged;
-    if (newSecret != null && (config.kind.oauth || config.presetId != null)) {
-      staged = await _credentials.stage(config.id, newSecret);
-      newSecret = staged;
-    }
-    try {
-      saved = _configuration!.save(
-        saved,
-        expectedRevision: config.revision,
-        secret: newSecret,
-      );
-    } catch (_) {
-      await _credentials.discard(staged, instanceId: config.id);
-      rethrow;
-    }
-    if (staged != null) {
-      await _credentials.discard(oldReference, instanceId: config.id);
-    }
+    saved = _configuration!.save(
+      saved,
+      expectedRevision: config.revision,
+      secret: newSecret,
+    );
     _state?.reset(
       saved.id,
       saved.revision,
@@ -585,9 +566,7 @@ class SourceManager {
   Future<void> remove(String id) async {
     await load();
     final config = _config(id);
-    final reference = _configuration!.readSecret(id);
     await _retire(id);
-    await _credentials.discard(reference, instanceId: config.id);
     _configuration!.remove(id, config.revision);
     _state?.delete(id);
     _configs.removeWhere((c) => c.id == id);
@@ -763,24 +742,18 @@ class SourceManager {
                   appStrings.errInstanceChanged,
                 );
               }
-              final reference = await _credentials.stage(
-                config.id,
-                next.encode(),
-              );
               if (session.isClosed ||
                   !_configuration!.replaceSecret(
                     config.id,
                     old,
-                    reference,
+                    next.encode(),
                     expectedRevision: config.revision,
                   )) {
-                await _credentials.discard(reference, instanceId: config.id);
                 throw PluginException(
                   'cancelled',
                   appStrings.errInstanceChanged,
                 );
               }
-              await _credentials.discard(old, instanceId: config.id);
             },
           );
           _cloudSessions[config.id]?.$2.close();

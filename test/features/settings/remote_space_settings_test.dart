@@ -19,8 +19,6 @@ import '../../space_test_model.dart';
 
 import 'package:openplayx/data/sync/device_descriptor.dart';
 
-import '../../data/sync/sync_space_identity_test.dart' show SpaceSecrets;
-
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 
@@ -82,7 +80,6 @@ void main() {
             library.configuration,
             library.db,
             spaceAccount: remote.account,
-            spaceSecrets: SpaceSecrets(),
           );
           addTearDown(sync.dispose);
           final management = _SpaceLibrary(spaceTestModel(sync));
@@ -117,8 +114,11 @@ void main() {
               await tester.pump(const Duration(milliseconds: 200));
             }
             expect(find.byType(ConnectorConnectionDetails), findsNothing);
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('space-connection-details')),
+            );
             await tester.tap(
-              find.byKey(const ValueKey('space-nav-diagnostics')),
+              find.byKey(const ValueKey('space-connection-details')),
             );
             for (var i = 0; i < 20; i++) {
               await tester.runAsync(

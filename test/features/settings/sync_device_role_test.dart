@@ -11,6 +11,11 @@ import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
 
 import '../../space_test_model.dart';
+import '../../data/sync/account_sync_test.dart' show setup;
+
+import 'package:openplayx/presentation/settings/sync_space_page.dart';
+import 'package:openplayx/presentation/settings/connector_binding_page.dart';
+
 import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart' show spaceSession;
 import 'sync_space_page_test.dart' show fixture, settle;
@@ -74,7 +79,7 @@ void main() {
             findsNothing,
           );
           expect(
-            find.byKey(const ValueKey('space-nav-groups')),
+            find.byKey(const ValueKey('space-nav-devices')),
             findsOneWidget,
           );
           expect(
@@ -86,13 +91,63 @@ void main() {
       );
     }
   }
+  for (final width in [360.0, 1100.0]) {
+    for (final section in [
+      SpaceSettingsSection.devices,
+      SpaceSettingsSection.connections,
+    ]) {
+      testWidgets(
+        'email/social administrator retains QR entry in $section at $width',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 1600);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final h = setup(
+            (request) async => http.Response('{"items":[]}', 200),
+          );
+          h.sync.store.put('a', 'meta', 'device', {
+            'device_id': 'phone',
+            'role': 'admin',
+          });
+          final sources = _Sources();
+          addTearDown(sources.dispose);
+          await tester.pumpWidget(
+            TestApp(
+              home: AccountSyncPage(
+                library: _Library(h.sync),
+                sources: sources,
+                section: section,
+              ),
+            ),
+          );
+          await settle(tester);
+          expect(h.sync.usesSpaceSession, isFalse);
+          expect(h.sync.spaceAdmin, isTrue);
+          final entry = find.byKey(
+            ValueKey(
+              section == SpaceSettingsSection.devices
+                  ? 'space-approve-device'
+                  : 'space-bind-connector',
+            ),
+          );
+          expect(entry, findsOneWidget);
+          await tester.ensureVisible(entry);
+          await tester.tap(entry);
+          await settle(tester);
+          if (section == SpaceSettingsSection.devices) {
+            expect(find.byType(SyncSpaceApprovePage), findsOneWidget);
+          } else {
+            expect(find.byType(ConnectorBindingPage), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
   for (final section in [
     SpaceSettingsSection.connections,
-    SpaceSettingsSection.services,
-    SpaceSettingsSection.diagnostics,
-    SpaceSettingsSection.sources,
-    SpaceSettingsSection.device,
     SpaceSettingsSection.devices,
+    SpaceSettingsSection.media,
   ]) {
     testWidgets('member cannot inspect cached management data in $section', (
       tester,
@@ -146,7 +201,6 @@ void main() {
             library: _Library(sync),
             sources: sources,
             section: section,
-            deviceId: 'other-device',
           ),
         ),
       );

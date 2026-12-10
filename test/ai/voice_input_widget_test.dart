@@ -16,8 +16,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'chat_frontend_test.dart' show host;
 import 'conversation_test.dart' show FakeModel;
-import 'voice_input_test.dart'
-    show MemoryVoiceSecrets, FakeVoiceRecorder, FakeVoiceTranscriber;
+import 'voice_input_test.dart' show FakeVoiceRecorder, FakeVoiceTranscriber;
 
 void main() {
   late Database db, configuration;
@@ -33,7 +32,7 @@ void main() {
     db = sqlite3.openInMemory();
     configuration = sqlite3.openInMemory();
     store = AssistantStore(db, configuration: configuration);
-    settings = VoiceSettings(configuration, secrets: MemoryVoiceSecrets());
+    settings = VoiceSettings(configuration);
     await settings.save(const VoiceConfig(), 'mock-key');
     recorder = FakeVoiceRecorder();
     transcriber = FakeVoiceTranscriber();

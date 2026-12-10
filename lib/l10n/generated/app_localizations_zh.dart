@@ -5094,7 +5094,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceCode => '配对码';
 
   @override
-  String get syncSpaceScan => '扫描配对二维码';
+  String get syncSpaceScan => '扫描新设备二维码';
 
   @override
   String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
@@ -5411,7 +5411,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceViewingGroups => '观看分组';
 
   @override
-  String get spaceDevicesTitle => '设备与加入';
+  String get spaceDevicesTitle => '设备与观看组';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -5420,7 +5420,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => 'Connector 与远程连接';
+  String get spaceConnections => '连接管理';
 
   @override
   String get spaceConnectionDetails => '连接详情与诊断';
@@ -5429,7 +5429,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSettingsTitle => '空间设置';
 
   @override
-  String get spaceSyncPreferences => '同步与偏好';
+  String get spaceSyncPreferences => '同步详情';
 
   @override
   String get spaceAccountRecovery => '账号与恢复';
@@ -5754,6 +5754,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiReasoningDetails => '推理过程';
+
+  @override
+  String get deviceEnrollmentTitle => '设置本机设备';
+
+  @override
+  String deviceEnrollmentCount(int used, int limit) {
+    return '设备数量：$used/$limit';
+  }
+
+  @override
+  String get deviceEnrollmentFull => '设备数量已达上限。请选择一台设备退出登录，并用本机替换。';
+
+  @override
+  String get deviceEnrollmentAvailable => '可以直接在本机继续使用，也可以选择替换一台旧设备。';
+
+  @override
+  String get deviceEnrollmentReplace => '替换所选设备并继续';
+
+  @override
+  String get deviceEnrollmentContinue => '在本机继续使用';
+
+  @override
+  String get deviceEnrollmentConfirm =>
+      '所选设备将退出登录，访问凭据也会失效。观看记录会保留，本机将使用它的观看组。';
+
+  @override
+  String get deviceEnrollmentAuthRequired => '请使用空间管理员账号重新登录后管理设备。';
+
+  @override
+  String get deviceEnrollmentRefresh => '刷新设备列表';
+
+  @override
+  String get spaceAutomaticSync => '自动同步已开启';
+
+  @override
+  String get spaceAutomaticSyncHint => '更改会在后台自动同步。';
+
+  @override
+  String get spaceSyncWaiting => '等待同步';
+
+  @override
+  String get spaceSyncWorking => '正在同步';
+
+  @override
+  String get pairingDeviceHeading => '添加一起观看的设备';
+
+  @override
+  String get pairingDevicePrepare =>
+      '在新设备打开「共享与同步」，选择「用已有设备扫码加入」，保持二维码和配对码页面打开。';
+
+  @override
+  String get pairingDeviceReview => '扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。';
+
+  @override
+  String get pairingConnectorHeading => '连接你的媒体服务';
+
+  @override
+  String get pairingConnectorPrepare => '打开 Connector 管理页面，生成配对二维码，并保持该页面打开。';
+
+  @override
+  String get pairingConnectorReview =>
+      '扫码后核对 Connector 名称；确认绑定后，当前空间即可访问它发布的媒体服务。';
+
+  @override
+  String get pairingPrepare => '先在另一台设备上准备';
+
+  @override
+  String get pairingConfirm => '确认前会核对信息';
+
+  @override
+  String get pairingManual => '改用配对码加入';
+
+  @override
+  String get pairingCodeHint => '输入另一台设备显示的 10 位配对码，也可以粘贴配对链接。';
+
+  @override
+  String get pairingReview => '下一步：核对信息';
+
+  @override
+  String get pairingScanHint => '扫描另一台设备显示的二维码，核对并确认后才会添加。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10845,7 +10925,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceCode => '配对码';
 
   @override
-  String get syncSpaceScan => '扫描配对二维码';
+  String get syncSpaceScan => '扫描新设备二维码';
 
   @override
   String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
@@ -11162,7 +11242,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceViewingGroups => '观看分组';
 
   @override
-  String get spaceDevicesTitle => '设备与加入';
+  String get spaceDevicesTitle => '设备与观看组';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -11171,7 +11251,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => 'Connector 与远程连接';
+  String get spaceConnections => '连接管理';
 
   @override
   String get spaceConnectionDetails => '连接详情与诊断';
@@ -11180,7 +11260,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSettingsTitle => '空间设置';
 
   @override
-  String get spaceSyncPreferences => '同步与偏好';
+  String get spaceSyncPreferences => '同步详情';
 
   @override
   String get spaceAccountRecovery => '账号与恢复';
@@ -11505,6 +11585,86 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get aiReasoningDetails => '推理过程';
+
+  @override
+  String get deviceEnrollmentTitle => '设置本机设备';
+
+  @override
+  String deviceEnrollmentCount(int used, int limit) {
+    return '设备数量：$used/$limit';
+  }
+
+  @override
+  String get deviceEnrollmentFull => '设备数量已达上限。请选择一台设备退出登录，并用本机替换。';
+
+  @override
+  String get deviceEnrollmentAvailable => '可以直接在本机继续使用，也可以选择替换一台旧设备。';
+
+  @override
+  String get deviceEnrollmentReplace => '替换所选设备并继续';
+
+  @override
+  String get deviceEnrollmentContinue => '在本机继续使用';
+
+  @override
+  String get deviceEnrollmentConfirm =>
+      '所选设备将退出登录，访问凭据也会失效。观看记录会保留，本机将使用它的观看组。';
+
+  @override
+  String get deviceEnrollmentAuthRequired => '请使用空间管理员账号重新登录后管理设备。';
+
+  @override
+  String get deviceEnrollmentRefresh => '刷新设备列表';
+
+  @override
+  String get spaceAutomaticSync => '自动同步已开启';
+
+  @override
+  String get spaceAutomaticSyncHint => '更改会在后台自动同步。';
+
+  @override
+  String get spaceSyncWaiting => '等待同步';
+
+  @override
+  String get spaceSyncWorking => '正在同步';
+
+  @override
+  String get pairingDeviceHeading => '添加一起观看的设备';
+
+  @override
+  String get pairingDevicePrepare =>
+      '在新设备打开「共享与同步」，选择「用已有设备扫码加入」，保持二维码和配对码页面打开。';
+
+  @override
+  String get pairingDeviceReview => '扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。';
+
+  @override
+  String get pairingConnectorHeading => '连接你的媒体服务';
+
+  @override
+  String get pairingConnectorPrepare => '打开 Connector 管理页面，生成配对二维码，并保持该页面打开。';
+
+  @override
+  String get pairingConnectorReview =>
+      '扫码后核对 Connector 名称；确认绑定后，当前空间即可访问它发布的媒体服务。';
+
+  @override
+  String get pairingPrepare => '先在另一台设备上准备';
+
+  @override
+  String get pairingConfirm => '确认前会核对信息';
+
+  @override
+  String get pairingManual => '改用配对码加入';
+
+  @override
+  String get pairingCodeHint => '输入另一台设备显示的 10 位配对码，也可以粘贴配对链接。';
+
+  @override
+  String get pairingReview => '下一步：核对信息';
+
+  @override
+  String get pairingScanHint => '扫描另一台设备显示的二维码，核对并确认后才会添加。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -16597,7 +16757,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceCode => '配對碼';
 
   @override
-  String get syncSpaceScan => '掃描配對二維碼';
+  String get syncSpaceScan => '掃描新裝置 QR 碼';
 
   @override
   String get syncSpaceCameraFallback => '相機無法使用或未獲授權，請返回後輸入配對碼。';
@@ -16914,7 +17074,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceViewingGroups => '觀看分組';
 
   @override
-  String get spaceDevicesTitle => '裝置與加入';
+  String get spaceDevicesTitle => '裝置與觀看群組';
 
   @override
   String get spaceMediaConnections => '媒體與連線';
@@ -16923,7 +17083,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceSharedMedia => '共享內容';
 
   @override
-  String get spaceConnections => 'Connector 與遠端連線';
+  String get spaceConnections => '連線管理';
 
   @override
   String get spaceConnectionDetails => '連線詳情與診斷';
@@ -16932,7 +17092,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceSettingsTitle => '空間設定';
 
   @override
-  String get spaceSyncPreferences => '同步與偏好';
+  String get spaceSyncPreferences => '同步詳情';
 
   @override
   String get spaceAccountRecovery => '帳號與復原';
@@ -17258,4 +17418,83 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiReasoningDetails => '推理過程';
+
+  @override
+  String get deviceEnrollmentTitle => '設定本機裝置';
+
+  @override
+  String deviceEnrollmentCount(int used, int limit) {
+    return '裝置數量：$used/$limit';
+  }
+
+  @override
+  String get deviceEnrollmentFull => '裝置數量已達上限。請選擇一台裝置登出，並以本機取代。';
+
+  @override
+  String get deviceEnrollmentAvailable => '可以直接在本機繼續使用，也可以選擇取代一台舊裝置。';
+
+  @override
+  String get deviceEnrollmentReplace => '取代所選裝置並繼續';
+
+  @override
+  String get deviceEnrollmentContinue => '在本機繼續使用';
+
+  @override
+  String get deviceEnrollmentConfirm => '所選裝置將登出，存取憑證也會失效。觀看記錄會保留，本機將使用它的觀看群組。';
+
+  @override
+  String get deviceEnrollmentAuthRequired => '請使用空間管理員帳號重新登入後管理裝置。';
+
+  @override
+  String get deviceEnrollmentRefresh => '重新整理裝置清單';
+
+  @override
+  String get spaceAutomaticSync => '自動同步已開啟';
+
+  @override
+  String get spaceAutomaticSyncHint => '變更會在背景自動同步。';
+
+  @override
+  String get spaceSyncWaiting => '等待同步';
+
+  @override
+  String get spaceSyncWorking => '正在同步';
+
+  @override
+  String get pairingDeviceHeading => '新增一起觀看的裝置';
+
+  @override
+  String get pairingDevicePrepare =>
+      '在新裝置開啟「共享與同步」，選擇「用已有裝置掃碼加入」，保持 QR 碼與配對碼頁面開啟。';
+
+  @override
+  String get pairingDeviceReview => '掃描後核對裝置名稱，並選擇觀看群組；確認後，新裝置才會加入目前空間。';
+
+  @override
+  String get pairingConnectorHeading => '連接你的媒體服務';
+
+  @override
+  String get pairingConnectorPrepare => '開啟 Connector 管理頁面，產生配對 QR 碼，並保持該頁面開啟。';
+
+  @override
+  String get pairingConnectorReview =>
+      '掃描後核對 Connector 名稱；確認綁定後，目前空間即可存取它發佈的媒體服務。';
+
+  @override
+  String get pairingPrepare => '先在另一台裝置上準備';
+
+  @override
+  String get pairingConfirm => '確認前會核對資訊';
+
+  @override
+  String get pairingManual => '改用配對碼加入';
+
+  @override
+  String get pairingCodeHint => '輸入另一台裝置顯示的 10 位配對碼，也可以貼上配對連結。';
+
+  @override
+  String get pairingReview => '下一步：核對資訊';
+
+  @override
+  String get pairingScanHint => '掃描另一台裝置顯示的 QR 碼，核對並確認後才會新增。';
 }

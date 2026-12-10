@@ -16,9 +16,7 @@ import '../library/library_work_executor.dart';
 import 'sync_store.dart';
 import 'sync_routes.dart';
 import 'sync_space_identity.dart';
-import '../configuration/source_secure_store.dart';
 import '../configuration/configuration_database.dart';
-import 'device_descriptor.dart';
 
 part 'sync_local_data.dart';
 part 'sync_data_upload.dart';
@@ -127,7 +125,6 @@ class AccountSyncService extends ChangeNotifier {
     RelaySubscription? account,
     RelaySubscription? spaceAccount,
     RelaySubscription? platformAccount,
-    SourceSecureStore? spaceSecrets,
     this.executor,
     this.writer,
   }) : store = SyncStore(configuration),
@@ -142,7 +139,7 @@ class AccountSyncService extends ChangeNotifier {
     spaces = SyncSpaceIdentity(
       configuration,
       _spaceAccount,
-      secrets: spaceSecrets,
+      approvingAccount: () => this.account,
     );
   }
   final Database configuration, library;
@@ -588,18 +585,36 @@ class AccountSyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> registerDevice(String owner) async {
-    final descriptor = await DeviceDescriptor.current();
-    final result = await request(
-      owner,
-      '/devices/register',
-      body: {
-        'mutation_id': SyncStore.newId(),
-        'install_id': account.installId,
-        ...descriptor.registration,
-      },
-    );
+  Future<void> registerDevice(
+    String owner, {
+    String? replaceDeviceId,
+    bool reactivate = false,
+  }) async {
+    final body = <String, dynamic>{
+      ...await account.deviceRegistration(),
+      'replace_device_id': ?replaceDeviceId,
+      if (reactivate) 'reactivate': true,
+    };
+    final result = replaceDeviceId != null || reactivate
+        ? await mutation(
+            owner,
+            '/devices/register',
+            'device-enroll:${account.installId}:${replaceDeviceId ?? 'self'}',
+            body,
+          )
+        : await request(
+            owner,
+            '/devices/register',
+            body: {'mutation_id': SyncStore.newId(), ...body},
+          );
+    account.rememberDeviceRegistration(result);
+    error = null;
     _cacheDevice(owner, result);
+  }
+
+  Future<Map<String, dynamic>> deviceEnrollment() async {
+    await _resolveSpace(force: true);
+    return request(accountId!, '/devices/enrollment');
   }
 
   void start() {

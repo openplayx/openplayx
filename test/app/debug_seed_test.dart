@@ -199,7 +199,7 @@ void main() {
         expect(again.failed, isEmpty);
         final sources = SourceConfigurationService(db).load();
         expect(sources, hasLength(2));
-        expect(sources.first.name, 'Renamed NAS');
+        expect(sources.first.configuredName, 'Renamed NAS');
         expect(db.select('SELECT 1 FROM file_sources'), hasLength(1));
         expect(db.select('SELECT 1 FROM external_services'), hasLength(1));
       },

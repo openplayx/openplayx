@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(manager.saved.single.address, 'http://192.168.1.20:8096');
       expect(manager.saved.single.userId, 'automatic-user-id');
-      expect(manager.saved.single.name, isEmpty);
+      expect(manager.saved.single.configuredName, isEmpty);
       expect(
         manager.saved.single.displayName,
         'Jellyfin · http://192.168.1.20:8096',
@@ -320,7 +320,7 @@ void main() {
       await tester.ensureVisible(find.text('添加'));
       await tester.tap(find.text('添加'));
       await tester.pumpAndSettle();
-      expect(manager.saved.single.name, 'Home Plex');
+      expect(manager.saved.single.configuredName, 'Home Plex');
       expect(manager.saved.single.address, 'http://127.0.0.1:32400');
       expect(manager.secrets.single, 'selected-server-token');
     },
@@ -423,7 +423,7 @@ void main() {
     await tester.tap(find.text('添加'));
     await tester.pumpAndSettle();
     expect(manager.saved.single.address, '/tmp/Movies');
-    expect(manager.saved.single.name, isEmpty);
+    expect(manager.saved.single.configuredName, isEmpty);
     expect(manager.saved.single.displayName, '本地文件夹 · /tmp/Movies');
   });
 }

@@ -21,7 +21,7 @@ import 'package:openplayx/presentation/settings/sync_space_page.dart';
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart'
-    show SpaceSecrets, spaceSession, spaceUid;
+    show spaceSession, spaceUid;
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
@@ -45,12 +45,7 @@ AccountSyncService fixture(
     namespace: 'sync_space',
     client: MockClient(handler),
   );
-  final sync = AccountSyncService(
-    config,
-    db,
-    spaceAccount: account,
-    spaceSecrets: SpaceSecrets(),
-  );
+  final sync = AccountSyncService(config, db, spaceAccount: account);
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
@@ -364,14 +359,20 @@ void main() {
       );
     });
     sync.spaces.transport.adoptSpaceSession(spaceSession());
+    sync.store.put(sync.accountId!, 'meta', 'device', {'role': 'admin'});
     await tester.pumpWidget(
       TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('sync-space-pair-code')),
       'ABCDE FGH23',
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('sync-space-lookup')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
     await settle(tester);
     expect(paths, [

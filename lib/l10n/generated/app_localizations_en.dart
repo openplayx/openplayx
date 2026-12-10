@@ -5475,7 +5475,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSpaceCode => 'Pairing code';
 
   @override
-  String get syncSpaceScan => 'Scan pairing QR code';
+  String get syncSpaceScan => 'Scan the new device QR code';
 
   @override
   String get syncSpaceCameraFallback =>
@@ -5823,16 +5823,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceViewingGroups => 'Viewing groups';
 
   @override
-  String get spaceDevicesTitle => 'Devices and pairing';
+  String get spaceDevicesTitle => 'Devices and viewing groups';
 
   @override
   String get spaceMediaConnections => 'Media and connections';
 
   @override
-  String get spaceSharedMedia => 'Shared media';
+  String get spaceSharedMedia => 'Shared content';
 
   @override
-  String get spaceConnections => 'Connectors and remote access';
+  String get spaceConnections => 'Connection management';
 
   @override
   String get spaceConnectionDetails => 'Connection details and diagnostics';
@@ -5841,7 +5841,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSettingsTitle => 'Space settings';
 
   @override
-  String get spaceSyncPreferences => 'Sync and preferences';
+  String get spaceSyncPreferences => 'Sync details';
 
   @override
   String get spaceAccountRecovery => 'Account and recovery';
@@ -6184,4 +6184,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiReasoningDetails => 'Reasoning';
+
+  @override
+  String get deviceEnrollmentTitle => 'Set up this device';
+
+  @override
+  String deviceEnrollmentCount(int used, int limit) {
+    return 'Devices: $used/$limit';
+  }
+
+  @override
+  String get deviceEnrollmentFull =>
+      'Your device limit has been reached. Select a device to sign out and replace with this one.';
+
+  @override
+  String get deviceEnrollmentAvailable =>
+      'You can continue on this device, or select an old device to replace.';
+
+  @override
+  String get deviceEnrollmentReplace => 'Replace selected device and continue';
+
+  @override
+  String get deviceEnrollmentContinue => 'Continue on this device';
+
+  @override
+  String get deviceEnrollmentConfirm =>
+      'The selected device will be signed out and its access credentials revoked. Its viewing history will be kept, and this device will use its watch group.';
+
+  @override
+  String get deviceEnrollmentAuthRequired =>
+      'Sign in again with a space administrator account to manage devices.';
+
+  @override
+  String get deviceEnrollmentRefresh => 'Refresh devices';
+
+  @override
+  String get spaceAutomaticSync => 'Automatic sync is on';
+
+  @override
+  String get spaceAutomaticSyncHint =>
+      'Changes sync automatically in the background.';
+
+  @override
+  String get spaceSyncWaiting => 'Waiting to sync';
+
+  @override
+  String get spaceSyncWorking => 'Syncing';
+
+  @override
+  String get pairingDeviceHeading => 'Add a viewing device';
+
+  @override
+  String get pairingDevicePrepare =>
+      'On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.';
+
+  @override
+  String get pairingDeviceReview =>
+      'Check the device name and choose its viewing group. It joins only after you confirm.';
+
+  @override
+  String get pairingConnectorHeading => 'Connect your media services';
+
+  @override
+  String get pairingConnectorPrepare =>
+      'Open the Connector management page and generate a pairing QR code. Keep that page open.';
+
+  @override
+  String get pairingConnectorReview =>
+      'Check the Connector name before confirming. Its published media services will then be available to this Space.';
+
+  @override
+  String get pairingPrepare => 'Prepare on the other device';
+
+  @override
+  String get pairingConfirm => 'Review before confirming';
+
+  @override
+  String get pairingManual => 'Enter a pairing code instead';
+
+  @override
+  String get pairingCodeHint =>
+      'Use the code shown on the other device. You can also paste its pairing link.';
+
+  @override
+  String get pairingReview => 'Next: review details';
+
+  @override
+  String get pairingScanHint =>
+      'Scan the QR code shown on the other device. You will review the details before anything is added.';
 }

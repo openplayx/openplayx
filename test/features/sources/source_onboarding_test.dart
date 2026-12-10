@@ -96,7 +96,7 @@ void main() {
           connection == null ? findsOneWidget : findsNothing,
         );
         if (connection != null) {
-          expect(find.text(connection.name), findsOneWidget);
+          expect(find.text(connection.displayName), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());

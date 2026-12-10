@@ -151,8 +151,8 @@ class SourceSpaceSync {
       if (bindings[config.id]?['source_uid'] == uid) continue;
       await sync.registerSource(
         config.id,
-        name: config.name.isNotEmpty
-            ? config.name
+        name: config.configuredName.isNotEmpty
+            ? config.configuredName
             : remote.serviceName ?? config.kind.label,
         protocol: config.kind.name,
         namespace: 'connector:${remote.connectorId}:${remote.proxy}',
@@ -175,7 +175,7 @@ class SourceSpaceSync {
         }).firstOrNull;
         uid = await sync.registerSource(
           config.id,
-          name: match?['name'] as String? ?? config.titleName,
+          name: match?['name'] as String? ?? config.displayName,
           protocol: config.kind.name,
           namespace: match?['namespace'] as String? ?? 'connection',
           sourceUid: match?['source_uid'] as String?,

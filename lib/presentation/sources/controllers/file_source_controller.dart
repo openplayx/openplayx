@@ -63,7 +63,7 @@ class FileSourceController extends ChangeNotifier {
   String suggestedName(String connection, SourceEntry scope) {
     if (scope.ref.id.isNotEmpty) return scope.name;
     final config = sources.configs.where((c) => c.id == connection).firstOrNull;
-    return config?.titleName ?? scope.name;
+    return config?.displayName ?? scope.name;
   }
 
   /// Adds [scope] of [connection] as a file source named [name] and scans

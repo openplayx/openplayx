@@ -33,6 +33,8 @@ void main() {
                   result = await Navigator.of(context).push<String>(
                     MaterialPageRoute(
                       builder: (_) => PairingScanPage(
+                        title: 'Scan Connector',
+                        instruction: 'Use the QR code on the Connector page',
                         validate: (value) {
                           checked.add(value);
                           if (!value.startsWith('openplayx:')) {
@@ -53,6 +55,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Scan'));
       await tester.pumpAndSettle();
+      expect(find.text('Scan Connector'), findsOneWidget);
+      expect(
+        find.text('Use the QR code on the Connector page'),
+        findsOneWidget,
+      );
       final l = AppLocalizations.of(
         tester.element(find.byType(PairingScanPage)),
       );

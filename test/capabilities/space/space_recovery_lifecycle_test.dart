@@ -46,12 +46,7 @@ void main() {
     });
     final library = sqlite3.openInMemory();
     LibraryDatabase.initialize(library);
-    final sync = AccountSyncService(
-      f.db,
-      library,
-      spaceAccount: f.account,
-      spaceSecrets: f.secrets,
-    );
+    final sync = AccountSyncService(f.db, library, spaceAccount: f.account);
     final model = SpaceModel(sync);
     addTearDown(() {
       model.dispose();

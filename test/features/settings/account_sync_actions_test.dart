@@ -88,8 +88,6 @@ void main() {
         find.byKey(const ValueKey('sync-current-device-role')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('space-nav-sync')));
-      await _settle(tester);
       expect(find.byKey(const ValueKey('sync-catalog-progress')), findsNothing);
       h.sync.catalogProgress = (done: 50, total: 2322);
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
@@ -167,17 +165,33 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('space-nav-sources')));
-      await _settle(tester);
       await tester.tap(find.text('My NAS'));
       await _settle(tester);
-      await tester.enterText(find.byType(TextField).at(0), '  Movies  ');
       await tester.enterText(
-        find.byType(TextField).at(1),
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(0),
+        '  Movies  ',
+      );
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(1),
         ' /Movies \n\n /TV ',
       );
       await tester.enterText(
-        find.byType(TextField).at(2),
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(2),
         ' .cache \n @eaDir ',
       );
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
@@ -188,17 +202,37 @@ void main() {
         'scanExclusions': ['.cache', '@eaDir'],
         'scanEnabled': true,
       });
-      Navigator.of(tester.element(find.byType(AccountSyncPage).last)).pop();
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('space-nav-resources')));
-      await _settle(tester);
       await tester.tap(find.text('Movie'));
       await _settle(tester);
       await tester.tap(find.text('共享选图与人工元数据'));
       await _settle(tester);
-      await tester.enterText(find.byType(TextField).at(0), ' New title ');
-      await tester.enterText(find.byType(TextField).at(1), ' Overview ');
-      await tester.enterText(find.byType(TextField).at(2), ' /poster.jpg ');
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(0),
+        ' New title ',
+      );
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(1),
+        ' Overview ',
+      );
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .at(2),
+        ' /poster.jpg ',
+      );
       await tester.tap(find.byType(CheckboxListTile));
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await _settle(tester);
@@ -217,12 +251,21 @@ void main() {
     },
   );
 
-  testWidgets('sync errors are visible and pausing preserves local bindings', (
+  testWidgets('automatic sync errors appear on home without manual controls', (
     tester,
   ) async {
+    var failSync = false;
     final h = setup(
-      (req) async =>
-          http.Response('{"error":{"code":"sync_device_revoked"}}', 403),
+      (req) async => failSync
+          ? http.Response('{"error":{"code":"sync_device_revoked"}}', 403)
+          : http.Response(
+              jsonEncode(
+                req.url.path.endsWith('/spaces/current')
+                    ? {'spaceId': 'space_a', 'accountId': 'a'}
+                    : {'items': []},
+              ),
+              200,
+            ),
     );
     final sources = _Sources();
     addTearDown(() async {
@@ -231,28 +274,20 @@ void main() {
     });
     await tester.pumpWidget(
       TestApp(
-        home: AccountSyncPage(
-          library: _Library(h.sync),
-          sources: sources,
-          section: SpaceSettingsSection.sync,
-        ),
+        home: AccountSyncPage(library: _Library(h.sync), sources: sources),
       ),
     );
     await _settle(tester);
-    await tester.tap(find.text('立即同步'));
+    failSync = true;
+    await tester.runAsync(h.sync.synchronize);
     await _settle(tester);
     expect(h.sync.error, 'sync_device_revoked');
     expect(find.textContaining('sync_device_revoked'), findsOneWidget);
-    await tester.tap(find.text('暂停同步'));
-    await _settle(tester);
-    expect(h.sync.enabled, isFalse);
-    expect(find.text('启用空间同步'), findsOneWidget);
-    await tester.tap(find.text('启用空间同步'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-    expect(h.sync.enabled, isFalse);
+    expect(find.text('立即同步'), findsNothing);
+    expect(find.text('暂停同步'), findsNothing);
+    expect(find.byKey(const ValueKey('space-sync-status')), findsOneWidget);
   });
+
   testWidgets('device list puts this device first and labels it', (
     tester,
   ) async {
@@ -319,7 +354,7 @@ void main() {
     );
     await _settle(tester);
     expect(h.sync.localDeviceId, 'phone');
-    expect(find.text('本机 · 默认观看组'), findsOneWidget);
+    expect(find.text('本机'), findsOneWidget);
     expect(find.text('默认观看组'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('My phone')).dy,
@@ -361,7 +396,7 @@ void main() {
         home: AccountSyncPage(
           library: _Library(h.sync),
           sources: sources,
-          section: SpaceSettingsSection.sync,
+          section: SpaceSettingsSection.overview,
         ),
       ),
     );
@@ -471,6 +506,9 @@ void main() {
         ),
       );
       await _settle(tester);
+      expect(find.byKey(const ValueKey('sync-space-overview')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('space-account-advanced')));
+      await _settle(tester);
       expect(find.byKey(const ValueKey('sync-space-overview')), findsOneWidget);
       expect(find.text('owner@example.test'), findsOneWidget);
       expect(find.text('space_1'), findsWidgets);
@@ -492,10 +530,12 @@ void main() {
       expect(find.text('Home NAS'), findsOneWidget);
       expect(find.text('1 个服务'), findsOneWidget);
       expect(find.text('Movies'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('space-nav-services')));
+      await tester.tap(
+        find.byKey(const ValueKey('sync-connector-connector_1')),
+      );
       await _settle(tester);
       expect(find.text('Movies'), findsOneWidget);
-      expect(find.text('smb · Home NAS'), findsOneWidget);
+      expect(find.text('smb'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

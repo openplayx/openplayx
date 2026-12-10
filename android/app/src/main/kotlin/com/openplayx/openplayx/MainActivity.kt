@@ -98,6 +98,15 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/device_identity")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "getId") result.notImplemented()
+                else try {
+                    result.success(android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID))
+                } catch (e: Exception) {
+                    result.error("device_id_unavailable", "Device identifier unavailable", null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/screen_awake")
             .setMethodCallHandler { call, result ->
                 if (call.method == "isEnabled") {

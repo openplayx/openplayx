@@ -2,7 +2,6 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../data/configuration/configuration_database.dart';
 import '../../data/configuration/server_environment.dart';
-import '../../data/configuration/source_secure_store.dart';
 import '../conversation/assistant_store.dart';
 
 class VoiceConfig {
@@ -29,12 +28,12 @@ class VoiceConfig {
   ).validate();
 }
 
-/// Voice credentials never enter the settings document or chat configuration.
+/// Voice credentials live in a separate local SQLite entry, outside the voice
+/// configuration document and chat configuration; no Keychain lookup occurs.
 class VoiceSettings {
-  VoiceSettings(this.db, {this.secrets = const SystemSourceSecureStore()});
+  VoiceSettings(this.db);
   final Database db;
-  final SourceSecureStore secrets;
-  static const secretKey = 'assistant.voice.apiKey';
+  static const _credentialsNamespace = 'assistant_voice_credentials';
 
   VoiceConfig load() {
     final data = ConfigurationDatabase.readSetting(db, 'assistant', 'voice');
@@ -47,19 +46,34 @@ class VoiceSettings {
         : const VoiceConfig(usePlatform: true);
   }
 
-  Future<String> key() async => await secrets.read(secretKey) ?? '';
+  Future<String> key() async =>
+      ConfigurationDatabase.readSetting(db, _credentialsNamespace, 'apiKey')
+          as String? ??
+      '';
 
   Future<void> save(VoiceConfig config, String key) async {
     config.validate();
-    if (key.trim().isNotEmpty) {
-      await secrets.write(secretKey, key.trim());
-    } else if (!config.usePlatform && (await this.key()).isEmpty) {
+    final savedKey = key.trim().isNotEmpty ? key.trim() : await this.key();
+    if (!config.usePlatform && savedKey.isEmpty) {
       throw const FormatException('missingKey');
     }
-    ConfigurationDatabase.writeSetting(db, 'assistant', 'voice', {
-      'usePlatform': config.usePlatform,
-      'endpoint': config.endpoint,
-      'model': config.model,
-    });
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      ConfigurationDatabase.writeSetting(
+        db,
+        _credentialsNamespace,
+        'apiKey',
+        savedKey,
+      );
+      ConfigurationDatabase.writeSetting(db, 'assistant', 'voice', {
+        'usePlatform': config.usePlatform,
+        'endpoint': config.endpoint,
+        'model': config.model,
+      });
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 }

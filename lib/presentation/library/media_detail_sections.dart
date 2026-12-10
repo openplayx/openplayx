@@ -12,7 +12,7 @@ extension _DetailSections on _MediaDetailPageState {
     return widget.sources.configs
             .where((c) => c.id == source)
             .firstOrNull
-            ?.titleName ??
+            ?.displayName ??
         '';
   }
 

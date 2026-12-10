@@ -239,9 +239,14 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   /// "type · address" as the source list displays it.
   String get _nameHint {
     final found = _c.server?.name ?? _c.device?.name;
-    if (found != null && found.isNotEmpty) return found;
     final address = _c.address.text.trim();
-    return '${_kindName(_c.kind)} · ${address.isEmpty ? _addressHint : address}';
+    return SourceConfig(
+      id: '',
+      kind: _c.kind,
+      name: found ?? '',
+      address: address.isEmpty ? _addressHint : address,
+      presetId: _c.preset?.name,
+    ).displayName;
   }
 
   String get _addressHint => switch (_c.kind) {
@@ -408,7 +413,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         if (_c.initial != null && _c.servers.isEmpty)
           SettingsRow(
             icon: AppIcons.server,
-            title: _c.initial!.titleName,
+            title: _c.initial!.displayName,
             description: Uri.parse(_c.initial!.address).host,
           ),
         SettingsRow(
@@ -450,7 +455,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         _field(
           _c.name,
           l.optionalName,
-          hint: _managed ? widget.initial!.name : _nameHint,
+          hint: _managed ? widget.initial!.displayName : _nameHint,
         ),
         if (_managed) ...[
           if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
@@ -600,7 +605,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     footer: l.connectorSourceManaged,
                     children: [
                       SettingsRow(
-                        title: widget.initial!.name,
+                        title: widget.initial!.displayName,
                         description: widget.initial!.kind.label,
                       ),
                     ],

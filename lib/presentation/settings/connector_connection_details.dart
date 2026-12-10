@@ -154,7 +154,7 @@ class _ConnectorConnectionDetailsState
           description: () {
             final users = sources
                 .where((s) => s.remote?.proxy == proxy.name)
-                .map((s) => s.titleName)
+                .map((s) => s.displayName)
                 .toList();
             return users.isEmpty
                 ? l.remoteProxyUnused
@@ -220,7 +220,7 @@ class _ConnectorConnectionDetailsState
           if (network.configured && missing.isNotEmpty)
             for (final source in missing)
               SettingsRow(
-                title: source.titleName,
+                title: source.displayName,
                 description: l.remoteSourceProxyMissing,
               ),
         ],

@@ -85,7 +85,7 @@ void main() {
         '<movie/>',
       );
       await manager.reload();
-      expect(manager.configs.single.name, 'Renamed');
+      expect(manager.configs.single.configuredName, 'Renamed');
     },
   );
   test('Plex versions, metadata, artwork and manager search use scoped server requests', () async {
@@ -347,7 +347,7 @@ void main() {
     expect(manager.configs.single.revision, revision);
     await manager.testDraft(manager.configs.single, '');
     final provider = manager.configs.single;
-    expect(provider.name, 'Folder');
+    expect(provider.configuredName, 'Folder');
     expect(manager.connectionUsesLocal('local'), isNull);
   });
   test('provider factory constructs every registered protocol and closes without opening network', () async {

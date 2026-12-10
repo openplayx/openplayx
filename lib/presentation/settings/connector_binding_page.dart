@@ -7,8 +7,8 @@ import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_adaptive.dart';
-import '../shared/components/settings/settings_section.dart';
 import 'pairing_scan_page.dart';
+import 'pairing_setup_content.dart';
 
 class ConnectorBindingPage extends StatefulWidget {
   const ConnectorBindingPage({super.key, required this.space});
@@ -106,9 +106,14 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
   }
 
   Future<void> _scan() async {
+    final l = AppLocalizations.of(context);
     final raw = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => PairingScanPage(validate: ConnectorBindingCode.parse),
+        builder: (_) => PairingScanPage(
+          validate: ConnectorBindingCode.parse,
+          title: l.connectorBindScan,
+          instruction: l.pairingConnectorPrepare,
+        ),
       ),
     );
     if (!mounted || raw == null || !_current) return;
@@ -130,36 +135,23 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
     return AppPage(
       title: Text(l.connectorBindTitle),
       pageContext: const PageContextData(pageType: 'connector_binding'),
-      body: SettingsListView(
-        children: [
-          Text(l.connectorBindHint),
-          const SizedBox(height: 16),
-          SelectableText(_space ?? ''),
-          const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('connector-binding-code'),
-            controller: _input,
-            enabled: !_busy && _current,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(labelText: l.syncSpaceCode),
-          ),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null) Text(_error!),
-          if (!_current) Text(l.connectorBindAdminRequired),
-          if (canScan)
-            OutlinedButton(
-              key: const ValueKey('connector-binding-scan'),
-              onPressed: _busy || !_current ? null : _scan,
-              child: Text(l.connectorBindScan),
-            ),
-          FilledButton(
-            key: const ValueKey('connector-binding-review'),
-            onPressed: _busy || !_current ? null : _bind,
-            child: Text(l.connectorBindApprove),
-          ),
-        ],
+      body: PairingSetupContent(
+        icon: Icons.hub_outlined,
+        heading: l.pairingConnectorHeading,
+        preparation: l.pairingConnectorPrepare,
+        reviewHint: l.pairingConnectorReview,
+        scanLabel: l.connectorBindScan,
+        controller: _input,
+        validate: ConnectorBindingCode.parse,
+        onChanged: (_) => _scanned = null,
+        busy: _loading,
+        enabled: !_busy && _current,
+        error: !_current ? l.connectorBindAdminRequired : _error,
+        inputKey: const ValueKey('connector-binding-code'),
+        reviewKey: const ValueKey('connector-binding-review'),
+        scanKey: const ValueKey('connector-binding-scan'),
+        onReview: _bind,
+        onScan: canScan ? _scan : null,
       ),
     );
   }

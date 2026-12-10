@@ -9750,7 +9750,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceScan.
   ///
   /// In en, this message translates to:
-  /// **'Scan pairing QR code'**
+  /// **'Scan the new device QR code'**
   String get syncSpaceScan;
 
   /// No description provided for @syncSpaceCameraFallback.
@@ -10350,7 +10350,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceDevicesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Devices and pairing'**
+  /// **'Devices and viewing groups'**
   String get spaceDevicesTitle;
 
   /// No description provided for @spaceMediaConnections.
@@ -10362,13 +10362,13 @@ abstract class AppLocalizations {
   /// No description provided for @spaceSharedMedia.
   ///
   /// In en, this message translates to:
-  /// **'Shared media'**
+  /// **'Shared content'**
   String get spaceSharedMedia;
 
   /// No description provided for @spaceConnections.
   ///
   /// In en, this message translates to:
-  /// **'Connectors and remote access'**
+  /// **'Connection management'**
   String get spaceConnections;
 
   /// No description provided for @spaceConnectionDetails.
@@ -10386,7 +10386,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceSyncPreferences.
   ///
   /// In en, this message translates to:
-  /// **'Sync and preferences'**
+  /// **'Sync details'**
   String get spaceSyncPreferences;
 
   /// No description provided for @spaceAccountRecovery.
@@ -10994,6 +10994,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reasoning'**
   String get aiReasoningDetails;
+
+  /// No description provided for @deviceEnrollmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this device'**
+  String get deviceEnrollmentTitle;
+
+  /// No description provided for @deviceEnrollmentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices: {used}/{limit}'**
+  String deviceEnrollmentCount(int used, int limit);
+
+  /// No description provided for @deviceEnrollmentFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device limit has been reached. Select a device to sign out and replace with this one.'**
+  String get deviceEnrollmentFull;
+
+  /// No description provided for @deviceEnrollmentAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'You can continue on this device, or select an old device to replace.'**
+  String get deviceEnrollmentAvailable;
+
+  /// No description provided for @deviceEnrollmentReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace selected device and continue'**
+  String get deviceEnrollmentReplace;
+
+  /// No description provided for @deviceEnrollmentContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue on this device'**
+  String get deviceEnrollmentContinue;
+
+  /// No description provided for @deviceEnrollmentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected device will be signed out and its access credentials revoked. Its viewing history will be kept, and this device will use its watch group.'**
+  String get deviceEnrollmentConfirm;
+
+  /// No description provided for @deviceEnrollmentAuthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again with a space administrator account to manage devices.'**
+  String get deviceEnrollmentAuthRequired;
+
+  /// No description provided for @deviceEnrollmentRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh devices'**
+  String get deviceEnrollmentRefresh;
+
+  /// No description provided for @spaceAutomaticSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic sync is on'**
+  String get spaceAutomaticSync;
+
+  /// No description provided for @spaceAutomaticSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes sync automatically in the background.'**
+  String get spaceAutomaticSyncHint;
+
+  /// No description provided for @spaceSyncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get spaceSyncWaiting;
+
+  /// No description provided for @spaceSyncWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get spaceSyncWorking;
+
+  /// No description provided for @pairingDeviceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a viewing device'**
+  String get pairingDeviceHeading;
+
+  /// No description provided for @pairingDevicePrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.'**
+  String get pairingDevicePrepare;
+
+  /// No description provided for @pairingDeviceReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the device name and choose its viewing group. It joins only after you confirm.'**
+  String get pairingDeviceReview;
+
+  /// No description provided for @pairingConnectorHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your media services'**
+  String get pairingConnectorHeading;
+
+  /// No description provided for @pairingConnectorPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Connector management page and generate a pairing QR code. Keep that page open.'**
+  String get pairingConnectorPrepare;
+
+  /// No description provided for @pairingConnectorReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the Connector name before confirming. Its published media services will then be available to this Space.'**
+  String get pairingConnectorReview;
+
+  /// No description provided for @pairingPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare on the other device'**
+  String get pairingPrepare;
+
+  /// No description provided for @pairingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before confirming'**
+  String get pairingConfirm;
+
+  /// No description provided for @pairingManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a pairing code instead'**
+  String get pairingManual;
+
+  /// No description provided for @pairingCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the code shown on the other device. You can also paste its pairing link.'**
+  String get pairingCodeHint;
+
+  /// No description provided for @pairingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: review details'**
+  String get pairingReview;
+
+  /// No description provided for @pairingScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code shown on the other device. You will review the details before anything is added.'**
+  String get pairingScanHint;
 }
 
 class _AppLocalizationsDelegate

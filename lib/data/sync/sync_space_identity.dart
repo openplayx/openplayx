@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../configuration/configuration_database.dart';
-import '../configuration/source_secure_store.dart';
 import '../remote_access/relay_subscription.dart';
 import 'space_crypto.dart';
 import 'sync_store.dart';
@@ -13,14 +12,37 @@ import 'sync_routes.dart';
 import 'device_descriptor.dart';
 
 /// Anonymous identity is separate from the optional platform/Relay account.
-/// Recovery secrets live in local SQLite; pairing proofs use OS secure storage.
+/// Recovery secrets and temporary pairing material live in local SQLite.
 /// Neither is included in QR codes, analytics or the sync outbox.
 class SyncSpaceIdentity {
-  SyncSpaceIdentity(this.db, this.transport, {SourceSecureStore? secrets})
-    : secrets = secrets ?? const SystemSourceSecureStore();
+  SyncSpaceIdentity(
+    this.db,
+    this.transport, {
+    RelaySubscription Function()? approvingAccount,
+  }) : _approvingAccount = approvingAccount {
+    ConfigurationDatabase.initialize(db);
+    _prunePairing();
+  }
   final Database db;
   final RelaySubscription transport;
-  final SourceSecureStore secrets;
+  final RelaySubscription Function()? _approvingAccount;
+
+  // Creating/joining uses the anonymous transport; approvals use the current
+  // authenticated Space administrator, including email and social sign-in.
+  (RelaySubscription, String) _approvalIdentity() {
+    final account = _approvingAccount?.call() ?? transport;
+    account.load();
+    final owner = account.syncSpaceId ?? account.userId;
+    if (owner == null) throw StateError('space_required');
+    return (account, owner);
+  }
+
+  void _checkApprover(RelaySubscription account, String owner) {
+    final current = _approvalIdentity();
+    if (!identical(current.$1, account) || current.$2 != owner) {
+      throw StateError('account_changed');
+    }
+  }
 
   static String _secret() => base64UrlEncode(
     List<int>.generate(32, (_) => Random.secure().nextInt(256)),
@@ -75,46 +97,8 @@ class SyncSpaceIdentity {
   Future<void> _forgetSpaceKey(String space) async =>
       ConfigurationDatabase.writeSetting(db, _spaceKeyNamespace, space, null);
 
-  Future<String?> _recoverySecret(String ref) async {
-    var value =
-        ConfigurationDatabase.readSetting(db, _keyNamespace, ref) as String?;
-    if (value == null) {
-      // Read old installations once. Commit the SQLite copy before removing
-      // the legacy system-store entry so interruption never loses the key.
-      value = await secrets.read(ref);
-      if (value == null) return null;
-      db.execute('BEGIN IMMEDIATE');
-      try {
-        ConfigurationDatabase.writeSetting(db, _keyNamespace, ref, value);
-        ConfigurationDatabase.writeSetting(
-          db,
-          'sync_space_key_cleanup',
-          ref,
-          true,
-        );
-        db.execute('COMMIT');
-      } catch (_) {
-        db.execute('ROLLBACK');
-        rethrow;
-      }
-    }
-    if (ConfigurationDatabase.readSetting(db, 'sync_space_key_cleanup', ref) ==
-        true) {
-      try {
-        await secrets.delete(ref);
-        ConfigurationDatabase.writeSetting(
-          db,
-          'sync_space_key_cleanup',
-          ref,
-          null,
-        );
-      } catch (_) {
-        // SQLite is already authoritative. Retry legacy cleanup on the next
-        // read without making the migrated key unavailable.
-      }
-    }
-    return value;
-  }
+  Future<String?> _recoverySecret(String ref) async =>
+      ConfigurationDatabase.readSetting(db, _keyNamespace, ref) as String?;
 
   Future<Map<String, dynamic>> _proof(
     String operation, {
@@ -125,7 +109,7 @@ class SyncSpaceIdentity {
     if (previous != null && previous['space'] == space) {
       final ref = previous['ref'] as String;
       final value = operation == 'join'
-          ? await secrets.read(ref)
+          ? _pairingSecret(ref)
           : await _recoverySecret(ref);
       if (value != null && (supplied == null || supplied == value)) {
         return {...previous, 'secret': value};
@@ -133,13 +117,22 @@ class SyncSpaceIdentity {
     }
     final request = SyncStore.newId(), value = supplied ?? _secret();
     final ref = 'opx.sync-space.$operation.$request';
-    if (operation == 'join') {
-      await secrets.write(ref, value);
-    } else {
-      ConfigurationDatabase.writeSetting(db, _keyNamespace, ref, value);
-    }
-    final record = {'request_id': request, 'ref': ref, 'space': space};
-    _write(operation, record);
+    final record = {
+      'request_id': request,
+      'ref': ref,
+      'space': space,
+      if (operation == 'join')
+        'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
+    };
+    _transaction(() {
+      ConfigurationDatabase.writeSetting(
+        db,
+        operation == 'join' ? _pairingNamespace : _keyNamespace,
+        ref,
+        value,
+      );
+      _write(operation, record);
+    });
     return {...record, 'secret': value};
   }
 
@@ -323,9 +316,68 @@ class SyncSpaceIdentity {
     return true;
   }
 
-  Map<String, dynamic>? get pendingPairing => _read('pairing');
+  static const _pairingNamespace = 'sync_space_pairing_secrets';
   static String _pairingKeyRef(String request) =>
       'opx.sync-space.pairing-key.$request';
+
+  T _transaction<T>(T Function() action) {
+    db.execute('SAVEPOINT space_pairing_local');
+    try {
+      final result = action();
+      db.execute('RELEASE space_pairing_local');
+      return result;
+    } catch (_) {
+      db.execute('ROLLBACK TO space_pairing_local');
+      db.execute('RELEASE space_pairing_local');
+      rethrow;
+    }
+  }
+
+  String? _pairingSecret(String ref) =>
+      ConfigurationDatabase.readSetting(db, _pairingNamespace, ref) as String?;
+  void _savePairingSecret(String ref, String value) =>
+      ConfigurationDatabase.writeSetting(db, _pairingNamespace, ref, value);
+
+  void _clearPairing() {
+    _write('pairing', null);
+    _write('join', null);
+    db.execute('DELETE FROM settings WHERE namespace=?', [_pairingNamespace]);
+  }
+
+  void _prunePairing() {
+    final pair = _read('pairing'), join = _read('join');
+    if (pair == null &&
+        join == null &&
+        db.select('SELECT 1 FROM settings WHERE namespace=? LIMIT 1', [
+          _pairingNamespace,
+        ]).isEmpty) {
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final expiry = (pair?['expiresAt'] ?? join?['expiresAt']) as num?;
+    final ref = (pair?['ref'] ?? join?['ref']) as String?;
+    final keyRef = pair?['key_ref'] as String?;
+    final invalid =
+        expiry == null ||
+        expiry <= now ||
+        ref == null ||
+        _pairingSecret(ref) == null ||
+        (pair != null && (keyRef == null || _pairingSecret(keyRef) == null));
+    // Old Keychain-only pairings have no SQLite material. They must restart;
+    // no compatibility reads or migration access the old OS entries.
+    if (invalid) _transaction(_clearPairing);
+  }
+
+  Map<String, dynamic>? get pendingPairing {
+    _prunePairing();
+    return _read('pairing');
+  }
+
+  bool _isCurrentJoin(String request) =>
+      _read('join')?['request_id'] == request;
+  void _clearCurrentJoin(String request) {
+    if (_isCurrentJoin(request)) _transaction(_clearPairing);
+  }
 
   /// Shows this device's pairing code. With [keyOnly], a device already in
   /// the space asks another device for the space key.
@@ -334,33 +386,39 @@ class SyncSpaceIdentity {
       throw StateError('sync_space_already_connected');
     }
     final saved = pendingPairing;
-    if (saved != null &&
-        (saved['expiresAt'] as int) > DateTime.now().millisecondsSinceEpoch) {
-      return saved;
-    }
-    if (saved != null) {
-      _write('join', null);
-      await secrets.delete(saved['ref'] as String);
-      if (saved['key_ref'] is String) {
-        await secrets.delete(saved['key_ref'] as String);
-      }
-    }
+    if (saved != null) return saved;
     final proof = await _proof('join');
-    final keyRef = _pairingKeyRef(proof['request_id'] as String);
-    final stored = await secrets.read(keyRef);
-    final keys = stored == null
-        ? await SpaceCrypto.newPairingKeyPair()
-        : await SpaceCrypto.pairingKeyPairFromSeed(SpaceCrypto.decode(stored));
-    if (stored == null)
-      await secrets.write(keyRef, SpaceCrypto.encode(keys.seed));
-    final result = await transport.requestSpacePublic('/pairings/start', {
-      'request_id': proof['request_id'],
-      'join_secret': proof['secret'],
-      // Pairing only carries name/platform (name ≤ 80 chars).
-      'name': _pairingName(await DeviceDescriptor.current()),
-      'platform': Platform.operatingSystem,
-      'public_key': keys.publicKey,
-    });
+    final request = proof['request_id'] as String;
+    final keyRef = _pairingKeyRef(request);
+    var stored = _pairingSecret(keyRef);
+    if (stored == null) {
+      final generated = await SpaceCrypto.newPairingKeyPair();
+      if (!_isCurrentJoin(request)) throw StateError('pairing_cancelled');
+      stored = _pairingSecret(keyRef) ?? SpaceCrypto.encode(generated.seed);
+      _savePairingSecret(keyRef, stored);
+    }
+    final keys = await SpaceCrypto.pairingKeyPairFromSeed(
+      SpaceCrypto.decode(stored),
+    );
+    if (!_isCurrentJoin(request)) throw StateError('pairing_cancelled');
+    Map<String, dynamic> result;
+    try {
+      result = await transport.requestSpacePublic('/pairings/start', {
+        'request_id': request,
+        'join_secret': proof['secret'],
+        'name': _pairingName(await DeviceDescriptor.current()),
+        'platform': Platform.operatingSystem,
+        'public_key': keys.publicKey,
+      });
+    } on RelayApiException catch (e) {
+      if (e.code == 'pairing_expired') _clearCurrentJoin(request);
+      rethrow;
+    }
+    if (!_isCurrentJoin(request)) throw StateError('pairing_cancelled');
+    if ((result['expiresAt'] as num) <= DateTime.now().millisecondsSinceEpoch) {
+      _clearCurrentJoin(request);
+      throw StateError('pairing_expired');
+    }
     final pair = {
       ...result,
       'ref': proof['ref'],
@@ -375,59 +433,74 @@ class SyncSpaceIdentity {
   Future<bool> claimPairing() async {
     final pair = pendingPairing;
     if (pair == null) return false;
-    final result = await transport.requestSpacePublic('/pairings/claim', {
-      'pairing_id': pair['pairing_id'],
-      'join_secret': await secrets.read(pair['ref'] as String),
-    });
-    // A cancelled or replaced screen must not adopt a late approval.
+    final initialOwner = userId;
+    Map<String, dynamic> result;
+    try {
+      result = await transport.requestSpacePublic('/pairings/claim', {
+        'pairing_id': pair['pairing_id'],
+        'join_secret': _pairingSecret(pair['ref'] as String),
+      });
+    } on RelayApiException catch (e) {
+      if ({
+            'pairing_expired',
+            'pairing_cancelled',
+            'invalid_pairing',
+          }.contains(e.code) &&
+          _read('pairing')?['pairing_id'] == pair['pairing_id']) {
+        _transaction(_clearPairing);
+      }
+      rethrow;
+    }
     if (pendingPairing?['pairing_id'] != pair['pairing_id']) return false;
     if (result['status'] == 'pending') return false;
     final space = (result['spaceId'] ?? result['userId']) as String;
-    final keyOnly = pair['key_only'] == true;
-    if (keyOnly && space != userId) {
-      // Approved by a device of another space: keep this one.
+    if (pair['key_only'] == true && space != userId) {
       await cancelPairing();
       throw StateError('pairing_space_mismatch');
     }
-    final envelope = result['key_envelope'],
-        keyRef = pair['key_ref'] as String?;
-    if (envelope is Map && keyRef != null) {
-      final seed = await secrets.read(keyRef);
-      if (seed != null) {
-        await _saveSpaceKey(
+    SpaceKey? key;
+    final envelope = result['key_envelope'];
+    if (envelope is Map) {
+      final seed = _pairingSecret(pair['key_ref'] as String);
+      if (seed == null) return false;
+      key = await SpaceCrypto.openEnvelope(
+        Map<String, dynamic>.from(envelope),
+        SpaceCrypto.decode(seed),
+        space,
+      );
+    }
+    // Cancellation/expiry can happen while the envelope is being decrypted.
+    if (pendingPairing?['pairing_id'] != pair['pairing_id']) return false;
+    if (userId != initialOwner) {
+      _transaction(_clearPairing);
+      return false;
+    }
+    _transaction(() {
+      if (key != null) {
+        ConfigurationDatabase.writeSetting(
+          db,
+          _spaceKeyNamespace,
           space,
-          await SpaceCrypto.openEnvelope(
-            Map<String, dynamic>.from(envelope),
-            SpaceCrypto.decode(seed),
-            space,
-          ),
+          key.toJson(),
         );
       }
-    }
-    transport.adoptSpaceSession(result);
-    _write('pairing', null);
-    _write('join', null);
-    await secrets.delete(pair['ref'] as String);
-    if (keyRef != null) await secrets.delete(keyRef);
+      transport.adoptSpaceSession(result);
+      _clearPairing();
+    });
     return true;
   }
 
   Future<void> cancelPairing() async {
     final pair = pendingPairing;
-    _write('pairing', null);
-    _write('join', null);
-    if (pair == null) return;
-    if (pair['key_ref'] is String) {
-      await secrets.delete(pair['key_ref'] as String);
-    }
-    try {
-      await transport.requestSpacePublic('/pairings/cancel', {
-        'pairing_id': pair['pairing_id'],
-        'join_secret': await secrets.read(pair['ref'] as String),
-      });
-    } finally {
-      await secrets.delete(pair['ref'] as String);
-    }
+    final proof = pair == null ? null : _pairingSecret(pair['ref'] as String);
+    // Clear even an in-flight start whose response has not arrived. Network
+    // failure must never retain local private keys or resurrect that pairing.
+    _transaction(_clearPairing);
+    if (pair == null || proof == null) return;
+    await transport.requestSpacePublic('/pairings/cancel', {
+      'pairing_id': pair['pairing_id'],
+      'join_secret': proof,
+    });
   }
 
   /// The QR carries the joining device's public key, so the approving
@@ -459,12 +532,17 @@ class SyncSpaceIdentity {
     return normalized;
   }
 
-  Future<Map<String, dynamic>> lookup(String code) => transport.requestAccount(
-    SyncRoutes.space('/pairings/lookup'),
-    expectedAccount: userId,
-    method: 'POST',
-    body: {'code': pairingCode(code)},
-  );
+  Future<Map<String, dynamic>> lookup(String code) async {
+    final (account, owner) = _approvalIdentity();
+    final pair = await account.requestAccount(
+      SyncRoutes.space('/pairings/lookup'),
+      expectedAccount: owner,
+      method: 'POST',
+      body: {'code': pairingCode(code)},
+    );
+    _checkApprover(account, owner);
+    return pair;
+  }
 
   /// Approves [code]. With the joining device's verified [publicKey], the
   /// space key travels sealed to that device.
@@ -474,8 +552,13 @@ class SyncSpaceIdentity {
     String? watchGroupId,
     String? watchGroupName,
   }) async {
-    final owner = userId, key = await spaceKey(owner);
-    await transport.requestAccount(
+    final (account, owner) = _approvalIdentity();
+    final key = await spaceKey(owner);
+    final envelope = key == null || publicKey == null
+        ? null
+        : await SpaceCrypto.envelope(key, publicKey, owner);
+    _checkApprover(account, owner);
+    await account.requestAccount(
       SyncRoutes.space('/pairings/approve'),
       expectedAccount: owner,
       method: 'POST',
@@ -483,16 +566,16 @@ class SyncSpaceIdentity {
         'code': pairingCode(code),
         if (watchGroupId != null) 'watch_group_id': watchGroupId,
         if (watchGroupName != null) 'watch_group_name': watchGroupName,
-        if (key != null && owner != null && publicKey != null)
-          'key_envelope': await SpaceCrypto.envelope(key, publicKey, owner),
+        'key_envelope': ?envelope,
       },
     );
   }
 
   Future<void> reject(String code) async {
-    await transport.requestAccount(
+    final (account, owner) = _approvalIdentity();
+    await account.requestAccount(
       SyncRoutes.space('/pairings/reject'),
-      expectedAccount: userId,
+      expectedAccount: owner,
       method: 'POST',
       body: {'code': pairingCode(code)},
     );

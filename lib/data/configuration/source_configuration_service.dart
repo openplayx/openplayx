@@ -92,7 +92,9 @@ class SourceConfigurationService {
             config.enabled != (row['enabled_desired'] == 1)) {
           throw FormatException(appStrings.errInstanceMetaMismatch);
         }
-        configs.add(config.copyWith(hasSecret: row['secret'] != null));
+        configs.add(
+          config.copyWith(hasSecret: _usableSecret(row['secret'] as String?)),
+        );
       } catch (_) {
         issues.add(
           ConfigurationIssue(
@@ -132,7 +134,7 @@ class SourceConfigurationService {
           secret ?? (rows.isEmpty ? null : rows.first['secret'] as String?);
       final saved = config.copyWith(
         revision: revision + 1,
-        hasSecret: stored != null,
+        hasSecret: _usableSecret(stored),
       );
       // A new connection joins the partition in use; an edit keeps its own.
       final owner = rows.isEmpty
@@ -346,13 +348,21 @@ class SourceConfigurationService {
     return revision + 1;
   });
 
-  /// The password or token saved on instance [id], if any.
-  String? readSecret(String id) =>
-      _db.select(
-            'SELECT secret FROM plugin_instance_configs WHERE instance_id=?',
-            [id],
-          ).firstOrNull?['secret']
-          as String?;
+  // Retired Keychain references are not passwords. Keep the connection metadata
+  // but require reauthorization; no legacy OS-store lookup or migration occurs.
+  static bool _usableSecret(String? value) =>
+      value != null && !value.startsWith('secure-source:');
+
+  /// The locally stored password or token; legacy references require sign-in.
+  String? readSecret(String id) {
+    final value =
+        _db.select(
+              'SELECT secret FROM plugin_instance_configs WHERE instance_id=?',
+              [id],
+            ).firstOrNull?['secret']
+            as String?;
+    return _usableSecret(value) ? value : null;
+  }
 
   /// Rotating OAuth tokens does not edit the source's user configuration.
   bool replaceSecret(

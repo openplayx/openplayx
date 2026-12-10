@@ -42,9 +42,18 @@ Future<void> _open(WidgetTester tester, String key) async {
 }
 
 void main() {
+  test('Space has five permanent management destinations', () {
+    expect(SpaceSettingsSection.values, [
+      SpaceSettingsSection.overview,
+      SpaceSettingsSection.devices,
+      SpaceSettingsSection.media,
+      SpaceSettingsSection.connections,
+      SpaceSettingsSection.account,
+    ]);
+  });
   for (final width in [360.0, 1100.0]) {
     testWidgets(
-      'Space home groups settings and keeps long details one level deeper at $width',
+      'Space home opens grouped devices directly and shows details in a dialog at $width',
       (tester) async {
         tester.view.physicalSize = Size(width, 1200);
         tester.view.devicePixelRatio = 1;
@@ -117,7 +126,7 @@ void main() {
           ),
         );
         await settle(tester);
-        expect(find.byKey(const ValueKey('space-nav-groups')), findsOneWidget);
+        expect(find.byKey(const ValueKey('space-nav-devices')), findsOneWidget);
         expect(
           find.byKey(const ValueKey('space-nav-connections')),
           findsOneWidget,
@@ -130,21 +139,37 @@ void main() {
           findsNothing,
         );
         expect(find.byType(ConnectorConnectionDetails), findsNothing);
-        await _open(tester, 'space-nav-groups');
+        expect(find.byKey(const ValueKey('space-sync-status')), findsOneWidget);
+        await _open(tester, 'space-sync-details');
+        expect(
+          find.byKey(const ValueKey('sync-progress-uploads')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('sync-coverage-entry')),
+          findsOneWidget,
+        );
+        await _open(tester, 'space-sync-details');
+        await _open(tester, 'space-nav-devices');
         expect(find.byKey(const ValueKey('space-group-mom')), findsOneWidget);
         expect(
           find.byKey(const ValueKey('space-group-family')),
           findsOneWidget,
         );
-        await _open(tester, 'space-group-mom');
         expect(find.text('Mom phone'), findsOneWidget);
         expect(find.text('Mom tablet'), findsOneWidget);
-        expect(find.text('Family TV'), findsNothing);
+        expect(find.text('Family TV'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('watch-group-device-phone')),
           findsNothing,
         );
+        expect(find.byType(AccountSyncPage), findsOneWidget);
         await _open(tester, 'sync-device-phone');
+        expect(
+          find.byKey(const ValueKey('space-device-details')),
+          findsOneWidget,
+        );
+        expect(find.byType(AccountSyncPage), findsOneWidget);
         expect(
           find.byKey(const ValueKey('watch-group-device-phone')),
           findsOneWidget,
@@ -158,6 +183,22 @@ void main() {
         await settle(tester);
         expect(h.sync.watchGroupId, 'family');
         expect(find.textContaining('Together'), findsWidgets);
+        await tester.tap(find.text('关闭'));
+        await settle(tester);
+        await _open(tester, 'sync-device-tv');
+        expect(find.text('Family TV'), findsWidgets);
+        h.sync.store.put(h.sync.accountId!, 'meta', 'device', {
+          'device_id': 'phone',
+          'role': 'member',
+          'watch_group_id': 'family',
+        });
+        h.sync.notifyListeners();
+        await settle(tester);
+        expect(find.text('Family TV'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('watch-group-device-tv')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -202,8 +243,7 @@ void main() {
         );
         await settle(tester);
         await _open(tester, 'space-nav-media');
-        expect(find.text('Movie 000'), findsNothing);
-        await _open(tester, 'space-nav-resources');
+        expect(find.text('Movie 000'), findsOneWidget);
         expect(find.text('Movie 049'), findsOneWidget);
         expect(find.text('Movie 050'), findsNothing);
         await _open(tester, 'space-resources-more');

@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
 #include "flutter/generated_plugin_registrant.h"
@@ -16,6 +17,7 @@ namespace {
 // shared UI-thread state lets one player accidentally release another's lock.
 struct ScreenAwakeBridge {
   HANDLE request = INVALID_HANDLE_VALUE;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> identity_channel;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel;
 
   void Release() {
@@ -37,6 +39,21 @@ void ConfigureScreenAwake(flutter::FlutterViewController* controller) {
   bridge->channel = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       controller->engine()->messenger(), "openplayx/screen_awake",
       &flutter::StandardMethodCodec::GetInstance());
+  bridge->identity_channel = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      controller->engine()->messenger(), "openplayx/device_identity",
+      &flutter::StandardMethodCodec::GetInstance());
+  bridge->identity_channel->SetMethodCallHandler(
+      [](const flutter::MethodCall<flutter::EncodableValue>& call,
+         std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() != "getId") { result->NotImplemented(); return; }
+        char guid[256] = {};
+        DWORD size = sizeof(guid);
+        const LSTATUS status = RegGetValueA(HKEY_LOCAL_MACHINE,
+            "SOFTWARE\\Microsoft\\Cryptography", "MachineGuid",
+            RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, guid, &size);
+        if (status != ERROR_SUCCESS) { result->Success(); return; }
+        result->Success(flutter::EncodableValue(std::string(guid)));
+      });
   auto* raw = bridge.get();
   bridge->channel->SetMethodCallHandler(
       [raw](const flutter::MethodCall<flutter::EncodableValue>& call,

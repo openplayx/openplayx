@@ -66,7 +66,7 @@ void main() {
     );
   });
 
-  test('SQLite owns configuration; secure refs survive reload, edit preserves or rotates secrets', () async {
+  test('SQLite owns configuration and credentials; edits preserve or rotate secrets', () async {
     final first = manager();
     await first.save(plex, 'private-token');
     final saved = first.configs.single;
@@ -125,7 +125,7 @@ void main() {
             .readForHost(service.load().single),
         'new-token',
       );
-      expect(service.load().single.name, 'Updated');
+      expect(service.load().single.configuredName, 'Updated');
       await first.dispose();
       await second.dispose();
     },

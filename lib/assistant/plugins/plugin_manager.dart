@@ -491,7 +491,7 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
     return PluginInstanceView(
       id: c.id,
       pluginId: d.id,
-      name: c.name.trim().isEmpty ? c.kind.label : c.name,
+      name: c.displayName,
       enabled: c.enabled,
       state: state,
       health: c.kind == SourceKind.local

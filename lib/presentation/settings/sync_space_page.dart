@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'device_enrollment_page.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'pairing_scan_page.dart';
+import 'pairing_setup_content.dart';
 import 'watch_group_dialog.dart';
 
 import '../../capabilities/space/space_model.dart';
@@ -235,7 +238,9 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
     try {
       var connected = false;
       try {
-        connected = await action();
+        connected =
+            await withDeviceEnrollment<bool>(context, widget.space, action) ??
+            false;
       } catch (_) {
         if (mounted) setState(() => _failed = true);
       } finally {
@@ -419,7 +424,12 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     if (_polling || _done || !mounted) return;
     _polling = true;
     try {
-      if (await widget.space.claimPairing(keyOnly: widget.keyOnly)) {
+      if (await withDeviceEnrollment<bool>(
+            context,
+            widget.space,
+            () => widget.space.claimPairing(keyOnly: widget.keyOnly),
+          ) ==
+          true) {
         _done = true;
         _timer?.cancel();
         if (mounted) Navigator.pop(context, true);
@@ -533,7 +543,8 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
   String? _scannedKey;
 
   Future<void> _lookup() async {
-    if (_busy) return;
+    if (_busy || widget.space.accountId != _owner || !widget.space.spaceAdmin)
+      return;
     setState(() {
       _busy = true;
       _failed = false;
@@ -557,7 +568,11 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
             '${safety == null ? '' : '\n${l.syncSpaceSafetyCode(safety)}'}',
         confirmLabel: l.syncSpaceApprove,
       );
-      if (!mounted || widget.space.accountId != _owner || group == null) return;
+      if (!mounted ||
+          widget.space.accountId != _owner ||
+          !widget.space.spaceAdmin ||
+          group == null)
+        return;
       setState(() => _busy = true);
       await widget.space.approvePairing(
         pair['code'] as String,
@@ -586,46 +601,43 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
     return AppPage(
       title: Text(l.syncSpaceApprove),
       pageContext: const PageContextData(pageType: 'sync_space_approve'),
-      body: SettingsListView(
-        children: [
-          Text(l.syncSpaceVerify),
-          const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('sync-space-pair-code'),
-            controller: _input,
-            onChanged: (_) => _scannedKey = null,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(labelText: l.syncSpaceCode),
-          ),
-          if (_busy) const LinearProgressIndicator(),
-          if (_failed) Text(l.syncSpaceRequestFailed),
-          if (canScan)
-            OutlinedButton(
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      final code = await Navigator.of(context).push<String>(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              PairingScanPage(validate: SpaceModel.pairingCode),
-                        ),
-                      );
-                      if (mounted && code != null) {
-                        _input.text = SpaceModel.pairingCode(code);
-                        _scannedKey = SpaceModel.pairingKey(code);
-                        await _lookup();
-                      }
-                    },
-              child: Text(l.syncSpaceScan),
-            ),
-          FilledButton(
-            key: const ValueKey('sync-space-lookup'),
-            onPressed: _busy ? null : _lookup,
-            child: Text(l.syncSpaceApprove),
-          ),
-        ],
+      body: PairingSetupContent(
+        icon: Icons.devices_outlined,
+        heading: l.pairingDeviceHeading,
+        preparation: l.pairingDevicePrepare,
+        reviewHint: l.pairingDeviceReview,
+        scanLabel: l.syncSpaceScan,
+        controller: _input,
+        validate: SpaceModel.pairingCode,
+        onChanged: (_) => _scannedKey = null,
+        busy: _busy,
+        enabled: widget.space.accountId == _owner && widget.space.spaceAdmin,
+        error: _failed ? l.syncSpaceRequestFailed : null,
+        inputKey: const ValueKey('sync-space-pair-code'),
+        reviewKey: const ValueKey('sync-space-lookup'),
+        scanKey: const ValueKey('sync-space-approve-scan'),
+        onReview: _lookup,
+        onScan: !canScan
+            ? null
+            : () async {
+                final code = await Navigator.of(context).push<String>(
+                  MaterialPageRoute(
+                    builder: (_) => PairingScanPage(
+                      validate: SpaceModel.pairingCode,
+                      title: l.syncSpaceScan,
+                      instruction: l.pairingDevicePrepare,
+                    ),
+                  ),
+                );
+                if (mounted &&
+                    code != null &&
+                    widget.space.accountId == _owner &&
+                    widget.space.spaceAdmin) {
+                  _input.text = SpaceModel.pairingCode(code);
+                  _scannedKey = SpaceModel.pairingKey(code);
+                  await _lookup();
+                }
+              },
       ),
     );
   }

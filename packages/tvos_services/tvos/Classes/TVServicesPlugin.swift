@@ -21,6 +21,8 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
     registrar.addMethodCallDelegate(instance, channel: channel)
     let auth = FlutterMethodChannel(name: "flutter_web_auth_2", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(instance, channel: auth)
+    let identity = FlutterMethodChannel(name: "openplayx/device_identity", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: identity)
   }
 
   public static func registerBackgroundTask() {
@@ -60,6 +62,8 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
+    case "getId":
+      result(UIDevice.current.identifierForVendor?.uuidString)
     case "authenticate":
       guard authentication == nil, let value = args["url"] as? String, let url = URL(string: value), url.scheme == "https" else {
         result(FlutterError(code: "INVALID_URL", message: "An HTTPS authentication URL is required", details: nil)); return

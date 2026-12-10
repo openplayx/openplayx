@@ -11,6 +11,13 @@ Dart 3.14.0 and Xcode 27.2.
 
 ## Included functionality
 
+- Device registration reads native IDFV through TVServices, derives a tvOS- and
+  environment-scoped ID, and uses the shared registration/quota replacement flow.
+  The derived ID is retained in a dedicated device-only Keychain item with iCloud
+  sync disabled; later reads reuse it even when IDFV changes. If secure storage
+  is unavailable, or no saved identity/IDFV is available, the local installation
+  ID remains the fallback. Physical-device reinstall acceptance is still required.
+
 - TVVLCKit 3.7.3 playback, the package-ffmpeg FFmpeg 9.1 codec set and sing-box
   1.12.12 remote-access core.
 - Native Sentry Cocoa 9.32.0 and PostHog iOS SDK 3.98.2 adapters. Neither is

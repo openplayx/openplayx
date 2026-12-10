@@ -92,7 +92,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
         id,
         root: scope?.ref.id,
         name: scope == null || scope.ref.id.isEmpty
-            ? config.titleName
+            ? config.displayName
             : scope.name,
         entry: scope,
       );
@@ -190,7 +190,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         (c) => c.enabled,
                       ))
                         SettingsRow(
-                          title: config.titleName,
+                          title: config.displayName,
                           control: SourceKindIcon(config.kind),
                           onTap: _busy ? null : () => _existing(config.id),
                         ),

@@ -37,7 +37,7 @@ class SourceFormController extends ChangeNotifier {
     _preset = SourcePreset.byId(initial?.presetId);
     _cloudRootId = initial?.cloudRootId ?? '';
     _cloudDriveId = initial?.cloudDriveId ?? '';
-    name.text = initial?.name ?? '';
+    name.text = initial?.configuredName ?? '';
     final remote = initial?.remote;
     _remoteEnabled = remote != null;
     _remoteProxy = remote?.proxy;

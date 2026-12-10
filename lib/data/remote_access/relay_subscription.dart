@@ -18,6 +18,7 @@ import 'remote_config.dart';
 import 'discovered_source.dart';
 import 'connector_binding.dart';
 import '../sync/device_descriptor.dart';
+import '../sync/device_identity.dart';
 
 class RelayApiException implements Exception {
   const RelayApiException(this.code, this.status);
@@ -37,10 +38,13 @@ class RelaySubscription {
     this.db, {
     http.Client? client,
     this.namespace = 'relay_account',
-  }) : _client = client ?? http.Client();
+    Future<String?> Function()? deviceKey,
+  }) : _client = client ?? http.Client(),
+       _deviceKey = deviceKey ?? DeviceIdentity.current;
   final Database db;
   final String namespace;
   final http.Client _client;
+  final Future<String?> Function() _deviceKey;
   Map<String, dynamic>? _session;
   // All product clients in this isolate share the refresh queue.
   static Future<void>? _tail;
@@ -650,15 +654,15 @@ class RelaySubscription {
             e.code != 'sync_device_required')
           rethrow;
         try {
-          await _authenticated(
+          final registered = await _authenticated(
             '/v1/spaces/devices/register',
             method: 'POST',
             body: {
               'mutation_id': _operationId(),
-              'install_id': installId,
-              ...(await DeviceDescriptor.current()).registration,
+              ...await deviceRegistration(),
             },
           );
+          rememberDeviceRegistration(registered);
         } on RelayApiException catch (e) {
           if (e.code != 'session_already_bound') rethrow;
         }
@@ -726,6 +730,25 @@ class RelaySubscription {
     ].join();
     ConfigurationDatabase.writeSetting(db, namespace, 'install_id', id);
     return id;
+  }
+
+  Future<Map<String, String>> deviceRegistration() async {
+    final key = await _deviceKey();
+    return {
+      'install_id': installId,
+      'device_key': ?key,
+      ...(await DeviceDescriptor.current()).registration,
+    };
+  }
+
+  /// Reinstall can match an older device through its persisted system key.
+  /// Retain the server's original install alias too, so temporary Keychain
+  /// unavailability can still use that device instead of a new local alias.
+  void rememberDeviceRegistration(Map<String, dynamic> registration) {
+    final id = registration['install_id'];
+    if (id is String && RegExp(r'^[A-Za-z0-9_-]{16,128}$').hasMatch(id)) {
+      ConfigurationDatabase.writeSetting(db, namespace, 'install_id', id);
+    }
   }
 
   Future<void> logout() {

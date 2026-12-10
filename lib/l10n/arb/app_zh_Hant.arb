@@ -1778,7 +1778,7 @@
   "syncSpaceVerify": "請核對裝置名稱及配對碼。批准後，此裝置將獲得本空間的資料同步及媒體服務遠端存取權限。",
   "syncSpaceReject": "拒絕",
   "syncSpaceCode": "配對碼",
-  "syncSpaceScan": "掃描配對二維碼",
+  "syncSpaceScan": "掃描新裝置 QR 碼",
   "syncSpaceCameraFallback": "相機無法使用或未獲授權，請返回後輸入配對碼。",
   "syncSpaceRequestFailed": "暫時無法完成，請檢查網路及金鑰或配對碼。配對逾時或被拒絕時，請重新產生配對碼。",
   "syncSpaceRetry": "重新產生配對碼",
@@ -1885,13 +1885,13 @@
   "spaceHomeHint": "管理家庭共享內容、觀看分組和接入裝置。",
   "spaceFamilyWatching": "家庭觀看",
   "spaceViewingGroups": "觀看分組",
-  "spaceDevicesTitle": "裝置與加入",
+  "spaceDevicesTitle": "裝置與觀看群組",
   "spaceMediaConnections": "媒體與連線",
   "spaceSharedMedia": "共享內容",
-  "spaceConnections": "Connector 與遠端連線",
+  "spaceConnections": "連線管理",
   "spaceConnectionDetails": "連線詳情與診斷",
   "spaceSettingsTitle": "空間設定",
-  "spaceSyncPreferences": "同步與偏好",
+  "spaceSyncPreferences": "同步詳情",
   "spaceAccountRecovery": "帳號與復原",
   "spaceThisViewingGroup": "此裝置所在分組",
   "spaceSearchResources": "搜尋資源名稱",
@@ -1999,5 +1999,40 @@
       }
     }
   },
-  "aiReasoningDetails": "推理過程"
+  "aiReasoningDetails": "推理過程",
+  "deviceEnrollmentTitle": "設定本機裝置",
+  "deviceEnrollmentCount": "裝置數量：{used}/{limit}",
+  "@deviceEnrollmentCount": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceEnrollmentFull": "裝置數量已達上限。請選擇一台裝置登出，並以本機取代。",
+  "deviceEnrollmentAvailable": "可以直接在本機繼續使用，也可以選擇取代一台舊裝置。",
+  "deviceEnrollmentReplace": "取代所選裝置並繼續",
+  "deviceEnrollmentContinue": "在本機繼續使用",
+  "deviceEnrollmentConfirm": "所選裝置將登出，存取憑證也會失效。觀看記錄會保留，本機將使用它的觀看群組。",
+  "deviceEnrollmentAuthRequired": "請使用空間管理員帳號重新登入後管理裝置。",
+  "deviceEnrollmentRefresh": "重新整理裝置清單",
+  "spaceAutomaticSync": "自動同步已開啟",
+  "spaceAutomaticSyncHint": "變更會在背景自動同步。",
+  "spaceSyncWaiting": "等待同步",
+  "spaceSyncWorking": "正在同步",
+  "pairingDeviceHeading": "新增一起觀看的裝置",
+  "pairingDevicePrepare": "在新裝置開啟「共享與同步」，選擇「用已有裝置掃碼加入」，保持 QR 碼與配對碼頁面開啟。",
+  "pairingDeviceReview": "掃描後核對裝置名稱，並選擇觀看群組；確認後，新裝置才會加入目前空間。",
+  "pairingConnectorHeading": "連接你的媒體服務",
+  "pairingConnectorPrepare": "開啟 Connector 管理頁面，產生配對 QR 碼，並保持該頁面開啟。",
+  "pairingConnectorReview": "掃描後核對 Connector 名稱；確認綁定後，目前空間即可存取它發佈的媒體服務。",
+  "pairingPrepare": "先在另一台裝置上準備",
+  "pairingConfirm": "確認前會核對資訊",
+  "pairingManual": "改用配對碼加入",
+  "pairingCodeHint": "輸入另一台裝置顯示的 10 位配對碼，也可以貼上配對連結。",
+  "pairingReview": "下一步：核對資訊",
+  "pairingScanHint": "掃描另一台裝置顯示的 QR 碼，核對並確認後才會新增。"
 }

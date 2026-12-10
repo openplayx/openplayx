@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/core/app_platform.dart';
+
+import 'support/platform_catalog.dart';
 
 /// Layers of `lib/`, lowest first. A layer may import itself and the layers
 /// listed for it; `app/` (composition) and `main.dart` may import anything.
@@ -92,6 +95,48 @@ Iterable<(String, String)> _imports() sync* {
 }
 
 void main() {
+  test(
+    'every declared or custom platform runner has a device identity policy',
+    () {
+      final runners = discoverPlatformRunners(Directory.current);
+      expect(runners, isNotEmpty);
+      final configured = AppPlatform.values
+          .map((platform) => platform.name)
+          .toSet();
+      requirePlatformCoverage(runners, configured);
+      expect(
+        configured.difference(runners),
+        isEmpty,
+        reason: 'Platform catalog entries must correspond to a declared or custom runner.',
+      );
+    },
+  );
+  test('connection labels use the shared displayName rule', () {
+    // Only the configuration form controller may read the raw name in UI code.
+    // SourceConfig no longer has name/titleName getters, so the analyzer also
+    // rejects the old access paths regardless of the local variable name.
+    const editor =
+        'lib/presentation/sources/controllers/source_form_controller.dart';
+    for (final directory in [
+      'lib/presentation',
+      'lib/assistant',
+      'lib/capabilities/web_playback',
+    ]) {
+      for (final file in Directory(
+        directory,
+      ).listSync(recursive: true).whereType<File>()) {
+        if (!file.path.endsWith('.dart') || file.path == editor) continue;
+        expect(
+          RegExp(r'\bconfiguredName\b').hasMatch(file.readAsStringSync()),
+          isFalse,
+          reason:
+              '${file.path}: connection labels must use displayName; '
+              'raw configuredName belongs to configuration editing only.',
+        );
+      }
+    }
+  });
+
   test('shared presentation does not make native platform calls', () {
     for (final file in Directory(
       'lib/presentation/shared',

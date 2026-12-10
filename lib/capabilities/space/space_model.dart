@@ -220,6 +220,23 @@ class SpaceModel extends ChangeNotifier {
     _service.accountChanged();
   }
 
+  Future<Map<String, dynamic>> deviceEnrollment() async =>
+      _snapshot(await _service.deviceEnrollment());
+
+  Future<void> enrollDevice(
+    String expectedOwner, {
+    String? replaceDeviceId,
+  }) async {
+    _service.checkAccount(expectedOwner);
+    await _service.registerDevice(
+      expectedOwner,
+      replaceDeviceId: replaceDeviceId,
+      reactivate: true,
+    );
+    _service.checkAccount(expectedOwner);
+    _service.accountChanged();
+  }
+
   Future<String> rotateRecovery() async {
     final owner = accountId!;
     try {
@@ -290,8 +307,11 @@ class SpaceModel extends ChangeNotifier {
       SyncSpaceIdentity.pairingCode(input);
   static String? pairingKey(String input) =>
       SyncSpaceIdentity.pairingKey(input);
-  Future<Map<String, dynamic>> startPairing({bool keyOnly = false}) async =>
-      _pair(await _service.spaces.startPairing(keyOnly: keyOnly));
+  Future<Map<String, dynamic>> startPairing({bool keyOnly = false}) async {
+    _claimedPairingOwner = null;
+    return _pair(await _service.spaces.startPairing(keyOnly: keyOnly));
+  }
+
   Future<Map<String, dynamic>> lookupPairing(
     String code, {
     String? scannedKey,
@@ -311,9 +331,14 @@ class SpaceModel extends ChangeNotifier {
     });
   }
 
+  String? _claimedPairingOwner;
   Future<bool> claimPairing({bool keyOnly = false}) async {
-    if (!await _service.spaces.claimPairing()) return false;
-    await prepareDevice(accountId!);
+    if (_claimedPairingOwner == null) {
+      if (!await _service.spaces.claimPairing()) return false;
+      _claimedPairingOwner = accountId!;
+    }
+    await prepareDevice(_claimedPairingOwner!);
+    _claimedPairingOwner = null;
     _service.spaceKeyChanged();
     _service.accountChanged();
     if (keyOnly) {
@@ -324,7 +349,11 @@ class SpaceModel extends ChangeNotifier {
     return true;
   }
 
-  Future<void> cancelPairing() => _service.spaces.cancelPairing();
+  Future<void> cancelPairing() {
+    _claimedPairingOwner = null;
+    return _service.spaces.cancelPairing();
+  }
+
   Future<void> approvePairing(
     String code, {
     String? publicKey,

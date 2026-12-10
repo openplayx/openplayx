@@ -791,7 +791,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         for (final source in _sources.visibleConfigs)
           SidebarLink(
             id: 'source-${source.id}',
-            label: source.name,
+            label: source.displayName,
             icon: AppIcons.folder,
             onPressed: () => _openSidebarSource(source),
           ),

@@ -205,7 +205,7 @@ class AssistantModule {
           final target = sources.configs
               .where((c) => c.id == arguments['target_instance_id'])
               .firstOrNull;
-          return '${target?.name ?? arguments['target_instance_id']} · ${arguments['folder'] ?? 'OpenPlayX/Downloads'}';
+          return '${target?.displayName ?? arguments['target_instance_id']} · ${arguments['folder'] ?? 'OpenPlayX/Downloads'}';
         }
         final id = arguments['media_id'];
         if (id is! String) return null;

@@ -1778,7 +1778,7 @@
   "syncSpaceVerify": "请核对设备名称及配对码。批准后，该设备将获得本空间的数据同步和媒体服务远程访问权限。",
   "syncSpaceReject": "拒绝",
   "syncSpaceCode": "配对码",
-  "syncSpaceScan": "扫描配对二维码",
+  "syncSpaceScan": "扫描新设备二维码",
   "syncSpaceCameraFallback": "摄像头不可用或未获授权，请返回后输入配对码。",
   "syncSpaceRequestFailed": "暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。",
   "syncSpaceRetry": "重新生成配对码",
@@ -1885,13 +1885,13 @@
   "spaceHomeHint": "管理家庭共享内容、观看分组和接入设备。",
   "spaceFamilyWatching": "家庭观看",
   "spaceViewingGroups": "观看分组",
-  "spaceDevicesTitle": "设备与加入",
+  "spaceDevicesTitle": "设备与观看组",
   "spaceMediaConnections": "媒体与连接",
   "spaceSharedMedia": "共享内容",
-  "spaceConnections": "Connector 与远程连接",
+  "spaceConnections": "连接管理",
   "spaceConnectionDetails": "连接详情与诊断",
   "spaceSettingsTitle": "空间设置",
-  "spaceSyncPreferences": "同步与偏好",
+  "spaceSyncPreferences": "同步详情",
   "spaceAccountRecovery": "账号与恢复",
   "spaceThisViewingGroup": "本设备所在分组",
   "spaceSearchResources": "搜索资源名称",
@@ -1999,5 +1999,40 @@
       }
     }
   },
-  "aiReasoningDetails": "推理过程"
+  "aiReasoningDetails": "推理过程",
+  "deviceEnrollmentTitle": "设置本机设备",
+  "deviceEnrollmentCount": "设备数量：{used}/{limit}",
+  "@deviceEnrollmentCount": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceEnrollmentFull": "设备数量已达上限。请选择一台设备退出登录，并用本机替换。",
+  "deviceEnrollmentAvailable": "可以直接在本机继续使用，也可以选择替换一台旧设备。",
+  "deviceEnrollmentReplace": "替换所选设备并继续",
+  "deviceEnrollmentContinue": "在本机继续使用",
+  "deviceEnrollmentConfirm": "所选设备将退出登录，访问凭据也会失效。观看记录会保留，本机将使用它的观看组。",
+  "deviceEnrollmentAuthRequired": "请使用空间管理员账号重新登录后管理设备。",
+  "deviceEnrollmentRefresh": "刷新设备列表",
+  "spaceAutomaticSync": "自动同步已开启",
+  "spaceAutomaticSyncHint": "更改会在后台自动同步。",
+  "spaceSyncWaiting": "等待同步",
+  "spaceSyncWorking": "正在同步",
+  "pairingDeviceHeading": "添加一起观看的设备",
+  "pairingDevicePrepare": "在新设备打开「共享与同步」，选择「用已有设备扫码加入」，保持二维码和配对码页面打开。",
+  "pairingDeviceReview": "扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。",
+  "pairingConnectorHeading": "连接你的媒体服务",
+  "pairingConnectorPrepare": "打开 Connector 管理页面，生成配对二维码，并保持该页面打开。",
+  "pairingConnectorReview": "扫码后核对 Connector 名称；确认绑定后，当前空间即可访问它发布的媒体服务。",
+  "pairingPrepare": "先在另一台设备上准备",
+  "pairingConfirm": "确认前会核对信息",
+  "pairingManual": "改用配对码加入",
+  "pairingCodeHint": "输入另一台设备显示的 10 位配对码，也可以粘贴配对链接。",
+  "pairingReview": "下一步：核对信息",
+  "pairingScanHint": "扫描另一台设备显示的二维码，核对并确认后才会添加。"
 }

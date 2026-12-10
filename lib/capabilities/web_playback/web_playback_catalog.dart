@@ -62,7 +62,7 @@ class LibraryWebPlaybackCatalog implements WebPlaybackCatalog {
               sources.configs
                   .where((c) => c.id == f.connectionId)
                   .firstOrNull
-                  ?.name ??
+                  ?.displayName ??
               f.id,
         ),
   ];

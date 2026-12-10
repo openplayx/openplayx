@@ -5,6 +5,89 @@
 
 Implementation added on 2026-11-28. Requires a compatible OpenPlayX API deployment; source implementation and local tests are not production or physical-device acceptance.
 
+## Shared settings navigation (2026-12-10)
+
+Space management has five permanent destinations: overview, devices and viewing
+groups, shared content, connections, and account/recovery. The overview shows
+background sync state and outstanding data without manual sync/pause buttons.
+Upload counters and the coverage explanation expand in place under Sync details.
+Devices are grouped on one page; device details and group/revoke actions use a
+dialog. Shared content includes source rules and a searchable, paged resource
+list, with history opened from a resource. Connections expand to show their
+services; unassigned services remain visible, and diagnostics expand in place.
+Account technical details are collapsed under Advanced. Admin-only sections and
+other devices remain protected when cached roles change. Login, pairing,
+recovery and quota enrollment remain contextual workflows.
+
+## Device identity and enrollment (2026-12-10)
+
+Device registration sends both the existing local random `installId` and an
+optional app/environment-scoped HMAC of the system identifier: IDFV on iOS and tvOS,
+IOPlatformUUID on macOS, ANDROID_ID on Android/Android TV, MachineGuid on Windows,
+and machine-id on Linux. On iOS/tvOS, the derived ID is retained in a dedicated,
+device-only, non-synchronizing Keychain item. Its initial seed is the existing
+IDFV-derived key, so upgrading preserves the current server record. Later reads
+reuse the saved key even if IDFV changes after reinstall, when the OS retains
+that Keychain item. Keychain access is restricted to device identity;
+Space pairing proofs and temporary private keys are stored in SQLite. No Keychain access is
+introduced on Android, macOS, Windows, Linux or Web by this identity flow.
+
+A locked/unavailable Keychain is never treated as empty and never overwritten.
+Failed reads/writes, or an empty Keychain with unavailable IDFV, use the existing
+local installation alias for that attempt; persistence is retried later.
+tvOS reads IDFV through TVServices' native channel, registered in foreground and
+background engines, rather than relying on the iOS-only device_info_plus plugin.
+
+Cloud/preset connection credentials and custom voice API keys use local SQLite.
+There is no legacy Keychain lookup or migration for these values: old cloud/preset
+references require reauthorization and old voice keys require re-entry. Recovery
+keys are also SQLite-only; legacy Keychain recovery-key migration was removed.
+This removes App access to those old entries, without deleting entries already
+present in a user's system Keychain.
+
+Pairing proof and private-key seed are stored under the device-local
+`sync_space_pairing_secrets` namespace. Start retries reuse the exact proof and
+public key after restart. Claim commits the Space key, authenticated session and
+temporary-data cleanup in one SQLite savepoint; failures roll back for retry.
+Cancel clears local state before the network call, including in-flight starts.
+Expired/partial material is removed on access or coordinator startup. No pairing
+secrets enter QR codes or sync documents. Old Keychain-only unfinished pairings
+are discarded locally and must be restarted; no compatibility reads occur.
+
+The API matches either alias so upgrading does not allocate another device.
+Unknown devices register automatically while capacity remains. On `device_limit`
+or a revoked identity, setup opens a device enrollment screen. It reads dynamic
+capacity from the server and requires explicit selection/confirmation to replace
+a device; recent administrator authentication is required. Reauthentication uses
+email/social sign-in or the same Space's recovery key. Replacement requests are
+persisted for exact retry after a lost response. Revoked devices are excluded
+from active device/watch-group lists; viewing history remains intact.
+
+Deploy the compatible API before releasing this client: device endpoints strictly
+validate fields. Physical-device acceptance must cover reinstall, multiple same-
+model devices, revoked sessions, and system-ID lookup failures on each platform.
+
+Platform coverage is enforced by `core/app_platform.dart` and exhaustive identity
+source/read switches. An unknown runtime OS raises `UnsupportedError` rather than
+silently dropping to the installation alias. The Web scaffold explicitly uses a
+local installation ID; it does not claim a persistent browser hardware identity.
+iPadOS shares the iOS policy, and Android TV shares the Android policy.
+
+`test/architecture_test.dart` discovers targets independently from Flutter's
+`.metadata` and native runner projects, including custom tvOS runners. Every target
+must appear in the platform catalog. `device_identity_platform_test.dart` maintains
+separate fixtures for every catalog entry and every identity source, exercising
+valid values, unavailable lookups, stable fallback and invalid placeholder IDs.
+It also verifies that adding a synthetic new runner or metadata target fails the
+coverage gate. New custom runner formats must extend discovery and its tests.
+These checks run in the existing CI unit-test suite (`flutter test test`).
+
+Device QR approval and Connector binding entries depend on the confirmed Space
+administrator role, regardless of anonymous, email or social login. Device pairing
+lookup/approval/rejection uses the current authenticated account while creation
+and joining keep their dedicated Space transport. Approval seals the key using
+the resolved Space ID and rejects an account change during preparation.
+
 ## Space architecture boundary (2026-12-01)
 
 Connector folder sharing (2026-12-02): an administrator's explicitly selected

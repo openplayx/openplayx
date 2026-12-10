@@ -11,9 +11,8 @@ import '../../l10n/l10n.dart';
 /// App produces while it is used (that lives in `library.sqlite3`). It stays
 /// small and is the only place configuration is kept.
 ///
-/// Cloud OAuth credentials and branded WebDAV passwords use OS secure storage,
-/// with an opaque reference in the source row. Other existing credentials are
-/// unchanged by that source-specific policy.
+/// Source credentials, including cloud OAuth and preset passwords, are stored
+/// on their configuration rows. Retired Keychain references require re-entry.
 /// A legacy password, token or API key is stored on the configuration item it
 /// belongs to (a source row, an external service row, a settings document),
 /// not in a separate store. It is kept here instead of the OS keychain so

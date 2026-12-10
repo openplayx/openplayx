@@ -171,7 +171,7 @@ class _SourcePageState extends State<SourcePage> {
       builder: (context) => ShadDialog(
         title: Text(
           discovered == null
-              ? l.deleteNamedSource(source.titleName)
+              ? l.deleteNamedSource(source.displayName)
               : l.connectorSourceClearLocal,
         ),
         actions: [
@@ -560,7 +560,7 @@ class _SourcePageState extends State<SourcePage> {
         children: [
           SourceListRow(
             key: ValueKey('source-${source.id}'),
-            title: source.titleName,
+            title: source.displayName,
             expanded: expanded,
             leading: SourceKindIcon(source.kind),
             subtitle: Text(
@@ -584,7 +584,7 @@ class _SourcePageState extends State<SourcePage> {
             onTap: () => _controller.setExpanded(source.id, !expanded),
             actions: SourceActionsMenu(
               key: ValueKey('source-menu-${source.id}'),
-              label: source.titleName,
+              label: source.displayName,
               enabled: !_busy,
               actions: [
                 if (files != null)
@@ -839,7 +839,7 @@ class _SourcePageState extends State<SourcePage> {
       title: Text(
         _state.path.isNotEmpty
             ? _state.path.last.name
-            : _source?.name ?? l.sources,
+            : _source?.displayName ?? l.sources,
       ),
     ),
   );

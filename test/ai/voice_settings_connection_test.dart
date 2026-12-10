@@ -11,7 +11,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';
-import 'voice_input_test.dart' show MemoryVoiceSecrets;
 
 void main() {
   for (final width in [390.0, 1100.0]) {
@@ -23,8 +22,7 @@ void main() {
       addTearDown(tester.view.reset);
       final db = sqlite3.openInMemory();
       ConfigurationDatabase.initialize(db);
-      final secrets = MemoryVoiceSecrets();
-      final settings = VoiceSettings(db, secrets: secrets);
+      final settings = VoiceSettings(db);
       await settings.save(const VoiceConfig(), 'saved-key');
       final pending = Completer<void>();
       var calls = 0;
@@ -97,7 +95,7 @@ void main() {
     (tester) async {
       final db = sqlite3.openInMemory();
       ConfigurationDatabase.initialize(db);
-      final settings = VoiceSettings(db, secrets: MemoryVoiceSecrets());
+      final settings = VoiceSettings(db);
       await settings.save(const VoiceConfig(), 'stored-key');
       String? used;
       await tester.pumpWidget(

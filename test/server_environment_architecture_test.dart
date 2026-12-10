@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 // narrow: new product code must use the environment-aware entry points.
 const _environment = 'data/configuration/server_environment.dart';
 const _directories = 'data/storage/app_directories.dart';
-const _secureStore = 'data/configuration/source_secure_store.dart';
+const _deviceIdentity = 'data/sync/device_identity.dart';
 const _selector = 'presentation/settings/server_environment_settings.dart';
 
 Map<String, String> _sources() => {
@@ -71,17 +71,27 @@ void main() {
     },
   );
 
-  test('OS credentials go through the environment-scoped secure store', () {
+  test(
+    'only device identity may access environment-scoped Keychain storage',
+    () {
+      expect(
+        [
+          for (final file in _sources().entries)
+            if (file.key != _deviceIdentity &&
+                (file.value.contains('package:flutter_secure_storage/') ||
+                    RegExp(r'\bFlutterSecureStorage\b').hasMatch(file.value)))
+              file.key,
+        ],
+        isEmpty,
+        reason: 'Only device identity may use Keychain; all other features use SQLite.',
+      );
+    },
+  );
+
+  test('device ID Keychain entries remain environment-scoped', () {
     expect(
-      [
-        for (final file in _sources().entries)
-          if (file.key != _secureStore &&
-              (file.value.contains('package:flutter_secure_storage/') ||
-                  RegExp(r'\bFlutterSecureStorage\b').hasMatch(file.value)))
-            file.key,
-      ],
-      isEmpty,
-      reason: 'Use SystemSourceSecureStore so test keys cannot read production keys.',
+      _sources()[_deviceIdentity],
+      contains('ServerEnvironment.secureKey(key)'),
     );
   });
 

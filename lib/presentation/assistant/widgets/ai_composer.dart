@@ -214,6 +214,19 @@ class AiComposer extends StatelessWidget {
                               : ShadInput(
                                   key: const ValueKey('ai-composer-input'),
                                   controller: controller.draft,
+                                  contextMenuBuilder: (context, editableTextState) {
+                                    // Match Flutter's default text-field menu.
+                                    if (SystemContextMenu.isSupportedByField(
+                                      editableTextState,
+                                    )) {
+                                      return SystemContextMenu.editableText(
+                                        editableTextState: editableTextState,
+                                      );
+                                    }
+                                    return AdaptiveTextSelectionToolbar.editableText(
+                                      editableTextState: editableTextState,
+                                    );
+                                  },
                                   minLines: 1,
                                   maxLines: 6,
                                   maxLength: 8000,

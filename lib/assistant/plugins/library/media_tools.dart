@@ -139,7 +139,7 @@ class MediaTools {
             ))
               {
                 'source_id': s.id,
-                'name': safeText(s.name),
+                'name': safeText(s.displayName),
                 'kind': s.kind.name,
                 'writable':
                     SourceSchemas.forKind(s.kind).capabilities

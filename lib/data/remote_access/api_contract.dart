@@ -25,6 +25,8 @@ abstract final class ApiContract {
     "join_secret": "joinSecret",
     "mutation_id": "mutationId",
     "install_id": "installId",
+    "device_key": "deviceKey",
+    "replace_device_id": "replaceDeviceId",
     "item_id": "itemId",
     "base_version": "baseVersion",
     "base_locator_version": "baseLocatorVersion",
