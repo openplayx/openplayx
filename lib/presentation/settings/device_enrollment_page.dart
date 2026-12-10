@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -128,7 +130,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
     }
   }
 
-  String _details(Map device) {
+  String _details(Map<String, dynamic> device) {
     final raw = device['updated_at'];
     final date = raw is int
         ? DateTime.fromMillisecondsSinceEpoch(raw)
@@ -145,7 +147,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
   void initState() {
     super.initState();
     _owner = widget.space.accountId;
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -215,7 +217,9 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final items = (_data?['items'] as List? ?? const []).cast<Map>().where(
+    final items = (_data?['items'] as List<dynamic>? ?? const <dynamic>[])
+        .cast<Map<String, dynamic>>()
+        .where(
       (d) => d['device_id'] != widget.space.localDeviceId,
     );
     final used = _data?['used'] as int? ?? 0,

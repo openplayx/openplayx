@@ -262,7 +262,7 @@ void main() {
               jsonEncode(
                 req.url.path.endsWith('/spaces/current')
                     ? {'spaceId': 'space_a', 'accountId': 'a'}
-                    : {'items': []},
+                    : {'items': <Object?>[]},
               ),
               200,
             ),

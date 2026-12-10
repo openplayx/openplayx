@@ -1,5 +1,6 @@
 package com.openplayx.openplayx
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
@@ -96,13 +97,20 @@ class MainActivity : FlutterActivity() {
         pipChannel?.invokeMethod("closed", false)
     }
 
+    @SuppressLint("HardwareIds")
+    private fun readAndroidDeviceId(): String? =
+        android.provider.Settings.Secure.getString(
+            contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID,
+        )
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/device_identity")
             .setMethodCallHandler { call, result ->
                 if (call.method != "getId") result.notImplemented()
                 else try {
-                    result.success(android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID))
+                    result.success(readAndroidDeviceId())
                 } catch (e: Exception) {
                     result.error("device_id_unavailable", "Device identifier unavailable", null)
                 }
