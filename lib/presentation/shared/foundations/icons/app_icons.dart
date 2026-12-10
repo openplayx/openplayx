@@ -24,6 +24,7 @@ abstract final class AppIcons {
   static const openFile = LucideIcons.fileVideo;
   static const info = LucideIcons.info;
   static const playMedia = LucideIcons.circlePlay;
+  static const otherFile = LucideIcons.file;
   static const preferences = LucideIcons.slidersHorizontal;
   static const add = LucideIcons.plus;
   static const addFolder = LucideIcons.folderPlus;

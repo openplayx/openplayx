@@ -801,15 +801,29 @@ class _SourcePageState extends State<SourcePage> {
                         if (!_busy && _error == null && _state.entries.isEmpty)
                           ContentRow(title: Text(l.folderEmpty)),
                         for (final entry in _state.entries)
-                          ContentRow(
-                            leading: Icon(
-                              entry.isFolder
-                                  ? AppIcons.folder
-                                  : AppIcons.playMedia,
+                          if (entry.isFolder ||
+                              matchesScanExtension(
+                                entry.name,
+                                widget.manager.scanExtensions,
+                              ))
+                            ContentRow(
+                              leading: Icon(
+                                entry.isFolder
+                                    ? AppIcons.folder
+                                    : AppIcons.playMedia,
+                              ),
+                              title: Text(entry.name),
+                              onTap: _busy ? null : () => _select(entry),
+                            )
+                          else
+                            // Not a media file: listed, but not playable.
+                            Opacity(
+                              opacity: .5,
+                              child: ContentRow(
+                                leading: Icon(AppIcons.otherFile),
+                                title: Text(entry.name),
+                              ),
                             ),
-                            title: Text(entry.name),
-                            onTap: _busy ? null : () => _select(entry),
-                          ),
                         if (_state.nextOffset != null)
                           ShadButton.ghost(
                             onPressed: _busy ? null : () => _load(more: true),

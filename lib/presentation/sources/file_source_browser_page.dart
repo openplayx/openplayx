@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../data/sources/source_config.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
@@ -183,13 +184,26 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                     child: Text(l.loadMore),
                   );
                 final entry = _entries[index];
-                return ContentRow(
+                // Files outside the scan extensions (pdf, zip, ...) are listed
+                // for context but can't be played.
+                final playable =
+                    entry.isFolder ||
+                    matchesScanExtension(
+                      entry.name,
+                      widget.manager.scanExtensions,
+                    );
+                final row = ContentRow(
                   leading: Icon(
-                    entry.isFolder ? AppIcons.folder : AppIcons.playMedia,
+                    entry.isFolder
+                        ? AppIcons.folder
+                        : playable
+                        ? AppIcons.playMedia
+                        : AppIcons.otherFile,
                   ),
                   title: Text(entry.name),
-                  onTap: _busy ? null : () => _open(entry),
+                  onTap: _busy || !playable ? null : () => _open(entry),
                 );
+                return playable ? row : Opacity(opacity: .5, child: row);
               },
             ),
           ),
