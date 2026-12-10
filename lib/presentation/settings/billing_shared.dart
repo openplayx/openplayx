@@ -34,7 +34,15 @@ String billingError(AppLocalizations l, String? code) => switch (code) {
   'manage_subscription_in_original_channel' ||
   'subscription_conflict' => l.billingOriginalChannel,
   'purchase_failed' ||
-  'purchase_verification_failed' => l.billingPurchaseFailed,
+  'purchase_verification_failed' ||
+  'payment_provider_unavailable' ||
+  'invalid_provider_response' ||
+  'invalid_payment_signature' ||
+  'payment_environment_mismatch' ||
+  'subscription_not_found' ||
+  'invalid_transaction' ||
+  'purchase_owner_unresolved' ||
+  'purchase_owner_mismatch' => l.billingPurchaseFailed,
   _ => l.billingUnavailable,
 };
 
