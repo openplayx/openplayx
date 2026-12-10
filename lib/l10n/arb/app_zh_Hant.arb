@@ -1689,6 +1689,7 @@
   "syncCoverageAccept": "同意並繼續",
   "syncCatalogProgress": "正在上傳媒體目錄：{done} / {total}",
   "syncFailure": "同步未完成（{code}），快取資料已保留。",
+  "syncMemberPaused": "空間方案已到期或已變更，你的同步已暫停，請聯絡空間管理員。",
   "@syncFailure": {
     "placeholders": {
       "code": {

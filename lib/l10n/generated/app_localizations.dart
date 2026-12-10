@@ -9255,6 +9255,12 @@ abstract class AppLocalizations {
   /// **'Sync could not finish ({code}). Cached data is retained.'**
   String syncFailure(String code);
 
+  /// No description provided for @syncMemberPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'The Space\'s plan has expired or changed, so sync is paused for you. Contact the Space admin.'**
+  String get syncMemberPaused;
+
   /// No description provided for @syncSources.
   ///
   /// In en, this message translates to:

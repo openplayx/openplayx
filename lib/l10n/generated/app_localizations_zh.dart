@@ -4841,6 +4841,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get syncMemberPaused => '空间套餐已到期或已变更，你的同步已暂停，请联系空间管理员。';
+
+  @override
   String get syncSources => '共享来源';
 
   @override
@@ -10587,6 +10590,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String syncFailure(String code) {
     return '同步未完成（$code），缓存数据已保留。';
   }
+
+  @override
+  String get syncMemberPaused => '空间套餐已到期或已变更，你的同步已暂停，请联系空间管理员。';
 
   @override
   String get syncSources => '共享来源';
@@ -16336,6 +16342,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String syncFailure(String code) {
     return '同步未完成（$code），快取資料已保留。';
   }
+
+  @override
+  String get syncMemberPaused => '空間方案已到期或已變更，你的同步已暫停，請聯絡空間管理員。';
 
   @override
   String get syncSources => '共享來源';

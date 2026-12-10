@@ -1689,6 +1689,7 @@
   "syncCoverageAccept": "同意并继续",
   "syncCatalogProgress": "正在上传媒体目录：{done} / {total}",
   "syncFailure": "同步未完成（{code}），缓存数据已保留。",
+  "syncMemberPaused": "空间套餐已到期或已变更，你的同步已暂停，请联系空间管理员。",
   "@syncFailure": {
     "placeholders": {
       "code": {

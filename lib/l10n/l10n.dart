@@ -16,3 +16,11 @@ AppLocalizations get appStrings => _current;
 
 /// Called by the App with the localizations of its resolved locale.
 void setAppStrings(AppLocalizations strings) => _current = strings;
+
+/// User-facing text for a failed sync. Codes with a known cause get their own
+/// sentence; the rest fall back to the generic message showing the code.
+String syncFailureText(AppLocalizations l, String code) => switch (code) {
+  // The Space's plan no longer covers this member (expired or downgraded).
+  'member_sync_paused' => l.syncMemberPaused,
+  _ => l.syncFailure(code),
+};

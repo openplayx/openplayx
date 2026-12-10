@@ -5202,6 +5202,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get syncMemberPaused =>
+      'The Space\'s plan has expired or changed, so sync is paused for you. Contact the Space admin.';
+
+  @override
   String get syncSources => 'Shared sources';
 
   @override

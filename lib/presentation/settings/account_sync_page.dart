@@ -1215,7 +1215,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                       'space_has_account',
                     }.contains(_error ?? sync.error)
                     ? l.syncSpaceAccountConflict
-                    : l.syncFailure(_error ?? sync.error!),
+                    : syncFailureText(l, _error ?? sync.error!),
               ),
             ),
           if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
@@ -1361,7 +1361,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
           context,
           SpaceModel.failureCode(e) == 'version_conflict'
               ? l.syncConflictDescription
-              : l.syncFailure(SpaceModel.failureCode(e)),
+              : syncFailureText(l, SpaceModel.failureCode(e)),
           kind: FeedbackKind.error,
         );
       }
@@ -1392,7 +1392,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
       body: SettingsListView(
         children: [
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Text(l.syncFailure(_error!)),
+          if (_error != null) Text(syncFailureText(l, _error!)),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -1416,7 +1416,7 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
                           if (context.mounted) {
                             showAppToast(
                               context,
-                              l.syncFailure(SpaceModel.failureCode(e)),
+                              syncFailureText(l, SpaceModel.failureCode(e)),
                               kind: FeedbackKind.error,
                             );
                           }

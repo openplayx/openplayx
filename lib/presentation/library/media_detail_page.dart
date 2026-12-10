@@ -12,7 +12,7 @@ import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
 import '../../capabilities/sources/source_manager.dart';
-import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/l10n.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
@@ -288,7 +288,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
       if (!mounted) return;
       showAppToast(
         context,
-        l.syncFailure(SpaceModel.failureCode(e)),
+        syncFailureText(l, SpaceModel.failureCode(e)),
         kind: FeedbackKind.error,
       );
       return;

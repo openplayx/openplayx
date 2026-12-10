@@ -2428,6 +2428,7 @@
     }
   },
   "syncFailure": "Sync could not finish ({code}). Cached data is retained.",
+  "syncMemberPaused": "The Space's plan has expired or changed, so sync is paused for you. Contact the Space admin.",
   "@syncFailure": {
     "placeholders": {
       "code": {
