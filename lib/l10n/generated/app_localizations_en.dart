@@ -5954,6 +5954,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingRestore => 'Restore purchases';
 
   @override
+  String get billingRestoreDone => 'Subscription restored.';
+
+  @override
+  String get billingRestoreNothing => 'No purchases to restore.';
+
+  @override
   String get billingManage => 'Manage subscription';
 
   @override

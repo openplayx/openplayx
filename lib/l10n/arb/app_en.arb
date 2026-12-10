@@ -2721,6 +2721,8 @@
   "billingNotConfigured": "Subscriptions are not available yet.",
   "billingRefresh": "Refresh usage",
   "billingRestore": "Restore purchases",
+  "billingRestoreDone": "Subscription restored.",
+  "billingRestoreNothing": "No purchases to restore.",
   "billingManage": "Manage subscription",
   "billingBuy": "Subscribe",
   "billingUsed": "Used",

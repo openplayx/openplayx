@@ -1928,6 +1928,8 @@
   "billingNotConfigured": "訂閱購買暫未開放。",
   "billingRefresh": "重新整理用量",
   "billingRestore": "回復購買",
+  "billingRestoreDone": "已回復訂閱。",
+  "billingRestoreNothing": "沒有可回復的購買項目。",
   "billingManage": "管理訂閱",
   "billingBuy": "訂閱",
   "billingUsed": "已用流量",

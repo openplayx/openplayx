@@ -173,6 +173,24 @@ class _BillingFrameState extends State<BillingFrame>
                       ),
                     ),
                   ),
+                if (c.errorCode == null && c.restoreNotice != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        key: const ValueKey('billing-restore-notice'),
+                        c.restoreNotice == 'restored'
+                            ? l.billingRestoreDone
+                            : l.billingRestoreNothing,
+                        style: TextStyle(
+                          color: c.restoreNotice == 'restored'
+                              ? colors.primary
+                              : colors.mutedForeground,
+                        ),
+                      ),
+                    ),
+                  ),
                 Expanded(child: widget.builder(context, c)),
               ],
             ),

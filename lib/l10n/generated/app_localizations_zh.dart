@@ -5540,6 +5540,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get billingRestore => '恢复购买';
 
   @override
+  String get billingRestoreDone => '已恢复订阅。';
+
+  @override
+  String get billingRestoreNothing => '没有可恢复的购买。';
+
+  @override
   String get billingManage => '管理订阅';
 
   @override
@@ -11272,6 +11278,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get billingRestore => '恢复购买';
+
+  @override
+  String get billingRestoreDone => '已恢复订阅。';
+
+  @override
+  String get billingRestoreNothing => '没有可恢复的购买。';
 
   @override
   String get billingManage => '管理订阅';
@@ -17007,6 +17019,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get billingRestore => '回復購買';
+
+  @override
+  String get billingRestoreDone => '已回復訂閱。';
+
+  @override
+  String get billingRestoreNothing => '沒有可回復的購買項目。';
 
   @override
   String get billingManage => '管理訂閱';

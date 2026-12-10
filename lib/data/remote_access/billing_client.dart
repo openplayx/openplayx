@@ -66,7 +66,17 @@ class BillingClient extends ChangeNotifier {
 
   List<ProductDetails> storeProducts = [];
   String? errorCode;
+
+  /// Outcome of the last restore: `restored` or `nothing_to_restore`.
+  String? restoreNotice;
   bool available = false, busy = false, _disposed = false;
+
+  /// Restored transactions reach [purchaseStream] after the store call
+  /// returns; this grace period lets them land before the outcome is judged.
+  @visibleForTesting
+  static Duration restoreSettle = const Duration(milliseconds: 300);
+  bool _restoring = false;
+  int _restoredCount = 0;
   StreamSubscription<List<PurchaseDetails>>? _purchases;
   Future<void> _purchaseQueue = Future<void>.value();
   GooglePlayPurchaseDetails? _ownedGooglePurchase;
@@ -162,13 +172,13 @@ class BillingClient extends ChangeNotifier {
       if (purchase.status == PurchaseStatus.error) {
         _track('checkout_failed');
         errorCode = 'purchase_failed';
-        busy = false;
+        busy = _restoring;
         _changed();
         continue;
       }
       if (purchase.status == PurchaseStatus.canceled) {
         _track('checkout_cancelled');
-        busy = false;
+        busy = _restoring;
         _changed();
         continue;
       }
@@ -206,12 +216,13 @@ class BillingClient extends ChangeNotifier {
           expectedSpace: expectedSpaceId,
         );
         errorCode = null;
+        if (_restoring) _restoredCount++;
       } on RelayApiException catch (e) {
         errorCode = e.code;
       } catch (_) {
         errorCode = 'purchase_verification_failed';
       } finally {
-        busy = false;
+        busy = _restoring;
         _changed();
       }
     }
@@ -221,6 +232,7 @@ class BillingClient extends ChangeNotifier {
     if (busy || summary?['purchasesEnabled'] != true) return;
     busy = true;
     errorCode = null;
+    restoreNotice = null;
     _changed();
     _track('plan_selected', planId);
     try {
@@ -299,12 +311,26 @@ class BillingClient extends ChangeNotifier {
   Future<void> restore() async {
     if (provider == null || busy) return;
     busy = true;
+    _restoring = true;
+    _restoredCount = 0;
+    errorCode = null;
+    restoreNotice = null;
     _changed();
     try {
       await store.restorePurchases();
+      await Future<void>.delayed(restoreSettle);
+      // Wait until every restored transaction has been verified server-side.
+      Future<void> queue;
+      do {
+        queue = _purchaseQueue;
+        await queue;
+      } while (!identical(queue, _purchaseQueue));
+      if (errorCode == null)
+        restoreNotice = _restoredCount > 0 ? 'restored' : 'nothing_to_restore';
     } catch (_) {
       errorCode = 'store_unavailable';
     } finally {
+      _restoring = false;
       busy = false;
       _changed();
     }

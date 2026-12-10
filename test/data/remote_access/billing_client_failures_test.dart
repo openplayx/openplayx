@@ -19,6 +19,7 @@ class _Store implements BillingStore {
   bool available = true, accepted = true, failRestore = false, missing = false;
   int restored = 0, completed = 0;
   PurchaseParam? lastPurchase;
+  List<PurchaseDetails>? restoreEmits;
   bool throwProducts = false, throwBuy = false, throwComplete = false;
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => updates.stream;
@@ -59,6 +60,7 @@ class _Store implements BillingStore {
   Future<void> restorePurchases() async {
     restored++;
     if (failRestore) throw StateError('store offline');
+    if (restoreEmits != null) updates.add(restoreEmits!);
   }
 }
 
@@ -199,6 +201,36 @@ void main() {
     f.store.updates.addError(StateError('store offline'));
     await _until(() => f.client.errorCode == 'store_unavailable');
   });
+  test(
+    'restore stays busy until verification and reports its outcome',
+    () async {
+      final f = _Billing('apple');
+      addTearDown(f.close);
+      await f.client.load();
+      await f.client.restore();
+      expect(f.client.busy, isFalse);
+      expect(f.client.errorCode, isNull);
+      expect(f.client.restoreNotice, 'nothing_to_restore');
+
+      f.verification = {'status': 'verified', 'purchaseStatus': 'active'};
+      f.store.restoreEmits = [f.purchase(PurchaseStatus.restored)];
+      final busyStates = <bool>[];
+      f.client.addListener(() => busyStates.add(f.client.busy));
+      await f.client.restore();
+      expect(f.store.completed, 1);
+      expect(
+        busyStates.sublist(0, busyStates.length - 1),
+        everyElement(isTrue),
+      );
+      expect(f.client.busy, isFalse);
+      expect(f.client.restoreNotice, 'restored');
+
+      f.verification = {'status': 'review_required'};
+      await f.client.restore();
+      expect(f.client.errorCode, 'subscription_conflict');
+      expect(f.client.restoreNotice, isNull);
+    },
+  );
   test('unavailable products, rejected purchases and restoration failures remain recoverable', () async {
     final f = _Billing('apple');
     addTearDown(f.close);

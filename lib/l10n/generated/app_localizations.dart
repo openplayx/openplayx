@@ -10605,6 +10605,18 @@ abstract class AppLocalizations {
   /// **'Restore purchases'**
   String get billingRestore;
 
+  /// No description provided for @billingRestoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription restored.'**
+  String get billingRestoreDone;
+
+  /// No description provided for @billingRestoreNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases to restore.'**
+  String get billingRestoreNothing;
+
   /// No description provided for @billingManage.
   ///
   /// In en, this message translates to:
