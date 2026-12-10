@@ -47,7 +47,11 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
             .whereType<Map<Object?, Object?>>()
             .toList(),
         paid = plans.where((p) => p['id'] != 'free').toList(),
-        free = plans.where((p) => p['id'] == 'free').firstOrNull;
+        free = plans.where((p) => p['id'] == 'free').firstOrNull,
+        currentPlan =
+            (entitlement?['plan'] as Map<Object?, Object?>?) ??
+            plans.where((p) => p['id'] == currentId).firstOrNull,
+        periodEnd = entitlement?['end'] as String?;
     final selected =
         paid.where((p) => p['id'] == (selectedId ?? currentId)).firstOrNull ??
         paid.firstOrNull;
@@ -109,10 +113,78 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                   children: [
                     Text(l.billingIntro, style: theme.textTheme.muted),
                     const SizedBox(height: 20),
-                    if (free != null)
+                    if (currentId != 'free' && currentPlan != null)
+                      BillingPanel(
+                        key: const ValueKey('billing-current-plan'),
+                        accent: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.verified_outlined,
+                                  size: 20,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    billingPlanName(l, currentId),
+                                    style: theme.textTheme.large,
+                                  ),
+                                ),
+                                Text(
+                                  l.billingCurrentPlan,
+                                  style: theme.textTheme.small.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (periodEnd != null && periodEnd.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                '${l.billingExpiry} · ${billingDate(context, periodEnd)}',
+                                style: theme.textTheme.muted,
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 16,
+                              runSpacing: 8,
+                              children: [
+                                Text(
+                                  l.billingMonthlyTraffic(
+                                    billingAmount(
+                                      currentPlan['allowanceBytes'] as num?,
+                                    ),
+                                  ),
+                                  style: theme.textTheme.small,
+                                ),
+                                Text(
+                                  l.billingSpeed(
+                                    '${((currentPlan['sessionBytesPerSecond'] as num) / 1e6).toStringAsFixed(0)}',
+                                  ),
+                                  style: theme.textTheme.small,
+                                ),
+                                Text(
+                                  l.billingMembers(
+                                    currentPlan['memberLimit'] as int,
+                                  ),
+                                  style: theme.textTheme.small,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            usageEntry(),
+                          ],
+                        ),
+                      )
+                    else if (free != null)
                       BillingPanel(
                         key: const ValueKey('billing-free-plan'),
-                        accent: currentId == 'free',
+                        accent: true,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -131,9 +203,7 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                                   ),
                                 ),
                                 Text(
-                                  currentId == 'free'
-                                      ? l.billingCurrentPlan
-                                      : l.billingNoSubscription,
+                                  l.billingCurrentPlan,
                                   style: theme.textTheme.small.copyWith(
                                     color: theme.colorScheme.primary,
                                   ),
@@ -170,10 +240,8 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                                 ),
                               ],
                             ),
-                            if (currentId == 'free') ...[
-                              const SizedBox(height: 8),
-                              usageEntry(),
-                            ],
+                            const SizedBox(height: 8),
+                            usageEntry(),
                           ],
                         ),
                       ),
@@ -203,21 +271,6 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                           current: plan['id'] == currentId,
                           onTap: () =>
                               setState(() => selectedId = plan['id'] as String),
-                        ),
-                      ),
-                    if (entitlement != null && currentId != 'free')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${l.billingCurrentPlan} · ${billingPlanName(l, currentId)}',
-                                style: theme.textTheme.muted,
-                              ),
-                            ),
-                            usageEntry(),
-                          ],
                         ),
                       ),
                     if (summary['purchasesEnabled'] != true)

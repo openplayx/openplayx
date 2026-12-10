@@ -16,7 +16,9 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class PreviewAccount extends RelaySubscription {
-  PreviewAccount(super.db);
+  PreviewAccount(super.db, {this.planIndex = 0, this.source = 'free'});
+  final int planIndex;
+  final String source;
   final calls = <String>[];
   @override
   bool get signedIn => true;
@@ -36,8 +38,8 @@ class PreviewAccount extends RelaySubscription {
       'spaceId': 'space_preview',
       'purchasesEnabled': true,
       'entitlement': {
-        'source': 'free',
-        'plan': plans[0],
+        'source': source,
+        'plan': plans[planIndex],
         'end': '2027-01-01T00:00:00Z',
       },
       'period': {
@@ -102,11 +104,17 @@ void main() {
     bool usage = false,
     double width = 390,
     double scale = 1,
+    int planIndex = 0,
+    String source = 'free',
   }) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     final db = sqlite3.openInMemory(),
-        account = PreviewAccount(sqlite3.openInMemory());
+        account = PreviewAccount(
+          sqlite3.openInMemory(),
+          planIndex: planIndex,
+          source: source,
+        );
     final remote = PreviewRemote(db, account),
         sources = PreviewSources(remote),
         appearance = AppThemeController(
@@ -198,6 +206,35 @@ void main() {
     expect(find.text('已用 0.6 GB'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'paid subscription shows current plan card at the top instead of free card',
+    (tester) async {
+      await host(tester, planIndex: 1, source: 'apple');
+      expect(find.byKey(const ValueKey('billing-current-plan')), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-free-plan')), findsNothing);
+      final card = find.byKey(const ValueKey('billing-current-plan'));
+      expect(
+        find.descendant(of: card, matching: find.text('10 GB / 月')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('最高 2 MB/s')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('6 位家庭成员')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('billing-usage')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   group('usage display', () {
     UsageDisplay show(num used, num available) => UsageDisplay.fromPeriod({
       'grantedBytes': 10e9,
