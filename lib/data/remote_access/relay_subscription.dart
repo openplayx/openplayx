@@ -775,6 +775,22 @@ class RelaySubscription {
     });
   }
 
+  Future<void> deleteAccount() {
+    final expected = userId;
+    return _serial(() async {
+      await _authenticated(
+        '/v1/auth/accounts/current',
+        method: 'DELETE',
+        expectedAccount: expected,
+      );
+      load();
+      if (userId == expected) {
+        _session = null;
+        _save();
+      }
+    });
+  }
+
   void close() => _client.close();
 }
 

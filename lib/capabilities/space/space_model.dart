@@ -270,6 +270,12 @@ class SpaceModel extends ChangeNotifier {
     _service.accountChanged();
   }
 
+  Future<void> deleteAccount() async {
+    await _service.emailAccount.deleteAccount();
+    if (!usesSpaceSession) disable();
+    _service.accountChanged();
+  }
+
   /// Leaves the Space and deletes its data here; the device goes back to
   /// the local partition.
   Future<void> leaveSpace() async {

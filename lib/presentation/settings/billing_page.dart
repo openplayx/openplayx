@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/remote_access/billing_client.dart';
@@ -313,6 +316,26 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
                             onPressed: c.busy ? null : c.manage,
                             child: Text(l.billingManage),
                           ),
+                        ShadButton.ghost(
+                          key: const ValueKey('billing-privacy-policy'),
+                          onPressed: () => unawaited(
+                            launchUrl(
+                              _privacyUri(Localizations.localeOf(context)),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                          child: Text(l.billingPrivacyPolicy),
+                        ),
+                        ShadButton.ghost(
+                          key: const ValueKey('billing-terms-of-use'),
+                          onPressed: () => unawaited(
+                            launchUrl(
+                              _termsUri,
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                          child: Text(l.billingTermsOfUse),
+                        ),
                       ],
                     ),
                   ],
@@ -484,4 +507,22 @@ class _PlanOption extends StatelessWidget {
       ),
     );
   }
+}
+
+final Uri _termsUri = Uri.https(
+  'www.apple.com',
+  '/legal/internet-services/itunes/dev/stdeula/',
+);
+
+Uri _privacyUri(Locale locale) {
+  if (locale.languageCode == 'zh') {
+    final traditional =
+        locale.scriptCode == 'Hant' ||
+        const {'TW', 'HK', 'MO'}.contains(locale.countryCode);
+    return Uri.https(
+      'openplayx.com',
+      traditional ? '/zh-Hant/privacy/' : '/zh/privacy/',
+    );
+  }
+  return Uri.https('openplayx.com', '/privacy/');
 }

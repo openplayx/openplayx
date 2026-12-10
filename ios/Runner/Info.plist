@@ -11,7 +11,7 @@
 	<key>com.posthog.posthog.AUTO_INIT</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接你配置的 SMB 和媒体服务器以浏览及播放媒体。</string>
+	<string>Connect to your configured SMB and media servers to browse and play media on your local network.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -85,8 +85,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-<key>NSLocalNetworkUsageDescription</key>
-<string>验证已配对的家庭媒体服务并在局域网播放。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a pairing QR screenshot to approve a device joining your Space.</string>
 </dict>

@@ -2034,5 +2034,11 @@
   "pairingManual": "改用配對碼加入",
   "pairingCodeHint": "輸入另一台裝置顯示的 10 位配對碼，也可以貼上配對連結。",
   "pairingReview": "下一步：核對資訊",
-  "pairingScanHint": "掃描另一台裝置顯示的 QR 碼，核對並確認後才會新增。"
+  "pairingScanHint": "掃描另一台裝置顯示的 QR 碼，核對並確認後才會新增。",
+  "billingPrivacyPolicy": "隱私政策",
+  "billingTermsOfUse": "使用條款",
+  "accountDeleteTitle": "刪除帳號",
+  "accountDeleteDescription": "永久刪除你的帳號並在所有裝置登出。",
+  "accountDeleteConfirmBody": "此操作將永久刪除你的 OpenPlayX 帳號並撤銷所有活躍工作階段，且無法復原。如果你在 App Store、Google Play 或官網有生效中的訂閱，請在原購買管道單獨取消續訂。",
+  "accountDeleteConfirmAction": "確認永久刪除"
 }

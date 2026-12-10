@@ -769,6 +769,36 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     );
   }
 
+  Future<void> _confirmDeleteAccount(AppLocalizations l) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.accountDeleteTitle),
+        content: Text(l.accountDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            key: const ValueKey('space-email-delete-account-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              l.accountDeleteConfirmAction,
+              style: TextStyle(
+                color: Theme.of(dialogContext).colorScheme.error,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() async {
+      await sync.deleteAccount();
+    });
+  }
+
   List<Widget> _account(AppLocalizations l) {
     final owner = sync.accountId;
     return [
@@ -791,6 +821,39 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                         await sync.logoutEmail();
                       }),
                 child: Text(l.remotePlatformLogout),
+              ),
+            ),
+            SettingsRow(
+              title: l.accountDeleteTitle,
+              description: l.accountDeleteDescription,
+              control: TextButton(
+                key: const ValueKey('space-email-delete-account'),
+                onPressed: _busy ? null : () => _confirmDeleteAccount(l),
+                child: Text(
+                  l.accountDeleteTitle,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      if (sync.usesSpaceSession && sync.hasLinkedAccount && sync.email != null)
+        SettingsSection(
+          children: [
+            SettingsRow(
+              title: l.accountDeleteTitle,
+              description: l.accountDeleteDescription,
+              control: TextButton(
+                key: const ValueKey('space-email-delete-account'),
+                onPressed: _busy ? null : () => _confirmDeleteAccount(l),
+                child: Text(
+                  l.accountDeleteTitle,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
               ),
             ),
           ],

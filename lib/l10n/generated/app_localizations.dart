@@ -11144,6 +11144,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan the QR code shown on the other device. You will review the details before anything is added.'**
   String get pairingScanHint;
+
+  /// No description provided for @billingPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get billingPrivacyPolicy;
+
+  /// No description provided for @billingTermsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get billingTermsOfUse;
+
+  /// No description provided for @accountDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDeleteTitle;
+
+  /// No description provided for @accountDeleteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete your account and sign out across devices.'**
+  String get accountDeleteDescription;
+
+  /// No description provided for @accountDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your OpenPlayX account and revokes all active sessions. This cannot be undone. If you have an active subscription through the App Store, Google Play, or the website, cancel it separately in that store.'**
+  String get accountDeleteConfirmBody;
+
+  /// No description provided for @accountDeleteConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get accountDeleteConfirmAction;
 }
 
 class _AppLocalizationsDelegate

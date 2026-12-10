@@ -5834,6 +5834,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pairingScanHint => '扫描另一台设备显示的二维码，核对并确认后才会添加。';
+
+  @override
+  String get billingPrivacyPolicy => '隐私政策';
+
+  @override
+  String get billingTermsOfUse => '使用条款';
+
+  @override
+  String get accountDeleteTitle => '删除账号';
+
+  @override
+  String get accountDeleteDescription => '永久删除你的账号并在所有设备退出登录。';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      '此操作将永久删除你的 OpenPlayX 账号并撤销所有活跃会话，且无法恢复。如果你在 App Store、Google Play 或官网有生效中的订阅，请在原购买渠道单独取消续订。';
+
+  @override
+  String get accountDeleteConfirmAction => '确认永久删除';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11665,6 +11684,25 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get pairingScanHint => '扫描另一台设备显示的二维码，核对并确认后才会添加。';
+
+  @override
+  String get billingPrivacyPolicy => '隐私政策';
+
+  @override
+  String get billingTermsOfUse => '使用条款';
+
+  @override
+  String get accountDeleteTitle => '删除账号';
+
+  @override
+  String get accountDeleteDescription => '永久删除你的账号并在所有设备退出登录。';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      '此操作将永久删除你的 OpenPlayX 账号并撤销所有活跃会话，且无法恢复。如果你在 App Store、Google Play 或官网有生效中的订阅，请在原购买渠道单独取消续订。';
+
+  @override
+  String get accountDeleteConfirmAction => '确认永久删除';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17497,4 +17535,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pairingScanHint => '掃描另一台裝置顯示的 QR 碼，核對並確認後才會新增。';
+
+  @override
+  String get billingPrivacyPolicy => '隱私政策';
+
+  @override
+  String get billingTermsOfUse => '使用條款';
+
+  @override
+  String get accountDeleteTitle => '刪除帳號';
+
+  @override
+  String get accountDeleteDescription => '永久刪除你的帳號並在所有裝置登出。';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      '此操作將永久刪除你的 OpenPlayX 帳號並撤銷所有活躍工作階段，且無法復原。如果你在 App Store、Google Play 或官網有生效中的訂閱，請在原購買管道單獨取消續訂。';
+
+  @override
+  String get accountDeleteConfirmAction => '確認永久刪除';
 }

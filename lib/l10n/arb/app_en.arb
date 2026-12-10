@@ -2892,5 +2892,11 @@
   "pairingManual": "Enter a pairing code instead",
   "pairingCodeHint": "Use the code shown on the other device. You can also paste its pairing link.",
   "pairingReview": "Next: review details",
-  "pairingScanHint": "Scan the QR code shown on the other device. You will review the details before anything is added."
+  "pairingScanHint": "Scan the QR code shown on the other device. You will review the details before anything is added.",
+  "billingPrivacyPolicy": "Privacy Policy",
+  "billingTermsOfUse": "Terms of Use",
+  "accountDeleteTitle": "Delete account",
+  "accountDeleteDescription": "Permanently delete your account and sign out across devices.",
+  "accountDeleteConfirmBody": "This permanently deletes your OpenPlayX account and revokes all active sessions. This cannot be undone. If you have an active subscription through the App Store, Google Play, or the website, cancel it separately in that store.",
+  "accountDeleteConfirmAction": "Delete permanently"
 }

@@ -6272,4 +6272,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pairingScanHint =>
       'Scan the QR code shown on the other device. You will review the details before anything is added.';
+
+  @override
+  String get billingPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get billingTermsOfUse => 'Terms of Use';
+
+  @override
+  String get accountDeleteTitle => 'Delete account';
+
+  @override
+  String get accountDeleteDescription =>
+      'Permanently delete your account and sign out across devices.';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      'This permanently deletes your OpenPlayX account and revokes all active sessions. This cannot be undone. If you have an active subscription through the App Store, Google Play, or the website, cancel it separately in that store.';
+
+  @override
+  String get accountDeleteConfirmAction => 'Delete permanently';
 }
