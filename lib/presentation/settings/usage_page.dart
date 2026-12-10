@@ -3,17 +3,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/l10n.dart';
-import 'billing_page.dart';
 import 'billing_shared.dart';
 
 class UsagePage extends StatelessWidget {
-  const UsagePage({
-    super.key,
-    required this.sources,
-    this.returnToSubscription = false,
-  });
+  const UsagePage({super.key, required this.sources});
   final SourceManager sources;
-  final bool returnToSubscription;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -177,22 +171,6 @@ class UsagePage extends StatelessWidget {
                               ],
                             ],
                           ),
-                        ),
-                        ShadButton.ghost(
-                          onPressed: () async {
-                            if (returnToSubscription) {
-                              Navigator.of(context).pop();
-                              return;
-                            }
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => BillingPage(sources: sources),
-                              ),
-                            );
-                            if (context.mounted)
-                              await c.load(includeStore: false);
-                          },
-                          child: Text(l.usageViewPlans),
                         ),
                       ],
                     ),

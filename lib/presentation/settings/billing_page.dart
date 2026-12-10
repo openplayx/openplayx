@@ -92,8 +92,7 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
       padding: EdgeInsets.zero,
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              UsagePage(sources: widget.sources, returnToSubscription: true),
+          builder: (_) => UsagePage(sources: widget.sources),
         ),
       ),
       trailing: const Icon(Icons.chevron_right_rounded, size: 18),

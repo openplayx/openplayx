@@ -171,7 +171,7 @@ void main() {
     },
   );
   testWidgets(
-    'usage is a separate page without accounting details and a route to plans',
+    'usage is a separate page without accounting details or a plans button',
     (tester) async {
       final (_, account, _, _) = await host(tester, usage: true);
       expect(find.text('1.4 GB'), findsOneWidget);
@@ -180,9 +180,7 @@ void main() {
       expect(find.text('传输暂占'), findsNothing);
       expect(find.text('核对中'), findsNothing);
       expect(find.text('这个月的流量，一眼就清楚。'), findsNothing);
-      await tester.tap(find.text('看套餐'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);
+      expect(find.text('看套餐'), findsNothing);
       expect(account.calls, everyElement('/me'));
       expect(tester.takeException(), isNull);
     },
@@ -200,7 +198,7 @@ void main() {
     await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.text('已用 0.6 GB'), findsOneWidget);
-    await tester.tap(find.text('看套餐'));
+    Navigator.of(tester.element(find.text('已用 0.6 GB'))).pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('billing-usage')), findsOneWidget);
     expect(find.text('已用 0.6 GB'), findsNothing);
@@ -210,7 +208,10 @@ void main() {
     'paid subscription shows current plan card at the top instead of free card',
     (tester) async {
       await host(tester, planIndex: 1, source: 'apple');
-      expect(find.byKey(const ValueKey('billing-current-plan')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('billing-current-plan')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('billing-free-plan')), findsNothing);
       final card = find.byKey(const ValueKey('billing-current-plan'));
       expect(
