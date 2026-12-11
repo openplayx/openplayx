@@ -16,6 +16,9 @@ import '../../app_test_host.dart';
 
 class _PendingArtwork implements ArtworkService {
   @override
+  File? cachedFile(ArtworkDescriptor artwork) => null;
+
+  @override
   String cacheKey(ArtworkDescriptor artwork) => artwork.id;
 
   @override

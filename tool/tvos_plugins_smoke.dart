@@ -63,12 +63,26 @@ Future<void> main() async {
     await recorder.dispose();
     report['recording_plugin'] = 'passed';
     final modelStore = AsrModelStore(asrModelRoot());
-    final model = await modelStore.path('whisper-tiny-multilingual');
-    if (model == null ||
-        !await Directory(
-          '${File(model).parent.path}/ggml-tiny-encoder.mlmodelc',
-        ).exists())
-      throw StateError('Bundled model not installed');
+    const modelId = 'whisper-tiny-multilingual';
+    if (await modelStore.path(modelId) == null) {
+      // Running this verification explicitly opts into downloading its model.
+      await modelStore
+          .download(modelId)
+          .done
+          .timeout(const Duration(minutes: 5));
+      report['model_download'] = 'passed';
+    } else {
+      report['model_download'] = 'already installed';
+    }
+    // Reopen the store with networking disabled: an installed model must remain
+    // usable offline, including when no optional Core ML encoder is present.
+    final offlineStore = AsrModelStore(
+      asrModelRoot(),
+      client: () =>
+          throw StateError('Offline model lookup attempted networking'),
+    );
+    final model = await offlineStore.path(modelId);
+    if (model == null) throw StateError('Downloaded model not installed');
     report['offline_models'] = 'passed';
     final engine = WhisperEngine();
     final info = engine.info();
@@ -94,10 +108,8 @@ Future<void> main() async {
             .toLowerCase() ??
         '';
     if (!result.succeeded || !text.contains('quick brown fox'))
-      throw StateError(
-        'Accelerated transcription failed: ${result.error}, $text',
-      );
-    report['accelerated_recognition'] = 'passed';
+      throw StateError('Offline transcription failed: ${result.error}, $text');
+    report['offline_recognition'] = 'passed';
     loaded.close();
     engine.dispose();
     final posts = <String>[];
@@ -125,14 +137,16 @@ Future<void> main() async {
     );
     await Posthog().capture(eventName: 'tvos_native_posthog_smoke');
     await Posthog().flush();
-    await SentryFlutter.init((options) {
-      options
-        ..dsn = 'http://public@127.0.0.1:${server!.port}/1'
-        ..autoSessionTrackingInterval = const Duration(seconds: 5);
-    },
-    // Sentry 10.3 needs this options hook for the tvOS platform adapter.
-    // ignore: invalid_use_of_internal_member
-    options: tvosSentryOptions());
+    await SentryFlutter.init(
+      (options) {
+        options
+          ..dsn = 'http://public@127.0.0.1:${server!.port}/1'
+          ..autoSessionTrackingInterval = const Duration(seconds: 5);
+      },
+      // Sentry 10.3 needs this options hook for the tvOS platform adapter.
+      // ignore: invalid_use_of_internal_member
+      options: tvosSentryOptions(),
+    );
     await Sentry.captureMessage('tvos_native_sentry_smoke');
     final end = DateTime.now().add(const Duration(seconds: 15));
     while (DateTime.now().isBefore(end) &&

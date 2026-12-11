@@ -7,7 +7,8 @@ Pod::Spec.new do |s|
  s.license={:type=>'MIT'}
  s.source={:path=>'.'}
  s.source_files='Classes/**/*.swift'
- s.resource_bundles={'OpenPlayXModels'=>['Resources/ggml-tiny.bin','Resources/ggml-tiny-encoder.mlmodelc','Resources/Licenses']}
+ # Model weights are downloaded by the user; only licenses ship in the app.
+ s.resource_bundles={'OpenPlayXLicenses'=>['Resources/Licenses']}
  s.platform=:tvos,'17.0'
  s.swift_version='5.0'
  s.frameworks='AuthenticationServices','AVKit','AVFoundation','BackgroundTasks'

@@ -44,10 +44,12 @@ Dart 3.14.0 and Xcode 27.2.
 - whisper.cpp 1.9.5 with Metal, Core ML and Accelerate compiled for tvOS. Device
   builds enable Metal. MTLSimDevice traps on Whisper weight buffer uploads, so
   simulator builds use Core ML/CPU instead. CUDA/Vulkan are not Apple TV backends.
-- Offline multilingual tiny weights and its Core ML encoder, included as verified
-  build-time resources. Fresh tvOS installations select tiny by default. The model
-  store installs them into writable cache and restores them if tvOS purges it.
-  Other catalogue models remain downloadable.
+- Speech models use the shared on-demand download flow. Fresh installations
+  select tiny but do not install or download weights until the user requests it
+  in Settings → Subtitles → Speech recognition. Downloaded models are verified
+  and can be used offline. Neither tiny nor its optional Core ML encoder ships
+  in the app; whisper.cpp falls back to Metal/CPU without a Core ML encoder.
+  tvOS may purge cached models; a missing model requires another user download.
 
 - Native StoreKit purchases through `packages/in_app_purchase_storekit_tvos`, the
   tvOS build of in_app_purchase_storekit 0.4.17. Dart keeps using `in_app_purchase`
@@ -92,7 +94,7 @@ Use the pinned FlutterTV toolchain above, CocoaPods, CMake, pkg-config, Go, Pyth
 OpenSSL and Xcode with tvOS SDKs.
 
 ```sh
-bash tool/prepare_tvos_models.sh
+bash tool/prepare_tvos_licenses.sh
 FLUTTER_TVOS_BIN=/path/to/flutter-tvos/bin/flutter-tvos \
 OPX_TVOS_SIGNING_BUNDLE=/private/path/asc-api-bundle.zip \
 bash tool/build_tvos.sh
@@ -108,9 +110,11 @@ missing native bridges or non-tvOS frameworks. Build source is `lib/main.dart`.
 `tool/tvos_smoke.dart` exercises SQLite/cache, VLC decode/pause/seek/resume,
 FFmpeg probe/snapshot and remote-core lifecycle. `tool/tvos_plugins_smoke.dart`
 checks native services and file-picker registration, authentication URL validation,
-WAV encoder availability, offline model installation, enabled backend reporting,
+WAV encoder availability, on-demand model download, offline model reuse, backend reporting,
 real transcription and native Sentry/PostHog capture into a local HTTP collector.
-It does not contact production telemetry or authorize a real cloud account.
+It explicitly downloads tiny from the model CDN if absent, then reopens the model
+store with networking disabled and transcribes locally. No Core ML model is
+required. It does not contact production telemetry or authorize a real cloud account.
 Hardware-dependent checks are reported explicitly, not fabricated as passed.
 
 ```sh
@@ -128,14 +132,15 @@ recoverable source of media.
 ## Sources, licenses and models
 
 Native adapters preserve upstream licenses in their package directories. Runtime
-license copies are generated into the tvOS model resource bundle and sideload IPA.
-SDK revisions are pinned in Package.swift/Package.resolved. Model weights are never
-committed; `prepare_tvos_models.sh` verifies downloads before embedding them:
+license copies are generated into the tvOS license resource bundle and sideload IPA
+by `prepare_tvos_licenses.sh`, without downloading model weights. App and exported
+IPA checks reject bundled Whisper weights or Core ML models, including stale build
+resources. Runtime model URLs, sizes and SHA-256 checksums are pinned in
+`lib/capabilities/speech/asr_model_store.dart`. Downloads occur only on explicit
+user action; installed files stay local for offline use. Existing installed models
+are preserved across upgrades. Core ML encoder downloads are not currently part
+of the shared model catalogue; the compiled engine supports operation without one.
 
-- ggml-tiny.bin (77,691,713 bytes): SHA-256
-  `be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21`.
-- ggml-tiny-encoder.mlmodelc.zip (15,037,446 bytes): SHA-256
-  `c88cbd2648e1f5415092bcf5256add463a0f19943e6938f46e8d4ffdebd47739`.
 - Model source: https://huggingface.co/ggerganov/whisper.cpp ; OpenAI Whisper weights
   retain their upstream MIT terms: https://github.com/openai/whisper .
 - TVVLCKit source: https://code.videolan.org/videolan/VLCKit/-/tree/319ed2c0

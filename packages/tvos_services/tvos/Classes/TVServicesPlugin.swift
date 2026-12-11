@@ -109,11 +109,6 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
       request.earliestBeginDate = Date(timeIntervalSinceNow: 60)
       do { try BGTaskScheduler.shared.submit(request); result(nil) }
       catch { result(FlutterError(code: "BACKGROUND_UNAVAILABLE", message: error.localizedDescription, details: nil)) }
-    case "bundledWhisperModel":
-      let bundles = [Bundle.main, Bundle(for: TVServicesPlugin.self)]
-      let path = bundles.compactMap { $0.url(forResource: "OpenPlayXModels", withExtension: "bundle") }
-        .compactMap { Bundle(url: $0)?.path(forResource: "ggml-tiny", ofType: "bin") }.first
-      result(path)
     case "capabilities": result(["authentication": true, "localFilePicker": true, "continuityMicrophone": true, "backgroundProcessing": true])
     default: result(FlutterMethodNotImplemented)
     }

@@ -46,6 +46,7 @@ class _MetadataArtworkState extends State<MetadataArtwork> {
   late Future<File> _file;
   late ArtworkLoad _load;
   late String _cacheKey;
+  File? _cachedFile;
   Timer? _retry;
   @override
   void initState() {
@@ -67,6 +68,10 @@ class _MetadataArtworkState extends State<MetadataArtwork> {
 
   void _request() {
     _retry?.cancel();
+    // Shelves are rebuilt as they scroll into view. A completed Future still
+    // waits a frame in FutureBuilder, so seed it from disk to avoid flashing
+    // the movie placeholder over artwork that is already cached.
+    _cachedFile = widget.service.cachedFile(widget.artwork);
     final load = widget.service.acquire(widget.artwork);
     _load = load;
     _file = load.file;
@@ -124,7 +129,10 @@ class _MetadataArtworkState extends State<MetadataArtwork> {
               ),
             );
       return FutureBuilder<File>(
+        // A different request must not inherit the previous artwork's data.
+        key: ObjectKey(_file),
         future: _file,
+        initialData: _cachedFile,
         builder: (_, snapshot) => snapshot.hasData
             ? Image.file(
                 snapshot.data!,

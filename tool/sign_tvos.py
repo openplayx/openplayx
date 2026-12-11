@@ -2,6 +2,7 @@
 """Automatically archive/export a signed tvOS IPA using an ASC API bundle."""
 import argparse,json,plistlib,re,subprocess,tempfile,zipfile
 from pathlib import Path
+from check_model_assets import check_model_assets
 p=argparse.ArgumentParser();p.add_argument('--credentials',required=True);p.add_argument('--output',required=True)
 a=p.parse_args();root=Path(__file__).resolve().parents[1];output=Path(a.output).resolve();output.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='openplayx-tvos-sign-') as temp:
@@ -15,6 +16,7 @@ with tempfile.TemporaryDirectory(prefix='openplayx-tvos-sign-') as temp:
  archive=root/'build/tvos-signing/Runner.xcarchive';opts=temp/'export.plist'
  opts.write_bytes(plistlib.dumps({'method':'app-store-connect','destination':'export','signingStyle':'automatic','teamID':'89JB6MV74Q','manageAppVersionAndBuildNumber':False,'uploadSymbols':True}))
  subprocess.run(['xcodebuild','-workspace','tvos/Runner.xcworkspace','-scheme','Runner','-configuration','Release','-destination','generic/platform=tvOS','-archivePath',str(archive),'-derivedDataPath','build/tvos-signing/DerivedData','archive','CODE_SIGNING_ALLOWED=NO',*auth],cwd=root,check=True)
+ check_model_assets(archive/'Products/Applications/Runner.app')
  # Xcode emits a resource-only dylib for Sentry's static Swift package. Its
  # linker signature uses "Sentry", while Info.plist says "io.sentry.Sentry".
  # Export preserves that stale identifier in the designated requirement and
@@ -33,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix='openplayx-tvos-sign-') as temp:
   with zipfile.ZipFile(ipas[0]) as z:z.extractall(verify)
   apps=list((Path(verify)/'Payload').glob('*.app'))
   if len(apps)!=1:raise RuntimeError('Invalid signed IPA Payload')
+  check_model_assets(apps[0])
   subprocess.run(['codesign','--verify','--deep','--strict',str(apps[0])],check=True)
   identity=subprocess.run(['codesign','-dvv',str(apps[0])],capture_output=True,text=True,check=True).stderr
   if 'Authority=Apple Distribution:' not in identity:raise RuntimeError('Apple Distribution signature missing')
