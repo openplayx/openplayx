@@ -616,31 +616,31 @@
           "size": 89174123
         },
         "mpv.tar.gz": {
-          "sha256": "031d8bdba60a2076056104934f8c30766804fc848dd8641b5cb25a49d4b3c350",
-          "size": 10408631
+          "sha256": "db959dae680987b327aa33be43bbf3dc37ba6405506dea899cba035099e74269",
+          "size": 10408766
         },
         "whisper.tar.gz": {
           "sha256": "b2948332876203ca4ee245695f84c6f3352e53bd3ccfbe6a2584e4442d270608",
           "size": 4332121
         }
       },
-      "build_id": "4fa2fdebb3745382616f98eb26bc790212c66dc646efa4515cf6c3df6b28531e",
+      "build_id": "6043151107cb75f59ad9a86b20b313bf1aece3930df5e30a519adda25b3a90cb",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "ee3d81ac0d721a6b097772da7c0740d739c6c2f2380f10541de30dc2332dc562",
+            "build_id": "4fa2fdebb3745382616f98eb26bc790212c66dc646efa4515cf6c3df6b28531e",
             "sha256": "cbc4034fceb1d052d7870bd7642aed7cd89f718cc5e62d420c645a11899aba5e"
           },
           "libvlc": {
-            "build_id": "6ce981da6ecedf47981f046f56c685670c5674cc7a97e01372f8c971d2e1dc29",
+            "build_id": "4fa2fdebb3745382616f98eb26bc790212c66dc646efa4515cf6c3df6b28531e",
             "sha256": "077ee9d0d90bbd3090515da0285aac7ba03973c9ac79b28a3ee67e9906a62bd9"
           },
           "mpv": {
-            "build_id": "1b86b1f121b7703b7425edd8bb2c294bfe049b0e447988af93188b05b9ef628d",
-            "sha256": "031d8bdba60a2076056104934f8c30766804fc848dd8641b5cb25a49d4b3c350"
+            "build_id": "7a3a8032741b3a2dae41abe561185a6956cb524e553d403270e5694c0129a9f5",
+            "sha256": "db959dae680987b327aa33be43bbf3dc37ba6405506dea899cba035099e74269"
           },
           "whisper": {
-            "build_id": "49541df007e9c923d0a198abee0f19160708932994f9855d40d232f77ee2c999",
+            "build_id": "4fa2fdebb3745382616f98eb26bc790212c66dc646efa4515cf6c3df6b28531e",
             "sha256": "b2948332876203ca4ee245695f84c6f3352e53bd3ccfbe6a2584e4442d270608"
           }
         },
@@ -665,7 +665,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "664ebd6fa46e5d9bd349332c658e2d597748a7d3757e48b43edffc3418da3f4b",
+            "tool/build_mpv.sh": "1e2f842c0cb258759253fc88e0bcc83d894567bd788094512be7c75de0034ca7",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
@@ -700,10 +700,10 @@
           "xcode": "Xcode 27.2\nBuild version 27B52"
         }
       },
-      "manifest_sha256": "e223897b13038abb0c7f24d9ca1c80635d3c05edad92c07476d3195377b3322b",
+      "manifest_sha256": "2704296d90ece1d5a7247a73d0350fcc04addbae5f6a8b8afccf4ba5370fb98d",
       "platform": "tvos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-tvos-4fa2fdebb3745382616f98eb26bc790212c66dc646efa4515cf6c3df6b28531e"
+      "tag": "native-sdk-v1-tvos-6043151107cb75f59ad9a86b20b313bf1aece3930df5e30a519adda25b3a90cb"
     },
     "windows-x86_64": {
       "assets": {
