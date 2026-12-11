@@ -277,12 +277,38 @@ class _TourRunner {
         (plan['pixelRatio'] as num?)?.toDouble() ??
         double.tryParse(SnapshotTour._pixelRatioRaw) ??
         1.0;
-    final image = await layer.toImage(
-      renderView.paintBounds,
-      pixelRatio: ratio,
+    final bounds = renderView.paintBounds;
+    final targetW = (bounds.width * ratio).round();
+    final targetH = (bounds.height * ratio).round();
+    // Offscreen OffsetLayer.toImage runs without hardware MSAA; render at 2x
+    // supersampling and downsample with FilterQuality.high for smooth edges.
+    const supersample = 2.0;
+    final rawImage = await layer.toImage(
+      bounds,
+      pixelRatio: ratio * supersample,
     );
+    ui.Image? finalImage;
     try {
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawImageRect(
+        rawImage,
+        ui.Rect.fromLTWH(
+          0,
+          0,
+          rawImage.width.toDouble(),
+          rawImage.height.toDouble(),
+        ),
+        ui.Rect.fromLTWH(0, 0, targetW.toDouble(), targetH.toDouble()),
+        ui.Paint()..filterQuality = ui.FilterQuality.high,
+      );
+      final picture = recorder.endRecording();
+      try {
+        finalImage = await picture.toImage(targetW, targetH);
+      } finally {
+        picture.dispose();
+      }
+      final bytes = await finalImage.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) return null;
       final target = outDir.isNotEmpty
           ? File('$outDir/$name.png')
@@ -291,7 +317,8 @@ class _TourRunner {
       await target.writeAsBytes(bytes.buffer.asUint8List());
       return target.path;
     } finally {
-      image.dispose();
+      finalImage?.dispose();
+      rawImage.dispose();
     }
   }
 
