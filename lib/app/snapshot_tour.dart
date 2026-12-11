@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -45,6 +46,13 @@ import '../presentation/settings/app_theme_controller.dart';
 abstract final class SnapshotTour {
   static const defineKey = 'OPENPLAYX_SNAPSHOT_TOUR';
   static const _encoded = String.fromEnvironment(defineKey);
+  static const _captureMode = String.fromEnvironment(
+    'OPENPLAYX_SNAPSHOT_CAPTURE',
+  );
+  static const _outDir = String.fromEnvironment('OPENPLAYX_SNAPSHOT_OUT_DIR');
+  static const _pixelRatioRaw = String.fromEnvironment(
+    'OPENPLAYX_SNAPSHOT_PIXEL_RATIO',
+  );
   static const marker = 'OPX_SNAPSHOT';
 
   static bool get requested => !kReleaseMode && _encoded.isNotEmpty;
@@ -164,6 +172,7 @@ class _TourRunner {
     if (step['shot'] case final String name) {
       await _settle(step);
       final seq = ++_seq;
+      final capturedPath = await _captureLayerIfRequested(name, seq, step);
       final ack = File('${ackDir.path}/ack-$seq');
       final view = WidgetsBinding.instance.platformDispatcher.views.first;
       SnapshotTour._emit(SnapshotTour.marker, {
@@ -172,6 +181,7 @@ class _TourRunner {
         'theme': appearance.mode.name,
         'width': view.physicalSize.width / view.devicePixelRatio,
         'height': view.physicalSize.height / view.devicePixelRatio,
+        'file': ?capturedPath,
       });
       final deadline = DateTime.now().add(
         Duration(milliseconds: _int('ackTimeoutMs', 20000)),
@@ -242,6 +252,49 @@ class _TourRunner {
 
   /// Frames stop being scheduled once animations and image decoding finish.
   /// Spinners never settle, so this gives up after `settleTimeoutMs`.
+  Future<String?> _captureLayerIfRequested(
+    String name,
+    int seq,
+    Map<String, dynamic> step,
+  ) async {
+    final mode =
+        (step['capture'] as String?) ??
+        (plan['capture'] as String?) ??
+        SnapshotTour._captureMode;
+    final outDir = (plan['outDir'] as String?) ?? SnapshotTour._outDir;
+    final useLayer = mode == 'layer' || (mode.isEmpty && outDir.isNotEmpty);
+    if (!useLayer) return null;
+
+    final views = WidgetsBinding.instance.renderViews;
+    if (views.isEmpty) return null;
+    final renderView = views.first;
+    // ignore: invalid_use_of_protected_member
+    final layer = renderView.debugLayer;
+    if (layer is! OffsetLayer) return null;
+
+    final ratio =
+        (step['pixelRatio'] as num?)?.toDouble() ??
+        (plan['pixelRatio'] as num?)?.toDouble() ??
+        double.tryParse(SnapshotTour._pixelRatioRaw) ??
+        1.0;
+    final image = await layer.toImage(
+      renderView.paintBounds,
+      pixelRatio: ratio,
+    );
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return null;
+      final target = outDir.isNotEmpty
+          ? File('$outDir/$name.png')
+          : File('${ackDir.path}/shot-$seq.png');
+      await target.parent.create(recursive: true);
+      await target.writeAsBytes(bytes.buffer.asUint8List());
+      return target.path;
+    } finally {
+      image.dispose();
+    }
+  }
+
   Future<void> _settle(Map<String, dynamic> step) async {
     final timeout = DateTime.now().add(
       Duration(

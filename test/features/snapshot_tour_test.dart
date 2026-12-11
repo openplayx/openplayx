@@ -252,4 +252,57 @@ void main() {
     expect(activations, 0);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'layer capture writes a PNG and reports its path in OPX_SNAPSHOT',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync('opx_tour_layer');
+      final outDir = Directory('${root.path}/shots');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final shotEvents = <Map<String, dynamic>>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        if (message?.startsWith('${SnapshotTour.marker} ') != true) return;
+        final split = message!.indexOf(' ');
+        final data = jsonDecode(
+          utf8.decode(base64.decode(message.substring(split + 1))),
+        ) as Map<String, dynamic>;
+        shotEvents.add(data);
+        File('${root.path}/ack-${data['seq']}').writeAsStringSync('ok');
+      };
+      addTearDown(() => debugPrint = original);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: Center(child: Text('Layer shot'))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      var done = false;
+      final running = SnapshotTour.runPlan(_Appearance(), {
+        'startDelayMs': 0,
+        'ackTimeoutMs': 100,
+        'shotDelayMs': 0,
+        'settleTimeoutMs': 0,
+        'capture': 'layer',
+        'outDir': outDir.path,
+        'steps': <Map<String, dynamic>>[
+          {'shot': '01-layer'},
+        ],
+      }, root).then((_) => done = true);
+      for (var i = 0; i < 100 && !done; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await running;
+      expect(shotEvents, hasLength(1));
+      final filePath = shotEvents.single['file'] as String?;
+      expect(filePath, '${outDir.path}/01-layer.png');
+      final bytes = File(filePath!).readAsBytesSync();
+      expect(bytes.length, greaterThan(8));
+      // PNG magic header
+      expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+    },
+  );
 }
