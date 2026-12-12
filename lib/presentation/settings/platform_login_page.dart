@@ -137,8 +137,23 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                         width: double.infinity,
                         onPressed: _busy ? null : () => _social(provider),
                         leading: provider == SocialProvider.apple
-                            ? const Icon(Icons.apple, size: 18)
-                            : null,
+                            ? const Icon(Icons.apple, size: 24)
+                            : Container(
+                                width: 24,
+                                height: 24,
+                                padding: const EdgeInsets.all(2),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(2),
+                                  ),
+                                ),
+                                child: Image.asset(
+                                  'assets/branding/google-signin.png',
+                                  fit: BoxFit.contain,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
                         child: Text(
                           provider == SocialProvider.apple
                               ? l.remotePlatformApple

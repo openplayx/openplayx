@@ -60,6 +60,14 @@ void main() {
       final apple = find.byKey(const ValueKey('social-login-apple'));
       expect(google, findsOneWidget);
       expect(apple, findsOneWidget);
+      expect(
+        find.descendant(of: google, matching: find.byType(Image)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: apple, matching: find.byIcon(Icons.apple)),
+        findsOneWidget,
+      );
       await tester.tap(google);
       await tester.pumpAndSettle();
       expect(google, findsOneWidget, reason: 'cancel keeps the page');

@@ -61,3 +61,12 @@ swift tool/generate_tvos_icons.swift
 - `onedrive.svg`：2026-12-02 下载自[微软产品图标 CDN](https://static2.sharepointonline.com/files/fabric/assets/brand-icons/product/svg/onedrive_48x1.svg)，保留原始路径和颜色。此品牌素材不受本项目 MIT 授权覆盖；使用遵循[微软商标与品牌指南](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)。
 - `dropbox.svg`：2026-12-02 下载自 [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/dropbox.svg)，路径未修改，仅设置蓝色填充 `#0061FF`。图形文件适用 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)，品牌使用参见 [Dropbox 指南](https://www.dropbox.com/branding)。
 - `googledrive.svg`：2026-12-05 下载自 [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/googledrive.svg)，路径未修改，仅设置绿色填充 `#1FA463`。图形文件适用 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)，Google Drive 是 Google LLC 的商标，品牌使用参见 [Google 品牌指南](https://about.google/brand-resource-center/)。
+
+## 登录标识
+
+`google-signin.png` 为 Google 官方当前渐变 G 标识，原样取自
+https://developers.google.com/static/identity/images/g-logo.png ，用于平台账号
+登录按钮，保留原色与比例，并在图标周围使用白色背景。
+规范：https://developers.google.com/identity/branding-guidelines 。
+Apple 登录沿用 Flutter 内置 `Icons.apple`，随按钮前景色适配明暗主题。
+品牌商标归各自所有者，此处仅标识对应登录方式。
