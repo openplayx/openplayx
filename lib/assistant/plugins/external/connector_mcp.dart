@@ -131,12 +131,14 @@ class ConnectorMcpServices {
       if (!entry.isMcp || !entry.enabled) continue;
       final id = idFor(entry);
       active.add(id);
-      final token = await sources.connectorSecret(entry) ?? '';
       final baseUrl = Uri.parse(entry.applicationAddress())
           .replace(path: '')
           .toString();
       final existing = registry.get(id);
       final stored = existing == null ? null : await registry.token(id);
+      // Without a Space key, keep credentials entered on this device rather
+      // than erasing them on every directory refresh.
+      final token = await sources.connectorSecret(entry) ?? stored ?? '';
       if (existing != null &&
           existing.name == entry.name &&
           existing.baseUrl == baseUrl &&

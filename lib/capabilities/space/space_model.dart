@@ -200,6 +200,47 @@ class SpaceModel extends ChangeNotifier {
   }) async =>
       _service.saveLocalSubtitleRule(local, rule, onlyResource: onlyResource);
 
+  static void validateSpacePassword(String password) =>
+      SpaceCrypto.validatePassword(password);
+
+  Future<Map<String, dynamic>> spacePasswordStatus() =>
+      _service.spacePasswordStatus();
+
+  Future<void> unlockSpacePassword(String password) async {
+    await _service.spaces.unlockPassword(password);
+    _service.spaceKeyChanged();
+    notifyListeners();
+  }
+
+  Future<void> setSpacePassword(
+    String password, {
+    String? previous,
+    bool reset = false,
+    String? expectedSpace,
+  }) async {
+    if (reset) {
+      final owner = await _service.resolvePasswordSpace();
+      if (expectedSpace == null || owner != expectedSpace) {
+        throw StateError('account_changed');
+      }
+    }
+    await _service.spaces.setPassword(
+      password,
+      previous: previous,
+      reset: reset,
+      resetAccount: reset ? _service.emailAccount : null,
+    );
+    _service.spaceKeyChanged();
+    notifyListeners();
+  }
+
+  Future<void> recoverSpaceWithPassword(String space, String password) async {
+    if (accountId != null) throw StateError('sync_space_already_connected');
+    await _service.spaces.recoverWithPassword(space, password);
+    _service.accountChanged();
+    await prepareDevice(space);
+  }
+
   Future<String?> recoveryKey() => _service.spaces.recoveryKey();
   Future<String> createSpace() => _service.spaces.create();
 

@@ -1,3 +1,5 @@
+import '../../support/space_key_fixture.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -121,7 +123,7 @@ void main() {
       'password sync shares the space key only to the scanned Connector key (scanned=$scanned)',
       (tester) async {
         final pair = await SpaceCrypto.newPairingKeyPair();
-        final key = SpaceKey.generate();
+        final key = spaceKeyFixture();
         final bodies = <Map<String, dynamic>>[];
         final sync = fixture(tester, (request) async {
           bodies.add(jsonDecode(request.body) as Map<String, dynamic>);

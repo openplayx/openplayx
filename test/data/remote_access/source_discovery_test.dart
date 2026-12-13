@@ -1,3 +1,5 @@
+import '../../support/space_key_fixture.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -111,7 +113,7 @@ void main() {
 
   test('Connector accounts prefill the draft; the password opens only with the space key', () async {
     const uuid = '0f0e0d0c-0b0a-4908-8706-050403020100';
-    final key = SpaceKey.generate();
+    final key = spaceKeyFixture();
     final sealed = await SpaceCrypto.sealSecret(
       key,
       'nas-pässword',
@@ -144,7 +146,7 @@ void main() {
       db,
       'sync_space_keys',
       'space_a',
-      SpaceKey.generate().toJson(),
+      spaceKeyFixture().toJson(),
     );
     expect(await manager.connectorSecret(entry), isNull);
     ConfigurationDatabase.writeSetting(

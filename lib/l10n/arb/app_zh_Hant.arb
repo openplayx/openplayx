@@ -2040,5 +2040,12 @@
   "accountDeleteTitle": "刪除帳號",
   "accountDeleteDescription": "永久刪除你的帳號並在所有裝置登出。",
   "accountDeleteConfirmBody": "此操作將永久刪除你的 OpenPlayX 帳號並撤銷所有活躍工作階段，且無法復原。如果你在 App Store、Google Play 或官網有生效中的訂閱，請在原購買管道單獨取消續訂。",
-  "accountDeleteConfirmAction": "確認永久刪除"
+  "accountDeleteConfirmAction": "確認永久刪除",
+  "spaceDiagramExamples": "檔案 / 影音 / 下載",
+  "spaceConnectorDownload": "下載並安裝 Connector",
+  "spaceConnectorDownloadStep": "1. 下載並安裝 Connector",
+  "spaceConnectorBindStep": "2. 掃碼綁定 Connector",
+  "spaceConnectorDownloadFailed": "無法開啟下載頁面，請稍後重試。",
+  "spaceRemoteEmptyHint": "先在家中電腦或 NAS 安裝 Connector，再掃碼綁定。",
+  "spaceConnectorAdd": "新增 Connector"
 }

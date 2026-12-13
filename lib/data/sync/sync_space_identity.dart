@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
+import 'package:cryptography/cryptography.dart';
 
 import '../configuration/configuration_database.dart';
 import '../remote_access/relay_subscription.dart';
@@ -152,18 +153,11 @@ class SyncSpaceIdentity {
   Future<String> create() async {
     if (userId != null) throw StateError('sync_space_already_connected');
     final proof = await _proof('create');
-    final space = 'space_${proof['request_id']}', secret = proof['secret'];
-    // Saved before the request so a retry seals the same key.
-    var key = await spaceKey(space);
-    if (key == null) {
-      key = SpaceKey.generate();
-      await _saveSpaceKey(space, key);
-    }
     final result = await transport.requestSpacePublic('/create', {
       'request_id': proof['request_id'],
-      'recovery_secret': await SpaceCrypto.recoveryProof(secret as String),
-      'key_id': key.id,
-      'key_backup': await SpaceCrypto.backup(key, secret, space),
+      'recovery_secret': await SpaceCrypto.recoveryProof(
+        proof['secret'] as String,
+      ),
     });
     await _adopt(result, proof);
     _write('create', null);
@@ -266,54 +260,160 @@ class SyncSpaceIdentity {
     return result;
   }
 
-  /// Makes sure the space has an end-to-end key and this device holds it.
-  /// Returns false when another device holds the key and this one must be
-  /// approved by it. Spaces from before end-to-end keys are upgraded here,
-  /// keeping the recovery key the user saved.
+  /// Checks only: creation and background sync never invent a credential key.
+  /// A key arrives after a user enters a password or explicitly pairs a device.
   Future<bool> ensureSpaceKey() async {
-    final owner = userId;
-    if (owner == null) return false;
-    final me = await transport.requestAccount(
+    final (account, owner) = _approvalIdentity();
+    final me = await account.requestAccount(
       SyncRoutes.space('/me'),
       expectedAccount: owner,
     );
-    var key = await spaceKey(owner);
+    _checkApprover(account, owner);
+    final key = await spaceKey(owner);
     final established = me['key_id'] as String?;
     if (key != null && established != null && key.id != established) {
       await _forgetSpaceKey(owner);
-      key = null;
+      return false;
     }
-    if (established == null) {
-      if (key == null) {
-        key = SpaceKey.generate();
-        await _saveSpaceKey(owner, key);
+    return key != null && established == key.id;
+  }
+
+  Future<void> recoverWithPassword(String space, String password) async {
+    if (userId != null) throw StateError('sync_space_already_connected');
+    if (!RegExp(r'^space_[a-f0-9-]{36}$').hasMatch(space)) {
+      throw const FormatException('invalid_space_id');
+    }
+    final status = await transport.requestSpacePublic('/password/lookup', {
+      'space_id': space,
+    });
+    final opened = await _openPasswordBackup(
+      Map<String, dynamic>.from(status['backup'] as Map),
+      password,
+      space,
+    );
+    if (userId != null) throw StateError('account_changed');
+    final result = await transport.requestSpacePublic('/password/recover', {
+      'space_id': space,
+      'request_id': SyncStore.newId(),
+      'proof': opened.proof,
+    });
+    if (userId != null) throw StateError('account_changed');
+    await _saveSpaceKey(space, opened.key);
+    transport.adoptSpaceSession(result);
+  }
+
+  Future<Map<String, dynamic>> passwordStatus() async {
+    final (account, owner) = _approvalIdentity();
+    final status = await account.requestAccount(
+      SyncRoutes.space('/password'),
+      expectedAccount: owner,
+    );
+    _checkApprover(account, owner);
+    final key = await spaceKey(owner);
+    if (key != null && status['key_id'] != null && status['key_id'] != key.id) {
+      await _forgetSpaceKey(owner);
+    }
+    return {
+      ...status,
+      'unlocked':
+          key != null &&
+          (status['key_id'] == null || status['key_id'] == key.id),
+    };
+  }
+
+  Future<({SpaceKey key, String proof})> _openPasswordBackup(
+    Map<String, dynamic> backup,
+    String password,
+    String owner,
+  ) async {
+    try {
+      return await SpaceCrypto.openPasswordBackup(backup, password, owner);
+    } on SecretBoxAuthenticationError {
+      throw StateError('invalid_space_password');
+    }
+  }
+
+  Future<void> unlockPassword(String password) async {
+    final (account, owner) = _approvalIdentity();
+    final status = await passwordStatus();
+    final backup = status['backup'];
+    if (backup is! Map) throw StateError('space_password_not_set');
+    final opened = await _openPasswordBackup(
+      Map<String, dynamic>.from(backup),
+      password,
+      owner,
+    );
+    _checkApprover(account, owner);
+    // A reset during the expensive KDF must not cache a superseded key.
+    final current = await passwordStatus();
+    if (current['revision'] != status['revision']) {
+      throw StateError('space_password_changed');
+    }
+    _checkApprover(account, owner);
+    await _saveSpaceKey(owner, opened.key);
+  }
+
+  Future<void> setPassword(
+    String password, {
+    String? previous,
+    bool reset = false,
+    RelaySubscription? resetAccount,
+  }) async {
+    SpaceCrypto.validatePassword(password);
+    final (account, owner) = _approvalIdentity();
+    final status = await passwordStatus();
+    String? previousProof;
+    SpaceKey? key;
+    if (!reset && status['backup'] is Map) {
+      if (previous == null) {
+        // Recover a successful setup whose response was lost, without replacing it.
+        await unlockPassword(password);
+        return;
       }
-      try {
-        await transport.requestAccount(
-          SyncRoutes.space('/keys/establish'),
-          expectedAccount: owner,
-          method: 'POST',
-          body: {'key_id': key.id},
-        );
-      } on RelayApiException catch (e) {
-        if (e.code != 'space_key_exists') rethrow;
-        await _forgetSpaceKey(owner);
-        return false;
+      final opened = await _openPasswordBackup(
+        Map<String, dynamic>.from(status['backup'] as Map),
+        previous,
+        owner,
+      );
+      key = opened.key;
+      previousProof = opened.proof;
+    } else if (!reset) {
+      key = await spaceKey(owner);
+      if (key == null && status['key_id'] != null) {
+        throw StateError('space_key_missing');
       }
     }
-    if (key == null) return false;
-    if (me['has_key_backup'] != true) {
-      final saved = _read('recovery:$owner'), ref = saved?['ref'] as String?;
-      final recovery = ref == null ? null : await _recoverySecret(ref);
-      if (recovery != null &&
-          (saved?['version'] ?? 1) == (me['recoveryVersion'] ?? 1)) {
-        await _rotate(
-          owner,
-          await _proof('rotate', supplied: recovery, space: owner),
-        );
-      }
+    final sealed = await SpaceCrypto.passwordBackup(key, password, owner);
+    _checkApprover(account, owner);
+    final writer = reset ? resetAccount! : account;
+    if (reset) {
+      writer.load();
+      final profile = await writer.requestAccount(
+        '/v1/spaces/current',
+        expectedAccount: writer.syncSpaceId ?? writer.userId!,
+      );
+      if (profile['spaceId'] != owner) throw StateError('account_changed');
+      writer.rememberSyncSpace(
+        owner,
+        expectedAccount: writer.syncSpaceId ?? writer.userId!,
+        activate: true,
+      );
+      _checkApprover(account, owner);
     }
-    return true;
+    await writer.requestAccount(
+      SyncRoutes.space('/password'),
+      expectedAccount: owner,
+      method: 'POST',
+      body: {
+        'revision': status['revision'],
+        'backup': sealed.backup,
+        'proof': sealed.proof,
+        'reset': reset,
+        if (previousProof != null) 'previous_proof': previousProof,
+      },
+    );
+    _checkApprover(account, owner);
+    await _saveSpaceKey(owner, sealed.key);
   }
 
   static const _pairingNamespace = 'sync_space_pairing_secrets';

@@ -53,6 +53,8 @@ abstract final class ApiContract {
     "public_key": "publicKey",
     "key_envelope": "keyEnvelope",
     "browse_mode": "browseMode",
+    "previous_proof": "previousProof",
+    "reset_allowed": "resetAllowed",
     "has_key_backup": "hasKeyBackup",
   };
   static Object? _map(Object? value, Map<String, String> names) {

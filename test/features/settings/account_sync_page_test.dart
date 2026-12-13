@@ -49,7 +49,7 @@ void main() {
       ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
-      expect(find.text('推荐方式'), findsOneWidget);
+      expect(find.text('不使用邮箱'), findsOneWidget);
       // The coverage table is one tap away, without asking for consent.
       await tester.ensureVisible(
         find.byKey(const ValueKey('sync-coverage-entry')),

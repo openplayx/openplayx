@@ -209,6 +209,8 @@ class RelaySubscription {
         !const [
           '/create',
           '/recover',
+          '/password/lookup',
+          '/password/recover',
           '/pairings/start',
           '/pairings/claim',
           '/pairings/cancel',

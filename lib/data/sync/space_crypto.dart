@@ -2,18 +2,14 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 
-/// The space key: random, created on a device and never sent to the API in
-/// the clear. Source passwords are sealed with it before they are synced.
+/// The service-credential key is derived from a user-entered space password.
+/// It is never sent to the API in the clear. Legacy keys remain readable.
 class SpaceKey {
   const SpaceKey(this.id, this.bytes);
   final String id;
   final List<int> bytes;
-
-  static SpaceKey generate() => SpaceKey(
-    SpaceCrypto.encode(SpaceCrypto.random(16)),
-    SpaceCrypto.random(32),
-  );
 
   Map<String, dynamic> toJson() => {'kid': id, 'k': SpaceCrypto.encode(bytes)};
   static SpaceKey fromJson(Map<String, dynamic> json) =>
@@ -45,6 +41,92 @@ abstract final class SpaceCrypto {
       base64UrlEncode(bytes).replaceAll('=', '');
   static List<int> decode(String value) =>
       base64Url.decode(base64Url.normalize(value));
+
+  static void validatePassword(String password) {
+    if (password.runes.length < 12 || utf8.encode(password).length > 1024) {
+      throw const FormatException('space_password_length');
+    }
+  }
+
+  static Future<List<int>> _passwordKdf((String, List<int>) input) async {
+    final key = await Argon2id(
+      parallelism: 1,
+      memory: 19456,
+      iterations: 2,
+      hashLength: 32,
+    ).deriveKey(secretKey: SecretKey(utf8.encode(input.$1)), nonce: input.$2);
+    return key.extractBytes();
+  }
+
+  /// Passwords never leave the device. A separate derived proof authorizes
+  /// password changes without exposing the key that decrypts the backup.
+  static Future<({SpaceKey key, Map<String, dynamic> backup, String proof})>
+  passwordBackup(SpaceKey? key, String password, String space) async {
+    validatePassword(password);
+    final salt = random(16);
+    final root = await compute(_passwordKdf, (password, salt));
+    key ??= await _passwordDataKey(root, space);
+    final wrap = await _derive(root, 'opx-password-wrap-v1|$space');
+    return (
+      key: key,
+      backup: {
+        'v': 1,
+        'kid': key.id,
+        'salt': encode(salt),
+        ...await _seal(wrap, key.bytes, 'opx-password-v1|$space|${key.id}'),
+      },
+      proof: encode(await _derive(root, 'opx-password-auth-v1|$space')),
+    );
+  }
+
+  /// A fixed password, salt and space produce the same credential key. The
+  /// random salt is public KDF input, never an independently generated key.
+  static Future<SpaceKey> derivePasswordKey(
+    String password,
+    String space,
+    List<int> salt,
+  ) async {
+    validatePassword(password);
+    if (salt.length != 16) throw const FormatException('invalid_password_salt');
+    return _passwordDataKey(
+      await compute(_passwordKdf, (password, salt)),
+      space,
+    );
+  }
+
+  static Future<SpaceKey> _passwordDataKey(
+    List<int> root,
+    String space,
+  ) async => SpaceKey(
+    encode(
+      (await _derive(root, 'opx-password-data-id-v1|$space')).sublist(0, 16),
+    ),
+    await _derive(root, 'opx-password-data-key-v1|$space'),
+  );
+
+  static Future<({SpaceKey key, String proof})> openPasswordBackup(
+    Map<String, dynamic> backup,
+    String password,
+    String space,
+  ) async {
+    final salt = decode(backup['salt'] as String);
+    final kid = backup['kid'] as String;
+    if (backup['v'] != 1 ||
+        salt.length != 16 ||
+        decode(kid).length != 16 ||
+        decode(backup['n'] as String).length != 12 ||
+        decode(backup['c'] as String).length != 48 ||
+        utf8.encode(password).length > 1024) {
+      throw const FormatException('invalid_password_backup');
+    }
+    final root = await compute(_passwordKdf, (password, salt));
+    final wrap = await _derive(root, 'opx-password-wrap-v1|$space');
+    final bytes = await _open(wrap, backup, 'opx-password-v1|$space|$kid');
+    return (
+      key: SpaceKey(kid, bytes),
+      proof: encode(await _derive(root, 'opx-password-auth-v1|$space')),
+    );
+  }
 
   static Future<List<int>> _derive(
     List<int> secret,

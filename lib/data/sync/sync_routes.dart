@@ -12,6 +12,9 @@ abstract final class SyncRoutes {
   }
 
   static const _space = {
+    '/password': '/password',
+    '/password/lookup': '/password/lookup',
+    '/password/recover': '/password/recover',
     '/create': '/create',
     '/recover': '/recover',
     '/refresh': '/sessions/refresh',

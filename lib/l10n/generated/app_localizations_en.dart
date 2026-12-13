@@ -3901,7 +3901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errExtConnectorKeyMissing =>
-      'The Connector has no Space key yet, so it cannot provide this service\'s token. Request the Space key in the Connector manager and approve it in OpenPlayX.';
+      'No access token is available on this device. Enter a local token, or authorize password sync for the Connector.';
 
   @override
   String get errExtTls => 'TLS certificate verification failed';
@@ -5334,7 +5334,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceDescription =>
-      'Share media and watch history across your devices. Creating a space is the easiest way to start — no email needed.';
+      'Share your media and watch history across devices.';
 
   @override
   String get syncSpaceCreating => 'Creating your Space…';
@@ -5351,14 +5351,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceCreateHint =>
-      'No email, one tap; this device becomes the admin. Save the recovery key it shows. Media sources and watch history on this device move into the new space.';
+      'No email required. Optionally set a space password; this device becomes an administrator. Local sources and watch history move into the new space.';
 
   @override
   String get syncSpaceJoinHint =>
       'Approve it on a device that is already in the space by scanning the QR code or entering the pairing code. This device\'s existing media sources and watch history stay out of the space and come back if you leave it.';
 
   @override
-  String get syncSpaceRecover => 'Recover with a key';
+  String get syncSpaceRecover => 'Recover space';
 
   @override
   String get syncSpaceEmailRegisterAction => 'Register';
@@ -5391,14 +5391,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceEmailFooter =>
-      'Prefer an account? Sign in with email to reach the same space on any device with your email and password.';
+      'Sign in with email. A space password is optional and lets new devices unlock saved service credentials together.';
 
   @override
   String get syncSpaceEmailSection => 'Email account';
 
   @override
   String get syncSpaceRecoverHint =>
-      'When none of your devices are at hand, enter the recovery key saved when the space was created. It includes the space ID.';
+      'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.';
 
   @override
   String get syncSpaceJoinByDevice => 'Join from another device';
@@ -5407,7 +5407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSpaceJoinExisting => 'Join an existing space';
 
   @override
-  String get syncSpaceRecommended => 'Recommended';
+  String get syncSpaceRecommended => 'Without email';
 
   @override
   String get syncSpaceRecoveryKey => 'Recovery key';
@@ -5456,7 +5456,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceKeyMissingDescription =>
-      'Approve password sync from a device holding the space key.';
+      'Unlock this device with your space password.';
 
   @override
   String get syncSpaceGetKey => 'Get from another device';
@@ -5493,7 +5493,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      'Keep your recovery key before leaving. This device will lose sync and remote access, and this space\'s media sources, watch history and settings will be removed from it. What this device had before joining comes back.';
+      'Before leaving, make sure you remember your space password and can sign in with linked email, or know the Space ID for a space without email. This device will lose sync and remote access; its space sources, watch history and settings will be removed. Local content from before joining will return.';
 
   @override
   String get syncSpaceLinkAccount => 'Link an email account';
@@ -5637,7 +5637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorKeyMissing =>
-      'This device does not have the Space key yet, so it cannot authorize password sync. Recover the Space on this device first.';
+      'Unlock your space password before authorizing this Connector.';
 
   @override
   String get syncCurrentDeviceRole => 'This device’s role';
@@ -5823,7 +5823,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceViewingGroups => 'Viewing groups';
 
   @override
-  String get spaceDevicesTitle => 'Devices and viewing groups';
+  String get spaceDevicesTitle => 'Devices & watch progress';
 
   @override
   String get spaceMediaConnections => 'Media and connections';
@@ -5832,10 +5832,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSharedMedia => 'Shared content';
 
   @override
-  String get spaceConnections => 'Connection management';
+  String get spaceConnections => 'Home services & remote access';
 
   @override
-  String get spaceConnectionDetails => 'Connection details and diagnostics';
+  String get spaceConnectionDetails => 'Relay connection & diagnostics';
 
   @override
   String get spaceSettingsTitle => 'Space settings';
@@ -5844,7 +5844,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSyncPreferences => 'Sync details';
 
   @override
-  String get spaceAccountRecovery => 'Account and recovery';
+  String get spaceAccountRecovery => 'Account & space password';
 
   @override
   String get spaceThisViewingGroup => 'This device’s group';
@@ -6292,4 +6292,298 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmAction => 'Delete permanently';
+
+  @override
+  String get spacePasswordTitle => 'Space password';
+
+  @override
+  String get spacePasswordSetup => 'Set space password';
+
+  @override
+  String get spacePasswordUnlock => 'Unlock space';
+
+  @override
+  String get spacePasswordChange => 'Change space password';
+
+  @override
+  String get spacePasswordHint =>
+      'Optional. Use at least 12 characters to unlock supported saved service credentials on new devices. Your space password is not sent to the server.';
+
+  @override
+  String get spacePasswordUnlockHint =>
+      'Enter your space password. This device will remember access so you do not need to enter it each time.';
+
+  @override
+  String get spacePasswordConfirm => 'Confirm space password';
+
+  @override
+  String get spacePasswordPrevious => 'Current space password';
+
+  @override
+  String get spacePasswordInvalid =>
+      'The password is incorrect, or the encrypted backup has changed. Please try again.';
+
+  @override
+  String get spacePasswordLength =>
+      'Use 12 or more characters, up to 1,024 UTF-8 bytes.';
+
+  @override
+  String get spacePasswordMismatch => 'The passwords do not match.';
+
+  @override
+  String get spacePasswordForgot => 'Forgot space password';
+
+  @override
+  String get spacePasswordReset => 'Reset space password';
+
+  @override
+  String get spacePasswordResetWarning =>
+      'Resetting replaces the encryption key. Saved encrypted service credentials will need to be entered again; library and watch history remain. You must sign in to the linked email account again.';
+
+  @override
+  String get spacePasswordLegacyMissing =>
+      'This device does not hold the existing encryption key. Get access from an existing device, or reset with your linked email account and enter service credentials again.';
+
+  @override
+  String get spacePasswordFailed =>
+      'Could not complete this step. Check your connection and try again. If the password changed elsewhere, reopen this page.';
+
+  @override
+  String get spacePasswordRemember =>
+      'Keep this password. There is no separate recovery key. If no device can unlock the space, a linked email account can reset it, but saved service credentials must be entered again.';
+
+  @override
+  String get spacePasswordSpaceId => 'Space ID';
+
+  @override
+  String get spacePasswordRecoverHint =>
+      'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.';
+
+  @override
+  String get spacePasswordLegacyRecovery => 'Legacy recovery key';
+
+  @override
+  String get spacePasswordSkip => 'Not now';
+
+  @override
+  String get spacePasswordSkipHint =>
+      'You can use the space without a space password. On a new device, enter each service password or token separately. This device can remember them; you do not need to enter them every time.';
+
+  @override
+  String get extLocalToken => 'Token on this device';
+
+  @override
+  String get extLocalTokenHint =>
+      'Stored only on this device. Use this service without unlocking a space password.';
+
+  @override
+  String get spacePasswordAnonymousSkipHint =>
+      'Without linked email or a space password, losing all joined devices means this space cannot be recovered. You can link email later in space settings.';
+
+  @override
+  String get flowNext => 'Continue';
+
+  @override
+  String get flowDetails => 'Learn more';
+
+  @override
+  String get flowEmailTitle => 'What’s your email?';
+
+  @override
+  String get flowEmailHint => 'We’ll email you a verification code.';
+
+  @override
+  String get flowCodeTitle => 'Check your email';
+
+  @override
+  String get flowAccountTitle => 'Choose a login password';
+
+  @override
+  String get flowAccountHint =>
+      'At least 12 characters, to sign in to your account.';
+
+  @override
+  String get flowSyncTitle => 'Sync your service passwords?';
+
+  @override
+  String get flowSyncHint => 'Enter fewer passwords when you switch devices.';
+
+  @override
+  String get flowEnableSync => 'Enable password sync';
+
+  @override
+  String get flowNewTitle => 'Choose a space password';
+
+  @override
+  String get flowNewHint =>
+      'At least 12 characters. Use it to unlock on another device.';
+
+  @override
+  String get flowConfirmTitle => 'Enter it once more';
+
+  @override
+  String get flowConfirmHint => 'Confirm the space password you just chose.';
+
+  @override
+  String get flowUnlockTitle => 'Unlock saved service passwords';
+
+  @override
+  String get flowUnlockHint => 'You only need to unlock once on this device.';
+
+  @override
+  String get flowCurrentTitle => 'Enter your current space password';
+
+  @override
+  String get flowCurrentHint => 'Verify it, then choose a new password.';
+
+  @override
+  String get flowResetTitle => 'Start password sync again?';
+
+  @override
+  String get flowResetHint =>
+      'You’ll need to enter service passwords again. Your library and watch history stay.';
+
+  @override
+  String get flowResetContinue => 'Continue to verify account';
+
+  @override
+  String get flowResetVerify => 'Verify your email account';
+
+  @override
+  String get flowResetVerifyHint => 'Enter your account login password.';
+
+  @override
+  String get flowSpaceIdTitle => 'Enter your space ID';
+
+  @override
+  String get flowSpaceIdHint =>
+      'Find it in Space settings on your original device.';
+
+  @override
+  String get flowPasswordSaved => 'Password sync enabled';
+
+  @override
+  String get flowPasswordChanged => 'Space password changed';
+
+  @override
+  String get flowPasswordReset => 'Space password reset';
+
+  @override
+  String get flowPasswordUnlocked => 'This device is unlocked';
+
+  @override
+  String get flowAnonymousWarning =>
+      'If you skip the password, keep a joined device. Without email or a password, losing all devices means you cannot recover this space.';
+
+  @override
+  String get flowNotNow => 'Not now';
+
+  @override
+  String flowStep(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get flowSyncOff => 'Password sync off';
+
+  @override
+  String get flowSyncOn => 'Password sync on';
+
+  @override
+  String get flowDeviceLocked => 'Unlock on this device';
+
+  @override
+  String get spaceHomeIdentity => 'My space';
+
+  @override
+  String get spaceHomeDaily => 'Use on your devices';
+
+  @override
+  String get spaceHomeManage => 'Manage your space';
+
+  @override
+  String get spaceHomeDevicesHint =>
+      'Add phones and TVs, and keep watch progress separate';
+
+  @override
+  String get spaceHomeMediaHint =>
+      'Choose media sources to share and browse shared media';
+
+  @override
+  String get spaceHomeRemoteHint =>
+      'Bind a Connector to reach home services through Relay';
+
+  @override
+  String get spaceHomeAccountHint =>
+      'Manage email, space password and recovery';
+
+  @override
+  String get spaceRemotePurpose => 'Reach home services while away';
+
+  @override
+  String get spaceRemoteHint =>
+      'Bind your home Connector, then use the services it publishes.';
+
+  @override
+  String get spaceConnectorMeaning =>
+      'Connector connects to your home services';
+
+  @override
+  String get spaceConnectorMeaningHint =>
+      'Connects home services such as your NAS to this space.';
+
+  @override
+  String get spaceRelayMeaning => 'Relay provides the remote path';
+
+  @override
+  String get spaceRelayMeaningHint =>
+      'Forwards connections between the app and Connector; the node is selected automatically.';
+
+  @override
+  String get spaceRemoteEmpty => 'No home services connected yet';
+
+  @override
+  String get spaceRemoteEmptyHint =>
+      'Install Connector on your home computer or NAS, then scan to bind it.';
+
+  @override
+  String get spaceDiagramPhone => 'Your phone';
+
+  @override
+  String get spaceDiagramForward => 'Remote forwarding';
+
+  @override
+  String get spaceDiagramHome => 'At home';
+
+  @override
+  String get spaceDiagramConnect => 'Connects services';
+
+  @override
+  String get spaceDiagramServices => 'Home services';
+
+  @override
+  String get spaceDiagramAutomatic => 'Relay node is selected automatically';
+
+  @override
+  String get spaceDiagramAccessible =>
+      'Remote access: your phone app connects through Relay to your home Connector to access files or use download services. The Relay node is selected automatically.';
+
+  @override
+  String get spaceDiagramExamples => 'Files / Media / Downloads';
+
+  @override
+  String get spaceConnectorDownload => 'Download and install Connector';
+
+  @override
+  String get spaceConnectorDownloadStep => '1. Download and install Connector';
+
+  @override
+  String get spaceConnectorBindStep => '2. Scan to bind Connector';
+
+  @override
+  String get spaceConnectorDownloadFailed =>
+      'Could not open the download page. Please try again.';
+
+  @override
+  String get spaceConnectorAdd => 'Add Connector';
 }

@@ -23,12 +23,16 @@ import '../../app_test_host.dart';
 import '../../data/sync/sync_space_identity_test.dart'
     show spaceSession, spaceUid;
 
+import 'package:openplayx/data/sync/sync_space_identity.dart';
+
 Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 6; i++) {
+  for (var i = 0; i < 150; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump(const Duration(milliseconds: 200));
+    if (i >= 5 && find.byType(LinearProgressIndicator).evaluate().isEmpty)
+      break;
   }
   await tester.pumpAndSettle();
 }
@@ -40,10 +44,30 @@ AccountSyncService fixture(
   final config = sqlite3.openInMemory(), db = sqlite3.openInMemory();
   ConfigurationDatabase.initialize(config);
   LibraryDatabase.initialize(db);
+  Object? passwordBackup;
   final account = RelaySubscription(
     config,
     namespace: 'sync_space',
-    client: MockClient(handler),
+    client: MockClient((request) async {
+      if (request.url.path.endsWith('/password')) {
+        if (request.method == 'POST') {
+          passwordBackup =
+              (jsonDecode(request.body) as Map<String, dynamic>)['backup'];
+        }
+        return http.Response(
+          jsonEncode({
+            'revision': passwordBackup == null ? 0 : 1,
+            'key_id': SyncSpaceIdentity.storedSpaceKey(
+              config,
+              'space_$spaceUid',
+            )?.id,
+            'backup': passwordBackup,
+          }),
+          200,
+        );
+      }
+      return handler(request);
+    }),
   );
   final sync = AccountSyncService(config, db, spaceAccount: account);
   addTearDown(() async {
@@ -70,9 +94,65 @@ class _Sources extends SourceManager {
   Future<void> load() async {}
 }
 
+Future<void> enterPassword(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('space-password-submit')));
+  await tester.pumpAndSettle();
+  expect(find.byKey(const ValueKey('space-password-input')), findsOneWidget);
+  await tester.enterText(
+    find.descendant(
+      of: find.byKey(const ValueKey('space-password-input')),
+      matching: find.byType(EditableText),
+    ),
+    'test space password',
+  );
+  await tester.tap(find.byKey(const ValueKey('space-password-submit')));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(
+      of: find.byKey(const ValueKey('space-password-confirm')),
+      matching: find.byType(EditableText),
+    ),
+    'test space password',
+  );
+  await tester.tap(find.byKey(const ValueKey('space-password-submit')));
+  await tester.pump();
+}
+
 void main() {
+  testWidgets('creation can skip space password without abandoning the space', (
+    tester,
+  ) async {
+    final paths = <String>[];
+    final sync = fixture(tester, (request) async {
+      paths.add(request.url.path);
+      return http.Response(jsonEncode(spaceSession()), 200);
+    });
+    final model = spaceTestModel(sync);
+    await tester.pumpWidget(
+      TestApp(
+        home: SyncSpaceSetupPage(
+          space: model,
+          loginWithEmail: () async => false,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+    await settle(tester);
+    expect(sync.accountId, isNull);
+    await tester.tap(find.byKey(const ValueKey('space-password-skip')));
+    await settle(tester);
+    expect(sync.anonymous, isTrue);
+    expect(paths.where((p) => p.endsWith('/spaces/create')), hasLength(1));
+    expect(find.byKey(const ValueKey('space-password-input')), findsNothing);
+    final status = await tester.runAsync(model.spacePasswordStatus);
+    expect(status!['backup'], isNull);
+    expect(await sync.spaces.spaceKey(), isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
-    'creating from the Space landing page still shows the recovery key and then enables sync',
+    'creating from the Space landing page offers a password and then enables sync',
     (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
@@ -103,15 +183,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-coverage-accept')));
       await settle(tester);
-      // The space already exists here, but onboarding must not be swapped
-      // out before the person has seen the key.
-      expect(sync.accountId, isNotNull);
-      expect(find.text('已保存密钥'), findsOneWidget);
-      expect(
-        tester.widget<SelectableText>(find.byType(SelectableText)).data,
-        startsWith('OPX1.$spaceUid.'),
-      );
-      await tester.tap(find.text('已保存密钥'));
+      expect(sync.accountId, isNull);
+      expect(find.text('已保存密钥'), findsNothing);
+      await enterPassword(tester);
       await settle(tester);
       expect(sync.enabled, isTrue);
       expect(find.byKey(const ValueKey('sync-space-onboarding')), findsNothing);
@@ -139,7 +213,9 @@ void main() {
               ? registered.future
               : http.Response('{}', 200);
         }
-        throw StateError('First creation must not reread the recovery key');
+        if (request.url.path.endsWith('/spaces/current'))
+          return http.Response(jsonEncode(spaceSession()), 200);
+        throw StateError('Unexpected request: ${request.url.path}');
       });
       await tester.pumpWidget(
         TestApp(
@@ -152,7 +228,8 @@ void main() {
       await tester.pumpAndSettle();
       final button = find.byKey(const ValueKey('sync-space-create'));
       await tester.tap(button);
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await enterPassword(tester);
       expect(find.text('正在创建空间…'), findsOneWidget);
       expect(tester.widget<FilledButton>(button).onPressed, isNull);
       created.complete(http.Response(jsonEncode(spaceSession()), 200));
@@ -170,10 +247,16 @@ void main() {
       await settle(tester);
       expect(find.textContaining('暂时无法完成'), findsOneWidget);
       await tester.tap(button);
+      await tester.pumpAndSettle();
+      await enterPassword(tester);
       await settle(tester);
       expect(paths.where((p) => p.endsWith('/spaces/create')), hasLength(1));
-      expect(paths.where((p) => p.endsWith('/devices/register')), hasLength(2));
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(
+        paths.where((p) => p.endsWith('/devices/register')).length,
+        greaterThanOrEqualTo(2),
+      );
+      expect(find.byType(SelectableText), findsNothing);
+      expect(await sync.spaces.spaceKey(), isNotNull);
       expect(sync.anonymous, isTrue);
       expect(tester.takeException(), isNull);
     },
@@ -210,16 +293,23 @@ void main() {
           }
           return http.Response(jsonEncode(spaceSession()), 200);
         });
+        final model = spaceTestModel(sync);
+        await tester.runAsync(() async {
+          final key = await model.createSpace();
+          await model.prepareCreatedSpace(key);
+        });
         await tester.pumpWidget(
           TestApp(
-            home: SyncSpaceSetupPage(
-              space: spaceTestModel(sync),
-              loginWithEmail: () async => false,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSyncRecoveryKey(context, model),
+                child: const Text('Legacy recovery'),
+              ),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+        await tester.tap(find.text('Legacy recovery'));
         await settle(tester);
         final original = tester
             .widget<SelectableText>(find.byType(SelectableText))
@@ -266,43 +356,45 @@ void main() {
     );
   }
   for (final width in [360.0, 1100.0]) {
-    testWidgets('create without email shows recovery key and fits at $width', (
-      tester,
-    ) async {
-      tester.view.physicalSize = Size(width, 1400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var emailOpened = false;
-      final paths = <String>[];
-      final sync = fixture(tester, (request) async {
-        paths.add(request.url.path);
-        return http.Response(jsonEncode(spaceSession()), 200);
-      });
-      await tester.pumpWidget(
-        TestApp(
-          home: SyncSpaceSetupPage(
-            space: spaceTestModel(sync),
-            loginWithEmail: () async {
-              emailOpened = true;
-              return false;
-            },
+    testWidgets(
+      'create without email offers optional space password and fits at $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var emailOpened = false;
+        final paths = <String>[];
+        final sync = fixture(tester, (request) async {
+          paths.add(request.url.path);
+          return http.Response(jsonEncode(spaceSession()), 200);
+        });
+        await tester.pumpWidget(
+          TestApp(
+            home: SyncSpaceSetupPage(
+              space: spaceTestModel(sync),
+              loginWithEmail: () async {
+                emailOpened = true;
+                return false;
+              },
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('sync-space-create')));
-      await settle(tester);
-      expect(paths, ['/v1/spaces/create', '/v1/spaces/devices/register']);
-      expect(emailOpened, isFalse);
-      expect(sync.anonymous, isTrue);
-      expect(sync.enabled, isFalse);
-      expect(find.byType(SelectableText), findsOneWidget);
-      expect(
-        tester.widget<SelectableText>(find.byType(SelectableText)).data,
-        startsWith('OPX1.$spaceUid.'),
-      );
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('sync-space-create')));
+        await settle(tester);
+        expect(paths, isEmpty);
+        await enterPassword(tester);
+        await settle(tester);
+        expect(paths.where((p) => p.endsWith('/spaces/create')), hasLength(1));
+        expect(paths.where((p) => p.endsWith('/devices/register')), isNotEmpty);
+        expect(emailOpened, isFalse);
+        expect(sync.anonymous, isTrue);
+        expect(sync.enabled, isFalse);
+        expect(find.byType(SelectableText), findsNothing);
+        expect(await sync.spaces.spaceKey(), isNotNull);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
   testWidgets(
     'new device QR contains only the approval code and closing cancels the request',

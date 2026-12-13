@@ -7,6 +7,7 @@ import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/forms/form_actions.dart';
+import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/ordered_autofill_group.dart';
 import '../shared/components/settings/settings_section.dart';
 
@@ -19,9 +20,12 @@ class PlatformLoginPage extends StatefulWidget {
     this.register,
     this.socialProviders = const [],
     this.socialLogin,
+    this.reauthenticate = false,
+    this.registrationSignsIn = false,
   });
 
   final String? email;
+  final bool reauthenticate, registrationSignsIn;
   final Future<String?> Function()? register;
   final Future<void> Function(String email, String password) login;
 
@@ -123,10 +127,19 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
       canPop: !_busy,
       child: AppPage(
         pageContext: const PageContextData(pageType: 'platform_login'),
-        title: Text(l.remotePlatformLogin),
+        title: Text(
+          widget.reauthenticate ? l.flowResetVerify : l.remotePlatformLogin,
+        ),
         body: OrderedAutofillGroup(
           child: SettingsListView(
             children: [
+              if (widget.reauthenticate)
+                GuidedStepHeader(
+                  step: 2,
+                  total: 4,
+                  title: l.flowResetVerify,
+                  hint: l.flowResetVerifyHint,
+                ),
               if (widget.socialLogin != null &&
                   widget.socialProviders.isNotEmpty)
                 SettingsSection(
@@ -167,6 +180,7 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                   ShadInput(
                     key: const ValueKey('relay-account-email'),
                     controller: _email,
+                    readOnly: widget.reauthenticate,
                     placeholder: Text(l.remotePlatformEmail),
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [
@@ -202,6 +216,10 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                           : () async {
                               final email = await widget.register!();
                               if (email != null && mounted) {
+                                if (widget.registrationSignsIn) {
+                                  Navigator.of(context).pop(true);
+                                  return;
+                                }
                                 setState(() {
                                   _email.text = email;
                                   _password.clear();

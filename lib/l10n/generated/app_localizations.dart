@@ -6972,7 +6972,7 @@ abstract class AppLocalizations {
   /// No description provided for @errExtConnectorKeyMissing.
   ///
   /// In en, this message translates to:
-  /// **'The Connector has no Space key yet, so it cannot provide this service\'s token. Request the Space key in the Connector manager and approve it in OpenPlayX.'**
+  /// **'No access token is available on this device. Enter a local token, or authorize password sync for the Connector.'**
   String get errExtConnectorKeyMissing;
 
   /// No description provided for @errExtTls.
@@ -9504,7 +9504,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceDescription.
   ///
   /// In en, this message translates to:
-  /// **'Share media and watch history across your devices. Creating a space is the easiest way to start — no email needed.'**
+  /// **'Share your media and watch history across devices.'**
   String get syncSpaceDescription;
 
   /// No description provided for @syncSpaceCreating.
@@ -9534,7 +9534,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceCreateHint.
   ///
   /// In en, this message translates to:
-  /// **'No email, one tap; this device becomes the admin. Save the recovery key it shows. Media sources and watch history on this device move into the new space.'**
+  /// **'No email required. Optionally set a space password; this device becomes an administrator. Local sources and watch history move into the new space.'**
   String get syncSpaceCreateHint;
 
   /// No description provided for @syncSpaceJoinHint.
@@ -9546,7 +9546,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRecover.
   ///
   /// In en, this message translates to:
-  /// **'Recover with a key'**
+  /// **'Recover space'**
   String get syncSpaceRecover;
 
   /// No description provided for @syncSpaceEmailRegisterAction.
@@ -9606,7 +9606,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceEmailFooter.
   ///
   /// In en, this message translates to:
-  /// **'Prefer an account? Sign in with email to reach the same space on any device with your email and password.'**
+  /// **'Sign in with email. A space password is optional and lets new devices unlock saved service credentials together.'**
   String get syncSpaceEmailFooter;
 
   /// No description provided for @syncSpaceEmailSection.
@@ -9618,7 +9618,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRecoverHint.
   ///
   /// In en, this message translates to:
-  /// **'When none of your devices are at hand, enter the recovery key saved when the space was created. It includes the space ID.'**
+  /// **'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.'**
   String get syncSpaceRecoverHint;
 
   /// No description provided for @syncSpaceJoinByDevice.
@@ -9636,7 +9636,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRecommended.
   ///
   /// In en, this message translates to:
-  /// **'Recommended'**
+  /// **'Without email'**
   String get syncSpaceRecommended;
 
   /// No description provided for @syncSpaceRecoveryKey.
@@ -9714,7 +9714,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceKeyMissingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Approve password sync from a device holding the space key.'**
+  /// **'Unlock this device with your space password.'**
   String get syncSpaceKeyMissingDescription;
 
   /// No description provided for @syncSpaceGetKey.
@@ -9780,7 +9780,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceLeaveWarning.
   ///
   /// In en, this message translates to:
-  /// **'Keep your recovery key before leaving. This device will lose sync and remote access, and this space\'s media sources, watch history and settings will be removed from it. What this device had before joining comes back.'**
+  /// **'Before leaving, make sure you remember your space password and can sign in with linked email, or know the Space ID for a space without email. This device will lose sync and remote access; its space sources, watch history and settings will be removed. Local content from before joining will return.'**
   String get syncSpaceLeaveWarning;
 
   /// No description provided for @syncSpaceLinkAccount.
@@ -10026,7 +10026,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorKeyMissing.
   ///
   /// In en, this message translates to:
-  /// **'This device does not have the Space key yet, so it cannot authorize password sync. Recover the Space on this device first.'**
+  /// **'Unlock your space password before authorizing this Connector.'**
   String get connectorKeyMissing;
 
   /// No description provided for @syncCurrentDeviceRole.
@@ -10350,7 +10350,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceDevicesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Devices and viewing groups'**
+  /// **'Devices & watch progress'**
   String get spaceDevicesTitle;
 
   /// No description provided for @spaceMediaConnections.
@@ -10368,13 +10368,13 @@ abstract class AppLocalizations {
   /// No description provided for @spaceConnections.
   ///
   /// In en, this message translates to:
-  /// **'Connection management'**
+  /// **'Home services & remote access'**
   String get spaceConnections;
 
   /// No description provided for @spaceConnectionDetails.
   ///
   /// In en, this message translates to:
-  /// **'Connection details and diagnostics'**
+  /// **'Relay connection & diagnostics'**
   String get spaceConnectionDetails;
 
   /// No description provided for @spaceSettingsTitle.
@@ -10392,7 +10392,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceAccountRecovery.
   ///
   /// In en, this message translates to:
-  /// **'Account and recovery'**
+  /// **'Account & space password'**
   String get spaceAccountRecovery;
 
   /// No description provided for @spaceThisViewingGroup.
@@ -11180,6 +11180,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete permanently'**
   String get accountDeleteConfirmAction;
+
+  /// No description provided for @spacePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Space password'**
+  String get spacePasswordTitle;
+
+  /// No description provided for @spacePasswordSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set space password'**
+  String get spacePasswordSetup;
+
+  /// No description provided for @spacePasswordUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock space'**
+  String get spacePasswordUnlock;
+
+  /// No description provided for @spacePasswordChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change space password'**
+  String get spacePasswordChange;
+
+  /// No description provided for @spacePasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Use at least 12 characters to unlock supported saved service credentials on new devices. Your space password is not sent to the server.'**
+  String get spacePasswordHint;
+
+  /// No description provided for @spacePasswordUnlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your space password. This device will remember access so you do not need to enter it each time.'**
+  String get spacePasswordUnlockHint;
+
+  /// No description provided for @spacePasswordConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm space password'**
+  String get spacePasswordConfirm;
+
+  /// No description provided for @spacePasswordPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Current space password'**
+  String get spacePasswordPrevious;
+
+  /// No description provided for @spacePasswordInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is incorrect, or the encrypted backup has changed. Please try again.'**
+  String get spacePasswordInvalid;
+
+  /// No description provided for @spacePasswordLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 12 or more characters, up to 1,024 UTF-8 bytes.'**
+  String get spacePasswordLength;
+
+  /// No description provided for @spacePasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match.'**
+  String get spacePasswordMismatch;
+
+  /// No description provided for @spacePasswordForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot space password'**
+  String get spacePasswordForgot;
+
+  /// No description provided for @spacePasswordReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset space password'**
+  String get spacePasswordReset;
+
+  /// No description provided for @spacePasswordResetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting replaces the encryption key. Saved encrypted service credentials will need to be entered again; library and watch history remain. You must sign in to the linked email account again.'**
+  String get spacePasswordResetWarning;
+
+  /// No description provided for @spacePasswordLegacyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not hold the existing encryption key. Get access from an existing device, or reset with your linked email account and enter service credentials again.'**
+  String get spacePasswordLegacyMissing;
+
+  /// No description provided for @spacePasswordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this step. Check your connection and try again. If the password changed elsewhere, reopen this page.'**
+  String get spacePasswordFailed;
+
+  /// No description provided for @spacePasswordRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this password. There is no separate recovery key. If no device can unlock the space, a linked email account can reset it, but saved service credentials must be entered again.'**
+  String get spacePasswordRemember;
+
+  /// No description provided for @spacePasswordSpaceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Space ID'**
+  String get spacePasswordSpaceId;
+
+  /// No description provided for @spacePasswordRecoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.'**
+  String get spacePasswordRecoverHint;
+
+  /// No description provided for @spacePasswordLegacyRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy recovery key'**
+  String get spacePasswordLegacyRecovery;
+
+  /// No description provided for @spacePasswordSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get spacePasswordSkip;
+
+  /// No description provided for @spacePasswordSkipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can use the space without a space password. On a new device, enter each service password or token separately. This device can remember them; you do not need to enter them every time.'**
+  String get spacePasswordSkipHint;
+
+  /// No description provided for @extLocalToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Token on this device'**
+  String get extLocalToken;
+
+  /// No description provided for @extLocalTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device. Use this service without unlocking a space password.'**
+  String get extLocalTokenHint;
+
+  /// No description provided for @spacePasswordAnonymousSkipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without linked email or a space password, losing all joined devices means this space cannot be recovered. You can link email later in space settings.'**
+  String get spacePasswordAnonymousSkipHint;
+
+  /// No description provided for @flowNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get flowNext;
+
+  /// No description provided for @flowDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn more'**
+  String get flowDetails;
+
+  /// No description provided for @flowEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s your email?'**
+  String get flowEmailTitle;
+
+  /// No description provided for @flowEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll email you a verification code.'**
+  String get flowEmailHint;
+
+  /// No description provided for @flowCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get flowCodeTitle;
+
+  /// No description provided for @flowAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a login password'**
+  String get flowAccountTitle;
+
+  /// No description provided for @flowAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters, to sign in to your account.'**
+  String get flowAccountHint;
+
+  /// No description provided for @flowSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync your service passwords?'**
+  String get flowSyncTitle;
+
+  /// No description provided for @flowSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter fewer passwords when you switch devices.'**
+  String get flowSyncHint;
+
+  /// No description provided for @flowEnableSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable password sync'**
+  String get flowEnableSync;
+
+  /// No description provided for @flowNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a space password'**
+  String get flowNewTitle;
+
+  /// No description provided for @flowNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters. Use it to unlock on another device.'**
+  String get flowNewHint;
+
+  /// No description provided for @flowConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter it once more'**
+  String get flowConfirmTitle;
+
+  /// No description provided for @flowConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the space password you just chose.'**
+  String get flowConfirmHint;
+
+  /// No description provided for @flowUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock saved service passwords'**
+  String get flowUnlockTitle;
+
+  /// No description provided for @flowUnlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You only need to unlock once on this device.'**
+  String get flowUnlockHint;
+
+  /// No description provided for @flowCurrentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current space password'**
+  String get flowCurrentTitle;
+
+  /// No description provided for @flowCurrentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify it, then choose a new password.'**
+  String get flowCurrentHint;
+
+  /// No description provided for @flowResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start password sync again?'**
+  String get flowResetTitle;
+
+  /// No description provided for @flowResetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll need to enter service passwords again. Your library and watch history stay.'**
+  String get flowResetHint;
+
+  /// No description provided for @flowResetContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to verify account'**
+  String get flowResetContinue;
+
+  /// No description provided for @flowResetVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email account'**
+  String get flowResetVerify;
+
+  /// No description provided for @flowResetVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account login password.'**
+  String get flowResetVerifyHint;
+
+  /// No description provided for @flowSpaceIdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your space ID'**
+  String get flowSpaceIdTitle;
+
+  /// No description provided for @flowSpaceIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find it in Space settings on your original device.'**
+  String get flowSpaceIdHint;
+
+  /// No description provided for @flowPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password sync enabled'**
+  String get flowPasswordSaved;
+
+  /// No description provided for @flowPasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Space password changed'**
+  String get flowPasswordChanged;
+
+  /// No description provided for @flowPasswordReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Space password reset'**
+  String get flowPasswordReset;
+
+  /// No description provided for @flowPasswordUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is unlocked'**
+  String get flowPasswordUnlocked;
+
+  /// No description provided for @flowAnonymousWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'If you skip the password, keep a joined device. Without email or a password, losing all devices means you cannot recover this space.'**
+  String get flowAnonymousWarning;
+
+  /// No description provided for @flowNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get flowNotNow;
+
+  /// No description provided for @flowStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String flowStep(int current, int total);
+
+  /// No description provided for @flowSyncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Password sync off'**
+  String get flowSyncOff;
+
+  /// No description provided for @flowSyncOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Password sync on'**
+  String get flowSyncOn;
+
+  /// No description provided for @flowDeviceLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock on this device'**
+  String get flowDeviceLocked;
+
+  /// No description provided for @spaceHomeIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'My space'**
+  String get spaceHomeIdentity;
+
+  /// No description provided for @spaceHomeDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Use on your devices'**
+  String get spaceHomeDaily;
+
+  /// No description provided for @spaceHomeManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your space'**
+  String get spaceHomeManage;
+
+  /// No description provided for @spaceHomeDevicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add phones and TVs, and keep watch progress separate'**
+  String get spaceHomeDevicesHint;
+
+  /// No description provided for @spaceHomeMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose media sources to share and browse shared media'**
+  String get spaceHomeMediaHint;
+
+  /// No description provided for @spaceHomeRemoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind a Connector to reach home services through Relay'**
+  String get spaceHomeRemoteHint;
+
+  /// No description provided for @spaceHomeAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage email, space password and recovery'**
+  String get spaceHomeAccountHint;
+
+  /// No description provided for @spaceRemotePurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach home services while away'**
+  String get spaceRemotePurpose;
+
+  /// No description provided for @spaceRemoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind your home Connector, then use the services it publishes.'**
+  String get spaceRemoteHint;
+
+  /// No description provided for @spaceConnectorMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Connector connects to your home services'**
+  String get spaceConnectorMeaning;
+
+  /// No description provided for @spaceConnectorMeaningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects home services such as your NAS to this space.'**
+  String get spaceConnectorMeaningHint;
+
+  /// No description provided for @spaceRelayMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay provides the remote path'**
+  String get spaceRelayMeaning;
+
+  /// No description provided for @spaceRelayMeaningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwards connections between the app and Connector; the node is selected automatically.'**
+  String get spaceRelayMeaningHint;
+
+  /// No description provided for @spaceRemoteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No home services connected yet'**
+  String get spaceRemoteEmpty;
+
+  /// No description provided for @spaceRemoteEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Connector on your home computer or NAS, then scan to bind it.'**
+  String get spaceRemoteEmptyHint;
+
+  /// No description provided for @spaceDiagramPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone'**
+  String get spaceDiagramPhone;
+
+  /// No description provided for @spaceDiagramForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote forwarding'**
+  String get spaceDiagramForward;
+
+  /// No description provided for @spaceDiagramHome.
+  ///
+  /// In en, this message translates to:
+  /// **'At home'**
+  String get spaceDiagramHome;
+
+  /// No description provided for @spaceDiagramConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects services'**
+  String get spaceDiagramConnect;
+
+  /// No description provided for @spaceDiagramServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Home services'**
+  String get spaceDiagramServices;
+
+  /// No description provided for @spaceDiagramAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay node is selected automatically'**
+  String get spaceDiagramAutomatic;
+
+  /// No description provided for @spaceDiagramAccessible.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote access: your phone app connects through Relay to your home Connector to access files or use download services. The Relay node is selected automatically.'**
+  String get spaceDiagramAccessible;
+
+  /// No description provided for @spaceDiagramExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Files / Media / Downloads'**
+  String get spaceDiagramExamples;
+
+  /// No description provided for @spaceConnectorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install Connector'**
+  String get spaceConnectorDownload;
+
+  /// No description provided for @spaceConnectorDownloadStep.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Download and install Connector'**
+  String get spaceConnectorDownloadStep;
+
+  /// No description provided for @spaceConnectorBindStep.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Scan to bind Connector'**
+  String get spaceConnectorBindStep;
+
+  /// No description provided for @spaceConnectorDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the download page. Please try again.'**
+  String get spaceConnectorDownloadFailed;
+
+  /// No description provided for @spaceConnectorAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Connector'**
+  String get spaceConnectorAdd;
 }
 
 class _AppLocalizationsDelegate

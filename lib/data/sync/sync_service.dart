@@ -279,10 +279,8 @@ class AccountSyncService extends ChangeNotifier {
   final String _runtime = SyncStore.newId();
   String? error;
 
-  /// The space has an end-to-end key that this device has not received yet;
-  /// synced passwords stay sealed until another device approves it.
+  /// Synced credentials stay sealed until this device unlocks its Space key.
   bool spaceKeyMissing = false;
-  bool _spaceKeyChecked = false;
 
   /// Syncs the device's own source connections with the space. Set by the
   /// library once it follows a source manager. Returns whether bindings
@@ -484,6 +482,18 @@ class AccountSyncService extends ChangeNotifier {
     store.put(owner, 'meta', 'consent', {'enabled': true});
     start();
     notifyListeners();
+  }
+
+  Future<String> resolvePasswordSpace() async {
+    await _resolveSpace(force: true);
+    return accountId!;
+  }
+
+  Future<Map<String, dynamic>> spacePasswordStatus() async {
+    final owner = await resolvePasswordSpace();
+    await registerDevice(owner);
+    checkAccount(owner);
+    return spaces.passwordStatus();
   }
 
   Future<void> enable() async {
@@ -760,22 +770,20 @@ class AccountSyncService extends ChangeNotifier {
     }
   }
 
-  /// Once per run, or until the key arrives: a failure here never stops the
-  /// rest of the sync.
+  /// Check each sync so another device's password reset invalidates stale keys.
+  /// A failure here never stops the rest of the sync.
   Future<void> _checkSpaceKey() async {
-    if (!usesSpaceSession || (_spaceKeyChecked && !spaceKeyMissing)) return;
+    // Email accounts must first resolve their server-authorized Space ID.
+    if (accountId?.startsWith('space_') != true) return;
     try {
       spaceKeyMissing = !await spaces.ensureSpaceKey();
-      _spaceKeyChecked = true;
     } on Object {
       // Retried on the next sync.
     }
   }
 
-  /// Forgets the key check, e.g. after another device has just approved
-  /// this one.
+  /// Clears the missing-key state after a password unlock or device approval.
   void spaceKeyChanged() {
-    _spaceKeyChecked = false;
     spaceKeyMissing = false;
   }
 

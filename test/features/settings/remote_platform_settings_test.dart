@@ -111,6 +111,9 @@ void main() {
     // The same field the user typed into, not a new one.
     expect(tester.state(field('relay-registration-email')), same(typedState));
     expect(account.autofillHints, contains(AutofillHints.username));
+    await tester.enterText(field('relay-registration-code'), '654321');
+    await tester.tap(find.byKey(const ValueKey('relay-registration-next')));
+    await settle();
     final password = tester.widget<EditableText>(
       field('relay-registration-password'),
     );
@@ -118,7 +121,6 @@ void main() {
     expect(password.obscureText, isTrue);
 
     // A suggested strong password lands in both fields at once.
-    await tester.enterText(field('relay-registration-code'), '123456');
     await tester.enterText(
       field('relay-registration-password'),
       'owner-password-123',
@@ -137,7 +139,6 @@ void main() {
       [for (final f in fields) (f['hints'] as List).first],
       [
         AutofillHints.username,
-        AutofillHints.oneTimeCode,
         AutofillHints.newPassword,
         AutofillHints.newPassword,
       ],
@@ -150,7 +151,7 @@ void main() {
     expect(hashes, [...hashes]..sort());
     expect(
       (client['autofill'] as Map)['uniqueIdentifier'],
-      fields[2]['uniqueIdentifier'],
+      fields[1]['uniqueIdentifier'],
     );
     expect(
       tester
@@ -202,7 +203,6 @@ void main() {
     expect(requests, hasLength(1));
 
     // A wrong code keeps the user on the code step.
-    await tester.enterText(field('relay-registration-code'), '654321');
     await tester.enterText(
       field('relay-registration-confirm'),
       'owner-password-123',
@@ -213,6 +213,8 @@ void main() {
     expect(find.byKey(const ValueKey('relay-registration-code')), findsOne);
 
     await tester.enterText(field('relay-registration-code'), '123456');
+    await tester.tap(find.byKey(const ValueKey('relay-registration-next')));
+    await settle();
     await tester.tap(find.byKey(const ValueKey('relay-registration-complete')));
     await settle();
     await tester.pump(const Duration(seconds: 1));
@@ -233,6 +235,99 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'registration signs in directly and retries login without recreating the account',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Finder field(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(EditableText),
+      );
+      var completions = 0, logins = 0;
+      String? result;
+      await tester.pumpWidget(
+        TestApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await Navigator.of(context).push<String>(
+                  MaterialPageRoute(
+                    builder: (_) => PlatformRegisterPage(
+                      request: (_) async {},
+                      complete: (email, code, password) async {
+                        expect(email, 'owner@example.com');
+                        expect(code, '123456');
+                        expect(password, 'owner-password-123');
+                        completions++;
+                      },
+                      loginAfterRegistration: (email, password) async {
+                        logins++;
+                        if (logins == 1)
+                          throw const RelayApiException('network_error', 503);
+                      },
+                    ),
+                  ),
+                );
+              },
+              child: const Text('start'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('start'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        field('relay-registration-email'),
+        'owner@example.com',
+      );
+      await tester.tap(find.byKey(const ValueKey('relay-registration-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('relay-registration-password')),
+        findsNothing,
+      );
+      await tester.enterText(field('relay-registration-code'), '123456');
+      await tester.tap(find.byKey(const ValueKey('relay-registration-next')));
+      await tester.pumpAndSettle();
+      // Back keeps the code and does not send a new registration request.
+      await tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .maybePop();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<EditableText>(field('relay-registration-code'))
+            .controller
+            .text,
+        '123456',
+      );
+      await tester.tap(find.byKey(const ValueKey('relay-registration-next')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        field('relay-registration-password'),
+        'owner-password-123',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('relay-registration-complete')),
+      );
+      await tester.pumpAndSettle();
+      expect(completions, 1);
+      expect(logins, 1);
+      expect(result, isNull);
+      await tester.tap(
+        find.byKey(const ValueKey('relay-registration-complete')),
+      );
+      await tester.pumpAndSettle();
+      expect(completions, 1);
+      expect(logins, 2);
+      expect(result, 'owner@example.com');
+      await tester.pump(const Duration(seconds: 61));
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final width in [390.0, 1440.0]) {
     testWidgets('platform defaults and restoration fit a $width viewport', (
       tester,

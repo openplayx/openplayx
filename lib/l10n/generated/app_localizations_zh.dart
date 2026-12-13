@@ -3641,7 +3641,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errExtConnectorKeyMissing =>
-      'Connector 还没有 Space 密钥，无法提供这个服务的令牌。请在 Connector 管理页请求 Space 密钥，并在 OpenPlayX 中批准。';
+      '本机没有这个服务的访问令牌。请填写本机访问令牌，或为 Connector 授权密码同步。';
 
   @override
   String get errExtTls => 'TLS 证书校验失败';
@@ -4964,7 +4964,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '在多台设备之间共享媒体和观看记录。直接创建空间最简单，不需要邮箱。';
+  String get syncSpaceDescription => '在多台设备上共享媒体和观看记录。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -4979,15 +4979,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint =>
-      '无需邮箱，一键创建，本机成为管理员。请保存生成的恢复密钥；本机已有的媒体源和观看记录会移入新空间。';
+  String get syncSpaceCreateHint => '无需邮箱，可选设置空间密码。本机成为管理员，已有的媒体源和观看记录会移入新空间。';
 
   @override
   String get syncSpaceJoinHint =>
       '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
 
   @override
-  String get syncSpaceRecover => '使用密钥恢复';
+  String get syncSpaceRecover => '恢复空间';
 
   @override
   String get syncSpaceEmailRegisterAction => '注册';
@@ -5017,13 +5016,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceEmailLogin => '邮箱登录';
 
   @override
-  String get syncSpaceEmailFooter => '也可以使用邮箱账号，之后在任何设备上用邮箱和密码进入同一空间。';
+  String get syncSpaceEmailFooter => '通过邮箱登录。可选设置空间密码，让新设备统一解锁已保存的服务凭据。';
 
   @override
   String get syncSpaceEmailSection => '邮箱账号';
 
   @override
-  String get syncSpaceRecoverHint => '已有设备都不在身边时，输入创建空间时保存的恢复密钥（其中包含空间 ID）。';
+  String get syncSpaceRecoverHint =>
+      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
 
   @override
   String get syncSpaceJoinByDevice => '用已有设备扫码加入';
@@ -5032,7 +5032,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceJoinExisting => '加入已有空间';
 
   @override
-  String get syncSpaceRecommended => '推荐方式';
+  String get syncSpaceRecommended => '不使用邮箱';
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
@@ -5076,7 +5076,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceKeyMissing => '本设备还未同步密码';
 
   @override
-  String get syncSpaceKeyMissingDescription => '请由持有空间密钥的设备批准密码同步。';
+  String get syncSpaceKeyMissingDescription => '输入空间密码以解锁此设备。';
 
   @override
   String get syncSpaceGetKey => '从已有设备获取';
@@ -5111,7 +5111,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
+      '退出前请确认记得空间密码，并能通过关联邮箱登录；未关联邮箱的空间还需记住空间 ID。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -5240,7 +5240,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
 
   @override
-  String get connectorKeyMissing => '本设备还没有空间密钥，无法授权密码同步。请先在本设备恢复空间。';
+  String get connectorKeyMissing => '请先在同步空间中解锁空间密码，再授权此 Connector。';
 
   @override
   String get syncCurrentDeviceRole => '当前设备角色';
@@ -5411,7 +5411,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceViewingGroups => '观看分组';
 
   @override
-  String get spaceDevicesTitle => '设备与观看组';
+  String get spaceDevicesTitle => '设备与观看记录';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -5420,10 +5420,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => '连接管理';
+  String get spaceConnections => '家中服务与远程访问';
 
   @override
-  String get spaceConnectionDetails => '连接详情与诊断';
+  String get spaceConnectionDetails => 'Relay 连接与诊断';
 
   @override
   String get spaceSettingsTitle => '空间设置';
@@ -5432,7 +5432,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSyncPreferences => '同步详情';
 
   @override
-  String get spaceAccountRecovery => '账号与恢复';
+  String get spaceAccountRecovery => '账号与空间密码';
 
   @override
   String get spaceThisViewingGroup => '本设备所在分组';
@@ -5853,6 +5853,280 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmAction => '确认永久删除';
+
+  @override
+  String get spacePasswordTitle => '空间密码';
+
+  @override
+  String get spacePasswordSetup => '设置空间密码';
+
+  @override
+  String get spacePasswordUnlock => '解锁空间';
+
+  @override
+  String get spacePasswordChange => '修改空间密码';
+
+  @override
+  String get spacePasswordHint =>
+      '可选设置，至少 12 个字符。新设备输入后可解锁支持同步的服务凭据，空间密码不会发送到服务端。';
+
+  @override
+  String get spacePasswordUnlockHint => '输入空间密码，本设备会记住访问能力，无需每次输入。';
+
+  @override
+  String get spacePasswordConfirm => '确认空间密码';
+
+  @override
+  String get spacePasswordPrevious => '当前空间密码';
+
+  @override
+  String get spacePasswordInvalid => '密码不正确，或加密备份已变更，请重试。';
+
+  @override
+  String get spacePasswordLength => '请使用至少 12 个字符；过长时请适当缩短。';
+
+  @override
+  String get spacePasswordMismatch => '两次输入的密码不一致。';
+
+  @override
+  String get spacePasswordForgot => '忘记空间密码';
+
+  @override
+  String get spacePasswordReset => '重设空间密码';
+
+  @override
+  String get spacePasswordResetWarning =>
+      '重设会更换加密密钥，已保存的加密服务凭据需要重新填写；媒体库和观看记录会保留。继续前需要重新登录已关联的邮箱账号。';
+
+  @override
+  String get spacePasswordLegacyMissing =>
+      '本设备没有现有的加密密钥。请从已有设备获取，或通过关联邮箱重设后重新填写服务凭据。';
+
+  @override
+  String get spacePasswordFailed => '暂时无法完成，请检查网络后重试。如果其他设备修改了密码，请重新打开此页面。';
+
+  @override
+  String get spacePasswordRemember =>
+      '请记住此密码，无需另外保存恢复密钥。如果所有设备都无法解锁，可通过关联邮箱重设，但需要重新填写服务凭据。';
+
+  @override
+  String get spacePasswordSpaceId => '空间 ID';
+
+  @override
+  String get spacePasswordRecoverHint =>
+      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+
+  @override
+  String get spacePasswordLegacyRecovery => '旧版恢复密钥';
+
+  @override
+  String get spacePasswordSkip => '暂不设置';
+
+  @override
+  String get spacePasswordSkipHint => '暂不开启时，新设备需逐个填写服务密码；本机可以记住。';
+
+  @override
+  String get extLocalToken => '本机访问令牌';
+
+  @override
+  String get extLocalTokenHint => '仅保存在本机，无需解锁空间密码即可使用此服务。';
+
+  @override
+  String get spacePasswordAnonymousSkipHint =>
+      '未关联邮箱且未设置空间密码时，丢失所有已加入设备后将无法恢复空间。之后可在空间设置中关联邮箱。';
+
+  @override
+  String get flowNext => '继续';
+
+  @override
+  String get flowDetails => '了解更多';
+
+  @override
+  String get flowEmailTitle => '你的邮箱是什么？';
+
+  @override
+  String get flowEmailHint => '我们会发送一封验证码邮件。';
+
+  @override
+  String get flowCodeTitle => '查看邮箱验证码';
+
+  @override
+  String get flowAccountTitle => '设置登录密码';
+
+  @override
+  String get flowAccountHint => '至少 12 个字符，用于登录邮箱账号。';
+
+  @override
+  String get flowSyncTitle => '要同步服务密码吗？';
+
+  @override
+  String get flowSyncHint => '换设备时，少输几次密码。';
+
+  @override
+  String get flowEnableSync => '开启密码同步';
+
+  @override
+  String get flowNewTitle => '设置一个空间密码';
+
+  @override
+  String get flowNewHint => '至少 12 个字符，换设备时用它解锁。';
+
+  @override
+  String get flowConfirmTitle => '再输入一次';
+
+  @override
+  String get flowConfirmHint => '确认记住了刚才的空间密码。';
+
+  @override
+  String get flowUnlockTitle => '解锁已保存的服务密码';
+
+  @override
+  String get flowUnlockHint => '这台设备只需解锁一次。';
+
+  @override
+  String get flowCurrentTitle => '输入当前空间密码';
+
+  @override
+  String get flowCurrentHint => '验证后，再设置新密码。';
+
+  @override
+  String get flowResetTitle => '重新开始密码同步？';
+
+  @override
+  String get flowResetHint => '服务密码需要重新填写。媒体库和观看记录会保留。';
+
+  @override
+  String get flowResetContinue => '继续，验证邮箱账号';
+
+  @override
+  String get flowResetVerify => '验证邮箱账号';
+
+  @override
+  String get flowResetVerifyHint => '输入邮箱账号的登录密码。';
+
+  @override
+  String get flowSpaceIdTitle => '输入空间 ID';
+
+  @override
+  String get flowSpaceIdHint => '可在原设备的空间设置中找到。';
+
+  @override
+  String get flowPasswordSaved => '密码同步已开启';
+
+  @override
+  String get flowPasswordChanged => '空间密码已修改';
+
+  @override
+  String get flowPasswordReset => '空间密码已重设';
+
+  @override
+  String get flowPasswordUnlocked => '此设备已解锁';
+
+  @override
+  String get flowAnonymousWarning =>
+      '如果暂不设置密码，请保留一台已加入的设备；未关联邮箱且没有密码时，丢失所有设备后无法找回空间。';
+
+  @override
+  String get flowNotNow => '以后再说';
+
+  @override
+  String flowStep(int current, int total) {
+    return '第 $current 步，共 $total 步';
+  }
+
+  @override
+  String get flowSyncOff => '未开启密码同步';
+
+  @override
+  String get flowSyncOn => '已开启密码同步';
+
+  @override
+  String get flowDeviceLocked => '此设备待解锁';
+
+  @override
+  String get spaceHomeIdentity => '我的空间';
+
+  @override
+  String get spaceHomeDaily => '在设备上使用';
+
+  @override
+  String get spaceHomeManage => '管理空间';
+
+  @override
+  String get spaceHomeDevicesHint => '添加手机、电视，分开记录观看进度';
+
+  @override
+  String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
+
+  @override
+  String get spaceHomeRemoteHint => '绑定 Connector，通过 Relay 在外访问家中服务';
+
+  @override
+  String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
+
+  @override
+  String get spaceRemotePurpose => '在外也能访问家中服务';
+
+  @override
+  String get spaceRemoteHint => '先绑定家中的 Connector，再使用它发布的服务。';
+
+  @override
+  String get spaceConnectorMeaning => 'Connector 连接家中的服务';
+
+  @override
+  String get spaceConnectorMeaningHint => '把家中的 NAS 等服务接入空间。';
+
+  @override
+  String get spaceRelayMeaning => 'Relay 提供远程通道';
+
+  @override
+  String get spaceRelayMeaningHint => '在 App 和 Connector 之间转发连接，节点自动选择。';
+
+  @override
+  String get spaceRemoteEmpty => '还没有连接家中的服务';
+
+  @override
+  String get spaceRemoteEmptyHint => '先在家中电脑或 NAS 安装 Connector，再扫码绑定。';
+
+  @override
+  String get spaceDiagramPhone => '你的手机';
+
+  @override
+  String get spaceDiagramForward => '远程转发';
+
+  @override
+  String get spaceDiagramHome => '家中';
+
+  @override
+  String get spaceDiagramConnect => '连接服务';
+
+  @override
+  String get spaceDiagramServices => '家中服务';
+
+  @override
+  String get spaceDiagramAutomatic => 'Relay 节点自动选择，无需手动配置';
+
+  @override
+  String get spaceDiagramAccessible =>
+      '远程访问路径：手机 App 通过 Relay 连接家中的 Connector，再访问文件或调用下载服务。Relay 节点自动选择。';
+
+  @override
+  String get spaceDiagramExamples => '文件 / 影音 / 下载';
+
+  @override
+  String get spaceConnectorDownload => '下载并安装 Connector';
+
+  @override
+  String get spaceConnectorDownloadStep => '1. 下载并安装 Connector';
+
+  @override
+  String get spaceConnectorBindStep => '2. 扫码绑定 Connector';
+
+  @override
+  String get spaceConnectorDownloadFailed => '无法打开下载页面，请稍后重试。';
+
+  @override
+  String get spaceConnectorAdd => '添加 Connector';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9491,7 +9765,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get errExtConnectorKeyMissing =>
-      'Connector 还没有 Space 密钥，无法提供这个服务的令牌。请在 Connector 管理页请求 Space 密钥，并在 OpenPlayX 中批准。';
+      '本机没有这个服务的访问令牌。请填写本机访问令牌，或为 Connector 授权密码同步。';
 
   @override
   String get errExtTls => 'TLS 证书校验失败';
@@ -10814,7 +11088,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空间';
 
   @override
-  String get syncSpaceDescription => '在多台设备之间共享媒体和观看记录。直接创建空间最简单，不需要邮箱。';
+  String get syncSpaceDescription => '在多台设备上共享媒体和观看记录。';
 
   @override
   String get syncSpaceCreating => '正在创建空间…';
@@ -10829,15 +11103,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint =>
-      '无需邮箱，一键创建，本机成为管理员。请保存生成的恢复密钥；本机已有的媒体源和观看记录会移入新空间。';
+  String get syncSpaceCreateHint => '无需邮箱，可选设置空间密码。本机成为管理员，已有的媒体源和观看记录会移入新空间。';
 
   @override
   String get syncSpaceJoinHint =>
       '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
 
   @override
-  String get syncSpaceRecover => '使用密钥恢复';
+  String get syncSpaceRecover => '恢复空间';
 
   @override
   String get syncSpaceEmailRegisterAction => '注册';
@@ -10867,13 +11140,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceEmailLogin => '邮箱登录';
 
   @override
-  String get syncSpaceEmailFooter => '也可以使用邮箱账号，之后在任何设备上用邮箱和密码进入同一空间。';
+  String get syncSpaceEmailFooter => '通过邮箱登录。可选设置空间密码，让新设备统一解锁已保存的服务凭据。';
 
   @override
   String get syncSpaceEmailSection => '邮箱账号';
 
   @override
-  String get syncSpaceRecoverHint => '已有设备都不在身边时，输入创建空间时保存的恢复密钥（其中包含空间 ID）。';
+  String get syncSpaceRecoverHint =>
+      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
 
   @override
   String get syncSpaceJoinByDevice => '用已有设备扫码加入';
@@ -10882,7 +11156,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceJoinExisting => '加入已有空间';
 
   @override
-  String get syncSpaceRecommended => '推荐方式';
+  String get syncSpaceRecommended => '不使用邮箱';
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
@@ -10926,7 +11200,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceKeyMissing => '本设备还未同步密码';
 
   @override
-  String get syncSpaceKeyMissingDescription => '请由持有空间密钥的设备批准密码同步。';
+  String get syncSpaceKeyMissingDescription => '输入空间密码以解锁此设备。';
 
   @override
   String get syncSpaceGetKey => '从已有设备获取';
@@ -10961,7 +11235,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceLeaveWarning =>
-      '退出前请保存恢复密钥。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
+      '退出前请确认记得空间密码，并能通过关联邮箱登录；未关联邮箱的空间还需记住空间 ID。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -11090,7 +11364,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
 
   @override
-  String get connectorKeyMissing => '本设备还没有空间密钥，无法授权密码同步。请先在本设备恢复空间。';
+  String get connectorKeyMissing => '请先在同步空间中解锁空间密码，再授权此 Connector。';
 
   @override
   String get syncCurrentDeviceRole => '当前设备角色';
@@ -11261,7 +11535,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceViewingGroups => '观看分组';
 
   @override
-  String get spaceDevicesTitle => '设备与观看组';
+  String get spaceDevicesTitle => '设备与观看记录';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -11270,10 +11544,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => '连接管理';
+  String get spaceConnections => '家中服务与远程访问';
 
   @override
-  String get spaceConnectionDetails => '连接详情与诊断';
+  String get spaceConnectionDetails => 'Relay 连接与诊断';
 
   @override
   String get spaceSettingsTitle => '空间设置';
@@ -11282,7 +11556,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSyncPreferences => '同步详情';
 
   @override
-  String get spaceAccountRecovery => '账号与恢复';
+  String get spaceAccountRecovery => '账号与空间密码';
 
   @override
   String get spaceThisViewingGroup => '本设备所在分组';
@@ -11703,6 +11977,280 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmAction => '确认永久删除';
+
+  @override
+  String get spacePasswordTitle => '空间密码';
+
+  @override
+  String get spacePasswordSetup => '设置空间密码';
+
+  @override
+  String get spacePasswordUnlock => '解锁空间';
+
+  @override
+  String get spacePasswordChange => '修改空间密码';
+
+  @override
+  String get spacePasswordHint =>
+      '可选设置，至少 12 个字符。新设备输入后可解锁支持同步的服务凭据，空间密码不会发送到服务端。';
+
+  @override
+  String get spacePasswordUnlockHint => '输入空间密码，本设备会记住访问能力，无需每次输入。';
+
+  @override
+  String get spacePasswordConfirm => '确认空间密码';
+
+  @override
+  String get spacePasswordPrevious => '当前空间密码';
+
+  @override
+  String get spacePasswordInvalid => '密码不正确，或加密备份已变更，请重试。';
+
+  @override
+  String get spacePasswordLength => '请使用至少 12 个字符；过长时请适当缩短。';
+
+  @override
+  String get spacePasswordMismatch => '两次输入的密码不一致。';
+
+  @override
+  String get spacePasswordForgot => '忘记空间密码';
+
+  @override
+  String get spacePasswordReset => '重设空间密码';
+
+  @override
+  String get spacePasswordResetWarning =>
+      '重设会更换加密密钥，已保存的加密服务凭据需要重新填写；媒体库和观看记录会保留。继续前需要重新登录已关联的邮箱账号。';
+
+  @override
+  String get spacePasswordLegacyMissing =>
+      '本设备没有现有的加密密钥。请从已有设备获取，或通过关联邮箱重设后重新填写服务凭据。';
+
+  @override
+  String get spacePasswordFailed => '暂时无法完成，请检查网络后重试。如果其他设备修改了密码，请重新打开此页面。';
+
+  @override
+  String get spacePasswordRemember =>
+      '请记住此密码，无需另外保存恢复密钥。如果所有设备都无法解锁，可通过关联邮箱重设，但需要重新填写服务凭据。';
+
+  @override
+  String get spacePasswordSpaceId => '空间 ID';
+
+  @override
+  String get spacePasswordRecoverHint =>
+      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+
+  @override
+  String get spacePasswordLegacyRecovery => '旧版恢复密钥';
+
+  @override
+  String get spacePasswordSkip => '暂不设置';
+
+  @override
+  String get spacePasswordSkipHint => '暂不开启时，新设备需逐个填写服务密码；本机可以记住。';
+
+  @override
+  String get extLocalToken => '本机访问令牌';
+
+  @override
+  String get extLocalTokenHint => '仅保存在本机，无需解锁空间密码即可使用此服务。';
+
+  @override
+  String get spacePasswordAnonymousSkipHint =>
+      '未关联邮箱且未设置空间密码时，丢失所有已加入设备后将无法恢复空间。之后可在空间设置中关联邮箱。';
+
+  @override
+  String get flowNext => '继续';
+
+  @override
+  String get flowDetails => '了解更多';
+
+  @override
+  String get flowEmailTitle => '你的邮箱是什么？';
+
+  @override
+  String get flowEmailHint => '我们会发送一封验证码邮件。';
+
+  @override
+  String get flowCodeTitle => '查看邮箱验证码';
+
+  @override
+  String get flowAccountTitle => '设置登录密码';
+
+  @override
+  String get flowAccountHint => '至少 12 个字符，用于登录邮箱账号。';
+
+  @override
+  String get flowSyncTitle => '要同步服务密码吗？';
+
+  @override
+  String get flowSyncHint => '换设备时，少输几次密码。';
+
+  @override
+  String get flowEnableSync => '开启密码同步';
+
+  @override
+  String get flowNewTitle => '设置一个空间密码';
+
+  @override
+  String get flowNewHint => '至少 12 个字符，换设备时用它解锁。';
+
+  @override
+  String get flowConfirmTitle => '再输入一次';
+
+  @override
+  String get flowConfirmHint => '确认记住了刚才的空间密码。';
+
+  @override
+  String get flowUnlockTitle => '解锁已保存的服务密码';
+
+  @override
+  String get flowUnlockHint => '这台设备只需解锁一次。';
+
+  @override
+  String get flowCurrentTitle => '输入当前空间密码';
+
+  @override
+  String get flowCurrentHint => '验证后，再设置新密码。';
+
+  @override
+  String get flowResetTitle => '重新开始密码同步？';
+
+  @override
+  String get flowResetHint => '服务密码需要重新填写。媒体库和观看记录会保留。';
+
+  @override
+  String get flowResetContinue => '继续，验证邮箱账号';
+
+  @override
+  String get flowResetVerify => '验证邮箱账号';
+
+  @override
+  String get flowResetVerifyHint => '输入邮箱账号的登录密码。';
+
+  @override
+  String get flowSpaceIdTitle => '输入空间 ID';
+
+  @override
+  String get flowSpaceIdHint => '可在原设备的空间设置中找到。';
+
+  @override
+  String get flowPasswordSaved => '密码同步已开启';
+
+  @override
+  String get flowPasswordChanged => '空间密码已修改';
+
+  @override
+  String get flowPasswordReset => '空间密码已重设';
+
+  @override
+  String get flowPasswordUnlocked => '此设备已解锁';
+
+  @override
+  String get flowAnonymousWarning =>
+      '如果暂不设置密码，请保留一台已加入的设备；未关联邮箱且没有密码时，丢失所有设备后无法找回空间。';
+
+  @override
+  String get flowNotNow => '以后再说';
+
+  @override
+  String flowStep(int current, int total) {
+    return '第 $current 步，共 $total 步';
+  }
+
+  @override
+  String get flowSyncOff => '未开启密码同步';
+
+  @override
+  String get flowSyncOn => '已开启密码同步';
+
+  @override
+  String get flowDeviceLocked => '此设备待解锁';
+
+  @override
+  String get spaceHomeIdentity => '我的空间';
+
+  @override
+  String get spaceHomeDaily => '在设备上使用';
+
+  @override
+  String get spaceHomeManage => '管理空间';
+
+  @override
+  String get spaceHomeDevicesHint => '添加手机、电视，分开记录观看进度';
+
+  @override
+  String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
+
+  @override
+  String get spaceHomeRemoteHint => '绑定 Connector，通过 Relay 在外访问家中服务';
+
+  @override
+  String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
+
+  @override
+  String get spaceRemotePurpose => '在外也能访问家中服务';
+
+  @override
+  String get spaceRemoteHint => '先绑定家中的 Connector，再使用它发布的服务。';
+
+  @override
+  String get spaceConnectorMeaning => 'Connector 连接家中的服务';
+
+  @override
+  String get spaceConnectorMeaningHint => '把家中的 NAS 等服务接入空间。';
+
+  @override
+  String get spaceRelayMeaning => 'Relay 提供远程通道';
+
+  @override
+  String get spaceRelayMeaningHint => '在 App 和 Connector 之间转发连接，节点自动选择。';
+
+  @override
+  String get spaceRemoteEmpty => '还没有连接家中的服务';
+
+  @override
+  String get spaceRemoteEmptyHint => '先在家中电脑或 NAS 安装 Connector，再扫码绑定。';
+
+  @override
+  String get spaceDiagramPhone => '你的手机';
+
+  @override
+  String get spaceDiagramForward => '远程转发';
+
+  @override
+  String get spaceDiagramHome => '家中';
+
+  @override
+  String get spaceDiagramConnect => '连接服务';
+
+  @override
+  String get spaceDiagramServices => '家中服务';
+
+  @override
+  String get spaceDiagramAutomatic => 'Relay 节点自动选择，无需手动配置';
+
+  @override
+  String get spaceDiagramAccessible =>
+      '远程访问路径：手机 App 通过 Relay 连接家中的 Connector，再访问文件或调用下载服务。Relay 节点自动选择。';
+
+  @override
+  String get spaceDiagramExamples => '文件 / 影音 / 下载';
+
+  @override
+  String get spaceConnectorDownload => '下载并安装 Connector';
+
+  @override
+  String get spaceConnectorDownloadStep => '1. 下载并安装 Connector';
+
+  @override
+  String get spaceConnectorBindStep => '2. 扫码绑定 Connector';
+
+  @override
+  String get spaceConnectorDownloadFailed => '无法打开下载页面，请稍后重试。';
+
+  @override
+  String get spaceConnectorAdd => '添加 Connector';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17554,4 +18102,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmAction => '確認永久刪除';
+
+  @override
+  String get spaceRemoteEmptyHint => '先在家中電腦或 NAS 安裝 Connector，再掃碼綁定。';
+
+  @override
+  String get spaceDiagramExamples => '檔案 / 影音 / 下載';
+
+  @override
+  String get spaceConnectorDownload => '下載並安裝 Connector';
+
+  @override
+  String get spaceConnectorDownloadStep => '1. 下載並安裝 Connector';
+
+  @override
+  String get spaceConnectorBindStep => '2. 掃碼綁定 Connector';
+
+  @override
+  String get spaceConnectorDownloadFailed => '無法開啟下載頁面，請稍後重試。';
+
+  @override
+  String get spaceConnectorAdd => '新增 Connector';
 }

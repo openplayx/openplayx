@@ -1,3 +1,5 @@
+import '../../support/space_key_fixture.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -188,7 +190,7 @@ const _nas = SourceConfig(
 
 void main() {
   test('administrator Connector folders create a playable member source without a scan', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, key);
     const uid = '33333333-3333-4333-8333-333333333333';
     final entry = DiscoveredSource(
@@ -294,7 +296,7 @@ void main() {
   });
 
   test('a folder missing from the shared Connector scope is added once, beside other folders', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key);
     const uid = '33333333-3333-4333-8333-333333333333';
     const clock = '44444444-4444-4444-8444-444444444444';
@@ -352,7 +354,7 @@ void main() {
   });
 
   test('Connector adoption waits for its Space directory and key, and respects local choices', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, null);
     const uid = '33333333-3333-4333-8333-333333333333';
     final entry = DiscoveredSource(
@@ -393,7 +395,7 @@ void main() {
     expect(b.sources.list, isEmpty);
   });
   test('Connector catalogs share a stable identity without sharing login or routes', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, key);
     const uid = '33333333-3333-4333-8333-333333333333';
     const remote = SourceRemote(
@@ -470,7 +472,7 @@ void main() {
   );
 
   test('a connection joins the space with its password sealed and appears on the other device', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, key);
     a.sources.list.add(_nas);
     a.sources.secrets['a-nas'] = 'hunter2';
@@ -504,7 +506,7 @@ void main() {
   test(
     'an existing matching connection is reused and only receives the password',
     () async {
-      final space = _Space(), key = SpaceKey.generate();
+      final space = _Space(), key = spaceKeyFixture();
       final a = _device(space, key), b = _device(space, key);
       a.sources.list.add(_nas);
       a.sources.secrets['a-nas'] = 'hunter2';
@@ -532,7 +534,7 @@ void main() {
   test(
     'a device without the space key gets the connection but not the password',
     () async {
-      final space = _Space(), key = SpaceKey.generate();
+      final space = _Space(), key = spaceKeyFixture();
       final a = _device(space, key), b = _device(space, null);
       a.sources.list.add(_nas);
       a.sources.secrets['a-nas'] = 'hunter2';
@@ -550,7 +552,7 @@ void main() {
   );
 
   test('a changed password travels to the other device; a deleted connection stays deleted there', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, key);
     a.sources.list.add(_nas);
     a.sources.secrets['a-nas'] = 'hunter2';
@@ -574,7 +576,7 @@ void main() {
   test(
     'a WebDAV preset and an S3 bucket share their connection and secret',
     () async {
-      final space = _Space(), key = SpaceKey.generate();
+      final space = _Space(), key = spaceKeyFixture();
       final a = _device(space, key), b = _device(space, key);
       a.sources.list.addAll(const [
         SourceConfig(
@@ -614,7 +616,7 @@ void main() {
   );
 
   test('a media server shares its user and sealed token', () async {
-    final space = _Space(), key = SpaceKey.generate();
+    final space = _Space(), key = spaceKeyFixture();
     final a = _device(space, key), b = _device(space, key);
     a.sources.list.add(
       const SourceConfig(
@@ -640,7 +642,7 @@ void main() {
   test(
     'a media server reaches a device without the key and waits for sign-in',
     () async {
-      final space = _Space(), key = SpaceKey.generate();
+      final space = _Space(), key = spaceKeyFixture();
       final a = _device(space, key), b = _device(space, null);
       a.sources.list.add(
         const SourceConfig(
@@ -662,7 +664,7 @@ void main() {
   test(
     'a cloud drive shares its account and folder, never its tokens',
     () async {
-      final space = _Space(), key = SpaceKey.generate();
+      final space = _Space(), key = spaceKeyFixture();
       final a = _device(space, key), b = _device(space, key);
       a.sources.list.add(
         const SourceConfig(

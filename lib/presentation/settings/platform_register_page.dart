@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/forms/form_actions.dart';
+import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/ordered_autofill_group.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -21,9 +22,12 @@ class PlatformRegisterPage extends StatefulWidget {
     this.email,
     required this.request,
     required this.complete,
+    this.loginAfterRegistration,
   });
 
   final String? email;
+  final Future<void> Function(String email, String password)?
+  loginAfterRegistration;
   final Future<void> Function(String email) request;
   final Future<void> Function(String email, String code, String password)
   complete;
@@ -41,7 +45,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
 
   /// The address the code went to; null while still on the email step.
   String? _sentTo;
-  bool _busy = false;
+  bool _busy = false, _passwordStep = false, _registered = false;
   String? _error;
   int _resendIn = 0;
   Timer? _timer;
@@ -109,7 +113,14 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     try {
       await action();
     } catch (error) {
-      if (mounted) _error = _message(error, AppLocalizations.of(context));
+      if (mounted) {
+        _error = _message(error, AppLocalizations.of(context));
+        if (error is RelayApiException &&
+            (error.code == 'invalid_code' ||
+                error.code == 'invalid_challenge')) {
+          _passwordStep = false;
+        }
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -170,7 +181,11 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
       return;
     }
     await _guard(() async {
-      await widget.complete(_sentTo!, code, _password.text);
+      if (!_registered) {
+        await widget.complete(_sentTo!, code, _password.text);
+        _registered = true;
+      }
+      await widget.loginAfterRegistration?.call(_sentTo!, _password.text);
       // Ask the system password manager to save the email and new password.
       TextInput.finishAutofillContext();
       if (mounted) Navigator.of(context).pop(_sentTo);
@@ -181,6 +196,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     _timer?.cancel();
     setState(() {
       _sentTo = null;
+      _passwordStep = false;
       _resendIn = 0;
       _password.clear();
       _confirm.clear();
@@ -230,10 +246,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
   }
 
   List<Widget> _emailStep(AppLocalizations l) => [
-    SettingsSection(
-      footer: l.remotePlatformRegisterHint,
-      children: [_emailField(l)],
-    ),
+    SettingsSection(children: [_emailField(l)]),
     FormActions([
       FormAction.primary(
         l.remotePlatformSendRegistration,
@@ -243,64 +256,90 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     ], status: _status(l)),
   ];
 
+  void _next() {
+    if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
+      setState(
+        () => _error = AppLocalizations.of(context).remotePlatformInvalidCode,
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _passwordStep = true;
+      _error = null;
+    });
+  }
+
   List<Widget> _codeStep(AppLocalizations l) => [
     SettingsSection(
-      footer: l.remotePlatformCodeSentTo(_sentTo!),
       children: [
         _emailField(l),
-        ShadInput(
-          key: const ValueKey('relay-registration-code'),
-          controller: _code,
-          placeholder: Text(l.remotePlatformCode),
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
-          autofillHints: const [AutofillHints.oneTimeCode],
-          textInputAction: TextInputAction.next,
-          enabled: !_busy,
-          autocorrect: false,
-          enableSuggestions: false,
-        ),
-        SecretInput(
-          key: const ValueKey('relay-registration-password'),
-          controller: _password,
-          placeholder: l.remotePlatformNewPassword,
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.next,
-          enabled: !_busy,
-          copyable: true,
-        ),
-        SecretInput(
-          key: const ValueKey('relay-registration-confirm'),
-          controller: _confirm,
-          placeholder: l.remotePlatformConfirmPassword,
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _complete(),
-          enabled: !_busy,
-          copyable: true,
-        ),
+        if (!_passwordStep)
+          ShadInput(
+            key: const ValueKey('relay-registration-code'),
+            controller: _code,
+            placeholder: Text(l.remotePlatformCode),
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            autofillHints: const [AutofillHints.oneTimeCode],
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _next(),
+            enabled: !_busy,
+            autocorrect: false,
+            enableSuggestions: false,
+          ),
+        if (_passwordStep) ...[
+          SecretInput(
+            key: const ValueKey('relay-registration-password'),
+            controller: _password,
+            placeholder: l.remotePlatformNewPassword,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.next,
+            enabled: !_busy,
+            copyable: true,
+          ),
+          SecretInput(
+            key: const ValueKey('relay-registration-confirm'),
+            controller: _confirm,
+            placeholder: l.remotePlatformConfirmPassword,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _complete(),
+            enabled: !_busy,
+            copyable: true,
+          ),
+        ],
       ],
     ),
     FormActions([
+      FormAction.primary(
+        _passwordStep ? l.remotePlatformCompleteRegistration : l.flowNext,
+        _busy
+            ? null
+            : _passwordStep
+            ? _complete
+            : _next,
+        key: ValueKey(
+          _passwordStep
+              ? 'relay-registration-complete'
+              : 'relay-registration-next',
+        ),
+      ),
+      if (!_passwordStep)
+        FormAction(
+          _resendIn > 0
+              ? l.remotePlatformResendCodeIn(_resendIn)
+              : l.remotePlatformResendCode,
+          _busy || _resendIn > 0 ? null : _resend,
+          key: const ValueKey('relay-registration-resend'),
+        ),
       FormAction(
         l.remotePlatformChangeEmail,
-        _busy ? null : _changeEmail,
+        _busy || _registered ? null : _changeEmail,
         key: const ValueKey('relay-registration-change-email'),
-      ),
-      FormAction(
-        _resendIn > 0
-            ? l.remotePlatformResendCodeIn(_resendIn)
-            : l.remotePlatformResendCode,
-        _busy || _resendIn > 0 ? null : _resend,
-        key: const ValueKey('relay-registration-resend'),
-      ),
-      FormAction.primary(
-        l.remotePlatformCompleteRegistration,
-        _busy ? null : _complete,
-        key: const ValueKey('relay-registration-complete'),
       ),
     ], status: _status(l)),
   ];
@@ -309,13 +348,46 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy && (_sentTo == null || _registered),
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || _busy) return;
+        if (_registered) {
+          Navigator.of(context).pop();
+        } else if (_passwordStep) {
+          setState(() {
+            _passwordStep = false;
+            _error = null;
+          });
+        } else {
+          _changeEmail();
+        }
+      },
       child: AppPage(
         pageContext: const PageContextData(pageType: 'platform_register'),
         title: Text(l.remotePlatformRegister),
         body: OrderedAutofillGroup(
           child: SettingsListView(
-            children: _sentTo == null ? _emailStep(l) : _codeStep(l),
+            children: [
+              GuidedStepHeader(
+                step: _sentTo == null
+                    ? 1
+                    : _passwordStep
+                    ? 3
+                    : 2,
+                total: 3,
+                title: _sentTo == null
+                    ? l.flowEmailTitle
+                    : _passwordStep
+                    ? l.flowAccountTitle
+                    : l.flowCodeTitle,
+                hint: _sentTo == null
+                    ? l.flowEmailHint
+                    : _passwordStep
+                    ? l.flowAccountHint
+                    : l.remotePlatformCodeSentTo(_sentTo!),
+              ),
+              ...(_sentTo == null ? _emailStep(l) : _codeStep(l)),
+            ],
           ),
         ),
       ),

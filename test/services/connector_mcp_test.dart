@@ -1,3 +1,5 @@
+import '../support/space_key_fixture.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -171,7 +173,7 @@ void main() {
     // loopback MCP server.
     HttpOverrides.global = null;
     db = sqlite3.openInMemory();
-    key = SpaceKey.generate();
+    key = spaceKeyFixture();
     response = await profile();
     final subscription = RelaySubscription(
       db,
@@ -295,6 +297,10 @@ void main() {
     expect(registry.get(id)!.available, isTrue);
 
     response = await profile(sealed: false);
+    await registry.save(
+      registry.get(id)!.copyWith(available: false),
+      token: '',
+    );
     await remote.refreshPlatform();
     await connector.follow(registry, setup.recheck);
     expect(registry.get(id)!.available, isFalse);
@@ -309,5 +315,25 @@ void main() {
       ),
     );
     expect(connector.opened, 2);
+  });
+  test('locally entered token survives missing shared credentials and directory refresh', () async {
+    response = await profile(sealed: false);
+    await remote.refreshPlatform();
+    final server = await fakeMcp();
+    addTearDown(() => server.close(force: true));
+    final connector = ConnectorMcpServices.current = LoopbackConnector(
+      manager,
+      server.port,
+    );
+    addTearDown(() => ConnectorMcpServices.current = null);
+    final setup = ExternalServiceSetup(registry: registry);
+    final service = (await connector.sync(registry)).single;
+    await registry.save(service, token: 'mcp-token');
+    expect(await connector.sync(registry), isEmpty);
+    expect(await registry.token(id), 'mcp-token');
+    expect((await setup.recheck(registry.get(id)!)).available, isTrue);
+    await remote.refreshPlatform();
+    await connector.sync(registry);
+    expect(await registry.token(id), 'mcp-token');
   });
 }

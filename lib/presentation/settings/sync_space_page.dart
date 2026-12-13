@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'device_enrollment_page.dart';
+import 'space_password_page.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_adaptive.dart';
+import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
 
 Future<void> showSyncRecoveryKey(
@@ -259,6 +261,9 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
 
   Future<bool> _create() async {
     final l = AppLocalizations.of(context);
+    final choice = await collectSpacePassword(context);
+    if (choice == null || !mounted) return false;
+    final password = choice.password;
     if (_createdKey == null) {
       setState(() => _stage = l.syncSpaceCreating);
       _createdKey = await widget.space.createSpace();
@@ -267,8 +272,16 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
     setState(() => _stage = l.syncSpacePreparingDevice);
     await widget.space.prepareCreatedSpace(_createdKey!);
     if (!mounted) return false;
-    setState(() => _busy = false);
-    await showSyncRecoveryKey(context, widget.space, initialKey: _createdKey);
+    if (password != null) {
+      final status = await widget.space.spacePasswordStatus();
+      if (status['backup'] == null) {
+        await widget.space.setSpacePassword(password);
+      } else {
+        await widget.space.unlockSpacePassword(password);
+      }
+      if (mounted)
+        showAppToast(context, l.flowPasswordSaved, kind: FeedbackKind.success);
+    }
     return true;
   }
 
@@ -287,6 +300,30 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
         ],
         if (_failed) Text(l.syncSpaceRequestFailed),
         SettingsSection(
+          title: l.syncSpaceEmailSection,
+          children: [
+            SettingsRow(
+              title: l.syncSpaceEmailLogin,
+              icon: Icons.mail_outline,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-email-login'),
+                onPressed: _busy ? null : () => _run(widget.loginWithEmail),
+                child: Text(l.syncSpaceEmailLoginAction),
+              ),
+            ),
+            if (widget.registerWithEmail case final register?)
+              SettingsRow(
+                title: l.syncSpaceEmailRegister,
+                icon: Icons.person_add_alt_outlined,
+                control: OutlinedButton(
+                  key: const ValueKey('sync-space-email-register'),
+                  onPressed: _busy ? null : () => _run(register),
+                  child: Text(l.syncSpaceEmailRegisterAction),
+                ),
+              ),
+          ],
+        ),
+        SettingsSection(
           key: const ValueKey('sync-space-recommended'),
           title: l.syncSpaceRecommended,
           children: [
@@ -294,7 +331,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
               title: l.syncSpaceCreate,
               icon: Icons.auto_awesome_outlined,
               accent: true,
-              description: l.syncSpaceCreateHint,
               control: FilledButton(
                 key: const ValueKey('sync-space-create'),
                 onPressed: _busy ? null : () => _run(_create),
@@ -309,7 +345,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             SettingsRow(
               title: l.syncSpaceJoinByDevice,
               icon: Icons.qr_code_2,
-              description: l.syncSpaceJoinHint,
               control: OutlinedButton(
                 key: const ValueKey('sync-space-join'),
                 onPressed: _busy
@@ -330,42 +365,34 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             SettingsRow(
               title: l.syncSpaceRecover,
               icon: Icons.key_outlined,
-              description: l.syncSpaceRecoverHint,
               control: OutlinedButton(
                 key: const ValueKey('sync-space-recover'),
                 onPressed: _busy
                     ? null
-                    : () => _run(() => recoverSyncSpace(context, widget.space)),
+                    : () => _run(
+                        () async =>
+                            await Navigator.of(context).push<bool>(
+                              MaterialPageRoute(
+                                builder: (_) => SpacePasswordPage(
+                                  space: widget.space,
+                                  recover: true,
+                                ),
+                              ),
+                            ) ??
+                            false,
+                      ),
                 child: Text(l.syncSpaceRecoverAction),
               ),
             ),
           ],
         ),
-        SettingsSection(
-          title: l.syncSpaceEmailSection,
-          footer: l.syncSpaceEmailFooter,
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(l.flowDetails),
           children: [
-            SettingsRow(
-              title: l.syncSpaceEmailLogin,
-              icon: Icons.mail_outline,
-              description: l.syncSpaceEmailLoginHint,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-email-login'),
-                onPressed: _busy ? null : () => _run(widget.loginWithEmail),
-                child: Text(l.syncSpaceEmailLoginAction),
-              ),
-            ),
-            if (widget.registerWithEmail case final register?)
-              SettingsRow(
-                title: l.syncSpaceEmailRegister,
-                icon: Icons.person_add_alt_outlined,
-                description: l.syncSpaceEmailRegisterHint,
-                control: OutlinedButton(
-                  key: const ValueKey('sync-space-email-register'),
-                  onPressed: _busy ? null : () => _run(register),
-                  child: Text(l.syncSpaceEmailRegisterAction),
-                ),
-              ),
+            Text(l.syncSpaceCreateHint),
+            const SizedBox(height: 12),
+            Text(l.syncSpaceJoinHint),
           ],
         ),
       ],

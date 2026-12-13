@@ -17,9 +17,12 @@ import 'device_enrollment_page.dart';
 import 'platform_register_page.dart';
 import 'sync_coverage_page.dart';
 import 'sync_space_page.dart';
+import 'space_password_page.dart';
 import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
+import 'connector_download.dart';
 import 'connector_connection_details.dart';
+import 'remote_access_diagram.dart';
 
 /// Permanent management destinations; action flows remain separate routes.
 enum SpaceSettingsSection { overview, devices, media, connections, account }
@@ -63,6 +66,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   /// space exists as soon as it is created.
   bool _settingUp = false;
   String? _error;
+  Map<String, dynamic>? _passwordStatus;
   late final String? _initialOwner = sync.accountId;
   @override
   void initState() {
@@ -79,7 +83,43 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       await _run(() => sync.prepareDevice(owner));
     }
     if (owner != null && mounted) await _run(sync.loadSpaceOverview);
+    if (widget.section == SpaceSettingsSection.account && owner != null) {
+      await _loadPasswordStatus(owner);
+    }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _loadPasswordStatus(String owner) async {
+    try {
+      final status = await sync.spacePasswordStatus();
+      if (mounted && sync.accountId == owner)
+        setState(() => _passwordStatus = status);
+    } catch (_) {
+      /* Status is optional; management remains available offline. */
+    }
+  }
+
+  Future<void> _editPassword() async {
+    final owner = sync.accountId;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => SpacePasswordPage(space: sync, change: true),
+      ),
+    );
+    if (mounted && owner != null && owner == sync.accountId)
+      await _loadPasswordStatus(owner);
+  }
+
+  String? _passwordDescription(AppLocalizations l) => _passwordStatus == null
+      ? null
+      : _passwordStatus!['backup'] == null
+      ? l.flowSyncOff
+      : _passwordStatus!['unlocked'] == true
+      ? l.flowSyncOn
+      : l.flowDeviceLocked;
+
+  Future<void> _unlockPassword() async {
+    await ensureSpacePassword(context, sync);
   }
 
   void _changed() {
@@ -110,11 +150,13 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   Future<bool> _loginWithEmail() async {
-    return await Navigator.of(context).push<bool>(
+    final signedIn =
+        await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder: (_) => PlatformLoginPage(
               email: sync.email,
               login: sync.login,
+              registrationSignsIn: true,
               socialProviders: SocialProvider.values
                   .where(SocialSignIn.available)
                   .toList(),
@@ -125,6 +167,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     email: sync.email,
                     request: sync.requestRegistration,
                     complete: sync.completeRegistration,
+                    loginAfterRegistration: sync.login,
                   ),
                 ),
               ),
@@ -132,6 +175,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ) ??
         false;
+    if (!signedIn || !mounted) return false;
+    return ensureSpacePassword(context, sync, allowSkip: true);
   }
 
   Future<bool> _socialLogin(SocialProvider provider) async {
@@ -148,16 +193,12 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           email: sync.email,
           request: sync.requestRegistration,
           complete: sync.completeRegistration,
+          loginAfterRegistration: sync.login,
         ),
       ),
     );
     if (email == null || !mounted) return false;
-    return await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => PlatformLoginPage(email: email, login: sync.login),
-          ),
-        ) ??
-        false;
+    return ensureSpacePassword(context, sync, allowSkip: true);
   }
 
   Future<bool> _confirmConsent() async =>
@@ -518,8 +559,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   List<Map<String, dynamic>> get _resources =>
       sync.accountId == null ? [] : sync.resources;
-  List<Map<String, dynamic>> get _activeDevices =>
-      _visibleDevices.where((d) => d['revoked'] != true).toList();
   int _resourceLimit = 50;
   String _resourceQuery = '';
 
@@ -587,51 +626,61 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             if (mounted) setState(() => _settingUp = active);
           },
           onConnected: () async {
-            if (mounted && sync.accountId != null) await _run(sync.enable);
+            if (mounted && sync.accountId != null) {
+              await _run(sync.enable);
+            }
           },
         ),
         _coverageEntry(l),
       ];
     }
     return [
-      _syncControls(l),
       SettingsSection(
         children: [
           SettingsRow(
             key: const ValueKey('sync-current-device-role'),
-            title: sync.linkedEmail ?? sync.email ?? l.syncCurrentDeviceRole,
+            title: l.spaceHomeIdentity,
+            description: sync.linkedEmail ?? sync.email ?? l.syncSpaceNoEmail,
             control: Text(_roleLabel(l, sync.deviceRole)),
           ),
+          ..._syncControls(l).children,
+        ],
+      ),
+      SettingsSection(
+        title: l.spaceHomeDaily,
+        children: [
           _entry(
             'space-nav-devices',
             l.spaceDevicesTitle,
             SpaceSettingsSection.devices,
-            description: _groupName(l, sync.watchGroupId),
-            summary: '${_activeDevices.length}',
+            description: l.spaceHomeDevicesHint,
             icon: Icons.devices_outlined,
           ),
           _entry(
             'space-nav-media',
             l.spaceSharedMedia,
             SpaceSettingsSection.media,
-            description: l.syncSpaceResourceCounts(
-              sync.sourceBindings().length,
-              _resources.length,
-            ),
+            description: l.spaceHomeMediaHint,
             icon: Icons.video_library_outlined,
           ),
+        ],
+      ),
+      SettingsSection(
+        title: l.spaceHomeManage,
+        children: [
           if (_canManage)
             _entry(
               'space-nav-connections',
               l.spaceConnections,
               SpaceSettingsSection.connections,
-              summary: '${sync.spaceConnectors.length}',
+              description: l.spaceHomeRemoteHint,
               icon: Icons.lan_outlined,
             ),
           _entry(
             'space-nav-account',
             l.spaceAccountRecovery,
             SpaceSettingsSection.account,
+            description: l.spaceHomeAccountHint,
             icon: Icons.manage_accounts_outlined,
           ),
         ],
@@ -802,6 +851,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   List<Widget> _account(AppLocalizations l) {
     final owner = sync.accountId;
     return [
+      if (owner != null)
+        SettingsSection(
+          title: l.spacePasswordSpaceId,
+          children: [SelectableText(sync.spaceId ?? owner)],
+        ),
       if (_canManage)
         ExpansionTile(
           key: const ValueKey('space-account-advanced'),
@@ -831,9 +885,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 onPressed: _busy ? null : () => _confirmDeleteAccount(l),
                 child: Text(
                   l.accountDeleteTitle,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ),
@@ -850,11 +902,20 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 onPressed: _busy ? null : () => _confirmDeleteAccount(l),
                 child: Text(
                   l.accountDeleteTitle,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
+            ),
+          ],
+        ),
+      if (!sync.usesSpaceSession && sync.spaceAdmin)
+        SettingsSection(
+          children: [
+            SettingsRow(
+              title: l.spacePasswordTitle,
+              description: _passwordDescription(l),
+              chevron: true,
+              onTap: _editPassword,
             ),
           ],
         ),
@@ -886,12 +947,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               ),
             if (sync.spaceAdmin)
               SettingsRow(
-                title: l.syncSpaceRecoveryKey,
+                title: l.spacePasswordTitle,
+                description: _passwordDescription(l),
                 control: OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() => showSyncRecoveryKey(context, sync)),
-                  child: Text(l.syncSpaceRecoveryKey),
+                  onPressed: _busy ? null : _editPassword,
+                  child: Text(l.spacePasswordTitle),
                 ),
               ),
             SettingsRow(
@@ -920,7 +980,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     ];
   }
 
-  Widget _syncControls(AppLocalizations l) => SettingsSection(
+  SettingsSection _syncControls(AppLocalizations l) => SettingsSection(
     title: l.syncTitle,
     children: [
       SettingsRow(
@@ -932,7 +992,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             : sync.pendingCount > 0
             ? l.spaceSyncWaiting
             : l.spaceAutomaticSync,
-        description: sync.enabled ? l.spaceAutomaticSyncHint : null,
       ),
       if (sync.pendingCount > 0)
         SettingsRow(
@@ -954,15 +1013,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           title: l.syncSpaceKeyMissing,
           description: l.syncSpaceKeyMissingDescription,
           control: ShadButton.outline(
-            onPressed: _busy
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<bool>(
-                      builder: (_) =>
-                          SyncSpaceJoinPage(space: sync, keyOnly: true),
-                    ),
-                  ),
-            child: Text(l.syncSpaceGetKey),
+            onPressed: _busy ? null : () => _run(_unlockPassword),
+            child: Text(l.spacePasswordUnlock),
           ),
         ),
     ],
@@ -1173,12 +1225,31 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       ..._resourceList(l),
     ],
     SpaceSettingsSection.connections => [
+      Text(l.spaceRemotePurpose, style: ShadTheme.of(context).textTheme.h3),
+      const RemoteAccessDiagram(),
       if (_canManage)
         SettingsSection(
           children: [
+            if (sync.spaceConnectors.isEmpty)
+              SettingsRow(
+                title: l.spaceRemoteEmpty,
+                description: l.spaceRemoteEmptyHint,
+              ),
+            if (sync.spaceConnectors.isEmpty)
+              SettingsRow(
+                key: const ValueKey('space-download-connector'),
+                title: sync.spaceConnectors.isEmpty
+                    ? l.spaceConnectorDownloadStep
+                    : l.spaceConnectorDownload,
+                icon: Icons.download_outlined,
+                control: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => openConnectorDownload(context),
+              ),
             SettingsRow(
               key: const ValueKey('space-bind-connector'),
-              title: l.connectorBindTitle,
+              title: sync.spaceConnectors.isEmpty
+                  ? l.spaceConnectorBindStep
+                  : l.spaceConnectorAdd,
               chevron: true,
               onTap: () async {
                 final bound = await Navigator.of(context).push<bool>(
@@ -1193,7 +1264,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ),
           ],
         ),
-      _overview(l, _resources.length)[1],
+      if (sync.spaceConnectors.isNotEmpty) _overview(l, _resources.length)[1],
       if (sync.spaceServices.any(
         (s) => !sync.spaceConnectors.any(
           (c) => c['connectorId'] == s['connectorId'],
@@ -1204,6 +1275,13 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         key: const ValueKey('space-connection-details'),
         title: Text(l.spaceConnectionDetails),
         children: [
+          if (sync.spaceConnectors.isNotEmpty)
+            SettingsRow(
+              key: const ValueKey('space-download-connector'),
+              title: l.spaceConnectorDownload,
+              control: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => openConnectorDownload(context),
+            ),
           ConnectorConnectionDetails(
             key: ValueKey(sync.accountId),
             sources: widget.sources,

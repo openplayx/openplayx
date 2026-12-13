@@ -7,13 +7,14 @@ import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/settings/settings_section.dart';
+import '../../shared/components/forms/secret_input.dart';
 import 'plugin_management_page.dart';
 import '../../../l10n/l10n.dart';
 
 /// One custom external capability: what the service is, its tools, and
-/// re-check / remove. Read-only otherwise; re-adding the same address from
-/// 配置 updates it. A service a Connector publishes follows that Connector:
-/// it shows where it comes from and is removed there, not here.
+/// re-check / remove. Re-adding a custom address from 配置 updates it.
+/// Connector services follow their directory; their local access token can
+/// be entered here without enabling shared credential recovery.
 class ExternalServiceDetailView extends StatefulWidget {
   const ExternalServiceDetailView({
     super.key,
@@ -35,6 +36,20 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
   String? _error;
 
   ExternalServiceRegistry get registry => widget.setup.registry;
+
+  Future<void> _configureToken(ExternalService service) async {
+    final stored = await registry.token(service.id);
+    if (!mounted) return;
+    final token = await showDialog<String>(
+      context: context,
+      builder: (_) => _ConnectorTokenDialog(initial: stored ?? ''),
+    );
+    if (token == null || !mounted) return;
+    final current = registry.get(service.id);
+    if (current == null) return;
+    await registry.save(current.copyWith(available: false), token: token);
+    if (mounted) await _recheck(registry.get(service.id)!);
+  }
 
   Future<void> _recheck(ExternalService s) async {
     setState(() {
@@ -186,6 +201,13 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
           ),
           SettingsSection(
             children: [
+              if (fromConnector)
+                SettingsRow(
+                  key: const ValueKey('external-local-token'),
+                  title: appStrings.extLocalToken,
+                  description: appStrings.extLocalTokenHint,
+                  onTap: _busy ? null : () => _configureToken(s),
+                ),
               SettingsRow(
                 key: const ValueKey('external-recheck'),
                 title: appStrings.extRecheck,
@@ -204,5 +226,50 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
         ],
       );
     },
+  );
+}
+
+class _ConnectorTokenDialog extends StatefulWidget {
+  const _ConnectorTokenDialog({required this.initial});
+  final String initial;
+  @override
+  State<_ConnectorTokenDialog> createState() => _ConnectorTokenDialogState();
+}
+
+class _ConnectorTokenDialogState extends State<_ConnectorTokenDialog> {
+  late final _token = TextEditingController(text: widget.initial);
+  @override
+  void dispose() {
+    _token.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(appStrings.extLocalToken),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(appStrings.extLocalTokenHint),
+        SecretInput(
+          key: const ValueKey('external-local-token-input'),
+          controller: _token,
+          placeholder: appStrings.extAccessToken,
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(appStrings.cancel),
+      ),
+      FilledButton(
+        onPressed: _token.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, _token.text.trim()),
+        child: Text(appStrings.save),
+      ),
+    ],
   );
 }

@@ -1,3 +1,5 @@
+import '../../support/space_key_fixture.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 
@@ -16,7 +18,7 @@ void main() {
   );
 
   test('a recovery backup is deterministic and opens only with its recovery key and space', () async {
-    final key = SpaceKey.generate();
+    final key = spaceKeyFixture();
     final backup = await SpaceCrypto.backup(key, recovery, space);
     expect(await SpaceCrypto.backup(key, recovery, space), backup);
     expect(backup['kid'], matches(RegExp(r'^[A-Za-z0-9_-]{22}$')));
@@ -35,7 +37,7 @@ void main() {
   });
 
   test('a pairing envelope opens only with the recipient seed', () async {
-    final key = SpaceKey.generate(),
+    final key = spaceKeyFixture(),
         recipient = await SpaceCrypto.newPairingKeyPair();
     final other = await SpaceCrypto.newPairingKeyPair();
     expect(recipient.publicKey, matches(RegExp(r'^[A-Za-z0-9_-]{43}$')));
@@ -57,7 +59,7 @@ void main() {
   });
 
   test('sealed secrets are bound to their source and key', () async {
-    final key = SpaceKey.generate();
+    final key = spaceKeyFixture();
     final sealed = await SpaceCrypto.sealSecret(key, 'hunter2', space, 'src-a');
     expect(sealed.toString(), isNot(contains('hunter2')));
     expect(
@@ -69,7 +71,7 @@ void main() {
       throwsA(anything),
     );
     expect(
-      await SpaceCrypto.openSecret(SpaceKey.generate(), sealed, space, 'src-a'),
+      await SpaceCrypto.openSecret(spaceKeyFixture(), sealed, space, 'src-a'),
       isNull,
     );
   });

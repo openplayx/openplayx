@@ -127,8 +127,7 @@ class ExternalServiceSetup {
     if (connector == null || entry == null) {
       throw ExternalServiceException(appStrings.extRemoved);
     }
-    // Every Connector MCP service has a token; none means the Connector
-    // published it without the Space key to seal it.
+    // Use either a decrypted shared token or one entered on this device.
     if (token.trim().isEmpty) {
       throw ExternalServiceException(appStrings.errExtConnectorKeyMissing);
     }

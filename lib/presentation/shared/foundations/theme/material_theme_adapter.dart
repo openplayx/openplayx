@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
 import 'app_palette.dart';
 
 /// Retains the library-generated Material infrastructure and text mappings.
@@ -44,7 +45,11 @@ abstract final class MaterialThemeAdapter {
       highlightColor: colors.primary.withValues(alpha: AppPalette.highlightAlpha),
       scaffoldBackgroundColor: Colors.transparent,
       textTheme: base.textTheme
-          .apply(bodyColor: colors.foreground, displayColor: colors.foreground)
+          .apply(
+            bodyColor: colors.foreground,
+            displayColor: colors.foreground,
+            fontFamilyFallback: shad.textTheme.p.fontFamilyFallback,
+          )
           .copyWith(
             headlineSmall: shad.textTheme.h3,
             titleLarge: shad.textTheme.h4,

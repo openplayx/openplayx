@@ -374,16 +374,10 @@ void main() {
           .any((r) => (r['value_json'] as String).contains(secret)),
       isTrue,
     );
-    // The backup the API stores opens with the recovery key alone.
-    final restored = await SpaceCrypto.openBackup(
-      Map<String, dynamic>.from(sent['keyBackup'] as Map),
-      secret,
-      'space_${sent['requestId']}',
-    );
-    expect(
-      restored.bytes,
-      (await f.space.spaceKey('space_${sent['requestId']}'))!.bytes,
-    );
+    // Creating an identity does not enable credential encryption.
+    expect(sent.containsKey('keyId'), isFalse);
+    expect(sent.containsKey('keyBackup'), isFalse);
+    expect(await f.space.spaceKey('space_${sent['requestId']}'), isNull);
     expect(f.space.userId, 'space_$spaceUid');
     expect(
       ConfigurationDatabase.readSetting(f.db, 'relay_account', 'session'),
@@ -591,6 +585,17 @@ void main() {
       final a = spaceFixture(server), b = spaceFixture(server);
       await a.space.create();
       owner = a.space.userId;
+      final manual = await SpaceCrypto.passwordBackup(
+        null,
+        'manual test space password',
+        owner!,
+      );
+      ConfigurationDatabase.writeSetting(
+        a.db,
+        'sync_space_keys',
+        owner!,
+        manual.key.toJson(),
+      );
       final pair = await b.space.startPairing();
       final qr = SyncSpaceIdentity.pairingQr(
         pair['code'] as String,
@@ -610,71 +615,67 @@ void main() {
     },
   );
 
-  test('a space from before end-to-end keys recovers with the old proof and upgrades without changing the saved key', () async {
-    final raw = 'k' * 43, recovery = 'OPX1.$spaceUid.$raw';
-    var version = 1;
-    String? keyId;
-    Map<String, dynamic>? rotated;
-    final f = spaceFixture((req) async {
-      final path = req.url.path,
-          body = req.body.isEmpty
-              ? <String, dynamic>{}
-              : jsonDecode(req.body) as Map<String, dynamic>;
-      if (path.endsWith('/recover')) {
-        if (body['recoverySecret'] != raw) {
+  test(
+    'legacy identity recovery does not silently create a credential key',
+    () async {
+      final raw = 'k' * 43, recovery = 'OPX1.$spaceUid.$raw';
+      var version = 1;
+      String? keyId;
+      Map<String, dynamic>? rotated;
+      final f = spaceFixture((req) async {
+        final path = req.url.path,
+            body = req.body.isEmpty
+                ? <String, dynamic>{}
+                : jsonDecode(req.body) as Map<String, dynamic>;
+        if (path.endsWith('/recover')) {
+          if (body['recoverySecret'] != raw) {
+            return http.Response(
+              '{"error":{"code":"invalid_recovery_key"}}',
+              401,
+            );
+          }
           return http.Response(
-            '{"error":{"code":"invalid_recovery_key"}}',
-            401,
+            jsonEncode({...spaceSession(), 'recoveryVersion': version}),
+            200,
           );
         }
-        return http.Response(
-          jsonEncode({...spaceSession(), 'recoveryVersion': version}),
-          200,
-        );
-      }
-      if (path.endsWith('/current')) {
-        return http.Response(
-          jsonEncode({
-            'spaceId': 'space_$spaceUid',
-            'recoveryVersion': version,
-            'keyId': keyId,
-            'hasKeyBackup': rotated?['keyBackup'] != null,
-          }),
-          200,
-        );
-      }
-      if (path.endsWith('/keys/establish')) {
-        keyId = body['keyId'] as String;
-        return http.Response(jsonEncode({'keyId': keyId}), 200);
-      }
-      if (path.endsWith('/recovery/rotate')) {
-        rotated = body;
-        version++;
-        return http.Response(jsonEncode({'recoveryVersion': version}), 200);
-      }
-      return http.Response('{}', 404);
-    });
-    await f.space.recover(recovery);
-    expect(await f.space.spaceKey(), isNull);
-    expect(await f.space.ensureSpaceKey(), isTrue);
-    final key = (await f.space.spaceKey())!;
-    expect(key.id, keyId);
-    expect(rotated!['recoverySecret'], await SpaceCrypto.recoveryProof(raw));
-    final restored = await SpaceCrypto.openBackup(
-      Map<String, dynamic>.from(rotated!['keyBackup'] as Map),
-      raw,
-      'space_$spaceUid',
-    );
-    expect(restored.bytes, key.bytes);
-    // The user's saved recovery key keeps working.
-    expect(await f.space.recoveryKey(), recovery);
-    final calls = rotated;
-    expect(await f.space.ensureSpaceKey(), isTrue);
-    expect(identical(rotated, calls), isTrue);
-  });
+        if (path.endsWith('/current')) {
+          return http.Response(
+            jsonEncode({
+              'spaceId': 'space_$spaceUid',
+              'recoveryVersion': version,
+              'keyId': keyId,
+              'hasKeyBackup': rotated?['keyBackup'] != null,
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/keys/establish')) {
+          keyId = body['keyId'] as String;
+          return http.Response(jsonEncode({'keyId': keyId}), 200);
+        }
+        if (path.endsWith('/recovery/rotate')) {
+          rotated = body;
+          version++;
+          return http.Response(jsonEncode({'recoveryVersion': version}), 200);
+        }
+        return http.Response('{}', 404);
+      });
+      await f.space.recover(recovery);
+      expect(await f.space.spaceKey(), isNull);
+      expect(await f.space.ensureSpaceKey(), isFalse);
+      expect(await f.space.spaceKey(), isNull);
+      expect(keyId, isNull);
+      expect(rotated, isNull);
+      expect(version, 1);
+      expect(await f.space.recoveryKey(), recovery);
+      expect(await f.space.ensureSpaceKey(), isFalse);
+      expect(await f.space.spaceKey(), isNull);
+    },
+  );
 
   test(
-    'a device that loses the race for the space key waits to receive it',
+    'background sync never establishes a key for an unconfigured space',
     () async {
       final f = spaceFixture((req) async {
         if (req.url.path.endsWith('/current')) {

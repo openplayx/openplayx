@@ -1,3 +1,5 @@
+import '../../support/space_key_fixture.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -8,6 +10,8 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
+import 'package:openplayx/data/sync/space_crypto.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
 
 import '../../space_test_model.dart';
@@ -255,8 +259,25 @@ void main() {
     tester,
   ) async {
     var failSync = false;
+    final vaultKey = spaceKeyFixture();
+    final vault = await tester.runAsync(
+      () => SpaceCrypto.passwordBackup(
+        vaultKey,
+        'test space password',
+        'space_a',
+      ),
+    );
     final h = setup(
-      (req) async => failSync
+      (req) async => req.url.path.endsWith('/password')
+          ? http.Response(
+              jsonEncode({
+                'revision': 1,
+                'keyId': vaultKey.id,
+                'backup': vault!.backup,
+              }),
+              200,
+            )
+          : failSync
           ? http.Response('{"error":{"code":"sync_device_revoked"}}', 403)
           : http.Response(
               jsonEncode(
@@ -266,6 +287,12 @@ void main() {
               ),
               200,
             ),
+    );
+    ConfigurationDatabase.writeSetting(
+      h.configuration,
+      'sync_space_keys',
+      'space_a',
+      vaultKey.toJson(),
     );
     final sources = _Sources();
     addTearDown(() async {
@@ -368,7 +395,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-  testWidgets('a device without the space key is offered to fetch it', (
+  testWidgets('a device without the space key is offered password unlock', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(828, 1792);
@@ -406,7 +433,7 @@ void main() {
     h.sync.accountChanged();
     await _settle(tester);
     expect(find.text('本设备还未同步密码'), findsOneWidget);
-    expect(find.text('从已有设备获取'), findsOneWidget);
+    expect(find.text('解锁空间'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -416,8 +443,27 @@ void main() {
       tester.view.physicalSize = const Size(1200, 3600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      final vaultKey = spaceKeyFixture();
+      final vault = await tester.runAsync(
+        () => SpaceCrypto.passwordBackup(
+          vaultKey,
+          'test space password',
+          'space_1',
+        ),
+      );
       final h = setup((req) async {
         final path = req.url.path;
+        if (path.endsWith('/password')) {
+          return http.Response(
+            jsonEncode({
+              'revision': 1,
+              'keyId': vaultKey.id,
+              'backup': vault!.backup,
+              'resetAllowed': true,
+            }),
+            200,
+          );
+        }
         if (path.endsWith('/spaces/current')) {
           return http.Response(
             jsonEncode({
@@ -426,7 +472,7 @@ void main() {
               'accountId': 'a',
               'accountEmail': 'owner@example.test',
               'recoveryVersion': 2,
-              'keyId': 'k' * 22,
+              'keyId': vaultKey.id,
               'hasKeyBackup': true,
             }),
             200,
@@ -491,6 +537,12 @@ void main() {
         }
         return http.Response('{}', 200);
       });
+      ConfigurationDatabase.writeSetting(
+        h.configuration,
+        'sync_space_keys',
+        'space_1',
+        vaultKey.toJson(),
+      );
       final sources = _Sources();
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox());
