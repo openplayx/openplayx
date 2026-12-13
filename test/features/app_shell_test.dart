@@ -327,6 +327,29 @@ void main() {
             .contentType,
         'movie',
       );
+      expect(find.byTooltip('返回'), findsNothing);
+      for (final category in ['series', 'movies', 'movies', 'series']) {
+        await tester.tap(find.byKey(ValueKey('nav-$category')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1));
+        final page = find.byType(LibrarySearchPage);
+        final position = tester.getTopLeft(page);
+        expect(find.byTooltip('返回'), findsNothing);
+        expect(
+          tester.widget<LibrarySearchPage>(page).contentType,
+          category == 'movies' ? 'movie' : 'series',
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(page), position);
+        expect(
+          tester
+              .widget<AppSidebar>(find.byType(AppSidebar))
+              .libraryLinks
+              .singleWhere((link) => link.id == category)
+              .selected,
+          isTrue,
+        );
+      }
       expect(
         find.byKey(const ValueKey('nav-settings')).hitTestable(),
         findsOneWidget,

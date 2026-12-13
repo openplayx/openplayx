@@ -718,28 +718,45 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     final navigator = _branches[_destination].currentState;
     if (navigator == null) return;
-    if (contentType != null) navigator.popUntil((route) => route.isFirst);
-    unawaited(
-      navigator
-          .push<void>(
-            MaterialPageRoute(
-              settings: const RouteSettings(name: 'LibrarySearchPage'),
-              builder: (_) => MediaCanvas(
-                child: LibrarySearchPage(
-                  service: library,
-                  sources: _sources,
-                  onPlay: _play,
-                  contentType: contentType,
-                ),
-              ),
-            ),
-          )
-          .then((_) {
-            if (mounted && _desktopContentType == contentType) {
-              setState(() => _desktopContentType = null);
-            }
-          }),
+    Widget page(BuildContext context) => MediaCanvas(
+      child: LibrarySearchPage(
+        service: library,
+        sources: _sources,
+        onPlay: _play,
+        contentType: contentType,
+        showBackButton: contentType == null,
+      ),
     );
+    const settings = RouteSettings(name: 'LibrarySearchPage');
+    if (contentType != null) {
+      // Sidebar categories are destinations, so switching them is immediate.
+      navigator.popUntil((route) => route.isFirst);
+      unawaited(
+        navigator
+            .push<void>(
+              PageRouteBuilder<void>(
+                settings: settings,
+                transitionDuration: Duration.zero,
+                reverseTransitionDuration: Duration.zero,
+                pageBuilder: (context, animation, secondaryAnimation) =>
+                    page(context),
+              ),
+            )
+            .then((_) {
+              if (mounted &&
+                  _desktopContentType == contentType &&
+                  !navigator.canPop()) {
+                setState(() => _desktopContentType = null);
+              }
+            }),
+      );
+    } else {
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(settings: settings, builder: page),
+        ),
+      );
+    }
   }
 
   void _openSidebarSource(SourceConfig source) {

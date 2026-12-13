@@ -21,8 +21,10 @@ class LibrarySearchPage extends StatefulWidget {
     required this.sources,
     required this.onPlay,
     this.contentType,
+    this.showBackButton = true,
   });
   final String? contentType;
+  final bool showBackButton;
   final LibraryService service;
   final SourceManager sources;
   final ValueChanged<SourceSelection> onPlay;
@@ -65,6 +67,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
     return AppPage(
       pageContext: const PageContextData(pageType: 'library_search'),
       title: Text(title),
+      showBackButton: widget.showBackButton,
       body: Column(
         children: [
           if (widget.contentType == null)

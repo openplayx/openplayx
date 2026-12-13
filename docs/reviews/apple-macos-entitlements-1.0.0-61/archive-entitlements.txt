@@ -1,0 +1,37 @@
+[Dict]
+	[Key] com.apple.application-identifier
+	[Value]
+		[String] 89JB6MV74Q.com.openplayx.client
+	[Key] com.apple.developer.associated-domains
+	[Value]
+		[Array]
+			[String] webcredentials:openplayx.com
+	[Key] com.apple.developer.team-identifier
+	[Value]
+		[String] 89JB6MV74Q
+	[Key] com.apple.security.app-sandbox
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.device.audio-input
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.device.camera
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.files.bookmarks.app-scope
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.files.user-selected.read-only
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.network.client
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.network.server
+	[Value]
+		[Bool] true
+	[Key] keychain-access-groups
+	[Value]
+		[Array]
+			[String] 89JB6MV74Q.com.openplayx.client
+Executable=/private/tmp/openplayx-review-61-pkg/com.openplayx.client.pkg/Payload/OpenPlayX.app/Contents/MacOS/OpenPlayX

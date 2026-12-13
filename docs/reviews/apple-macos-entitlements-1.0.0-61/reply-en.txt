@@ -1,0 +1,35 @@
+Hello App Review Team,
+
+Thank you for your message regarding Guideline 2.4.5(i). Both entitlements are used by existing features in OpenPlayX for macOS 1.0.0 (61).
+
+1. com.apple.security.device.camera — QR-code pairing
+
+OpenPlayX uses the Mac camera to scan pairing QR codes when connecting another OpenPlayX device to a sync space, or binding an OpenPlayX Connector. The camera is used on the QR scanner screen to read the pairing code.
+
+To locate the device-pairing feature:
+• Open Settings > Sharing & Sync.
+• If no space is configured, choose Create, accept the sync disclosure, and save the recovery key displayed by the app. An email account is not required for this path.
+• Open Devices and viewing groups > Connect a device > Scan the new device QR code.
+• Allow camera access when prompted. On a second OpenPlayX device, open Sharing & Sync and choose Join from another device, then Join. Scan the QR code shown on that device. Review the device information before confirming the connection.
+
+The other camera entry is Settings > Sharing & Sync > Connection management > Bind a Connector > Scan Connector QR code. The QR code is generated in the Connector management page.
+
+A working camera is required to test scanning. Manual pairing-code entry is also available, but scanning uses the camera entitlement.
+
+2. com.apple.security.network.server — Web playback and local playback gateway
+
+OpenPlayX includes a user-controlled HTTP service that lets a browser on the local network play media from folders the user explicitly shares.
+
+To locate this feature:
+• Open Settings > Web playback.
+• Select a private IPv4 network interface and turn on Enable Web playback.
+• Open the displayed Browser address on another device on the same local network and enter the displayed pairing code.
+• For playback, first add a media folder to the library, scan it, and select it under Shared folders. Keep OpenPlayX running. Turning the service off disconnects browser clients.
+
+Separately, playback from sources such as SMB uses a temporary HTTP gateway bound to 127.0.0.1 on an automatically allocated port. The embedded player reads media through this local listener. This gateway does not accept connections from other computers and does not require enabling Web playback.
+
+The network.server entitlement is therefore needed for both the optional local-network Web playback service and the loopback media gateway. The network.client entitlement alone does not cover these listening sockets.
+
+Please let us know if any additional details are needed to continue the review.
+
+Thank you.

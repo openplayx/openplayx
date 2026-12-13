@@ -1,0 +1,33 @@
+{
+  "source": "Local Jenkins archive for macos-arm64 build 61",
+  "archive": "/Volumes/nvmedata/jenkins/data/jenkins_home/jobs/openplayx/jobs/macos-arm64/builds/61/archive/dist",
+  "source_sha": "8b0b246c3ccc996948c7ce4e0de49e99b3fbf95b",
+  "build_number": 61,
+  "verification": "notarized_and_uploaded_appstore",
+  "pkg": {
+    "name": "dist/openplayx-1.0.0-macos-appstore-8b0b246c3c.pkg",
+    "size": 200970597,
+    "sha256": "b8cccd57416007ee01b3ce4c51bd6d34c49cb4753264f763d6d1bccbb11fdd70"
+  },
+  "extracted_bundle": {
+    "CFBundleShortVersionString": "1.0.0",
+    "CFBundleVersion": "61",
+    "CFBundleIdentifier": "com.openplayx.client",
+    "NSCameraUsageDescription": "Scan a pairing QR code to connect your OpenPlayX sync devices.",
+    "NSLocalNetworkUsageDescription": "Connect to your configured SMB and media servers to browse and play media on your local network."
+  },
+  "comparison_paths": [
+    "macos/Runner/Release.entitlements",
+    "lib/presentation/settings/pairing_scan_page.dart",
+    "lib/presentation/settings/sync_space_page.dart",
+    "lib/presentation/settings/connector_binding_page.dart",
+    "lib/presentation/settings/account_sync_page.dart",
+    "lib/presentation/settings/web_playback_settings_page.dart",
+    "lib/capabilities/web_playback/web_playback_service.dart",
+    "lib/data/sources/stream_gateway.dart",
+    "lib/l10n/arb/app_en.arb"
+  ],
+  "all_comparison_paths_identical": true,
+  "capture_source": "Current working directory debug build; NOT a screenshot of submitted binary 61",
+  "pkg_sha256_verified": true
+}

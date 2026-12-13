@@ -1,0 +1,106 @@
+{
+  "startDelayMs": 3000,
+  "settleTimeoutMs": 7000,
+  "shotDelayMs": 400,
+  "steps": [
+    {
+      "language": "en"
+    },
+    {
+      "theme": "light"
+    },
+    {
+      "waitFor": "nav-home",
+      "timeoutMs": 60000,
+      "required": true
+    },
+    {
+      "tap": "nav-settings"
+    },
+    {
+      "shot": "01-settings"
+    },
+    {
+      "tap": "settings-web-playback",
+      "required": true
+    },
+    {
+      "shot": "02-web-playback",
+      "delayMs": 1500
+    },
+    {
+      "back": true
+    },
+    {
+      "tap": "settings-space",
+      "required": true
+    },
+    {
+      "tap": "sync-space-create",
+      "required": true
+    },
+    {
+      "tap": "sync-coverage-accept",
+      "optional": true
+    },
+    {
+      "waitForText": "I have saved the key",
+      "timeoutMs": 40000,
+      "required": true
+    },
+    {
+      "tapText": "I have saved the key",
+      "last": true
+    },
+    {
+      "waitFor": "space-nav-devices",
+      "timeoutMs": 30000,
+      "required": true
+    },
+    {
+      "tap": "space-nav-devices"
+    },
+    {
+      "tap": "space-approve-device"
+    },
+    {
+      "shot": "03-camera-device-pairing"
+    },
+    {
+      "back": true
+    },
+    {
+      "back": true
+    },
+    {
+      "tap": "space-nav-connections"
+    },
+    {
+      "tap": "space-bind-connector"
+    },
+    {
+      "shot": "04-camera-connector-pairing"
+    },
+    {
+      "back": true
+    },
+    {
+      "back": true
+    },
+    {
+      "tap": "space-nav-account"
+    },
+    {
+      "tapText": "Disconnect this space",
+      "last": true
+    },
+    {
+      "tapText": "Disconnect this space",
+      "last": true
+    },
+    {
+      "waitFor": "sync-space-onboarding",
+      "timeoutMs": 20000
+    }
+  ]
+}

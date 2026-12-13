@@ -1,5 +1,4 @@
 import 'data/diagnostics/diagnostics_bootstrap.dart';
-import 'data/analytics/analytics_service.dart';
 import 'data/storage/app_directories.dart';
 import 'data/configuration/server_environment.dart';
 
@@ -32,7 +31,6 @@ Future<void> main(List<String> args) async {
     await DebugSeed.applyAtStartup();
     final appearance = AppThemeController();
     await appearance.load();
-    await AnalyticsService.instance.load();
     await initializeAnalyticsWindowBridge();
     runApp(OpenPlayXApp(appearance: appearance));
     // Debug/profile builds only: drives the App for screenshot runs.

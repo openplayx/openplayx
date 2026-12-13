@@ -1,0 +1,11 @@
+{
+  "target": "macos",
+  "device": "Mac (macOS 27.2.1)",
+  "kind": "macos-desktop",
+  "plan": "/Users/zyl/codes/mygithub/openplayx/openplayx/docs/reviews/apple-macos-entitlements-1.0.0-61/capture-web-plan.json",
+  "done": false,
+  "error": "flutter exited with 1",
+  "seconds": 16,
+  "shots": [],
+  "failedSteps": []
+}

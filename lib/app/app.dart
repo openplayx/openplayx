@@ -4,7 +4,7 @@ import '../presentation/shared/adaptations/tv/tv_style.dart';
 import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
-import 'package:posthog_flutter/posthog_flutter.dart';
+import 'bootstrap/analytics_bootstrap.dart';
 
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
@@ -107,9 +107,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                   child: RemoteSelectAsEnter(
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
-                      child: AnalyticsService.instance.ownsSdk
-                          ? PostHogWidget(child: content)
-                          : content,
+                      child: AnalyticsBootstrap(child: content),
                     ),
                   ),
                 ),

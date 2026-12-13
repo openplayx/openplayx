@@ -244,8 +244,19 @@ class MainFlutterWindow: NSWindow {
   // NSObject declares awakeFromNib nonisolated; AppKit calls it on the main
   // thread while loading MainMenu.xib.
   nonisolated override func awakeFromNib() {
-    MainActor.assumeIsolated { setUp() }
     super.awakeFromNib()
+    MainActor.assumeIsolated { setUp() }
+  }
+
+  func configureTitlebar() {
+    // Apply after nib loading and again after Flutter's launch setup, which
+    // assigns the application name to the native window title.
+    styleMask.insert(.fullSizeContentView)
+    titleVisibility = .hidden
+    titlebarAppearsTransparent = true
+    if #available(macOS 11.0, *) {
+      titlebarSeparatorStyle = .none
+    }
   }
 
   private func setUp() {
@@ -268,12 +279,7 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
     // Let Flutter fill the title area while retaining the native window controls.
-    titleVisibility = .hidden
-    titlebarAppearsTransparent = true
-    styleMask.insert(.fullSizeContentView)
-    if #available(macOS 11.0, *) {
-      titlebarSeparatorStyle = .none
-    }
+    configureTitlebar()
     // Start with enough space for the media library and connection dialogs,
     // while fitting smaller laptop displays without opening off-screen.
     let visibleFrame = self.screen?.visibleFrame ?? NSScreen.main?.visibleFrame

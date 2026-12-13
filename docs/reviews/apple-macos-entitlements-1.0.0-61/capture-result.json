@@ -1,0 +1,64 @@
+{
+  "target": "macos",
+  "device": "Mac (macOS 27.2.1)",
+  "kind": "macos-desktop",
+  "plan": "/Users/zyl/codes/mygithub/openplayx/openplayx/docs/reviews/apple-macos-entitlements-1.0.0-61/capture-plan.json",
+  "done": true,
+  "error": null,
+  "seconds": 85,
+  "shots": [
+    {
+      "name": "01-settings",
+      "file": "macos/01-settings.png",
+      "theme": "light",
+      "logical": [
+        1280.0,
+        800.0
+      ]
+    },
+    {
+      "name": "02-web-playback",
+      "file": "macos/02-web-playback.png",
+      "theme": "light",
+      "logical": [
+        1280.0,
+        800.0
+      ]
+    },
+    {
+      "name": "03-camera-device-pairing",
+      "file": "macos/03-camera-device-pairing.png",
+      "theme": "light",
+      "logical": [
+        1280.0,
+        800.0
+      ]
+    },
+    {
+      "name": "04-camera-connector-pairing",
+      "file": "macos/04-camera-connector-pairing.png",
+      "theme": "light",
+      "logical": [
+        1280.0,
+        800.0
+      ]
+    }
+  ],
+  "failedSteps": [
+    {
+      "index": 7,
+      "step": {
+        "back": true
+      },
+      "error": "Bad state: nothing to go back from"
+    },
+    {
+      "index": 27,
+      "step": {
+        "waitFor": "sync-space-onboarding",
+        "timeoutMs": 20000
+      },
+      "error": "Bad state: no tappable key sync-space-onboarding (0 in tree; )"
+    }
+  ]
+}

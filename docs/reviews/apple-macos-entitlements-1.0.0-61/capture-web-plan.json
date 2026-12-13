@@ -1,0 +1,58 @@
+{
+  "startDelayMs": 3000,
+  "settleTimeoutMs": 7000,
+  "shotDelayMs": 400,
+  "steps": [
+    {
+      "language": "en"
+    },
+    {
+      "theme": "light"
+    },
+    {
+      "waitFor": "nav-home",
+      "timeoutMs": 60000,
+      "required": true
+    },
+    {
+      "tap": "nav-settings"
+    },
+    {
+      "tap": "settings-web-playback",
+      "required": true
+    },
+    {
+      "waitMs": 2000
+    },
+    {
+      "tap": "web-playback-toggle",
+      "required": true
+    },
+    {
+      "waitForText": "Browser address",
+      "timeoutMs": 15000
+    },
+    {
+      "shot": "05-web-playback-running"
+    },
+    {
+      "tap": "web-playback-toggle",
+      "required": true
+    },
+    {
+      "waitForText": "Service is off",
+      "required": true
+    },
+    {
+      "tap": "settings-space"
+    },
+    {
+      "waitFor": "sync-space-create",
+      "timeoutMs": 20000,
+      "required": true
+    },
+    {
+      "shot": "06-demo-space-disconnected"
+    }
+  ]
+}

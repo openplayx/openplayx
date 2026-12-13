@@ -19,12 +19,14 @@ class AppPage extends StatelessWidget {
     this.actions = const [],
     this.trailing = const [],
     this.bottomSafeArea = true,
+    this.showBackButton = true,
     required this.pageContext,
   });
   final Widget title, body;
 
   /// Disable for scrollable bodies that paint behind the floating tab bar.
   final bool bottomSafeArea;
+  final bool showBackButton;
   final PageContextData pageContext;
 
   /// Height of the header row (title, back button and header controls).
@@ -104,7 +106,8 @@ class AppPage extends StatelessWidget {
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        if (Navigator.of(context).canPop())
+                                        if (showBackButton &&
+                                            Navigator.of(context).canPop())
                                           Tooltip(
                                             message: MaterialLocalizations.of(
                                               context,

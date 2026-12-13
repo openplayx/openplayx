@@ -1,0 +1,17 @@
+OpenPlayX for macOS — entitlement feature locations
+
+Camera-device-pairing.png
+Settings > Sharing & Sync > Devices and viewing groups > Connect a device.
+The “Scan the new device QR code” button opens the camera scanner.
+
+Camera-connector-pairing.png
+Settings > Sharing & Sync > Connection management > Bind a Connector.
+The “Scan Connector QR code” button opens the camera scanner.
+
+Network-web-playback.png
+Settings > Web playback, showing the service switch, network-interface selector and shared-folder controls. The service is off in this screenshot. To test it, reviewers should enable it on their own Mac, then use the browser address and short-lived pairing code displayed by the app.
+
+Screenshot provenance
+These are real macOS app screenshots exported from the Flutter rendering layer in a current debug build. The QR-pairing pages, Web playback page/service, local media gateway, English labels, and release entitlement configuration were compared with the source commit used for the submitted 1.0.0 (61) build (8b0b246c3c) and are unchanged. The screenshots were not captured directly from binary 61.
+
+These screenshots illustrate the feature locations. They do not claim a completed camera scan, second-device pairing, or browser playback test. The review reply includes steps for testing those functions.
