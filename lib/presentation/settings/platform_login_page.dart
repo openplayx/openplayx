@@ -215,7 +215,7 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                           ? null
                           : () async {
                               final email = await widget.register!();
-                              if (email != null && mounted) {
+                              if (email != null && context.mounted) {
                                 if (widget.registrationSignsIn) {
                                   Navigator.of(context).pop(true);
                                   return;

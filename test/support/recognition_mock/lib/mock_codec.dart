@@ -41,10 +41,13 @@ Object matchingEvidence(dynamic e) => {
   for (final entry in evidenceData(e).entries)
     if (entry.key != 'evidence') entry.key: entry.value,
 };
-Object candidateData(dynamic c) => {
-  'title': c.title,
-  'fields': {
-    for (final key in ['originalTitle', 'year', 'popularity', 'ratings'])
-      if (c.fields.containsKey(key)) key: c.fields[key],
-  },
-};
+Object candidateData(dynamic c) {
+  final fields = c.fields as Map<String, Object?>;
+  return {
+    'title': c.title,
+    'fields': {
+      for (final key in ['originalTitle', 'year', 'popularity', 'ratings'])
+        if (fields.containsKey(key)) key: fields[key],
+    },
+  };
+}

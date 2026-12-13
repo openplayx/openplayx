@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'sync_space_page.dart';
@@ -103,7 +105,9 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
     super.initState();
     _status = widget.initial;
     _start();
-    if (widget.space != null && !widget.recover && _status == null) _load();
+    if (widget.space != null && !widget.recover && _status == null) {
+      unawaited(_load());
+    }
   }
 
   Future<void> _load() async {

@@ -140,7 +140,7 @@ class RecognitionMatcher {
       final index = (call as List).first as int;
       calls.add([index, await alternativeTitles(candidates[index])]);
     }
-    for (final variant in variants.cast<Map>()) {
+    for (final variant in variants.cast<Map<Object?, Object?>>()) {
       if (jsonEncode(canonical(variant['calls'])) ==
           jsonEncode(canonical(calls))) {
         return _candidate(candidates, variant['result']);
