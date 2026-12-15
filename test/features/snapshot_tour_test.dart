@@ -161,6 +161,7 @@ void main() {
     final root = Directory.systemTemp.createTempSync('opx_page_discovery');
     addTearDown(() => root.deleteSync(recursive: true));
     final events = <Map<String, dynamic>>[];
+    final transitions = <(String, String, String)>[];
     final failures = <String>[];
     final preparedAtShot = <bool>[];
     var prepared = false;
@@ -169,6 +170,16 @@ void main() {
     debugPrint = (message, {wrapWidth}) {
       if (message?.startsWith('${SnapshotTour.marker}_STEP_FAILED ') == true) {
         failures.add(message!);
+      }
+      if (message?.startsWith('${SnapshotTour.marker}_TRANSITION ') == true) {
+        final data = jsonDecode(
+          utf8.decode(base64Decode(message!.split(' ').last)),
+        ) as Map<String, dynamic>;
+        transitions.add((
+          data['from'] as String,
+          data['to'] as String,
+          data['kind'] as String,
+        ));
       }
       if (message?.startsWith('${SnapshotTour.marker} ') != true) return;
       final data = jsonDecode(
@@ -187,6 +198,7 @@ void main() {
 
     Future<List<String>> capture({required bool newPage}) async {
       events.clear();
+      transitions.clear();
       preparedAtShot.clear();
       prepared = false;
       preparedFiles = null;
@@ -210,7 +222,11 @@ void main() {
                     prepared = true;
                   },
                   child: selected != 0
-                      ? const Text('New tab')
+                      ? SnapshotPageLink(
+                          id: 'settings',
+                          open: () => duplicateCalls++,
+                          child: const Text('New tab'),
+                        )
                       : Column(
                           children: [
                             SnapshotPageLink(
@@ -293,6 +309,20 @@ void main() {
       expect(failures, isEmpty);
       expect(preparedFiles, newPage ? {'sample.mp4': 'test-fixture'} : isNull);
       expect(preparedAtShot, everyElement(newPage));
+      expect(
+        transitions,
+        unorderedEquals([
+          ('home', 'settings', 'open'),
+          ('home', 'inline-editor', 'open'),
+          ('inline-editor', 'inline-child', 'open'),
+          if (newPage) ...[
+            ('home', 'new-tab', 'tab'),
+            ('new-tab', 'home', 'tab'),
+            ('settings', 'new-page', 'open'),
+            ('new-tab', 'settings', 'open'),
+          ],
+        ]),
+      );
       return [for (final event in events) event['name'] as String];
     }
 

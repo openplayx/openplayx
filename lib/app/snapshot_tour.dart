@@ -38,6 +38,8 @@ import '../presentation/shared/adaptive/snapshot_navigation.dart';
 /// the host creates `<ackDir>/ack-<seq>` (or `ackTimeoutMs` passes). A step that cannot run
 /// prints `OPX_SNAPSHOT_STEP_FAILED` and the tour continues, so one missing
 /// page never hides the others; `"optional": true` steps fail silently.
+/// Automatic discovery reports page links and tab switches via
+/// `OPX_SNAPSHOT_TRANSITION` with `from`, `to`, and `kind`.
 /// `holdPlayerOpen` keeps the player in its loading state and
 /// `pinPlayerControls` stops its controls from auto-hiding. `spaceOverride`
 /// substitutes Space display values (see [SpaceModel.debugDisplayOverride]);
@@ -183,6 +185,16 @@ class _TourRunner {
   }
 
   final _visitedPages = <String>{};
+  final _transitions = <(String, String, String)>{};
+
+  void _recordTransition(String from, String to, String kind) {
+    if (from == to || !_transitions.add((from, to, kind))) return;
+    SnapshotTour._emit('${SnapshotTour.marker}_TRANSITION', {
+      'from': from,
+      'to': to,
+      'kind': kind,
+    });
+  }
 
   SnapshotTabs? get _tabs =>
       _matching((widget) => widget is SnapshotTabs).firstOrNull?.widget
@@ -217,8 +229,12 @@ class _TourRunner {
           _tabs!.select(index);
           await SchedulerBinding.instance.endOfFrame;
         }
-        if (_tabs?.selected != index) {
+        final currentTabs = _tabs;
+        if (currentTabs == null || currentTabs.selected != index) {
           throw StateError('tab selection did not change');
+        }
+        for (final destination in currentTabs.tabs) {
+          _recordTransition(id, destination, 'tab');
         }
         await _visitPage(id);
       } catch (error) {
@@ -244,22 +260,24 @@ class _TourRunner {
     // change during the tour, and mounted widgets may have been replaced.
     final attempted = <String>{};
     while (true) {
-      final element = _matching((widget) => widget is SnapshotPageLink)
-          .where((element) => _pageLinkInScope(element, route, content))
-          .where((element) {
-            final link = element.widget as SnapshotPageLink;
-            return link.open != null &&
-                !_visitedPages.contains(link.id) &&
-                !attempted.contains(link.id);
-          })
-          .firstOrNull;
-      if (element == null) return;
-      final link = element.widget as SnapshotPageLink;
-      attempted.add(link.id);
+      SnapshotPageLink? nextLink;
+      for (final element in _matching((widget) => widget is SnapshotPageLink)) {
+        final link = element.widget as SnapshotPageLink;
+        if (link.open == null || !_pageLinkInScope(element, route, content)) {
+          continue;
+        }
+        if (_visitedPages.contains(link.id)) {
+          _recordTransition(id, link.id, 'open');
+        } else if (!attempted.contains(link.id)) {
+          nextLink ??= link;
+        }
+      }
+      if (nextLink == null) return;
+      attempted.add(nextLink.id);
       try {
-        await _openPage(link, content);
+        await _openPage(id, nextLink, content);
       } catch (error) {
-        _reportPageFailure(link.id, error);
+        _reportPageFailure(nextLink.id, error);
       }
     }
   }
@@ -311,7 +329,11 @@ class _TourRunner {
     return current;
   }
 
-  Future<void> _openPage(SnapshotPageLink link, Element? parentContent) async {
+  Future<void> _openPage(
+    String from,
+    SnapshotPageLink link,
+    Element? parentContent,
+  ) async {
     if (!RegExp(r'^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$').hasMatch(link.id)) {
       throw ArgumentError.value(link.id, 'id', 'invalid snapshot page ID');
     }
@@ -335,6 +357,7 @@ class _TourRunner {
           }
         }
         if (openedRoute != null) {
+          _recordTransition(from, link.id, 'open');
           await _visitPage(link.id, route: openedRoute);
           return;
         }
@@ -355,6 +378,7 @@ class _TourRunner {
           if (closeInline == null) {
             throw StateError('inline page has no way back');
           }
+          _recordTransition(from, link.id, 'open');
           await _visitPage(link.id, content: content);
           return;
         }
