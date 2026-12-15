@@ -2215,6 +2215,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plPictureAndSound => 'Picture & sound';
 
   @override
+  String get plInvertColors => 'Invert colors';
+
+  @override
+  String get plInvertColorsOn => 'On';
+
+  @override
+  String get plInvertColorsOff => 'Off';
+
+  @override
+  String get plInvertColorsUnavailable => 'Unavailable';
+
+  @override
+  String get plInvertColorsFailed => 'Could not change video color inversion.';
+
+  @override
   String get plRepeatMode => 'Repeat';
 
   @override

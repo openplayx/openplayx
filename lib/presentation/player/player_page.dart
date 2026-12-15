@@ -51,6 +51,8 @@ import '../shared/foundations/tokens/app_motion.dart';
 import '../shared/foundations/icons/app_icons.dart';
 
 import 'package:flutter/services.dart';
+import 'package:openplayx_media/openplayx_media.dart'
+    show MacOSMpvBackend, MpvBackend, RoutedPlayerBackend;
 import 'package:openplayx_playback/playback.dart';
 
 import '../../data/files/local_media_picker.dart';
@@ -320,6 +322,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _statsOverlay = false;
   bool _advancedTools = false;
   VideoFrameSettings _frame = const VideoFrameSettings();
+  bool _invertCompositedVideo = false;
+  bool _changingColorInversion = false;
   Timer? _clockTimer;
   ({IconData? icon, String text, String? detail})? _osd;
   Timer? _osdTimer;
@@ -1771,6 +1775,65 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Rect _portraitVideoRect(Size screen) =>
       portraitVideoRect(screen, _portraitMargin, _backend.value.videoSize);
 
+  PlayerBackend? get _activeVideoBackend => switch (_backend) {
+    RoutedPlayerBackend routed => routed.inner,
+    final backend => backend,
+  };
+
+  bool get _canFilterVideoLayer => switch (_activeVideoBackend) {
+    MpvBackend() || MacOSMpvBackend() || null => false,
+    LibVlcBackend() => switch (defaultTargetPlatform) {
+      TargetPlatform.windows || TargetPlatform.linux => true,
+      _ => false,
+    },
+    _ => true,
+  };
+
+  bool get _colorsInverted => switch (_activeVideoBackend) {
+    MpvBackend backend => backend.colorsInverted,
+    MacOSMpvBackend backend => backend.colorsInverted,
+    _ => _canFilterVideoLayer && _invertCompositedVideo,
+  };
+
+  bool get _supportsColorInversion =>
+      _activeVideoBackend is MpvBackend ||
+      _activeVideoBackend is MacOSMpvBackend ||
+      _canFilterVideoLayer;
+
+  Future<void> _toggleColorInversion() async {
+    if (!_enabled || _changingColorInversion || !_supportsColorInversion) {
+      return;
+    }
+    final inverted = !_colorsInverted;
+    final apply = switch (_activeVideoBackend) {
+      MpvBackend backend => backend.setColorsInverted,
+      MacOSMpvBackend backend => backend.setColorsInverted,
+      _ => null,
+    };
+    if (apply == null) {
+      setState(() => _invertCompositedVideo = inverted);
+      return;
+    }
+    setState(() => _changingColorInversion = true);
+    try {
+      await apply(inverted);
+    } catch (error) {
+      debugPrint('Could not change video color inversion: $error');
+      if (mounted) {
+        showAppToast(context, l.plInvertColorsFailed, kind: FeedbackKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _changingColorInversion = false);
+    }
+  }
+
+  static const _invertColorsFilter = ColorFilter.matrix([
+    -1, 0, 0, 0, 255, // Red
+    0, -1, 0, 0, 255, // Green
+    0, 0, -1, 0, 255, // Blue
+    0, 0, 0, 1, 0, // Alpha
+  ]);
+
   Widget _video() => LayoutBuilder(
     builder: (context, box) {
       final screen = Size(box.maxWidth, box.maxHeight);
@@ -1785,7 +1848,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       final layout = layoutVideo(area, _backend.value.videoSize, _frame);
       // The same widget structure for every layout and orientation: changing
       // the tree around the native view would recreate it and reload the
-      // media. Only sizes, padding and alignment values change.
+      // media. Update the layout and filter through widget properties.
       final view = OverflowBox(
         alignment: Alignment.center,
         minWidth: 0,
@@ -1797,7 +1860,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           scaleY: layout.scaleY,
           child: SizedBox.fromSize(
             size: layout.size,
-            child: PlayerVideoView(backend: _backend),
+            child: ImageFiltered(
+              enabled: _canFilterVideoLayer && _invertCompositedVideo,
+              imageFilter: _invertColorsFilter,
+              child: PlayerVideoView(backend: _backend),
+            ),
           ),
         ),
       );
@@ -2042,7 +2109,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       id: 'player-retry',
       active: _snapshotRetry,
       close: () => _showSnapshotRetry(false),
-      child: _buildPlayer(),
+      child: SnapshotPageLink(
+        id: 'player-more',
+        open:
+            SnapshotTour.requested &&
+                widget.active &&
+                !_snapshotRetry &&
+                _enabled
+            ? () => _openPanel(PlayerPanel.more)
+            : null,
+        child: SnapshotPageContent(
+          id: 'player-more',
+          active: _panel == PlayerPanel.more,
+          close: _closePanel,
+          child: _buildPlayer(),
+        ),
+      ),
     ),
   );
 

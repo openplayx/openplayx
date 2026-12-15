@@ -34,6 +34,45 @@ void main() {
     return backend;
   }
 
+  testWidgets('more settings toggles video colors without reopening playback', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(430, 932);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final backend = await openPlayer(tester);
+    final view = find.byType(PlayerVideoView);
+    final viewElement = tester.element(view);
+    final filter = find.ancestor(of: view, matching: find.byType(ImageFiltered));
+    expect(tester.widget<ImageFiltered>(filter).enabled, isFalse);
+
+    await tester.tap(find.byTooltip('More playback settings'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('playback-menu-invert-colors'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+
+    for (final inverted in [true, false]) {
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ImageFiltered>(filter).enabled, inverted);
+      expect(
+        find.descendant(of: row, matching: find.text(inverted ? 'On' : 'Off')),
+        findsOneWidget,
+      );
+      expect(tester.element(view), same(viewElement));
+      expect(backend.value.status, PlaybackStatus.playing);
+    }
+    expect(backend.opened, hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   for (final platform in [
     TargetPlatform.macOS,
     TargetPlatform.windows,

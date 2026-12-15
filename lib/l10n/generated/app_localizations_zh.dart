@@ -2114,6 +2114,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPictureAndSound => '画面与声音';
 
   @override
+  String get plInvertColors => '画面反相';
+
+  @override
+  String get plInvertColorsOn => '开启';
+
+  @override
+  String get plInvertColorsOff => '关闭';
+
+  @override
+  String get plInvertColorsUnavailable => '不可用';
+
+  @override
+  String get plInvertColorsFailed => '无法切换画面反相。';
+
+  @override
   String get plRepeatMode => '重复模式';
 
   @override
@@ -8758,6 +8773,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPictureAndSound => '画面与声音';
+
+  @override
+  String get plInvertColors => '画面反相';
+
+  @override
+  String get plInvertColorsOn => '开启';
+
+  @override
+  String get plInvertColorsOff => '关闭';
+
+  @override
+  String get plInvertColorsUnavailable => '不可用';
+
+  @override
+  String get plInvertColorsFailed => '无法切换画面反相。';
 
   @override
   String get plRepeatMode => '重复模式';
@@ -15405,6 +15435,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPictureAndSound => '畫面與聲音';
+
+  @override
+  String get plInvertColors => '畫面反相';
+
+  @override
+  String get plInvertColorsOn => '開啟';
+
+  @override
+  String get plInvertColorsOff => '關閉';
+
+  @override
+  String get plInvertColorsUnavailable => '無法使用';
+
+  @override
+  String get plInvertColorsFailed => '無法切換畫面反相。';
 
   @override
   String get plRepeatMode => '重複模式';

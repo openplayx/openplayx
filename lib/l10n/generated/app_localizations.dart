@@ -4083,6 +4083,36 @@ abstract class AppLocalizations {
   /// **'Picture & sound'**
   String get plPictureAndSound;
 
+  /// No description provided for @plInvertColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert colors'**
+  String get plInvertColors;
+
+  /// No description provided for @plInvertColorsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get plInvertColorsOn;
+
+  /// No description provided for @plInvertColorsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get plInvertColorsOff;
+
+  /// No description provided for @plInvertColorsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get plInvertColorsUnavailable;
+
+  /// No description provided for @plInvertColorsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change video color inversion.'**
+  String get plInvertColorsFailed;
+
   /// No description provided for @plRepeatMode.
   ///
   /// In en, this message translates to:

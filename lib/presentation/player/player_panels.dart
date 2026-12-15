@@ -85,6 +85,7 @@ extension _PlayerPanels on PlayerPageState {
         height: 44,
         onTap: () => _openPanel(PlayerPanel.frame),
       ),
+      _colorInversionRow(),
       if (_backend.supportsDelays)
         PlayerMenuRow(
           icon: AppIcons.audio,
@@ -106,6 +107,21 @@ extension _PlayerPanels on PlayerPageState {
           onTap: () => _openPanel(PlayerPanel.info),
         ),
     ],
+  );
+
+  Widget _colorInversionRow() => PlayerMenuRow(
+    key: const Key('playback-menu-invert-colors'),
+    icon: AppIcons.invertColors,
+    label: l.plInvertColors,
+    value: !_supportsColorInversion
+        ? l.plInvertColorsUnavailable
+        : _colorsInverted
+        ? l.plInvertColorsOn
+        : l.plInvertColorsOff,
+    selected: _colorsInverted,
+    height: 44,
+    enabled: _enabled && _supportsColorInversion && !_changingColorInversion,
+    onTap: _toggleColorInversion,
   );
 
   String get _panelTitle => switch (_panel) {
@@ -580,6 +596,7 @@ extension _PlayerPanels on PlayerPageState {
         label: _zoomLabel,
         onSelected: (zoom) => _setFrame(_frame.copyWith(zoom: zoom)),
       ),
+      _colorInversionRow(),
       PlayerSectionLabel(_displayLabel),
       if (_mobileDisplay)
         PlayerMenuRow(
