@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan a pairing QR code to connect your OpenPlayX sync devices.</string>
+	<string>Scan a QR code to pair another OpenPlayX device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record your voice to transcribe it into an editable AI message.</string>
+	<string>Turn your voice into a message you can edit before sending.</string>
 	<key>com.posthog.posthog.AUTO_INIT</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect to your configured SMB and media servers to browse and play media on your local network.</string>
+	<string>Find and play media from servers on your local network.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -86,6 +86,6 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Select a pairing QR screenshot to approve a device joining your Space.</string>
+	<string>Choose a QR code from your photos to approve a device joining your Space.</string>
 </dict>
 </plist>

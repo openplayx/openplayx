@@ -5,421 +5,718 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/sources/source_manager.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/billing_client.dart';
 import '../../l10n/l10n.dart';
+import '../../data/remote_access/relay_subscription.dart';
+import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import 'billing_shared.dart';
 import 'usage_page.dart';
 
 class BillingPage extends StatelessWidget {
-  const BillingPage({super.key, required this.sources});
+  const BillingPage({
+    super.key,
+    required this.sources,
+    this.space,
+    this.fromMemberLimit = false,
+  });
+
   final SourceManager sources;
+  final SpaceModel? space;
+  final bool fromMemberLimit;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return BillingFrame(
       sources: sources,
+      space: space,
       title: l.billingTitle,
-      builder: (context, client) =>
-          _SubscriptionOptions(client: client, sources: sources),
+      builder: (context, client) {
+        final billing = _BillingView(client);
+        final canManage =
+            !client.readOnly &&
+            (client is SnapshotBillingClient || space?.spaceAdmin != false);
+        final isMember = space?.deviceRole == 'member';
+        void openPlans() => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => _PlanPicker(
+              client: client,
+              space: client is SnapshotBillingClient ? null : space,
+            ),
+          ),
+        );
+        void openUsage() => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => UsagePage(sources: sources, space: space),
+          ),
+        );
+
+        return _BillingScroll(
+          children: [
+            if (fromMemberLimit)
+              _BillingNotice(
+                icon: Icons.people_outline_rounded,
+                text: canManage ? l.billingMemberLimit : l.billingContactAdmin,
+              ),
+            if (billing.currentPlan case final plan?)
+              _PlanOverview(billing: billing, plan: plan, openUsage: openUsage),
+            if (billing.usage.exhausted)
+              _BillingNotice(
+                icon: Icons.data_usage_rounded,
+                text: canManage
+                    ? l.billingQuotaExhausted
+                    : l.billingRelayContactAdmin,
+              ),
+            if (canManage) ...[
+              if (billing.paymentIssue)
+                _BillingNotice(
+                  icon: Icons.credit_card_off_outlined,
+                  text: l.billingPaymentIssue,
+                ),
+              SnapshotPageLink(
+                id: 'billing-plans',
+                open: openPlans,
+                child: ShadButton(
+                  key: const ValueKey('billing-open-plans'),
+                  onPressed: openPlans,
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                  child: Text(l.billingChoosePlan),
+                ),
+              ),
+              if (billing.hasSubscription)
+                ShadButton.outline(
+                  onPressed: client.busy
+                      ? null
+                      : () => _manageSubscription(context, billing, space),
+                  child: Text(l.billingManage),
+                ),
+            ] else
+              Text(
+                isMember ? l.billingContactAdmin : l.billingLoginRequired,
+                style: ShadTheme.of(context).textTheme.muted,
+              ),
+            if (canManage) _BillingLinks(client: client, space: space),
+          ],
+        );
+      },
     );
   }
 }
 
-class _SubscriptionOptions extends StatefulWidget {
-  const _SubscriptionOptions({required this.client, required this.sources});
-  final BillingClient client;
-  final SourceManager sources;
-  @override
-  State<_SubscriptionOptions> createState() => _SubscriptionOptionsState();
+/// Explains a managed Relay denial without losing the media or page in progress.
+Future<bool> showRelayQuotaIfNeeded(
+  BuildContext context,
+  Object error, {
+  required SourceManager sources,
+  required SpaceModel? space,
+}) async {
+  if (error is! RelayApiException || error.code != 'relay_quota_exhausted') {
+    return false;
+  }
+  final l = AppLocalizations.of(context);
+  final viewPlans = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.billingRelayTraffic),
+      content: Text(
+        space?.spaceAdmin == true
+            ? l.billingQuotaExhausted
+            : l.billingRelayContactAdmin,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.close),
+        ),
+        if (space?.spaceAdmin == true)
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.usageViewPlans),
+          ),
+      ],
+    ),
+  );
+  if (viewPlans == true && context.mounted) {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BillingPage(sources: sources, space: space),
+      ),
+    );
+  }
+  return true;
 }
 
-class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
-  String? selectedId;
+typedef _Plan = Map<Object?, Object?>;
+
+class _BillingView {
+  _BillingView(this.client)
+    : summary = client.summary!,
+      entitlement = client.summary!['entitlement'] as _Plan?,
+      plans = (client.summary!['plans'] as List? ?? []).whereType<_Plan>(),
+      mappings = (client.summary!['products'] as List? ?? [])
+          .whereType<_Plan>();
+
+  final BillingClient client;
+  final Map<String, dynamic> summary;
+  final _Plan? entitlement;
+  final Iterable<_Plan> plans, mappings;
+
+  String get currentId => currentPlan?['id'] as String? ?? 'free';
+  _Plan? get currentPlan =>
+      (entitlement?['plan'] as _Plan?) ?? plans.firstOrNull;
+  String? get nextId => (entitlement?['nextPlan'] as _Plan?)?['id'] as String?;
+  String? get periodEnd => entitlement?['end'] as String?;
+  String? get resetDate => (summary['period'] as Map?)?['end'] as String?;
+  int? get memberCount => (summary['memberCount'] as num?)?.toInt();
+  String? get source => entitlement?['source'] as String?;
+  bool get paymentIssue => entitlement?['paymentIssue'] == true;
+  bool get differentStore =>
+      client.provider != null && hasSubscription && source != client.provider;
+  bool get hasSubscription =>
+      const ['apple', 'google', 'stripe'].contains(source);
+  bool get originalChannel =>
+      hasSubscription && (source == 'stripe' || source != client.provider);
+  UsageDisplay get usage =>
+      UsageDisplay.fromPeriod(summary['period'] as _Plan?);
+
+  _Plan? mappingFor(_Plan plan) => mappings
+      .where(
+        (mapping) =>
+            mapping['provider'] == (client.provider ?? 'stripe') &&
+            mapping['planId'] == plan['id'],
+      )
+      .firstOrNull;
+
+  String? price(_Plan plan) {
+    if (plan['id'] == 'free') return null;
+    final mapping = mappingFor(plan);
+    if (mapping == null) return null;
+    if (client.provider != null) return client.productFor(mapping)?.price;
+    final cents = plan['usdCents'] as num?;
+    return cents == null ? null : 'US\$${(cents / 100).toStringAsFixed(2)}';
+  }
+}
+
+class _PlanOverview extends StatelessWidget {
+  const _PlanOverview({
+    required this.billing,
+    required this.plan,
+    required this.openUsage,
+  });
+
+  final _BillingView billing;
+  final _Plan plan;
+  final VoidCallback openUsage;
+
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context),
-        theme = ShadTheme.of(context),
-        c = widget.client,
-        summary = c.summary!,
-        entitlement = summary['entitlement'] as Map<Object?, Object?>?,
-        currentId =
-            (entitlement?['plan'] as Map<Object?, Object?>?)?['id']
-                as String? ??
-            'free',
-        plans = (summary['plans'] as List? ?? [])
-            .whereType<Map<Object?, Object?>>()
-            .toList(),
-        paid = plans.where((p) => p['id'] != 'free').toList(),
-        free = plans.where((p) => p['id'] == 'free').firstOrNull,
-        currentPlan =
-            (entitlement?['plan'] as Map<Object?, Object?>?) ??
-            plans.where((p) => p['id'] == currentId).firstOrNull,
-        periodEnd = entitlement?['end'] as String?,
-            // An App Store downgrade takes effect at renewal; the server reports it.
-            nextPlan =
-            entitlement?['nextPlan'] as Map<Object?, Object?>?,
-        nextId = nextPlan?['id'] as String?;
-    final selected =
-        paid.where((p) => p['id'] == (selectedId ?? currentId)).firstOrNull ??
-        paid.firstOrNull;
-    final id = selected?['id'] as String?,
-        source = entitlement?['source'] as String?,
-        channelSubscription = ['stripe', 'apple', 'google'].contains(source),
-        originalChannel =
-            channelSubscription && (source == 'stripe' || source != c.provider),
-        current = currentId == id,
-        scheduled = nextId != null && nextId == id;
-    final mapping = (summary['products'] as List? ?? [])
-            .whereType<Map<Object?, Object?>>()
-            .where(
-              (m) =>
-                  m['provider'] == (c.provider ?? 'stripe') &&
-                  m['planId'] == id,
-            )
-            .firstOrNull,
-        product = mapping == null ? null : c.productFor(mapping),
-        canBuy =
-            summary['purchasesEnabled'] == true &&
-            mapping != null &&
-            (c.provider == null || product != null);
-    String? price(Map<Object?, Object?> plan) {
-      if (c.provider == null)
-        return 'US\$${((plan['usdCents'] as num) / 100).toStringAsFixed(2)}';
-      final m = (summary['products'] as List? ?? [])
-          .whereType<Map<Object?, Object?>>()
-          .where(
-            (m) => m['provider'] == c.provider && m['planId'] == plan['id'],
-          )
-          .firstOrNull;
-      return m == null ? null : c.productFor(m)?.price;
-    }
-
-    void openUsage() => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => UsagePage(sources: widget.sources),
+    final l = AppLocalizations.of(context);
+    final theme = ShadTheme.of(context);
+    final free = billing.currentId == 'free';
+    final price =
+        billing.hasSubscription &&
+            billing.source != (billing.client.provider ?? 'stripe')
+        ? null
+        : billing.price(plan);
+    final usage = billing.usage;
+    final limit = plan['memberLimit'] as int;
+    final count = billing.memberCount;
+    final end = billing.periodEnd;
+    final reset = billing.resetDate ?? end;
+    return BillingPanel(
+      key: ValueKey(free ? 'billing-free-plan' : 'billing-current-plan'),
+      accent: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.billingCurrentPlan, style: theme.textTheme.muted),
+          const SizedBox(height: 4),
+          Text(
+            billingPlanName(l, billing.currentId),
+            style: theme.textTheme.h2,
+          ),
+          const SizedBox(height: 4),
+          if (free)
+            Text(l.billingNoSubscription, style: theme.textTheme.muted)
+          else if (price != null)
+            Text('$price / ${l.billingMonthly}', style: theme.textTheme.small),
+          const SizedBox(height: 18),
+          BillingMeter(
+            label: l.billingMemberCount,
+            icon: Icons.people_outline_rounded,
+            value: count == null ? l.billingMembers(limit) : '$count / $limit',
+            fraction: count == null || limit <= 0 ? null : count / limit,
+          ),
+          const SizedBox(height: 14),
+          BillingMeter(
+            label: l.billingRelayTraffic,
+            icon: Icons.data_usage_rounded,
+            value: billing.summary['period'] == null
+                ? l.billingMonthlyTraffic(
+                    billingAmount(plan['allowanceBytes'] as num?),
+                  )
+                : l.billingRelayUsage(
+                    billingAmount(usage.used),
+                    billingAmount(usage.total),
+                  ),
+            fraction: usage.total > 0 ? usage.used / usage.total : null,
+          ),
+          const SizedBox(height: 6),
+          Text(_speed(l, plan), style: theme.textTheme.muted),
+          const SizedBox(height: 12),
+          if (reset != null)
+            Text(
+              l.usageRenews(billingDate(context, reset)),
+              style: theme.textTheme.muted,
+            ),
+          if (!free && end != null) ...[
+            const SizedBox(height: 4),
+            Text(switch (billing.entitlement?['autoRenew']) {
+              true => l.billingRenewsOn(billingDate(context, end)),
+              false => l.billingAccessEnds(billingDate(context, end)),
+              _ => l.usageEnds(billingDate(context, end)),
+            }, style: theme.textTheme.muted),
+            if (billing.nextId case final nextId?)
+              Text(
+                key: const ValueKey('billing-next-plan'),
+                l.billingNextPlan(
+                  billingPlanName(l, nextId),
+                  billingDate(context, end),
+                ),
+                style: theme.textTheme.small.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SnapshotPageLink(
+              id: 'billing-usage',
+              open: openUsage,
+              child: ShadButton.link(
+                key: const ValueKey('billing-usage'),
+                padding: EdgeInsets.zero,
+                onPressed: openUsage,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                child: Text(l.usageTitle),
+              ),
+            ),
+          ),
+        ],
       ),
     );
-    Widget usageEntry() => SnapshotPageLink(
-      id: 'billing-usage',
-      open: openUsage,
-      child: ShadButton.link(
-        key: const ValueKey('billing-usage'),
-        padding: EdgeInsets.zero,
-        onPressed: openUsage,
-        trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-        child: Text(l.usageTitle),
-      ),
-    );
+  }
+}
 
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+class _PlanPicker extends StatefulWidget {
+  const _PlanPicker({required this.client, required this.space});
+  final BillingClient client;
+  final SpaceModel? space;
+
+  @override
+  State<_PlanPicker> createState() => _PlanPickerState();
+}
+
+class _PlanPickerState extends State<_PlanPicker> {
+  late String? selectedId = widget.client is SnapshotBillingClient
+      ? 'relay100'
+      : null;
+  bool confirming = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final client = widget.client;
+    final l = AppLocalizations.of(context);
+    final theme = ShadTheme.of(context);
+    return AppPage(
+      title: Text(l.billingChoosePlan),
+      pageContext: const PageContextData(pageType: 'billing-plans'),
+      trailing: [
+        if (client.provider == null)
+          ListenableBuilder(
+            listenable: client,
+            builder: (context, _) => Tooltip(
+              message: l.billingRefresh,
+              child: ShadIconButton.ghost(
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                onPressed: client.busy ? null : client.refresh,
+              ),
+            ),
+          ),
+      ],
+      body: ListenableBuilder(
+        listenable: Listenable.merge([client, widget.space]),
+        builder: (context, _) {
+          if (client.summary == null || widget.space?.spaceAdmin == false) {
+            return BillingMessage(
+              icon: Icons.lock_outline_rounded,
+              text: client.summary == null
+                  ? l.billingLoginRequired
+                  : l.billingContactAdmin,
+            );
+          }
+          final billing = _BillingView(client);
+          final selected = billing.plans
+              .where((plan) => plan['id'] == selectedId)
+              .firstOrNull;
+          final price = selected == null || billing.differentStore
+              ? null
+              : billing.price(selected);
+          final current = selectedId == billing.currentId;
+          final scheduled = selectedId != null && selectedId == billing.nextId;
+          final manage =
+              billing.originalChannel ||
+              selectedId == 'free' && billing.hasSubscription;
+          final canBuy =
+              billing.summary['purchasesEnabled'] == true &&
+              price != null &&
+              billing.mappingFor(selected!) != null;
+          final canContinue =
+              selected != null &&
+              !current &&
+              !scheduled &&
+              (manage || canBuy) &&
+              !client.busy &&
+              !confirming;
+          return Column(
+            children: [
+              BillingStatus(client: client),
+              Expanded(
+                child: _BillingScroll(
                   children: [
-                    Text(l.billingIntro, style: theme.textTheme.muted),
-                    const SizedBox(height: 20),
-                    if (currentId != 'free' && currentPlan != null)
-                      BillingPanel(
-                        key: const ValueKey('billing-current-plan'),
-                        accent: true,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.verified_outlined,
-                                  size: 20,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    billingPlanName(l, currentId),
-                                    style: theme.textTheme.large,
-                                  ),
-                                ),
-                                Text(
-                                  l.billingCurrentPlan,
-                                  style: theme.textTheme.small.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (periodEnd != null && periodEnd.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                '${l.billingExpiry} · ${billingDate(context, periodEnd)}',
-                                style: theme.textTheme.muted,
-                              ),
-                              if (nextId != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  key: const ValueKey('billing-next-plan'),
-                                  l.billingNextPlan(
-                                    billingPlanName(l, nextId),
-                                    billingDate(context, periodEnd),
-                                  ),
-                                  style: theme.textTheme.small.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ],
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 8,
-                              children: [
-                                Text(
-                                  l.billingMonthlyTraffic(
-                                    billingAmount(
-                                      currentPlan['allowanceBytes'] as num?,
-                                    ),
-                                  ),
-                                  style: theme.textTheme.small,
-                                ),
-                                Text(
-                                  l.billingSpeed(
-                                    '${((currentPlan['sessionBytesPerSecond'] as num) / 1e6).toStringAsFixed(0)}',
-                                  ),
-                                  style: theme.textTheme.small,
-                                ),
-                                Text(
-                                  l.billingMembers(
-                                    currentPlan['memberLimit'] as int,
-                                  ),
-                                  style: theme.textTheme.small,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            usageEntry(),
-                          ],
-                        ),
+                    Text(l.billingLocalPlayback, style: theme.textTheme.muted),
+                    if (billing.differentStore)
+                      Text(
+                        l.billingOriginalChannel,
+                        style: theme.textTheme.muted,
                       )
-                    else if (free != null)
-                      BillingPanel(
-                        key: const ValueKey('billing-free-plan'),
-                        accent: true,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    else
+                      Text(l.billingMonthly, style: theme.textTheme.muted),
+                    for (final (title, plans) in [
+                      (
+                        l.billingPlanFree,
+                        billing.plans.where((p) => p['id'] == 'free'),
+                      ),
+                      (
+                        l.billingFamilyPlans,
+                        billing.plans.where(
+                          (p) => (p['id'] as String).startsWith('family'),
+                        ),
+                      ),
+                      (
+                        l.billingRelayTraffic,
+                        billing.plans.where((p) {
+                          final id = p['id'] as String;
+                          return id != 'free' && !id.startsWith('family');
+                        }),
+                      ),
+                    ])
+                      if (plans.isNotEmpty)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.favorite_border_rounded,
-                                  size: 20,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    l.billingPlanFree,
-                                    style: theme.textTheme.large,
+                            if (title != l.billingPlanFree) ...[
+                              Text(title, style: theme.textTheme.large),
+                              const SizedBox(height: 8),
+                            ],
+                            for (final plan in plans)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _PlanOption(
+                                  key: ValueKey('billing-plan-${plan['id']}'),
+                                  title: billingPlanName(
+                                    l,
+                                    plan['id'] as String,
                                   ),
+                                  detail: _benefits(l, plan).join(' · '),
+                                  price: plan['id'] == 'free'
+                                      ? l.billingNoSubscription
+                                      : billing.differentStore
+                                      ? _channelName(billing.source)
+                                      : billing.price(plan) ??
+                                            l.billingPricePending,
+                                  selected: plan['id'] == selectedId,
+                                  current: plan['id'] == billing.currentId,
+                                  onTap: client.busy
+                                      ? null
+                                      : () => setState(
+                                          () =>
+                                              selectedId = plan['id'] as String,
+                                        ),
                                 ),
-                                Text(
-                                  l.billingCurrentPlan,
-                                  style: theme.textTheme.small.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              l.billingFreeDescription,
-                              style: theme.textTheme.muted,
-                            ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 8,
-                              children: [
-                                Text(
-                                  l.billingMonthlyTraffic(
-                                    billingAmount(
-                                      free['allowanceBytes'] as num?,
-                                    ),
-                                  ),
-                                  style: theme.textTheme.small,
-                                ),
-                                Text(
-                                  l.billingSpeed(
-                                    '${((free['sessionBytesPerSecond'] as num) / 1e6).toStringAsFixed(0)}',
-                                  ),
-                                  style: theme.textTheme.small,
-                                ),
-                                Text(
-                                  l.billingMembers(free['memberLimit'] as int),
-                                  style: theme.textTheme.small,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            usageEntry(),
+                              ),
                           ],
                         ),
+                    if (billing.summary['purchasesEnabled'] != true)
+                      Text(
+                        l.billingNotConfigured,
+                        style: theme.textTheme.muted,
                       ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.billingChoosePlan,
-                            style: theme.textTheme.large,
-                          ),
-                        ),
-                        Text(l.billingMonthly, style: theme.textTheme.muted),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    for (final plan in paid)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _PlanOption(
-                          key: ValueKey('billing-plan-${plan['id']}'),
-                          title: billingPlanName(l, plan['id'] as String),
-                          detail:
-                              '${l.billingMembers(plan['memberLimit'] as int)} · ${l.billingMonthlyTraffic(billingAmount(plan['allowanceBytes'] as num?))}',
-                          price: price(plan) ?? l.billingPricePending,
-                          selected: plan['id'] == id,
-                          current: plan['id'] == currentId,
-                          onTap: () =>
-                              setState(() => selectedId = plan['id'] as String),
-                        ),
-                      ),
-                    if (summary['purchasesEnabled'] != true)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          l.billingNotConfigured,
-                          style: theme.textTheme.muted,
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 12,
-                      children: [
-                        if (c.provider != null)
-                          ShadButton.ghost(
-                            onPressed: c.busy ? null : c.restore,
-                            child: Text(l.billingRestore),
-                          ),
-                        if (channelSubscription)
-                          ShadButton.ghost(
-                            onPressed: c.busy ? null : c.manage,
-                            child: Text(l.billingManage),
-                          ),
-                        ShadButton.ghost(
-                          key: const ValueKey('billing-privacy-policy'),
-                          onPressed: () => unawaited(
-                            launchUrl(
-                              _privacyUri(Localizations.localeOf(context)),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                          ),
-                          child: Text(l.billingPrivacyPolicy),
-                        ),
-                        ShadButton.ghost(
-                          key: const ValueKey('billing-terms-of-use'),
-                          onPressed: () => unawaited(
-                            launchUrl(
-                              _termsUri,
-                              mode: LaunchMode.externalApplication,
-                            ),
-                          ),
-                          child: Text(l.billingTermsOfUse),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
+              if (selected != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: theme.colorScheme.border),
+                    ),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SnapshotPageLink(
+                          id: 'billing-confirm',
+                          open: client is SnapshotBillingClient && canContinue
+                              ? () => _confirm(billing, selected, price, manage)
+                              : null,
+                          child: ShadButton(
+                            key: const ValueKey('billing-subscribe'),
+                            onPressed: canContinue
+                                ? () =>
+                                      _confirm(billing, selected, price, manage)
+                                : null,
+                            child: Text(
+                              current
+                                  ? l.billingCurrentPlan
+                                  : scheduled
+                                  ? l.billingScheduledPlan
+                                  : manage
+                                  ? l.billingManage
+                                  : canBuy
+                                  ? l.billingContinue
+                                  : l.billingPricePending,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _confirm(
+    _BillingView billing,
+    _Plan plan,
+    String? price,
+    bool manage,
+  ) async {
+    setState(() => confirming = true);
+    try {
+      final l = AppLocalizations.of(context);
+      final client = widget.client;
+      final id = plan['id'] as String;
+      final channel = _channelName(manage ? billing.source : client.provider);
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(manage ? l.billingManage : l.billingConfirmPlan),
+          scrollable: true,
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  billingPlanName(l, id),
+                  style: ShadTheme.of(dialogContext).textTheme.large,
+                ),
+                if (price != null) Text('$price / ${l.billingMonthly}'),
+                const SizedBox(height: 12),
+                for (final benefit in _benefits(l, plan)) Text(benefit),
+                const SizedBox(height: 16),
+                Text(l.billingChannel(channel)),
+                const SizedBox(height: 8),
+                Text(
+                  id == 'free'
+                      ? l.billingCancelTerms
+                      : billing.hasSubscription
+                      ? l.billingChangeTerms
+                      : l.billingRenewalTerms,
+                ),
+                if (billing.differentStore) Text(l.billingOriginalChannel),
+                if (client.provider != null && !manage)
+                  ShadButton.link(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(l.billingRestore),
+                  ),
+              ],
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l.cancel),
+            ),
+            if (!billing.differentStore)
+              FilledButton(
+                key: const ValueKey('billing-confirm-subscription'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(manage ? l.billingContinue : l.billingBuy),
+              ),
+          ],
         ),
-        if (selected != null)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.background,
-              border: Border(top: BorderSide(color: theme.colorScheme.border)),
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            billingPlanName(l, id),
-                            style: theme.textTheme.small,
-                          ),
-                        ),
-                        Flexible(
-                          child: Wrap(
-                            alignment: WrapAlignment.end,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                price(selected) ?? l.billingPricePending,
-                                style: theme.textTheme.large,
-                              ),
-                              if (price(selected) != null)
-                                Text(
-                                  ' / ${l.billingMonthly}',
-                                  style: theme.textTheme.muted,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    ShadButton(
-                      key: const ValueKey('billing-subscribe'),
-                      onPressed:
-                          c.busy ||
-                              current ||
-                              scheduled ||
-                              !originalChannel && !canBuy
-                          ? null
-                          : originalChannel
-                          ? c.manage
-                          : () => c.buy(id!),
-                      child: Text(
-                        current
-                            ? l.billingCurrentPlan
-                            : scheduled
-                            ? l.billingScheduledPlan
-                            : originalChannel
-                            ? l.billingManage
-                            : canBuy
-                            ? l.billingBuy
-                            : l.billingNotConfigured,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      );
+      if (!mounted || widget.space?.spaceAdmin == false || client.busy) return;
+      if (accepted == true) {
+        if (manage) {
+          await client.manage();
+        } else {
+          final latest = client.summary == null ? null : _BillingView(client);
+          if (latest == null ||
+              id == latest.currentId ||
+              id == latest.nextId ||
+              latest.originalChannel ||
+              latest.price(plan) != price) {
+            return;
+          }
+          await client.buy(id);
+        }
+      } else if (accepted == false) {
+        await client.restore();
+      }
+    } finally {
+      if (mounted) setState(() => confirming = false);
+    }
+  }
+}
+
+Future<void> _manageSubscription(
+  BuildContext context,
+  _BillingView billing,
+  SpaceModel? space,
+) async {
+  final l = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.billingManage),
+      content: Text(
+        '${l.billingChannel(_channelName(billing.source))}\n\n${l.billingManageTerms}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        if (!billing.differentStore)
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.billingContinue),
+          ),
+      ],
+    ),
+  );
+  if (confirmed == true && context.mounted && space?.spaceAdmin != false) {
+    await billing.client.manage();
+  }
+}
+
+String _channelName(String? source) => switch (source) {
+  'apple' => 'App Store',
+  'google' => 'Google Play',
+  _ => 'Stripe',
+};
+
+String _speed(AppLocalizations l, _Plan plan) => l.billingSpeed(
+  ((plan['sessionBytesPerSecond'] as num) / 1e6).toStringAsFixed(0),
+);
+
+List<String> _benefits(AppLocalizations l, _Plan plan) => [
+  l.billingMembers(plan['memberLimit'] as int),
+  l.billingMonthlyTraffic(billingAmount(plan['allowanceBytes'] as num?)),
+  _speed(l, plan),
+];
+
+class _BillingScroll extends StatelessWidget {
+  const _BillingScroll({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(20),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          spacing: 14,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+class _BillingNotice extends StatelessWidget {
+  const _BillingNotice({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => BillingPanel(
+    padding: const EdgeInsets.all(14),
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+class _BillingLinks extends StatelessWidget {
+  const _BillingLinks({required this.client, required this.space});
+  final BillingClient client;
+  final SpaceModel? space;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      children: [
+        if (client.provider != null)
+          ShadButton.link(
+            onPressed: client.busy
+                ? null
+                : () {
+                    if (space?.spaceAdmin != false) unawaited(client.restore());
+                  },
+            child: Text(l.billingRestore),
+          ),
+        ShadButton.link(
+          key: const ValueKey('billing-privacy-policy'),
+          onPressed: () => unawaited(
+            launchUrl(
+              _privacyUri(Localizations.localeOf(context)),
+              mode: LaunchMode.externalApplication,
             ),
           ),
+          child: Text(l.billingPrivacyPolicy),
+        ),
+        ShadButton.link(
+          key: const ValueKey('billing-terms-of-use'),
+          onPressed: () => unawaited(
+            launchUrl(_termsUri, mode: LaunchMode.externalApplication),
+          ),
+          child: Text(l.billingTermsOfUse),
+        ),
       ],
     );
   }
@@ -437,7 +734,7 @@ class _PlanOption extends StatelessWidget {
   });
   final String title, detail, price;
   final bool selected, current;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final t = ShadTheme.of(context),

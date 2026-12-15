@@ -1,6 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+const snapshotTourDefine = String.fromEnvironment('OPENPLAYX_SNAPSHOT_TOUR');
+bool get snapshotTourRequested =>
+    !kReleaseMode && snapshotTourDefine.isNotEmpty;
 
 /// A safe page-opening action that the automatic snapshot tour can invoke.
 /// Keep IDs stable across layouts, locales and representative data records.

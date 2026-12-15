@@ -999,20 +999,38 @@ class SourceManager {
           ResolveRequest(resource, startup: PlaybackStartup.current),
           CallContext.forInstance(resource.instanceId),
         );
-        runtime.streams++;
-        return PlayableStream(
-          stream.uri,
-          startup: stream.startup ?? PlaybackStartup.current,
-          release: () async {
-            try {
-              await stream.release();
-            } finally {
-              runtime.streams--;
-              await runtime.cleanup();
-            }
-          },
-        );
+        return _retainPlaybackStream(runtime, stream);
       }, releaseLate: (stream) => stream.release());
+
+  PlayableStream _retainPlaybackStream(_SourceRuntime runtime, PlayableStream stream) {
+    runtime.streams++;
+    final config = runtime.config;
+    final fallback = stream.fallback;
+    return PlayableStream(
+      stream.uri,
+      startup: stream.startup ?? PlaybackStartup.current,
+      playbackMethod: stream.playbackMethod,
+      // Decoding fallback on a direct source may open a compatible version.
+      // Do not start a second metered session for a remote source.
+      fallback: fallback == null || config.remote != null || config.remoteAccess != null
+          ? null
+          : () => _call(config.id, (current) async {
+                if (!identical(runtime, current)) {
+                  throw PluginException('cancelled', appStrings.errInstanceChanged);
+                }
+                return _retainPlaybackStream(current, await fallback());
+              }, releaseLate: (late) => late.release()),
+      release: () async {
+        try {
+          await stream.release();
+        } finally {
+          runtime.streams--;
+          await runtime.cleanup();
+        }
+      },
+    );
+  }
+
   Future<ResourceRef?> parent(ResourceRef ref) =>
       _call(ref.instanceId, (runtime) async {
         final provider = runtime.provider;

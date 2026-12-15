@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/sources/source_manager.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/billing_client.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 
 String billingPlanName(AppLocalizations l, String? id) => switch (id) {
   'family6' => l.billingPlanFamily6,
@@ -54,11 +56,13 @@ class BillingFrame extends StatefulWidget {
     required this.title,
     required this.builder,
     this.usage = false,
+    this.space,
     this.trailing = const [],
   });
   final SourceManager sources;
   final String title;
   final bool usage;
+  final SpaceModel? space;
   final List<Widget> trailing;
   final Widget Function(BuildContext, BillingClient) builder;
   @override
@@ -79,13 +83,26 @@ class _BillingFrameState extends State<BillingFrame>
   Future<void> _open() async {
     try {
       final remote = await widget.sources.remoteSettings;
-      final spaceId = remote.account.syncSpaceId,
-          account = remote.billingAccount;
+      if (!mounted) return;
+      if (snapshotTourRequested) {
+        client = SnapshotBillingClient(remote.billingAccount);
+        setState(() {});
+        return;
+      }
+      final spaceAccount = remote.account;
+      final spaceId = spaceAccount.syncSpaceId;
+      final payer = remote.billingAccount;
+      final readOnly = widget.space?.spaceAdmin == false || !payer.signedIn;
+      final account = readOnly ? spaceAccount : payer;
       if (spaceId == null || !account.signedIn) {
         if (mounted) setState(() => loginRequired = true);
         return;
       }
-      final next = BillingClient(account, expectedSpaceId: spaceId);
+      final next = BillingClient(
+        account,
+        expectedSpaceId: spaceId,
+        readOnly: readOnly,
+      );
       if (!mounted) {
         next.dispose();
         return;
@@ -105,8 +122,9 @@ class _BillingFrameState extends State<BillingFrame>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && client != null && !client!.busy)
-      unawaited(_reload());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(client?.refresh(includeStore: !widget.usage));
+    }
   }
 
   @override
@@ -119,9 +137,8 @@ class _BillingFrameState extends State<BillingFrame>
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context),
-        c = client,
-        colors = ShadTheme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final c = client;
     return AppPage(
       title: Text(widget.title),
       pageContext: PageContextData(
@@ -129,14 +146,15 @@ class _BillingFrameState extends State<BillingFrame>
       ),
       trailing: [
         ...widget.trailing,
-        if (widget.usage)
-          Tooltip(
-            message: l.billingRefresh,
-            child: ShadIconButton.ghost(
-              icon: const Icon(Icons.refresh_rounded, size: 20),
-              onPressed: c == null || c.busy ? null : _reload,
-            ),
+        Tooltip(
+          message: l.billingRefresh,
+          child: ShadIconButton.ghost(
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            onPressed: c == null || c.busy
+                ? null
+                : () => c.refresh(includeStore: !widget.usage),
           ),
+        ),
       ],
       body: loginRequired
           ? BillingMessage(
@@ -156,44 +174,74 @@ class _BillingFrameState extends State<BillingFrame>
             )
           : Column(
               children: [
-                if (c.busy)
-                  LinearProgressIndicator(
-                    minHeight: 2,
-                    color: colors.primary,
-                    backgroundColor: colors.muted,
-                  ),
-                if (c.errorCode != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        billingError(l, c.errorCode),
-                        style: TextStyle(color: colors.destructive),
-                      ),
-                    ),
-                  ),
-                if (c.errorCode == null && c.restoreNotice != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        key: const ValueKey('billing-restore-notice'),
-                        c.restoreNotice == 'restored'
-                            ? l.billingRestoreDone
-                            : l.billingRestoreNothing,
-                        style: TextStyle(
-                          color: c.restoreNotice == 'restored'
-                              ? colors.primary
-                              : colors.mutedForeground,
-                        ),
-                      ),
-                    ),
-                  ),
+                BillingStatus(client: c),
                 Expanded(child: widget.builder(context, c)),
               ],
             ),
+    );
+  }
+}
+
+class BillingStatus extends StatelessWidget {
+  const BillingStatus({super.key, required this.client});
+  final BillingClient client;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = client;
+    final l = AppLocalizations.of(context);
+    final colors = ShadTheme.of(context).colorScheme;
+    return Column(
+      children: [
+        if (c.busy)
+          LinearProgressIndicator(
+            minHeight: 2,
+            color: colors.primary,
+            backgroundColor: colors.muted,
+          ),
+        if (c.errorCode != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                billingError(l, c.errorCode),
+                style: TextStyle(color: colors.destructive),
+              ),
+            ),
+          ),
+        if (c.errorCode == null && c.restoreNotice != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                key: const ValueKey('billing-restore-notice'),
+                c.restoreNotice == 'restored'
+                    ? l.billingRestoreDone
+                    : l.billingRestoreNothing,
+                style: TextStyle(
+                  color: c.restoreNotice == 'restored'
+                      ? colors.primary
+                      : colors.mutedForeground,
+                ),
+              ),
+            ),
+          ),
+        if (c.errorCode == null &&
+            c.restoreNotice == null &&
+            (c.purchasePending || c.purchaseConfirmed))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                c.purchasePending ? l.billingProcessing : l.billingConfirmed,
+                style: TextStyle(color: colors.primary),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -254,4 +302,122 @@ class BillingMessage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class BillingMeter extends StatelessWidget {
+  const BillingMeter({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.value,
+    this.fraction,
+  });
+  final String label, value;
+  final IconData icon;
+  final double? fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 17, color: colors.mutedForeground),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: theme.textTheme.small)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                value,
+                style: theme.textTheme.small.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.end,
+              ),
+            ),
+          ],
+        ),
+        if (fraction case final fraction?) ...[
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: fraction.clamp(0, 1),
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(4),
+              color: colors.primary,
+              backgroundColor: colors.primary.withValues(alpha: .13),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The screenshot tour uses a local example and never calls a payment channel.
+class SnapshotBillingClient extends BillingClient {
+  SnapshotBillingClient(super.account)
+    : super(expectedSpaceId: 'snapshot-space', providerOverride: 'apple') {
+    final plans = [
+      for (final (id, cents, members, gb, speed) in [
+        ('free', 0, 2, 2, 1),
+        ('family6', 199, 6, 10, 2),
+        ('family12', 399, 12, 10, 2),
+        ('relay30', 799, 12, 30, 5),
+        ('relay100', 1299, 12, 100, 5),
+        ('relay500', 4499, 12, 500, 5),
+      ])
+        {
+          'id': id,
+          'usdCents': cents,
+          'memberLimit': members,
+          'allowanceBytes': gb * 1000000000,
+          'sessionBytesPerSecond': speed * 1000000,
+        },
+    ];
+    const end = '2027-01-01T00:00:00Z';
+    summary = {
+      'spaceId': expectedSpaceId,
+      'memberCount': 3,
+      'entitlement': {
+        'source': 'apple',
+        'plan': plans[3],
+        'end': end,
+        'autoRenew': true,
+      },
+      'period': {'grantedBytes': 30e9, 'usedBytes': 18e9, 'end': end},
+      'plans': plans,
+      'purchasesEnabled': true,
+      'products': [
+        for (final plan in plans.skip(1))
+          {'provider': provider, 'planId': plan['id'], 'productId': plan['id']},
+      ],
+    };
+    storeProducts = [
+      for (final plan in plans.skip(1))
+        ProductDetails(
+          id: plan['id'] as String,
+          title: plan['id'] as String,
+          description: '',
+          price: 'US\$${((plan['usdCents'] as int) / 100).toStringAsFixed(2)}',
+          rawPrice: (plan['usdCents'] as int) / 100,
+          currencyCode: 'USD',
+        ),
+    ];
+  }
+
+  @override
+  Future<void> load({bool includeStore = true}) async {}
+
+  @override
+  Future<void> buy(String planId) async {}
+
+  @override
+  Future<void> restore() async {}
+
+  @override
+  Future<void> manage() async {}
 }

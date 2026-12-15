@@ -2,17 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/sources/source_manager.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
 import 'billing_shared.dart';
 
 class UsagePage extends StatelessWidget {
-  const UsagePage({super.key, required this.sources});
+  const UsagePage({
+    super.key,
+    required this.sources,
+    this.space,
+    this.openPlans,
+  });
   final SourceManager sources;
+  final SpaceModel? space;
+  final VoidCallback? openPlans;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return BillingFrame(
       sources: sources,
+      space: space,
       title: l.usageTitle,
       usage: true,
       builder: (context, c) {
@@ -21,6 +30,9 @@ class UsagePage extends StatelessWidget {
             p = summary['period'] as Map?,
             e = summary['entitlement'] as Map?,
             plan = e?['plan'] as Map?,
+            count = summary['memberCount'] as num?,
+            limit = plan?['memberLimit'] as int?,
+            reset = (p?['end'] ?? e?['end']) as String?,
             shown = UsageDisplay.fromPeriod(p),
             used = shown.used,
             total = shown.total,
@@ -101,80 +113,44 @@ class UsagePage extends StatelessWidget {
                             l.usageUsed(billingAmount(used)),
                             style: t.textTheme.small,
                           ),
-                          if (e?['end'] != null) ...[
-                            const SizedBox(height: 20),
-                            Divider(
-                              height: 1,
-                              color: t.colorScheme.primary.withValues(
-                                alpha: .15,
+                          if (reset != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              l.usageRenews(billingDate(context, reset)),
+                              style: t.textTheme.muted,
+                            ),
+                          ],
+                          if (shown.exhausted) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              space?.deviceRole == 'member'
+                                  ? l.billingRelayContactAdmin
+                                  : l.billingQuotaExhausted,
+                              style: t.textTheme.muted,
+                            ),
+                            if (openPlans != null && space?.spaceAdmin == true)
+                              ShadButton.link(
+                                onPressed: openPlans,
+                                child: Text(l.usageViewPlans),
                               ),
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 15,
-                                  color: t.colorScheme.mutedForeground,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    e?['source'] == 'free'
-                                        ? l.usageRenews(
-                                            billingDate(
-                                              context,
-                                              e!['end'] as String,
-                                            ),
-                                          )
-                                        : l.usageEnds(
-                                            billingDate(
-                                              context,
-                                              e!['end'] as String,
-                                            ),
-                                          ),
-                                    style: t.textTheme.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ],
                         ],
                       ),
                     ),
                   const SizedBox(height: 16),
-                  BillingPanel(
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.people_outline_rounded,
-                          size: 22,
-                          color: t.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                billingPlanName(l, plan?['id'] as String?),
-                                style: t.textTheme.small.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (plan != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${l.billingMembers(plan['memberLimit'] as int)} · ${l.billingSpeed('${((plan['sessionBytesPerSecond'] as num) / 1e6).toStringAsFixed(0)}')}',
-                                  style: t.textTheme.muted,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
+                  if (limit != null)
+                    BillingPanel(
+                      child: BillingMeter(
+                        label: l.billingMemberCount,
+                        icon: Icons.people_outline_rounded,
+                        value: count == null
+                            ? l.billingMembers(limit)
+                            : '${count.toInt()} / $limit',
+                        fraction: count == null || limit <= 0
+                            ? null
+                            : count / limit,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 24),
                   Text(l.usageScope, style: t.textTheme.muted),
                 ],

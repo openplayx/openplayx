@@ -56,12 +56,12 @@
     </dict>
   </dict>
   <key>com.posthog.posthog.AUTO_INIT</key><false/>
-  <key>NSMicrophoneUsageDescription</key><string>Record voice input using a connected continuity microphone.</string>
-  <key>NSCameraUsageDescription</key><string>Connect your iPhone or iPad as a continuity input device.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Use the microphone on your connected iPhone or iPad for voice input.</string>
+  <key>NSCameraUsageDescription</key><string>Use your iPhone or iPad as a camera for OpenPlayX.</string>
   <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.openplayx.client.metadata</string></array>
   <key>UIBackgroundModes</key><array><string>processing</string><string>audio</string></array>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>OpenPlayX connects to your media servers and network storage.</string>
+  <string>Connect to your media servers and network storage.</string>
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
   <key>UIMainStoryboardFile</key>

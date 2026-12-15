@@ -730,7 +730,8 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 }
 
 class SyncSpaceApprovePage extends StatefulWidget {
-  const SyncSpaceApprovePage({super.key, required this.space});
+  const SyncSpaceApprovePage({super.key, required this.space, this.openPlans});
+  final VoidCallback? openPlans;
   final SpaceModel space;
   @override
   State<SyncSpaceApprovePage> createState() => _SyncSpaceApprovePageState();
@@ -762,6 +763,7 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
         space: widget.space,
         pair: pair,
         snapshotPreview: snapshotPreview,
+        openPlans: widget.openPlans,
       ),
     ),
   );

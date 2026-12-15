@@ -170,7 +170,7 @@ void main() {
   );
 
   testWidgets(
-    'retry opens the same local file without showing the picker again',
+    'diagnostics retries the same local file without showing the picker again',
     (tester) async {
       final backend = FakeBackend()..fail = true;
       var picks = 0;
@@ -188,9 +188,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
       await tester.pumpAndSettle();
-      expect(find.text('播放操作失败，请重新打开媒体文件。'), findsOneWidget);
+      expect(find.text('播放失败，请重新打开。'), findsOneWidget);
+      expect(find.byKey(const Key('player-control-bar')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('player-retry')).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('player-diagnose')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('diagnostics-recheck-media')), findsOneWidget);
       backend.fail = false;
-      await tester.tap(find.byKey(const ValueKey('player-retry')));
+      final retry = find.text('返回并重试播放');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+
       await tester.pumpAndSettle();
       expect(backend.value.status, PlaybackStatus.playing);
       expect(picks, 1);

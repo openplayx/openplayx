@@ -94,8 +94,12 @@ class _Billing {
       portal = 'https://billing.stripe.com/p/session';
   Map<String, dynamic> verification = {'status': 'review_required'};
   bool failLoad = false;
+  int summaryReads = 0;
+  int? activeAfterRead;
   Future<http.Response> _request(http.Request request) async {
     if (request.url.path.endsWith('/me')) {
+      summaryReads++;
+      final paid = activeAfterRead != null && summaryReads >= activeAfterRead!;
       if (failLoad)
         return http.Response(
           '{"error":{"code":"billing_temporarily_unavailable"}}',
@@ -105,7 +109,10 @@ class _Billing {
         jsonEncode({
           'spaceId': 'space_a',
           'purchasesEnabled': true,
-          'entitlement': {'source': source},
+          'entitlement': {
+            'source': paid ? 'stripe' : source,
+            if (paid) 'plan': {'id': 'relay30'},
+          },
           'products': [
             {'provider': 'apple', 'productId': 'relay30'},
             {'provider': 'google', 'productId': 'relay30'},
@@ -299,6 +306,33 @@ void main() {
       expect(f.store.restored, 0);
     },
   );
+  test(
+    'Stripe return waits for the server without starting another checkout',
+    () async {
+      final f = _Billing('stripe');
+      addTearDown(f.close);
+      final delay = BillingClient.checkoutCheckDelay;
+      BillingClient.checkoutCheckDelay = Duration.zero;
+      addTearDown(() => BillingClient.checkoutCheckDelay = delay);
+      await f.client.load();
+      await f.client.buy('relay30');
+      expect(f.client.purchasePending, isTrue);
+      expect(f.client.purchaseConfirmed, isFalse);
+
+      await f.client.refresh();
+      expect(f.summaryReads, 5);
+      expect(f.client.purchaseConfirmed, isFalse);
+      expect(f.client.busy, isFalse);
+
+      f.activeAfterRead = f.summaryReads + 2;
+      await Future.wait([f.client.refresh(), f.client.refresh()]);
+      expect(f.summaryReads, 7);
+      expect(f.client.purchaseConfirmed, isTrue);
+      expect(f.client.purchasePending, isFalse);
+      expect(launched, hasLength(1));
+    },
+  );
+
   test('subscriptions are managed in their original store rather than another billing channel', () async {
     for (final provider in ['apple', 'google']) {
       final f = _Billing(provider);

@@ -22,5 +22,6 @@ void setAppStrings(AppLocalizations strings) => _current = strings;
 String syncFailureText(AppLocalizations l, String code) => switch (code) {
   // The Space's plan no longer covers this member (expired or downgraded).
   'member_sync_paused' => l.syncMemberPaused,
+  'member_limit' => l.billingMemberLimit,
   _ => l.syncFailure(code),
 };

@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "使用 iPhone 或 iPad 作為 OpenPlayX 的相機。";
+NSMicrophoneUsageDescription = "使用已連線的 iPhone 或 iPad 的麥克風輸入語音。";
+NSLocalNetworkUsageDescription = "連線至媒體伺服器和網路儲存裝置。";

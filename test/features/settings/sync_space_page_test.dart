@@ -267,7 +267,7 @@ void main() {
         http.Response('{"error":{"code":"temporarily_unavailable"}}', 503),
       );
       await settle(tester);
-      expect(find.textContaining('暂时无法完成'), findsOneWidget);
+      expect(find.textContaining('请检查网络和输入的密钥或配对码'), findsOneWidget);
       await tester.tap(button);
       await tester.pumpAndSettle();
       await enterPassword(tester);
@@ -354,7 +354,7 @@ void main() {
           expect(registered, isFalse);
           expect(displayed, original);
           expect(rotations, hasLength(1));
-          expect(find.textContaining('暂时无法完成'), findsOneWidget);
+          expect(find.textContaining('请检查网络和输入的密钥或配对码'), findsOneWidget);
         } else {
           expect(paths, [
             '/v1/spaces/recovery/rotate',
@@ -370,7 +370,7 @@ void main() {
             await SpaceCrypto.recoveryProof(displayed.split('.').last),
           );
           expect(displayed, isNot(original));
-          expect(find.textContaining('暂时无法完成'), findsNothing);
+          expect(find.textContaining('请检查网络和输入的密钥或配对码'), findsNothing);
         }
         expect(sync.enabled, isFalse);
         expect(tester.takeException(), isNull);
@@ -490,7 +490,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await settle(tester);
     expect(find.byType(QrImageView), findsNothing);
-    expect(find.text('二维码已过期。请获取新码后重试。'), findsOneWidget);
+    expect(find.text('二维码已过期，请生成新的二维码。'), findsOneWidget);
     final refresh = find.byType(FilledButton);
     await tester.ensureVisible(refresh);
     await tester.tap(refresh);
@@ -583,7 +583,7 @@ void main() {
       await tester.tap(action);
       await settle(tester);
       if (choice == 'new') {
-        expect(find.textContaining('暂时无法完成'), findsOneWidget);
+        expect(find.textContaining('请检查网络和输入的密钥或配对码'), findsOneWidget);
         await tester.ensureVisible(confirm);
         await tester.tap(confirm);
         await settle(tester);

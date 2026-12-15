@@ -271,6 +271,8 @@ class AccountSyncService extends ChangeNotifier {
       _changesAfterRun = false;
   Future<void>? _changesRunning;
   DateTime? _lastSync;
+  String? _lastSyncOwner;
+  DateTime? get lastSyncAt => accountId == _lastSyncOwner ? _lastSync : null;
   static final _random = Random();
   final _clockRequests = <(String, String), Future<void>>{};
   final _discardClockResults = <(String, String)>{};
@@ -658,12 +660,14 @@ class AccountSyncService extends ChangeNotifier {
 
   Future<void> synchronize() {
     if (_closed || !enabled) return Future<void>.value();
+    final owner = accountId;
     return _running ??=
         (() async {
           await _sync();
         })().whenComplete(() {
           _running = null;
           _lastSync = DateTime.now();
+          _lastSyncOwner = owner;
           if (_closed) return;
           notifyListeners();
           _openEvents();
@@ -3231,6 +3235,23 @@ class AccountSyncService extends ChangeNotifier {
   /// Connectors bound to the space (Remote Access).
   List<Map<String, dynamic>> get spaceConnectors => _metaItems('connectors');
 
+  bool get hasConnectorStatus {
+    final owner = accountId;
+    return owner != null && spaceAdmin && store.get(owner, 'meta', 'connectors') != null;
+  }
+
+  Future<void> refreshConnectors() async {
+    final owner = accountId;
+    if (owner == null || !spaceAdmin) return;
+    await _loadSpaceResources(owner, 'connectors');
+  }
+
+  Future<void> _loadSpaceResources(String owner, String kind) async {
+    final items = await account.spaceResources(kind, expectedSpace: owner);
+    checkAccount(owner);
+    if (spaceAdmin) store.put(owner, 'meta', kind, {'items': items});
+  }
+
   /// Media services published by the space's connectors.
   List<Map<String, dynamic>> get spaceServices => _metaItems('services');
 
@@ -3275,11 +3296,7 @@ class AccountSyncService extends ChangeNotifier {
         store.put(owner, 'meta', kind, {'items': <Object?>[]});
         continue;
       }
-      await part(() async {
-        final items = await account.spaceResources(kind, expectedSpace: owner);
-        checkAccount(owner);
-        store.put(owner, 'meta', kind, {'items': items});
-      });
+      await part(() => _loadSpaceResources(owner, kind));
     }
     notifyListeners();
     if (failure != null) throw failure!;

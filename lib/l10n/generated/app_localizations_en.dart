@@ -136,7 +136,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeJoinHint =>
-      'Ask a space admin to scan your code. No account required.';
+      'Ask a space admin to scan your QR code and approve this device. No account needed.';
 
   @override
   String get welcomeShowQr => 'Show QR code';
@@ -156,18 +156,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomePairExpired =>
-      'This QR code has expired. Get a new code to try again.';
+      'This QR code has expired. Get a new one to try again.';
 
   @override
   String get welcomePairDeclined =>
-      'This pairing request is no longer active. Get a new code to try again.';
+      'This pairing request has ended. Get a new code to try again.';
 
   @override
   String get welcomeLibrarySyncing => 'Syncing your shared library…';
 
   @override
   String get welcomeSharedEmptyAdmin =>
-      'There’s no media in this space yet. Add a source to get started.';
+      'No media in this space yet. Add a media source.';
 
   @override
   String get welcomeSharedEmptyMember =>
@@ -177,8 +177,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueWatching => 'Continue watching';
 
   @override
-  String get continueEmpty =>
-      'Unfinished videos will appear here after you start watching.';
+  String get continueEmpty => 'Videos you haven’t finished will appear here.';
 
   @override
   String get recentEmpty =>
@@ -195,14 +194,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyUnavailable =>
-      'This history item\'s resource is unavailable.';
+      'The file from this playback record is unavailable.';
 
   @override
   String get fileUnavailable => 'File unavailable';
 
   @override
   String get historyOpenFailed =>
-      'Could not open this item. Check the file or source connection.';
+      'Couldn’t play this item. Check the file and its source.';
 
   @override
   String get libraryLoadFailed =>
@@ -241,7 +240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanFailedRetained =>
-      'Scan failed. Indexed media is retained; you can retry.';
+      'Scan failed. Previously indexed media stays in the library. Try again.';
 
   @override
   String get localUnavailable => 'Local file unavailable';
@@ -250,14 +249,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchedSuffix => ' · Finished';
 
   @override
-  String get missingOnScan => 'Not found in scan; may be unavailable';
+  String get missingOnScan => 'Last scan couldn’t find this file';
 
   @override
-  String get verifyOnPlay => 'Availability checked on playback';
+  String get verifyOnPlay => 'File availability checked on playback';
 
   @override
   String get chooseVersion =>
-      'Choose a version. Each version keeps its own playback timeline.';
+      'Choose a version. Playback positions are separate.';
 
   @override
   String get season => 'Season';
@@ -308,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteLibraryDescription =>
-      'Remove the library and its memberships. Files, media and favorites are kept.';
+      'This removes the library. Your media, original files, and favorites stay.';
 
   @override
   String get searchLibrary => 'Search library';
@@ -341,10 +340,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rescan => 'Rescan';
 
   @override
-  String get removeBinding => 'Remove binding';
+  String get removeBinding => 'Remove file source';
 
   @override
-  String get removeBindingConfirm => 'Remove scan binding?';
+  String get removeBindingConfirm => 'Remove this file source?';
 
   @override
   String get createFirstLibrary => 'Create your first library';
@@ -353,14 +352,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noMatchingMedia => 'No matching media';
 
   @override
-  String get libraryEmpty => 'No media yet. Add a source scope or rescan.';
+  String get libraryEmpty =>
+      'No media yet. Choose where to scan or scan again.';
 
   @override
   String get browseFailed => 'Could not browse. Check the source and retry.';
 
   @override
   String get scopeDescription =>
-      'Scanning indexes media without downloading it. Choose an authorized folder or server library.';
+      'Choose a folder or server library you can access. Scanning adds media to your library without downloading it.';
 
   @override
   String get parent => 'Parent folder';
@@ -463,11 +463,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanExtensionsHelp =>
-      'Scan selected extensions only. Hidden files are skipped.';
+      'Choose which file extensions to scan. Hidden files are skipped.';
 
   @override
   String get scanExtensionsAllFiles =>
-      'Nothing selected: every file will be kept.';
+      'With none selected, files are scanned regardless of extension.';
 
   @override
   String get scanExtensionsVideo => 'Video';
@@ -618,14 +618,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get playbackCommandFailed => 'Playback failed. Reopen the media file.';
+  String get playbackCommandFailed => 'Couldn’t play this. Try reopening it.';
 
   @override
   String get openFileFailed => 'Could not open the file. Choose again.';
 
   @override
   String get stopPlaybackFailed =>
-      'Could not stop playback. Try going back again.';
+      'Couldn’t stop playback. Try going back again.';
 
   @override
   String get volume => 'Volume';
@@ -665,7 +665,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackFailed =>
-      'Playback failed. Check the file or choose another.';
+      'Couldn’t play this file. Check it or try another.';
 
   @override
   String get boost => 'Temporary 2× · Release to restore';
@@ -686,7 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String metadataProgressLabel(int done, int total) {
-    return 'Scraping $done/$total';
+    return 'Finding media info $done/$total';
   }
 
   @override
@@ -706,17 +706,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeBindingDescription(int count) {
-    return 'This file source links $count items. Removing it also deletes the file records, playback progress and metadata found only by it; items another file source also found are kept. The original files on your storage are not touched.';
+    return 'This source links $count items. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.';
   }
 
   @override
   String disableSourceDescription(int playing, int running) {
-    return '$playing playing, $running requests. New requests will be rejected. Current playback can finish. Configuration and favorites are kept.';
+    return '$playing playing, $running requests in progress. Playback can finish. This source stops accepting new requests. Settings, favorites, and generated files are kept.';
   }
 
   @override
   String deleteSourceDescription(int fileSources, int playing, int running) {
-    return 'Removes this connection\'s configuration and credentials, and its $fileSources file sources with everything they found (file records, playback progress, metadata). The original files on your storage are not touched. $playing playing items and $running requests can finish before connections are released.';
+    return 'This deletes the connection settings, sign-in details, and $fileSources file sources with their file records, progress, and media info. Original files are kept. The $playing active playbacks and $running requests can finish.';
   }
 
   @override
@@ -798,7 +798,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceConnectionFailed => 'Connection failed';
 
   @override
-  String get sourceInitialized => 'Initialized · Awaiting connection test';
+  String get sourceInitialized => 'Ready to test connection';
 
   @override
   String get sourceSaved => 'Saved · Applies on next access';
@@ -895,10 +895,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metadataIdentify => 'Identify / rematch';
 
   @override
-  String get metadataImport => 'Import nearby NFO and artwork';
+  String get metadataImport => 'Import NFO and artwork from this folder';
 
   @override
-  String get metadataRefresh => 'Refresh linked work';
+  String get metadataRefresh => 'Refresh matched details';
 
   @override
   String get metadataSource => 'Field sources';
@@ -932,14 +932,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metadataCandidates => 'Choose a work';
 
   @override
-  String get metadataChooseChildren => 'Choose season / episode';
+  String get metadataChooseChildren => 'Choose a season and episode';
 
   @override
   String get metadataConfirm => 'Confirm this match';
 
   @override
   String get metadataKeepLocks =>
-      'Locked fields and artwork will be retained. Playback progress and resource versions stay intact.';
+      'Locked details, artwork, playback progress, and media versions are kept.';
 
   @override
   String get metadataOverview => 'Overview';
@@ -951,10 +951,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metadataGenres => 'Genres';
 
   @override
-  String get metadataEdit => 'Edit and lock fields';
+  String get metadataEdit => 'Edit and lock details';
 
   @override
-  String get metadataRestore => 'Restore automatic value';
+  String get metadataRestore => 'Use automatic value';
 
   @override
   String get metadataArtwork => 'Choose artwork';
@@ -967,7 +967,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metadataResetDescription =>
-      'Remove imported fields and the work association. User overrides, locked artwork and playback data are retained.';
+      'This removes imported details and the match. Your edits, locked artwork, and playback data are kept.';
 
   @override
   String get metadataClearCache => 'Clear artwork cache';
@@ -983,7 +983,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metadataUnmatched => 'No matching metadata found';
 
   @override
-  String get metadataAwaiting => 'Waiting for your selection';
+  String get metadataAwaiting => 'Choose a match';
 
   @override
   String get metadataCompleted => 'Metadata saved';
@@ -1004,7 +1004,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metadataConflict =>
-      'Work identity conflicts. Choose the correct candidate.';
+      'Media details point to different titles. Choose the right match.';
 
   @override
   String get metadataStale =>
@@ -1022,14 +1022,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The source does not allow reading this attachment.';
 
   @override
-  String get metadataRateLimited =>
-      'TMDB is rate limiting requests. Retry later.';
+  String get metadataRateLimited => 'Too many TMDB requests. Try again later.';
 
   @override
   String get metadataMissingSource => 'Source file missing';
 
   @override
-  String get metadataForgetToken => 'Remove TMDB credential';
+  String get metadataForgetToken => 'Remove TMDB token';
 
   @override
   String get metadataTokenSaved => 'TMDB token saved on this device.';
@@ -1051,7 +1050,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiPrivacyNotice =>
-      'Messages, selected context and tool results are sent to your configured model provider.';
+      'Your messages, selected context, and tool results go to the model provider you set up.';
 
   @override
   String get aiWelcome =>
@@ -1083,7 +1082,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiConfigureFirst =>
-      'Set the API domain, model name and key in model settings first.';
+      'In Model settings, enter the API URL, model name, and API key.';
 
   @override
   String get aiSendFailed =>
@@ -1103,11 +1102,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProviderFailed =>
-      'Model request failed. Check credentials, endpoint and model support.';
+      'The model request failed. Check your API key, URL, and model.';
 
   @override
   String get aiInterrupted =>
-      'Interrupted on shutdown; actions will not be replayed.';
+      'The app closed before this finished. Actions won’t run again.';
 
   @override
   String aiTokenUsage(int count) {
@@ -1122,7 +1121,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'OpenAI-compatible API. Keys are stored on this device.';
 
   @override
-  String get aiEndpoint => 'API domain';
+  String get aiEndpoint => 'API URL';
 
   @override
   String get aiModel => 'Model name';
@@ -1134,7 +1133,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiKeyRequired => 'Enter an API key';
 
   @override
-  String get aiKeySaved => 'Key saved; leave blank to keep it';
+  String get aiKeySaved => 'Leave blank to keep the saved key';
 
   @override
   String get aiSaveFailed =>
@@ -1147,7 +1146,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiAuthenticationFailed =>
-      'Authentication failed. Check that the API key and API base URL belong to the same provider.';
+      'Couldn’t authenticate. Check that your API key and URL are from the same provider.';
 
   @override
   String get aiRateLimited => 'Provider rate limit reached. Try again later.';
@@ -1165,21 +1164,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProtocolMismatch =>
-      'The endpoint or model does not support this request. Check connection tests.';
+      'This API URL or model doesn’t support the request. Check the connection test results.';
 
   @override
   String get aiTextToolCall =>
-      'The model returned tool calls as text instead of executing them, even after retrying. Check that the model and endpoint support tool calling.';
+      'The model still returned tool calls as text after retrying. Check whether the model and API support tool calls.';
 
   @override
   String get metadataAutomaticQueued => 'Queued for identification';
 
   @override
   String get metadataAutomaticWaitingConfig =>
-      'Configure a valid TMDB read token for background identification. Local NFO import and playback remain available.';
+      'Add a valid TMDB token to find media info automatically. Local NFO import and playback are still available.';
 
   @override
-  String get metadataAutomaticRetry => 'Retry unfinished identification';
+  String get metadataAutomaticRetry => 'Retry unfinished lookups';
 
   @override
   String metadataAutomaticStatus(
@@ -1188,7 +1187,7 @@ class AppLocalizationsEn extends AppLocalizations {
     int waiting,
     int failed,
   ) {
-    return 'Background metadata: $queued queued · $running running · $waiting awaiting selection · $failed failed';
+    return 'Background lookup · $queued queued · $running checking · $waiting need a choice · $failed failed';
   }
 
   @override
@@ -1211,15 +1210,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'No file sources yet. Add a folder to build your library.';
 
   @override
-  String get removeFileSourceConfirm => 'Delete this file source?';
+  String get removeFileSourceConfirm => 'Remove this file source?';
 
   @override
   String get libraryEmptyNoMedia =>
-      'No media found in your file sources. Rescan or check the folder naming.';
+      'No media found. Scan again or check your file names.';
 
   @override
   String get chooseFolderDescription =>
-      'Open a folder and confirm it as a file source. Media inside is indexed, never downloaded.';
+      'Choose a folder as a file source. Scanning adds media to your library without downloading it.';
 
   @override
   String get confirmFolder => 'Use this folder';
@@ -1386,7 +1385,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remoteProxyMissing(String name) {
-    return '$name (not in the current App configuration)';
+    return '$name (missing from app settings)';
   }
 
   @override
@@ -1435,10 +1434,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add a read access token in Settings → TMDB to search.';
 
   @override
-  String get scrapeManagement => 'Scraped metadata';
+  String get scrapeManagement => 'Imported media info';
 
   @override
-  String get scrapedCount => 'Scraped items';
+  String get scrapedCount => 'Items with imported info';
 
   @override
   String scrapedCountValue(int count) {
@@ -1457,21 +1456,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scrapeLoading => 'Calculating…';
 
   @override
-  String get scrapeClear => 'Clear all scraped metadata';
+  String get scrapeClear => 'Clear imported media info';
 
   @override
   String get scrapeClearHint =>
-      'Deletes metadata fetched from TMDB and NFO files, and cached posters.';
+      'Deletes TMDB and NFO details and cached posters.';
 
   @override
-  String get scrapeClearTitle => 'Clear all scraped metadata?';
+  String get scrapeClearTitle => 'Clear imported media info?';
 
   @override
   String get scrapeClearDescription =>
-      'Metadata fetched from TMDB and NFO files, matches and downloaded posters will be deleted. This cannot be undone. Video files, playback progress, media server metadata and your manual edits are kept. If TMDB is configured, scraping starts again in the background.';
+      'This permanently deletes TMDB and NFO details, matches, and downloaded posters. It keeps video files, playback progress, server-provided details, and your edits. Automatic lookup restarts if TMDB is set up.';
 
   @override
-  String get scrapeCleared => 'All scraped metadata was cleared.';
+  String get scrapeCleared => 'Imported media info cleared.';
 
   @override
   String get scrapeClearFailed => 'Could not clear. Try again later.';
@@ -1484,7 +1483,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Removes oldest downloads when full. Locked images are kept.';
 
   @override
-  String get metadataProgressDone => 'Scraping done';
+  String get metadataProgressDone => 'Media lookup complete';
 
   @override
   String get edit => 'Edit';
@@ -1628,11 +1627,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiConnectionOkNoTools =>
-      'Connected. The tool-call test did not pass; tasks will still attempt registered tools.';
+      'Connected. The tool test failed. Tasks will still try to use the registered tools.';
 
   @override
   String get aiInvalidSettings =>
-      'Enter a valid HTTPS API domain and model name.';
+      'Enter a valid HTTPS API URL and a model name.';
 
   @override
   String get remoteConnectionMode => 'Connection mode';
@@ -1713,15 +1712,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrRangeHint =>
-      'Defaults to the first 60 seconds. Whole episode must be chosen explicitly.';
+      'The first 60 seconds are selected. Choose Whole episode to process it all.';
 
   @override
   String get asrWholeUnavailable =>
-      'Duration unknown: whole-episode processing is not supported.';
+      'The duration is unknown. Choose a range to process.';
 
   @override
   String get asrRangeInvalid =>
-      'Invalid range: the end must be after the start and within the media.';
+      'Choose an end time after the start and within the video’s duration.';
 
   @override
   String asrChannels(int n) {
@@ -1738,7 +1737,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrHttp => 'HTTP service';
 
   @override
-  String get asrNoBackends => 'No recognition backend configured.';
+  String get asrNoBackends => 'Set up a recognition service or model.';
 
   @override
   String get asrChecking => 'Checking…';
@@ -1757,10 +1756,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrExtractOnly => 'Extract audio only';
 
   @override
-  String get asrExtractAndTranscribe => 'Extract and recognise subtitles';
+  String get asrExtractAndTranscribe => 'Extract audio and make subtitles';
 
   @override
-  String get asrStagePreparing => 'Preparing resource';
+  String get asrStagePreparing => 'Preparing media';
 
   @override
   String get asrStageExtracting => 'Extracting audio';
@@ -1772,7 +1771,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrStageQueued => 'Queued';
 
   @override
-  String get asrStageTranscribing => 'Recognising';
+  String get asrStageTranscribing => 'Transcribing speech';
 
   @override
   String get asrStageFormatting => 'Building subtitles';
@@ -1801,7 +1800,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrAudioSize => 'Size';
 
   @override
-  String get asrAudioReused => 'Reused an identical earlier extraction';
+  String get asrAudioReused => 'Using audio from a matching extraction';
 
   @override
   String get asrNoSpeech => 'No speech recognised in this range.';
@@ -1811,7 +1810,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String asrPartialResult(String start, String end) {
-    return 'Partial: $start – $end (not the whole episode)';
+    return 'Selected range: $start – $end';
   }
 
   @override
@@ -1824,16 +1823,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrExported => 'Exported.';
 
   @override
-  String get asrSaved =>
-      'Saved. Choose it in the player\'s subtitle list (marked “Recognised”).';
+  String get asrSaved => 'Saved. Look for “Recognised” in the subtitle list.';
 
   @override
   String get asrSavedPartial =>
-      'Saved (partial range). Choose it in the player\'s subtitle list (marked “Recognised”).';
+      'Saved this range. Look for “Recognised” in the subtitle list.';
 
   @override
   String get asrSaveHint =>
-      'Unsaved results are discarded when you leave. Saving adds a new subtitle record; it never replaces existing subtitles or changes playback by itself.';
+      'Save before leaving to keep a new subtitle. Existing subtitles and playback stay the same.';
 
   @override
   String get asrTaskId => 'Task ID';
@@ -1864,7 +1862,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String asrWholeBody(String duration, String size) {
-    return 'Duration $duration, about $size of audio. Recognition can take a long time.';
+    return 'Duration $duration, about $size of audio. This may take a while.';
   }
 
   @override
@@ -1877,7 +1875,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrUploadInsecure =>
-      'This service uses plain HTTP: the audio is not encrypted in transit.';
+      'This service uses HTTP, so your audio travels unencrypted.';
 
   @override
   String get asrUploadAllow => 'Allow upload';
@@ -1886,7 +1884,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrUploadAuthorized => 'uploads allowed';
 
   @override
-  String get asrErrorNoAudio => 'This resource has no audio track.';
+  String get asrErrorNoAudio => 'This file has no audio track.';
 
   @override
   String get asrErrorDurationUnknown => 'Duration unknown.';
@@ -1896,13 +1894,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrErrorEngineUnavailable =>
-      'This build has no on-device recognizer.';
+      'On-device recognition is unavailable here.';
 
   @override
-  String get asrErrorUnreachable => 'Service unreachable.';
+  String get asrErrorUnreachable => 'Couldn’t reach the service.';
 
   @override
-  String get asrErrorUnauthorized => 'Service rejected the credentials.';
+  String get asrErrorUnauthorized =>
+      'The service couldn’t sign you in. Check your access token.';
 
   @override
   String get asrErrorUploadConsent =>
@@ -1916,14 +1915,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrErrorTrackChanged =>
-      'The file changed; choose the audio track again.';
+      'The file changed. Choose the audio track again.';
 
   @override
   String get asrSettingsTitle => 'Speech recognition';
 
   @override
   String get asrModelFooter =>
-      'Download models manually. Downloads are verified before use.';
+      'Download a model to use it. OpenPlayX checks the file first.';
 
   @override
   String get asrModelDownload => 'Download';
@@ -1942,7 +1941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrModelImportRejected =>
-      'Not a known model file (size/checksum mismatch).';
+      'Unknown model file. Check size or checksum.';
 
   @override
   String get asrModelInstalled => 'Installed';
@@ -2038,7 +2037,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSourceConnection => 'Add connection';
 
   @override
-  String get sourcesDescription => 'Connect your storage. Organize your media.';
+  String get sourcesDescription => 'Connect a server, cloud drive, or folder.';
 
   @override
   String sourceActions(String name) {
@@ -2165,7 +2164,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plJumpToTime => 'Jump to time';
 
   @override
-  String get plJumpToTimeInvalid => 'Enter a time such as 1:23:45 or 12:30.';
+  String get plJumpToTimeInvalid => 'Enter a time like 1:23:45 or 12:30.';
 
   @override
   String get plLoadSubtitle => 'Load subtitle file…';
@@ -2466,7 +2465,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteSourceProxyMissing =>
-      'This service is unavailable in the current Space. Remote connection is unavailable.';
+      'This service isn’t available remotely in this Space.';
 
   @override
   String get statusConfigured => 'Configured';
@@ -2709,10 +2708,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extRemoveConfirmMessage =>
-      'Only the address and token are removed from the App. Data on the server is not affected.';
+      'This removes the address and token from the app. Server data stays as it is.';
 
   @override
-  String get extNeedsRecheck => 'Needs re-detection';
+  String get extNeedsRecheck => 'Refresh tools to use this';
 
   @override
   String extToolAiUnavailable(String problem) {
@@ -2728,11 +2727,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extAiNeedsRecheck =>
-      'Tap “Re-detect” to fetch the tool definitions';
+      'Select “Refresh tools” to load the tool details.';
 
   @override
   String extAiSummary(int usable, int total) {
-    return 'AI can call $usable of $total tools directly; actions that change state ask for your confirmation first';
+    return 'AI can use $usable of $total tools. You’ll confirm any changes first.';
   }
 
   @override
@@ -2755,7 +2754,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extNoTools => 'No tools';
 
   @override
-  String get extRecheck => 'Re-detect';
+  String get extRecheck => 'Refresh tools';
 
   @override
   String get extConnecting => 'Connecting and detecting…';
@@ -2767,7 +2766,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extConfigureFooter =>
-      'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.';
+      'Enter the service address and token. The app uses MCP to find the service’s tools.';
 
   @override
   String get extOfficialProviders => 'Official providers';
@@ -2798,14 +2797,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extOfficialKeyNotice =>
-      'The key stays in memory until you quit the app. Verification sends one search to Tavily and may use your quota.';
+      'The key stays in memory until you quit. The test runs one Tavily search and may use your quota.';
 
   @override
   String get extOfficialVerify => 'Verify and connect';
 
   @override
   String get extOfficialQuota =>
-      'The provider’s request limit or quota has been reached. Try again later.';
+      'The service has reached its request limit or quota. Try again later.';
 
   @override
   String get extOfficialUpdateKey => 'Update API key';
@@ -3017,7 +3016,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errOutsideScope =>
-      'This folder is outside the access scope configured for this instance.';
+      'This folder is outside the area this connection can access.';
 
   @override
   String get errAttachmentTooLarge => 'Attachment too large';
@@ -3228,7 +3227,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get srcStatusFailed => 'Connection failed';
 
   @override
-  String get srcStatusInitialized => 'Initialized · Awaiting connection check';
+  String get srcStatusInitialized => 'Ready to test connection';
 
   @override
   String get srcStatusSaved => 'Saved · Applies on next access';
@@ -3322,7 +3321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errScanConfigChanged =>
-      'The instance settings changed during the scan. Please scan again.';
+      'Source settings changed during the scan. Scan again.';
 
   @override
   String get errTooManyQueued =>
@@ -3415,7 +3414,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errRemoteOutboundCredential =>
-      'The outbound and its credential must both be present.';
+      'Include both the “outbound” setting and its credentials.';
 
   @override
   String get errRemoteUuidPlacement =>
@@ -3449,7 +3448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errRemoteProxyRef =>
-      'Invalid proxy name, remotePort or credential reference.';
+      'Check the proxy name, remotePort, and credential reference.';
 
   @override
   String get errRemoteProxyHost =>
@@ -3482,7 +3481,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errRemoteInvalidJson =>
-      'Not valid JSON. Paste the complete App configuration exported by Relay.';
+      'Invalid JSON. Paste the complete settings exported by Relay.';
 
   @override
   String get errRemoteAppConfigShape =>
@@ -3630,8 +3629,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTmdbNotFound => 'The TMDB item does not exist';
 
   @override
-  String get errTmdbRateLimited =>
-      'TMDB is rate limiting requests. Try again later';
+  String get errTmdbRateLimited => 'Too many TMDB requests. Try again later.';
 
   @override
   String get errTmdbUnavailable => 'TMDB is temporarily unavailable';
@@ -3828,17 +3826,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catNfoName => 'NFO metadata';
 
   @override
-  String get catNfoSummary => 'Reads .nfo files next to your media';
+  String get catNfoSummary => 'Reads .nfo files stored beside your videos';
 
   @override
   String get catNfoToggle =>
-      'Controlled by “Scraped metadata”; background scraping runs on its own and cannot be disabled separately yet.';
+      'Clear imported info in “Imported media info”. Automatic lookup has no separate switch.';
 
   @override
   String get catNfoCap => 'Local metadata';
 
   @override
-  String get catNfoCapDesc => 'Match movie info by adjacent-file rules';
+  String get catNfoCapDesc => 'Matches movie details using nearby NFO files';
 
   @override
   String get catTmdbSummary =>
@@ -3846,7 +3844,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catTmdbToggle =>
-      'Clear the access token to stop using it; background scraping runs on its own and cannot be disabled separately yet.';
+      'Remove the access token to stop using TMDB. Automatic lookup has no separate switch.';
 
   @override
   String get catTmdbData =>
@@ -4011,7 +4009,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errExtConnectorKeyMissing =>
-      'No access token is available on this device. Enter a local token, or authorize password sync for the Connector.';
+      'No access token on this device. Enter one here or allow this Connector to sync passwords.';
 
   @override
   String get errExtTls => 'TLS certificate verification failed';
@@ -4076,7 +4074,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTitleRequired => 'Please enter a title';
 
   @override
-  String get errScanRunning => 'A scan is already running';
+  String get errScanRunning => 'A scan is already in progress.';
 
   @override
   String get errFileSourceMissing => 'The file source does not exist';
@@ -4092,7 +4090,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errScanBindingChanged =>
-      'The source or binding changed. Please scan again';
+      'The connection or file source changed. Scan again.';
 
   @override
   String get errSourceIdentityMismatch => 'Source identity does not match';
@@ -4280,8 +4278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiReasoningUnderSecond => 'Thought for less than a second';
 
   @override
-  String get aiStillRunning =>
-      'Wait timed out; the task is still running in the background';
+  String get aiStillRunning => 'The task is still running in the background.';
 
   @override
   String get aiStatusQueued => 'queued';
@@ -4470,8 +4467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiUsePlatform => 'Use platform default service';
 
   @override
-  String get aiUsePlatformHint =>
-      'Ready to use. No API address, model, or key needed.';
+  String get aiUsePlatformHint => 'No API URL, model, or key needed.';
 
   @override
   String get aiPlatformService => 'Platform service';
@@ -4481,7 +4477,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your messages are sent to the platform AI service. Daily usage limits apply.';
 
   @override
-  String get aiCustomService => 'Bring your own service';
+  String get aiCustomService => 'Use your own AI service';
 
   @override
   String get aiCustomServiceHint =>
@@ -4590,7 +4586,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeScanScopeHelp =>
-      'Videos in this scope and its subfolders will appear on Home. Choose a share, bucket or library next if needed.';
+      'Videos here and in subfolders appear on Home. Pick a share, bucket, or library next if prompted.';
 
   @override
   String get homeSavedConnections => 'Saved connections';
@@ -4632,7 +4628,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remotePlatformSocialEmailRequired =>
-      'Your email address is required. Allow access to your email (with Apple, sharing or hiding your email both work), then try again.';
+      'Allow email access and try again. With Apple, either sharing or hiding your email works.';
 
   @override
   String get remotePlatformSocialFailed =>
@@ -4666,15 +4662,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remotePlatformEmpty =>
-      'No ready platform nodes. Refresh after an administrator enables a node.';
+      'No Relay nodes are ready. Refresh after an administrator enables one.';
 
   @override
   String get remotePlatformNoServices =>
-      'No services are granted to this device yet.';
+      'This device doesn’t have access to any services yet.';
 
   @override
   String get remotePlatformExpired =>
-      'Platform configuration needs refreshing. The last configuration remains in use.';
+      'Refresh to get the latest platform settings. The last settings are still in use.';
 
   @override
   String remotePlatformRequestFailed(String code) {
@@ -4683,14 +4679,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remotePlatformNodeUnavailable =>
-      'Waiting for your Connector to report its node';
+      'Waiting for your Connector to report its Relay node';
 
   @override
   String get remoteNodeTest => 'Test nodes';
 
   @override
   String get remoteNodeTestHint =>
-      'Tests TCP/TLS reachability from this device only, not Home service availability. The node is chosen by your Connector and followed automatically.';
+      'Checks this device’s TCP/TLS connection to Relay nodes. Check home services separately. The app uses the node your Connector picks.';
 
   @override
   String get remoteNodeUnreachable => 'Unreachable';
@@ -4702,14 +4698,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remotePlatformNotLoaded =>
-      'Platform configuration has not loaded. Refresh to try again.';
+      'Can’t load platform settings. Refresh to try again.';
 
   @override
   String get remotePlatformRegister => 'Register platform account';
 
   @override
   String get remotePlatformRegisterHint =>
-      'Enter your email. We\'ll send a 6-digit verification code to finish registering here.';
+      'Enter your email. We’ll send a 6-digit code to finish signing up.';
 
   @override
   String get remotePlatformSendRegistration => 'Send verification code';
@@ -4781,15 +4777,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteCloudInactiveHint =>
-      'The local import is in use. Enable the cloud configuration to switch; the local import then stops working.';
+      'Remote access is using the local import. Enable cloud settings to switch over.';
 
   @override
   String get remoteLocalInactiveHint =>
-      'The cloud configuration is in use. Enable the local import to switch; the cloud configuration then stops working.';
+      'Remote access is using cloud settings. Enable the local import to switch over.';
 
   @override
   String get remoteLocalEmptyHint =>
-      'Import a configuration exported by Relay. Importing switches to it right away and the cloud configuration stops working.';
+      'Import settings from Relay to use them for remote access right away.';
 
   @override
   String get remoteEnableCloud => 'Enable cloud configuration';
@@ -4803,21 +4799,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteEnableCloudConfirmMessage =>
-      'The local import will stop working. It stays saved on this device, so you can switch back at any time.';
+      'The local settings stay on this device. You can switch back anytime.';
 
   @override
   String get remoteEnableLocalConfirmTitle => 'Switch to the local import?';
 
   @override
   String get remoteEnableLocalConfirmMessage =>
-      'The cloud configuration will stop working. Your account stays signed in, so you can switch back at any time.';
+      'Your cloud account stays signed in. You can switch back anytime.';
 
   @override
   String get remoteImportReplaceCloudTitle => 'Import and switch to it?';
 
   @override
   String get remoteImportReplaceCloudMessage =>
-      'The imported configuration takes effect right away and the cloud configuration stops working. You can switch back on the Cloud tab.';
+      'Remote access switches to the imported settings right away. Switch back on the Cloud tab.';
 
   @override
   String get remoteClearActiveMessage =>
@@ -4949,14 +4945,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorSourceNotReady =>
-      'Connector has not reported an available route yet.';
+      'The Connector hasn’t reported a route yet.';
 
   @override
   String get connectorSourceClearLocal => 'Clear device configuration';
 
   @override
   String get connectorSourceClearLocalHelp =>
-      'Only this device’s login and folder configuration is cleared. The Connector service remains published. This source will be hidden; restore it to set it up again.';
+      'Clear this device’s sign-in and folders, and hide the source. The Connector still shares the service. Restore the source to set it up again.';
 
   @override
   String get asrPlatform => 'Online (free, default)';
@@ -4970,14 +4966,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrLocalHint =>
-      'Runs on this device; audio never leaves it. Download a model first.';
+      'Download a model first. Audio stays on this device.';
 
   @override
   String get asrCustom => 'Custom API';
 
   @override
   String get asrCustomHint =>
-      'Connect an OpenAI-compatible API or your own ASR service.';
+      'Use an OpenAI-compatible API or your own speech service.';
 
   @override
   String get asrProtocol => 'API protocol';
@@ -4987,16 +4983,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String asrChunkProgress(String done, String total) {
-    return 'Completed $done of $total; completed chunks are reused on retry.';
+    return '$done of $total segments done. Retry to continue.';
   }
 
   @override
   String get asrBusyRetry =>
-      'Service is busy. Retry to continue from completed chunks.';
+      'The service is busy. Retry to pick up where it stopped.';
 
   @override
   String get asrPlatformUnavailable =>
-      'Platform allowance reached. Retry later or choose another service.';
+      'Online recognition limit reached. Retry later or switch services.';
 
   @override
   String get plPictureInPicture => 'Picture in picture';
@@ -5006,7 +5002,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plPictureInPictureFailed =>
-      'Unable to enter picture in picture. Please try again.';
+      'Couldn’t start picture in picture. Try again.';
 
   @override
   String get alignTitle => 'Subtitle alignment';
@@ -5022,7 +5018,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alignIntro =>
-      'Choose an SRT reference already synchronized to this video, in the same dialogue language. Processing stays on this device.';
+      'Choose an SRT that already matches this video and uses the same dialogue language. Alignment runs on this device.';
 
   @override
   String get alignSource => 'Current subtitle';
@@ -5037,20 +5033,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alignReading => 'Reading subtitle files…';
 
   @override
-  String get alignMatching => 'Matching dialogue and validating timing…';
+  String get alignMatching => 'Matching dialogue and checking timing…';
 
   @override
   String get alignResult => 'Alignment ready to preview';
 
   @override
-  String get alignReview => 'More evidence needed';
+  String get alignReview => 'Alignment needs a check';
 
   @override
   String get alignReviewHelp =>
-      'This result cannot be applied safely. Check the reference version and language, or adjust the delay manually. No subtitle was changed.';
+      'Subtitles unchanged. Check the reference version and language, or adjust the delay manually.';
 
   @override
-  String get alignApply => 'Apply aligned copy';
+  String get alignApply => 'Use aligned copy';
 
   @override
   String get alignPreview => 'Preview in player';
@@ -5065,8 +5061,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alignPreviewing => 'Previewing aligned subtitle';
 
   @override
-  String get alignRetained =>
-      'The original is retained. You can undo this change.';
+  String get alignRetained => 'You can switch back to the original subtitles.';
 
   @override
   String get alignCoverage => 'Matched dialogue';
@@ -5081,7 +5076,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alignOffset => 'Timeline offset';
 
   @override
-  String get alignInvalid => 'Invalid mapped cues';
+  String get alignInvalid => 'Invalid cues after alignment';
 
   @override
   String get alignEvidence =>
@@ -5093,7 +5088,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alignInsufficient =>
-      'Not enough unique matching dialogue. Choose a reference in the same language and version.';
+      'Too few distinct lines match. Try a reference in the same language and version.';
 
   @override
   String get alignReadFailed =>
@@ -5101,7 +5096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alignApplyFailed =>
-      'Could not switch subtitles. Check the current track and retry.';
+      'Couldn’t switch subtitles. Check the selected track and retry.';
 
   @override
   String get alignSourceChanged =>
@@ -5109,7 +5104,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alignDelayHelp =>
-      'Positive values delay subtitles; negative values show them earlier. This changes playback only.';
+      'Positive values show subtitles later. Negative values show them earlier. The file stays unchanged.';
 
   @override
   String get alignHistoryEmpty =>
@@ -5123,10 +5118,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alignCollapse => 'Collapse and continue watching';
 
   @override
-  String get alignPreviewAnchor => 'Preview validation anchor';
+  String get alignPreviewAnchor => 'Jump to a timing check';
 
   @override
-  String get alignReset => 'Reset offset';
+  String get alignReset => 'Reset delay';
 
   @override
   String get alignReferenceSaved => 'Use saved speech-recognition subtitle';
@@ -5140,7 +5135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackDescription =>
-      'Watch shared media in a browser on your local network.';
+      'Watch shared media in a browser on the same local network.';
 
   @override
   String get webPlaybackEnabled => 'Enable Web playback';
@@ -5150,7 +5145,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackNoNetwork =>
-      'No private IPv4 interface found. Connect to a local network and retry.';
+      'No local IPv4 address found. Connect to your local network and retry.';
 
   @override
   String get webPlaybackAddress => 'Browser address';
@@ -5166,21 +5161,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackCodeHelp =>
-      'Open the address on another device and enter this code. Valid for 5 minutes.';
+      'Open the address above on another device and enter this code. It lasts 5 minutes.';
 
   @override
   String get webPlaybackRefreshCode => 'New pairing code';
 
   @override
-  String get webPlaybackExpired =>
-      'Code expired. Generate a new code to pair a device.';
+  String get webPlaybackExpired => 'Code expired. Get a new pairing code.';
 
   @override
   String get webPlaybackShare => 'Shared folders';
 
   @override
   String get webPlaybackShareHelp =>
-      'Shares selected, enabled folders only. Unsharing ends their playback.';
+      'Only selected, enabled folders are shared. Unsharing stops playback.';
 
   @override
   String get webPlaybackNoScopes =>
@@ -5193,14 +5187,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webPlaybackNoSessions => 'No devices are currently watching.';
 
   @override
-  String get webPlaybackEndSession => 'End session';
+  String get webPlaybackEndSession => 'End remote playback';
 
   @override
   String get webPlaybackDirect => 'Direct Play · Original quality';
 
   @override
   String get webPlaybackKeepOpen =>
-      'Keep the app running. Format support depends on the browser.';
+      'Keep the app open. Supported formats vary by browser.';
 
   @override
   String get webPlaybackHttpNotice =>
@@ -5208,7 +5202,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPlaybackFailed =>
-      'Unable to update the service. Check the network interface and whether port 8090 is available.';
+      'Couldn’t update Web playback. Check the network and make sure port 8090 is free.';
 
   @override
   String get webPlaybackCopied => 'Address copied';
@@ -5487,11 +5481,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceCreateHint =>
-      'No email required. Optionally set a space password; this device becomes an administrator. Local sources and watch history move into the new space.';
+      'No email needed. You can set a space password. This device becomes an admin, and its sources and watch history move into the new space.';
 
   @override
   String get syncSpaceJoinHint =>
-      'Approve it on a device that is already in the space by scanning the QR code or entering the pairing code. This device\'s existing media sources and watch history stay out of the space and come back if you leave it.';
+      'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.';
 
   @override
   String get syncSpaceRecover => 'Recover space';
@@ -5527,14 +5521,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceEmailFooter =>
-      'Sign in with email. A space password is optional and lets new devices unlock saved service credentials together.';
+      'Sign in with email. You can set a space password to unlock saved service passwords on new devices.';
 
   @override
   String get syncSpaceEmailSection => 'Email account';
 
   @override
   String get syncSpaceRecoverHint =>
-      'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.';
+      'If you linked an email, sign in with it. Otherwise, enter the Space ID and space password. Find the Space ID in Space settings.';
 
   @override
   String get syncSpaceJoinByDevice => 'Join from another device';
@@ -5619,7 +5613,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceRequestFailed =>
-      'Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.';
+      'Check your connection and the key or code. If pairing expired or was declined, get a new code.';
 
   @override
   String get syncSpaceRetry => 'Get a new code';
@@ -5629,7 +5623,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      'Before leaving, make sure you remember your space password and can sign in with linked email, or know the Space ID for a space without email. This device will lose sync and remote access; its space sources, watch history and settings will be removed. Local content from before joining will return.';
+      'To rejoin, sign in with your linked email or use the Space ID and space password. Disconnecting ends sync and remote access on this device. It removes the space’s sources, watch history, and settings here and restores your previous local content.';
 
   @override
   String get syncSpaceLinkAccount => 'Link an email account';
@@ -5761,7 +5755,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String connectorKeyConfirm(String name) {
-    return 'Let “$name” sync media passwords?\n\nThe Space key is encrypted for this Connector only. It then encrypts the passwords of the services it publishes so devices in this Space can sign in, and it could also open other passwords saved in this Space.';
+    return 'Let “$name” sync media passwords?\n\nThe app encrypts the Space key for this Connector only. It uses the key to share its service passwords securely so your devices can sign in. It can also decrypt other passwords saved in the Space.';
   }
 
   @override
@@ -5773,7 +5767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorKeyMissing =>
-      'Unlock your space password before authorizing this Connector.';
+      'Unlock the Space on this device, then try again.';
 
   @override
   String get syncCurrentDeviceRole => 'This device’s role';
@@ -5936,7 +5930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncWatchGroupChangeHint =>
-      'Changing groups uses the destination’s progress without merging. Existing progress and active playback stay in the original group.';
+      'This device will use the new group’s watch progress. Earlier progress and anything playing now stay with the old group.';
 
   @override
   String get syncScanImage => 'Scan QR code from photos';
@@ -6074,6 +6068,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncEventRestore => 'Progress restored';
 
   @override
+  String get billingPaymentIssue =>
+      'There’s a problem with your renewal payment. Update your payment method where you subscribed.';
+
+  @override
+  String get billingConfirmed => 'Your subscription has been updated.';
+
+  @override
+  String get billingMemberCount => 'Space members';
+
+  @override
+  String get billingRelayTraffic => 'Relay traffic';
+
+  @override
+  String billingRelayUsage(String used, String total) {
+    return '$used / $total GB';
+  }
+
+  @override
+  String billingRenewsOn(String date) {
+    return 'Renews $date';
+  }
+
+  @override
+  String billingAccessEnds(String date) {
+    return 'Auto-renewal is off. Access ends $date.';
+  }
+
+  @override
+  String get billingContactAdmin =>
+      'Contact your Space administrator to change the plan.';
+
+  @override
+  String get billingRelayContactAdmin =>
+      'This Space ran out of Relay traffic. Contact a Space admin or wait for the next billing period.';
+
+  @override
+  String get billingMemberLimit =>
+      'This Space has reached its member limit. Choose an existing member for this device or review your plans.';
+
+  @override
+  String get billingLocalPlayback =>
+      'Members share this plan. Local playback is always available.';
+
+  @override
+  String get billingFamilyPlans => 'Family';
+
+  @override
+  String get billingContinue => 'Continue';
+
+  @override
+  String get billingConfirmPlan => 'Confirm plan';
+
+  @override
+  String billingChannel(String channel) {
+    return 'Payment channel: $channel';
+  }
+
+  @override
+  String get billingRenewalTerms =>
+      'Billed monthly and renews automatically. Check the final total and renewal date where you pay.';
+
+  @override
+  String get billingChangeTerms =>
+      'At checkout, check the final charge, any proration, and when the change takes effect.';
+
+  @override
+  String get billingCancelTerms =>
+      'Turn off auto-renewal where you subscribed. Your paid plan lasts through this billing period, then Free limits apply.';
+
+  @override
+  String get billingManageTerms =>
+      'Manage renewal, update your payment method, or view bills where you subscribed.';
+
+  @override
   String get billingTitle => 'Subscription';
 
   @override
@@ -6136,7 +6204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingOriginalChannel =>
-      'Manage this subscription in the original purchase channel.';
+      'Manage this subscription where you bought it.';
 
   @override
   String get billingStoreUnavailable =>
@@ -6144,7 +6212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingPurchaseFailed =>
-      'The purchase could not be confirmed. Refresh or restore purchases to retry.';
+      'Couldn’t confirm the purchase. Refresh or restore purchases and try again.';
 
   @override
   String get billingPlanFree => 'Free';
@@ -6174,7 +6242,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingQuotaExhausted =>
-      'Your Space has used its Relay allowance. Upgrade or wait for the next period.';
+      'This Space ran out of Relay traffic. Upgrade or wait for the next billing period.';
 
   @override
   String get billingIntro => 'A little more room for everyone at home.';
@@ -6345,7 +6413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceEnrollmentConfirm =>
-      'The selected device will be signed out and its access credentials revoked. Its viewing history will be kept, and this device will use its watch group.';
+      'The selected device will be signed out and lose access. Its watch history stays, and this device will use its watch group.';
 
   @override
   String get deviceEnrollmentAuthRequired =>
@@ -6424,7 +6492,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This permanently deletes your OpenPlayX account and revokes all active sessions. This cannot be undone. If you have an active subscription through the App Store, Google Play, or the website, cancel it separately in that store.';
+      'Your OpenPlayX account will be permanently deleted and signed out on all devices. Cancel any active subscription separately in the App Store, Google Play, or on the website where you subscribed.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete permanently';
@@ -6447,7 +6515,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spacePasswordUnlockHint =>
-      'Enter your space password. This device will remember access so you do not need to enter it each time.';
+      'Enter your space password once to unlock saved service passwords on this device.';
 
   @override
   String get spacePasswordConfirm => 'Confirm space password';
@@ -6461,7 +6529,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spacePasswordLength =>
-      'Use 12 or more characters, up to 1,024 UTF-8 bytes.';
+      'Use at least 12 characters and no more than 1,024 bytes (UTF-8).';
 
   @override
   String get spacePasswordMismatch => 'The passwords do not match.';
@@ -6482,7 +6550,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spacePasswordFailed =>
-      'Could not complete this step. Check your connection and try again. If the password changed elsewhere, reopen this page.';
+      'Check your connection and try again. If another device changed the password, reopen this page.';
 
   @override
   String get spacePasswordRemember =>
@@ -6493,7 +6561,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spacePasswordRecoverHint =>
-      'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.';
+      'If you linked an email, sign in with it. Otherwise, enter the Space ID and space password. Find the Space ID in Space settings.';
 
   @override
   String get spacePasswordLegacyRecovery => 'Legacy recovery key';
@@ -6503,14 +6571,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spacePasswordSkipHint =>
-      'You can use the space without a space password. On a new device, enter each service password or token separately. This device can remember them; you do not need to enter them every time.';
+      'New devices need a password or token for each service. This device can remember them.';
 
   @override
   String get extLocalToken => 'Token on this device';
 
   @override
   String get extLocalTokenHint =>
-      'Stored only on this device. Use this service without unlocking a space password.';
+      'This token stays on this device. You can use the service without your space password.';
 
   @override
   String get spacePasswordAnonymousSkipHint =>
@@ -6542,7 +6610,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowSyncTitle => 'Sync your service passwords?';
 
   @override
-  String get flowSyncHint => 'Enter fewer passwords when you switch devices.';
+  String get flowSyncHint =>
+      'Use your space password to unlock saved passwords on new devices.';
 
   @override
   String get flowEnableSync => 'Enable password sync';
@@ -6552,13 +6621,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNewHint =>
-      'At least 12 characters. Use it to unlock on another device.';
+      'Use at least 12 characters. You’ll need it on new devices.';
 
   @override
   String get flowConfirmTitle => 'Enter it once more';
 
   @override
-  String get flowConfirmHint => 'Confirm the space password you just chose.';
+  String get flowConfirmHint => 'Enter your new space password again.';
 
   @override
   String get flowUnlockTitle => 'Unlock saved service passwords';
@@ -6814,4 +6883,282 @@ class AppLocalizationsEn extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return 'Last Relay report $time';
   }
+
+  @override
+  String get diagTitle => 'Diagnostics';
+
+  @override
+  String get diagHealth => 'System health';
+
+  @override
+  String get diagChecking => 'Checking…';
+
+  @override
+  String diagIssues(int count) {
+    return 'Items needing attention: $count';
+  }
+
+  @override
+  String get diagNoIssues => 'No issues in verified checks';
+
+  @override
+  String get diagNoVerifiedIssues => 'Waiting for verified results';
+
+  @override
+  String diagLastChecked(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String diagLastSync(String time) {
+    return 'Last sync attempt: $time';
+  }
+
+  @override
+  String get diagPlaybackIssue => 'Playback and access';
+
+  @override
+  String get diagSources => 'Media sources';
+
+  @override
+  String get diagSync => 'Space sync';
+
+  @override
+  String get diagPlayerStorage => 'Player and storage';
+
+  @override
+  String get diagExternal => 'AI and external services';
+
+  @override
+  String get diagHealthy => 'Normal';
+
+  @override
+  String get diagAttention => 'Needs attention';
+
+  @override
+  String get diagUnavailable => 'Unavailable';
+
+  @override
+  String get diagUnconfigured => 'Not configured';
+
+  @override
+  String get diagUnknown => 'Unknown';
+
+  @override
+  String get diagRecorded =>
+      'Based on the latest status available to this device.';
+
+  @override
+  String get diagUnchecked => 'The latest status has not been verified.';
+
+  @override
+  String get diagTimeout =>
+      'The check timed out. Try again or review the connection settings.';
+
+  @override
+  String get diagCheckFailed => 'The check could not confirm a cause.';
+
+  @override
+  String get diagAccessDenied =>
+      'Access was denied. Review the source permissions or sign in again.';
+
+  @override
+  String get diagFileMissing => 'The requested media could not be found.';
+
+  @override
+  String get diagNoRoute => 'The requested connection route is unavailable.';
+
+  @override
+  String get diagSyncPending => 'This device has changes waiting to sync.';
+
+  @override
+  String get diagSyncFailed => 'The last sync reported a problem.';
+
+  @override
+  String get diagSpaceKey =>
+      'Unlock the Space on this device to sync protected data.';
+
+  @override
+  String get diagProfile =>
+      'The Relay profile could not be loaded or has expired.';
+
+  @override
+  String get diagRelayConfigured =>
+      'A Relay route is configured. Live reachability has not been verified.';
+
+  @override
+  String get diagPaymentIssue => 'The subscription reported a payment issue.';
+
+  @override
+  String get diagLowDisk => 'Available device storage is low.';
+
+  @override
+  String get diagUnknownDisk =>
+      'Playback is supported. Storage capacity is unavailable on this device.';
+
+  @override
+  String get diagUnsupportedPlayer =>
+      'This device has no supported playback engine.';
+
+  @override
+  String get diagFolderReachable =>
+      'Could list the source folder using your current access.';
+
+  @override
+  String diagConfiguredCount(int count) {
+    return 'Configured: $count';
+  }
+
+  @override
+  String diagPending(int count) {
+    return 'Pending changes: $count';
+  }
+
+  @override
+  String diagDisk(String amount) {
+    return 'Available on this device: $amount GB';
+  }
+
+  @override
+  String diagQuota(String amount) {
+    return 'Relay allowance remaining: $amount GB';
+  }
+
+  @override
+  String get diagSourceHint =>
+      'Folder checks are available for supported direct sources. Remote and cloud sources use their most recent recorded status.';
+
+  @override
+  String get diagCheckFolder => 'Check folder';
+
+  @override
+  String get diagRetrySync => 'Retry sync';
+
+  @override
+  String get diagOpenSettings => 'Open related settings';
+
+  @override
+  String get diagTechnical => 'Technical details';
+
+  @override
+  String get diagReport => 'Report and feedback';
+
+  @override
+  String get diagReportHint => 'Preview, copy, or attach a diagnostic report.';
+
+  @override
+  String get diagReportPreview => 'Preview report';
+
+  @override
+  String get diagPrivacy =>
+      'The report includes check results and timestamps. It excludes source names, paths, addresses, credentials, and media content.';
+
+  @override
+  String get diagEnvironment => 'Include app and OS versions';
+
+  @override
+  String get diagSaveReport => 'Save JSON report';
+
+  @override
+  String get diagExportFailed => 'Could not export the report. Try again.';
+
+  @override
+  String get diagFeedbackPrivacy =>
+      'OpenPlayX sends your message and any selected report when you choose Send. Keep private details out of your message.';
+
+  @override
+  String get diagReproSteps => 'Steps to reproduce (optional)';
+
+  @override
+  String get diagAttach => 'Attach diagnostic report';
+
+  @override
+  String diagLastObserved(String time) {
+    return 'Last Relay report: $time';
+  }
+
+  @override
+  String get diagConnectorReported =>
+      'A Connector reported a Relay node. Live reachability has not been verified.';
+
+  @override
+  String get diagRecheckMedia => 'Check this media again';
+
+  @override
+  String get diagRetryPlayback => 'Return and retry playback';
+
+  @override
+  String get diagMediaAccess => 'File access';
+
+  @override
+  String get diagDirectPath => 'Direct path';
+
+  @override
+  String get diagRelayPath => 'Relay path';
+
+  @override
+  String get diagDecoder => 'Decoding';
+
+  @override
+  String get diagFileReachable =>
+      'The source listed this item or the device opened the local file.';
+
+  @override
+  String get diagDirectReachable =>
+      'The direct endpoint answered with its paired identity.';
+
+  @override
+  String get diagDirectUnavailable =>
+      'Could not verify the direct endpoint from this device.';
+
+  @override
+  String get diagRelayEntryReachable =>
+      'The Relay entry passed the TLS check. Media access still needs verification.';
+
+  @override
+  String get diagRelayEntryUnavailable =>
+      'The Relay entry could not be reached or verified.';
+
+  @override
+  String get diagConnectorRecent =>
+      'The Connector recently reported its Relay node.';
+
+  @override
+  String get diagConnectorStale =>
+      'A Connector has not reported its Relay node recently. Check the server if playback is affected.';
+
+  @override
+  String get diagSyncConflict =>
+      'A configuration change conflicts with another change. Review it in Space sync.';
+
+  @override
+  String get diagCodecUnverified =>
+      'Codec compatibility can only be verified by opening the media in the player.';
+
+  @override
+  String get diagCompatibilityTried =>
+      'The player already tried a second decoding engine.';
+
+  @override
+  String get diagProtectedMedia =>
+      'This media requires an audio disc or uses unsupported copy protection.';
+
+  @override
+  String get diagExternalVerified =>
+      'The model directory or tool list confirmed the configured capability.';
+
+  @override
+  String get diagExternalIncompatible =>
+      'The service responded, but its model directory or tool list did not match the configuration.';
+
+  @override
+  String get diagNetworkUnavailable =>
+      'The source could not be reached over the current connection.';
+
+  @override
+  String get diagCodecs => 'Detected codecs';
+
+  @override
+  String get diagCodecIdentified =>
+      'The file metadata identified these codecs. The playback engine still needs to verify decoding.';
 }

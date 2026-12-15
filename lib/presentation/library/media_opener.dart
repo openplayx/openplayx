@@ -4,10 +4,15 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../data/remote_access/relay_subscription.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
 import 'media_detail_page.dart';
+import '../settings/billing_page.dart';
+import '../settings/diagnostics_page.dart';
+import '../../capabilities/diagnostics/system_health.dart';
+import '../sources/source_page.dart';
 
 /// Opening a library item's detail page and playing one of its versions,
 /// shared by the home shelves and the library poster wall.
@@ -59,35 +64,88 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
     if (_resolvingResource) return;
     _resolvingResource = true;
     try {
+      final health = SystemHealth(
+        sources: openerSources,
+        space: openerService?.space,
+      );
+      final launcher = PlaybackLauncher(openerSources);
+      var attemptedAutoRetry = false;
       while (mounted && detail.mounted) {
+        final partition = openerSources.partition;
+        final source = openerSources.visibleConfigs
+            .where((item) => item.id == version.ref.instanceId).firstOrNull;
         SourceSelection? selection;
         try {
-          selection = await PlaybackLauncher(openerSources).select(
+          selection = await launcher.select(
             version.ref,
             version.name,
             wanted: () => mounted && detail.mounted,
           );
-        } catch (_) {
+        } catch (error) {
+          if (!mounted || !detail.mounted) return;
+          final failure = HealthEvidence.fromFailure(error);
+          if (!attemptedAutoRetry && failure.transient &&
+              source != null && health.canCheckSource(source)) {
+            attemptedAutoRetry = true;
+            await Future<void>.delayed(const Duration(milliseconds: 350));
+            if (!mounted || !detail.mounted || openerSources.partition != partition) return;
+            final current = openerSources.visibleConfigs
+                .where((item) => item.id == source.id).firstOrNull;
+            if (current != null && current.revision == source.revision &&
+                health.canCheckSource(current)) {
+              continue;
+            }
+          }
+          if (error is RelayApiException &&
+              error.code == 'relay_quota_exhausted' &&
+              await showRelayQuotaIfNeeded(
+                detail,
+                error,
+                sources: openerSources,
+                space: openerService?.space,
+              )) {
+            return;
+          }
           if (!mounted || !detail.mounted) return;
           final l = AppLocalizations.of(detail);
-          final retry = await showShadDialog<bool>(
+          final action = await showShadDialog<String>(
             context: detail,
             builder: (dialog) => ShadDialog(
               title: Text(l.versionOpenFailed),
               actions: [
                 ShadButton.ghost(
-                  onPressed: () => Navigator.pop(dialog, false),
+                  onPressed: () => Navigator.pop(dialog),
                   child: Text(l.cancel),
+                ),
+                ShadButton.outline(
+                  key: const ValueKey('media-open-diagnose'),
+                  onPressed: () => Navigator.pop(dialog, 'diagnose'),
+                  child: Text(l.diagTitle),
                 ),
                 ShadButton(
                   key: const ValueKey('media-open-retry'),
-                  onPressed: () => Navigator.pop(dialog, true),
+                  onPressed: () => Navigator.pop(dialog, 'retry'),
                   child: Text(l.retry),
                 ),
               ],
             ),
           );
-          if (retry == true) continue;
+          if (action == 'diagnose' && mounted && detail.mounted) {
+            final retry = await Navigator.of(detail).push<bool>(
+              MaterialPageRoute(
+                builder: (_) => DiagnosticsPage(
+                  health: health,
+                  playbackFailure: failure,
+                  resource: version.ref,
+                  destination: (area) => area == HealthArea.sources
+                      ? (_) => SourcePage(manager: openerSources, library: openerService)
+                      : null,
+                ),
+              ),
+            );
+            if (retry == true) continue;
+          }
+          if (action == 'retry') continue;
           return;
         }
         if (selection == null) return;

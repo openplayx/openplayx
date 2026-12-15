@@ -40,6 +40,8 @@ extension _MobilePlayer on PlayerPageState {
   Widget _mobileBody() {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
+    final showError = !_pipVideoOnly && _hasPlaybackError;
+    final topBar = _mobileTopBar(portrait: !landscape);
     return Listener(
       onPointerDown: _onTouchDown,
       onPointerMove: _onTouchMove,
@@ -73,16 +75,22 @@ extension _MobilePlayer on PlayerPageState {
             onScaleEnd: _locked ? null : _onScaleEnd,
             child: _videoLayer(),
           ),
-          if (!_pipVideoOnly) ..._statusLayers(),
-          if (!_pipVideoOnly) ..._gestureFeedback(),
-          if (!_locked && !_pipVideoOnly) ...[
+          if (showError)
+            const Positioned.fill(
+              child: AbsorbPointer(child: ColoredBox(color: Color(0xE809090B))),
+            ),
+          if (!_pipVideoOnly && !showError) ...[
+            ..._statusLayers(),
+            ..._gestureFeedback(),
+          ],
+          if ((!_locked || showError) && !_pipVideoOnly) ...[
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              child: _chrome(_mobileTopBar(portrait: !landscape)),
+              child: showError ? topBar : _chrome(topBar),
             ),
-            if (!_hasPlaybackError)
+            if (!showError) ...[
               Positioned.fromRect(
                 rect: landscape ? Offset.zero & size : _portraitVideoRect(size),
                 child: _chrome(
@@ -99,22 +107,23 @@ extension _MobilePlayer on PlayerPageState {
                   opaque: false,
                 ),
               ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: _chrome(
-                ValueListenableBuilder<PlayerSnapshot>(
-                  valueListenable: _backend,
-                  builder: (context, value, _) => _mobileBottomBar(value),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: _chrome(
+                  ValueListenableBuilder<PlayerSnapshot>(
+                    valueListenable: _backend,
+                    builder: (context, value, _) => _mobileBottomBar(value),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-          if (!_pipVideoOnly) _playbackErrorLayer(),
-          if (_panel != PlayerPanel.none && !_pipVideoOnly)
+          if (showError) _playbackErrorLayer(),
+          if (_panel != PlayerPanel.none && !_pipVideoOnly && !showError)
             ..._mobileSheet(landscape),
-          if (_locked && _showUnlock && !_pipVideoOnly)
+          if (_locked && _showUnlock && !_pipVideoOnly && !showError)
             Positioned(
               left: 0,
               right: 0,
@@ -463,34 +472,38 @@ extension _MobilePlayer on PlayerPageState {
             else
               const SizedBox(height: 44, width: 8),
             const SizedBox(width: 4),
-            const Spacer(),
-            PlayerControlSurface(
-              child: PlayerIconButton(
-                tooltip: l.playerVolume,
-                icon: _backend.value.volume == 0
-                    ? AppIcons.muted
-                    : AppIcons.volume,
-                size: 44,
-                onPressed: _enabled ? _toggleMute : null,
+            if (_hasPlaybackError)
+              Expanded(child: _playbackHeading(fontSize: 17))
+            else ...[
+              const Spacer(),
+              PlayerControlSurface(
+                child: PlayerIconButton(
+                  tooltip: l.playerVolume,
+                  icon: _backend.value.volume == 0
+                      ? AppIcons.muted
+                      : AppIcons.volume,
+                  size: 44,
+                  onPressed: _enabled ? _toggleMute : null,
+                ),
               ),
-            ),
-            PlayerIconButton(
-              key: const ValueKey('player-more'),
-              tooltip: l.morePlaybackSettings,
-              icon: AppIcons.more,
-              size: 44,
-              onPressed: _enabled ? () => _openPanel(PlayerPanel.more) : null,
-            ),
-            if (widget.onAssistantPressed != null)
               PlayerIconButton(
-                tooltip: l.aiAssistant,
-                icon: AppIcons.assistant,
+                key: const ValueKey('player-more'),
+                tooltip: l.morePlaybackSettings,
+                icon: AppIcons.more,
                 size: 44,
-                onPressed: widget.onAssistantPressed,
+                onPressed: _enabled ? () => _openPanel(PlayerPanel.more) : null,
               ),
+              if (widget.onAssistantPressed != null)
+                PlayerIconButton(
+                  tooltip: l.aiAssistant,
+                  icon: AppIcons.assistant,
+                  size: 44,
+                  onPressed: widget.onAssistantPressed,
+                ),
+            ],
           ],
         ),
-        if (_statusChips().isNotEmpty)
+        if (!_hasPlaybackError && _statusChips().isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Wrap(
@@ -503,6 +516,65 @@ extension _MobilePlayer on PlayerPageState {
       ],
     ),
   );
+
+  Widget _mobilePlaybackError(
+    String message, {
+    required bool canRetry,
+    required bool canDiagnose,
+  }) =>
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24).add(_insets),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  header: true,
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: PlayerStyle.fg,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                if (canRetry) ...[
+                  const SizedBox(height: 24),
+                  ShadButton(
+                    key: const ValueKey('player-retry'),
+                    width: 160,
+                    height: 48,
+                    backgroundColor: PlayerStyle.fg,
+                    foregroundColor: AppSemanticColors.playerSurface,
+                    hoverBackgroundColor: const Color(0xFFE4E4E7),
+                    hoverForegroundColor: AppSemanticColors.playerSurface,
+                    decoration: const ShadDecoration(
+                      border: ShadBorder(
+                        radius: BorderRadius.all(Radius.circular(24)),
+                      ),
+                    ),
+                    onPressed: _retryPlayback,
+                    child: Text(l.retry),
+                  ),
+                ],
+                if (canDiagnose)
+                  ShadButton.ghost(
+                    key: const ValueKey('player-diagnose'),
+                    foregroundColor: PlayerStyle.fg,
+                    onPressed: _diagnosePlayback,
+                    child: Text(l.diagTitle),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _centerControls(PlayerSnapshot value, {bool compact = false}) =>
       _transportControls(value, compact: true);

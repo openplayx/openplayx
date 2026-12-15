@@ -15,6 +15,7 @@ String spacePairingError(AppLocalizations l, String failure) =>
       'pairing_unavailable' ||
       'invalid_pairing' => l.spacePairingUnavailable,
       'pairing_key_mismatch' => l.spacePairingKeyMismatch,
+      'member_limit' => l.billingMemberLimit,
       _ => l.syncSpaceRequestFailed,
     };
 
@@ -24,11 +25,13 @@ class SpaceDeviceReviewPage extends StatefulWidget {
     required this.space,
     required this.pair,
     this.snapshotPreview = false,
+    this.openPlans,
   });
 
   final SpaceModel space;
   final Map<String, dynamic> pair;
   final bool snapshotPreview;
+  final VoidCallback? openPlans;
 
   @override
   State<SpaceDeviceReviewPage> createState() => _SpaceDeviceReviewPageState();
@@ -80,7 +83,12 @@ class _SpaceDeviceReviewPageState extends State<SpaceDeviceReviewPage> {
       }
       if (mounted) Navigator.pop(context, !reject);
     } catch (error) {
-      if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
+      if (mounted) {
+        setState(() {
+          _failure = SpaceModel.failureCode(error);
+          if (_failure == 'member_limit') _rejected = null;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -202,6 +210,11 @@ class _SpaceDeviceReviewPageState extends State<SpaceDeviceReviewPage> {
                       spacePairingError(l, failure),
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
+                  ),
+                if (_failure == 'member_limit' && widget.openPlans != null)
+                  OutlinedButton(
+                    onPressed: _busy ? null : widget.openPlans,
+                    child: Text(l.usageViewPlans),
                   ),
                 if (!_requestClosed)
                   OverflowBar(

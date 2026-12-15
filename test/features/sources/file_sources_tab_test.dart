@@ -78,13 +78,13 @@ void main() {
     Text status() => tester.widget<Text>(
       find.byKey(ValueKey('file-source-status-$binding')),
     );
-    expect(status().data, '扫描完成 · 刮削 0/1');
+    expect(status().data, '扫描完成 · 查找影视资料 0/1');
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     // "Not found" is finished work too.
     service.db.execute("UPDATE metadata_queue SET state='unmatched'");
     service.notifyChanged();
     await tester.pumpAndSettle();
-    expect(status().data, '扫描完成 · 刮削完成');
+    expect(status().data, '扫描完成 · 影视资料查找完成');
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

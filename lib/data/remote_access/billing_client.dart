@@ -48,9 +48,11 @@ class BillingClient extends ChangeNotifier {
     required this.expectedSpaceId,
     BillingStore? store,
     this.providerOverride,
+    this.readOnly = false,
   }) : store = store ?? NativeBillingStore();
   final BillingStore store;
   final String? providerOverride;
+  final bool readOnly;
   final RelaySubscription account;
   final String expectedSpaceId;
   Map<String, dynamic>? summary;
@@ -66,6 +68,9 @@ class BillingClient extends ChangeNotifier {
 
   List<ProductDetails> storeProducts = [];
   String? errorCode;
+  bool purchasePending = false;
+  bool purchaseConfirmed = false;
+  String? _checkoutPlan;
 
   /// Outcome of the last restore: `restored` or `nothing_to_restore`.
   String? restoreNotice;
@@ -75,6 +80,8 @@ class BillingClient extends ChangeNotifier {
   /// returns; this grace period lets them land before the outcome is judged.
   @visibleForTesting
   static Duration restoreSettle = const Duration(milliseconds: 300);
+  @visibleForTesting
+  static Duration checkoutCheckDelay = const Duration(seconds: 2);
   bool _restoring = false;
   int _restoredCount = 0;
   StreamSubscription<List<PurchaseDetails>>? _purchases;
@@ -110,23 +117,17 @@ class BillingClient extends ChangeNotifier {
   }
 
   Future<void> load({bool includeStore = true}) async {
+    if (_disposed || busy) return;
     busy = true;
     errorCode = null;
     _changed();
     try {
-      summary = await account.requestBilling(
-        '/me',
-        expectedSpace: expectedSpaceId,
-      );
-      if (summary!['spaceId'] != expectedSpaceId) {
-        summary = null;
-        throw const RelayApiException('billing_space_mismatch', 403);
-      }
+      await _refreshSummary();
       if (!_pricingObserved) {
         _pricingObserved = true;
         _track('pricing_viewed');
       }
-      if (includeStore && provider != null) {
+      if (includeStore && !readOnly && provider != null) {
         _purchases ??= store.purchaseStream.listen(
           (items) {
             _purchaseQueue = _purchaseQueue
@@ -161,8 +162,27 @@ class BillingClient extends ChangeNotifier {
     } catch (_) {
       errorCode = 'billing_unavailable';
     } finally {
-      busy = false;
+      busy = _restoring || (provider != null && purchasePending);
       _changed();
+    }
+  }
+
+  Future<void> _refreshSummary() async {
+    final next = readOnly
+        ? await account.relayEntitlements()
+        : await account.requestBilling('/me', expectedSpace: expectedSpaceId);
+    if (next['spaceId'] != expectedSpaceId) {
+      summary = null;
+      throw const RelayApiException('billing_space_mismatch', 403);
+    }
+    summary = next;
+    final entitlement = next['entitlement'] as Map?;
+    if (_checkoutPlan != null &&
+        ((entitlement?['plan'] as Map?)?['id'] == _checkoutPlan ||
+            (entitlement?['nextPlan'] as Map?)?['id'] == _checkoutPlan)) {
+      purchaseConfirmed = true;
+      purchasePending = false;
+      _checkoutPlan = null;
     }
   }
 
@@ -170,6 +190,8 @@ class BillingClient extends ChangeNotifier {
     for (final purchase in items) {
       if (_disposed) return;
       if (purchase.status == PurchaseStatus.error) {
+        purchasePending = false;
+        _checkoutPlan = null;
         _track('checkout_failed');
         errorCode = 'purchase_failed';
         busy = _restoring;
@@ -177,12 +199,16 @@ class BillingClient extends ChangeNotifier {
         continue;
       }
       if (purchase.status == PurchaseStatus.canceled) {
+        purchasePending = false;
+        _checkoutPlan = null;
         _track('checkout_cancelled');
+        errorCode = null;
         busy = _restoring;
         _changed();
         continue;
       }
       if (purchase.status == PurchaseStatus.pending) {
+        purchasePending = true;
         busy = true;
         _changed();
         continue;
@@ -190,6 +216,9 @@ class BillingClient extends ChangeNotifier {
       if (purchase.status != PurchaseStatus.purchased &&
           purchase.status != PurchaseStatus.restored)
         continue;
+      purchasePending = true;
+      busy = true;
+      _changed();
       try {
         final reference = provider == 'apple'
             ? purchase.purchaseID
@@ -211,10 +240,7 @@ class BillingClient extends ChangeNotifier {
         // Finish/acknowledge only after authoritative server verification.
         if (purchase.pendingCompletePurchase)
           await store.completePurchase(purchase);
-        summary = await account.requestBilling(
-          '/me',
-          expectedSpace: expectedSpaceId,
-        );
+        await _refreshSummary();
         errorCode = null;
         if (_restoring) _restoredCount++;
       } on RelayApiException catch (e) {
@@ -222,6 +248,7 @@ class BillingClient extends ChangeNotifier {
       } catch (_) {
         errorCode = 'purchase_verification_failed';
       } finally {
+        purchasePending = false;
         busy = _restoring;
         _changed();
       }
@@ -229,10 +256,13 @@ class BillingClient extends ChangeNotifier {
   }
 
   Future<void> buy(String planId) async {
-    if (busy || summary?['purchasesEnabled'] != true) return;
+    if (readOnly || busy || summary?['purchasesEnabled'] != true) return;
     busy = true;
     errorCode = null;
     restoreNotice = null;
+    purchaseConfirmed = false;
+    purchasePending = false;
+    _checkoutPlan = null;
     _changed();
     _track('plan_selected', planId);
     try {
@@ -253,8 +283,10 @@ class BillingClient extends ChangeNotifier {
         final uri = Uri.parse(result['url'] as String);
         if (uri.scheme != 'https' || uri.host != 'checkout.stripe.com')
           throw const RelayApiException('invalid_checkout_url', 502);
+        _checkoutPlan = planId;
         if (!await launchUrl(uri, mode: LaunchMode.externalApplication))
           throw const RelayApiException('checkout_unavailable', 503);
+        purchasePending = true;
         busy = false;
       } else {
         if (!available) throw const RelayApiException('store_unavailable', 503);
@@ -293,14 +325,17 @@ class BillingClient extends ChangeNotifier {
                 productDetails: product,
                 applicationUserName: intent['intentId'] as String,
               );
+        _checkoutPlan = planId;
         if (!await store.buyNonConsumable(purchaseParam: parameter))
           throw const RelayApiException('purchase_failed', 503);
       }
     } on RelayApiException catch (e) {
+      _checkoutPlan = null;
       _track('checkout_failed', planId);
       errorCode = e.code;
       busy = false;
     } catch (_) {
+      _checkoutPlan = null;
       _track('checkout_failed', planId);
       errorCode = 'purchase_failed';
       busy = false;
@@ -308,8 +343,35 @@ class BillingClient extends ChangeNotifier {
     _changed();
   }
 
+  /// The browser can return before the webhook updates the Space.
+  Future<void> refresh({bool includeStore = true}) async {
+    if (_disposed || busy) return;
+    if (provider != null || _checkoutPlan == null) {
+      return load(includeStore: includeStore);
+    }
+    busy = true;
+    errorCode = null;
+    _changed();
+    try {
+      for (var attempt = 0; attempt < 4; attempt++) {
+        await _refreshSummary();
+        if (_disposed || _checkoutPlan == null || attempt == 3) break;
+        await Future<void>.delayed(checkoutCheckDelay);
+        if (_disposed) break;
+      }
+    } on RelayApiException catch (error) {
+      errorCode = error.code;
+    } catch (_) {
+      errorCode = 'billing_unavailable';
+    } finally {
+      purchasePending = false;
+      busy = false;
+      _changed();
+    }
+  }
+
   Future<void> restore() async {
-    if (provider == null || busy) return;
+    if (readOnly || provider == null || busy) return;
     busy = true;
     _restoring = true;
     _restoredCount = 0;
@@ -337,6 +399,7 @@ class BillingClient extends ChangeNotifier {
   }
 
   Future<void> manage() async {
+    if (readOnly || busy) return;
     try {
       final source = (summary?['entitlement'] as Map?)?['source'];
       if (provider != null &&
@@ -365,7 +428,9 @@ class BillingClient extends ChangeNotifier {
         if (uri.scheme != 'https' || uri.host != 'billing.stripe.com')
           throw const RelayApiException('invalid_checkout_url', 502);
       }
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw const RelayApiException('checkout_unavailable', 503);
+      }
     } on RelayApiException catch (e) {
       errorCode = e.code;
       _changed();

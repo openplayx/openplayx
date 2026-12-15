@@ -17,6 +17,11 @@ import '../shared/foundations/theme/app_palette.dart';
 import 'account_sync_page.dart';
 import 'billing_page.dart';
 import 'user_feedback.dart';
+import 'diagnostics_page.dart';
+import 'connector_connection_details.dart';
+import '../sources/source_page.dart';
+import '../../capabilities/diagnostics/system_health.dart';
+import '../../assistant/plugins/external_health.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -76,6 +81,7 @@ class SettingsPage extends StatelessWidget {
     this.library,
     this.sources,
     this.plugins,
+    this.probeDiagnosticsExternal,
     this.aiGroupBuilder,
     this.webPlayback,
     this.onSyncResume,
@@ -85,6 +91,7 @@ class SettingsPage extends StatelessWidget {
   final Widget Function(PluginGroup group)? aiGroupBuilder;
   final LibraryService? library;
   final PluginManager? plugins;
+  final Future<HealthReading> Function()? probeDiagnosticsExternal;
   final SourceManager? sources;
   final WebPlaybackService? webPlayback;
   final Future<void> Function(Map<String, dynamic>)? onSyncResume;
@@ -129,16 +136,19 @@ class SettingsPage extends StatelessWidget {
       );
     }
 
-    Widget advancedPage(BuildContext context) => AppPage(
+    Widget advancedPage(BuildContext context, {bool includeExternal = false}) => AppPage(
       pageContext: const PageContextData(
         pageType: 'assistant_advanced_settings',
       ),
-      title: Text(l.assistantAdvancedSettings),
+      title: Text(includeExternal ? l.diagExternal : l.assistantAdvancedSettings),
       body: SettingsListView(
         children: [
           SettingsSection(
             children: [
-              for (final group in PluginGroup.advanced)
+              for (final group in [
+                ...PluginGroup.advanced,
+                if (includeExternal) PluginGroup.external,
+              ])
                 SettingsRow(
                   key: ValueKey('plugin-group-${group.name}'),
                   snapshotPage: 'plugin-group-${group.name}',
@@ -151,6 +161,45 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    Widget diagnostics(BuildContext context) => DiagnosticsPage(
+      health: SystemHealth(
+        sources: sources,
+        space: library?.space,
+        externalReading: () => externalHealth(plugins),
+        externalProbe: probeDiagnosticsExternal,
+      ),
+      destination: (area) => switch (area) {
+        HealthArea.sources when sources != null => (_) =>
+            SourcePage(manager: sources!, library: library),
+        HealthArea.sync when library != null && sources != null => (_) =>
+            AccountSyncPage(library: library!, sources: sources!, onResume: onSyncResume),
+        HealthArea.connector when library != null && sources != null => (_) =>
+            AccountSyncPage(
+              library: library!,
+              sources: sources!,
+              section: SpaceSettingsSection.connections,
+            ),
+        HealthArea.relay when sources != null => (_) =>
+            _SettingsSubPage(
+              title: l.spaceConnectionDetails,
+              sections: [SettingsSection(children: [ConnectorConnectionDetails(sources: sources!)])],
+            ),
+        HealthArea.subscription when sources != null => (_) =>
+            BillingPage(sources: sources!, space: library?.space),
+        HealthArea.playback => (_) => _SettingsSubPage(
+            title: l.settingsPlayer,
+            sections: [
+              const _PlaybackSection(),
+              if (sources != null) VideoCacheSection(sources: sources!),
+            ],
+            showSectionHeaders: true,
+          ),
+        HealthArea.external when aiGroupBuilder != null =>
+          (context) => advancedPage(context, includeExternal: true),
+        _ => null,
+      },
     );
 
     return [
@@ -183,10 +232,12 @@ class SettingsPage extends StatelessWidget {
             rowKey: const ValueKey('settings-billing'),
             icon: Icons.receipt_long_outlined,
             title: l.billingTitle,
-            detailBuilder: (_) => BillingPage(sources: sources!),
+            detailBuilder: (_) =>
+                BillingPage(sources: sources!, space: library?.space),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => BillingPage(sources: sources!),
+                builder: (_) =>
+                    BillingPage(sources: sources!, space: library?.space),
               ),
             ),
           ),
@@ -337,6 +388,19 @@ class SettingsPage extends StatelessWidget {
           ),
       ]),
       _SettingsGroup('application', l.settingsApplication, [
+        _Category(
+          id: 'settings-diagnostics',
+          rowKey: const ValueKey('settings-diagnostics'),
+          icon: Icons.monitor_heart_outlined,
+          title: l.diagTitle,
+          detailBuilder: diagnostics,
+          onOpen: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'DiagnosticsPage'),
+              builder: diagnostics,
+            ),
+          ),
+        ),
         _Category(
           id: 'settings-user-feedback',
           snapshotEnabled: canOpenUserFeedback,

@@ -39,6 +39,7 @@ class SpaceModel extends ChangeNotifier {
   String? get spaceId => _service.spaceId;
   bool get enabled => _shown('enabled', _service.enabled);
   bool get busy => _service.busy;
+  DateTime? get lastSyncAt => _service.lastSyncAt;
   String? get error => _shown('error', _service.error);
   bool get anonymous => _shown('anonymous', _service.anonymous);
   bool get usesSpaceSession =>
@@ -69,6 +70,7 @@ class SpaceModel extends ChangeNotifier {
         );
   int get mediaRevision => _service.store.mediaRevision;
   int get pendingCount => _shown('pendingCount', _service.pendingCount);
+  int get configurationConflicts => _service.proposals.where((p) => p['conflict'] == true).length;
   int get pendingConfigUploads => _service.pendingConfigUploads;
   int get pendingProgressUploads =>
       _shown('pendingProgressUploads', _service.pendingProgressUploads);
@@ -135,6 +137,8 @@ class SpaceModel extends ChangeNotifier {
   Future<void> refresh() => _service.synchronize();
   Future<void> enable() => _service.enable();
   void disable() => _service.disable();
+  bool get hasConnectorStatus => _service.hasConnectorStatus;
+  Future<void> refreshConnectors() => _service.refreshConnectors();
   Future<void> loadSpaceOverview() => _service.loadSpaceOverview();
   Future<void> linkEmailAccount() => _service.linkEmailAccount();
   Future<void> revokeDevice(String id) => _service.revokeDevice(id);

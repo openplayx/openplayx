@@ -47,6 +47,7 @@ import 'state/shell_layout.dart';
 import 'state/snapshot_media.dart';
 import 'welcome_page.dart';
 import '../settings/settings_page.dart';
+import '../settings/billing_page.dart';
 import '../settings/app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
 import '../settings/app_theme_controller.dart';
@@ -69,6 +70,7 @@ import '../../capabilities/metadata/tmdb_credentials.dart';
 import '../../assistant/assistant_module.dart';
 import '../../assistant/playback_port.dart';
 import '../../assistant/plugins/plugin_manager.dart';
+import '../../assistant/plugins/external_health.dart';
 import '../../assistant/conversation/assistant_store.dart';
 import '../../assistant/conversation/conversation_coordinator.dart';
 import '../assistant/assistant_page.dart';
@@ -669,7 +671,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (selection == null) return;
       _opening = false;
       await _play(selection);
-    } catch (_) {
+    } catch (error) {
+      if (!mounted) return;
+      if (await showRelayQuotaIfNeeded(
+        context,
+        error,
+        sources: _sources,
+        space: _library?.space,
+      )) {
+        return;
+      }
       if (mounted) _message(l.historyOpenFailed);
     } finally {
       _opening = false;
@@ -924,6 +935,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     plugins: _plugins,
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
+    probeDiagnosticsExternal: () => probeExternalHealth(
+      manager: _plugins,
+      modelStore: _assistantStore,
+      registry: _library == null
+          ? null
+          : ExternalServiceRegistry.forDb(_library!.configuration),
+    ),
     onSyncResume: (resource) => _playHistory({
       'id': resource['media_id'],
       'resource_id': resource['local_id'],

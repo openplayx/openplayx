@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "掃描 QR 碼，將另一台裝置配對到 OpenPlayX。";
+NSMicrophoneUsageDescription = "把你說的話轉成訊息，傳送前可以編輯。";
+NSLocalNetworkUsageDescription = "瀏覽並播放區域網路伺服器上的媒體。";

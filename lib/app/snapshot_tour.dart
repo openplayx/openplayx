@@ -46,7 +46,7 @@ import '../presentation/shared/adaptive/snapshot_navigation.dart';
 /// makes a tap or wait prefer the last match in the tree. The tour ends with `OPX_SNAPSHOT_DONE`.
 abstract final class SnapshotTour {
   static const defineKey = 'OPENPLAYX_SNAPSHOT_TOUR';
-  static const _encoded = String.fromEnvironment(defineKey);
+  static const _encoded = snapshotTourDefine;
   static const _captureMode = String.fromEnvironment(
     'OPENPLAYX_SNAPSHOT_CAPTURE',
   );
@@ -56,7 +56,7 @@ abstract final class SnapshotTour {
   );
   static const marker = 'OPX_SNAPSHOT';
 
-  static bool get requested => !kReleaseMode && _encoded.isNotEmpty;
+  static bool get requested => snapshotTourRequested;
 
   static Completer<void>? _openHold;
   static bool _pinControls = false;

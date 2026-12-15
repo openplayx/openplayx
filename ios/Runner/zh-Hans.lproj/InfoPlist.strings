@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "扫描二维码，将另一台设备配对到 OpenPlayX。";
+NSMicrophoneUsageDescription = "把你说的话转成消息，发送前可以编辑。";
+NSLocalNetworkUsageDescription = "浏览并播放局域网服务器上的媒体。";
+NSPhotoLibraryUsageDescription = "从照片中选择配对二维码，批准设备加入空间。";

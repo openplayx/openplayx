@@ -22,9 +22,11 @@ class PreviewAccount extends RelaySubscription {
     this.planIndex = 0,
     this.source = 'free',
     this.nextPlanIndex,
+    this.autoRenew,
   });
   final int planIndex;
   final int? nextPlanIndex;
+  final bool? autoRenew;
   final String source;
   final calls = <String>[];
   @override
@@ -33,6 +35,15 @@ class PreviewAccount extends RelaySubscription {
   String get syncSpaceId => 'space_preview';
   @override
   void load() {}
+  @override
+  Future<Map<String, dynamic>> relayEntitlements() async {
+    final result = await requestBilling('/entitlements');
+    return result
+      ..remove('plans')
+      ..remove('products')
+      ..remove('purchasesEnabled');
+  }
+
   @override
   Future<Map<String, dynamic>> requestBilling(
     String path, {
@@ -44,10 +55,12 @@ class PreviewAccount extends RelaySubscription {
     return {
       'spaceId': 'space_preview',
       'purchasesEnabled': true,
+      'memberCount': 2,
       'entitlement': {
         'source': source,
         'plan': plans[planIndex],
         'end': '2027-01-01T00:00:00Z',
+        if (autoRenew != null) 'autoRenew': autoRenew,
         if (nextPlanIndex != null) 'nextPlan': plans[nextPlanIndex!],
       },
       'period': {
@@ -89,14 +102,15 @@ final plans = [
 ];
 
 class PreviewRemote extends RemoteAccessService {
-  PreviewRemote(super.db, this.sub);
+  PreviewRemote(super.db, this.sub, {this.hasPayer = true});
+  final bool hasPayer;
   final PreviewAccount sub;
   @override
   Future<void> load() async {}
   @override
   RelaySubscription get account => sub;
   @override
-  RelaySubscription get billingAccount => sub;
+  RelaySubscription get billingAccount => hasPayer ? sub : super.billingAccount;
 }
 
 class PreviewSources extends SourceManager {
@@ -115,6 +129,8 @@ void main() {
     int planIndex = 0,
     String source = 'free',
     int? nextPlanIndex,
+    bool? autoRenew,
+    bool hasPayer = true,
   }) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
@@ -124,8 +140,9 @@ void main() {
           planIndex: planIndex,
           source: source,
           nextPlanIndex: nextPlanIndex,
+          autoRenew: autoRenew,
         );
-    final remote = PreviewRemote(db, account),
+    final remote = PreviewRemote(db, account, hasPayer: hasPayer),
         sources = PreviewSources(remote),
         appearance = AppThemeController(
           initialMode: ThemeMode.light,
@@ -161,21 +178,36 @@ void main() {
     return (sources, account, appearance, key);
   }
 
+  Future<void> selectPlan(WidgetTester tester, String id) async {
+    await tester.tap(find.byKey(const ValueKey('billing-open-plans')));
+    await tester.pumpAndSettle();
+    final plan = find.byKey(ValueKey('billing-plan-$id'));
+    await tester.ensureVisible(plan);
+    await tester.tap(plan);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
     'mobile subscription shows the free allowance and selecting a paid plan does not purchase',
     (tester) async {
       final (_, account, _, _) = await host(tester);
       expect(find.byKey(const ValueKey('billing-free-plan')), findsOneWidget);
-      expect(find.text('2 GB / 月'), findsOneWidget);
+      expect(find.text('0.6 / 2 GB'), findsOneWidget);
       expect(find.text('最高 1 MB/s'), findsOneWidget);
-      expect(find.text('2 位家庭成员'), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget);
       expect(find.text('space_preview'), findsNothing);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('billing-plan-relay100')),
-      );
-      await tester.tap(find.byKey(const ValueKey('billing-plan-relay100')));
+      expect(find.byKey(const ValueKey('billing-plan-relay100')), findsNothing);
+      await selectPlan(tester, 'relay100');
+      expect(find.text('US\$12.99'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('billing-subscribe')));
       await tester.pumpAndSettle();
-      expect(find.text('US\$12.99'), findsNWidgets(2));
+      expect(find.text('确认套餐'), findsOneWidget);
+      expect(find.textContaining('Stripe'), findsOneWidget);
+      expect(find.textContaining('自动续费'), findsOneWidget);
+      expect(account.calls, everyElement('/me'));
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(find.text('确认套餐'), findsNothing);
       expect(account.calls, everyElement('/me'));
       expect(tester.takeException(), isNull);
     },
@@ -225,7 +257,7 @@ void main() {
       expect(find.byKey(const ValueKey('billing-free-plan')), findsNothing);
       final card = find.byKey(const ValueKey('billing-current-plan'));
       expect(
-        find.descendant(of: card, matching: find.text('10 GB / 月')),
+        find.descendant(of: card, matching: find.text('0.6 / 2 GB')),
         findsOneWidget,
       );
       expect(
@@ -233,7 +265,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: card, matching: find.text('6 位家庭成员')),
+        find.descendant(of: card, matching: find.text('2 / 6')),
         findsOneWidget,
       );
       expect(
@@ -259,11 +291,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<Text>(next).data, contains('家庭基础版'));
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('billing-plan-family6')),
-      );
-      await tester.tap(find.byKey(const ValueKey('billing-plan-family6')));
-      await tester.pumpAndSettle();
+      await selectPlan(tester, 'family6');
       final button = find.byKey(const ValueKey('billing-subscribe'));
       expect(
         find.descendant(of: button, matching: find.text('已预约')),
@@ -273,6 +301,28 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Space without a payer can view usage through its Space session',
+    (tester) async {
+      final (_, account, _, _) = await host(tester, hasPayer: false);
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-open-plans')), findsNothing);
+      expect(account.calls, ['/entitlements']);
+    },
+  );
+
+  testWidgets(
+    'disabled auto-renewal keeps the paid plan and shows its end date',
+    (tester) async {
+      await host(tester, planIndex: 1, source: 'apple', autoRenew: false);
+      expect(find.textContaining('已关闭自动续费'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('billing-current-plan')),
+        findsOneWidget,
+      );
+    },
+  );
+
   group('usage display', () {
     UsageDisplay show(num used, num available) => UsageDisplay.fromPeriod({
       'grantedBytes': 10e9,
@@ -347,6 +397,17 @@ void main() {
     }
 
     await save('mobile-subscription');
+    await selectPlan(tester, 'family6');
+    await save('mobile-plans');
+    await tester.tap(find.byKey(const ValueKey('billing-subscribe')));
+    await tester.pumpAndSettle();
+    await save('mobile-confirmation');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('billing-subscribe'))),
+    ).pop();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,

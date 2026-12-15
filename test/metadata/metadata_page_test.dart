@@ -92,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('配置 TMDB'), findsNothing);
-    expect(find.text('移除 TMDB 凭据'), findsNothing);
+    expect(find.text('移除 TMDB 令牌'), findsNothing);
     expect(find.text('尚未配置 TMDB 令牌。'), findsOneWidget);
     expect(find.textContaining('设置 → TMDB'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
 import '../settings/app_theme_controller.dart';
+import '../settings/diagnostics_page.dart';
+import '../../capabilities/diagnostics/system_health.dart';
+import '../../core/capabilities/source_capability.dart' show ResourceRef;
 import '../../capabilities/playback/adapters/player_assistant.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
 import '../../capabilities/playback/controllers/audio_track_controller.dart';
@@ -1033,6 +1036,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   Future<void> _playLocal(LocalMedia media) async {
+    _diagnosticResource = media.uri.isScheme('file')
+        ? ResourceRef('@local', media.uri.toFilePath())
+        : null;
     _player.beginMedia(media.name);
     setState(_resetMediaState);
     await _player.openLocal(media);
@@ -1040,6 +1046,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void>? _openingMedia;
   Future<void> Function()? _retryMedia;
+  ResourceRef? _diagnosticResource;
   bool _snapshotRetry = false;
 
   void _showSnapshotRetry(bool value) => setState(() => _snapshotRetry = value);
@@ -1123,6 +1130,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       setState(() {
         _displayTitle = null;
         _retryMedia = null;
+        _diagnosticResource = null;
         _locked = false;
         _videoQuarterTurns = 0;
         _frame = const VideoFrameSettings();
@@ -1146,6 +1154,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> playSelection(SourceSelection selection) {
     if (_closing || _busy) return selection.stream.release();
     final ref = selection.ref;
+    _diagnosticResource = ref;
     final name = selection.name;
     final entry = selection.entry;
     _retryMedia = ref == null
@@ -1931,8 +1940,47 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       !_busy &&
           (_error != null || _backend.value.status == PlaybackStatus.error);
 
+  Future<void> _diagnosePlayback() async {
+    if (_busy || _closing) return;
+    final protected = _error == PlayerError.protectedAudio ||
+        _error == PlayerError.audioDiscRequired;
+    final tried = playbackCompatibilityTried(_backend);
+    final retry = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DiagnosticsPage(
+          health: SystemHealth(sources: _sources, space: widget.libraryService?.space),
+          resource: _diagnosticResource,
+          compatibilityTried: tried,
+          protectedMedia: protected,
+          canRetryPlayback: _retryMedia != null && !protected,
+          playbackFailure: protected ? HealthEvidence.protectedMedia :
+              tried ? HealthEvidence.compatibilityTried : HealthEvidence.checkFailed,
+        ),
+      ),
+    );
+    if (mounted && retry == true) _retryPlayback();
+  }
+
   Widget _playbackErrorLayer() {
     if (!_hasPlaybackError) return const SizedBox.shrink();
+    final canRetry =
+        _snapshotRetry ||
+        (_retryMedia != null &&
+            !_closing &&
+            _error != PlayerError.protectedAudio &&
+            _error != PlayerError.audioDiscRequired);
+    final message = switch (_error) {
+      PlayerError.openFile => l.openFileFailed,
+      PlayerError.playbackCommand => l.playbackCommandFailed,
+      PlayerError.audioDiscRequired => l.plAudioCdRequired,
+      PlayerError.protectedAudio => l.plProtectedAudioUnsupported,
+      null when _mobileDisplay && canRetry => l.filePlayFailed,
+      null => l.playbackFailed,
+    };
+    final canDiagnose = !_snapshotRetry && !_closing && _diagnosticResource != null;
+    if (_mobileDisplay) {
+      return _mobilePlaybackError(message, canRetry: canRetry, canDiagnose: canDiagnose);
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1946,24 +1994,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    switch (_error) {
-                      PlayerError.openFile => l.openFileFailed,
-                      PlayerError.playbackCommand => l.playbackCommandFailed,
-                      PlayerError.audioDiscRequired => l.plAudioCdRequired,
-                      PlayerError.protectedAudio =>
-                        l.plProtectedAudioUnsupported,
-                      null => l.playbackFailed,
-                    },
+                    message,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
-                  if (_snapshotRetry ||
-                      _retryMedia != null &&
-                          !_closing &&
-                          _error != PlayerError.protectedAudio &&
-                          _error != PlayerError.audioDiscRequired) ...[
+                  if (canRetry) ...[
                     const SizedBox(height: 12),
                     if (_television)
                       TvAction(
@@ -1980,6 +2017,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                         child: Text(l.retry),
                       ),
                   ],
+                  if (canDiagnose)
+                    ShadButton.ghost(
+                      key: const ValueKey('player-diagnose'),
+                      onPressed: _diagnosePlayback,
+                      child: Text(l.diagTitle),
+                    ),
                 ],
               ),
             ),

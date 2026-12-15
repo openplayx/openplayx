@@ -32,3 +32,7 @@ String playbackEngineName(PlayerBackend backend) => switch (backend) {
   MpvBackend() || MacOSMpvBackend() => 'mpv',
   _ => 'unknown',
 };
+
+/// Whether the router already opened this media with a second engine.
+bool playbackCompatibilityTried(PlayerBackend backend) =>
+    backend is RoutedPlayerBackend && backend.fellBack;

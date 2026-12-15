@@ -133,7 +133,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeEmail => '使用邮箱注册或登录';
 
   @override
-  String get welcomeJoinHint => '请空间管理员扫码批准，无需注册账号。';
+  String get welcomeJoinHint => '请空间管理员扫二维码，批准这台设备加入。无需注册账号。';
 
   @override
   String get welcomeShowQr => '显示二维码';
@@ -151,25 +151,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeWaitingApproval => '等待管理员批准';
 
   @override
-  String get welcomePairExpired => '二维码已过期。请获取新码后重试。';
+  String get welcomePairExpired => '二维码已过期，请生成新的二维码。';
 
   @override
-  String get welcomePairDeclined => '本次配对请求已失效。请获取新码后重试。';
+  String get welcomePairDeclined => '这次配对已结束，请生成新的配对码。';
 
   @override
   String get welcomeLibrarySyncing => '正在同步共享媒体库…';
 
   @override
-  String get welcomeSharedEmptyAdmin => '这个空间还没有媒体。添加数据源即可开始。';
+  String get welcomeSharedEmptyAdmin => '空间里还没有媒体。先添加媒体源。';
 
   @override
-  String get welcomeSharedEmptyMember => '这个空间还没有媒体。请联系管理员添加。';
+  String get welcomeSharedEmptyMember => '空间里还没有媒体。请管理员添加。';
 
   @override
   String get continueWatching => '继续观看';
 
   @override
-  String get continueEmpty => '还没有未看完的视频，播放后会在这里显示。';
+  String get continueEmpty => '没看完的视频会显示在这里。';
 
   @override
   String get recentEmpty => '还没有播放记录。去媒体库或来源中选择视频。';
@@ -184,13 +184,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformUnsupported => '当前平台暂不支持播放';
 
   @override
-  String get historyUnavailable => '此播放记录的资源不可用';
+  String get historyUnavailable => '这条记录对应的文件已无法播放。';
 
   @override
   String get fileUnavailable => '文件不可用';
 
   @override
-  String get historyOpenFailed => '无法打开此记录，请检查文件或来源连接';
+  String get historyOpenFailed => '无法播放，请检查文件和媒体源连接。';
 
   @override
   String get libraryLoadFailed => '媒体库打开失败，请返回后重试';
@@ -226,7 +226,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bindFailed => '无法添加来源，请检查连接后重试';
 
   @override
-  String get scanFailedRetained => '扫描失败；已入库的内容保留，可重试';
+  String get scanFailedRetained => '扫描失败。已入库的媒体会保留，请重试。';
 
   @override
   String get localUnavailable => '本地文件不可用';
@@ -235,13 +235,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get watchedSuffix => ' · 已看完';
 
   @override
-  String get missingOnScan => '扫描未发现，可能已失联';
+  String get missingOnScan => '上次扫描未找到此文件';
 
   @override
-  String get verifyOnPlay => '播放时验证可用性';
+  String get verifyOnPlay => '播放时检查文件是否可用';
 
   @override
-  String get chooseVersion => '选择资源版本播放；不同版本不自动换算时间轴';
+  String get chooseVersion => '选择播放版本。不同版本的进度独立记录。';
 
   @override
   String get season => '季';
@@ -289,7 +289,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLibraryConfirm => '删除当前媒体库？';
 
   @override
-  String get deleteLibraryDescription => '仅删除库和成员关系，保留原文件、媒体和收藏。';
+  String get deleteLibraryDescription => '删除此媒体库，媒体、原文件和收藏会保留。';
 
   @override
   String get searchLibrary => '搜索库内媒体';
@@ -313,7 +313,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unwatched => '未看完';
 
   @override
-  String get restoreIgnored => '取消移除忽略（下次扫描恢复）';
+  String get restoreIgnored => '下次扫描时恢复已忽略的内容';
 
   @override
   String get sourceNeedsSetup => '需要配置来源';
@@ -322,10 +322,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rescan => '重新扫描';
 
   @override
-  String get removeBinding => '移除绑定';
+  String get removeBinding => '移除文件源';
 
   @override
-  String get removeBindingConfirm => '移除扫描绑定？';
+  String get removeBindingConfirm => '移除此文件源？';
 
   @override
   String get createFirstLibrary => '创建第一个媒体库';
@@ -334,13 +334,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noMatchingMedia => '没有符合条件的媒体';
 
   @override
-  String get libraryEmpty => '暂无内容，请添加来源范围或刷新扫描';
+  String get libraryEmpty => '还没有媒体。请添加扫描范围或重新扫描。';
 
   @override
   String get browseFailed => '无法浏览，请检查来源后重试';
 
   @override
-  String get scopeDescription => '扫描会索引此范围内的媒体，不下载视频。请选择已授权的目录或服务端库。';
+  String get scopeDescription => '选择有权访问的文件夹或服务器媒体库。扫描只把媒体加入库中，不会下载文件。';
 
   @override
   String get parent => '上一级';
@@ -439,10 +439,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scanExtensions => '扫描的文件后缀';
 
   @override
-  String get scanExtensionsHelp => '仅扫描选中的后缀，忽略隐藏文件。';
+  String get scanExtensionsHelp => '选择要扫描的文件后缀。隐藏文件会被跳过。';
 
   @override
-  String get scanExtensionsAllFiles => '未选择任何后缀：将保留所有文件。';
+  String get scanExtensionsAllFiles => '全不选时，扫描不限制后缀。';
 
   @override
   String get scanExtensionsVideo => '视频';
@@ -545,13 +545,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disable => '禁用';
 
   @override
-  String get toggleSourceFailed => '启停失败，请重试。';
+  String get toggleSourceFailed => '无法更改媒体源状态，请重试。';
 
   @override
   String get connectionFailed => '连接失败。';
 
   @override
-  String get deleteSourceFailed => '删除源失败，请重试。';
+  String get deleteSourceFailed => '无法删除媒体源，请重试。';
 
   @override
   String get folderEmpty => '此目录没有可浏览的媒体。';
@@ -589,13 +589,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get playbackCommandFailed => '播放操作失败，请重新打开媒体文件。';
+  String get playbackCommandFailed => '播放失败，请重新打开。';
 
   @override
   String get openFileFailed => '无法打开文件，请重新选择。';
 
   @override
-  String get stopPlaybackFailed => '停止播放失败，请重试返回';
+  String get stopPlaybackFailed => '播放未停止，请再返回一次。';
 
   @override
   String get volume => '音量';
@@ -628,13 +628,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerVolume => '播放器音量';
 
   @override
-  String get playerEmpty => '打开一个视频，开始播放';
+  String get playerEmpty => '打开视频开始播放';
 
   @override
   String get back => '返回';
 
   @override
-  String get playbackFailed => '播放失败，请检查文件或重新选择。';
+  String get playbackFailed => '无法播放，请检查文件或换一个。';
 
   @override
   String get boost => '临时 2× · 松手恢复';
@@ -655,7 +655,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String metadataProgressLabel(int done, int total) {
-    return '刮削 $done/$total';
+    return '查找影视资料 $done/$total';
   }
 
   @override
@@ -675,17 +675,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String removeBindingDescription(int count) {
-    return '此文件源关联 $count 项内容。删除后，只由它扫描到的文件记录、播放进度和刮削信息会一并删除；其他文件源也扫描到的内容会保留。存储上的原文件不受影响。';
+    return '此来源关联 $count 项内容。移除后，只由它找到的条目会失去文件记录、播放进度和媒体资料，原文件会保留。';
   }
 
   @override
   String disableSourceDescription(int playing, int running) {
-    return '当前播放 $playing 个，进行中请求 $running 个。禁用后拒绝新请求；当前播放可继续，结束后释放连接。配置、收藏和产物保留。';
+    return '正在播放 $playing 项，另有 $running 项请求在处理。已开始的播放可继续，停用后不再接受新请求。设置、收藏和生成的文件会保留。';
   }
 
   @override
   String deleteSourceDescription(int fileSources, int playing, int running) {
-    return '删除此连接的配置与凭据，并删除它下面的 $fileSources 个文件源及其扫描到的内容（文件记录、播放进度、刮削信息）。存储上的原文件不受影响。当前播放 $playing 个、进行中请求 $running 个可完成，之后释放连接。';
+    return '删除后会清除连接设置、登录信息及其 $fileSources 个文件源的文件记录、播放进度和媒体资料。原文件会保留。已开始的 $playing 项播放和 $running 项请求可继续完成。';
   }
 
   @override
@@ -766,7 +766,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceConnectionFailed => '连接失败';
 
   @override
-  String get sourceInitialized => '已初始化 · 待连接验证';
+  String get sourceInitialized => '等待测试连接';
 
   @override
   String get sourceSaved => '已保存 · 下次访问生效';
@@ -862,10 +862,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataIdentify => '识别 / 重新匹配';
 
   @override
-  String get metadataImport => '导入邻近 NFO 和图片';
+  String get metadataImport => '导入同一文件夹里的 NFO 和图片';
 
   @override
-  String get metadataRefresh => '刷新已关联作品';
+  String get metadataRefresh => '更新已匹配的影视资料';
 
   @override
   String get metadataSource => '字段来源';
@@ -898,13 +898,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataCandidates => '选择作品';
 
   @override
-  String get metadataChooseChildren => '选择季 / 集';
+  String get metadataChooseChildren => '选择季和集';
 
   @override
   String get metadataConfirm => '确认匹配';
 
   @override
-  String get metadataKeepLocks => '保留已锁定字段和海报，播放进度及资源版本不受影响。';
+  String get metadataKeepLocks => '已锁定的资料和海报、播放进度及文件版本都会保留。';
 
   @override
   String get metadataOverview => '简介';
@@ -916,10 +916,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataGenres => '类型';
 
   @override
-  String get metadataEdit => '编辑并锁定字段';
+  String get metadataEdit => '编辑并锁定资料';
 
   @override
-  String get metadataRestore => '恢复自动来源';
+  String get metadataRestore => '恢复自动填写';
 
   @override
   String get metadataArtwork => '选择海报';
@@ -931,7 +931,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataReset => '重置匹配';
 
   @override
-  String get metadataResetDescription => '清除导入字段和作品关联，保留用户修改、锁定海报及播放数据。';
+  String get metadataResetDescription => '清除导入的资料和匹配记录。你修改的内容、锁定的海报和播放数据会保留。';
 
   @override
   String get metadataClearCache => '清理图片缓存';
@@ -946,7 +946,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataUnmatched => '未找到匹配信息';
 
   @override
-  String get metadataAwaiting => '等待确认';
+  String get metadataAwaiting => '请选择匹配结果';
 
   @override
   String get metadataCompleted => '影视信息已保存';
@@ -964,7 +964,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataFailed => '读取影视信息失败，已有媒体仍可使用。';
 
   @override
-  String get metadataConflict => '作品身份冲突，请选择正确候选。';
+  String get metadataConflict => '影视资料指向不同作品，请选择正确的匹配结果。';
 
   @override
   String get metadataStale => '查询期间信息已更改，请重新查询。';
@@ -979,13 +979,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataPermission => '来源未授权读取此附件。';
 
   @override
-  String get metadataRateLimited => 'TMDB 请求受限，请稍后重试。';
+  String get metadataRateLimited => 'TMDB 请求过多，请稍后重试。';
 
   @override
   String get metadataMissingSource => '来源文件已缺失';
 
   @override
-  String get metadataForgetToken => '移除 TMDB 凭据';
+  String get metadataForgetToken => '移除 TMDB 令牌';
 
   @override
   String get metadataTokenSaved => '已在本机保存 TMDB 令牌。';
@@ -1006,7 +1006,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiAssistant => '问问';
 
   @override
-  String get aiPrivacyNotice => '消息、选定上下文及工具结果会发送至你配置的模型供应商。';
+  String get aiPrivacyNotice => '你的消息、选中的上下文和工具结果会发给你设置的模型服务商。';
 
   @override
   String get aiWelcome => '可以让我查找媒体、继续观看或控制播放。请先配置模型。';
@@ -1036,7 +1036,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiToolFailed => '工具未完成';
 
   @override
-  String get aiConfigureFirst => '请先在模型设置中填写 API 域名、模型名和 Key。';
+  String get aiConfigureFirst => '请先在模型设置中填写 API 地址、模型名和 API 密钥。';
 
   @override
   String get aiSendFailed => '无法发送，请检查输入长度后重试。';
@@ -1051,10 +1051,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiBudgetReached => '已达到本回合上限，已完成结果会保留。';
 
   @override
-  String get aiProviderFailed => '模型请求失败，请检查凭据、端点及模型支持情况。';
+  String get aiProviderFailed => '模型请求失败。请检查 API 密钥、地址和模型。';
 
   @override
-  String get aiInterrupted => '上次关闭时中断，不会重放操作。';
+  String get aiInterrupted => '应用关闭时中断，操作不会重新执行。';
 
   @override
   String aiTokenUsage(int count) {
@@ -1068,7 +1068,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiProviderDescription => '支持 OpenAI 兼容接口，密钥仅存本机。';
 
   @override
-  String get aiEndpoint => 'API 域名';
+  String get aiEndpoint => 'API 地址';
 
   @override
   String get aiModel => '模型名';
@@ -1080,7 +1080,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiKeyRequired => '填写 API Key';
 
   @override
-  String get aiKeySaved => '已保存凭据，留空保留';
+  String get aiKeySaved => '留空可保留已保存的密钥';
 
   @override
   String get aiSaveFailed => '保存失败，请检查配置及系统凭据存储权限。';
@@ -1091,7 +1091,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get aiAuthenticationFailed => '认证失败，请检查 API Key 和 API 基址是否属于同一服务商。';
+  String get aiAuthenticationFailed => '验证失败。请检查 API 密钥和地址是否来自同一家服务商。';
 
   @override
   String get aiRateLimited => '已达到供应商限流，请稍后重试。';
@@ -1106,20 +1106,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiProviderBusy => '模型服务繁忙，请稍后重试。';
 
   @override
-  String get aiProtocolMismatch => '端点或模型不支持此请求，请检查连接测试结果。';
+  String get aiProtocolMismatch => 'API 地址或模型不支持此请求。请查看连接测试结果。';
 
   @override
-  String get aiTextToolCall => '模型在重试后仍把工具调用输出为文字，工具未执行。请检查模型及端点是否支持工具调用。';
+  String get aiTextToolCall => '重试后，模型仍把工具调用当成文字回复。请检查模型和 API 是否支持工具调用。';
 
   @override
   String get metadataAutomaticQueued => '等待自动识别';
 
   @override
   String get metadataAutomaticWaitingConfig =>
-      '后台刮削需要配置有效的 TMDB 读取令牌，本地 NFO 和播放不受影响。';
+      '添加有效的 TMDB 读取令牌即可自动查找影视资料。仍可导入本地 NFO 和播放。';
 
   @override
-  String get metadataAutomaticRetry => '重试未完成的刮削';
+  String get metadataAutomaticRetry => '重试未完成的查找';
 
   @override
   String metadataAutomaticStatus(
@@ -1128,7 +1128,7 @@ class AppLocalizationsZh extends AppLocalizations {
     int waiting,
     int failed,
   ) {
-    return '后台刮削：$queued 待处理 · $running 处理中 · $waiting 待确认 · $failed 失败';
+    return '后台查找影视资料 · $queued 待处理 · $running 查找中 · $waiting 待选择 · $failed 失败';
   }
 
   @override
@@ -1150,13 +1150,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noFileSources => '还没有文件源，添加一个文件夹开始建立媒体库';
 
   @override
-  String get removeFileSourceConfirm => '删除此文件源？';
+  String get removeFileSourceConfirm => '移除此文件源？';
 
   @override
-  String get libraryEmptyNoMedia => '文件源中暂无可识别的媒体，请重新扫描或检查文件命名';
+  String get libraryEmptyNoMedia => '没找到媒体。请重新扫描，或检查文件名。';
 
   @override
-  String get chooseFolderDescription => '进入目录并确认作为文件源。仅索引其中的媒体，不下载视频。';
+  String get chooseFolderDescription => '选择文件夹作为文件源。扫描只把媒体加入库中，不会下载文件。';
 
   @override
   String get confirmFolder => '使用此文件夹';
@@ -1316,7 +1316,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String remoteProxyMissing(String name) {
-    return '$name（当前 App 配置中没有）';
+    return '$name（App 未配置此服务）';
   }
 
   @override
@@ -1361,10 +1361,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataConfigureInSettings => '请在“设置 → TMDB”中配置读取访问令牌后再搜索。';
 
   @override
-  String get scrapeManagement => '刮削管理';
+  String get scrapeManagement => '已获取的影视资料';
 
   @override
-  String get scrapedCount => '已刮削条目';
+  String get scrapedCount => '已获取资料的条目';
 
   @override
   String scrapedCountValue(int count) {
@@ -1383,20 +1383,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scrapeLoading => '正在统计…';
 
   @override
-  String get scrapeClear => '清除全部刮削信息';
+  String get scrapeClear => '清除已获取的影视资料';
 
   @override
-  String get scrapeClearHint => '删除从 TMDB 和 NFO 获取的影视信息及海报缓存。';
+  String get scrapeClearHint => '删除从 TMDB 和 NFO 获取的资料及缓存海报。';
 
   @override
-  String get scrapeClearTitle => '清除全部刮削信息？';
+  String get scrapeClearTitle => '清除已获取的影视资料？';
 
   @override
   String get scrapeClearDescription =>
-      '将删除从 TMDB 和 NFO 获取的影视信息、匹配结果和已下载的海报，无法撤销。视频文件、播放进度、媒体服务器提供的信息和你手动修改的内容都会保留。如果已配置 TMDB，后台会重新开始刮削。';
+      '将永久删除从 TMDB 和 NFO 获取的资料、匹配记录和下载的海报。视频、播放进度、媒体服务器提供的资料和你的修改会保留。已配置 TMDB 时会自动重新查找。';
 
   @override
-  String get scrapeCleared => '已清除全部刮削信息。';
+  String get scrapeCleared => '已清除影视资料。';
 
   @override
   String get scrapeClearFailed => '清除失败，请稍后重试。';
@@ -1408,7 +1408,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artworkCacheLimitDescription => '超出上限时清理最早下载的图片，保留已锁定图片。';
 
   @override
-  String get metadataProgressDone => '刮削完成';
+  String get metadataProgressDone => '影视资料查找完成';
 
   @override
   String get edit => '编辑';
@@ -1545,10 +1545,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiConnectionOk => '连接成功，可以聊天和使用工具。';
 
   @override
-  String get aiConnectionOkNoTools => '连接成功，工具调用测试未通过；实际任务仍会尝试调用已注册的工具。';
+  String get aiConnectionOkNoTools => '已连接。工具调用测试失败，执行任务时仍会尝试使用已注册的工具。';
 
   @override
-  String get aiInvalidSettings => '请填写有效的 HTTPS API 域名和模型名。';
+  String get aiInvalidSettings => '请填写有效的 HTTPS API 地址和模型名。';
 
   @override
   String get remoteConnectionMode => '连接方式';
@@ -1627,13 +1627,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrWhole => '整集';
 
   @override
-  String get asrRangeHint => '默认处理开头 60 秒；整集需主动选择。';
+  String get asrRangeHint => '默认处理前 60 秒。需要全部处理时，请勾选「整集」。';
 
   @override
-  String get asrWholeUnavailable => '时长未知，暂不支持整集处理。';
+  String get asrWholeUnavailable => '暂时读不到时长，请选择要处理的片段。';
 
   @override
-  String get asrRangeInvalid => '区间无效：结束须晚于开始且在媒体时长内。';
+  String get asrRangeInvalid => '结束时间要晚于开始时间，并且不能超过视频时长。';
 
   @override
   String asrChannels(int n) {
@@ -1644,13 +1644,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrNotDecodable => '无法解码';
 
   @override
-  String get asrEmbedded => '本机内嵌';
+  String get asrEmbedded => '本机识别';
 
   @override
   String get asrHttp => 'HTTP 服务';
 
   @override
-  String get asrNoBackends => '未配置识别后端。';
+  String get asrNoBackends => '请先设置语音识别服务或模型。';
 
   @override
   String get asrChecking => '检查中…';
@@ -1669,13 +1669,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrExtractOnly => '仅提取音频';
 
   @override
-  String get asrExtractAndTranscribe => '提取并识别字幕';
+  String get asrExtractAndTranscribe => '提取音频并生成字幕';
 
   @override
-  String get asrStagePreparing => '资源准备';
+  String get asrStagePreparing => '准备媒体';
 
   @override
-  String get asrStageExtracting => '音频提取';
+  String get asrStageExtracting => '正在提取音频';
 
   @override
   String get asrStageUploading => '上传';
@@ -1684,10 +1684,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrStageQueued => '排队';
 
   @override
-  String get asrStageTranscribing => '识别';
+  String get asrStageTranscribing => '正在识别语音';
 
   @override
-  String get asrStageFormatting => '字幕生成';
+  String get asrStageFormatting => '正在生成字幕';
 
   @override
   String get asrCancelling => '取消中…';
@@ -1713,7 +1713,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrAudioSize => '大小';
 
   @override
-  String get asrAudioReused => '复用了配置一致的已有提取结果';
+  String get asrAudioReused => '使用相同设置下已提取的音频';
 
   @override
   String get asrNoSpeech => '此区间未识别到语音。';
@@ -1723,7 +1723,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String asrPartialResult(String start, String end) {
-    return '部分区间：$start – $end（非整集）';
+    return '所选片段：$start – $end';
   }
 
   @override
@@ -1736,13 +1736,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrExported => '已导出。';
 
   @override
-  String get asrSaved => '已保存，可在播放时的字幕列表中选择（标记为“识别”）。';
+  String get asrSaved => '已保存，请在字幕列表里选择标有「识别」的字幕。';
 
   @override
-  String get asrSavedPartial => '已保存（部分区间），可在播放时的字幕列表中选择（标记为“识别”）。';
+  String get asrSavedPartial => '片段字幕已保存，请在字幕列表里选择标有「识别」的字幕。';
 
   @override
-  String get asrSaveHint => '未保存的结果离开页面后清除；保存会新增一条字幕记录，不替换已有字幕，也不会自动影响播放。';
+  String get asrSaveHint => '离开前请先保存，字幕会单独添加。已有字幕和当前播放不变。';
 
   @override
   String get asrTaskId => '任务 ID';
@@ -1773,7 +1773,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String asrWholeBody(String duration, String size) {
-    return '时长 $duration，音频约 $size。识别可能耗时较长。';
+    return '时长 $duration，音频约 $size。生成字幕可能需要一些时间。';
   }
 
   @override
@@ -1785,7 +1785,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get asrUploadInsecure => '该服务使用未加密的 HTTP，音频传输不加密。';
+  String get asrUploadInsecure => '服务使用 HTTP，音频传输不加密。';
 
   @override
   String get asrUploadAllow => '允许上传';
@@ -1794,7 +1794,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrUploadAuthorized => '已授权上传';
 
   @override
-  String get asrErrorNoAudio => '该资源没有音轨。';
+  String get asrErrorNoAudio => '这个文件没有音轨。';
 
   @override
   String get asrErrorDurationUnknown => '时长未知。';
@@ -1803,13 +1803,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrErrorModelMissing => '模型未安装。';
 
   @override
-  String get asrErrorEngineUnavailable => '此构建未包含本机识别引擎。';
+  String get asrErrorEngineUnavailable => '这个版本不支持本机语音识别。';
 
   @override
-  String get asrErrorUnreachable => '服务不可达。';
+  String get asrErrorUnreachable => '连不上识别服务。';
 
   @override
-  String get asrErrorUnauthorized => '服务拒绝了凭据。';
+  String get asrErrorUnauthorized => '服务验证失败。请检查访问令牌。';
 
   @override
   String get asrErrorUploadConsent => '尚未授权上传到该服务。';
@@ -1821,13 +1821,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrErrorRemoteStream => '该来源暂不支持本机读取。';
 
   @override
-  String get asrErrorTrackChanged => '文件已变化，请重新选择音轨。';
+  String get asrErrorTrackChanged => '文件变了，请重新选择音轨。';
 
   @override
   String get asrSettingsTitle => '语音识别';
 
   @override
-  String get asrModelFooter => '模型需手动下载，校验后启用。';
+  String get asrModelFooter => '请先下载模型，检查通过后即可使用。';
 
   @override
   String get asrModelDownload => '下载';
@@ -1844,7 +1844,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrModelImport => '导入模型文件…';
 
   @override
-  String get asrModelImportRejected => '不是已知的模型文件（大小或校验值不符）。';
+  String get asrModelImportRejected => '模型文件的大小或校验值不匹配。';
 
   @override
   String get asrModelInstalled => '已安装';
@@ -1937,11 +1937,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addSourceConnection => '添加连接';
 
   @override
-  String get sourcesDescription => '连接你的存储，整理你的媒体。';
+  String get sourcesDescription => '连接服务器、网盘或文件夹。';
 
   @override
   String sourceActions(String name) {
-    return '$name的操作';
+    return '$name 的操作';
   }
 
   @override
@@ -2063,7 +2063,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plJumpToTime => '跳到时间';
 
   @override
-  String get plJumpToTimeInvalid => '请输入如 1:23:45 或 12:30 的时间。';
+  String get plJumpToTimeInvalid => '请输入时间，例如 1:23:45 或 12:30。';
 
   @override
   String get plLoadSubtitle => '加载外部字幕…';
@@ -2357,7 +2357,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteNeedsAttention => '需要处理';
 
   @override
-  String get remoteSourceProxyMissing => '当前空间中没有此服务，远程连接不可用。';
+  String get remoteSourceProxyMissing => '当前空间无法远程访问此服务。';
 
   @override
   String get statusConfigured => '已配置';
@@ -2577,10 +2577,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get extRemoveConfirmMessage => '只移除 App 中的地址和令牌，不会影响服务器上的数据。';
+  String get extRemoveConfirmMessage => '移除后，App 会清除服务地址和令牌，服务器上的数据会保留。';
 
   @override
-  String get extNeedsRecheck => '需要重新检测';
+  String get extNeedsRecheck => '刷新工具列表后可用';
 
   @override
   String extToolAiUnavailable(String problem) {
@@ -2594,11 +2594,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extAiServiceUnavailable => '服务当前不可用，AI 暂时无法调用';
 
   @override
-  String get extAiNeedsRecheck => '请点“重新检测”以获取工具定义';
+  String get extAiNeedsRecheck => '选择「刷新工具列表」获取工具详情。';
 
   @override
   String extAiSummary(int usable, int total) {
-    return 'AI 可直接调用 $usable / $total 个工具；会改变状态的操作会先请你确认';
+    return 'AI 可使用 $usable / $total 个工具。会做出更改的操作需先确认。';
   }
 
   @override
@@ -2621,7 +2621,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extNoTools => '没有工具';
 
   @override
-  String get extRecheck => '重新检测';
+  String get extRecheck => '刷新工具列表';
 
   @override
   String get extConnecting => '正在连接并识别…';
@@ -2632,8 +2632,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get extConfigureFooter =>
-      '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
+  String get extConfigureFooter => '填写服务地址和访问令牌，App 会通过 MCP 获取工具列表。';
 
   @override
   String get extOfficialProviders => '官方服务';
@@ -2661,13 +2660,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extOfficialKeyNotice =>
-      'Key 仅在本次运行期间保存在内存中。验证会向 Tavily 发起一次搜索，可能消耗你的额度。';
+      '退出 App 后会清除内存中的密钥。验证会在 Tavily 搜索一次，可能消耗额度。';
 
   @override
   String get extOfficialVerify => '验证并连接';
 
   @override
-  String get extOfficialQuota => '已达到服务限额或额度上限，请稍后再试。';
+  String get extOfficialQuota => '已达到服务的请求上限或用量额度，请稍后再试。';
 
   @override
   String get extOfficialUpdateKey => '更新 API Key';
@@ -2856,7 +2855,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errPathOutsideRoot => '路径超出配置的根目录。';
 
   @override
-  String get errOutsideScope => '目录不在此实例配置的访问范围内。';
+  String get errOutsideScope => '此连接没有权限访问这个文件夹。';
 
   @override
   String get errAttachmentTooLarge => '附件过大';
@@ -3043,7 +3042,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get srcStatusFailed => '连接失败';
 
   @override
-  String get srcStatusInitialized => '已初始化 · 待连接验证';
+  String get srcStatusInitialized => '等待测试连接';
 
   @override
   String get srcStatusSaved => '已保存 · 下次访问生效';
@@ -3121,7 +3120,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errScanPageLimit => '扫描达到 1000 次目录分页上限，请缩小访问范围。';
 
   @override
-  String get errScanConfigChanged => '扫描期间实例配置已改变，请重新扫描。';
+  String get errScanConfigChanged => '扫描时媒体源设置有变动，请重新扫描。';
 
   @override
   String get errTooManyQueued => '此实例排队请求过多，请稍后重试。';
@@ -3199,7 +3198,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errRemoteConfigVersion => '远程访问配置版本不兼容或包含未知字段。';
 
   @override
-  String get errRemoteOutboundCredential => 'outbound 与凭据必须同时存在。';
+  String get errRemoteOutboundCredential => '请同时提供 outbound 配置和对应的凭据。';
 
   @override
   String get errRemoteUuidPlacement => 'UUID 只能保存在 credential 中。';
@@ -3227,7 +3226,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errRemoteEndpoint => '远程访问需要有效的 HTTP(S) 或 SMB 服务端点。';
 
   @override
-  String get errRemoteProxyRef => 'proxy name、remotePort 或凭据引用无效。';
+  String get errRemoteProxyRef => '请检查代理名称、remotePort 和凭据引用。';
 
   @override
   String get errRemoteProxyHost => '代理主机或配置长度无效。';
@@ -3254,7 +3253,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errRemoteConfigTooLarge => '配置过大。';
 
   @override
-  String get errRemoteInvalidJson => '不是有效的 JSON，请粘贴 Relay 导出的完整 App 配置。';
+  String get errRemoteInvalidJson => 'JSON 格式无效。请粘贴 Relay 导出的完整 App 配置。';
 
   @override
   String get errRemoteAppConfigShape =>
@@ -3389,7 +3388,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errTmdbNotFound => 'TMDB 对象不存在';
 
   @override
-  String get errTmdbRateLimited => 'TMDB 请求受限，请稍后重试';
+  String get errTmdbRateLimited => 'TMDB 请求过多，请稍后重试。';
 
   @override
   String get errTmdbUnavailable => 'TMDB 暂时不可用';
@@ -3576,22 +3575,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catNfoName => 'NFO 元数据';
 
   @override
-  String get catNfoSummary => '读取媒体旁边的 .nfo 文件';
+  String get catNfoSummary => '读取和视频一起存放的 .nfo 文件';
 
   @override
-  String get catNfoToggle => '由“刮削管理”控制是否刮削；后台刮削独立运行，暂不支持单独停用。';
+  String get catNfoToggle => '可在「已获取的影视资料」中清除已导入的资料。自动查找暂时没有单独开关。';
 
   @override
   String get catNfoCap => '本地元数据';
 
   @override
-  String get catNfoCapDesc => '按邻近文件规则匹配影片信息';
+  String get catNfoCapDesc => '用同一文件夹里的 NFO 文件匹配影片资料';
 
   @override
   String get catTmdbSummary => '从 The Movie Database 查询影片与剧集信息';
 
   @override
-  String get catTmdbToggle => '清除访问令牌即停止使用；后台刮削独立运行，暂不支持单独停用。';
+  String get catTmdbToggle => '移除访问令牌即可停用 TMDB。自动查找暂时没有单独开关。';
 
   @override
   String get catTmdbData => '查询时向 TMDB 发送解析出的片名与年份，不发送文件内容。';
@@ -3741,7 +3740,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errExtConnectorKeyMissing =>
-      '本机没有这个服务的访问令牌。请填写本机访问令牌，或为 Connector 授权密码同步。';
+      '本机没有访问令牌。请在这里填写，或允许此 Connector 同步密码。';
 
   @override
   String get errExtTls => 'TLS 证书校验失败';
@@ -3805,7 +3804,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errTitleRequired => '请输入标题';
 
   @override
-  String get errScanRunning => '扫描已在运行';
+  String get errScanRunning => '正在扫描。';
 
   @override
   String get errFileSourceMissing => '文件源不存在';
@@ -3820,7 +3819,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errScanTooLarge => '扫描范围过大，请缩小范围';
 
   @override
-  String get errScanBindingChanged => '来源或绑定已变更，请重新扫描';
+  String get errScanBindingChanged => '连接或文件源有变动，请重新扫描。';
 
   @override
   String get errSourceIdentityMismatch => '来源身份不匹配';
@@ -4006,7 +4005,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiReasoningUnderSecond => '思考了不到 1 秒';
 
   @override
-  String get aiStillRunning => '等待超时，任务仍在后台运行（未失败、未停止）';
+  String get aiStillRunning => '任务仍在后台运行。';
 
   @override
   String get aiStatusQueued => '排队中';
@@ -4181,7 +4180,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiUsePlatform => '使用平台默认服务';
 
   @override
-  String get aiUsePlatformHint => '开箱即用，无需填写域名、模型或 Key。';
+  String get aiUsePlatformHint => '无需填写 API 地址、模型或密钥。';
 
   @override
   String get aiPlatformService => '平台服务';
@@ -4190,7 +4189,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiPlatformPrivacy => '对话内容将发送至平台 AI 服务，每日使用额度有限。';
 
   @override
-  String get aiCustomService => '自带服务';
+  String get aiCustomService => '使用自己的 AI 服务';
 
   @override
   String get aiCustomServiceHint => '填写自己的 API 服务，原配置会保留。';
@@ -4283,10 +4282,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addAndShowHome => '添加并显示到首页';
 
   @override
-  String get homeScanScope => '视频目录或库';
+  String get homeScanScope => '视频文件夹或媒体库';
 
   @override
-  String get homeScanScopeHelp => '将此范围及子目录中的视频显示到首页；如需选择共享、桶或库，将在下一步确认。';
+  String get homeScanScopeHelp => '这里和子文件夹里的视频会出现在首页。需要时，下一步再选共享文件夹、存储桶或媒体库。';
 
   @override
   String get homeSavedConnections => '已保存的连接';
@@ -4306,7 +4305,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeNoVideos => '该范围暂未发现视频。';
 
   @override
-  String get homeAdjustScope => '调整扫描范围';
+  String get homeAdjustScope => '选择其他文件夹';
 
   @override
   String get remotePlatformTitle => '平台默认';
@@ -4325,7 +4324,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remotePlatformSocialEmailRequired =>
-      '需要获取你的邮箱地址。请允许共享邮箱（Apple 登录可选择共享或隐藏邮箱）后重试。';
+      '请允许访问邮箱后重试。用 Apple 登录时，可以选择共享或隐藏邮箱。';
 
   @override
   String get remotePlatformSocialFailed => '登录未完成，请重试。';
@@ -4355,13 +4354,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remotePlatformNode => 'Relay 节点';
 
   @override
-  String get remotePlatformEmpty => '暂无就绪的平台节点，请在管理员启用节点后刷新。';
+  String get remotePlatformEmpty => '暂无可用的 Relay 节点。请等管理员启用后再刷新。';
 
   @override
-  String get remotePlatformNoServices => '此设备尚未获授权访问任何服务。';
+  String get remotePlatformNoServices => '此设备还没有访问任何服务的权限。';
 
   @override
-  String get remotePlatformExpired => '平台配置待更新，将继续使用上次配置。';
+  String get remotePlatformExpired => '请刷新以获取最新的配置。目前仍使用上次的配置。';
 
   @override
   String remotePlatformRequestFailed(String code) {
@@ -4369,14 +4368,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get remotePlatformNodeUnavailable => '等待 Connector 上报节点';
+  String get remotePlatformNodeUnavailable => '等待 Connector 返回 Relay 节点';
 
   @override
   String get remoteNodeTest => '测试节点';
 
   @override
   String get remoteNodeTestHint =>
-      '仅测试本机到各节点的 TCP/TLS 连通性，不代表家中服务已可用；节点由 Connector 自动选择，App 自动跟随。';
+      '只测试本机能否通过 TCP/TLS 连到 Relay 节点，家中服务需另行检查。App 使用 Connector 选定的节点。';
 
   @override
   String get remoteNodeUnreachable => '连接失败';
@@ -4387,13 +4386,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get remotePlatformNotLoaded => '尚未加载平台配置，请刷新。';
+  String get remotePlatformNotLoaded => '未能加载平台配置。请刷新重试。';
 
   @override
   String get remotePlatformRegister => '注册平台账号';
 
   @override
-  String get remotePlatformRegisterHint => '输入邮箱，我们会发送 6 位验证码，在这里即可完成注册。';
+  String get remotePlatformRegisterHint => '输入邮箱。我们会发送 6 位验证码，供你完成注册。';
 
   @override
   String get remotePlatformSendRegistration => '发送验证码';
@@ -4460,13 +4459,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteModeInactive => '未生效';
 
   @override
-  String get remoteCloudInactiveHint => '当前使用本地导入配置。启用云端配置后，本地导入配置将失效。';
+  String get remoteCloudInactiveHint => '远程访问正在使用本地配置。启用云端配置即可切换。';
 
   @override
-  String get remoteLocalInactiveHint => '当前使用云端配置。启用本地导入配置后，云端配置将失效。';
+  String get remoteLocalInactiveHint => '远程访问正在使用云端配置。启用本地配置即可切换。';
 
   @override
-  String get remoteLocalEmptyHint => '导入 Relay 导出的配置。导入后立即切换到本地配置，云端配置将失效。';
+  String get remoteLocalEmptyHint => '导入 Relay 导出的配置，远程访问会立即切换到本地配置。';
 
   @override
   String get remoteEnableCloud => '启用云端配置';
@@ -4478,20 +4477,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteEnableCloudConfirmTitle => '切换到云端配置？';
 
   @override
-  String get remoteEnableCloudConfirmMessage => '本地导入配置将失效。它仍保存在本设备上，可随时切换回来。';
+  String get remoteEnableCloudConfirmMessage => '本地配置会保留在此设备上，可随时切换回来。';
 
   @override
   String get remoteEnableLocalConfirmTitle => '切换到本地导入配置？';
 
   @override
-  String get remoteEnableLocalConfirmMessage => '云端配置将失效。平台账号保持登录，可随时切换回来。';
+  String get remoteEnableLocalConfirmMessage => '云端账号会保持登录，可随时切换回来。';
 
   @override
   String get remoteImportReplaceCloudTitle => '导入并切换？';
 
   @override
-  String get remoteImportReplaceCloudMessage =>
-      '导入的配置立即生效，云端配置将失效。可在“云端”标签页切换回来。';
+  String get remoteImportReplaceCloudMessage => '远程访问会立即使用导入的配置。可在「云端」标签页切换回来。';
 
   @override
   String get remoteClearActiveMessage => '从本设备移除本地导入配置及凭据，远程访问将切换为云端配置。';
@@ -4611,14 +4609,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorSourceProtocolChanged => '服务类型已更改，请重新设置连接。';
 
   @override
-  String get connectorSourceNotReady => 'Connector 尚未上报可用线路。';
+  String get connectorSourceNotReady => 'Connector 还没有提供可用的连接线路。';
 
   @override
   String get connectorSourceClearLocal => '清除本机配置';
 
   @override
   String get connectorSourceClearLocalHelp =>
-      '仅清除此设备的登录和目录配置，Connector 服务仍保留。来源将隐藏，恢复显示后可以重新设置。';
+      '清除本机的登录信息和文件夹设置，并隐藏此来源。Connector 仍会共享此服务。恢复显示后可重新设置。';
 
   @override
   String get asrPlatform => '在线识别（免费，默认）';
@@ -4630,13 +4628,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrLocal => '本地模型';
 
   @override
-  String get asrLocalHint => '在本机识别，音频不出设备，需先下载模型。';
+  String get asrLocalHint => '请先下载模型。音频留在本机。';
 
   @override
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '接入 OpenAI 兼容接口或自建 ASR 服务。';
+  String get asrCustomHint => '使用兼容 OpenAI 的接口，或连接自己的语音识别服务。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -4646,14 +4644,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String asrChunkProgress(String done, String total) {
-    return '已完成 $done / $total，重试时复用已完成片段。';
+    return '已完成 $done / $total 个片段，重试可接着处理。';
   }
 
   @override
-  String get asrBusyRetry => '服务繁忙，请重试，将从已完成片段继续。';
+  String get asrBusyRetry => '服务正忙，重试可接着处理。';
 
   @override
-  String get asrPlatformUnavailable => '平台服务达到使用上限，请稍后重试或选择其他服务。';
+  String get asrPlatformUnavailable => '在线识别已达使用上限，请稍后重试或换个服务。';
 
   @override
   String get plPictureInPicture => '画中画';
@@ -4662,7 +4660,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plExitPictureInPicture => '退出画中画';
 
   @override
-  String get plPictureInPictureFailed => '无法进入画中画，请重试。';
+  String get plPictureInPictureFailed => '无法开启画中画，请重试。';
 
   @override
   String get alignTitle => '字幕智能对齐';
@@ -4677,13 +4675,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignHistory => '对齐记录';
 
   @override
-  String get alignIntro => '选择已与影片同步、对白语言相同的 SRT 参考字幕。所有处理均在设备上完成。';
+  String get alignIntro => '请选择已对上这个视频、对白语言相同的 SRT 字幕。对齐在本机完成。';
 
   @override
   String get alignSource => '当前字幕';
 
   @override
-  String get alignReference => '选择参考 SRT';
+  String get alignReference => '选择参考字幕 SRT';
 
   @override
   String get alignStart => '开始对齐';
@@ -4692,19 +4690,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignReading => '正在读取字幕文件…';
 
   @override
-  String get alignMatching => '正在匹配对白并独立检查时间轴…';
+  String get alignMatching => '正在比对白和字幕时间…';
 
   @override
   String get alignResult => '对齐完成，可以预览';
 
   @override
-  String get alignReview => '需要更多证据';
+  String get alignReview => '需要检查对齐结果';
 
   @override
-  String get alignReviewHelp => '当前结果未通过安全检查。请核对参考字幕的版本和语言，或手动调整。字幕未被更改。';
+  String get alignReviewHelp => '未调整字幕。请检查参考字幕的版本和语言，或手动调延迟。';
 
   @override
-  String get alignApply => '应用对齐副本';
+  String get alignApply => '使用对齐后的字幕';
 
   @override
   String get alignPreview => '在播放器中预览';
@@ -4719,7 +4717,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignPreviewing => '正在预览对齐字幕';
 
   @override
-  String get alignRetained => '原始字幕保留，可随时撤销。';
+  String get alignRetained => '原字幕已保留，可以切换回来。';
 
   @override
   String get alignCoverage => '匹配对白覆盖率';
@@ -4734,7 +4732,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignOffset => '时间轴偏移';
 
   @override
-  String get alignInvalid => '映射后异常条目';
+  String get alignInvalid => '对齐后的异常字幕';
 
   @override
   String get alignEvidence => '指标表示与参考字幕的一致程度，不是正确概率。当前支持固定偏移和线性校正。';
@@ -4743,20 +4741,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignChooseFiles => '请先选择本地 SRT 字幕和另一份参考 SRT。';
 
   @override
-  String get alignInsufficient => '唯一匹配对白不足，请选择同语言、同版本的参考字幕。';
+  String get alignInsufficient => '能匹配的不同对白太少，请换一份语言和版本相同的参考字幕。';
 
   @override
   String get alignReadFailed =>
       '无法读取或处理字幕。请使用有效的 UTF-8 SRT，每个文件最多 4 MB、12,000 条。';
 
   @override
-  String get alignApplyFailed => '切换字幕失败，请检查当前轨道后重试。';
+  String get alignApplyFailed => '切换字幕失败，请检查选中的字幕后重试。';
 
   @override
   String get alignSourceChanged => '当前字幕已切换，请恢复原字幕或重新对齐。';
 
   @override
-  String get alignDelayHelp => '正值延后字幕，负值提前字幕。仅调整播放，不修改文件。';
+  String get alignDelayHelp => '正值让字幕晚一点出现，负值让字幕早一点出现。字幕文件不变。';
 
   @override
   String get alignHistoryEmpty => '本次播放尚未应用对齐结果。';
@@ -4768,10 +4766,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get alignCollapse => '收起并继续观看';
 
   @override
-  String get alignPreviewAnchor => '预览检查锚点';
+  String get alignPreviewAnchor => '跳到检查字幕的时间点';
 
   @override
-  String get alignReset => '重置偏移';
+  String get alignReset => '重置延迟';
 
   @override
   String get alignReferenceSaved => '使用已保存的语音识别字幕';
@@ -4783,7 +4781,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackTitle => 'Web 播放服务';
 
   @override
-  String get webPlaybackDescription => '在同一局域网的浏览器中观看分享的媒体。';
+  String get webPlaybackDescription => '在同一局域网内，用浏览器观看共享媒体。';
 
   @override
   String get webPlaybackEnabled => '启用 Web 播放服务';
@@ -4792,7 +4790,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackInterface => '局域网接口';
 
   @override
-  String get webPlaybackNoNetwork => '未找到局域网 IPv4 接口，请连接局域网后重试。';
+  String get webPlaybackNoNetwork => '没找到本机的 IPv4 地址，请连接局域网后重试。';
 
   @override
   String get webPlaybackAddress => '浏览器访问地址';
@@ -4807,22 +4805,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackCode => '配对码';
 
   @override
-  String get webPlaybackCodeHelp => '在另一台设备打开上方地址并输入配对码，有效期 5 分钟。';
+  String get webPlaybackCodeHelp => '在另一台设备打开上方地址，输入配对码。有效期 5 分钟。';
 
   @override
   String get webPlaybackRefreshCode => '换一个配对码';
 
   @override
-  String get webPlaybackExpired => '配对码已过期，请生成新配对码。';
+  String get webPlaybackExpired => '配对码已过期，请换一个。';
 
   @override
-  String get webPlaybackShare => '分享范围';
+  String get webPlaybackShare => '共享文件夹';
 
   @override
-  String get webPlaybackShareHelp => '仅分享已勾选且启用的目录，取消后结束对应播放。';
+  String get webPlaybackShareHelp => '只共享已启用且勾选的文件夹。取消共享会停止对应的播放。';
 
   @override
-  String get webPlaybackNoScopes => '请先将目录加入媒体库并完成扫描。';
+  String get webPlaybackNoScopes => '把文件夹加入媒体库，扫描后即可共享。';
 
   @override
   String get webPlaybackSessions => '正在观看';
@@ -4831,19 +4829,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webPlaybackNoSessions => '还没有设备在观看。';
 
   @override
-  String get webPlaybackEndSession => '结束会话';
+  String get webPlaybackEndSession => '结束远端播放';
 
   @override
   String get webPlaybackDirect => '原画直出';
 
   @override
-  String get webPlaybackKeepOpen => '请保持 App 运行，播放格式取决于浏览器支持。';
+  String get webPlaybackKeepOpen => '请保持 App 运行。各浏览器支持的格式不同。';
 
   @override
   String get webPlaybackHttpNotice => '请在可信局域网使用，HTTP 传输未加密。关闭服务会断开所有设备。';
 
   @override
-  String get webPlaybackFailed => '操作失败，请检查局域网接口及 8090 端口是否可用。';
+  String get webPlaybackFailed => '网页播放设置失败，请检查网络和 8090 端口是否可用。';
 
   @override
   String get webPlaybackCopied => '地址已复制';
@@ -5103,11 +5101,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint => '无需邮箱，可选设置空间密码。本机成为管理员，已有的媒体源和观看记录会移入新空间。';
+  String get syncSpaceCreateHint =>
+      '创建空间无需邮箱，可选设空间密码。本机将成为管理员，已有媒体源和观看记录会移入新空间。';
 
   @override
   String get syncSpaceJoinHint =>
-      '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
+      '请在已加入空间的设备上扫码或输入配对码，批准新设备加入。本机原有的媒体源和观看记录会暂时隐藏，退出后恢复。';
 
   @override
   String get syncSpaceRecover => '恢复空间';
@@ -5140,14 +5139,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceEmailLogin => '邮箱登录';
 
   @override
-  String get syncSpaceEmailFooter => '通过邮箱登录。可选设置空间密码，让新设备统一解锁已保存的服务凭据。';
+  String get syncSpaceEmailFooter => '用邮箱登录。你也可以设置空间密码，在新设备上解锁保存的服务密码。';
 
   @override
   String get syncSpaceEmailSection => '邮箱账号';
 
   @override
   String get syncSpaceRecoverHint =>
-      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+      '已关联邮箱时，用邮箱登录。否则请输入空间 ID 和空间密码。空间 ID 可在空间设置中查看。';
 
   @override
   String get syncSpaceJoinByDevice => '用已有设备扫码加入';
@@ -5224,8 +5223,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
 
   @override
-  String get syncSpaceRequestFailed =>
-      '暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。';
+  String get syncSpaceRequestFailed => '请检查网络和输入的密钥或配对码。配对已过期或被拒绝时，请生成新码。';
 
   @override
   String get syncSpaceRetry => '重新生成配对码';
@@ -5235,7 +5233,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceLeaveWarning =>
-      '退出前请确认记得空间密码，并能通过关联邮箱登录；未关联邮箱的空间还需记住空间 ID。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
+      '重新加入时，请用关联邮箱登录，或输入空间 ID 和空间密码。断开后，本机将停止同步和远程访问，移除空间的媒体源、观看记录和设置，并恢复加入前的本机内容。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -5354,7 +5352,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String connectorKeyConfirm(String name) {
-    return '允许“$name”同步媒体密码？\n\n空间密钥会只为此 Connector 加密传送。之后它会用该密钥加密所发布服务的密码，让空间内的设备直接登录；它也能解开此空间中保存的其他密码。';
+    return '允许「$name」同步媒体密码？\n\nApp 会加密空间密钥，只有此 Connector 能解开。它会加密并共享服务密码，方便空间内的设备登录。它也能解密空间里的其他已保存密码。';
   }
 
   @override
@@ -5364,7 +5362,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
 
   @override
-  String get connectorKeyMissing => '请先在同步空间中解锁空间密码，再授权此 Connector。';
+  String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
 
   @override
   String get syncCurrentDeviceRole => '当前设备角色';
@@ -5514,7 +5512,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncWatchGroupHint => '同组共用观看进度，各组均可观看共享内容。';
 
   @override
-  String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
+  String get syncWatchGroupChangeHint => '本机会使用新分组的观看进度。已有进度和正在播放的内容仍记在原分组。';
 
   @override
   String get syncScanImage => '从相册识别二维码';
@@ -5649,6 +5647,71 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncEventRestore => '已恢复进度';
 
   @override
+  String get billingPaymentIssue => '续费付款有问题。请到原订阅平台更新付款方式。';
+
+  @override
+  String get billingConfirmed => '空间订阅已更新。';
+
+  @override
+  String get billingMemberCount => '空间成员';
+
+  @override
+  String get billingRelayTraffic => 'Relay 流量';
+
+  @override
+  String billingRelayUsage(String used, String total) {
+    return '$used / $total GB';
+  }
+
+  @override
+  String billingRenewsOn(String date) {
+    return '将于 $date 续费';
+  }
+
+  @override
+  String billingAccessEnds(String date) {
+    return '已关闭自动续费，权益保留至 $date。';
+  }
+
+  @override
+  String get billingContactAdmin => '如需变更套餐，请联系空间管理员。';
+
+  @override
+  String get billingRelayContactAdmin => '空间的 Relay 流量已用完。请联系管理员，或等下个账期。';
+
+  @override
+  String get billingMemberLimit => '空间成员已达上限。可为这台设备选择现有成员，或查看套餐。';
+
+  @override
+  String get billingLocalPlayback => '套餐由空间成员共享，本地播放始终可用。';
+
+  @override
+  String get billingFamilyPlans => '家庭套餐';
+
+  @override
+  String get billingContinue => '继续';
+
+  @override
+  String get billingConfirmPlan => '确认套餐';
+
+  @override
+  String billingChannel(String channel) {
+    return '付款渠道：$channel';
+  }
+
+  @override
+  String get billingRenewalTerms => '按月付费并自动续费。请在付款页面确认最终金额和续费日期。';
+
+  @override
+  String get billingChangeTerms => '付款前确认实际扣款（含可能的差价）和生效日期。';
+
+  @override
+  String get billingCancelTerms => '在原订阅平台关闭自动续费。本期结束前仍可使用付费套餐，到期后按免费套餐额度使用。';
+
+  @override
+  String get billingManageTerms => '到原订阅平台管理续费、更新付款方式或查看账单。';
+
+  @override
   String get billingTitle => '订阅';
 
   @override
@@ -5708,13 +5771,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get billingProcessing => '正在等待购买确认…';
 
   @override
-  String get billingOriginalChannel => '请在原购买渠道管理此订阅。';
+  String get billingOriginalChannel => '请到原订阅平台管理此订阅。';
 
   @override
   String get billingStoreUnavailable => '此设备暂时无法使用商店订阅，请稍后重试。';
 
   @override
-  String get billingPurchaseFailed => '尚未确认购买结果，请刷新或恢复购买重试。';
+  String get billingPurchaseFailed => '未能确认购买结果。请刷新或恢复购买后重试。';
 
   @override
   String get billingPlanFree => '免费版';
@@ -5741,7 +5804,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get billingPurchaseInProgress => '已有购买流程进行中，请先完成或稍后重试。';
 
   @override
-  String get billingQuotaExhausted => '空间的 Relay 额度已用完，请升级或等待下个账期。';
+  String get billingQuotaExhausted => '空间的 Relay 流量已用完。可升级套餐，或等下个账期。';
 
   @override
   String get billingIntro => '为家人共享与远程播放，选一个合适的套餐。';
@@ -5900,8 +5963,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceEnrollmentContinue => '在本机继续使用';
 
   @override
-  String get deviceEnrollmentConfirm =>
-      '所选设备将退出登录，访问凭据也会失效。观看记录会保留，本机将使用它的观看组。';
+  String get deviceEnrollmentConfirm => '所选设备将退出登录并失去访问权限。观看记录会保留，本机会接用它的观看分组。';
 
   @override
   String get deviceEnrollmentAuthRequired => '请使用空间管理员账号重新登录后管理设备。';
@@ -5973,7 +6035,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      '此操作将永久删除你的 OpenPlayX 账号并撤销所有活跃会话，且无法恢复。如果你在 App Store、Google Play 或官网有生效中的订阅，请在原购买渠道单独取消续订。';
+      '你的 OpenPlayX 账号将永久删除，所有设备都会退出登录。如果还有有效订阅，请到原购买渠道单独取消续订。';
 
   @override
   String get accountDeleteConfirmAction => '确认永久删除';
@@ -5995,7 +6057,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '可选设置，至少 12 个字符。新设备输入后可解锁支持同步的服务凭据，空间密码不会发送到服务端。';
 
   @override
-  String get spacePasswordUnlockHint => '输入空间密码，本设备会记住访问能力，无需每次输入。';
+  String get spacePasswordUnlockHint => '输入一次空间密码，即可在本机使用已保存的服务密码。';
 
   @override
   String get spacePasswordConfirm => '确认空间密码';
@@ -6007,7 +6069,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spacePasswordInvalid => '密码不正确，或加密备份已变更，请重试。';
 
   @override
-  String get spacePasswordLength => '请使用至少 12 个字符；过长时请适当缩短。';
+  String get spacePasswordLength => '请使用至少 12 个字符，且不超过 1,024 字节（UTF-8）。';
 
   @override
   String get spacePasswordMismatch => '两次输入的密码不一致。';
@@ -6027,7 +6089,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '本设备没有现有的加密密钥。请从已有设备获取，或通过关联邮箱重设后重新填写服务凭据。';
 
   @override
-  String get spacePasswordFailed => '暂时无法完成，请检查网络后重试。如果其他设备修改了密码，请重新打开此页面。';
+  String get spacePasswordFailed => '请检查网络后重试。如果密码已在其他设备上修改，请重新打开此页面。';
 
   @override
   String get spacePasswordRemember =>
@@ -6038,7 +6100,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get spacePasswordRecoverHint =>
-      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+      '已关联邮箱时，用邮箱登录。否则请输入空间 ID 和空间密码。空间 ID 可在空间设置中查看。';
 
   @override
   String get spacePasswordLegacyRecovery => '旧版恢复密钥';
@@ -6047,13 +6109,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spacePasswordSkip => '暂不设置';
 
   @override
-  String get spacePasswordSkipHint => '暂不开启时，新设备需逐个填写服务密码；本机可以记住。';
+  String get spacePasswordSkipHint => '新设备需逐个填写服务密码或访问令牌。本机可以记住。';
 
   @override
   String get extLocalToken => '本机访问令牌';
 
   @override
-  String get extLocalTokenHint => '仅保存在本机，无需解锁空间密码即可使用此服务。';
+  String get extLocalTokenHint => '令牌只保存在本机。使用此服务时无需输入空间密码。';
 
   @override
   String get spacePasswordAnonymousSkipHint =>
@@ -6084,7 +6146,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowSyncTitle => '要同步服务密码吗？';
 
   @override
-  String get flowSyncHint => '换设备时，少输几次密码。';
+  String get flowSyncHint => '换设备时，用空间密码解锁已保存的服务密码。';
 
   @override
   String get flowEnableSync => '开启密码同步';
@@ -6093,13 +6155,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowNewTitle => '设置一个空间密码';
 
   @override
-  String get flowNewHint => '至少 12 个字符，换设备时用它解锁。';
+  String get flowNewHint => '至少 12 个字符。换设备时用它解锁。';
 
   @override
   String get flowConfirmTitle => '再输入一次';
 
   @override
-  String get flowConfirmHint => '确认记住了刚才的空间密码。';
+  String get flowConfirmHint => '再输入一次刚设置的空间密码。';
 
   @override
   String get flowUnlockTitle => '解锁已保存的服务密码';
@@ -6335,6 +6397,258 @@ class AppLocalizationsZh extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
+
+  @override
+  String get diagTitle => '诊断';
+
+  @override
+  String get diagHealth => '系统健康';
+
+  @override
+  String get diagChecking => '正在检查…';
+
+  @override
+  String diagIssues(int count) {
+    return '$count 项需要关注';
+  }
+
+  @override
+  String get diagNoIssues => '已验证项目未发现异常';
+
+  @override
+  String get diagNoVerifiedIssues => '暂无已验证的结果';
+
+  @override
+  String diagLastChecked(String time) {
+    return '最近检查：$time';
+  }
+
+  @override
+  String diagLastSync(String time) {
+    return '最近尝试同步：$time';
+  }
+
+  @override
+  String get diagPlaybackIssue => '播放与访问';
+
+  @override
+  String get diagSources => '媒体源';
+
+  @override
+  String get diagSync => '空间同步';
+
+  @override
+  String get diagPlayerStorage => '播放器与存储';
+
+  @override
+  String get diagExternal => 'AI 与外部服务';
+
+  @override
+  String get diagHealthy => '正常';
+
+  @override
+  String get diagAttention => '需关注';
+
+  @override
+  String get diagUnavailable => '不可用';
+
+  @override
+  String get diagUnconfigured => '未配置';
+
+  @override
+  String get diagUnknown => '未知';
+
+  @override
+  String get diagRecorded => '根据本机可用的最近状态判断。';
+
+  @override
+  String get diagUnchecked => '尚未验证当前状态。';
+
+  @override
+  String get diagTimeout => '检查超时，可以重试或检查连接设置。';
+
+  @override
+  String get diagCheckFailed => '暂时无法确认原因。';
+
+  @override
+  String get diagAccessDenied => '访问被拒绝，请检查来源权限或重新授权。';
+
+  @override
+  String get diagFileMissing => '找不到要打开的媒体。';
+
+  @override
+  String get diagNoRoute => '当前连接路径不可用。';
+
+  @override
+  String get diagSyncPending => '本机还有更改等待同步。';
+
+  @override
+  String get diagSyncFailed => '最近一次同步报告了异常。';
+
+  @override
+  String get diagSpaceKey => '先在本机解锁空间，再同步受保护的数据。';
+
+  @override
+  String get diagProfile => 'Relay 配置加载失败或已过期。';
+
+  @override
+  String get diagRelayConfigured => '已配置 Relay 路径，尚未验证当前连通性。';
+
+  @override
+  String get diagPaymentIssue => '订阅报告了付款问题。';
+
+  @override
+  String get diagLowDisk => '设备可用存储空间不足。';
+
+  @override
+  String get diagUnknownDisk => '本机支持播放，暂时无法读取可用空间。';
+
+  @override
+  String get diagUnsupportedPlayer => '本机没有受支持的播放引擎。';
+
+  @override
+  String get diagFolderReachable => '已用当前权限成功读取来源目录。';
+
+  @override
+  String diagConfiguredCount(int count) {
+    return '已配置 $count 项';
+  }
+
+  @override
+  String diagPending(int count) {
+    return '待同步 $count 项';
+  }
+
+  @override
+  String diagDisk(String amount) {
+    return '本机可用空间：$amount GB';
+  }
+
+  @override
+  String diagQuota(String amount) {
+    return 'Relay 剩余额度：$amount GB';
+  }
+
+  @override
+  String get diagSourceHint => '支持的直连来源可以检查目录。远程和云端来源使用最近记录的状态。';
+
+  @override
+  String get diagCheckFolder => '检查目录';
+
+  @override
+  String get diagRetrySync => '重试同步';
+
+  @override
+  String get diagOpenSettings => '打开相关设置';
+
+  @override
+  String get diagTechnical => '技术详情';
+
+  @override
+  String get diagReport => '报告与反馈';
+
+  @override
+  String get diagReportHint => '预览、复制或附带诊断报告。';
+
+  @override
+  String get diagReportPreview => '预览报告';
+
+  @override
+  String get diagPrivacy => '报告包含检查结果和时间，不含来源名称、路径、地址、凭据和媒体内容。';
+
+  @override
+  String get diagEnvironment => '包含应用与系统版本';
+
+  @override
+  String get diagSaveReport => '保存 JSON 报告';
+
+  @override
+  String get diagExportFailed => '无法导出报告，请重试。';
+
+  @override
+  String get diagFeedbackPrivacy =>
+      '点击发送后，OpenPlayX 会发送你的留言和选中的报告。请勿在留言里填写私人信息。';
+
+  @override
+  String get diagReproSteps => '复现步骤（选填）';
+
+  @override
+  String get diagAttach => '附带诊断报告';
+
+  @override
+  String diagLastObserved(String time) {
+    return '最近中继上报：$time';
+  }
+
+  @override
+  String get diagConnectorReported => 'Connector 曾上报使用的 Relay 节点，尚未验证当前连通性。';
+
+  @override
+  String get diagRecheckMedia => '重新检查此媒体';
+
+  @override
+  String get diagRetryPlayback => '返回并重试播放';
+
+  @override
+  String get diagMediaAccess => '文件访问';
+
+  @override
+  String get diagDirectPath => '直连路径';
+
+  @override
+  String get diagRelayPath => 'Relay 路径';
+
+  @override
+  String get diagDecoder => '解码';
+
+  @override
+  String get diagFileReachable => '来源列出了此文件，或设备已打开本地文件。';
+
+  @override
+  String get diagDirectReachable => '直连端点已响应，身份与配对记录一致。';
+
+  @override
+  String get diagDirectUnavailable => '本机未能验证直连端点。';
+
+  @override
+  String get diagRelayEntryReachable => 'Relay 入口已通过 TLS 检查，媒体访问仍待验证。';
+
+  @override
+  String get diagRelayEntryUnavailable => '无法连接或验证 Relay 入口。';
+
+  @override
+  String get diagConnectorRecent => 'Connector 最近上报了 Relay 节点。';
+
+  @override
+  String get diagConnectorStale =>
+      '有 Connector 一段时间未上报 Relay 节点。如果播放受影响，请检查服务器。';
+
+  @override
+  String get diagSyncConflict => '配置更改发生冲突，请前往空间同步查看并处理。';
+
+  @override
+  String get diagCodecUnverified => '需要在播放器中打开此媒体，才能验证编码兼容性。';
+
+  @override
+  String get diagCompatibilityTried => '播放器已尝试备用解码引擎。';
+
+  @override
+  String get diagProtectedMedia => '此媒体需要音频光盘，或使用了播放器不支持的版权保护。';
+
+  @override
+  String get diagExternalVerified => '模型目录或工具列表已确认配置的能力。';
+
+  @override
+  String get diagExternalIncompatible => '服务已响应，但模型目录或工具列表与配置不符。';
+
+  @override
+  String get diagNetworkUnavailable => '当前连接无法访问来源。';
+
+  @override
+  String get diagCodecs => '检测到的编码';
+
+  @override
+  String get diagCodecIdentified => '已从文件元数据识别编码，仍需由播放器验证能否解码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -6465,7 +6779,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get welcomeEmail => '使用邮箱注册或登录';
 
   @override
-  String get welcomeJoinHint => '请空间管理员扫码批准，无需注册账号。';
+  String get welcomeJoinHint => '请空间管理员扫二维码，批准这台设备加入。无需注册账号。';
 
   @override
   String get welcomeShowQr => '显示二维码';
@@ -6483,25 +6797,25 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get welcomeWaitingApproval => '等待管理员批准';
 
   @override
-  String get welcomePairExpired => '二维码已过期。请获取新码后重试。';
+  String get welcomePairExpired => '二维码已过期，请生成新的二维码。';
 
   @override
-  String get welcomePairDeclined => '本次配对请求已失效。请获取新码后重试。';
+  String get welcomePairDeclined => '这次配对已结束，请生成新的配对码。';
 
   @override
   String get welcomeLibrarySyncing => '正在同步共享媒体库…';
 
   @override
-  String get welcomeSharedEmptyAdmin => '这个空间还没有媒体。添加数据源即可开始。';
+  String get welcomeSharedEmptyAdmin => '空间里还没有媒体。先添加媒体源。';
 
   @override
-  String get welcomeSharedEmptyMember => '这个空间还没有媒体。请联系管理员添加。';
+  String get welcomeSharedEmptyMember => '空间里还没有媒体。请管理员添加。';
 
   @override
   String get continueWatching => '继续观看';
 
   @override
-  String get continueEmpty => '还没有未看完的视频，播放后会在这里显示。';
+  String get continueEmpty => '没看完的视频会显示在这里。';
 
   @override
   String get recentEmpty => '还没有播放记录。去媒体库或来源中选择视频。';
@@ -6516,13 +6830,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get platformUnsupported => '当前平台暂不支持播放';
 
   @override
-  String get historyUnavailable => '此播放记录的资源不可用';
+  String get historyUnavailable => '这条记录对应的文件已无法播放。';
 
   @override
   String get fileUnavailable => '文件不可用';
 
   @override
-  String get historyOpenFailed => '无法打开此记录，请检查文件或来源连接';
+  String get historyOpenFailed => '无法播放，请检查文件和媒体源连接。';
 
   @override
   String get libraryLoadFailed => '媒体库打开失败，请返回后重试';
@@ -6558,7 +6872,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get bindFailed => '无法添加来源，请检查连接后重试';
 
   @override
-  String get scanFailedRetained => '扫描失败；已入库的内容保留，可重试';
+  String get scanFailedRetained => '扫描失败。已入库的媒体会保留，请重试。';
 
   @override
   String get localUnavailable => '本地文件不可用';
@@ -6567,13 +6881,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get watchedSuffix => ' · 已看完';
 
   @override
-  String get missingOnScan => '扫描未发现，可能已失联';
+  String get missingOnScan => '上次扫描未找到此文件';
 
   @override
-  String get verifyOnPlay => '播放时验证可用性';
+  String get verifyOnPlay => '播放时检查文件是否可用';
 
   @override
-  String get chooseVersion => '选择资源版本播放；不同版本不自动换算时间轴';
+  String get chooseVersion => '选择播放版本。不同版本的进度独立记录。';
 
   @override
   String get season => '季';
@@ -6621,7 +6935,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get deleteLibraryConfirm => '删除当前媒体库？';
 
   @override
-  String get deleteLibraryDescription => '仅删除库和成员关系，保留原文件、媒体和收藏。';
+  String get deleteLibraryDescription => '删除此媒体库，媒体、原文件和收藏会保留。';
 
   @override
   String get searchLibrary => '搜索库内媒体';
@@ -6645,7 +6959,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get unwatched => '未看完';
 
   @override
-  String get restoreIgnored => '取消移除忽略（下次扫描恢复）';
+  String get restoreIgnored => '下次扫描时恢复已忽略的内容';
 
   @override
   String get sourceNeedsSetup => '需要配置来源';
@@ -6654,10 +6968,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get rescan => '重新扫描';
 
   @override
-  String get removeBinding => '移除绑定';
+  String get removeBinding => '移除文件源';
 
   @override
-  String get removeBindingConfirm => '移除扫描绑定？';
+  String get removeBindingConfirm => '移除此文件源？';
 
   @override
   String get createFirstLibrary => '创建第一个媒体库';
@@ -6666,13 +6980,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get noMatchingMedia => '没有符合条件的媒体';
 
   @override
-  String get libraryEmpty => '暂无内容，请添加来源范围或刷新扫描';
+  String get libraryEmpty => '还没有媒体。请添加扫描范围或重新扫描。';
 
   @override
   String get browseFailed => '无法浏览，请检查来源后重试';
 
   @override
-  String get scopeDescription => '扫描会索引此范围内的媒体，不下载视频。请选择已授权的目录或服务端库。';
+  String get scopeDescription => '选择有权访问的文件夹或服务器媒体库。扫描只把媒体加入库中，不会下载文件。';
 
   @override
   String get parent => '上一级';
@@ -6771,10 +7085,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get scanExtensions => '扫描的文件后缀';
 
   @override
-  String get scanExtensionsHelp => '仅扫描选中的后缀，忽略隐藏文件。';
+  String get scanExtensionsHelp => '选择要扫描的文件后缀。隐藏文件会被跳过。';
 
   @override
-  String get scanExtensionsAllFiles => '未选择任何后缀：将保留所有文件。';
+  String get scanExtensionsAllFiles => '全不选时，扫描不限制后缀。';
 
   @override
   String get scanExtensionsVideo => '视频';
@@ -6877,13 +7191,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get disable => '禁用';
 
   @override
-  String get toggleSourceFailed => '启停失败，请重试。';
+  String get toggleSourceFailed => '无法更改媒体源状态，请重试。';
 
   @override
   String get connectionFailed => '连接失败。';
 
   @override
-  String get deleteSourceFailed => '删除源失败，请重试。';
+  String get deleteSourceFailed => '无法删除媒体源，请重试。';
 
   @override
   String get folderEmpty => '此目录没有可浏览的媒体。';
@@ -6921,13 +7235,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get playbackCommandFailed => '播放操作失败，请重新打开媒体文件。';
+  String get playbackCommandFailed => '播放失败，请重新打开。';
 
   @override
   String get openFileFailed => '无法打开文件，请重新选择。';
 
   @override
-  String get stopPlaybackFailed => '停止播放失败，请重试返回';
+  String get stopPlaybackFailed => '播放未停止，请再返回一次。';
 
   @override
   String get volume => '音量';
@@ -6960,13 +7274,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get playerVolume => '播放器音量';
 
   @override
-  String get playerEmpty => '打开一个视频，开始播放';
+  String get playerEmpty => '打开视频开始播放';
 
   @override
   String get back => '返回';
 
   @override
-  String get playbackFailed => '播放失败，请检查文件或重新选择。';
+  String get playbackFailed => '无法播放，请检查文件或换一个。';
 
   @override
   String get boost => '临时 2× · 松手恢复';
@@ -6987,7 +7301,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String metadataProgressLabel(int done, int total) {
-    return '刮削 $done/$total';
+    return '查找影视资料 $done/$total';
   }
 
   @override
@@ -7007,17 +7321,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String removeBindingDescription(int count) {
-    return '此文件源关联 $count 项内容。删除后，只由它扫描到的文件记录、播放进度和刮削信息会一并删除；其他文件源也扫描到的内容会保留。存储上的原文件不受影响。';
+    return '此来源关联 $count 项内容。移除后，只由它找到的条目会失去文件记录、播放进度和媒体资料，原文件会保留。';
   }
 
   @override
   String disableSourceDescription(int playing, int running) {
-    return '当前播放 $playing 个，进行中请求 $running 个。禁用后拒绝新请求；当前播放可继续，结束后释放连接。配置、收藏和产物保留。';
+    return '正在播放 $playing 项，另有 $running 项请求在处理。已开始的播放可继续，停用后不再接受新请求。设置、收藏和生成的文件会保留。';
   }
 
   @override
   String deleteSourceDescription(int fileSources, int playing, int running) {
-    return '删除此连接的配置与凭据，并删除它下面的 $fileSources 个文件源及其扫描到的内容（文件记录、播放进度、刮削信息）。存储上的原文件不受影响。当前播放 $playing 个、进行中请求 $running 个可完成，之后释放连接。';
+    return '删除后会清除连接设置、登录信息及其 $fileSources 个文件源的文件记录、播放进度和媒体资料。原文件会保留。已开始的 $playing 项播放和 $running 项请求可继续完成。';
   }
 
   @override
@@ -7098,7 +7412,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sourceConnectionFailed => '连接失败';
 
   @override
-  String get sourceInitialized => '已初始化 · 待连接验证';
+  String get sourceInitialized => '等待测试连接';
 
   @override
   String get sourceSaved => '已保存 · 下次访问生效';
@@ -7194,10 +7508,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataIdentify => '识别 / 重新匹配';
 
   @override
-  String get metadataImport => '导入邻近 NFO 和图片';
+  String get metadataImport => '导入同一文件夹里的 NFO 和图片';
 
   @override
-  String get metadataRefresh => '刷新已关联作品';
+  String get metadataRefresh => '更新已匹配的影视资料';
 
   @override
   String get metadataSource => '字段来源';
@@ -7230,13 +7544,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataCandidates => '选择作品';
 
   @override
-  String get metadataChooseChildren => '选择季 / 集';
+  String get metadataChooseChildren => '选择季和集';
 
   @override
   String get metadataConfirm => '确认匹配';
 
   @override
-  String get metadataKeepLocks => '保留已锁定字段和海报，播放进度及资源版本不受影响。';
+  String get metadataKeepLocks => '已锁定的资料和海报、播放进度及文件版本都会保留。';
 
   @override
   String get metadataOverview => '简介';
@@ -7248,10 +7562,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataGenres => '类型';
 
   @override
-  String get metadataEdit => '编辑并锁定字段';
+  String get metadataEdit => '编辑并锁定资料';
 
   @override
-  String get metadataRestore => '恢复自动来源';
+  String get metadataRestore => '恢复自动填写';
 
   @override
   String get metadataArtwork => '选择海报';
@@ -7263,7 +7577,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataReset => '重置匹配';
 
   @override
-  String get metadataResetDescription => '清除导入字段和作品关联，保留用户修改、锁定海报及播放数据。';
+  String get metadataResetDescription => '清除导入的资料和匹配记录。你修改的内容、锁定的海报和播放数据会保留。';
 
   @override
   String get metadataClearCache => '清理图片缓存';
@@ -7278,7 +7592,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataUnmatched => '未找到匹配信息';
 
   @override
-  String get metadataAwaiting => '等待确认';
+  String get metadataAwaiting => '请选择匹配结果';
 
   @override
   String get metadataCompleted => '影视信息已保存';
@@ -7296,7 +7610,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataFailed => '读取影视信息失败，已有媒体仍可使用。';
 
   @override
-  String get metadataConflict => '作品身份冲突，请选择正确候选。';
+  String get metadataConflict => '影视资料指向不同作品，请选择正确的匹配结果。';
 
   @override
   String get metadataStale => '查询期间信息已更改，请重新查询。';
@@ -7311,13 +7625,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataPermission => '来源未授权读取此附件。';
 
   @override
-  String get metadataRateLimited => 'TMDB 请求受限，请稍后重试。';
+  String get metadataRateLimited => 'TMDB 请求过多，请稍后重试。';
 
   @override
   String get metadataMissingSource => '来源文件已缺失';
 
   @override
-  String get metadataForgetToken => '移除 TMDB 凭据';
+  String get metadataForgetToken => '移除 TMDB 令牌';
 
   @override
   String get metadataTokenSaved => '已在本机保存 TMDB 令牌。';
@@ -7338,7 +7652,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiAssistant => '问问';
 
   @override
-  String get aiPrivacyNotice => '消息、选定上下文及工具结果会发送至你配置的模型供应商。';
+  String get aiPrivacyNotice => '你的消息、选中的上下文和工具结果会发给你设置的模型服务商。';
 
   @override
   String get aiWelcome => '可以让我查找媒体、继续观看或控制播放。请先配置模型。';
@@ -7368,7 +7682,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiToolFailed => '工具未完成';
 
   @override
-  String get aiConfigureFirst => '请先在模型设置中填写 API 域名、模型名和 Key。';
+  String get aiConfigureFirst => '请先在模型设置中填写 API 地址、模型名和 API 密钥。';
 
   @override
   String get aiSendFailed => '无法发送，请检查输入长度后重试。';
@@ -7383,10 +7697,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiBudgetReached => '已达到本回合上限，已完成结果会保留。';
 
   @override
-  String get aiProviderFailed => '模型请求失败，请检查凭据、端点及模型支持情况。';
+  String get aiProviderFailed => '模型请求失败。请检查 API 密钥、地址和模型。';
 
   @override
-  String get aiInterrupted => '上次关闭时中断，不会重放操作。';
+  String get aiInterrupted => '应用关闭时中断，操作不会重新执行。';
 
   @override
   String aiTokenUsage(int count) {
@@ -7400,7 +7714,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiProviderDescription => '支持 OpenAI 兼容接口，密钥仅存本机。';
 
   @override
-  String get aiEndpoint => 'API 域名';
+  String get aiEndpoint => 'API 地址';
 
   @override
   String get aiModel => '模型名';
@@ -7412,7 +7726,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiKeyRequired => '填写 API Key';
 
   @override
-  String get aiKeySaved => '已保存凭据，留空保留';
+  String get aiKeySaved => '留空可保留已保存的密钥';
 
   @override
   String get aiSaveFailed => '保存失败，请检查配置及系统凭据存储权限。';
@@ -7423,7 +7737,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get aiAuthenticationFailed => '认证失败，请检查 API Key 和 API 基址是否属于同一服务商。';
+  String get aiAuthenticationFailed => '验证失败。请检查 API 密钥和地址是否来自同一家服务商。';
 
   @override
   String get aiRateLimited => '已达到供应商限流，请稍后重试。';
@@ -7438,20 +7752,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiProviderBusy => '模型服务繁忙，请稍后重试。';
 
   @override
-  String get aiProtocolMismatch => '端点或模型不支持此请求，请检查连接测试结果。';
+  String get aiProtocolMismatch => 'API 地址或模型不支持此请求。请查看连接测试结果。';
 
   @override
-  String get aiTextToolCall => '模型在重试后仍把工具调用输出为文字，工具未执行。请检查模型及端点是否支持工具调用。';
+  String get aiTextToolCall => '重试后，模型仍把工具调用当成文字回复。请检查模型和 API 是否支持工具调用。';
 
   @override
   String get metadataAutomaticQueued => '等待自动识别';
 
   @override
   String get metadataAutomaticWaitingConfig =>
-      '后台刮削需要配置有效的 TMDB 读取令牌，本地 NFO 和播放不受影响。';
+      '添加有效的 TMDB 读取令牌即可自动查找影视资料。仍可导入本地 NFO 和播放。';
 
   @override
-  String get metadataAutomaticRetry => '重试未完成的刮削';
+  String get metadataAutomaticRetry => '重试未完成的查找';
 
   @override
   String metadataAutomaticStatus(
@@ -7460,7 +7774,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     int waiting,
     int failed,
   ) {
-    return '后台刮削：$queued 待处理 · $running 处理中 · $waiting 待确认 · $failed 失败';
+    return '后台查找影视资料 · $queued 待处理 · $running 查找中 · $waiting 待选择 · $failed 失败';
   }
 
   @override
@@ -7482,13 +7796,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get noFileSources => '还没有文件源，添加一个文件夹开始建立媒体库';
 
   @override
-  String get removeFileSourceConfirm => '删除此文件源？';
+  String get removeFileSourceConfirm => '移除此文件源？';
 
   @override
-  String get libraryEmptyNoMedia => '文件源中暂无可识别的媒体，请重新扫描或检查文件命名';
+  String get libraryEmptyNoMedia => '没找到媒体。请重新扫描，或检查文件名。';
 
   @override
-  String get chooseFolderDescription => '进入目录并确认作为文件源。仅索引其中的媒体，不下载视频。';
+  String get chooseFolderDescription => '选择文件夹作为文件源。扫描只把媒体加入库中，不会下载文件。';
 
   @override
   String get confirmFolder => '使用此文件夹';
@@ -7648,7 +7962,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String remoteProxyMissing(String name) {
-    return '$name（当前 App 配置中没有）';
+    return '$name（App 未配置此服务）';
   }
 
   @override
@@ -7693,10 +8007,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataConfigureInSettings => '请在“设置 → TMDB”中配置读取访问令牌后再搜索。';
 
   @override
-  String get scrapeManagement => '刮削管理';
+  String get scrapeManagement => '已获取的影视资料';
 
   @override
-  String get scrapedCount => '已刮削条目';
+  String get scrapedCount => '已获取资料的条目';
 
   @override
   String scrapedCountValue(int count) {
@@ -7715,20 +8029,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get scrapeLoading => '正在统计…';
 
   @override
-  String get scrapeClear => '清除全部刮削信息';
+  String get scrapeClear => '清除已获取的影视资料';
 
   @override
-  String get scrapeClearHint => '删除从 TMDB 和 NFO 获取的影视信息及海报缓存。';
+  String get scrapeClearHint => '删除从 TMDB 和 NFO 获取的资料及缓存海报。';
 
   @override
-  String get scrapeClearTitle => '清除全部刮削信息？';
+  String get scrapeClearTitle => '清除已获取的影视资料？';
 
   @override
   String get scrapeClearDescription =>
-      '将删除从 TMDB 和 NFO 获取的影视信息、匹配结果和已下载的海报，无法撤销。视频文件、播放进度、媒体服务器提供的信息和你手动修改的内容都会保留。如果已配置 TMDB，后台会重新开始刮削。';
+      '将永久删除从 TMDB 和 NFO 获取的资料、匹配记录和下载的海报。视频、播放进度、媒体服务器提供的资料和你的修改会保留。已配置 TMDB 时会自动重新查找。';
 
   @override
-  String get scrapeCleared => '已清除全部刮削信息。';
+  String get scrapeCleared => '已清除影视资料。';
 
   @override
   String get scrapeClearFailed => '清除失败，请稍后重试。';
@@ -7740,7 +8054,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get artworkCacheLimitDescription => '超出上限时清理最早下载的图片，保留已锁定图片。';
 
   @override
-  String get metadataProgressDone => '刮削完成';
+  String get metadataProgressDone => '影视资料查找完成';
 
   @override
   String get edit => '编辑';
@@ -7877,10 +8191,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiConnectionOk => '连接成功，可以聊天和使用工具。';
 
   @override
-  String get aiConnectionOkNoTools => '连接成功，工具调用测试未通过；实际任务仍会尝试调用已注册的工具。';
+  String get aiConnectionOkNoTools => '已连接。工具调用测试失败，执行任务时仍会尝试使用已注册的工具。';
 
   @override
-  String get aiInvalidSettings => '请填写有效的 HTTPS API 域名和模型名。';
+  String get aiInvalidSettings => '请填写有效的 HTTPS API 地址和模型名。';
 
   @override
   String get remoteConnectionMode => '连接方式';
@@ -7959,13 +8273,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrWhole => '整集';
 
   @override
-  String get asrRangeHint => '默认处理开头 60 秒；整集需主动选择。';
+  String get asrRangeHint => '默认处理前 60 秒。需要全部处理时，请勾选「整集」。';
 
   @override
-  String get asrWholeUnavailable => '时长未知，暂不支持整集处理。';
+  String get asrWholeUnavailable => '暂时读不到时长，请选择要处理的片段。';
 
   @override
-  String get asrRangeInvalid => '区间无效：结束须晚于开始且在媒体时长内。';
+  String get asrRangeInvalid => '结束时间要晚于开始时间，并且不能超过视频时长。';
 
   @override
   String asrChannels(int n) {
@@ -7976,13 +8290,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrNotDecodable => '无法解码';
 
   @override
-  String get asrEmbedded => '本机内嵌';
+  String get asrEmbedded => '本机识别';
 
   @override
   String get asrHttp => 'HTTP 服务';
 
   @override
-  String get asrNoBackends => '未配置识别后端。';
+  String get asrNoBackends => '请先设置语音识别服务或模型。';
 
   @override
   String get asrChecking => '检查中…';
@@ -8001,13 +8315,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrExtractOnly => '仅提取音频';
 
   @override
-  String get asrExtractAndTranscribe => '提取并识别字幕';
+  String get asrExtractAndTranscribe => '提取音频并生成字幕';
 
   @override
-  String get asrStagePreparing => '资源准备';
+  String get asrStagePreparing => '准备媒体';
 
   @override
-  String get asrStageExtracting => '音频提取';
+  String get asrStageExtracting => '正在提取音频';
 
   @override
   String get asrStageUploading => '上传';
@@ -8016,10 +8330,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrStageQueued => '排队';
 
   @override
-  String get asrStageTranscribing => '识别';
+  String get asrStageTranscribing => '正在识别语音';
 
   @override
-  String get asrStageFormatting => '字幕生成';
+  String get asrStageFormatting => '正在生成字幕';
 
   @override
   String get asrCancelling => '取消中…';
@@ -8045,7 +8359,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrAudioSize => '大小';
 
   @override
-  String get asrAudioReused => '复用了配置一致的已有提取结果';
+  String get asrAudioReused => '使用相同设置下已提取的音频';
 
   @override
   String get asrNoSpeech => '此区间未识别到语音。';
@@ -8055,7 +8369,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String asrPartialResult(String start, String end) {
-    return '部分区间：$start – $end（非整集）';
+    return '所选片段：$start – $end';
   }
 
   @override
@@ -8068,13 +8382,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrExported => '已导出。';
 
   @override
-  String get asrSaved => '已保存，可在播放时的字幕列表中选择（标记为“识别”）。';
+  String get asrSaved => '已保存，请在字幕列表里选择标有「识别」的字幕。';
 
   @override
-  String get asrSavedPartial => '已保存（部分区间），可在播放时的字幕列表中选择（标记为“识别”）。';
+  String get asrSavedPartial => '片段字幕已保存，请在字幕列表里选择标有「识别」的字幕。';
 
   @override
-  String get asrSaveHint => '未保存的结果离开页面后清除；保存会新增一条字幕记录，不替换已有字幕，也不会自动影响播放。';
+  String get asrSaveHint => '离开前请先保存，字幕会单独添加。已有字幕和当前播放不变。';
 
   @override
   String get asrTaskId => '任务 ID';
@@ -8105,7 +8419,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String asrWholeBody(String duration, String size) {
-    return '时长 $duration，音频约 $size。识别可能耗时较长。';
+    return '时长 $duration，音频约 $size。生成字幕可能需要一些时间。';
   }
 
   @override
@@ -8117,7 +8431,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get asrUploadInsecure => '该服务使用未加密的 HTTP，音频传输不加密。';
+  String get asrUploadInsecure => '服务使用 HTTP，音频传输不加密。';
 
   @override
   String get asrUploadAllow => '允许上传';
@@ -8126,7 +8440,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrUploadAuthorized => '已授权上传';
 
   @override
-  String get asrErrorNoAudio => '该资源没有音轨。';
+  String get asrErrorNoAudio => '这个文件没有音轨。';
 
   @override
   String get asrErrorDurationUnknown => '时长未知。';
@@ -8135,13 +8449,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrErrorModelMissing => '模型未安装。';
 
   @override
-  String get asrErrorEngineUnavailable => '此构建未包含本机识别引擎。';
+  String get asrErrorEngineUnavailable => '这个版本不支持本机语音识别。';
 
   @override
-  String get asrErrorUnreachable => '服务不可达。';
+  String get asrErrorUnreachable => '连不上识别服务。';
 
   @override
-  String get asrErrorUnauthorized => '服务拒绝了凭据。';
+  String get asrErrorUnauthorized => '服务验证失败。请检查访问令牌。';
 
   @override
   String get asrErrorUploadConsent => '尚未授权上传到该服务。';
@@ -8153,13 +8467,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrErrorRemoteStream => '该来源暂不支持本机读取。';
 
   @override
-  String get asrErrorTrackChanged => '文件已变化，请重新选择音轨。';
+  String get asrErrorTrackChanged => '文件变了，请重新选择音轨。';
 
   @override
   String get asrSettingsTitle => '语音识别';
 
   @override
-  String get asrModelFooter => '模型需手动下载，校验后启用。';
+  String get asrModelFooter => '请先下载模型，检查通过后即可使用。';
 
   @override
   String get asrModelDownload => '下载';
@@ -8176,7 +8490,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrModelImport => '导入模型文件…';
 
   @override
-  String get asrModelImportRejected => '不是已知的模型文件（大小或校验值不符）。';
+  String get asrModelImportRejected => '模型文件的大小或校验值不匹配。';
 
   @override
   String get asrModelInstalled => '已安装';
@@ -8269,11 +8583,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get addSourceConnection => '添加连接';
 
   @override
-  String get sourcesDescription => '连接你的存储，整理你的媒体。';
+  String get sourcesDescription => '连接服务器、网盘或文件夹。';
 
   @override
   String sourceActions(String name) {
-    return '$name的操作';
+    return '$name 的操作';
   }
 
   @override
@@ -8395,7 +8709,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plJumpToTime => '跳到时间';
 
   @override
-  String get plJumpToTimeInvalid => '请输入如 1:23:45 或 12:30 的时间。';
+  String get plJumpToTimeInvalid => '请输入时间，例如 1:23:45 或 12:30。';
 
   @override
   String get plLoadSubtitle => '加载外部字幕…';
@@ -8689,7 +9003,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteNeedsAttention => '需要处理';
 
   @override
-  String get remoteSourceProxyMissing => '当前空间中没有此服务，远程连接不可用。';
+  String get remoteSourceProxyMissing => '当前空间无法远程访问此服务。';
 
   @override
   String get statusConfigured => '已配置';
@@ -8909,10 +9223,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get extRemoveConfirmMessage => '只移除 App 中的地址和令牌，不会影响服务器上的数据。';
+  String get extRemoveConfirmMessage => '移除后，App 会清除服务地址和令牌，服务器上的数据会保留。';
 
   @override
-  String get extNeedsRecheck => '需要重新检测';
+  String get extNeedsRecheck => '刷新工具列表后可用';
 
   @override
   String extToolAiUnavailable(String problem) {
@@ -8926,11 +9240,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get extAiServiceUnavailable => '服务当前不可用，AI 暂时无法调用';
 
   @override
-  String get extAiNeedsRecheck => '请点“重新检测”以获取工具定义';
+  String get extAiNeedsRecheck => '选择「刷新工具列表」获取工具详情。';
 
   @override
   String extAiSummary(int usable, int total) {
-    return 'AI 可直接调用 $usable / $total 个工具；会改变状态的操作会先请你确认';
+    return 'AI 可使用 $usable / $total 个工具。会做出更改的操作需先确认。';
   }
 
   @override
@@ -8953,7 +9267,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get extNoTools => '没有工具';
 
   @override
-  String get extRecheck => '重新检测';
+  String get extRecheck => '刷新工具列表';
 
   @override
   String get extConnecting => '正在连接并识别…';
@@ -8964,8 +9278,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get extConfigureFooter =>
-      '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
+  String get extConfigureFooter => '填写服务地址和访问令牌，App 会通过 MCP 获取工具列表。';
 
   @override
   String get extOfficialProviders => '官方服务';
@@ -8993,13 +9306,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get extOfficialKeyNotice =>
-      'Key 仅在本次运行期间保存在内存中。验证会向 Tavily 发起一次搜索，可能消耗你的额度。';
+      '退出 App 后会清除内存中的密钥。验证会在 Tavily 搜索一次，可能消耗额度。';
 
   @override
   String get extOfficialVerify => '验证并连接';
 
   @override
-  String get extOfficialQuota => '已达到服务限额或额度上限，请稍后再试。';
+  String get extOfficialQuota => '已达到服务的请求上限或用量额度，请稍后再试。';
 
   @override
   String get extOfficialUpdateKey => '更新 API Key';
@@ -9188,7 +9501,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errPathOutsideRoot => '路径超出配置的根目录。';
 
   @override
-  String get errOutsideScope => '目录不在此实例配置的访问范围内。';
+  String get errOutsideScope => '此连接没有权限访问这个文件夹。';
 
   @override
   String get errAttachmentTooLarge => '附件过大';
@@ -9375,7 +9688,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get srcStatusFailed => '连接失败';
 
   @override
-  String get srcStatusInitialized => '已初始化 · 待连接验证';
+  String get srcStatusInitialized => '等待测试连接';
 
   @override
   String get srcStatusSaved => '已保存 · 下次访问生效';
@@ -9453,7 +9766,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errScanPageLimit => '扫描达到 1000 次目录分页上限，请缩小访问范围。';
 
   @override
-  String get errScanConfigChanged => '扫描期间实例配置已改变，请重新扫描。';
+  String get errScanConfigChanged => '扫描时媒体源设置有变动，请重新扫描。';
 
   @override
   String get errTooManyQueued => '此实例排队请求过多，请稍后重试。';
@@ -9531,7 +9844,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errRemoteConfigVersion => '远程访问配置版本不兼容或包含未知字段。';
 
   @override
-  String get errRemoteOutboundCredential => 'outbound 与凭据必须同时存在。';
+  String get errRemoteOutboundCredential => '请同时提供 outbound 配置和对应的凭据。';
 
   @override
   String get errRemoteUuidPlacement => 'UUID 只能保存在 credential 中。';
@@ -9559,7 +9872,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errRemoteEndpoint => '远程访问需要有效的 HTTP(S) 或 SMB 服务端点。';
 
   @override
-  String get errRemoteProxyRef => 'proxy name、remotePort 或凭据引用无效。';
+  String get errRemoteProxyRef => '请检查代理名称、remotePort 和凭据引用。';
 
   @override
   String get errRemoteProxyHost => '代理主机或配置长度无效。';
@@ -9586,7 +9899,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errRemoteConfigTooLarge => '配置过大。';
 
   @override
-  String get errRemoteInvalidJson => '不是有效的 JSON，请粘贴 Relay 导出的完整 App 配置。';
+  String get errRemoteInvalidJson => 'JSON 格式无效。请粘贴 Relay 导出的完整 App 配置。';
 
   @override
   String get errRemoteAppConfigShape =>
@@ -9721,7 +10034,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errTmdbNotFound => 'TMDB 对象不存在';
 
   @override
-  String get errTmdbRateLimited => 'TMDB 请求受限，请稍后重试';
+  String get errTmdbRateLimited => 'TMDB 请求过多，请稍后重试。';
 
   @override
   String get errTmdbUnavailable => 'TMDB 暂时不可用';
@@ -9908,22 +10221,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get catNfoName => 'NFO 元数据';
 
   @override
-  String get catNfoSummary => '读取媒体旁边的 .nfo 文件';
+  String get catNfoSummary => '读取和视频一起存放的 .nfo 文件';
 
   @override
-  String get catNfoToggle => '由“刮削管理”控制是否刮削；后台刮削独立运行，暂不支持单独停用。';
+  String get catNfoToggle => '可在「已获取的影视资料」中清除已导入的资料。自动查找暂时没有单独开关。';
 
   @override
   String get catNfoCap => '本地元数据';
 
   @override
-  String get catNfoCapDesc => '按邻近文件规则匹配影片信息';
+  String get catNfoCapDesc => '用同一文件夹里的 NFO 文件匹配影片资料';
 
   @override
   String get catTmdbSummary => '从 The Movie Database 查询影片与剧集信息';
 
   @override
-  String get catTmdbToggle => '清除访问令牌即停止使用；后台刮削独立运行，暂不支持单独停用。';
+  String get catTmdbToggle => '移除访问令牌即可停用 TMDB。自动查找暂时没有单独开关。';
 
   @override
   String get catTmdbData => '查询时向 TMDB 发送解析出的片名与年份，不发送文件内容。';
@@ -10073,7 +10386,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get errExtConnectorKeyMissing =>
-      '本机没有这个服务的访问令牌。请填写本机访问令牌，或为 Connector 授权密码同步。';
+      '本机没有访问令牌。请在这里填写，或允许此 Connector 同步密码。';
 
   @override
   String get errExtTls => 'TLS 证书校验失败';
@@ -10137,7 +10450,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errTitleRequired => '请输入标题';
 
   @override
-  String get errScanRunning => '扫描已在运行';
+  String get errScanRunning => '正在扫描。';
 
   @override
   String get errFileSourceMissing => '文件源不存在';
@@ -10152,7 +10465,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errScanTooLarge => '扫描范围过大，请缩小范围';
 
   @override
-  String get errScanBindingChanged => '来源或绑定已变更，请重新扫描';
+  String get errScanBindingChanged => '连接或文件源有变动，请重新扫描。';
 
   @override
   String get errSourceIdentityMismatch => '来源身份不匹配';
@@ -10338,7 +10651,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiReasoningUnderSecond => '思考了不到 1 秒';
 
   @override
-  String get aiStillRunning => '等待超时，任务仍在后台运行（未失败、未停止）';
+  String get aiStillRunning => '任务仍在后台运行。';
 
   @override
   String get aiStatusQueued => '排队中';
@@ -10513,7 +10826,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiUsePlatform => '使用平台默认服务';
 
   @override
-  String get aiUsePlatformHint => '开箱即用，无需填写域名、模型或 Key。';
+  String get aiUsePlatformHint => '无需填写 API 地址、模型或密钥。';
 
   @override
   String get aiPlatformService => '平台服务';
@@ -10522,7 +10835,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiPlatformPrivacy => '对话内容将发送至平台 AI 服务，每日使用额度有限。';
 
   @override
-  String get aiCustomService => '自带服务';
+  String get aiCustomService => '使用自己的 AI 服务';
 
   @override
   String get aiCustomServiceHint => '填写自己的 API 服务，原配置会保留。';
@@ -10615,10 +10928,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get addAndShowHome => '添加并显示到首页';
 
   @override
-  String get homeScanScope => '视频目录或库';
+  String get homeScanScope => '视频文件夹或媒体库';
 
   @override
-  String get homeScanScopeHelp => '将此范围及子目录中的视频显示到首页；如需选择共享、桶或库，将在下一步确认。';
+  String get homeScanScopeHelp => '这里和子文件夹里的视频会出现在首页。需要时，下一步再选共享文件夹、存储桶或媒体库。';
 
   @override
   String get homeSavedConnections => '已保存的连接';
@@ -10638,7 +10951,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get homeNoVideos => '该范围暂未发现视频。';
 
   @override
-  String get homeAdjustScope => '调整扫描范围';
+  String get homeAdjustScope => '选择其他文件夹';
 
   @override
   String get remotePlatformTitle => '平台默认';
@@ -10657,7 +10970,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get remotePlatformSocialEmailRequired =>
-      '需要获取你的邮箱地址。请允许共享邮箱（Apple 登录可选择共享或隐藏邮箱）后重试。';
+      '请允许访问邮箱后重试。用 Apple 登录时，可以选择共享或隐藏邮箱。';
 
   @override
   String get remotePlatformSocialFailed => '登录未完成，请重试。';
@@ -10687,13 +11000,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remotePlatformNode => 'Relay 节点';
 
   @override
-  String get remotePlatformEmpty => '暂无就绪的平台节点，请在管理员启用节点后刷新。';
+  String get remotePlatformEmpty => '暂无可用的 Relay 节点。请等管理员启用后再刷新。';
 
   @override
-  String get remotePlatformNoServices => '此设备尚未获授权访问任何服务。';
+  String get remotePlatformNoServices => '此设备还没有访问任何服务的权限。';
 
   @override
-  String get remotePlatformExpired => '平台配置待更新，将继续使用上次配置。';
+  String get remotePlatformExpired => '请刷新以获取最新的配置。目前仍使用上次的配置。';
 
   @override
   String remotePlatformRequestFailed(String code) {
@@ -10701,14 +11014,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get remotePlatformNodeUnavailable => '等待 Connector 上报节点';
+  String get remotePlatformNodeUnavailable => '等待 Connector 返回 Relay 节点';
 
   @override
   String get remoteNodeTest => '测试节点';
 
   @override
   String get remoteNodeTestHint =>
-      '仅测试本机到各节点的 TCP/TLS 连通性，不代表家中服务已可用；节点由 Connector 自动选择，App 自动跟随。';
+      '只测试本机能否通过 TCP/TLS 连到 Relay 节点，家中服务需另行检查。App 使用 Connector 选定的节点。';
 
   @override
   String get remoteNodeUnreachable => '连接失败';
@@ -10719,13 +11032,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get remotePlatformNotLoaded => '尚未加载平台配置，请刷新。';
+  String get remotePlatformNotLoaded => '未能加载平台配置。请刷新重试。';
 
   @override
   String get remotePlatformRegister => '注册平台账号';
 
   @override
-  String get remotePlatformRegisterHint => '输入邮箱，我们会发送 6 位验证码，在这里即可完成注册。';
+  String get remotePlatformRegisterHint => '输入邮箱。我们会发送 6 位验证码，供你完成注册。';
 
   @override
   String get remotePlatformSendRegistration => '发送验证码';
@@ -10792,13 +11105,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteModeInactive => '未生效';
 
   @override
-  String get remoteCloudInactiveHint => '当前使用本地导入配置。启用云端配置后，本地导入配置将失效。';
+  String get remoteCloudInactiveHint => '远程访问正在使用本地配置。启用云端配置即可切换。';
 
   @override
-  String get remoteLocalInactiveHint => '当前使用云端配置。启用本地导入配置后，云端配置将失效。';
+  String get remoteLocalInactiveHint => '远程访问正在使用云端配置。启用本地配置即可切换。';
 
   @override
-  String get remoteLocalEmptyHint => '导入 Relay 导出的配置。导入后立即切换到本地配置，云端配置将失效。';
+  String get remoteLocalEmptyHint => '导入 Relay 导出的配置，远程访问会立即切换到本地配置。';
 
   @override
   String get remoteEnableCloud => '启用云端配置';
@@ -10810,20 +11123,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteEnableCloudConfirmTitle => '切换到云端配置？';
 
   @override
-  String get remoteEnableCloudConfirmMessage => '本地导入配置将失效。它仍保存在本设备上，可随时切换回来。';
+  String get remoteEnableCloudConfirmMessage => '本地配置会保留在此设备上，可随时切换回来。';
 
   @override
   String get remoteEnableLocalConfirmTitle => '切换到本地导入配置？';
 
   @override
-  String get remoteEnableLocalConfirmMessage => '云端配置将失效。平台账号保持登录，可随时切换回来。';
+  String get remoteEnableLocalConfirmMessage => '云端账号会保持登录，可随时切换回来。';
 
   @override
   String get remoteImportReplaceCloudTitle => '导入并切换？';
 
   @override
-  String get remoteImportReplaceCloudMessage =>
-      '导入的配置立即生效，云端配置将失效。可在“云端”标签页切换回来。';
+  String get remoteImportReplaceCloudMessage => '远程访问会立即使用导入的配置。可在「云端」标签页切换回来。';
 
   @override
   String get remoteClearActiveMessage => '从本设备移除本地导入配置及凭据，远程访问将切换为云端配置。';
@@ -10943,14 +11255,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorSourceProtocolChanged => '服务类型已更改，请重新设置连接。';
 
   @override
-  String get connectorSourceNotReady => 'Connector 尚未上报可用线路。';
+  String get connectorSourceNotReady => 'Connector 还没有提供可用的连接线路。';
 
   @override
   String get connectorSourceClearLocal => '清除本机配置';
 
   @override
   String get connectorSourceClearLocalHelp =>
-      '仅清除此设备的登录和目录配置，Connector 服务仍保留。来源将隐藏，恢复显示后可以重新设置。';
+      '清除本机的登录信息和文件夹设置，并隐藏此来源。Connector 仍会共享此服务。恢复显示后可重新设置。';
 
   @override
   String get asrPlatform => '在线识别（免费，默认）';
@@ -10962,13 +11274,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrLocal => '本地模型';
 
   @override
-  String get asrLocalHint => '在本机识别，音频不出设备，需先下载模型。';
+  String get asrLocalHint => '请先下载模型。音频留在本机。';
 
   @override
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '接入 OpenAI 兼容接口或自建 ASR 服务。';
+  String get asrCustomHint => '使用兼容 OpenAI 的接口，或连接自己的语音识别服务。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -10978,14 +11290,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String asrChunkProgress(String done, String total) {
-    return '已完成 $done / $total，重试时复用已完成片段。';
+    return '已完成 $done / $total 个片段，重试可接着处理。';
   }
 
   @override
-  String get asrBusyRetry => '服务繁忙，请重试，将从已完成片段继续。';
+  String get asrBusyRetry => '服务正忙，重试可接着处理。';
 
   @override
-  String get asrPlatformUnavailable => '平台服务达到使用上限，请稍后重试或选择其他服务。';
+  String get asrPlatformUnavailable => '在线识别已达使用上限，请稍后重试或换个服务。';
 
   @override
   String get plPictureInPicture => '画中画';
@@ -10994,7 +11306,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plExitPictureInPicture => '退出画中画';
 
   @override
-  String get plPictureInPictureFailed => '无法进入画中画，请重试。';
+  String get plPictureInPictureFailed => '无法开启画中画，请重试。';
 
   @override
   String get alignTitle => '字幕智能对齐';
@@ -11009,13 +11321,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignHistory => '对齐记录';
 
   @override
-  String get alignIntro => '选择已与影片同步、对白语言相同的 SRT 参考字幕。所有处理均在设备上完成。';
+  String get alignIntro => '请选择已对上这个视频、对白语言相同的 SRT 字幕。对齐在本机完成。';
 
   @override
   String get alignSource => '当前字幕';
 
   @override
-  String get alignReference => '选择参考 SRT';
+  String get alignReference => '选择参考字幕 SRT';
 
   @override
   String get alignStart => '开始对齐';
@@ -11024,19 +11336,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignReading => '正在读取字幕文件…';
 
   @override
-  String get alignMatching => '正在匹配对白并独立检查时间轴…';
+  String get alignMatching => '正在比对白和字幕时间…';
 
   @override
   String get alignResult => '对齐完成，可以预览';
 
   @override
-  String get alignReview => '需要更多证据';
+  String get alignReview => '需要检查对齐结果';
 
   @override
-  String get alignReviewHelp => '当前结果未通过安全检查。请核对参考字幕的版本和语言，或手动调整。字幕未被更改。';
+  String get alignReviewHelp => '未调整字幕。请检查参考字幕的版本和语言，或手动调延迟。';
 
   @override
-  String get alignApply => '应用对齐副本';
+  String get alignApply => '使用对齐后的字幕';
 
   @override
   String get alignPreview => '在播放器中预览';
@@ -11051,7 +11363,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignPreviewing => '正在预览对齐字幕';
 
   @override
-  String get alignRetained => '原始字幕保留，可随时撤销。';
+  String get alignRetained => '原字幕已保留，可以切换回来。';
 
   @override
   String get alignCoverage => '匹配对白覆盖率';
@@ -11066,7 +11378,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignOffset => '时间轴偏移';
 
   @override
-  String get alignInvalid => '映射后异常条目';
+  String get alignInvalid => '对齐后的异常字幕';
 
   @override
   String get alignEvidence => '指标表示与参考字幕的一致程度，不是正确概率。当前支持固定偏移和线性校正。';
@@ -11075,20 +11387,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignChooseFiles => '请先选择本地 SRT 字幕和另一份参考 SRT。';
 
   @override
-  String get alignInsufficient => '唯一匹配对白不足，请选择同语言、同版本的参考字幕。';
+  String get alignInsufficient => '能匹配的不同对白太少，请换一份语言和版本相同的参考字幕。';
 
   @override
   String get alignReadFailed =>
       '无法读取或处理字幕。请使用有效的 UTF-8 SRT，每个文件最多 4 MB、12,000 条。';
 
   @override
-  String get alignApplyFailed => '切换字幕失败，请检查当前轨道后重试。';
+  String get alignApplyFailed => '切换字幕失败，请检查选中的字幕后重试。';
 
   @override
   String get alignSourceChanged => '当前字幕已切换，请恢复原字幕或重新对齐。';
 
   @override
-  String get alignDelayHelp => '正值延后字幕，负值提前字幕。仅调整播放，不修改文件。';
+  String get alignDelayHelp => '正值让字幕晚一点出现，负值让字幕早一点出现。字幕文件不变。';
 
   @override
   String get alignHistoryEmpty => '本次播放尚未应用对齐结果。';
@@ -11100,10 +11412,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get alignCollapse => '收起并继续观看';
 
   @override
-  String get alignPreviewAnchor => '预览检查锚点';
+  String get alignPreviewAnchor => '跳到检查字幕的时间点';
 
   @override
-  String get alignReset => '重置偏移';
+  String get alignReset => '重置延迟';
 
   @override
   String get alignReferenceSaved => '使用已保存的语音识别字幕';
@@ -11115,7 +11427,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackTitle => 'Web 播放服务';
 
   @override
-  String get webPlaybackDescription => '在同一局域网的浏览器中观看分享的媒体。';
+  String get webPlaybackDescription => '在同一局域网内，用浏览器观看共享媒体。';
 
   @override
   String get webPlaybackEnabled => '启用 Web 播放服务';
@@ -11124,7 +11436,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackInterface => '局域网接口';
 
   @override
-  String get webPlaybackNoNetwork => '未找到局域网 IPv4 接口，请连接局域网后重试。';
+  String get webPlaybackNoNetwork => '没找到本机的 IPv4 地址，请连接局域网后重试。';
 
   @override
   String get webPlaybackAddress => '浏览器访问地址';
@@ -11139,22 +11451,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackCode => '配对码';
 
   @override
-  String get webPlaybackCodeHelp => '在另一台设备打开上方地址并输入配对码，有效期 5 分钟。';
+  String get webPlaybackCodeHelp => '在另一台设备打开上方地址，输入配对码。有效期 5 分钟。';
 
   @override
   String get webPlaybackRefreshCode => '换一个配对码';
 
   @override
-  String get webPlaybackExpired => '配对码已过期，请生成新配对码。';
+  String get webPlaybackExpired => '配对码已过期，请换一个。';
 
   @override
-  String get webPlaybackShare => '分享范围';
+  String get webPlaybackShare => '共享文件夹';
 
   @override
-  String get webPlaybackShareHelp => '仅分享已勾选且启用的目录，取消后结束对应播放。';
+  String get webPlaybackShareHelp => '只共享已启用且勾选的文件夹。取消共享会停止对应的播放。';
 
   @override
-  String get webPlaybackNoScopes => '请先将目录加入媒体库并完成扫描。';
+  String get webPlaybackNoScopes => '把文件夹加入媒体库，扫描后即可共享。';
 
   @override
   String get webPlaybackSessions => '正在观看';
@@ -11163,19 +11475,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webPlaybackNoSessions => '还没有设备在观看。';
 
   @override
-  String get webPlaybackEndSession => '结束会话';
+  String get webPlaybackEndSession => '结束远端播放';
 
   @override
   String get webPlaybackDirect => '原画直出';
 
   @override
-  String get webPlaybackKeepOpen => '请保持 App 运行，播放格式取决于浏览器支持。';
+  String get webPlaybackKeepOpen => '请保持 App 运行。各浏览器支持的格式不同。';
 
   @override
   String get webPlaybackHttpNotice => '请在可信局域网使用，HTTP 传输未加密。关闭服务会断开所有设备。';
 
   @override
-  String get webPlaybackFailed => '操作失败，请检查局域网接口及 8090 端口是否可用。';
+  String get webPlaybackFailed => '网页播放设置失败，请检查网络和 8090 端口是否可用。';
 
   @override
   String get webPlaybackCopied => '地址已复制';
@@ -11435,11 +11747,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceJoin => '新设备加入';
 
   @override
-  String get syncSpaceCreateHint => '无需邮箱，可选设置空间密码。本机成为管理员，已有的媒体源和观看记录会移入新空间。';
+  String get syncSpaceCreateHint =>
+      '创建空间无需邮箱，可选设空间密码。本机将成为管理员，已有媒体源和观看记录会移入新空间。';
 
   @override
   String get syncSpaceJoinHint =>
-      '在已加入空间的设备上扫码或输入配对码批准。本机原有的媒体源和观看记录不会带入空间，退出空间后恢复。';
+      '请在已加入空间的设备上扫码或输入配对码，批准新设备加入。本机原有的媒体源和观看记录会暂时隐藏，退出后恢复。';
 
   @override
   String get syncSpaceRecover => '恢复空间';
@@ -11472,14 +11785,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceEmailLogin => '邮箱登录';
 
   @override
-  String get syncSpaceEmailFooter => '通过邮箱登录。可选设置空间密码，让新设备统一解锁已保存的服务凭据。';
+  String get syncSpaceEmailFooter => '用邮箱登录。你也可以设置空间密码，在新设备上解锁保存的服务密码。';
 
   @override
   String get syncSpaceEmailSection => '邮箱账号';
 
   @override
   String get syncSpaceRecoverHint =>
-      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+      '已关联邮箱时，用邮箱登录。否则请输入空间 ID 和空间密码。空间 ID 可在空间设置中查看。';
 
   @override
   String get syncSpaceJoinByDevice => '用已有设备扫码加入';
@@ -11556,8 +11869,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceCameraFallback => '摄像头不可用或未获授权，请返回后输入配对码。';
 
   @override
-  String get syncSpaceRequestFailed =>
-      '暂时无法完成，请检查网络及密钥或配对码。配对超时或被拒绝时，请重新生成配对码。';
+  String get syncSpaceRequestFailed => '请检查网络和输入的密钥或配对码。配对已过期或被拒绝时，请生成新码。';
 
   @override
   String get syncSpaceRetry => '重新生成配对码';
@@ -11567,7 +11879,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceLeaveWarning =>
-      '退出前请确认记得空间密码，并能通过关联邮箱登录；未关联邮箱的空间还需记住空间 ID。本设备将失去同步和远程访问权限，并删除本空间在此设备上的媒体源、观看记录和设置；加入空间前本机保留的内容会恢复。';
+      '重新加入时，请用关联邮箱登录，或输入空间 ID 和空间密码。断开后，本机将停止同步和远程访问，移除空间的媒体源、观看记录和设置，并恢复加入前的本机内容。';
 
   @override
   String get syncSpaceLinkAccount => '关联邮箱账号';
@@ -11686,7 +11998,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String connectorKeyConfirm(String name) {
-    return '允许“$name”同步媒体密码？\n\n空间密钥会只为此 Connector 加密传送。之后它会用该密钥加密所发布服务的密码，让空间内的设备直接登录；它也能解开此空间中保存的其他密码。';
+    return '允许「$name」同步媒体密码？\n\nApp 会加密空间密钥，只有此 Connector 能解开。它会加密并共享服务密码，方便空间内的设备登录。它也能解密空间里的其他已保存密码。';
   }
 
   @override
@@ -11696,7 +12008,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
 
   @override
-  String get connectorKeyMissing => '请先在同步空间中解锁空间密码，再授权此 Connector。';
+  String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
 
   @override
   String get syncCurrentDeviceRole => '当前设备角色';
@@ -11846,7 +12158,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncWatchGroupHint => '同组共用观看进度，各组均可观看共享内容。';
 
   @override
-  String get syncWatchGroupChangeHint => '改组后使用目标组的进度，原组记录保留，不合并。正在播放的记录仍归原组。';
+  String get syncWatchGroupChangeHint => '本机会使用新分组的观看进度。已有进度和正在播放的内容仍记在原分组。';
 
   @override
   String get syncScanImage => '从相册识别二维码';
@@ -11981,6 +12293,71 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncEventRestore => '已恢复进度';
 
   @override
+  String get billingPaymentIssue => '续费付款有问题。请到原订阅平台更新付款方式。';
+
+  @override
+  String get billingConfirmed => '空间订阅已更新。';
+
+  @override
+  String get billingMemberCount => '空间成员';
+
+  @override
+  String get billingRelayTraffic => 'Relay 流量';
+
+  @override
+  String billingRelayUsage(String used, String total) {
+    return '$used / $total GB';
+  }
+
+  @override
+  String billingRenewsOn(String date) {
+    return '将于 $date 续费';
+  }
+
+  @override
+  String billingAccessEnds(String date) {
+    return '已关闭自动续费，权益保留至 $date。';
+  }
+
+  @override
+  String get billingContactAdmin => '如需变更套餐，请联系空间管理员。';
+
+  @override
+  String get billingRelayContactAdmin => '空间的 Relay 流量已用完。请联系管理员，或等下个账期。';
+
+  @override
+  String get billingMemberLimit => '空间成员已达上限。可为这台设备选择现有成员，或查看套餐。';
+
+  @override
+  String get billingLocalPlayback => '套餐由空间成员共享，本地播放始终可用。';
+
+  @override
+  String get billingFamilyPlans => '家庭套餐';
+
+  @override
+  String get billingContinue => '继续';
+
+  @override
+  String get billingConfirmPlan => '确认套餐';
+
+  @override
+  String billingChannel(String channel) {
+    return '付款渠道：$channel';
+  }
+
+  @override
+  String get billingRenewalTerms => '按月付费并自动续费。请在付款页面确认最终金额和续费日期。';
+
+  @override
+  String get billingChangeTerms => '付款前确认实际扣款（含可能的差价）和生效日期。';
+
+  @override
+  String get billingCancelTerms => '在原订阅平台关闭自动续费。本期结束前仍可使用付费套餐，到期后按免费套餐额度使用。';
+
+  @override
+  String get billingManageTerms => '到原订阅平台管理续费、更新付款方式或查看账单。';
+
+  @override
   String get billingTitle => '订阅';
 
   @override
@@ -12040,13 +12417,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get billingProcessing => '正在等待购买确认…';
 
   @override
-  String get billingOriginalChannel => '请在原购买渠道管理此订阅。';
+  String get billingOriginalChannel => '请到原订阅平台管理此订阅。';
 
   @override
   String get billingStoreUnavailable => '此设备暂时无法使用商店订阅，请稍后重试。';
 
   @override
-  String get billingPurchaseFailed => '尚未确认购买结果，请刷新或恢复购买重试。';
+  String get billingPurchaseFailed => '未能确认购买结果。请刷新或恢复购买后重试。';
 
   @override
   String get billingPlanFree => '免费版';
@@ -12073,7 +12450,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get billingPurchaseInProgress => '已有购买流程进行中，请先完成或稍后重试。';
 
   @override
-  String get billingQuotaExhausted => '空间的 Relay 额度已用完，请升级或等待下个账期。';
+  String get billingQuotaExhausted => '空间的 Relay 流量已用完。可升级套餐，或等下个账期。';
 
   @override
   String get billingIntro => '为家人共享与远程播放，选一个合适的套餐。';
@@ -12232,8 +12609,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get deviceEnrollmentContinue => '在本机继续使用';
 
   @override
-  String get deviceEnrollmentConfirm =>
-      '所选设备将退出登录，访问凭据也会失效。观看记录会保留，本机将使用它的观看组。';
+  String get deviceEnrollmentConfirm => '所选设备将退出登录并失去访问权限。观看记录会保留，本机会接用它的观看分组。';
 
   @override
   String get deviceEnrollmentAuthRequired => '请使用空间管理员账号重新登录后管理设备。';
@@ -12305,7 +12681,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmBody =>
-      '此操作将永久删除你的 OpenPlayX 账号并撤销所有活跃会话，且无法恢复。如果你在 App Store、Google Play 或官网有生效中的订阅，请在原购买渠道单独取消续订。';
+      '你的 OpenPlayX 账号将永久删除，所有设备都会退出登录。如果还有有效订阅，请到原购买渠道单独取消续订。';
 
   @override
   String get accountDeleteConfirmAction => '确认永久删除';
@@ -12327,7 +12703,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '可选设置，至少 12 个字符。新设备输入后可解锁支持同步的服务凭据，空间密码不会发送到服务端。';
 
   @override
-  String get spacePasswordUnlockHint => '输入空间密码，本设备会记住访问能力，无需每次输入。';
+  String get spacePasswordUnlockHint => '输入一次空间密码，即可在本机使用已保存的服务密码。';
 
   @override
   String get spacePasswordConfirm => '确认空间密码';
@@ -12339,7 +12715,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spacePasswordInvalid => '密码不正确，或加密备份已变更，请重试。';
 
   @override
-  String get spacePasswordLength => '请使用至少 12 个字符；过长时请适当缩短。';
+  String get spacePasswordLength => '请使用至少 12 个字符，且不超过 1,024 字节（UTF-8）。';
 
   @override
   String get spacePasswordMismatch => '两次输入的密码不一致。';
@@ -12359,7 +12735,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '本设备没有现有的加密密钥。请从已有设备获取，或通过关联邮箱重设后重新填写服务凭据。';
 
   @override
-  String get spacePasswordFailed => '暂时无法完成，请检查网络后重试。如果其他设备修改了密码，请重新打开此页面。';
+  String get spacePasswordFailed => '请检查网络后重试。如果密码已在其他设备上修改，请重新打开此页面。';
 
   @override
   String get spacePasswordRemember =>
@@ -12370,7 +12746,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get spacePasswordRecoverHint =>
-      '未关联邮箱的空间可使用空间 ID 和空间密码恢复。已关联邮箱的空间请使用邮箱登录。空间 ID 可在空间设置中查看。';
+      '已关联邮箱时，用邮箱登录。否则请输入空间 ID 和空间密码。空间 ID 可在空间设置中查看。';
 
   @override
   String get spacePasswordLegacyRecovery => '旧版恢复密钥';
@@ -12379,13 +12755,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spacePasswordSkip => '暂不设置';
 
   @override
-  String get spacePasswordSkipHint => '暂不开启时，新设备需逐个填写服务密码；本机可以记住。';
+  String get spacePasswordSkipHint => '新设备需逐个填写服务密码或访问令牌。本机可以记住。';
 
   @override
   String get extLocalToken => '本机访问令牌';
 
   @override
-  String get extLocalTokenHint => '仅保存在本机，无需解锁空间密码即可使用此服务。';
+  String get extLocalTokenHint => '令牌只保存在本机。使用此服务时无需输入空间密码。';
 
   @override
   String get spacePasswordAnonymousSkipHint =>
@@ -12416,7 +12792,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get flowSyncTitle => '要同步服务密码吗？';
 
   @override
-  String get flowSyncHint => '换设备时，少输几次密码。';
+  String get flowSyncHint => '换设备时，用空间密码解锁已保存的服务密码。';
 
   @override
   String get flowEnableSync => '开启密码同步';
@@ -12425,13 +12801,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get flowNewTitle => '设置一个空间密码';
 
   @override
-  String get flowNewHint => '至少 12 个字符，换设备时用它解锁。';
+  String get flowNewHint => '至少 12 个字符。换设备时用它解锁。';
 
   @override
   String get flowConfirmTitle => '再输入一次';
 
   @override
-  String get flowConfirmHint => '确认记住了刚才的空间密码。';
+  String get flowConfirmHint => '再输入一次刚设置的空间密码。';
 
   @override
   String get flowUnlockTitle => '解锁已保存的服务密码';
@@ -12667,6 +13043,258 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
+
+  @override
+  String get diagTitle => '诊断';
+
+  @override
+  String get diagHealth => '系统健康';
+
+  @override
+  String get diagChecking => '正在检查…';
+
+  @override
+  String diagIssues(int count) {
+    return '$count 项需要关注';
+  }
+
+  @override
+  String get diagNoIssues => '已验证项目未发现异常';
+
+  @override
+  String get diagNoVerifiedIssues => '暂无已验证的结果';
+
+  @override
+  String diagLastChecked(String time) {
+    return '最近检查：$time';
+  }
+
+  @override
+  String diagLastSync(String time) {
+    return '最近尝试同步：$time';
+  }
+
+  @override
+  String get diagPlaybackIssue => '播放与访问';
+
+  @override
+  String get diagSources => '媒体源';
+
+  @override
+  String get diagSync => '空间同步';
+
+  @override
+  String get diagPlayerStorage => '播放器与存储';
+
+  @override
+  String get diagExternal => 'AI 与外部服务';
+
+  @override
+  String get diagHealthy => '正常';
+
+  @override
+  String get diagAttention => '需关注';
+
+  @override
+  String get diagUnavailable => '不可用';
+
+  @override
+  String get diagUnconfigured => '未配置';
+
+  @override
+  String get diagUnknown => '未知';
+
+  @override
+  String get diagRecorded => '根据本机可用的最近状态判断。';
+
+  @override
+  String get diagUnchecked => '尚未验证当前状态。';
+
+  @override
+  String get diagTimeout => '检查超时，可以重试或检查连接设置。';
+
+  @override
+  String get diagCheckFailed => '暂时无法确认原因。';
+
+  @override
+  String get diagAccessDenied => '访问被拒绝，请检查来源权限或重新授权。';
+
+  @override
+  String get diagFileMissing => '找不到要打开的媒体。';
+
+  @override
+  String get diagNoRoute => '当前连接路径不可用。';
+
+  @override
+  String get diagSyncPending => '本机还有更改等待同步。';
+
+  @override
+  String get diagSyncFailed => '最近一次同步报告了异常。';
+
+  @override
+  String get diagSpaceKey => '先在本机解锁空间，再同步受保护的数据。';
+
+  @override
+  String get diagProfile => 'Relay 配置加载失败或已过期。';
+
+  @override
+  String get diagRelayConfigured => '已配置 Relay 路径，尚未验证当前连通性。';
+
+  @override
+  String get diagPaymentIssue => '订阅报告了付款问题。';
+
+  @override
+  String get diagLowDisk => '设备可用存储空间不足。';
+
+  @override
+  String get diagUnknownDisk => '本机支持播放，暂时无法读取可用空间。';
+
+  @override
+  String get diagUnsupportedPlayer => '本机没有受支持的播放引擎。';
+
+  @override
+  String get diagFolderReachable => '已用当前权限成功读取来源目录。';
+
+  @override
+  String diagConfiguredCount(int count) {
+    return '已配置 $count 项';
+  }
+
+  @override
+  String diagPending(int count) {
+    return '待同步 $count 项';
+  }
+
+  @override
+  String diagDisk(String amount) {
+    return '本机可用空间：$amount GB';
+  }
+
+  @override
+  String diagQuota(String amount) {
+    return 'Relay 剩余额度：$amount GB';
+  }
+
+  @override
+  String get diagSourceHint => '支持的直连来源可以检查目录。远程和云端来源使用最近记录的状态。';
+
+  @override
+  String get diagCheckFolder => '检查目录';
+
+  @override
+  String get diagRetrySync => '重试同步';
+
+  @override
+  String get diagOpenSettings => '打开相关设置';
+
+  @override
+  String get diagTechnical => '技术详情';
+
+  @override
+  String get diagReport => '报告与反馈';
+
+  @override
+  String get diagReportHint => '预览、复制或附带诊断报告。';
+
+  @override
+  String get diagReportPreview => '预览报告';
+
+  @override
+  String get diagPrivacy => '报告包含检查结果和时间，不含来源名称、路径、地址、凭据和媒体内容。';
+
+  @override
+  String get diagEnvironment => '包含应用与系统版本';
+
+  @override
+  String get diagSaveReport => '保存 JSON 报告';
+
+  @override
+  String get diagExportFailed => '无法导出报告，请重试。';
+
+  @override
+  String get diagFeedbackPrivacy =>
+      '点击发送后，OpenPlayX 会发送你的留言和选中的报告。请勿在留言里填写私人信息。';
+
+  @override
+  String get diagReproSteps => '复现步骤（选填）';
+
+  @override
+  String get diagAttach => '附带诊断报告';
+
+  @override
+  String diagLastObserved(String time) {
+    return '最近中继上报：$time';
+  }
+
+  @override
+  String get diagConnectorReported => 'Connector 曾上报使用的 Relay 节点，尚未验证当前连通性。';
+
+  @override
+  String get diagRecheckMedia => '重新检查此媒体';
+
+  @override
+  String get diagRetryPlayback => '返回并重试播放';
+
+  @override
+  String get diagMediaAccess => '文件访问';
+
+  @override
+  String get diagDirectPath => '直连路径';
+
+  @override
+  String get diagRelayPath => 'Relay 路径';
+
+  @override
+  String get diagDecoder => '解码';
+
+  @override
+  String get diagFileReachable => '来源列出了此文件，或设备已打开本地文件。';
+
+  @override
+  String get diagDirectReachable => '直连端点已响应，身份与配对记录一致。';
+
+  @override
+  String get diagDirectUnavailable => '本机未能验证直连端点。';
+
+  @override
+  String get diagRelayEntryReachable => 'Relay 入口已通过 TLS 检查，媒体访问仍待验证。';
+
+  @override
+  String get diagRelayEntryUnavailable => '无法连接或验证 Relay 入口。';
+
+  @override
+  String get diagConnectorRecent => 'Connector 最近上报了 Relay 节点。';
+
+  @override
+  String get diagConnectorStale =>
+      '有 Connector 一段时间未上报 Relay 节点。如果播放受影响，请检查服务器。';
+
+  @override
+  String get diagSyncConflict => '配置更改发生冲突，请前往空间同步查看并处理。';
+
+  @override
+  String get diagCodecUnverified => '需要在播放器中打开此媒体，才能验证编码兼容性。';
+
+  @override
+  String get diagCompatibilityTried => '播放器已尝试备用解码引擎。';
+
+  @override
+  String get diagProtectedMedia => '此媒体需要音频光盘，或使用了播放器不支持的版权保护。';
+
+  @override
+  String get diagExternalVerified => '模型目录或工具列表已确认配置的能力。';
+
+  @override
+  String get diagExternalIncompatible => '服务已响应，但模型目录或工具列表与配置不符。';
+
+  @override
+  String get diagNetworkUnavailable => '当前连接无法访问来源。';
+
+  @override
+  String get diagCodecs => '检测到的编码';
+
+  @override
+  String get diagCodecIdentified => '已从文件元数据识别编码，仍需由播放器验证能否解码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -12797,7 +13425,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get welcomeEmail => '使用電子郵件註冊或登入';
 
   @override
-  String get welcomeJoinHint => '請空間管理員掃碼核准，無需註冊帳號。';
+  String get welcomeJoinHint => '請空間管理員掃描 QR 碼，核准這台裝置加入。無需註冊帳號。';
 
   @override
   String get welcomeShowQr => '顯示 QR 碼';
@@ -12815,25 +13443,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get welcomeWaitingApproval => '等待管理員核准';
 
   @override
-  String get welcomePairExpired => 'QR 碼已過期。請取得新碼後重試。';
+  String get welcomePairExpired => 'QR 碼已過期，請產生新的 QR 碼。';
 
   @override
-  String get welcomePairDeclined => '本次配對請求已失效。請取得新碼後重試。';
+  String get welcomePairDeclined => '這次配對已結束，請產生新的配對碼。';
 
   @override
   String get welcomeLibrarySyncing => '正在同步共享媒體庫…';
 
   @override
-  String get welcomeSharedEmptyAdmin => '這個空間還沒有媒體。新增資料來源即可開始。';
+  String get welcomeSharedEmptyAdmin => '空間裡還沒有媒體。先新增媒體來源。';
 
   @override
-  String get welcomeSharedEmptyMember => '這個空間還沒有媒體。請聯絡管理員新增。';
+  String get welcomeSharedEmptyMember => '空間裡還沒有媒體。請管理員新增。';
 
   @override
   String get continueWatching => '繼續觀看';
 
   @override
-  String get continueEmpty => '尚無未看完的影片，播放後會在這裡顯示。';
+  String get continueEmpty => '還沒看完的影片會顯示在這裡。';
 
   @override
   String get recentEmpty => '尚無播放紀錄。到媒體庫或來源中選擇影片。';
@@ -12848,13 +13476,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get platformUnsupported => '目前平台暫不支援播放';
 
   @override
-  String get historyUnavailable => '此播放紀錄的資源無法使用';
+  String get historyUnavailable => '這筆紀錄對應的檔案已無法播放。';
 
   @override
   String get fileUnavailable => '檔案無法使用';
 
   @override
-  String get historyOpenFailed => '無法開啟此紀錄，請檢查檔案或來源連線';
+  String get historyOpenFailed => '無法播放，請檢查檔案和媒體來源連線。';
 
   @override
   String get libraryLoadFailed => '媒體庫開啟失敗，請返回後重試';
@@ -12890,7 +13518,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get bindFailed => '無法新增來源，請檢查連線後重試';
 
   @override
-  String get scanFailedRetained => '掃描失敗；已入庫的內容保留，可重試';
+  String get scanFailedRetained => '掃描失敗。已加入媒體庫的內容會保留，請再試一次。';
 
   @override
   String get localUnavailable => '本機檔案無法使用';
@@ -12899,13 +13527,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get watchedSuffix => ' · 已看完';
 
   @override
-  String get missingOnScan => '掃描未發現，可能已失聯';
+  String get missingOnScan => '上次掃描未找到此檔案';
 
   @override
-  String get verifyOnPlay => '播放時驗證可用性';
+  String get verifyOnPlay => '播放時檢查檔案是否可用';
 
   @override
-  String get chooseVersion => '選擇資源版本播放；不同版本不自動換算時間軸';
+  String get chooseVersion => '選擇播放版本。不同版本的進度各自記錄。';
 
   @override
   String get season => '季';
@@ -12953,7 +13581,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get deleteLibraryConfirm => '刪除目前媒體庫？';
 
   @override
-  String get deleteLibraryDescription => '僅刪除媒體庫和成員關係，保留原檔案、媒體及收藏。';
+  String get deleteLibraryDescription => '刪除此媒體庫，媒體、原始檔案和收藏會保留。';
 
   @override
   String get searchLibrary => '搜尋庫內媒體';
@@ -12977,7 +13605,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get unwatched => '未看完';
 
   @override
-  String get restoreIgnored => '取消移除忽略（下次掃描恢復）';
+  String get restoreIgnored => '下次掃描時恢復已略過的內容';
 
   @override
   String get sourceNeedsSetup => '需要設定來源';
@@ -12986,10 +13614,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rescan => '重新掃描';
 
   @override
-  String get removeBinding => '移除綁定';
+  String get removeBinding => '移除檔案來源';
 
   @override
-  String get removeBindingConfirm => '移除掃描綁定？';
+  String get removeBindingConfirm => '移除此檔案來源？';
 
   @override
   String get createFirstLibrary => '建立第一個媒體庫';
@@ -12998,13 +13626,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get noMatchingMedia => '沒有符合條件的媒體';
 
   @override
-  String get libraryEmpty => '尚無內容，請新增來源範圍或重新掃描';
+  String get libraryEmpty => '還沒有媒體。請新增掃描範圍或重新掃描。';
 
   @override
   String get browseFailed => '無法瀏覽，請檢查來源後重試';
 
   @override
-  String get scopeDescription => '掃描會索引此範圍內的媒體，不下載影片。請選擇已授權的目錄或伺服器媒體庫。';
+  String get scopeDescription => '選擇有權存取的資料夾或伺服器媒體庫。掃描只會將媒體加入媒體庫，不會下載檔案。';
 
   @override
   String get parent => '上一層';
@@ -13103,10 +13731,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scanExtensions => '掃描的檔案副檔名';
 
   @override
-  String get scanExtensionsHelp => '僅掃描選取的副檔名，忽略隱藏檔案。';
+  String get scanExtensionsHelp => '選擇要掃描的副檔名。隱藏檔案會略過。';
 
   @override
-  String get scanExtensionsAllFiles => '未選取任何副檔名：將保留所有檔案。';
+  String get scanExtensionsAllFiles => '全部取消選取時，掃描不限制副檔名。';
 
   @override
   String get scanExtensionsVideo => '影片';
@@ -13210,7 +13838,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get disable => '停用';
 
   @override
-  String get toggleSourceFailed => '啟停失敗，請重試。';
+  String get toggleSourceFailed => '無法變更媒體來源狀態，請重試。';
 
   @override
   String get connectionFailed => '連線失敗。';
@@ -13254,13 +13882,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get playbackCommandFailed => '播放操作失敗，請重新開啟媒體檔案。';
+  String get playbackCommandFailed => '播放失敗，請重新開啟。';
 
   @override
   String get openFileFailed => '無法開啟檔案，請重新選擇。';
 
   @override
-  String get stopPlaybackFailed => '停止播放失敗，請重試返回';
+  String get stopPlaybackFailed => '播放未停止，請再返回一次。';
 
   @override
   String get volume => '音量';
@@ -13293,13 +13921,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get playerVolume => '播放器音量';
 
   @override
-  String get playerEmpty => '開啟影片，開始播放';
+  String get playerEmpty => '開啟影片開始播放';
 
   @override
   String get back => '返回';
 
   @override
-  String get playbackFailed => '播放失敗，請檢查檔案或重新選擇。';
+  String get playbackFailed => '無法播放，請檢查檔案或換一個。';
 
   @override
   String get boost => '暫時 2× · 放開恢復';
@@ -13320,7 +13948,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String metadataProgressLabel(int done, int total) {
-    return '刮削 $done/$total';
+    return '尋找影視資料 $done/$total';
   }
 
   @override
@@ -13340,17 +13968,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String removeBindingDescription(int count) {
-    return '此檔案來源關聯 $count 項內容。刪除後，只由它掃描到的檔案記錄、播放進度和刮削資訊會一併刪除；其他檔案來源也掃描到的內容會保留。儲存空間上的原始檔案不受影響。';
+    return '此來源已找到 $count 個項目。移除後，只有這個來源找到的項目會失去檔案紀錄、播放進度和媒體資料。原始檔案會保留。';
   }
 
   @override
   String disableSourceDescription(int playing, int running) {
-    return '目前播放 $playing 個，進行中請求 $running 個。停用後拒絕新請求；目前播放可繼續，結束後釋放連線。設定、收藏和產物保留。';
+    return '正在播放 $playing 項，另有 $running 項請求處理中。已開始的播放可繼續，停用後不再接受新請求。設定、收藏和產生的檔案會保留。';
   }
 
   @override
   String deleteSourceDescription(int fileSources, int playing, int running) {
-    return '刪除此連線的設定與憑證，並刪除其下的 $fileSources 個檔案來源及其掃描到的內容（檔案記錄、播放進度、刮削資訊）。儲存空間上的原始檔案不受影響。目前播放 $playing 個、進行中請求 $running 個可完成，之後釋放連線。';
+    return '刪除後會清除連線設定、登入資訊，以及其 $fileSources 個檔案來源的檔案紀錄、播放進度和媒體資料。原始檔案會保留。已開始的 $playing 項播放和 $running 項請求可繼續完成。';
   }
 
   @override
@@ -13431,7 +14059,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sourceConnectionFailed => '連線失敗';
 
   @override
-  String get sourceInitialized => '已初始化 · 待連線驗證';
+  String get sourceInitialized => '等待測試連線';
 
   @override
   String get sourceSaved => '已儲存 · 下次存取生效';
@@ -13527,10 +14155,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataIdentify => '識別 / 重新配對';
 
   @override
-  String get metadataImport => '匯入鄰近 NFO 和圖片';
+  String get metadataImport => '匯入同一資料夾裡的 NFO 和圖片';
 
   @override
-  String get metadataRefresh => '重新整理已關聯作品';
+  String get metadataRefresh => '更新已比對的影視資料';
 
   @override
   String get metadataSource => '欄位來源';
@@ -13563,13 +14191,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataCandidates => '選擇作品';
 
   @override
-  String get metadataChooseChildren => '選擇季 / 集';
+  String get metadataChooseChildren => '選擇季和集';
 
   @override
   String get metadataConfirm => '確認配對';
 
   @override
-  String get metadataKeepLocks => '保留已鎖定欄位和海報，播放進度及資源版本不受影響。';
+  String get metadataKeepLocks => '已鎖定的資料和海報、播放進度及檔案版本都會保留。';
 
   @override
   String get metadataOverview => '簡介';
@@ -13581,10 +14209,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataGenres => '類型';
 
   @override
-  String get metadataEdit => '編輯並鎖定欄位';
+  String get metadataEdit => '編輯並鎖定資料';
 
   @override
-  String get metadataRestore => '恢復自動來源';
+  String get metadataRestore => '恢復自動填寫';
 
   @override
   String get metadataArtwork => '選擇海報';
@@ -13596,7 +14224,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataReset => '重設配對';
 
   @override
-  String get metadataResetDescription => '清除匯入欄位和作品關聯，保留使用者修改、鎖定海報及播放資料。';
+  String get metadataResetDescription => '清除匯入的資料和比對記錄。你修改的內容、鎖定的海報和播放資料會保留。';
 
   @override
   String get metadataClearCache => '清理圖片快取';
@@ -13611,7 +14239,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataUnmatched => '找不到配對資訊';
 
   @override
-  String get metadataAwaiting => '等待確認';
+  String get metadataAwaiting => '請選擇比對結果';
 
   @override
   String get metadataCompleted => '影視資訊已儲存';
@@ -13629,7 +14257,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataFailed => '讀取影視資訊失敗，已有媒體仍可使用。';
 
   @override
-  String get metadataConflict => '作品身分衝突，請選擇正確候選。';
+  String get metadataConflict => '影視資料指向不同作品，請選擇正確的比對結果。';
 
   @override
   String get metadataStale => '查詢期間資訊已更改，請重新查詢。';
@@ -13644,13 +14272,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataPermission => '來源未授權讀取此附件。';
 
   @override
-  String get metadataRateLimited => 'TMDB 請求受限，請稍後重試。';
+  String get metadataRateLimited => 'TMDB 請求過多，請稍後再試。';
 
   @override
   String get metadataMissingSource => '來源檔案已遺失';
 
   @override
-  String get metadataForgetToken => '移除 TMDB 憑證';
+  String get metadataForgetToken => '移除 TMDB 權杖';
 
   @override
   String get metadataTokenSaved => '已在本機儲存 TMDB 權杖。';
@@ -13671,7 +14299,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiAssistant => '問問';
 
   @override
-  String get aiPrivacyNotice => '訊息、選定上下文及工具結果會傳送至你設定的模型供應商。';
+  String get aiPrivacyNotice => '你的訊息、選取的上下文和工具結果會傳給你設定的模型服務商。';
 
   @override
   String get aiWelcome => '可以讓我尋找媒體、繼續觀看或控制播放。請先設定模型。';
@@ -13701,7 +14329,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiToolFailed => '工具未完成';
 
   @override
-  String get aiConfigureFirst => '請先在模型設定中填寫 API 網域、模型名稱和 Key。';
+  String get aiConfigureFirst => '請先在模型設定中填寫 API 網址、模型名稱和 API 金鑰。';
 
   @override
   String get aiSendFailed => '無法傳送，請檢查輸入長度後重試。';
@@ -13716,10 +14344,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiBudgetReached => '已達到本回合上限，已完成結果會保留。';
 
   @override
-  String get aiProviderFailed => '模型請求失敗，請檢查憑據、端點及模型支援情況。';
+  String get aiProviderFailed => '模型請求失敗。請檢查 API 金鑰、網址和模型。';
 
   @override
-  String get aiInterrupted => '上次關閉時中斷，不會重播操作。';
+  String get aiInterrupted => '應用程式關閉時中斷，操作不會重新執行。';
 
   @override
   String aiTokenUsage(int count) {
@@ -13733,7 +14361,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiProviderDescription => '支援 OpenAI 相容介面，金鑰僅存本機。';
 
   @override
-  String get aiEndpoint => 'API 網域';
+  String get aiEndpoint => 'API 網址';
 
   @override
   String get aiModel => '模型名稱';
@@ -13745,7 +14373,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiKeyRequired => '填寫 API Key';
 
   @override
-  String get aiKeySaved => '已儲存憑據，留空保留';
+  String get aiKeySaved => '留空可保留已儲存的金鑰';
 
   @override
   String get aiSaveFailed => '儲存失敗，請檢查設定及系統憑據儲存權限。';
@@ -13756,7 +14384,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get aiAuthenticationFailed => '認證失敗，請檢查 API Key 和 API 基址是否屬於同一服務商。';
+  String get aiAuthenticationFailed => '驗證失敗。請檢查 API 金鑰和網址是否來自同一家服務商。';
 
   @override
   String get aiRateLimited => '已達到供應商速率限制，請稍後重試。';
@@ -13771,20 +14399,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiProviderBusy => '模型服務繁忙，請稍後重試。';
 
   @override
-  String get aiProtocolMismatch => '端點或模型不支援此請求，請檢查連線測試結果。';
+  String get aiProtocolMismatch => 'API 網址或模型不支援此請求。請查看連線測試結果。';
 
   @override
-  String get aiTextToolCall => '模型在重試後仍把工具呼叫輸出為文字，工具未執行。請檢查模型及端點是否支援工具呼叫。';
+  String get aiTextToolCall => '重試後，模型仍將工具呼叫當成文字回覆。請檢查模型和 API 是否支援工具呼叫。';
 
   @override
   String get metadataAutomaticQueued => '等待自動識別';
 
   @override
   String get metadataAutomaticWaitingConfig =>
-      '背景擷取需要設定有效的 TMDB 讀取權杖，本機 NFO 和播放不受影響。';
+      '新增有效的 TMDB 讀取權杖即可自動尋找影視資料。仍可匯入本機 NFO 和播放。';
 
   @override
-  String get metadataAutomaticRetry => '重試未完成的擷取';
+  String get metadataAutomaticRetry => '重試尚未完成的搜尋';
 
   @override
   String metadataAutomaticStatus(
@@ -13793,7 +14421,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     int waiting,
     int failed,
   ) {
-    return '背景擷取：$queued 待處理 · $running 處理中 · $waiting 待確認 · $failed 失敗';
+    return '背景搜尋影視資料 · $queued 待處理 · $running 搜尋中 · $waiting 待選擇 · $failed 失敗';
   }
 
   @override
@@ -13815,13 +14443,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get noFileSources => '尚無檔案來源，新增一個資料夾開始建立媒體庫';
 
   @override
-  String get removeFileSourceConfirm => '刪除此檔案來源？';
+  String get removeFileSourceConfirm => '移除此檔案來源？';
 
   @override
-  String get libraryEmptyNoMedia => '檔案來源中尚無可辨識的媒體，請重新掃描或檢查檔名';
+  String get libraryEmptyNoMedia => '找不到媒體。請重新掃描，或檢查檔名。';
 
   @override
-  String get chooseFolderDescription => '進入目錄並確認作為檔案來源。僅索引其中的媒體，不下載影片。';
+  String get chooseFolderDescription => '選擇資料夾作為檔案來源。掃描只會將媒體加入媒體庫，不會下載檔案。';
 
   @override
   String get confirmFolder => '使用此資料夾';
@@ -13981,7 +14609,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String remoteProxyMissing(String name) {
-    return '$name（目前 App 設定中沒有）';
+    return '$name（App 未設定此服務）';
   }
 
   @override
@@ -14026,10 +14654,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get metadataConfigureInSettings => '請在「設定 → TMDB」中設定讀取存取權杖後再搜尋。';
 
   @override
-  String get scrapeManagement => '刮削管理';
+  String get scrapeManagement => '已取得的影視資料';
 
   @override
-  String get scrapedCount => '已刮削項目';
+  String get scrapedCount => '已取得資料的項目';
 
   @override
   String scrapedCountValue(int count) {
@@ -14048,20 +14676,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scrapeLoading => '正在統計…';
 
   @override
-  String get scrapeClear => '清除全部刮削資訊';
+  String get scrapeClear => '清除已取得的影視資料';
 
   @override
-  String get scrapeClearHint => '刪除從 TMDB 及 NFO 取得的影視資訊與海報快取。';
+  String get scrapeClearHint => '刪除從 TMDB 和 NFO 取得的資料及快取海報。';
 
   @override
-  String get scrapeClearTitle => '清除全部刮削資訊？';
+  String get scrapeClearTitle => '清除已取得的影視資料？';
 
   @override
   String get scrapeClearDescription =>
-      '將刪除從 TMDB 及 NFO 取得的影視資訊、配對結果與已下載的海報，無法復原。影片檔案、播放進度、媒體伺服器提供的資訊及你手動修改的內容都會保留。若已設定 TMDB，背景會重新開始刮削。';
+      '將永久刪除從 TMDB 和 NFO 取得的資料、比對記錄及下載的海報。影片、播放進度、媒體伺服器提供的資料和你的修改會保留。已設定 TMDB 時會自動重新搜尋。';
 
   @override
-  String get scrapeCleared => '已清除全部刮削資訊。';
+  String get scrapeCleared => '已清除影視資料。';
 
   @override
   String get scrapeClearFailed => '清除失敗，請稍後再試。';
@@ -14073,7 +14701,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get artworkCacheLimitDescription => '超出上限時清理最早下載的圖片，保留已鎖定圖片。';
 
   @override
-  String get metadataProgressDone => '刮削完成';
+  String get metadataProgressDone => '影視資料搜尋完成';
 
   @override
   String get edit => '編輯';
@@ -14210,10 +14838,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiConnectionOk => '連線成功，可以聊天和使用工具。';
 
   @override
-  String get aiConnectionOkNoTools => '連線成功，工具呼叫測試未通過；實際任務仍會嘗試呼叫已註冊的工具。';
+  String get aiConnectionOkNoTools => '已連線。工具呼叫測試失敗，執行任務時仍會嘗試使用已註冊的工具。';
 
   @override
-  String get aiInvalidSettings => '請填寫有效的 HTTPS API 網域和模型名稱。';
+  String get aiInvalidSettings => '請填寫有效的 HTTPS API 網址和模型名稱。';
 
   @override
   String get remoteConnectionMode => '連線方式';
@@ -14292,13 +14920,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrWhole => '整集';
 
   @override
-  String get asrRangeHint => '預設處理開頭 60 秒；整集需主動選擇。';
+  String get asrRangeHint => '預設處理前 60 秒。需要全部處理時，請勾選「整集」。';
 
   @override
-  String get asrWholeUnavailable => '時長未知，暫不支援整集處理。';
+  String get asrWholeUnavailable => '暫時讀不到片長，請選擇要處理的片段。';
 
   @override
-  String get asrRangeInvalid => '區間無效：結束須晚於開始且在媒體時長內。';
+  String get asrRangeInvalid => '結束時間要晚於開始時間，且不能超過影片長度。';
 
   @override
   String asrChannels(int n) {
@@ -14309,13 +14937,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrNotDecodable => '無法解碼';
 
   @override
-  String get asrEmbedded => '本機內嵌';
+  String get asrEmbedded => '本機辨識';
 
   @override
   String get asrHttp => 'HTTP 服務';
 
   @override
-  String get asrNoBackends => '未設定辨識後端。';
+  String get asrNoBackends => '請先設定語音辨識服務或模型。';
 
   @override
   String get asrChecking => '檢查中…';
@@ -14334,13 +14962,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrExtractOnly => '僅擷取音訊';
 
   @override
-  String get asrExtractAndTranscribe => '擷取並辨識字幕';
+  String get asrExtractAndTranscribe => '擷取音訊並產生字幕';
 
   @override
-  String get asrStagePreparing => '資源準備';
+  String get asrStagePreparing => '準備媒體';
 
   @override
-  String get asrStageExtracting => '音訊擷取';
+  String get asrStageExtracting => '正在擷取音訊';
 
   @override
   String get asrStageUploading => '上傳';
@@ -14349,10 +14977,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrStageQueued => '排隊';
 
   @override
-  String get asrStageTranscribing => '辨識';
+  String get asrStageTranscribing => '正在辨識語音';
 
   @override
-  String get asrStageFormatting => '字幕產生';
+  String get asrStageFormatting => '正在產生字幕';
 
   @override
   String get asrCancelling => '取消中…';
@@ -14378,7 +15006,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrAudioSize => '大小';
 
   @override
-  String get asrAudioReused => '重用了設定一致的既有擷取結果';
+  String get asrAudioReused => '使用相同設定下已擷取的音訊';
 
   @override
   String get asrNoSpeech => '此區間未辨識到語音。';
@@ -14388,7 +15016,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String asrPartialResult(String start, String end) {
-    return '部分區間：$start – $end（非整集）';
+    return '所選片段：$start – $end';
   }
 
   @override
@@ -14401,13 +15029,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrExported => '已匯出。';
 
   @override
-  String get asrSaved => '已儲存，可在播放時的字幕清單中選擇（標記為「辨識」）。';
+  String get asrSaved => '已儲存，請在字幕清單裡選擇標有「辨識」的字幕。';
 
   @override
-  String get asrSavedPartial => '已儲存（部分區間），可在播放時的字幕清單中選擇（標記為「辨識」）。';
+  String get asrSavedPartial => '片段字幕已儲存，請在字幕清單裡選擇標有「辨識」的字幕。';
 
   @override
-  String get asrSaveHint => '未儲存的結果離開頁面後清除；儲存會新增一筆字幕記錄，不取代既有字幕，也不會自動影響播放。';
+  String get asrSaveHint => '離開前請先儲存，字幕會另外新增。現有字幕和目前播放不變。';
 
   @override
   String get asrTaskId => '任務 ID';
@@ -14438,7 +15066,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String asrWholeBody(String duration, String size) {
-    return '時長 $duration，音訊約 $size。辨識可能耗時較長。';
+    return '片長 $duration，音訊約 $size。產生字幕可能需要一些時間。';
   }
 
   @override
@@ -14450,7 +15078,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get asrUploadInsecure => '此服務使用未加密的 HTTP，音訊傳輸不加密。';
+  String get asrUploadInsecure => '服務使用 HTTP，音訊傳輸不加密。';
 
   @override
   String get asrUploadAllow => '允許上傳';
@@ -14459,7 +15087,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrUploadAuthorized => '已授權上傳';
 
   @override
-  String get asrErrorNoAudio => '此資源沒有音軌。';
+  String get asrErrorNoAudio => '這個檔案沒有音軌。';
 
   @override
   String get asrErrorDurationUnknown => '時長未知。';
@@ -14468,13 +15096,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrErrorModelMissing => '模型未安裝。';
 
   @override
-  String get asrErrorEngineUnavailable => '此版本未包含本機辨識引擎。';
+  String get asrErrorEngineUnavailable => '這個版本不支援本機語音辨識。';
 
   @override
-  String get asrErrorUnreachable => '服務無法連線。';
+  String get asrErrorUnreachable => '連不上辨識服務。';
 
   @override
-  String get asrErrorUnauthorized => '服務拒絕了憑證。';
+  String get asrErrorUnauthorized => '服務驗證失敗。請檢查存取權杖。';
 
   @override
   String get asrErrorUploadConsent => '尚未授權上傳到此服務。';
@@ -14486,13 +15114,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrErrorRemoteStream => '此來源暫不支援本機讀取。';
 
   @override
-  String get asrErrorTrackChanged => '檔案已變更，請重新選擇音軌。';
+  String get asrErrorTrackChanged => '檔案變了，請重新選擇音軌。';
 
   @override
   String get asrSettingsTitle => '語音辨識';
 
   @override
-  String get asrModelFooter => '模型需手動下載，驗證後啟用。';
+  String get asrModelFooter => '請先下載模型，檢查通過後即可使用。';
 
   @override
   String get asrModelDownload => '下載';
@@ -14509,7 +15137,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrModelImport => '匯入模型檔案…';
 
   @override
-  String get asrModelImportRejected => '不是已知的模型檔案（大小或校驗值不符）。';
+  String get asrModelImportRejected => '模型檔案的大小或總和檢查碼不符。';
 
   @override
   String get asrModelInstalled => '已安裝';
@@ -14602,11 +15230,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get addSourceConnection => '新增連線';
 
   @override
-  String get sourcesDescription => '連接你的儲存空間，整理你的媒體。';
+  String get sourcesDescription => '連接伺服器、雲端硬碟或資料夾。';
 
   @override
   String sourceActions(String name) {
-    return '$name的操作';
+    return '$name 的操作';
   }
 
   @override
@@ -14728,7 +15356,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get plJumpToTime => '跳到時間';
 
   @override
-  String get plJumpToTimeInvalid => '請輸入如 1:23:45 或 12:30 的時間。';
+  String get plJumpToTimeInvalid => '請輸入時間，例如 1:23:45 或 12:30。';
 
   @override
   String get plLoadSubtitle => '載入外部字幕…';
@@ -15022,7 +15650,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteNeedsAttention => '需要處理';
 
   @override
-  String get remoteSourceProxyMissing => '目前空間中沒有此服務，遠端連線無法使用。';
+  String get remoteSourceProxyMissing => '目前空間無法遠端存取此服務。';
 
   @override
   String get statusConfigured => '已設定';
@@ -15242,10 +15870,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get extRemoveConfirmMessage => '只移除 App 中的位址和權杖，不會影響伺服器上的資料。';
+  String get extRemoveConfirmMessage => '移除後，App 會清除服務位址和權杖，伺服器上的資料會保留。';
 
   @override
-  String get extNeedsRecheck => '需要重新偵測';
+  String get extNeedsRecheck => '重新整理工具清單後可用';
 
   @override
   String extToolAiUnavailable(String problem) {
@@ -15259,11 +15887,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get extAiServiceUnavailable => '服務目前無法使用，AI 暫時無法呼叫';
 
   @override
-  String get extAiNeedsRecheck => '請點「重新偵測」以取得工具定義';
+  String get extAiNeedsRecheck => '選擇「重新整理工具」取得工具詳細資料。';
 
   @override
   String extAiSummary(int usable, int total) {
-    return 'AI 可直接呼叫 $usable / $total 個工具；會改變狀態的操作會先請你確認';
+    return 'AI 可使用 $usable / $total 個工具。會造成變更的操作須先確認。';
   }
 
   @override
@@ -15286,7 +15914,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get extNoTools => '沒有工具';
 
   @override
-  String get extRecheck => '重新偵測';
+  String get extRecheck => '重新整理工具';
 
   @override
   String get extConnecting => '正在連線並識別…';
@@ -15297,8 +15925,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get extConfigureFooter =>
-      '填寫服務位址和存取權杖，App 會透過 MCP 連線，讀取它是什麼服務、提供哪些工具。';
+  String get extConfigureFooter => '填寫服務位址和存取權杖，App 會透過 MCP 取得工具清單。';
 
   @override
   String get extOfficialProviders => '官方服務';
@@ -15326,13 +15953,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get extOfficialKeyNotice =>
-      'Key 僅在本次執行期間保存在記憶體中。驗證會向 Tavily 發起一次搜尋，可能消耗你的額度。';
+      '結束 App 後會清除記憶體中的金鑰。驗證會在 Tavily 搜尋一次，可能用掉額度。';
 
   @override
   String get extOfficialVerify => '驗證並連線';
 
   @override
-  String get extOfficialQuota => '已達到服務限制或額度上限，請稍後再試。';
+  String get extOfficialQuota => '已達服務的請求上限或用量額度，請稍後再試。';
 
   @override
   String get extOfficialUpdateKey => '更新 API Key';
@@ -15521,7 +16148,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errPathOutsideRoot => '路徑超出設定的根目錄。';
 
   @override
-  String get errOutsideScope => '目錄不在此實例設定的存取範圍內。';
+  String get errOutsideScope => '此連線沒有權限存取這個資料夾。';
 
   @override
   String get errAttachmentTooLarge => '附件過大';
@@ -15708,7 +16335,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get srcStatusFailed => '連線失敗';
 
   @override
-  String get srcStatusInitialized => '已初始化 · 待連線驗證';
+  String get srcStatusInitialized => '等待測試連線';
 
   @override
   String get srcStatusSaved => '已儲存 · 下次存取生效';
@@ -15786,7 +16413,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errScanPageLimit => '掃描達到 1000 次目錄分頁上限，請縮小存取範圍。';
 
   @override
-  String get errScanConfigChanged => '掃描期間實例設定已變更，請重新掃描。';
+  String get errScanConfigChanged => '掃描時媒體來源設定有變動，請重新掃描。';
 
   @override
   String get errTooManyQueued => '此實例排隊請求過多，請稍後重試。';
@@ -15864,7 +16491,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errRemoteConfigVersion => '遠端存取設定版本不相容或包含未知欄位。';
 
   @override
-  String get errRemoteOutboundCredential => 'outbound 與憑證必須同時存在。';
+  String get errRemoteOutboundCredential => '請同時提供 outbound 設定和對應的憑證。';
 
   @override
   String get errRemoteUuidPlacement => 'UUID 只能儲存在 credential 中。';
@@ -15892,7 +16519,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errRemoteEndpoint => '遠端存取需要有效的 HTTP(S) 或 SMB 服務端點。';
 
   @override
-  String get errRemoteProxyRef => 'proxy name、remotePort 或憑證參照無效。';
+  String get errRemoteProxyRef => '請檢查代理名稱、remotePort 和憑證參照。';
 
   @override
   String get errRemoteProxyHost => '代理主機或設定長度無效。';
@@ -15919,7 +16546,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errRemoteConfigTooLarge => '設定過大。';
 
   @override
-  String get errRemoteInvalidJson => '不是有效的 JSON，請貼上 Relay 匯出的完整 App 設定。';
+  String get errRemoteInvalidJson => 'JSON 格式無效。請貼上 Relay 匯出的完整 App 設定。';
 
   @override
   String get errRemoteAppConfigShape =>
@@ -16054,7 +16681,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errTmdbNotFound => 'TMDB 物件不存在';
 
   @override
-  String get errTmdbRateLimited => 'TMDB 請求受限，請稍後重試';
+  String get errTmdbRateLimited => 'TMDB 請求過多，請稍後再試。';
 
   @override
   String get errTmdbUnavailable => 'TMDB 暫時無法使用';
@@ -16241,22 +16868,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get catNfoName => 'NFO 中繼資料';
 
   @override
-  String get catNfoSummary => '讀取媒體旁邊的 .nfo 檔案';
+  String get catNfoSummary => '讀取和影片存放在一起的 .nfo 檔案';
 
   @override
-  String get catNfoToggle => '由「刮削管理」控制是否刮削；背景刮削獨立執行，暫不支援單獨停用。';
+  String get catNfoToggle => '可在「已取得的影視資料」清除已匯入的資料。自動搜尋目前沒有獨立開關。';
 
   @override
   String get catNfoCap => '本機中繼資料';
 
   @override
-  String get catNfoCapDesc => '依鄰近檔案規則比對影片資訊';
+  String get catNfoCapDesc => '用同一資料夾裡的 NFO 檔案比對影片資料';
 
   @override
   String get catTmdbSummary => '從 The Movie Database 查詢影片與劇集資訊';
 
   @override
-  String get catTmdbToggle => '清除存取權杖即停止使用；背景刮削獨立執行，暫不支援單獨停用。';
+  String get catTmdbToggle => '移除存取權杖即可停用 TMDB。自動搜尋目前沒有獨立開關。';
 
   @override
   String get catTmdbData => '查詢時向 TMDB 傳送解析出的片名與年份，不傳送檔案內容。';
@@ -16406,7 +17033,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errExtConnectorKeyMissing =>
-      'Connector 還沒有 Space 金鑰，無法提供這個服務的權杖。請在 Connector 管理頁請求 Space 金鑰，並在 OpenPlayX 中核准。';
+      '本機沒有存取權杖。請在這裡填寫，或允許此 Connector 同步密碼。';
 
   @override
   String get errExtTls => 'TLS 憑證驗證失敗';
@@ -16470,7 +17097,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errTitleRequired => '請輸入標題';
 
   @override
-  String get errScanRunning => '掃描已在執行';
+  String get errScanRunning => '正在掃描。';
 
   @override
   String get errFileSourceMissing => '檔案來源不存在';
@@ -16485,7 +17112,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errScanTooLarge => '掃描範圍過大，請縮小範圍';
 
   @override
-  String get errScanBindingChanged => '來源或綁定已變更，請重新掃描';
+  String get errScanBindingChanged => '連線或檔案來源有變動，請重新掃描。';
 
   @override
   String get errSourceIdentityMismatch => '來源身分不相符';
@@ -16671,7 +17298,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiReasoningUnderSecond => '思考了不到 1 秒';
 
   @override
-  String get aiStillRunning => '等待逾時，工作仍在背景執行（未失敗、未停止）';
+  String get aiStillRunning => '工作仍在背景執行。';
 
   @override
   String get aiStatusQueued => '排隊中';
@@ -16846,7 +17473,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiUsePlatform => '使用平台預設服務';
 
   @override
-  String get aiUsePlatformHint => '開箱即用，無需填寫網域、模型或 Key。';
+  String get aiUsePlatformHint => '無須填寫 API 網址、模型或金鑰。';
 
   @override
   String get aiPlatformService => '平台服務';
@@ -16855,7 +17482,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiPlatformPrivacy => '對話內容將傳送至平台 AI 服務，每日使用額度有限。';
 
   @override
-  String get aiCustomService => '自備服務';
+  String get aiCustomService => '使用自己的 AI 服務';
 
   @override
   String get aiCustomServiceHint => '填寫自己的 API 服務，原設定會保留。';
@@ -16948,10 +17575,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get addAndShowHome => '新增並顯示於首頁';
 
   @override
-  String get homeScanScope => '影片目錄或媒體庫';
+  String get homeScanScope => '影片資料夾或媒體庫';
 
   @override
-  String get homeScanScopeHelp => '將此範圍及子目錄中的影片顯示於首頁；如需選擇共享、儲存桶或媒體庫，將於下一步確認。';
+  String get homeScanScopeHelp => '這裡和子資料夾裡的影片會顯示在首頁。需要時，下一步再選共用資料夾、儲存貯體或媒體庫。';
 
   @override
   String get homeSavedConnections => '已儲存的連線';
@@ -16971,16 +17598,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get homeNoVideos => '此範圍暫未發現影片。';
 
   @override
-  String get homeAdjustScope => '調整掃描範圍';
+  String get homeAdjustScope => '選擇其他資料夾';
 
   @override
-  String get remotePlatformTitle => '平台默认';
+  String get remotePlatformTitle => '平台預設';
 
   @override
   String get remotePlatformHint => '登入後自動載入平台 Relay 節點和已授權服務。';
 
   @override
-  String get remotePlatformLogin => '登录平台账号';
+  String get remotePlatformLogin => '登入平台帳號';
 
   @override
   String get remotePlatformGoogle => '使用 Google 帳號登入';
@@ -16990,7 +17617,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get remotePlatformSocialEmailRequired =>
-      '需要取得你的電子郵件地址。請允許分享電子郵件（Apple 登入可選擇分享或隱藏電子郵件）後重試。';
+      '請允許存取電子郵件後再試一次。用 Apple 登入時，可以分享或隱藏電子郵件地址。';
 
   @override
   String get remotePlatformSocialFailed => '登入未完成，請重試。';
@@ -16999,52 +17626,52 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remotePlatformSocialUnavailable => '此登入方式暫不可用。';
 
   @override
-  String get remotePlatformLogout => '退出平台账号';
+  String get remotePlatformLogout => '登出平台帳號';
 
   @override
-  String get remotePlatformRestore => '恢复平台默认';
+  String get remotePlatformRestore => '使用平台預設';
 
   @override
-  String get remotePlatformActive => '正在使用平台配置';
+  String get remotePlatformActive => '正在使用平台設定';
 
   @override
-  String get remoteCustomActive => '正在使用自建配置';
+  String get remoteCustomActive => '正在使用自訂設定';
 
   @override
-  String get remotePlatformEmail => '账号邮箱';
+  String get remotePlatformEmail => '帳號電子郵件';
 
   @override
-  String get remotePlatformAutomatic => '由 Connector 自动选择';
+  String get remotePlatformAutomatic => '由 Connector 自動選擇';
 
   @override
-  String get remotePlatformNode => 'Relay 节点';
+  String get remotePlatformNode => 'Relay 節點';
 
   @override
-  String get remotePlatformEmpty => '暂无就绪的平台节点，请在管理员启用节点后刷新。';
+  String get remotePlatformEmpty => '目前沒有可用的 Relay 節點。請等管理員啟用後再重新整理。';
 
   @override
-  String get remotePlatformNoServices => '此设备尚未获授权访问任何服务。';
+  String get remotePlatformNoServices => '此裝置還沒有存取任何服務的權限。';
 
   @override
-  String get remotePlatformExpired => '平台配置待更新，将继续使用上次配置。';
+  String get remotePlatformExpired => '請重新整理以取得最新設定。目前仍使用上次的設定。';
 
   @override
   String remotePlatformRequestFailed(String code) {
-    return '平台请求失败：$code';
+    return '平台請求失敗（$code）';
   }
 
   @override
-  String get remotePlatformNodeUnavailable => '等待 Connector 上报节点';
+  String get remotePlatformNodeUnavailable => '正在等候 Connector 回報 Relay 節點';
 
   @override
-  String get remoteNodeTest => '测试节点';
+  String get remoteNodeTest => '測試節點';
 
   @override
   String get remoteNodeTestHint =>
-      '仅测试本机到各节点的 TCP/TLS 连通性，不代表家中服务已可用；节点由 Connector 自动选择，App 自动跟随。';
+      '只測試本機能否透過 TCP/TLS 連到 Relay 節點，家中服務需另外檢查。App 使用 Connector 選定的節點。';
 
   @override
-  String get remoteNodeUnreachable => '连接失败';
+  String get remoteNodeUnreachable => '連線失敗';
 
   @override
   String remoteNodeLatency(int ms) {
@@ -17052,13 +17679,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get remotePlatformNotLoaded => '尚未加载平台配置，请刷新。';
+  String get remotePlatformNotLoaded => '未能載入平台設定。請重新整理再試一次。';
 
   @override
   String get remotePlatformRegister => '註冊平台帳號';
 
   @override
-  String get remotePlatformRegisterHint => '輸入信箱，我們會傳送 6 位驗證碼，在這裡即可完成註冊。';
+  String get remotePlatformRegisterHint => '輸入電子郵件地址。我們會傳送 6 位驗證碼，讓你完成註冊。';
 
   @override
   String get remotePlatformSendRegistration => '傳送驗證碼';
@@ -17125,13 +17752,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteModeInactive => '未生效';
 
   @override
-  String get remoteCloudInactiveHint => '目前使用本機匯入設定。啟用雲端設定後，本機匯入設定將失效。';
+  String get remoteCloudInactiveHint => '遠端存取正在使用本機設定。啟用雲端設定即可切換。';
 
   @override
-  String get remoteLocalInactiveHint => '目前使用雲端設定。啟用本機匯入設定後，雲端設定將失效。';
+  String get remoteLocalInactiveHint => '遠端存取正在使用雲端設定。啟用本機設定即可切換。';
 
   @override
-  String get remoteLocalEmptyHint => '匯入 Relay 匯出的設定。匯入後立即切換到本機設定，雲端設定將失效。';
+  String get remoteLocalEmptyHint => '匯入 Relay 匯出的設定，遠端存取會立即切換到本機設定。';
 
   @override
   String get remoteEnableCloud => '啟用雲端設定';
@@ -17143,20 +17770,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteEnableCloudConfirmTitle => '切換到雲端設定？';
 
   @override
-  String get remoteEnableCloudConfirmMessage => '本機匯入設定將失效。它仍保存在本裝置上，可隨時切換回來。';
+  String get remoteEnableCloudConfirmMessage => '本機設定會保留在此裝置上，可隨時切換回來。';
 
   @override
   String get remoteEnableLocalConfirmTitle => '切換到本機匯入設定？';
 
   @override
-  String get remoteEnableLocalConfirmMessage => '雲端設定將失效。平台帳號保持登入，可隨時切換回來。';
+  String get remoteEnableLocalConfirmMessage => '雲端帳號會保持登入，可隨時切換回來。';
 
   @override
   String get remoteImportReplaceCloudTitle => '匯入並切換？';
 
   @override
-  String get remoteImportReplaceCloudMessage =>
-      '匯入的設定立即生效，雲端設定將失效。可在「雲端」分頁切換回來。';
+  String get remoteImportReplaceCloudMessage => '遠端存取會立即使用匯入的設定。可在「雲端」分頁切換回來。';
 
   @override
   String get remoteClearActiveMessage => '從本裝置移除本機匯入設定及憑證，遠端存取將切換為雲端設定。';
@@ -17276,14 +17902,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorSourceProtocolChanged => '服務類型已變更，請重新設定連線。';
 
   @override
-  String get connectorSourceNotReady => 'Connector 尚未回報可用路線。';
+  String get connectorSourceNotReady => 'Connector 還沒有提供可用的連線路徑。';
 
   @override
   String get connectorSourceClearLocal => '清除此裝置設定';
 
   @override
   String get connectorSourceClearLocalHelp =>
-      '僅清除此裝置的登入和目錄設定，Connector 服務仍保留。來源將隱藏，恢復顯示後可以重新設定。';
+      '清除此裝置的登入資訊和資料夾設定，並隱藏此來源。Connector 仍會共享此服務。恢復顯示後可重新設定。';
 
   @override
   String get asrPlatform => '線上辨識（免費，預設）';
@@ -17295,13 +17921,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrLocal => '本機模型';
 
   @override
-  String get asrLocalHint => '在本機辨識，音訊不離開裝置，需先下載模型。';
+  String get asrLocalHint => '請先下載模型。音訊留在本機。';
 
   @override
   String get asrCustom => '自訂 API';
 
   @override
-  String get asrCustomHint => '接入 OpenAI 相容介面或自建 ASR 服務。';
+  String get asrCustomHint => '使用與 OpenAI 相容的介面，或連接自己的語音辨識服務。';
 
   @override
   String get asrProtocol => 'API 協定';
@@ -17311,14 +17937,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String asrChunkProgress(String done, String total) {
-    return '已完成 $done / $total，重試時重用已完成片段。';
+    return '已完成 $done / $total 個片段，重試可接著處理。';
   }
 
   @override
-  String get asrBusyRetry => '服務忙碌，請重試，將從已完成片段繼續。';
+  String get asrBusyRetry => '服務正忙，重試可接著處理。';
 
   @override
-  String get asrPlatformUnavailable => '平台服務達到使用上限，請稍後重試或選擇其他服務。';
+  String get asrPlatformUnavailable => '線上辨識已達使用上限，請稍後重試或換個服務。';
 
   @override
   String get plPictureInPicture => '子母畫面';
@@ -17327,7 +17953,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get plExitPictureInPicture => '退出子母畫面';
 
   @override
-  String get plPictureInPictureFailed => '無法進入子母畫面，請重試。';
+  String get plPictureInPictureFailed => '無法開啟子母畫面，請重試。';
 
   @override
   String get alignTitle => '字幕智慧對齊';
@@ -17342,13 +17968,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignHistory => '對齊紀錄';
 
   @override
-  String get alignIntro => '選擇已與影片同步、對白語言相同的 SRT 參考字幕。所有處理均在裝置上完成。';
+  String get alignIntro => '請選擇已對上這部影片、對白語言相同的 SRT 字幕。對齊在本機完成。';
 
   @override
   String get alignSource => '目前字幕';
 
   @override
-  String get alignReference => '選擇參考 SRT';
+  String get alignReference => '選擇參考字幕 SRT';
 
   @override
   String get alignStart => '開始對齊';
@@ -17357,19 +17983,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignReading => '正在讀取字幕檔案…';
 
   @override
-  String get alignMatching => '正在比對對白並獨立檢查時間軸…';
+  String get alignMatching => '正在比對白和字幕時間…';
 
   @override
   String get alignResult => '對齊完成，可以預覽';
 
   @override
-  String get alignReview => '需要更多證據';
+  String get alignReview => '需要檢查對齊結果';
 
   @override
-  String get alignReviewHelp => '目前結果未通過安全檢查。請核對參考字幕的版本和語言，或手動調整。字幕未被變更。';
+  String get alignReviewHelp => '未調整字幕。請檢查參考字幕的版本和語言，或手動調整延遲。';
 
   @override
-  String get alignApply => '套用對齊副本';
+  String get alignApply => '使用對齊後的字幕';
 
   @override
   String get alignPreview => '在播放器中預覽';
@@ -17384,7 +18010,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignPreviewing => '正在預覽對齊字幕';
 
   @override
-  String get alignRetained => '原始字幕保留，可隨時復原。';
+  String get alignRetained => '原字幕已保留，可以切換回來。';
 
   @override
   String get alignCoverage => '匹配對白覆蓋率';
@@ -17399,7 +18025,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignOffset => '時間軸偏移';
 
   @override
-  String get alignInvalid => '映射後異常條目';
+  String get alignInvalid => '對齊後的異常字幕';
 
   @override
   String get alignEvidence => '指標表示與參考字幕的一致程度，不是正確機率。目前支援固定偏移和線性校正。';
@@ -17408,20 +18034,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignChooseFiles => '請先選擇本機 SRT 字幕和另一份參考 SRT。';
 
   @override
-  String get alignInsufficient => '唯一匹配對白不足，請選擇同語言、同版本的參考字幕。';
+  String get alignInsufficient => '能比對的不同對白太少，請換一份語言和版本相同的參考字幕。';
 
   @override
   String get alignReadFailed =>
       '無法讀取或處理字幕。請使用有效的 UTF-8 SRT，每個檔案最多 4 MB、12,000 條。';
 
   @override
-  String get alignApplyFailed => '切換字幕失敗，請檢查目前軌道後重試。';
+  String get alignApplyFailed => '切換字幕失敗，請檢查選取的字幕後重試。';
 
   @override
   String get alignSourceChanged => '目前字幕已切換，請還原原始字幕或重新對齊。';
 
   @override
-  String get alignDelayHelp => '正值延後字幕，負值提前字幕。僅調整播放，不修改檔案。';
+  String get alignDelayHelp => '正值讓字幕晚一點出現，負值讓字幕早一點出現。字幕檔案不變。';
 
   @override
   String get alignHistoryEmpty => '本次播放尚未套用對齊結果。';
@@ -17433,10 +18059,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get alignCollapse => '收起並繼續觀看';
 
   @override
-  String get alignPreviewAnchor => '預覽檢查錨點';
+  String get alignPreviewAnchor => '跳到檢查字幕的時間點';
 
   @override
-  String get alignReset => '重設偏移';
+  String get alignReset => '重設延遲';
 
   @override
   String get alignReferenceSaved => '使用已儲存的語音辨識字幕';
@@ -17448,7 +18074,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackTitle => 'Web 播放服務';
 
   @override
-  String get webPlaybackDescription => '在同一區域網路的瀏覽器中觀看分享的媒體。';
+  String get webPlaybackDescription => '在同一區域網路內，用瀏覽器觀看分享的媒體。';
 
   @override
   String get webPlaybackEnabled => '啟用 Web 播放服務';
@@ -17457,7 +18083,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackInterface => '區域網路介面';
 
   @override
-  String get webPlaybackNoNetwork => '未找到區域網路 IPv4 介面，請連線區域網路後重試。';
+  String get webPlaybackNoNetwork => '找不到本機的 IPv4 位址，請連上區域網路後重試。';
 
   @override
   String get webPlaybackAddress => '瀏覽器存取位址';
@@ -17472,22 +18098,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackCode => '配對碼';
 
   @override
-  String get webPlaybackCodeHelp => '在另一台裝置開啟上方位址並輸入配對碼，有效期限 5 分鐘。';
+  String get webPlaybackCodeHelp => '在另一台裝置開啟上方位址，輸入配對碼。有效期限 5 分鐘。';
 
   @override
   String get webPlaybackRefreshCode => '換一個配對碼';
 
   @override
-  String get webPlaybackExpired => '配對碼已過期，請產生新配對碼。';
+  String get webPlaybackExpired => '配對碼已過期，請換一個。';
 
   @override
-  String get webPlaybackShare => '分享範圍';
+  String get webPlaybackShare => '分享的資料夾';
 
   @override
-  String get webPlaybackShareHelp => '僅分享已勾選且啟用的目錄，取消後結束對應播放。';
+  String get webPlaybackShareHelp => '只分享已啟用且勾選的資料夾。停止分享會結束相關的播放。';
 
   @override
-  String get webPlaybackNoScopes => '請先將目錄加入媒體庫並完成掃描。';
+  String get webPlaybackNoScopes => '將資料夾加入媒體庫並掃描，即可分享。';
 
   @override
   String get webPlaybackSessions => '正在觀看';
@@ -17496,19 +18122,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webPlaybackNoSessions => '還沒有裝置在觀看。';
 
   @override
-  String get webPlaybackEndSession => '結束工作階段';
+  String get webPlaybackEndSession => '結束遠端播放';
 
   @override
   String get webPlaybackDirect => '原畫直出';
 
   @override
-  String get webPlaybackKeepOpen => '請保持 App 執行，播放格式取決於瀏覽器支援。';
+  String get webPlaybackKeepOpen => '請保持 App 執行。各瀏覽器支援的格式不同。';
 
   @override
   String get webPlaybackHttpNotice => '請在可信區域網路使用，HTTP 傳輸未加密。關閉服務會中斷所有裝置。';
 
   @override
-  String get webPlaybackFailed => '操作失敗，請檢查區域網路介面及 8090 連接埠是否可用。';
+  String get webPlaybackFailed => '網頁播放設定失敗，請檢查網路與 8090 連接埠是否可用。';
 
   @override
   String get webPlaybackCopied => '位址已複製';
@@ -17753,7 +18379,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceTitle => '同步空間';
 
   @override
-  String get syncSpaceDescription => '在多台裝置之間共享媒體和觀看記錄。直接建立空間最簡單，不需要電子郵件。';
+  String get syncSpaceDescription => '在多台裝置上共享媒體和觀看紀錄。';
 
   @override
   String get syncSpaceCreating => '正在建立空間…';
@@ -17769,14 +18395,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceCreateHint =>
-      '無需電子郵件，一鍵建立，本機成為管理員。請保存產生的復原金鑰；本機已有的媒體來源和觀看記錄會移入新空間。';
+      '建立空間無需電子郵件，可選擇設定空間密碼。本機會成為管理員，現有媒體來源和觀看紀錄會移入新空間。';
 
   @override
   String get syncSpaceJoinHint =>
-      '在已加入空間的裝置上掃碼或輸入配對碼批准。本機原有的媒體來源和觀看記錄不會帶入空間，離開空間後恢復。';
+      '請在已加入空間的裝置上掃描 QR 碼或輸入配對碼，核准新裝置加入。本機原有的媒體來源和觀看紀錄會暫時隱藏，離開後恢復。';
 
   @override
-  String get syncSpaceRecover => '使用金鑰復原';
+  String get syncSpaceRecover => '復原空間';
 
   @override
   String get syncSpaceEmailRegisterAction => '註冊';
@@ -17806,13 +18432,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceEmailLogin => '電郵登入';
 
   @override
-  String get syncSpaceEmailFooter => '也可以使用電郵帳號，之後在任何裝置上用電子郵件和密碼進入同一空間。';
+  String get syncSpaceEmailFooter => '用電子郵件登入。你也可以設定空間密碼，在新裝置上解鎖已儲存的服務密碼。';
 
   @override
   String get syncSpaceEmailSection => '電郵帳號';
 
   @override
-  String get syncSpaceRecoverHint => '已有裝置都不在身邊時，輸入建立空間時保存的復原金鑰（其中包含空間 ID）。';
+  String get syncSpaceRecoverHint =>
+      '已連結電子郵件時，請用電子郵件登入。否則，請輸入空間 ID 和空間密碼。空間 ID 可在空間設定中查看。';
 
   @override
   String get syncSpaceJoinByDevice => '用已有裝置掃碼加入';
@@ -17865,7 +18492,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceKeyMissing => '本裝置尚未同步密碼';
 
   @override
-  String get syncSpaceKeyMissingDescription => '請由持有空間金鑰的裝置核准密碼同步。';
+  String get syncSpaceKeyMissingDescription => '輸入空間密碼以解鎖這台裝置。';
 
   @override
   String get syncSpaceGetKey => '從現有裝置取得';
@@ -17889,8 +18516,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceCameraFallback => '相機無法使用或未獲授權，請返回後輸入配對碼。';
 
   @override
-  String get syncSpaceRequestFailed =>
-      '暫時無法完成，請檢查網路及金鑰或配對碼。配對逾時或被拒絕時，請重新產生配對碼。';
+  String get syncSpaceRequestFailed => '請檢查網路和輸入的金鑰或配對碼。配對已過期或被拒絕時，請產生新的配對碼。';
 
   @override
   String get syncSpaceRetry => '重新產生配對碼';
@@ -17900,7 +18526,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceLeaveWarning =>
-      '離開前請儲存復原金鑰。此裝置將失去同步與遠端存取權限，並刪除此空間在此裝置上的媒體來源、觀看記錄和設定；加入空間前本機保留的內容會恢復。';
+      '重新加入時，請用已連結的電子郵件登入，或輸入空間 ID 和空間密碼。中斷後，本機會停止同步和遠端存取，移除空間的媒體來源、觀看紀錄和設定，並恢復加入前的本機內容。';
 
   @override
   String get syncSpaceLinkAccount => '關聯電郵帳號';
@@ -18019,7 +18645,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String connectorKeyConfirm(String name) {
-    return '允許「$name」同步媒體密碼？\n\n空間金鑰只會為此 Connector 加密傳送。之後它會用該金鑰加密所發布服務的密碼，讓空間內的裝置直接登入；它也能解開此空間中儲存的其他密碼。';
+    return '允許「$name」同步媒體密碼？\n\nApp 會加密空間金鑰，只有此 Connector 能解開。它會加密並分享服務密碼，方便空間內的裝置登入。它也能解密空間裡的其他已儲存密碼。';
   }
 
   @override
@@ -18029,7 +18655,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorKeyNeedsScan => '請掃描 Connector 上的 QR 碼。手動輸入配對碼無法傳遞加密金鑰。';
 
   @override
-  String get connectorKeyMissing => '本裝置還沒有空間金鑰，無法授權密碼同步。請先在本裝置復原空間。';
+  String get connectorKeyMissing => '請先在本機解鎖空間，再試一次。';
 
   @override
   String get syncCurrentDeviceRole => '目前裝置角色';
@@ -18179,7 +18805,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncWatchGroupHint => '同組共用觀看進度，各組均可觀看共享內容。';
 
   @override
-  String get syncWatchGroupChangeHint => '改組後使用目標組的進度，原組紀錄保留，不合併。正在播放的紀錄仍歸原組。';
+  String get syncWatchGroupChangeHint => '本機會使用新分組的觀看進度。現有進度和正在播放的內容仍記在原分組。';
 
   @override
   String get syncScanImage => '從相簿識別 QR 碼';
@@ -18314,6 +18940,71 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncEventRestore => '已恢復進度';
 
   @override
+  String get billingPaymentIssue => '續訂付款有問題。請到原訂閱平台更新付款方式。';
+
+  @override
+  String get billingConfirmed => '空間訂閱已更新。';
+
+  @override
+  String get billingMemberCount => '空間成員';
+
+  @override
+  String get billingRelayTraffic => 'Relay 流量';
+
+  @override
+  String billingRelayUsage(String used, String total) {
+    return '$used / $total GB';
+  }
+
+  @override
+  String billingRenewsOn(String date) {
+    return '將於 $date 續費';
+  }
+
+  @override
+  String billingAccessEnds(String date) {
+    return '已關閉自動續費，權益保留至 $date。';
+  }
+
+  @override
+  String get billingContactAdmin => '如需變更方案，請聯絡空間管理員。';
+
+  @override
+  String get billingRelayContactAdmin => '空間的 Relay 流量已用完。請聯絡管理員，或等下個帳期。';
+
+  @override
+  String get billingMemberLimit => '空間成員已達上限。可為這台裝置選擇現有成員，或查看方案。';
+
+  @override
+  String get billingLocalPlayback => '方案由空間成員共享，本機播放一律可用。';
+
+  @override
+  String get billingFamilyPlans => '家庭方案';
+
+  @override
+  String get billingContinue => '繼續';
+
+  @override
+  String get billingConfirmPlan => '確認方案';
+
+  @override
+  String billingChannel(String channel) {
+    return '付款管道：$channel';
+  }
+
+  @override
+  String get billingRenewalTerms => '按月付費並自動續訂。請在付款頁面確認最終金額和續訂日期。';
+
+  @override
+  String get billingChangeTerms => '付款前確認實際扣款（含可能的差額）和生效日期。';
+
+  @override
+  String get billingCancelTerms => '在原訂閱平台關閉自動續訂。本期結束前仍可使用付費方案，到期後依免費方案額度使用。';
+
+  @override
+  String get billingManageTerms => '到原訂閱平台管理續訂、更新付款方式或查看帳單。';
+
+  @override
   String get billingTitle => '訂閱';
 
   @override
@@ -18373,13 +19064,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get billingProcessing => '正在等待購買確認…';
 
   @override
-  String get billingOriginalChannel => '請在原購買管道管理此訂閱。';
+  String get billingOriginalChannel => '請到原訂閱平台管理此訂閱。';
 
   @override
   String get billingStoreUnavailable => '此裝置暫時無法使用商店訂閱，請稍後重試。';
 
   @override
-  String get billingPurchaseFailed => '尚未確認購買結果，請重新整理或回復購買重試。';
+  String get billingPurchaseFailed => '未能確認購買結果。請重新整理或回復購買後再試一次。';
 
   @override
   String get billingPlanFree => '免費版';
@@ -18406,7 +19097,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get billingPurchaseInProgress => '已有購買流程進行中，請先完成或稍後重試。';
 
   @override
-  String get billingQuotaExhausted => '空間的 Relay 額度已用完，請升級或等待下個帳期。';
+  String get billingQuotaExhausted => '空間的 Relay 流量已用完。可升級方案，或等下個帳期。';
 
   @override
   String get billingIntro => '為家人共享與遠端播放，選一個合適的方案。';
@@ -18566,7 +19257,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get deviceEnrollmentContinue => '在本機繼續使用';
 
   @override
-  String get deviceEnrollmentConfirm => '所選裝置將登出，存取憑證也會失效。觀看記錄會保留，本機將使用它的觀看群組。';
+  String get deviceEnrollmentConfirm => '所選裝置將登出並失去存取權限。觀看紀錄會保留，本機會沿用它的觀看分組。';
 
   @override
   String get deviceEnrollmentAuthRequired => '請使用空間管理員帳號重新登入後管理裝置。';
@@ -18638,19 +19329,265 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmBody =>
-      '此操作將永久刪除你的 OpenPlayX 帳號並撤銷所有活躍工作階段，且無法復原。如果你在 App Store、Google Play 或官網有生效中的訂閱，請在原購買管道單獨取消續訂。';
+      '你的 OpenPlayX 帳號將永久刪除，所有裝置都會登出。如果仍有有效訂閱，請到原購買管道另外取消續訂。';
 
   @override
   String get accountDeleteConfirmAction => '確認永久刪除';
 
   @override
+  String get spacePasswordTitle => '空間密碼';
+
+  @override
+  String get spacePasswordSetup => '設定空間密碼';
+
+  @override
+  String get spacePasswordUnlock => '解鎖空間';
+
+  @override
+  String get spacePasswordChange => '變更空間密碼';
+
+  @override
+  String get spacePasswordHint => '選填，至少 12 個字元。新裝置可用它解鎖支援同步的登入資訊。空間密碼只在裝置上使用。';
+
+  @override
+  String get spacePasswordUnlockHint => '輸入一次空間密碼，即可在本機使用已儲存的服務密碼。';
+
+  @override
+  String get spacePasswordConfirm => '確認空間密碼';
+
+  @override
+  String get spacePasswordPrevious => '目前的空間密碼';
+
+  @override
+  String get spacePasswordInvalid => '密碼不正確，或加密備份已變更。請再試一次。';
+
+  @override
+  String get spacePasswordLength => '請使用至少 12 個字元，且不超過 1,024 位元組（UTF-8）。';
+
+  @override
+  String get spacePasswordMismatch => '兩次輸入的密碼不一致。';
+
+  @override
+  String get spacePasswordForgot => '忘記空間密碼';
+
+  @override
+  String get spacePasswordReset => '重設空間密碼';
+
+  @override
+  String get spacePasswordResetWarning =>
+      '重設會更換加密金鑰，已加密儲存的服務登入資訊須重新輸入。媒體庫和觀看紀錄會保留。請先重新登入已連結的電子郵件帳號。';
+
+  @override
+  String get spacePasswordLegacyMissing =>
+      '這台裝置沒有原本的加密金鑰。請從已加入的裝置取得，或用已連結的電子郵件重設後，重新輸入服務登入資訊。';
+
+  @override
+  String get spacePasswordFailed => '請檢查網路後再試一次。如果密碼已在其他裝置上變更，請重新開啟此頁。';
+
+  @override
+  String get spacePasswordRemember =>
+      '請記住此密碼，無需另外保存復原金鑰。若所有裝置都無法解鎖，可用已連結的電子郵件重設，再重新輸入服務登入資訊。';
+
+  @override
+  String get spacePasswordSpaceId => '空間 ID';
+
+  @override
+  String get spacePasswordRecoverHint =>
+      '已連結電子郵件時，請用電子郵件登入。否則，請輸入空間 ID 和空間密碼。空間 ID 可在空間設定中查看。';
+
+  @override
+  String get spacePasswordLegacyRecovery => '舊版復原金鑰';
+
+  @override
+  String get spacePasswordSkip => '先不設定';
+
+  @override
+  String get spacePasswordSkipHint => '新裝置需逐一填寫服務密碼或存取權杖。本機可以記住。';
+
+  @override
+  String get extLocalToken => '本機存取權杖';
+
+  @override
+  String get extLocalTokenHint => '權杖只儲存在本機。使用這項服務時無需輸入空間密碼。';
+
+  @override
+  String get spacePasswordAnonymousSkipHint =>
+      '若未連結電子郵件也未設定空間密碼，遺失所有已加入的裝置後就無法找回空間。之後可在空間設定中連結電子郵件。';
+
+  @override
+  String get flowNext => '繼續';
+
+  @override
+  String get flowDetails => '瞭解詳情';
+
+  @override
+  String get flowEmailTitle => '你的電子郵件是什麼？';
+
+  @override
+  String get flowEmailHint => '我們會寄送驗證碼到你的信箱。';
+
+  @override
+  String get flowCodeTitle => '查看驗證碼郵件';
+
+  @override
+  String get flowAccountTitle => '設定登入密碼';
+
+  @override
+  String get flowAccountHint => '至少 12 個字元，用於登入帳號。';
+
+  @override
+  String get flowSyncTitle => '要同步服務密碼嗎？';
+
+  @override
+  String get flowSyncHint => '換裝置時，用空間密碼解鎖已儲存的服務密碼。';
+
+  @override
+  String get flowEnableSync => '開啟密碼同步';
+
+  @override
+  String get flowNewTitle => '設定空間密碼';
+
+  @override
+  String get flowNewHint => '至少 12 個字元。換裝置時用它解鎖。';
+
+  @override
+  String get flowConfirmTitle => '再輸入一次';
+
+  @override
+  String get flowConfirmHint => '再輸入一次剛設定的空間密碼。';
+
+  @override
+  String get flowUnlockTitle => '解鎖已儲存的服務密碼';
+
+  @override
+  String get flowUnlockHint => '這台裝置只需解鎖一次。';
+
+  @override
+  String get flowCurrentTitle => '輸入目前的空間密碼';
+
+  @override
+  String get flowCurrentHint => '確認目前的密碼後，即可設定新密碼。';
+
+  @override
+  String get flowResetTitle => '重新開始密碼同步？';
+
+  @override
+  String get flowResetHint => '服務密碼須重新輸入。媒體庫和觀看紀錄會保留。';
+
+  @override
+  String get flowResetContinue => '繼續驗證帳號';
+
+  @override
+  String get flowResetVerify => '驗證電子郵件帳號';
+
+  @override
+  String get flowResetVerifyHint => '輸入帳號的登入密碼。';
+
+  @override
+  String get flowSpaceIdTitle => '輸入空間 ID';
+
+  @override
+  String get flowSpaceIdHint => '可在原裝置的空間設定中找到。';
+
+  @override
+  String get flowPasswordSaved => '已開啟密碼同步';
+
+  @override
+  String get flowPasswordChanged => '已變更空間密碼';
+
+  @override
+  String get flowPasswordReset => '已重設空間密碼';
+
+  @override
+  String get flowPasswordUnlocked => '這台裝置已解鎖';
+
+  @override
+  String get flowAnonymousWarning =>
+      '若先不設定密碼，請保留一台已加入的裝置。沒有連結電子郵件也沒有密碼時，遺失所有裝置就無法找回空間。';
+
+  @override
+  String get flowNotNow => '稍後再說';
+
+  @override
+  String flowStep(int current, int total) {
+    return '第 $current 步，共 $total 步';
+  }
+
+  @override
+  String get flowSyncOff => '密碼同步已關閉';
+
+  @override
+  String get flowSyncOn => '密碼同步已開啟';
+
+  @override
+  String get flowDeviceLocked => '在這台裝置上解鎖';
+
+  @override
+  String get spaceHomeIdentity => '我的空間';
+
+  @override
+  String get spaceHomeDaily => '在裝置上使用';
+
+  @override
+  String get spaceHomeManage => '管理空間';
+
+  @override
+  String get spaceHomeDevicesHint => '加入手機和電視，分開記錄觀看進度';
+
+  @override
+  String get spaceHomeMediaHint => '選擇媒體來源並瀏覽共享媒體';
+
+  @override
   String get spaceHomeRemoteHint => '管理家中 Connector、已發佈服務和中繼用量';
+
+  @override
+  String get spaceHomeAccountHint => '管理電子郵件、空間密碼和找回方式';
+
+  @override
+  String get spaceRemotePurpose => '外出時也能存取家中的服務';
+
+  @override
+  String get spaceRemoteHint => '先連結家中的 Connector，再使用它分享的服務。';
+
+  @override
+  String get spaceConnectorMeaning => 'Connector 連接家中的服務';
+
+  @override
+  String get spaceConnectorMeaningHint => '將家中的 NAS 等服務加入空間。';
+
+  @override
+  String get spaceRelayMeaning => 'Relay 提供遠端連線';
+
+  @override
+  String get spaceRelayMeaningHint => '轉送 App 與 Connector 之間的連線，節點會自動選擇。';
 
   @override
   String get spaceRemoteEmpty => '尚未綁定 Connector';
 
   @override
   String get spaceRemoteEmptyHint => '先在家中電腦或 NAS 安裝 Connector，再掃碼綁定。';
+
+  @override
+  String get spaceDiagramPhone => '你的手機';
+
+  @override
+  String get spaceDiagramForward => '遠端轉送';
+
+  @override
+  String get spaceDiagramHome => '家中';
+
+  @override
+  String get spaceDiagramConnect => '連接服務';
+
+  @override
+  String get spaceDiagramServices => '家中的服務';
+
+  @override
+  String get spaceDiagramAutomatic => '自動選擇 Relay 節點';
+
+  @override
+  String get spaceDiagramAccessible =>
+      '手機 App 透過 Relay 連接家中的 Connector，讓你存取檔案或使用下載服務。Relay 節點會自動選擇。';
 
   @override
   String get spaceDiagramExamples => '檔案 / 影音 / 下載';
@@ -18754,4 +19691,256 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 回報於 $time';
   }
+
+  @override
+  String get diagTitle => '診斷';
+
+  @override
+  String get diagHealth => '系統健康';
+
+  @override
+  String get diagChecking => '正在檢查…';
+
+  @override
+  String diagIssues(int count) {
+    return '$count 項需要留意';
+  }
+
+  @override
+  String get diagNoIssues => '已驗證項目未發現異常';
+
+  @override
+  String get diagNoVerifiedIssues => '暫無已驗證的結果';
+
+  @override
+  String diagLastChecked(String time) {
+    return '最近檢查：$time';
+  }
+
+  @override
+  String diagLastSync(String time) {
+    return '最近嘗試同步：$time';
+  }
+
+  @override
+  String get diagPlaybackIssue => '播放與存取';
+
+  @override
+  String get diagSources => '媒體來源';
+
+  @override
+  String get diagSync => '空間同步';
+
+  @override
+  String get diagPlayerStorage => '播放器與儲存空間';
+
+  @override
+  String get diagExternal => 'AI 與外部服務';
+
+  @override
+  String get diagHealthy => '正常';
+
+  @override
+  String get diagAttention => '需留意';
+
+  @override
+  String get diagUnavailable => '無法使用';
+
+  @override
+  String get diagUnconfigured => '未設定';
+
+  @override
+  String get diagUnknown => '未知';
+
+  @override
+  String get diagRecorded => '根據此裝置可用的最近狀態判斷。';
+
+  @override
+  String get diagUnchecked => '尚未驗證目前狀態。';
+
+  @override
+  String get diagTimeout => '檢查逾時，可以重試或檢查連線設定。';
+
+  @override
+  String get diagCheckFailed => '暫時無法確認原因。';
+
+  @override
+  String get diagAccessDenied => '存取遭拒，請檢查來源權限或重新授權。';
+
+  @override
+  String get diagFileMissing => '找不到要開啟的媒體。';
+
+  @override
+  String get diagNoRoute => '目前的連線路徑無法使用。';
+
+  @override
+  String get diagSyncPending => '此裝置仍有變更等待同步。';
+
+  @override
+  String get diagSyncFailed => '上次同步回報了異常。';
+
+  @override
+  String get diagSpaceKey => '請先在此裝置解鎖空間，再同步受保護的資料。';
+
+  @override
+  String get diagProfile => 'Relay 設定載入失敗或已過期。';
+
+  @override
+  String get diagRelayConfigured => '已設定 Relay 路徑，尚未驗證目前的連線狀態。';
+
+  @override
+  String get diagPaymentIssue => '訂閱回報了付款問題。';
+
+  @override
+  String get diagLowDisk => '裝置可用儲存空間不足。';
+
+  @override
+  String get diagUnknownDisk => '此裝置支援播放，暫時無法讀取可用空間。';
+
+  @override
+  String get diagUnsupportedPlayer => '此裝置沒有支援的播放引擎。';
+
+  @override
+  String get diagFolderReachable => '已用目前權限成功讀取來源資料夾。';
+
+  @override
+  String diagConfiguredCount(int count) {
+    return '已設定 $count 項';
+  }
+
+  @override
+  String diagPending(int count) {
+    return '待同步 $count 項';
+  }
+
+  @override
+  String diagDisk(String amount) {
+    return '裝置可用空間：$amount GB';
+  }
+
+  @override
+  String diagQuota(String amount) {
+    return 'Relay 剩餘額度：$amount GB';
+  }
+
+  @override
+  String get diagSourceHint => '支援的直連來源可以檢查資料夾。遠端與雲端來源使用最近記錄的狀態。';
+
+  @override
+  String get diagCheckFolder => '檢查資料夾';
+
+  @override
+  String get diagRetrySync => '重試同步';
+
+  @override
+  String get diagOpenSettings => '開啟相關設定';
+
+  @override
+  String get diagTechnical => '技術詳細資料';
+
+  @override
+  String get diagReport => '報告與意見回饋';
+
+  @override
+  String get diagReportHint => '預覽、複製或附加診斷報告。';
+
+  @override
+  String get diagReportPreview => '預覽報告';
+
+  @override
+  String get diagPrivacy => '報告包含檢查結果與時間，不含來源名稱、路徑、位址、憑證及媒體內容。';
+
+  @override
+  String get diagEnvironment => '包含應用程式與系統版本';
+
+  @override
+  String get diagSaveReport => '儲存 JSON 報告';
+
+  @override
+  String get diagExportFailed => '無法匯出報告，請重試。';
+
+  @override
+  String get diagFeedbackPrivacy =>
+      '按下傳送後，OpenPlayX 會傳送你的留言與選取的報告。請勿在留言中填寫私人資料。';
+
+  @override
+  String get diagReproSteps => '重現步驟（選填）';
+
+  @override
+  String get diagAttach => '附加診斷報告';
+
+  @override
+  String diagLastObserved(String time) {
+    return '最近中繼回報：$time';
+  }
+
+  @override
+  String get diagConnectorReported => 'Connector 曾回報使用的 Relay 節點，尚未驗證目前的連線狀態。';
+
+  @override
+  String get diagRecheckMedia => '重新檢查此媒體';
+
+  @override
+  String get diagRetryPlayback => '返回並重試播放';
+
+  @override
+  String get diagMediaAccess => '檔案存取';
+
+  @override
+  String get diagDirectPath => '直連路徑';
+
+  @override
+  String get diagRelayPath => 'Relay 路徑';
+
+  @override
+  String get diagDecoder => '解碼';
+
+  @override
+  String get diagFileReachable => '來源已列出此檔案，或裝置已開啟本機檔案。';
+
+  @override
+  String get diagDirectReachable => '直連端點已回應，身分與配對記錄一致。';
+
+  @override
+  String get diagDirectUnavailable => '此裝置未能驗證直連端點。';
+
+  @override
+  String get diagRelayEntryReachable => 'Relay 入口已通過 TLS 檢查，媒體存取仍待驗證。';
+
+  @override
+  String get diagRelayEntryUnavailable => '無法連線或驗證 Relay 入口。';
+
+  @override
+  String get diagConnectorRecent => 'Connector 最近回報了 Relay 節點。';
+
+  @override
+  String get diagConnectorStale =>
+      '有 Connector 一段時間未回報 Relay 節點。如果播放受影響，請檢查伺服器。';
+
+  @override
+  String get diagSyncConflict => '設定變更發生衝突，請前往空間同步查看並處理。';
+
+  @override
+  String get diagCodecUnverified => '需要在播放器中開啟此媒體，才能驗證編碼相容性。';
+
+  @override
+  String get diagCompatibilityTried => '播放器已嘗試備用解碼引擎。';
+
+  @override
+  String get diagProtectedMedia => '此媒體需要音樂光碟，或使用了播放器不支援的版權保護。';
+
+  @override
+  String get diagExternalVerified => '模型目錄或工具清單已確認設定的能力。';
+
+  @override
+  String get diagExternalIncompatible => '服務已回應，但模型目錄或工具清單與設定不符。';
+
+  @override
+  String get diagNetworkUnavailable => '目前的連線無法存取來源。';
+
+  @override
+  String get diagCodecs => '偵測到的編碼';
+
+  @override
+  String get diagCodecIdentified => '已從檔案中繼資料識別編碼，仍需由播放器驗證能否解碼。';
 }

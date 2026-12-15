@@ -349,7 +349,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeJoinHint.
   ///
   /// In en, this message translates to:
-  /// **'Ask a space admin to scan your code. No account required.'**
+  /// **'Ask a space admin to scan your QR code and approve this device. No account needed.'**
   String get welcomeJoinHint;
 
   /// No description provided for @welcomeShowQr.
@@ -385,13 +385,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcomePairExpired.
   ///
   /// In en, this message translates to:
-  /// **'This QR code has expired. Get a new code to try again.'**
+  /// **'This QR code has expired. Get a new one to try again.'**
   String get welcomePairExpired;
 
   /// No description provided for @welcomePairDeclined.
   ///
   /// In en, this message translates to:
-  /// **'This pairing request is no longer active. Get a new code to try again.'**
+  /// **'This pairing request has ended. Get a new code to try again.'**
   String get welcomePairDeclined;
 
   /// No description provided for @welcomeLibrarySyncing.
@@ -403,7 +403,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSharedEmptyAdmin.
   ///
   /// In en, this message translates to:
-  /// **'There’s no media in this space yet. Add a source to get started.'**
+  /// **'No media in this space yet. Add a media source.'**
   String get welcomeSharedEmptyAdmin;
 
   /// No description provided for @welcomeSharedEmptyMember.
@@ -421,7 +421,7 @@ abstract class AppLocalizations {
   /// No description provided for @continueEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Unfinished videos will appear here after you start watching.'**
+  /// **'Videos you haven’t finished will appear here.'**
   String get continueEmpty;
 
   /// No description provided for @recentEmpty.
@@ -451,7 +451,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'This history item\'s resource is unavailable.'**
+  /// **'The file from this playback record is unavailable.'**
   String get historyUnavailable;
 
   /// No description provided for @fileUnavailable.
@@ -463,7 +463,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyOpenFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not open this item. Check the file or source connection.'**
+  /// **'Couldn’t play this item. Check the file and its source.'**
   String get historyOpenFailed;
 
   /// No description provided for @libraryLoadFailed.
@@ -535,7 +535,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanFailedRetained.
   ///
   /// In en, this message translates to:
-  /// **'Scan failed. Indexed media is retained; you can retry.'**
+  /// **'Scan failed. Previously indexed media stays in the library. Try again.'**
   String get scanFailedRetained;
 
   /// No description provided for @localUnavailable.
@@ -553,19 +553,19 @@ abstract class AppLocalizations {
   /// No description provided for @missingOnScan.
   ///
   /// In en, this message translates to:
-  /// **'Not found in scan; may be unavailable'**
+  /// **'Last scan couldn’t find this file'**
   String get missingOnScan;
 
   /// No description provided for @verifyOnPlay.
   ///
   /// In en, this message translates to:
-  /// **'Availability checked on playback'**
+  /// **'File availability checked on playback'**
   String get verifyOnPlay;
 
   /// No description provided for @chooseVersion.
   ///
   /// In en, this message translates to:
-  /// **'Choose a version. Each version keeps its own playback timeline.'**
+  /// **'Choose a version. Playback positions are separate.'**
   String get chooseVersion;
 
   /// No description provided for @season.
@@ -661,7 +661,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteLibraryDescription.
   ///
   /// In en, this message translates to:
-  /// **'Remove the library and its memberships. Files, media and favorites are kept.'**
+  /// **'This removes the library. Your media, original files, and favorites stay.'**
   String get deleteLibraryDescription;
 
   /// No description provided for @searchLibrary.
@@ -727,13 +727,13 @@ abstract class AppLocalizations {
   /// No description provided for @removeBinding.
   ///
   /// In en, this message translates to:
-  /// **'Remove binding'**
+  /// **'Remove file source'**
   String get removeBinding;
 
   /// No description provided for @removeBindingConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove scan binding?'**
+  /// **'Remove this file source?'**
   String get removeBindingConfirm;
 
   /// No description provided for @createFirstLibrary.
@@ -751,7 +751,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No media yet. Add a source scope or rescan.'**
+  /// **'No media yet. Choose where to scan or scan again.'**
   String get libraryEmpty;
 
   /// No description provided for @browseFailed.
@@ -763,7 +763,7 @@ abstract class AppLocalizations {
   /// No description provided for @scopeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Scanning indexes media without downloading it. Choose an authorized folder or server library.'**
+  /// **'Choose a folder or server library you can access. Scanning adds media to your library without downloading it.'**
   String get scopeDescription;
 
   /// No description provided for @parent.
@@ -961,13 +961,13 @@ abstract class AppLocalizations {
   /// No description provided for @scanExtensionsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Scan selected extensions only. Hidden files are skipped.'**
+  /// **'Choose which file extensions to scan. Hidden files are skipped.'**
   String get scanExtensionsHelp;
 
   /// No description provided for @scanExtensionsAllFiles.
   ///
   /// In en, this message translates to:
-  /// **'Nothing selected: every file will be kept.'**
+  /// **'With none selected, files are scanned regardless of extension.'**
   String get scanExtensionsAllFiles;
 
   /// No description provided for @scanExtensionsVideo.
@@ -1249,7 +1249,7 @@ abstract class AppLocalizations {
   /// No description provided for @playbackCommandFailed.
   ///
   /// In en, this message translates to:
-  /// **'Playback failed. Reopen the media file.'**
+  /// **'Couldn’t play this. Try reopening it.'**
   String get playbackCommandFailed;
 
   /// No description provided for @openFileFailed.
@@ -1261,7 +1261,7 @@ abstract class AppLocalizations {
   /// No description provided for @stopPlaybackFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not stop playback. Try going back again.'**
+  /// **'Couldn’t stop playback. Try going back again.'**
   String get stopPlaybackFailed;
 
   /// No description provided for @volume.
@@ -1339,7 +1339,7 @@ abstract class AppLocalizations {
   /// No description provided for @playbackFailed.
   ///
   /// In en, this message translates to:
-  /// **'Playback failed. Check the file or choose another.'**
+  /// **'Couldn’t play this file. Check it or try another.'**
   String get playbackFailed;
 
   /// No description provided for @boost.
@@ -1375,7 +1375,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataProgressLabel.
   ///
   /// In en, this message translates to:
-  /// **'Scraping {done}/{total}'**
+  /// **'Finding media info {done}/{total}'**
   String metadataProgressLabel(int done, int total);
 
   /// No description provided for @watchedMinutes.
@@ -1399,19 +1399,19 @@ abstract class AppLocalizations {
   /// No description provided for @removeBindingDescription.
   ///
   /// In en, this message translates to:
-  /// **'This file source links {count} items. Removing it also deletes the file records, playback progress and metadata found only by it; items another file source also found are kept. The original files on your storage are not touched.'**
+  /// **'This source links {count} items. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.'**
   String removeBindingDescription(int count);
 
   /// No description provided for @disableSourceDescription.
   ///
   /// In en, this message translates to:
-  /// **'{playing} playing, {running} requests. New requests will be rejected. Current playback can finish. Configuration and favorites are kept.'**
+  /// **'{playing} playing, {running} requests in progress. Playback can finish. This source stops accepting new requests. Settings, favorites, and generated files are kept.'**
   String disableSourceDescription(int playing, int running);
 
   /// No description provided for @deleteSourceDescription.
   ///
   /// In en, this message translates to:
-  /// **'Removes this connection\'s configuration and credentials, and its {fileSources} file sources with everything they found (file records, playback progress, metadata). The original files on your storage are not touched. {playing} playing items and {running} requests can finish before connections are released.'**
+  /// **'This deletes the connection settings, sign-in details, and {fileSources} file sources with their file records, progress, and media info. Original files are kept. The {playing} active playbacks and {running} requests can finish.'**
   String deleteSourceDescription(int fileSources, int playing, int running);
 
   /// No description provided for @deleteNamedSource.
@@ -1555,7 +1555,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceInitialized.
   ///
   /// In en, this message translates to:
-  /// **'Initialized · Awaiting connection test'**
+  /// **'Ready to test connection'**
   String get sourceInitialized;
 
   /// No description provided for @sourceSaved.
@@ -1735,13 +1735,13 @@ abstract class AppLocalizations {
   /// No description provided for @metadataImport.
   ///
   /// In en, this message translates to:
-  /// **'Import nearby NFO and artwork'**
+  /// **'Import NFO and artwork from this folder'**
   String get metadataImport;
 
   /// No description provided for @metadataRefresh.
   ///
   /// In en, this message translates to:
-  /// **'Refresh linked work'**
+  /// **'Refresh matched details'**
   String get metadataRefresh;
 
   /// No description provided for @metadataSource.
@@ -1807,7 +1807,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataChooseChildren.
   ///
   /// In en, this message translates to:
-  /// **'Choose season / episode'**
+  /// **'Choose a season and episode'**
   String get metadataChooseChildren;
 
   /// No description provided for @metadataConfirm.
@@ -1819,7 +1819,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataKeepLocks.
   ///
   /// In en, this message translates to:
-  /// **'Locked fields and artwork will be retained. Playback progress and resource versions stay intact.'**
+  /// **'Locked details, artwork, playback progress, and media versions are kept.'**
   String get metadataKeepLocks;
 
   /// No description provided for @metadataOverview.
@@ -1843,13 +1843,13 @@ abstract class AppLocalizations {
   /// No description provided for @metadataEdit.
   ///
   /// In en, this message translates to:
-  /// **'Edit and lock fields'**
+  /// **'Edit and lock details'**
   String get metadataEdit;
 
   /// No description provided for @metadataRestore.
   ///
   /// In en, this message translates to:
-  /// **'Restore automatic value'**
+  /// **'Use automatic value'**
   String get metadataRestore;
 
   /// No description provided for @metadataArtwork.
@@ -1873,7 +1873,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataResetDescription.
   ///
   /// In en, this message translates to:
-  /// **'Remove imported fields and the work association. User overrides, locked artwork and playback data are retained.'**
+  /// **'This removes imported details and the match. Your edits, locked artwork, and playback data are kept.'**
   String get metadataResetDescription;
 
   /// No description provided for @metadataClearCache.
@@ -1903,7 +1903,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataAwaiting.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for your selection'**
+  /// **'Choose a match'**
   String get metadataAwaiting;
 
   /// No description provided for @metadataCompleted.
@@ -1939,7 +1939,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataConflict.
   ///
   /// In en, this message translates to:
-  /// **'Work identity conflicts. Choose the correct candidate.'**
+  /// **'Media details point to different titles. Choose the right match.'**
   String get metadataConflict;
 
   /// No description provided for @metadataStale.
@@ -1969,7 +1969,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'TMDB is rate limiting requests. Retry later.'**
+  /// **'Too many TMDB requests. Try again later.'**
   String get metadataRateLimited;
 
   /// No description provided for @metadataMissingSource.
@@ -1981,7 +1981,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataForgetToken.
   ///
   /// In en, this message translates to:
-  /// **'Remove TMDB credential'**
+  /// **'Remove TMDB token'**
   String get metadataForgetToken;
 
   /// No description provided for @metadataTokenSaved.
@@ -2023,7 +2023,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiPrivacyNotice.
   ///
   /// In en, this message translates to:
-  /// **'Messages, selected context and tool results are sent to your configured model provider.'**
+  /// **'Your messages, selected context, and tool results go to the model provider you set up.'**
   String get aiPrivacyNotice;
 
   /// No description provided for @aiWelcome.
@@ -2083,7 +2083,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiConfigureFirst.
   ///
   /// In en, this message translates to:
-  /// **'Set the API domain, model name and key in model settings first.'**
+  /// **'In Model settings, enter the API URL, model name, and API key.'**
   String get aiConfigureFirst;
 
   /// No description provided for @aiSendFailed.
@@ -2113,13 +2113,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiProviderFailed.
   ///
   /// In en, this message translates to:
-  /// **'Model request failed. Check credentials, endpoint and model support.'**
+  /// **'The model request failed. Check your API key, URL, and model.'**
   String get aiProviderFailed;
 
   /// No description provided for @aiInterrupted.
   ///
   /// In en, this message translates to:
-  /// **'Interrupted on shutdown; actions will not be replayed.'**
+  /// **'The app closed before this finished. Actions won’t run again.'**
   String get aiInterrupted;
 
   /// No description provided for @aiTokenUsage.
@@ -2143,7 +2143,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiEndpoint.
   ///
   /// In en, this message translates to:
-  /// **'API domain'**
+  /// **'API URL'**
   String get aiEndpoint;
 
   /// No description provided for @aiModel.
@@ -2167,7 +2167,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiKeySaved.
   ///
   /// In en, this message translates to:
-  /// **'Key saved; leave blank to keep it'**
+  /// **'Leave blank to keep the saved key'**
   String get aiKeySaved;
 
   /// No description provided for @aiSaveFailed.
@@ -2185,7 +2185,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiAuthenticationFailed.
   ///
   /// In en, this message translates to:
-  /// **'Authentication failed. Check that the API key and API base URL belong to the same provider.'**
+  /// **'Couldn’t authenticate. Check that your API key and URL are from the same provider.'**
   String get aiAuthenticationFailed;
 
   /// No description provided for @aiRateLimited.
@@ -2215,13 +2215,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiProtocolMismatch.
   ///
   /// In en, this message translates to:
-  /// **'The endpoint or model does not support this request. Check connection tests.'**
+  /// **'This API URL or model doesn’t support the request. Check the connection test results.'**
   String get aiProtocolMismatch;
 
   /// No description provided for @aiTextToolCall.
   ///
   /// In en, this message translates to:
-  /// **'The model returned tool calls as text instead of executing them, even after retrying. Check that the model and endpoint support tool calling.'**
+  /// **'The model still returned tool calls as text after retrying. Check whether the model and API support tool calls.'**
   String get aiTextToolCall;
 
   /// No description provided for @metadataAutomaticQueued.
@@ -2233,19 +2233,19 @@ abstract class AppLocalizations {
   /// No description provided for @metadataAutomaticWaitingConfig.
   ///
   /// In en, this message translates to:
-  /// **'Configure a valid TMDB read token for background identification. Local NFO import and playback remain available.'**
+  /// **'Add a valid TMDB token to find media info automatically. Local NFO import and playback are still available.'**
   String get metadataAutomaticWaitingConfig;
 
   /// No description provided for @metadataAutomaticRetry.
   ///
   /// In en, this message translates to:
-  /// **'Retry unfinished identification'**
+  /// **'Retry unfinished lookups'**
   String get metadataAutomaticRetry;
 
   /// No description provided for @metadataAutomaticStatus.
   ///
   /// In en, this message translates to:
-  /// **'Background metadata: {queued} queued · {running} running · {waiting} awaiting selection · {failed} failed'**
+  /// **'Background lookup · {queued} queued · {running} checking · {waiting} need a choice · {failed} failed'**
   String metadataAutomaticStatus(
     int queued,
     int running,
@@ -2292,19 +2292,19 @@ abstract class AppLocalizations {
   /// No description provided for @removeFileSourceConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete this file source?'**
+  /// **'Remove this file source?'**
   String get removeFileSourceConfirm;
 
   /// No description provided for @libraryEmptyNoMedia.
   ///
   /// In en, this message translates to:
-  /// **'No media found in your file sources. Rescan or check the folder naming.'**
+  /// **'No media found. Scan again or check your file names.'**
   String get libraryEmptyNoMedia;
 
   /// No description provided for @chooseFolderDescription.
   ///
   /// In en, this message translates to:
-  /// **'Open a folder and confirm it as a file source. Media inside is indexed, never downloaded.'**
+  /// **'Choose a folder as a file source. Scanning adds media to your library without downloading it.'**
   String get chooseFolderDescription;
 
   /// No description provided for @confirmFolder.
@@ -2622,7 +2622,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteProxyMissing.
   ///
   /// In en, this message translates to:
-  /// **'{name} (not in the current App configuration)'**
+  /// **'{name} (missing from app settings)'**
   String remoteProxyMissing(String name);
 
   /// No description provided for @remoteLanAddress.
@@ -2706,13 +2706,13 @@ abstract class AppLocalizations {
   /// No description provided for @scrapeManagement.
   ///
   /// In en, this message translates to:
-  /// **'Scraped metadata'**
+  /// **'Imported media info'**
   String get scrapeManagement;
 
   /// No description provided for @scrapedCount.
   ///
   /// In en, this message translates to:
-  /// **'Scraped items'**
+  /// **'Items with imported info'**
   String get scrapedCount;
 
   /// No description provided for @scrapedCountValue.
@@ -2742,31 +2742,31 @@ abstract class AppLocalizations {
   /// No description provided for @scrapeClear.
   ///
   /// In en, this message translates to:
-  /// **'Clear all scraped metadata'**
+  /// **'Clear imported media info'**
   String get scrapeClear;
 
   /// No description provided for @scrapeClearHint.
   ///
   /// In en, this message translates to:
-  /// **'Deletes metadata fetched from TMDB and NFO files, and cached posters.'**
+  /// **'Deletes TMDB and NFO details and cached posters.'**
   String get scrapeClearHint;
 
   /// No description provided for @scrapeClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Clear all scraped metadata?'**
+  /// **'Clear imported media info?'**
   String get scrapeClearTitle;
 
   /// No description provided for @scrapeClearDescription.
   ///
   /// In en, this message translates to:
-  /// **'Metadata fetched from TMDB and NFO files, matches and downloaded posters will be deleted. This cannot be undone. Video files, playback progress, media server metadata and your manual edits are kept. If TMDB is configured, scraping starts again in the background.'**
+  /// **'This permanently deletes TMDB and NFO details, matches, and downloaded posters. It keeps video files, playback progress, server-provided details, and your edits. Automatic lookup restarts if TMDB is set up.'**
   String get scrapeClearDescription;
 
   /// No description provided for @scrapeCleared.
   ///
   /// In en, this message translates to:
-  /// **'All scraped metadata was cleared.'**
+  /// **'Imported media info cleared.'**
   String get scrapeCleared;
 
   /// No description provided for @scrapeClearFailed.
@@ -2790,7 +2790,7 @@ abstract class AppLocalizations {
   /// No description provided for @metadataProgressDone.
   ///
   /// In en, this message translates to:
-  /// **'Scraping done'**
+  /// **'Media lookup complete'**
   String get metadataProgressDone;
 
   /// No description provided for @edit.
@@ -3024,13 +3024,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiConnectionOkNoTools.
   ///
   /// In en, this message translates to:
-  /// **'Connected. The tool-call test did not pass; tasks will still attempt registered tools.'**
+  /// **'Connected. The tool test failed. Tasks will still try to use the registered tools.'**
   String get aiConnectionOkNoTools;
 
   /// No description provided for @aiInvalidSettings.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid HTTPS API domain and model name.'**
+  /// **'Enter a valid HTTPS API URL and a model name.'**
   String get aiInvalidSettings;
 
   /// No description provided for @remoteConnectionMode.
@@ -3180,19 +3180,19 @@ abstract class AppLocalizations {
   /// No description provided for @asrRangeHint.
   ///
   /// In en, this message translates to:
-  /// **'Defaults to the first 60 seconds. Whole episode must be chosen explicitly.'**
+  /// **'The first 60 seconds are selected. Choose Whole episode to process it all.'**
   String get asrRangeHint;
 
   /// No description provided for @asrWholeUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Duration unknown: whole-episode processing is not supported.'**
+  /// **'The duration is unknown. Choose a range to process.'**
   String get asrWholeUnavailable;
 
   /// No description provided for @asrRangeInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Invalid range: the end must be after the start and within the media.'**
+  /// **'Choose an end time after the start and within the video’s duration.'**
   String get asrRangeInvalid;
 
   /// No description provided for @asrChannels.
@@ -3222,7 +3222,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrNoBackends.
   ///
   /// In en, this message translates to:
-  /// **'No recognition backend configured.'**
+  /// **'Set up a recognition service or model.'**
   String get asrNoBackends;
 
   /// No description provided for @asrChecking.
@@ -3252,13 +3252,13 @@ abstract class AppLocalizations {
   /// No description provided for @asrExtractAndTranscribe.
   ///
   /// In en, this message translates to:
-  /// **'Extract and recognise subtitles'**
+  /// **'Extract audio and make subtitles'**
   String get asrExtractAndTranscribe;
 
   /// No description provided for @asrStagePreparing.
   ///
   /// In en, this message translates to:
-  /// **'Preparing resource'**
+  /// **'Preparing media'**
   String get asrStagePreparing;
 
   /// No description provided for @asrStageExtracting.
@@ -3282,7 +3282,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrStageTranscribing.
   ///
   /// In en, this message translates to:
-  /// **'Recognising'**
+  /// **'Transcribing speech'**
   String get asrStageTranscribing;
 
   /// No description provided for @asrStageFormatting.
@@ -3336,7 +3336,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrAudioReused.
   ///
   /// In en, this message translates to:
-  /// **'Reused an identical earlier extraction'**
+  /// **'Using audio from a matching extraction'**
   String get asrAudioReused;
 
   /// No description provided for @asrNoSpeech.
@@ -3354,7 +3354,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrPartialResult.
   ///
   /// In en, this message translates to:
-  /// **'Partial: {start} – {end} (not the whole episode)'**
+  /// **'Selected range: {start} – {end}'**
   String asrPartialResult(String start, String end);
 
   /// No description provided for @asrSave.
@@ -3378,19 +3378,19 @@ abstract class AppLocalizations {
   /// No description provided for @asrSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved. Choose it in the player\'s subtitle list (marked “Recognised”).'**
+  /// **'Saved. Look for “Recognised” in the subtitle list.'**
   String get asrSaved;
 
   /// No description provided for @asrSavedPartial.
   ///
   /// In en, this message translates to:
-  /// **'Saved (partial range). Choose it in the player\'s subtitle list (marked “Recognised”).'**
+  /// **'Saved this range. Look for “Recognised” in the subtitle list.'**
   String get asrSavedPartial;
 
   /// No description provided for @asrSaveHint.
   ///
   /// In en, this message translates to:
-  /// **'Unsaved results are discarded when you leave. Saving adds a new subtitle record; it never replaces existing subtitles or changes playback by itself.'**
+  /// **'Save before leaving to keep a new subtitle. Existing subtitles and playback stay the same.'**
   String get asrSaveHint;
 
   /// No description provided for @asrTaskId.
@@ -3450,7 +3450,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrWholeBody.
   ///
   /// In en, this message translates to:
-  /// **'Duration {duration}, about {size} of audio. Recognition can take a long time.'**
+  /// **'Duration {duration}, about {size} of audio. This may take a while.'**
   String asrWholeBody(String duration, String size);
 
   /// No description provided for @asrUploadTitle.
@@ -3468,7 +3468,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrUploadInsecure.
   ///
   /// In en, this message translates to:
-  /// **'This service uses plain HTTP: the audio is not encrypted in transit.'**
+  /// **'This service uses HTTP, so your audio travels unencrypted.'**
   String get asrUploadInsecure;
 
   /// No description provided for @asrUploadAllow.
@@ -3486,7 +3486,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrErrorNoAudio.
   ///
   /// In en, this message translates to:
-  /// **'This resource has no audio track.'**
+  /// **'This file has no audio track.'**
   String get asrErrorNoAudio;
 
   /// No description provided for @asrErrorDurationUnknown.
@@ -3504,19 +3504,19 @@ abstract class AppLocalizations {
   /// No description provided for @asrErrorEngineUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'This build has no on-device recognizer.'**
+  /// **'On-device recognition is unavailable here.'**
   String get asrErrorEngineUnavailable;
 
   /// No description provided for @asrErrorUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Service unreachable.'**
+  /// **'Couldn’t reach the service.'**
   String get asrErrorUnreachable;
 
   /// No description provided for @asrErrorUnauthorized.
   ///
   /// In en, this message translates to:
-  /// **'Service rejected the credentials.'**
+  /// **'The service couldn’t sign you in. Check your access token.'**
   String get asrErrorUnauthorized;
 
   /// No description provided for @asrErrorUploadConsent.
@@ -3540,7 +3540,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrErrorTrackChanged.
   ///
   /// In en, this message translates to:
-  /// **'The file changed; choose the audio track again.'**
+  /// **'The file changed. Choose the audio track again.'**
   String get asrErrorTrackChanged;
 
   /// No description provided for @asrSettingsTitle.
@@ -3552,7 +3552,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrModelFooter.
   ///
   /// In en, this message translates to:
-  /// **'Download models manually. Downloads are verified before use.'**
+  /// **'Download a model to use it. OpenPlayX checks the file first.'**
   String get asrModelFooter;
 
   /// No description provided for @asrModelDownload.
@@ -3582,7 +3582,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrModelImportRejected.
   ///
   /// In en, this message translates to:
-  /// **'Not a known model file (size/checksum mismatch).'**
+  /// **'Unknown model file. Check size or checksum.'**
   String get asrModelImportRejected;
 
   /// No description provided for @asrModelInstalled.
@@ -3756,7 +3756,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourcesDescription.
   ///
   /// In en, this message translates to:
-  /// **'Connect your storage. Organize your media.'**
+  /// **'Connect a server, cloud drive, or folder.'**
   String get sourcesDescription;
 
   /// No description provided for @sourceActions.
@@ -3984,7 +3984,7 @@ abstract class AppLocalizations {
   /// No description provided for @plJumpToTimeInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter a time such as 1:23:45 or 12:30.'**
+  /// **'Enter a time like 1:23:45 or 12:30.'**
   String get plJumpToTimeInvalid;
 
   /// No description provided for @plLoadSubtitle.
@@ -4548,7 +4548,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteSourceProxyMissing.
   ///
   /// In en, this message translates to:
-  /// **'This service is unavailable in the current Space. Remote connection is unavailable.'**
+  /// **'This service isn’t available remotely in this Space.'**
   String get remoteSourceProxyMissing;
 
   /// No description provided for @statusConfigured.
@@ -4920,13 +4920,13 @@ abstract class AppLocalizations {
   /// No description provided for @extRemoveConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'Only the address and token are removed from the App. Data on the server is not affected.'**
+  /// **'This removes the address and token from the app. Server data stays as it is.'**
   String get extRemoveConfirmMessage;
 
   /// No description provided for @extNeedsRecheck.
   ///
   /// In en, this message translates to:
-  /// **'Needs re-detection'**
+  /// **'Refresh tools to use this'**
   String get extNeedsRecheck;
 
   /// No description provided for @extToolAiUnavailable.
@@ -4950,13 +4950,13 @@ abstract class AppLocalizations {
   /// No description provided for @extAiNeedsRecheck.
   ///
   /// In en, this message translates to:
-  /// **'Tap “Re-detect” to fetch the tool definitions'**
+  /// **'Select “Refresh tools” to load the tool details.'**
   String get extAiNeedsRecheck;
 
   /// No description provided for @extAiSummary.
   ///
   /// In en, this message translates to:
-  /// **'AI can call {usable} of {total} tools directly; actions that change state ask for your confirmation first'**
+  /// **'AI can use {usable} of {total} tools. You’ll confirm any changes first.'**
   String extAiSummary(int usable, int total);
 
   /// No description provided for @extRemoved.
@@ -4992,7 +4992,7 @@ abstract class AppLocalizations {
   /// No description provided for @extRecheck.
   ///
   /// In en, this message translates to:
-  /// **'Re-detect'**
+  /// **'Refresh tools'**
   String get extRecheck;
 
   /// No description provided for @extConnecting.
@@ -5010,7 +5010,7 @@ abstract class AppLocalizations {
   /// No description provided for @extConfigureFooter.
   ///
   /// In en, this message translates to:
-  /// **'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.'**
+  /// **'Enter the service address and token. The app uses MCP to find the service’s tools.'**
   String get extConfigureFooter;
 
   /// No description provided for @extOfficialProviders.
@@ -5064,7 +5064,7 @@ abstract class AppLocalizations {
   /// No description provided for @extOfficialKeyNotice.
   ///
   /// In en, this message translates to:
-  /// **'The key stays in memory until you quit the app. Verification sends one search to Tavily and may use your quota.'**
+  /// **'The key stays in memory until you quit. The test runs one Tavily search and may use your quota.'**
   String get extOfficialKeyNotice;
 
   /// No description provided for @extOfficialVerify.
@@ -5076,7 +5076,7 @@ abstract class AppLocalizations {
   /// No description provided for @extOfficialQuota.
   ///
   /// In en, this message translates to:
-  /// **'The provider’s request limit or quota has been reached. Try again later.'**
+  /// **'The service has reached its request limit or quota. Try again later.'**
   String get extOfficialQuota;
 
   /// No description provided for @extOfficialUpdateKey.
@@ -5442,7 +5442,7 @@ abstract class AppLocalizations {
   /// No description provided for @errOutsideScope.
   ///
   /// In en, this message translates to:
-  /// **'This folder is outside the access scope configured for this instance.'**
+  /// **'This folder is outside the area this connection can access.'**
   String get errOutsideScope;
 
   /// No description provided for @errAttachmentTooLarge.
@@ -5796,7 +5796,7 @@ abstract class AppLocalizations {
   /// No description provided for @srcStatusInitialized.
   ///
   /// In en, this message translates to:
-  /// **'Initialized · Awaiting connection check'**
+  /// **'Ready to test connection'**
   String get srcStatusInitialized;
 
   /// No description provided for @srcStatusSaved.
@@ -5952,7 +5952,7 @@ abstract class AppLocalizations {
   /// No description provided for @errScanConfigChanged.
   ///
   /// In en, this message translates to:
-  /// **'The instance settings changed during the scan. Please scan again.'**
+  /// **'Source settings changed during the scan. Scan again.'**
   String get errScanConfigChanged;
 
   /// No description provided for @errTooManyQueued.
@@ -6108,7 +6108,7 @@ abstract class AppLocalizations {
   /// No description provided for @errRemoteOutboundCredential.
   ///
   /// In en, this message translates to:
-  /// **'The outbound and its credential must both be present.'**
+  /// **'Include both the “outbound” setting and its credentials.'**
   String get errRemoteOutboundCredential;
 
   /// No description provided for @errRemoteUuidPlacement.
@@ -6162,7 +6162,7 @@ abstract class AppLocalizations {
   /// No description provided for @errRemoteProxyRef.
   ///
   /// In en, this message translates to:
-  /// **'Invalid proxy name, remotePort or credential reference.'**
+  /// **'Check the proxy name, remotePort, and credential reference.'**
   String get errRemoteProxyRef;
 
   /// No description provided for @errRemoteProxyHost.
@@ -6216,7 +6216,7 @@ abstract class AppLocalizations {
   /// No description provided for @errRemoteInvalidJson.
   ///
   /// In en, this message translates to:
-  /// **'Not valid JSON. Paste the complete App configuration exported by Relay.'**
+  /// **'Invalid JSON. Paste the complete settings exported by Relay.'**
   String get errRemoteInvalidJson;
 
   /// No description provided for @errRemoteAppConfigShape.
@@ -6474,7 +6474,7 @@ abstract class AppLocalizations {
   /// No description provided for @errTmdbRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'TMDB is rate limiting requests. Try again later'**
+  /// **'Too many TMDB requests. Try again later.'**
   String get errTmdbRateLimited;
 
   /// No description provided for @errTmdbUnavailable.
@@ -6846,13 +6846,13 @@ abstract class AppLocalizations {
   /// No description provided for @catNfoSummary.
   ///
   /// In en, this message translates to:
-  /// **'Reads .nfo files next to your media'**
+  /// **'Reads .nfo files stored beside your videos'**
   String get catNfoSummary;
 
   /// No description provided for @catNfoToggle.
   ///
   /// In en, this message translates to:
-  /// **'Controlled by “Scraped metadata”; background scraping runs on its own and cannot be disabled separately yet.'**
+  /// **'Clear imported info in “Imported media info”. Automatic lookup has no separate switch.'**
   String get catNfoToggle;
 
   /// No description provided for @catNfoCap.
@@ -6864,7 +6864,7 @@ abstract class AppLocalizations {
   /// No description provided for @catNfoCapDesc.
   ///
   /// In en, this message translates to:
-  /// **'Match movie info by adjacent-file rules'**
+  /// **'Matches movie details using nearby NFO files'**
   String get catNfoCapDesc;
 
   /// No description provided for @catTmdbSummary.
@@ -6876,7 +6876,7 @@ abstract class AppLocalizations {
   /// No description provided for @catTmdbToggle.
   ///
   /// In en, this message translates to:
-  /// **'Clear the access token to stop using it; background scraping runs on its own and cannot be disabled separately yet.'**
+  /// **'Remove the access token to stop using TMDB. Automatic lookup has no separate switch.'**
   String get catTmdbToggle;
 
   /// No description provided for @catTmdbData.
@@ -7170,7 +7170,7 @@ abstract class AppLocalizations {
   /// No description provided for @errExtConnectorKeyMissing.
   ///
   /// In en, this message translates to:
-  /// **'No access token is available on this device. Enter a local token, or authorize password sync for the Connector.'**
+  /// **'No access token on this device. Enter one here or allow this Connector to sync passwords.'**
   String get errExtConnectorKeyMissing;
 
   /// No description provided for @errExtTls.
@@ -7290,7 +7290,7 @@ abstract class AppLocalizations {
   /// No description provided for @errScanRunning.
   ///
   /// In en, this message translates to:
-  /// **'A scan is already running'**
+  /// **'A scan is already in progress.'**
   String get errScanRunning;
 
   /// No description provided for @errFileSourceMissing.
@@ -7320,7 +7320,7 @@ abstract class AppLocalizations {
   /// No description provided for @errScanBindingChanged.
   ///
   /// In en, this message translates to:
-  /// **'The source or binding changed. Please scan again'**
+  /// **'The connection or file source changed. Scan again.'**
   String get errScanBindingChanged;
 
   /// No description provided for @errSourceIdentityMismatch.
@@ -7692,7 +7692,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiStillRunning.
   ///
   /// In en, this message translates to:
-  /// **'Wait timed out; the task is still running in the background'**
+  /// **'The task is still running in the background.'**
   String get aiStillRunning;
 
   /// No description provided for @aiStatusQueued.
@@ -7986,7 +7986,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiUsePlatformHint.
   ///
   /// In en, this message translates to:
-  /// **'Ready to use. No API address, model, or key needed.'**
+  /// **'No API URL, model, or key needed.'**
   String get aiUsePlatformHint;
 
   /// No description provided for @aiPlatformService.
@@ -8004,7 +8004,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiCustomService.
   ///
   /// In en, this message translates to:
-  /// **'Bring your own service'**
+  /// **'Use your own AI service'**
   String get aiCustomService;
 
   /// No description provided for @aiCustomServiceHint.
@@ -8196,7 +8196,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeScanScopeHelp.
   ///
   /// In en, this message translates to:
-  /// **'Videos in this scope and its subfolders will appear on Home. Choose a share, bucket or library next if needed.'**
+  /// **'Videos here and in subfolders appear on Home. Pick a share, bucket, or library next if prompted.'**
   String get homeScanScopeHelp;
 
   /// No description provided for @homeSavedConnections.
@@ -8268,7 +8268,7 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformSocialEmailRequired.
   ///
   /// In en, this message translates to:
-  /// **'Your email address is required. Allow access to your email (with Apple, sharing or hiding your email both work), then try again.'**
+  /// **'Allow email access and try again. With Apple, either sharing or hiding your email works.'**
   String get remotePlatformSocialEmailRequired;
 
   /// No description provided for @remotePlatformSocialFailed.
@@ -8328,19 +8328,19 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No ready platform nodes. Refresh after an administrator enables a node.'**
+  /// **'No Relay nodes are ready. Refresh after an administrator enables one.'**
   String get remotePlatformEmpty;
 
   /// No description provided for @remotePlatformNoServices.
   ///
   /// In en, this message translates to:
-  /// **'No services are granted to this device yet.'**
+  /// **'This device doesn’t have access to any services yet.'**
   String get remotePlatformNoServices;
 
   /// No description provided for @remotePlatformExpired.
   ///
   /// In en, this message translates to:
-  /// **'Platform configuration needs refreshing. The last configuration remains in use.'**
+  /// **'Refresh to get the latest platform settings. The last settings are still in use.'**
   String get remotePlatformExpired;
 
   /// No description provided for @remotePlatformRequestFailed.
@@ -8352,7 +8352,7 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformNodeUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for your Connector to report its node'**
+  /// **'Waiting for your Connector to report its Relay node'**
   String get remotePlatformNodeUnavailable;
 
   /// No description provided for @remoteNodeTest.
@@ -8364,7 +8364,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteNodeTestHint.
   ///
   /// In en, this message translates to:
-  /// **'Tests TCP/TLS reachability from this device only, not Home service availability. The node is chosen by your Connector and followed automatically.'**
+  /// **'Checks this device’s TCP/TLS connection to Relay nodes. Check home services separately. The app uses the node your Connector picks.'**
   String get remoteNodeTestHint;
 
   /// No description provided for @remoteNodeUnreachable.
@@ -8382,7 +8382,7 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformNotLoaded.
   ///
   /// In en, this message translates to:
-  /// **'Platform configuration has not loaded. Refresh to try again.'**
+  /// **'Can’t load platform settings. Refresh to try again.'**
   String get remotePlatformNotLoaded;
 
   /// No description provided for @remotePlatformRegister.
@@ -8394,7 +8394,7 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformRegisterHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your email. We\'ll send a 6-digit verification code to finish registering here.'**
+  /// **'Enter your email. We’ll send a 6-digit code to finish signing up.'**
   String get remotePlatformRegisterHint;
 
   /// No description provided for @remotePlatformSendRegistration.
@@ -8520,19 +8520,19 @@ abstract class AppLocalizations {
   /// No description provided for @remoteCloudInactiveHint.
   ///
   /// In en, this message translates to:
-  /// **'The local import is in use. Enable the cloud configuration to switch; the local import then stops working.'**
+  /// **'Remote access is using the local import. Enable cloud settings to switch over.'**
   String get remoteCloudInactiveHint;
 
   /// No description provided for @remoteLocalInactiveHint.
   ///
   /// In en, this message translates to:
-  /// **'The cloud configuration is in use. Enable the local import to switch; the cloud configuration then stops working.'**
+  /// **'Remote access is using cloud settings. Enable the local import to switch over.'**
   String get remoteLocalInactiveHint;
 
   /// No description provided for @remoteLocalEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Import a configuration exported by Relay. Importing switches to it right away and the cloud configuration stops working.'**
+  /// **'Import settings from Relay to use them for remote access right away.'**
   String get remoteLocalEmptyHint;
 
   /// No description provided for @remoteEnableCloud.
@@ -8556,7 +8556,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteEnableCloudConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'The local import will stop working. It stays saved on this device, so you can switch back at any time.'**
+  /// **'The local settings stay on this device. You can switch back anytime.'**
   String get remoteEnableCloudConfirmMessage;
 
   /// No description provided for @remoteEnableLocalConfirmTitle.
@@ -8568,7 +8568,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteEnableLocalConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'The cloud configuration will stop working. Your account stays signed in, so you can switch back at any time.'**
+  /// **'Your cloud account stays signed in. You can switch back anytime.'**
   String get remoteEnableLocalConfirmMessage;
 
   /// No description provided for @remoteImportReplaceCloudTitle.
@@ -8580,7 +8580,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteImportReplaceCloudMessage.
   ///
   /// In en, this message translates to:
-  /// **'The imported configuration takes effect right away and the cloud configuration stops working. You can switch back on the Cloud tab.'**
+  /// **'Remote access switches to the imported settings right away. Switch back on the Cloud tab.'**
   String get remoteImportReplaceCloudMessage;
 
   /// No description provided for @remoteClearActiveMessage.
@@ -8814,7 +8814,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorSourceNotReady.
   ///
   /// In en, this message translates to:
-  /// **'Connector has not reported an available route yet.'**
+  /// **'The Connector hasn’t reported a route yet.'**
   String get connectorSourceNotReady;
 
   /// No description provided for @connectorSourceClearLocal.
@@ -8826,7 +8826,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorSourceClearLocalHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only this device’s login and folder configuration is cleared. The Connector service remains published. This source will be hidden; restore it to set it up again.'**
+  /// **'Clear this device’s sign-in and folders, and hide the source. The Connector still shares the service. Restore the source to set it up again.'**
   String get connectorSourceClearLocalHelp;
 
   /// No description provided for @asrPlatform.
@@ -8850,7 +8850,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrLocalHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs on this device; audio never leaves it. Download a model first.'**
+  /// **'Download a model first. Audio stays on this device.'**
   String get asrLocalHint;
 
   /// No description provided for @asrCustom.
@@ -8862,7 +8862,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrCustomHint.
   ///
   /// In en, this message translates to:
-  /// **'Connect an OpenAI-compatible API or your own ASR service.'**
+  /// **'Use an OpenAI-compatible API or your own speech service.'**
   String get asrCustomHint;
 
   /// No description provided for @asrProtocol.
@@ -8880,19 +8880,19 @@ abstract class AppLocalizations {
   /// No description provided for @asrChunkProgress.
   ///
   /// In en, this message translates to:
-  /// **'Completed {done} of {total}; completed chunks are reused on retry.'**
+  /// **'{done} of {total} segments done. Retry to continue.'**
   String asrChunkProgress(String done, String total);
 
   /// No description provided for @asrBusyRetry.
   ///
   /// In en, this message translates to:
-  /// **'Service is busy. Retry to continue from completed chunks.'**
+  /// **'The service is busy. Retry to pick up where it stopped.'**
   String get asrBusyRetry;
 
   /// No description provided for @asrPlatformUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Platform allowance reached. Retry later or choose another service.'**
+  /// **'Online recognition limit reached. Retry later or switch services.'**
   String get asrPlatformUnavailable;
 
   /// No description provided for @plPictureInPicture.
@@ -8910,7 +8910,7 @@ abstract class AppLocalizations {
   /// No description provided for @plPictureInPictureFailed.
   ///
   /// In en, this message translates to:
-  /// **'Unable to enter picture in picture. Please try again.'**
+  /// **'Couldn’t start picture in picture. Try again.'**
   String get plPictureInPictureFailed;
 
   /// No description provided for @alignTitle.
@@ -8940,7 +8940,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignIntro.
   ///
   /// In en, this message translates to:
-  /// **'Choose an SRT reference already synchronized to this video, in the same dialogue language. Processing stays on this device.'**
+  /// **'Choose an SRT that already matches this video and uses the same dialogue language. Alignment runs on this device.'**
   String get alignIntro;
 
   /// No description provided for @alignSource.
@@ -8970,7 +8970,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignMatching.
   ///
   /// In en, this message translates to:
-  /// **'Matching dialogue and validating timing…'**
+  /// **'Matching dialogue and checking timing…'**
   String get alignMatching;
 
   /// No description provided for @alignResult.
@@ -8982,19 +8982,19 @@ abstract class AppLocalizations {
   /// No description provided for @alignReview.
   ///
   /// In en, this message translates to:
-  /// **'More evidence needed'**
+  /// **'Alignment needs a check'**
   String get alignReview;
 
   /// No description provided for @alignReviewHelp.
   ///
   /// In en, this message translates to:
-  /// **'This result cannot be applied safely. Check the reference version and language, or adjust the delay manually. No subtitle was changed.'**
+  /// **'Subtitles unchanged. Check the reference version and language, or adjust the delay manually.'**
   String get alignReviewHelp;
 
   /// No description provided for @alignApply.
   ///
   /// In en, this message translates to:
-  /// **'Apply aligned copy'**
+  /// **'Use aligned copy'**
   String get alignApply;
 
   /// No description provided for @alignPreview.
@@ -9024,7 +9024,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignRetained.
   ///
   /// In en, this message translates to:
-  /// **'The original is retained. You can undo this change.'**
+  /// **'You can switch back to the original subtitles.'**
   String get alignRetained;
 
   /// No description provided for @alignCoverage.
@@ -9054,7 +9054,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Invalid mapped cues'**
+  /// **'Invalid cues after alignment'**
   String get alignInvalid;
 
   /// No description provided for @alignEvidence.
@@ -9072,7 +9072,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignInsufficient.
   ///
   /// In en, this message translates to:
-  /// **'Not enough unique matching dialogue. Choose a reference in the same language and version.'**
+  /// **'Too few distinct lines match. Try a reference in the same language and version.'**
   String get alignInsufficient;
 
   /// No description provided for @alignReadFailed.
@@ -9084,7 +9084,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignApplyFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not switch subtitles. Check the current track and retry.'**
+  /// **'Couldn’t switch subtitles. Check the selected track and retry.'**
   String get alignApplyFailed;
 
   /// No description provided for @alignSourceChanged.
@@ -9096,7 +9096,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignDelayHelp.
   ///
   /// In en, this message translates to:
-  /// **'Positive values delay subtitles; negative values show them earlier. This changes playback only.'**
+  /// **'Positive values show subtitles later. Negative values show them earlier. The file stays unchanged.'**
   String get alignDelayHelp;
 
   /// No description provided for @alignHistoryEmpty.
@@ -9120,13 +9120,13 @@ abstract class AppLocalizations {
   /// No description provided for @alignPreviewAnchor.
   ///
   /// In en, this message translates to:
-  /// **'Preview validation anchor'**
+  /// **'Jump to a timing check'**
   String get alignPreviewAnchor;
 
   /// No description provided for @alignReset.
   ///
   /// In en, this message translates to:
-  /// **'Reset offset'**
+  /// **'Reset delay'**
   String get alignReset;
 
   /// No description provided for @alignReferenceSaved.
@@ -9150,7 +9150,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackDescription.
   ///
   /// In en, this message translates to:
-  /// **'Watch shared media in a browser on your local network.'**
+  /// **'Watch shared media in a browser on the same local network.'**
   String get webPlaybackDescription;
 
   /// No description provided for @webPlaybackEnabled.
@@ -9168,7 +9168,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackNoNetwork.
   ///
   /// In en, this message translates to:
-  /// **'No private IPv4 interface found. Connect to a local network and retry.'**
+  /// **'No local IPv4 address found. Connect to your local network and retry.'**
   String get webPlaybackNoNetwork;
 
   /// No description provided for @webPlaybackAddress.
@@ -9198,7 +9198,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackCodeHelp.
   ///
   /// In en, this message translates to:
-  /// **'Open the address on another device and enter this code. Valid for 5 minutes.'**
+  /// **'Open the address above on another device and enter this code. It lasts 5 minutes.'**
   String get webPlaybackCodeHelp;
 
   /// No description provided for @webPlaybackRefreshCode.
@@ -9210,7 +9210,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackExpired.
   ///
   /// In en, this message translates to:
-  /// **'Code expired. Generate a new code to pair a device.'**
+  /// **'Code expired. Get a new pairing code.'**
   String get webPlaybackExpired;
 
   /// No description provided for @webPlaybackShare.
@@ -9222,7 +9222,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackShareHelp.
   ///
   /// In en, this message translates to:
-  /// **'Shares selected, enabled folders only. Unsharing ends their playback.'**
+  /// **'Only selected, enabled folders are shared. Unsharing stops playback.'**
   String get webPlaybackShareHelp;
 
   /// No description provided for @webPlaybackNoScopes.
@@ -9246,7 +9246,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackEndSession.
   ///
   /// In en, this message translates to:
-  /// **'End session'**
+  /// **'End remote playback'**
   String get webPlaybackEndSession;
 
   /// No description provided for @webPlaybackDirect.
@@ -9258,7 +9258,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackKeepOpen.
   ///
   /// In en, this message translates to:
-  /// **'Keep the app running. Format support depends on the browser.'**
+  /// **'Keep the app open. Supported formats vary by browser.'**
   String get webPlaybackKeepOpen;
 
   /// No description provided for @webPlaybackHttpNotice.
@@ -9270,7 +9270,7 @@ abstract class AppLocalizations {
   /// No description provided for @webPlaybackFailed.
   ///
   /// In en, this message translates to:
-  /// **'Unable to update the service. Check the network interface and whether port 8090 is available.'**
+  /// **'Couldn’t update Web playback. Check the network and make sure port 8090 is free.'**
   String get webPlaybackFailed;
 
   /// No description provided for @webPlaybackCopied.
@@ -9780,13 +9780,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceCreateHint.
   ///
   /// In en, this message translates to:
-  /// **'No email required. Optionally set a space password; this device becomes an administrator. Local sources and watch history move into the new space.'**
+  /// **'No email needed. You can set a space password. This device becomes an admin, and its sources and watch history move into the new space.'**
   String get syncSpaceCreateHint;
 
   /// No description provided for @syncSpaceJoinHint.
   ///
   /// In en, this message translates to:
-  /// **'Approve it on a device that is already in the space by scanning the QR code or entering the pairing code. This device\'s existing media sources and watch history stay out of the space and come back if you leave it.'**
+  /// **'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.'**
   String get syncSpaceJoinHint;
 
   /// No description provided for @syncSpaceRecover.
@@ -9852,7 +9852,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceEmailFooter.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with email. A space password is optional and lets new devices unlock saved service credentials together.'**
+  /// **'Sign in with email. You can set a space password to unlock saved service passwords on new devices.'**
   String get syncSpaceEmailFooter;
 
   /// No description provided for @syncSpaceEmailSection.
@@ -9864,7 +9864,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRecoverHint.
   ///
   /// In en, this message translates to:
-  /// **'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.'**
+  /// **'If you linked an email, sign in with it. Otherwise, enter the Space ID and space password. Find the Space ID in Space settings.'**
   String get syncSpaceRecoverHint;
 
   /// No description provided for @syncSpaceJoinByDevice.
@@ -10008,7 +10008,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRequestFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not complete this step. Check your connection and key/code. If pairing expired or was rejected, request a new code.'**
+  /// **'Check your connection and the key or code. If pairing expired or was declined, get a new code.'**
   String get syncSpaceRequestFailed;
 
   /// No description provided for @syncSpaceRetry.
@@ -10026,7 +10026,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceLeaveWarning.
   ///
   /// In en, this message translates to:
-  /// **'Before leaving, make sure you remember your space password and can sign in with linked email, or know the Space ID for a space without email. This device will lose sync and remote access; its space sources, watch history and settings will be removed. Local content from before joining will return.'**
+  /// **'To rejoin, sign in with your linked email or use the Space ID and space password. Disconnecting ends sync and remote access on this device. It removes the space’s sources, watch history, and settings here and restores your previous local content.'**
   String get syncSpaceLeaveWarning;
 
   /// No description provided for @syncSpaceLinkAccount.
@@ -10254,7 +10254,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorKeyConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Let “{name}” sync media passwords?\n\nThe Space key is encrypted for this Connector only. It then encrypts the passwords of the services it publishes so devices in this Space can sign in, and it could also open other passwords saved in this Space.'**
+  /// **'Let “{name}” sync media passwords?\n\nThe app encrypts the Space key for this Connector only. It uses the key to share its service passwords securely so your devices can sign in. It can also decrypt other passwords saved in the Space.'**
   String connectorKeyConfirm(String name);
 
   /// No description provided for @connectorKeyApprove.
@@ -10272,7 +10272,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorKeyMissing.
   ///
   /// In en, this message translates to:
-  /// **'Unlock your space password before authorizing this Connector.'**
+  /// **'Unlock the Space on this device, then try again.'**
   String get connectorKeyMissing;
 
   /// No description provided for @syncCurrentDeviceRole.
@@ -10554,7 +10554,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncWatchGroupChangeHint.
   ///
   /// In en, this message translates to:
-  /// **'Changing groups uses the destination’s progress without merging. Existing progress and active playback stay in the original group.'**
+  /// **'This device will use the new group’s watch progress. Earlier progress and anything playing now stay with the old group.'**
   String get syncWatchGroupChangeHint;
 
   /// No description provided for @syncScanImage.
@@ -10821,6 +10821,120 @@ abstract class AppLocalizations {
   /// **'Progress restored'**
   String get syncEventRestore;
 
+  /// No description provided for @billingPaymentIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s a problem with your renewal payment. Update your payment method where you subscribed.'**
+  String get billingPaymentIssue;
+
+  /// No description provided for @billingConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription has been updated.'**
+  String get billingConfirmed;
+
+  /// No description provided for @billingMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Space members'**
+  String get billingMemberCount;
+
+  /// No description provided for @billingRelayTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay traffic'**
+  String get billingRelayTraffic;
+
+  /// No description provided for @billingRelayUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {total} GB'**
+  String billingRelayUsage(String used, String total);
+
+  /// No description provided for @billingRenewsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews {date}'**
+  String billingRenewsOn(String date);
+
+  /// No description provided for @billingAccessEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-renewal is off. Access ends {date}.'**
+  String billingAccessEnds(String date);
+
+  /// No description provided for @billingContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your Space administrator to change the plan.'**
+  String get billingContactAdmin;
+
+  /// No description provided for @billingRelayContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'This Space ran out of Relay traffic. Contact a Space admin or wait for the next billing period.'**
+  String get billingRelayContactAdmin;
+
+  /// No description provided for @billingMemberLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This Space has reached its member limit. Choose an existing member for this device or review your plans.'**
+  String get billingMemberLimit;
+
+  /// No description provided for @billingLocalPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Members share this plan. Local playback is always available.'**
+  String get billingLocalPlayback;
+
+  /// No description provided for @billingFamilyPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get billingFamilyPlans;
+
+  /// No description provided for @billingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get billingContinue;
+
+  /// No description provided for @billingConfirmPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm plan'**
+  String get billingConfirmPlan;
+
+  /// No description provided for @billingChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment channel: {channel}'**
+  String billingChannel(String channel);
+
+  /// No description provided for @billingRenewalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed monthly and renews automatically. Check the final total and renewal date where you pay.'**
+  String get billingRenewalTerms;
+
+  /// No description provided for @billingChangeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'At checkout, check the final charge, any proration, and when the change takes effect.'**
+  String get billingChangeTerms;
+
+  /// No description provided for @billingCancelTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-renewal where you subscribed. Your paid plan lasts through this billing period, then Free limits apply.'**
+  String get billingCancelTerms;
+
+  /// No description provided for @billingManageTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage renewal, update your payment method, or view bills where you subscribed.'**
+  String get billingManageTerms;
+
   /// No description provided for @billingTitle.
   ///
   /// In en, this message translates to:
@@ -10938,7 +11052,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingOriginalChannel.
   ///
   /// In en, this message translates to:
-  /// **'Manage this subscription in the original purchase channel.'**
+  /// **'Manage this subscription where you bought it.'**
   String get billingOriginalChannel;
 
   /// No description provided for @billingStoreUnavailable.
@@ -10950,7 +11064,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingPurchaseFailed.
   ///
   /// In en, this message translates to:
-  /// **'The purchase could not be confirmed. Refresh or restore purchases to retry.'**
+  /// **'Couldn’t confirm the purchase. Refresh or restore purchases and try again.'**
   String get billingPurchaseFailed;
 
   /// No description provided for @billingPlanFree.
@@ -11004,7 +11118,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingQuotaExhausted.
   ///
   /// In en, this message translates to:
-  /// **'Your Space has used its Relay allowance. Upgrade or wait for the next period.'**
+  /// **'This Space ran out of Relay traffic. Upgrade or wait for the next billing period.'**
   String get billingQuotaExhausted;
 
   /// No description provided for @billingIntro.
@@ -11280,7 +11394,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceEnrollmentConfirm.
   ///
   /// In en, this message translates to:
-  /// **'The selected device will be signed out and its access credentials revoked. Its viewing history will be kept, and this device will use its watch group.'**
+  /// **'The selected device will be signed out and lose access. Its watch history stays, and this device will use its watch group.'**
   String get deviceEnrollmentConfirm;
 
   /// No description provided for @deviceEnrollmentAuthRequired.
@@ -11418,7 +11532,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes your OpenPlayX account and revokes all active sessions. This cannot be undone. If you have an active subscription through the App Store, Google Play, or the website, cancel it separately in that store.'**
+  /// **'Your OpenPlayX account will be permanently deleted and signed out on all devices. Cancel any active subscription separately in the App Store, Google Play, or on the website where you subscribed.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.
@@ -11460,7 +11574,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacePasswordUnlockHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your space password. This device will remember access so you do not need to enter it each time.'**
+  /// **'Enter your space password once to unlock saved service passwords on this device.'**
   String get spacePasswordUnlockHint;
 
   /// No description provided for @spacePasswordConfirm.
@@ -11484,7 +11598,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacePasswordLength.
   ///
   /// In en, this message translates to:
-  /// **'Use 12 or more characters, up to 1,024 UTF-8 bytes.'**
+  /// **'Use at least 12 characters and no more than 1,024 bytes (UTF-8).'**
   String get spacePasswordLength;
 
   /// No description provided for @spacePasswordMismatch.
@@ -11520,7 +11634,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacePasswordFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not complete this step. Check your connection and try again. If the password changed elsewhere, reopen this page.'**
+  /// **'Check your connection and try again. If another device changed the password, reopen this page.'**
   String get spacePasswordFailed;
 
   /// No description provided for @spacePasswordRemember.
@@ -11538,7 +11652,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacePasswordRecoverHint.
   ///
   /// In en, this message translates to:
-  /// **'For a space without email, enter its Space ID and space password. If you linked email, sign in with email instead. The Space ID is shown in space settings.'**
+  /// **'If you linked an email, sign in with it. Otherwise, enter the Space ID and space password. Find the Space ID in Space settings.'**
   String get spacePasswordRecoverHint;
 
   /// No description provided for @spacePasswordLegacyRecovery.
@@ -11556,7 +11670,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacePasswordSkipHint.
   ///
   /// In en, this message translates to:
-  /// **'You can use the space without a space password. On a new device, enter each service password or token separately. This device can remember them; you do not need to enter them every time.'**
+  /// **'New devices need a password or token for each service. This device can remember them.'**
   String get spacePasswordSkipHint;
 
   /// No description provided for @extLocalToken.
@@ -11568,7 +11682,7 @@ abstract class AppLocalizations {
   /// No description provided for @extLocalTokenHint.
   ///
   /// In en, this message translates to:
-  /// **'Stored only on this device. Use this service without unlocking a space password.'**
+  /// **'This token stays on this device. You can use the service without your space password.'**
   String get extLocalTokenHint;
 
   /// No description provided for @spacePasswordAnonymousSkipHint.
@@ -11628,7 +11742,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSyncHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter fewer passwords when you switch devices.'**
+  /// **'Use your space password to unlock saved passwords on new devices.'**
   String get flowSyncHint;
 
   /// No description provided for @flowEnableSync.
@@ -11646,7 +11760,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNewHint.
   ///
   /// In en, this message translates to:
-  /// **'At least 12 characters. Use it to unlock on another device.'**
+  /// **'Use at least 12 characters. You’ll need it on new devices.'**
   String get flowNewHint;
 
   /// No description provided for @flowConfirmTitle.
@@ -11658,7 +11772,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'Confirm the space password you just chose.'**
+  /// **'Enter your new space password again.'**
   String get flowConfirmHint;
 
   /// No description provided for @flowUnlockTitle.
@@ -12116,6 +12230,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last Relay report {time}'**
   String spaceRemoteLastRelayReport(String time);
+
+  /// No description provided for @diagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagTitle;
+
+  /// No description provided for @diagHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'System health'**
+  String get diagHealth;
+
+  /// No description provided for @diagChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get diagChecking;
+
+  /// No description provided for @diagIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Items needing attention: {count}'**
+  String diagIssues(int count);
+
+  /// No description provided for @diagNoIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'No issues in verified checks'**
+  String get diagNoIssues;
+
+  /// No description provided for @diagNoVerifiedIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for verified results'**
+  String get diagNoVerifiedIssues;
+
+  /// No description provided for @diagLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {time}'**
+  String diagLastChecked(String time);
+
+  /// No description provided for @diagLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync attempt: {time}'**
+  String diagLastSync(String time);
+
+  /// No description provided for @diagPlaybackIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback and access'**
+  String get diagPlaybackIssue;
+
+  /// No description provided for @diagSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Media sources'**
+  String get diagSources;
+
+  /// No description provided for @diagSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Space sync'**
+  String get diagSync;
+
+  /// No description provided for @diagPlayerStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Player and storage'**
+  String get diagPlayerStorage;
+
+  /// No description provided for @diagExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'AI and external services'**
+  String get diagExternal;
+
+  /// No description provided for @diagHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get diagHealthy;
+
+  /// No description provided for @diagAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get diagAttention;
+
+  /// No description provided for @diagUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get diagUnavailable;
+
+  /// No description provided for @diagUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get diagUnconfigured;
+
+  /// No description provided for @diagUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get diagUnknown;
+
+  /// No description provided for @diagRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on the latest status available to this device.'**
+  String get diagRecorded;
+
+  /// No description provided for @diagUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest status has not been verified.'**
+  String get diagUnchecked;
+
+  /// No description provided for @diagTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The check timed out. Try again or review the connection settings.'**
+  String get diagTimeout;
+
+  /// No description provided for @diagCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The check could not confirm a cause.'**
+  String get diagCheckFailed;
+
+  /// No description provided for @diagAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Access was denied. Review the source permissions or sign in again.'**
+  String get diagAccessDenied;
+
+  /// No description provided for @diagFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The requested media could not be found.'**
+  String get diagFileMissing;
+
+  /// No description provided for @diagNoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'The requested connection route is unavailable.'**
+  String get diagNoRoute;
+
+  /// No description provided for @diagSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has changes waiting to sync.'**
+  String get diagSyncPending;
+
+  /// No description provided for @diagSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync reported a problem.'**
+  String get diagSyncFailed;
+
+  /// No description provided for @diagSpaceKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the Space on this device to sync protected data.'**
+  String get diagSpaceKey;
+
+  /// No description provided for @diagProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'The Relay profile could not be loaded or has expired.'**
+  String get diagProfile;
+
+  /// No description provided for @diagRelayConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'A Relay route is configured. Live reachability has not been verified.'**
+  String get diagRelayConfigured;
+
+  /// No description provided for @diagPaymentIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription reported a payment issue.'**
+  String get diagPaymentIssue;
+
+  /// No description provided for @diagLowDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Available device storage is low.'**
+  String get diagLowDisk;
+
+  /// No description provided for @diagUnknownDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback is supported. Storage capacity is unavailable on this device.'**
+  String get diagUnknownDisk;
+
+  /// No description provided for @diagUnsupportedPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no supported playback engine.'**
+  String get diagUnsupportedPlayer;
+
+  /// No description provided for @diagFolderReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could list the source folder using your current access.'**
+  String get diagFolderReachable;
+
+  /// No description provided for @diagConfiguredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured: {count}'**
+  String diagConfiguredCount(int count);
+
+  /// No description provided for @diagPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending changes: {count}'**
+  String diagPending(int count);
+
+  /// No description provided for @diagDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Available on this device: {amount} GB'**
+  String diagDisk(String amount);
+
+  /// No description provided for @diagQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay allowance remaining: {amount} GB'**
+  String diagQuota(String amount);
+
+  /// No description provided for @diagSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder checks are available for supported direct sources. Remote and cloud sources use their most recent recorded status.'**
+  String get diagSourceHint;
+
+  /// No description provided for @diagCheckFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Check folder'**
+  String get diagCheckFolder;
+
+  /// No description provided for @diagRetrySync.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sync'**
+  String get diagRetrySync;
+
+  /// No description provided for @diagOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open related settings'**
+  String get diagOpenSettings;
+
+  /// No description provided for @diagTechnical.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get diagTechnical;
+
+  /// No description provided for @diagReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report and feedback'**
+  String get diagReport;
+
+  /// No description provided for @diagReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview, copy, or attach a diagnostic report.'**
+  String get diagReportHint;
+
+  /// No description provided for @diagReportPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview report'**
+  String get diagReportPreview;
+
+  /// No description provided for @diagPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The report includes check results and timestamps. It excludes source names, paths, addresses, credentials, and media content.'**
+  String get diagPrivacy;
+
+  /// No description provided for @diagEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Include app and OS versions'**
+  String get diagEnvironment;
+
+  /// No description provided for @diagSaveReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save JSON report'**
+  String get diagSaveReport;
+
+  /// No description provided for @diagExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the report. Try again.'**
+  String get diagExportFailed;
+
+  /// No description provided for @diagFeedbackPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenPlayX sends your message and any selected report when you choose Send. Keep private details out of your message.'**
+  String get diagFeedbackPrivacy;
+
+  /// No description provided for @diagReproSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps to reproduce (optional)'**
+  String get diagReproSteps;
+
+  /// No description provided for @diagAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach diagnostic report'**
+  String get diagAttach;
+
+  /// No description provided for @diagLastObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Relay report: {time}'**
+  String diagLastObserved(String time);
+
+  /// No description provided for @diagConnectorReported.
+  ///
+  /// In en, this message translates to:
+  /// **'A Connector reported a Relay node. Live reachability has not been verified.'**
+  String get diagConnectorReported;
+
+  /// No description provided for @diagRecheckMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this media again'**
+  String get diagRecheckMedia;
+
+  /// No description provided for @diagRetryPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Return and retry playback'**
+  String get diagRetryPlayback;
+
+  /// No description provided for @diagMediaAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'File access'**
+  String get diagMediaAccess;
+
+  /// No description provided for @diagDirectPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct path'**
+  String get diagDirectPath;
+
+  /// No description provided for @diagRelayPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay path'**
+  String get diagRelayPath;
+
+  /// No description provided for @diagDecoder.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoding'**
+  String get diagDecoder;
+
+  /// No description provided for @diagFileReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The source listed this item or the device opened the local file.'**
+  String get diagFileReachable;
+
+  /// No description provided for @diagDirectReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The direct endpoint answered with its paired identity.'**
+  String get diagDirectReachable;
+
+  /// No description provided for @diagDirectUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the direct endpoint from this device.'**
+  String get diagDirectUnavailable;
+
+  /// No description provided for @diagRelayEntryReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The Relay entry passed the TLS check. Media access still needs verification.'**
+  String get diagRelayEntryReachable;
+
+  /// No description provided for @diagRelayEntryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The Relay entry could not be reached or verified.'**
+  String get diagRelayEntryUnavailable;
+
+  /// No description provided for @diagConnectorRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'The Connector recently reported its Relay node.'**
+  String get diagConnectorRecent;
+
+  /// No description provided for @diagConnectorStale.
+  ///
+  /// In en, this message translates to:
+  /// **'A Connector has not reported its Relay node recently. Check the server if playback is affected.'**
+  String get diagConnectorStale;
+
+  /// No description provided for @diagSyncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A configuration change conflicts with another change. Review it in Space sync.'**
+  String get diagSyncConflict;
+
+  /// No description provided for @diagCodecUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Codec compatibility can only be verified by opening the media in the player.'**
+  String get diagCodecUnverified;
+
+  /// No description provided for @diagCompatibilityTried.
+  ///
+  /// In en, this message translates to:
+  /// **'The player already tried a second decoding engine.'**
+  String get diagCompatibilityTried;
+
+  /// No description provided for @diagProtectedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'This media requires an audio disc or uses unsupported copy protection.'**
+  String get diagProtectedMedia;
+
+  /// No description provided for @diagExternalVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'The model directory or tool list confirmed the configured capability.'**
+  String get diagExternalVerified;
+
+  /// No description provided for @diagExternalIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'The service responded, but its model directory or tool list did not match the configuration.'**
+  String get diagExternalIncompatible;
+
+  /// No description provided for @diagNetworkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The source could not be reached over the current connection.'**
+  String get diagNetworkUnavailable;
+
+  /// No description provided for @diagCodecs.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected codecs'**
+  String get diagCodecs;
+
+  /// No description provided for @diagCodecIdentified.
+  ///
+  /// In en, this message translates to:
+  /// **'The file metadata identified these codecs. The playback engine still needs to verify decoding.'**
+  String get diagCodecIdentified;
 }
 
 class _AppLocalizationsDelegate

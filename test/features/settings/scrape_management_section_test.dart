@@ -99,7 +99,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('scrape-clear')));
     await tester.pumpAndSettle();
-    expect(find.text('清除全部刮削信息？'), findsOneWidget);
+    expect(find.text('清除已获取的影视资料？'), findsOneWidget);
     // Cancelling keeps everything.
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
@@ -107,13 +107,13 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('scrape-clear')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ShadButton, '清除全部刮削信息').last);
+    await tester.tap(find.widgetWithText(ShadButton, '清除已获取的影视资料').last);
     // The clear waits briefly so the progress indicator can paint.
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
     expect(library.metadata.scrapedStats(), (media: 0, bytes: 0));
     expect(find.text('0 条'), findsOneWidget);
-    expect(find.text('已清除全部刮削信息。'), findsOneWidget);
+    expect(find.text('已清除影视资料。'), findsOneWidget);
     expect(artwork.bytes, 0);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

@@ -23,6 +23,7 @@ import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
 import 'connector_download.dart';
 import 'connector_connection_details.dart';
+import 'billing_page.dart';
 import 'usage_page.dart';
 
 /// Permanent management destinations; action flows remain separate routes.
@@ -525,6 +526,18 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     onTap: () => _open(section),
   );
 
+  void _openBilling({bool fromMemberLimit = false}) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BillingPage(
+          sources: widget.sources,
+          space: sync,
+          fromMemberLimit: fromMemberLimit,
+        ),
+      ),
+    );
+  }
+
   List<Widget> _home(AppLocalizations l) {
     if (!_snapshotJoined && (sync.accountId == null || _settingUp)) {
       return [
@@ -585,6 +598,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       SettingsSection(
         title: l.spaceHomeManage,
         children: [
+          SettingsRow(
+            key: const ValueKey('space-nav-billing'),
+            snapshotPage: 'settings-billing',
+            title: l.billingTitle,
+            icon: Icons.receipt_long_outlined,
+            chevron: true,
+            onTap: _openBilling,
+          ),
           if (_canManage)
             _entry(
               'space-nav-connections',
@@ -651,7 +672,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 final owner = sync.accountId;
                 final added = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(
-                    builder: (_) => SyncSpaceApprovePage(space: sync),
+                    builder: (_) => SyncSpaceApprovePage(
+                      space: sync,
+                      openPlans: () => _openBilling(fromMemberLimit: true),
+                    ),
                   ),
                 );
                 if (added == true && mounted && sync.accountId == owner) {
@@ -1288,7 +1312,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             chevron: true,
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
-                builder: (_) => UsagePage(sources: widget.sources),
+                builder: (_) => UsagePage(
+                  sources: widget.sources,
+                  space: sync,
+                  openPlans: _openBilling,
+                ),
               ),
             ),
           ),
@@ -1436,6 +1464,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                     ? l.syncSpaceAccountConflict
                     : syncFailureText(l, _error ?? sync.error!),
               ),
+            ),
+          if ((_error ?? sync.error) == 'member_limit' && _canManage)
+            ShadButton.outline(
+              onPressed: () => _openBilling(fromMemberLimit: true),
+              child: Text(l.usageViewPlans),
             ),
           if (_sectionAllowed) ..._content(l) else Text(l.syncEmpty),
           if ({

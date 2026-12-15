@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     final add = find.byKey(const ValueKey('home-add-video-empty'));
     expect(add, findsNothing);
-    expect(find.text('这个空间还没有媒体。请联系管理员添加。'), findsOneWidget);
+    expect(find.text('空间里还没有媒体。请管理员添加。'), findsOneWidget);
     SpaceModel.debugDisplayOverride.value = const {
       'usesSpaceSession': true,
       'spaceAdmin': true,
