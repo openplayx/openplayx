@@ -2703,7 +2703,7 @@
   "spaceDevicesTitle": "Devices & watch progress",
   "spaceMediaConnections": "Media and connections",
   "spaceSharedMedia": "Shared content",
-  "spaceConnections": "Home services & remote access",
+  "spaceConnections": "Remote access",
   "spaceConnectionDetails": "Relay connection & diagnostics",
   "spaceSettingsTitle": "Space settings",
   "spaceSyncPreferences": "Sync details",
@@ -2911,7 +2911,7 @@
   "pairingDevicePrepare": "On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.",
   "pairingDeviceReview": "Check the device name and choose its viewing group. It joins only after you confirm.",
   "pairingConnectorHeading": "Connect your media services",
-  "pairingConnectorPrepare": "Open the Connector management page and generate a pairing QR code. Keep that page open.",
+  "pairingConnectorPrepare": "In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.",
   "pairingConnectorReview": "Check the Connector name before confirming. Its published media services will then be available to this Space.",
   "pairingPrepare": "Prepare on the other device",
   "pairingConfirm": "Review before confirming",
@@ -3000,7 +3000,7 @@
   "spaceHomeManage": "Manage your space",
   "spaceHomeDevicesHint": "Add phones and TVs, and keep watch progress separate",
   "spaceHomeMediaHint": "Choose media sources to share and browse shared media",
-  "spaceHomeRemoteHint": "Bind a Connector to reach home services through Relay",
+  "spaceHomeRemoteHint": "Manage home Connectors, shared services and Relay usage",
   "spaceHomeAccountHint": "Manage email, space password and recovery",
   "spaceRemotePurpose": "Reach home services while away",
   "spaceRemoteHint": "Bind your home Connector, then use the services it publishes.",
@@ -3008,7 +3008,7 @@
   "spaceConnectorMeaningHint": "Connects home services such as your NAS to this space.",
   "spaceRelayMeaning": "Relay provides the remote path",
   "spaceRelayMeaningHint": "Forwards connections between the app and Connector; the node is selected automatically.",
-  "spaceRemoteEmpty": "No home services connected yet",
+  "spaceRemoteEmpty": "No Connector bound",
   "spaceRemoteEmptyHint": "Install Connector on your home computer or NAS, then scan to bind it.",
   "spaceDiagramPhone": "Your phone",
   "spaceDiagramForward": "Remote forwarding",
@@ -3020,7 +3020,32 @@
   "spaceDiagramExamples": "Files / Media / Downloads",
   "spaceConnectorDownload": "Download and install Connector",
   "spaceConnectorDownloadStep": "1. Download and install Connector",
-  "spaceConnectorBindStep": "2. Scan to bind Connector",
+  "spaceConnectorBindStep": "2. Bind to this Space",
   "spaceConnectorDownloadFailed": "Could not open the download page. Please try again.",
-  "spaceConnectorAdd": "Add Connector"
+  "spaceConnectorAdd": "Add Connector",
+  "spaceRemoteStatusUnavailable": "Couldn’t load Connector status",
+  "spaceRemoteNoPublishedServices": "No active services",
+  "spaceRemoteServicesPublished": "Home services published",
+  "spaceRemotePublishedHint": "Test a published service from another network to check remote access.",
+  "spaceRemoteSetupTitle": "Set up a Connector",
+  "spaceRemoteInstallStepHint": "Install and start Connector on a device that stays on at home.",
+  "spaceRemoteBindStepHint": "Scan the QR code or enter the pairing code shown by Connector.",
+  "spaceRemotePublishStep": "3. Publish a service",
+  "spaceRemotePublishStepHint": "In the Connector manager, add and enable the services you want to share. Then refresh this page.",
+  "spaceRemoteHowItWorks": "How remote access works",
+  "spaceRemoteMediaAccess": "Media access",
+  "spaceRemoteMediaAccessHint": "Play from your library as usual. OpenPlayX uses a direct connection when available and Relay for published sources when needed.",
+  "spaceRemoteServiceAccess": "API / MCP access",
+  "spaceRemoteServiceAccessHint": "Open a published MCP service from External Capabilities and check its connection there.",
+  "spaceRemoteOtherServices": "Other published services",
+  "spaceRemoteConnectorStatus": "Connector status",
+  "spaceRemoteNoRelayReport": "No Relay connection reported yet.",
+  "spaceRemoteLastRelayReport": "Last Relay report {time}",
+  "@spaceRemoteLastRelayReport": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

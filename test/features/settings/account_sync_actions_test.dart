@@ -529,6 +529,13 @@ void main() {
                   'type': 'smb',
                   'status': 'enabled',
                 },
+                {
+                  'serviceId': 'service_2',
+                  'connectorId': 'connector_1',
+                  'name': 'Download tools',
+                  'type': 'mcp',
+                  'status': 'disabled',
+                },
               ],
               'nextCursor': null,
             }),
@@ -580,13 +587,18 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('Home NAS'), findsOneWidget);
-      expect(find.text('1 个服务'), findsOneWidget);
+      expect(find.text('2 个服务'), findsOneWidget);
+      expect(find.text('家中服务已发布'), findsOneWidget);
       expect(find.text('Movies'), findsNothing);
       await tester.tap(
         find.byKey(const ValueKey('sync-connector-connector_1')),
       );
       await _settle(tester);
       expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('媒体访问'), findsOneWidget);
+      expect(find.text('API / MCP 服务'), findsOneWidget);
+      expect(find.text('Download tools'), findsOneWidget);
+      expect(find.text('已停用'), findsOneWidget);
       expect(find.text('smb'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

@@ -23,7 +23,7 @@ import 'watch_group_dialog.dart';
 import 'connector_binding_page.dart';
 import 'connector_download.dart';
 import 'connector_connection_details.dart';
-import 'remote_access_diagram.dart';
+import 'usage_page.dart';
 
 /// Permanent management destinations; action flows remain separate routes.
 enum SpaceSettingsSection { overview, devices, media, connections, account }
@@ -410,137 +410,63 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     _ => '${status ?? ''}',
   };
 
-  /// Everything associated with the space: account, key, roles, resource
-  /// counts, bound Connectors and the media services they publish.
-  List<Widget> _overview(AppLocalizations l, int resourceCount) {
+  Widget _accountOverview(AppLocalizations l, int resourceCount) {
     final profile = sync.spaceProfile,
         devices = sync.devices.where((d) => d['revoked'] != true).toList(),
         admins = devices.where((d) => d['role'] == 'admin').length,
-        connectors = sync.spaceConnectors,
-        services = sync.spaceServices,
         email = sync.linkedEmail,
         keyId = profile['key_id'] ?? profile['keyId'],
         backup = profile['has_key_backup'] ?? profile['hasKeyBackup'],
         spaceId = sync.spaceId ?? profile['spaceId'] as String?;
-    String connectorName(Object? id) =>
-        connectors.where((c) => c['connectorId'] == id).firstOrNull?['name']
-            as String? ??
-        '${id ?? ''}';
-    return [
-      SettingsSection(
-        key: const ValueKey('sync-space-overview'),
-        title: l.syncSpaceOverview,
-        children: [
-          if (spaceId != null)
+    return SettingsSection(
+      key: const ValueKey('sync-space-overview'),
+      title: l.syncSpaceOverview,
+      children: [
+        if (spaceId != null)
+          SettingsRow(
+            title: l.syncSpaceId,
+            description: spaceId,
+            control: IconButton(
+              tooltip: l.refresh,
+              icon: const Icon(Icons.refresh),
+              onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
+            ),
+          ),
+        SettingsRow(
+          key: const ValueKey('sync-space-linked-email'),
+          title: l.syncSpaceLinkedEmail,
+          description: email ?? l.syncSpaceNoEmail,
+        ),
+        SettingsRow(
+          title: l.syncSpaceRoles,
+          description: l.syncSpaceRoleCounts(admins, devices.length - admins),
+          control: Text(_roleLabel(l, sync.deviceRole)),
+        ),
+        if (profile.isNotEmpty) ...[
+          SettingsRow(
+            title: l.syncSpaceE2eeKey,
+            description: keyId == null
+                ? l.syncSpaceKeyNone
+                : backup == true
+                ? l.syncSpaceKeyBackedUp
+                : l.syncSpaceKeyReady,
+          ),
+          if (profile['recoveryVersion'] case final int version
+              when version > 0)
             SettingsRow(
-              title: l.syncSpaceId,
-              description: spaceId,
-              control: IconButton(
-                tooltip: l.refresh,
-                icon: const Icon(Icons.refresh),
-                onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
-              ),
+              title: l.syncSpaceRecoveryVersion,
+              control: Text('$version'),
             ),
-          SettingsRow(
-            key: const ValueKey('sync-space-linked-email'),
-            title: l.syncSpaceLinkedEmail,
-            description: email ?? l.syncSpaceNoEmail,
-          ),
-          SettingsRow(
-            title: l.syncSpaceRoles,
-            description: l.syncSpaceRoleCounts(admins, devices.length - admins),
-            control: Text(_roleLabel(l, sync.deviceRole)),
-          ),
-          if (profile.isNotEmpty) ...[
-            SettingsRow(
-              title: l.syncSpaceE2eeKey,
-              description: keyId == null
-                  ? l.syncSpaceKeyNone
-                  : backup == true
-                  ? l.syncSpaceKeyBackedUp
-                  : l.syncSpaceKeyReady,
-            ),
-            if (profile['recoveryVersion'] case final int version
-                when version > 0)
-              SettingsRow(
-                title: l.syncSpaceRecoveryVersion,
-                control: Text('$version'),
-              ),
-          ],
-          SettingsRow(
-            title: l.syncSpaceResourceSummary,
-            description: l.syncSpaceResourceCounts(
-              sync.sourceBindings().length,
-              resourceCount,
-            ),
-          ),
         ],
-      ),
-      SettingsSection(
-        key: const ValueKey('sync-space-connectors'),
-        title: l.syncSpaceConnectors,
-        children: [
-          if (connectors.isEmpty) SettingsRow(title: l.syncSpaceNoConnectors),
-          ...connectors.map(
-            (c) => ExpansionTile(
-              key: ValueKey('sync-connector-${c['connectorId']}'),
-              title: Row(
-                children: [
-                  Expanded(
-                    child: Text(c['name'] as String? ?? '${c['connectorId']}'),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(_statusLabel(l, c['status'])),
-                ],
-              ),
-              subtitle: Text(
-                l.syncSpaceServiceCount(
-                  services
-                      .where((s) => s['connectorId'] == c['connectorId'])
-                      .length,
-                ),
-              ),
-              children: [
-                for (final service in services.where(
-                  (s) => s['connectorId'] == c['connectorId'],
-                ))
-                  SettingsRow(
-                    key: ValueKey('sync-service-${service['serviceId']}'),
-                    title:
-                        service['name'] as String? ?? '${service['serviceId']}',
-                    description: service['type'] as String?,
-                    control: Text(_statusLabel(l, service['status'])),
-                  ),
-              ],
-            ),
+        SettingsRow(
+          title: l.syncSpaceResourceSummary,
+          description: l.syncSpaceResourceCounts(
+            sync.sourceBindings().length,
+            resourceCount,
           ),
-        ],
-      ),
-      SettingsSection(
-        key: const ValueKey('sync-space-services'),
-        title: l.syncSpaceServices,
-        children: [
-          if (services.isEmpty) SettingsRow(title: l.syncSpaceNoServices),
-          ...services
-              .where(
-                (s) => !connectors.any(
-                  (c) => c['connectorId'] == s['connectorId'],
-                ),
-              )
-              .map(
-                (s) => SettingsRow(
-                  key: ValueKey('sync-service-${s['serviceId']}'),
-                  title: s['name'] as String? ?? '${s['serviceId']}',
-                  description: [
-                    if (s['type'] != null) '${s['type']}',
-                    connectorName(s['connectorId']),
-                  ].join(' · '),
-                  control: Text(_statusLabel(l, s['status'])),
-                ),
-              ),
-        ],
-      ),
-    ];
+        ),
+      ],
+    );
   }
 
   List<Map<String, dynamic>> get _resources =>
@@ -856,7 +782,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         ExpansionTile(
           key: const ValueKey('space-account-advanced'),
           title: Text(l.advanced),
-          children: [_overview(l, _resources.length).first],
+          children: [_accountOverview(l, _resources.length)],
         ),
       if (owner != null && !sync.usesSpaceSession)
         SettingsSection(
@@ -1221,73 +1147,252 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       if (_canManage) _sourcesSection(l),
       ..._resourceList(l),
     ],
-    SpaceSettingsSection.connections => [
-      Text(l.spaceRemotePurpose, style: ShadTheme.of(context).textTheme.h3),
-      const RemoteAccessDiagram(),
-      if (_canManage)
-        SettingsSection(
-          children: [
-            if (sync.spaceConnectors.isEmpty)
-              SettingsRow(
-                title: l.spaceRemoteEmpty,
-                description: l.spaceRemoteEmptyHint,
-              ),
-            if (sync.spaceConnectors.isEmpty)
-              SettingsRow(
-                key: const ValueKey('space-download-connector'),
-                title: sync.spaceConnectors.isEmpty
-                    ? l.spaceConnectorDownloadStep
-                    : l.spaceConnectorDownload,
-                icon: Icons.download_outlined,
-                control: const Icon(Icons.open_in_new, size: 18),
-                onTap: () => openConnectorDownload(context),
-              ),
-            SettingsRow(
-              key: const ValueKey('space-bind-connector'),
-              snapshotPage: 'space-bind-connector',
-              title: sync.spaceConnectors.isEmpty
-                  ? l.spaceConnectorBindStep
-                  : l.spaceConnectorAdd,
-              chevron: true,
-              onTap: () async {
-                final bound = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) => ConnectorBindingPage(space: sync),
-                  ),
-                );
-                if (bound == true && mounted) {
-                  await _run(sync.loadSpaceOverview);
-                }
-              },
-            ),
-          ],
-        ),
-      if (sync.spaceConnectors.isNotEmpty) _overview(l, _resources.length)[1],
-      if (sync.spaceServices.any(
-        (s) => !sync.spaceConnectors.any(
-          (c) => c['connectorId'] == s['connectorId'],
-        ),
-      ))
-        _overview(l, _resources.length)[2],
-      ExpansionTile(
-        key: const ValueKey('space-connection-details'),
-        title: Text(l.spaceConnectionDetails),
+    SpaceSettingsSection.connections => _connections(l),
+  };
+
+  Future<void> _bindConnector() async {
+    final owner = sync.accountId;
+    final bound = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ConnectorBindingPage(space: sync)),
+    );
+    if (bound == true && mounted && sync.accountId == owner && _canManage) {
+      await _run(sync.loadSpaceOverview);
+    }
+  }
+
+  List<Widget> _connections(AppLocalizations l) {
+    final connectors = sync.spaceConnectors;
+    final services = sync.spaceServices;
+    final hasPublishedService = services.any(
+      (service) =>
+          service['status'] == 'enabled' &&
+          connectors.any(
+            (connector) =>
+                connector['status'] == 'enabled' &&
+                connector['connectorId'] == service['connectorId'],
+          ),
+    );
+    final otherServices = services.where(
+      (service) => !connectors.any(
+        (connector) => connector['connectorId'] == service['connectorId'],
+      ),
+    );
+    final (status, hint, icon) = switch ((
+      connectors.isEmpty,
+      hasPublishedService,
+    )) {
+      (true, _) when _busy => (l.loading, null, Icons.sync),
+      (true, _) when _error != null => (
+        l.spaceRemoteStatusUnavailable,
+        null,
+        Icons.sync_problem_outlined,
+      ),
+      (true, _) => (l.spaceRemoteEmpty, null, Icons.hub_outlined),
+      (_, false) => (
+        l.spaceRemoteNoPublishedServices,
+        l.spaceRemotePublishStepHint,
+        Icons.dns_outlined,
+      ),
+      _ => (
+        l.spaceRemoteServicesPublished,
+        l.spaceRemotePublishedHint,
+        Icons.hub_outlined,
+      ),
+    };
+    return [
+      SettingsSection(
         children: [
-          if (sync.spaceConnectors.isNotEmpty)
-            SettingsRow(
-              key: const ValueKey('space-download-connector'),
-              title: l.spaceConnectorDownload,
-              control: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openConnectorDownload(context),
+          SettingsRow(
+            key: const ValueKey('space-remote-status'),
+            title: status,
+            description: hint,
+            icon: icon,
+            control: IconButton(
+              key: const ValueKey('space-refresh-connections'),
+              tooltip: l.refresh,
+              icon: const Icon(Icons.refresh),
+              onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
             ),
-          ConnectorConnectionDetails(
-            key: ValueKey(sync.accountId),
-            sources: widget.sources,
           ),
         ],
       ),
-    ],
-  };
+      if (connectors.isNotEmpty)
+        SettingsSection(
+          key: const ValueKey('sync-space-connectors'),
+          title: l.syncSpaceConnectors,
+          children: [
+            for (final connector in connectors)
+              _connectorTile(
+                l,
+                connector,
+                services
+                    .where(
+                      (service) =>
+                          service['connectorId'] == connector['connectorId'],
+                    )
+                    .toList(),
+              ),
+          ],
+        ),
+      if (otherServices.isNotEmpty)
+        SettingsSection(
+          key: const ValueKey('sync-space-services'),
+          children: _publishedServices(l, otherServices),
+        ),
+      SettingsSection(
+        title: connectors.isEmpty ? l.spaceRemoteSetupTitle : null,
+        children: [
+          if (connectors.isEmpty)
+            SettingsRow(
+              key: const ValueKey('space-download-connector'),
+              title: l.spaceConnectorDownloadStep,
+              description: l.spaceRemoteInstallStepHint,
+              icon: Icons.download_outlined,
+              control: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => openConnectorDownload(context),
+            ),
+          SettingsRow(
+            key: const ValueKey('space-bind-connector'),
+            snapshotPage: 'space-bind-connector',
+            title: connectors.isEmpty
+                ? l.spaceConnectorBindStep
+                : l.spaceConnectorAdd,
+            description: connectors.isEmpty ? l.spaceRemoteBindStepHint : null,
+            icon: Icons.qr_code_scanner,
+            chevron: true,
+            onTap: _busy ? null : _bindConnector,
+          ),
+          if (connectors.isEmpty)
+            SettingsRow(
+              title: l.spaceRemotePublishStep,
+              description: l.spaceRemotePublishStepHint,
+              icon: Icons.playlist_add,
+            ),
+        ],
+      ),
+      SettingsSection(
+        children: [
+          SettingsRow(
+            key: const ValueKey('space-relay-usage'),
+            snapshotPage: 'billing-usage',
+            title: l.usageTitle,
+            description: l.usageScope,
+            icon: Icons.data_usage_outlined,
+            chevron: true,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => UsagePage(sources: widget.sources),
+              ),
+            ),
+          ),
+          ExpansionTile(
+            key: const ValueKey('space-connection-details'),
+            leading: const Icon(Icons.monitor_heart_outlined),
+            title: Text(l.spaceConnectionDetails),
+            children: [
+              if (connectors.isNotEmpty)
+                SettingsRow(
+                  key: const ValueKey('space-download-connector'),
+                  title: l.spaceConnectorDownload,
+                  control: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openConnectorDownload(context),
+                ),
+              ConnectorConnectionDetails(
+                key: ValueKey(sync.accountId),
+                sources: widget.sources,
+              ),
+            ],
+          ),
+        ],
+      ),
+      ExpansionTile(
+        title: Text(l.spaceRemoteHowItWorks),
+        children: [
+          SettingsRow(
+            title: l.spaceRemoteMediaAccess,
+            description: l.spaceRemoteMediaAccessHint,
+            icon: Icons.video_library_outlined,
+          ),
+          SettingsRow(
+            title: l.spaceRemoteServiceAccess,
+            description: l.spaceRemoteServiceAccessHint,
+            icon: Icons.extension_outlined,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _connectorTile(
+    AppLocalizations l,
+    Map<String, dynamic> connector,
+    List<Map<String, dynamic>> services,
+  ) {
+    final observedAt = connector['activeNodeAt'];
+    return ExpansionTile(
+      key: ValueKey("sync-connector-${connector['connectorId']}"),
+      title: Text(
+        connector['name'] as String? ?? "${connector['connectorId']}",
+      ),
+      subtitle: Text(l.syncSpaceServiceCount(services.length)),
+      children: [
+        SettingsRow(
+          title: l.spaceRemoteConnectorStatus,
+          description: observedAt == null
+              ? l.spaceRemoteNoRelayReport
+              : l.spaceRemoteLastRelayReport(_localTime(context, observedAt)),
+          control: Text(_statusLabel(l, connector['status'])),
+        ),
+        if (services.isEmpty)
+          SettingsRow(
+            title: l.spaceRemoteNoPublishedServices,
+            description: l.spaceRemotePublishStepHint,
+          ),
+        ..._publishedServices(l, services),
+      ],
+    );
+  }
+
+  List<Widget> _publishedServices(
+    AppLocalizations l,
+    Iterable<Map<String, dynamic>> services,
+  ) {
+    final bySection = <String, List<Map<String, dynamic>>>{};
+    for (final service in services) {
+      final section = switch (service['type']) {
+        'mcp' => l.spaceRemoteServiceAccess,
+        'smb' ||
+        'jellyfin' ||
+        'emby' ||
+        'webdav' ||
+        'plex' ||
+        'sftp' => l.spaceRemoteMediaAccess,
+        _ => l.spaceRemoteOtherServices,
+      };
+      (bySection[section] ??= []).add(service);
+    }
+    return [
+      for (final section in [
+        l.spaceRemoteMediaAccess,
+        l.spaceRemoteServiceAccess,
+        l.spaceRemoteOtherServices,
+      ])
+        if (bySection[section] case final items?)
+          SettingsSection(
+            title: section,
+            children: [
+              for (final service in items)
+                SettingsRow(
+                  key: ValueKey("sync-service-${service['serviceId']}"),
+                  title:
+                      service['name'] as String? ?? "${service['serviceId']}",
+                  description: service['type'] as String?,
+                  control: Text(_statusLabel(l, service['status'])),
+                ),
+            ],
+          ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -724,10 +724,7 @@ void main() {
       await mount(home(), push: false);
       await shot('42-space-home-clear-actions');
       await tapKey('space-nav-connections');
-      expect(
-        find.byKey(const ValueKey('space-remote-diagram')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('space-remote-status')), findsOneWidget);
       await shot('43-home-services-first-setup');
       model.withHomeServices = true;
       await mount(home(SpaceSettingsSection.connections));

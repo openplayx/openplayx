@@ -95,7 +95,6 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
       return m == null ? null : c.productFor(m)?.price;
     }
 
-    // The only way into Usage: it belongs to the plan the account is on.
     void openUsage() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => UsagePage(sources: widget.sources),

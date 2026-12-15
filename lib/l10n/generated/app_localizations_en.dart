@@ -5906,7 +5906,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSharedMedia => 'Shared content';
 
   @override
-  String get spaceConnections => 'Home services & remote access';
+  String get spaceConnections => 'Remote access';
 
   @override
   String get spaceConnectionDetails => 'Relay connection & diagnostics';
@@ -6321,7 +6321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'Open the Connector management page and generate a pairing QR code. Keep that page open.';
+      'In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.';
 
   @override
   String get pairingConnectorReview =>
@@ -6585,7 +6585,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceHomeRemoteHint =>
-      'Bind a Connector to reach home services through Relay';
+      'Manage home Connectors, shared services and Relay usage';
 
   @override
   String get spaceHomeAccountHint =>
@@ -6614,7 +6614,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forwards connections between the app and Connector; the node is selected automatically.';
 
   @override
-  String get spaceRemoteEmpty => 'No home services connected yet';
+  String get spaceRemoteEmpty => 'No Connector bound';
 
   @override
   String get spaceRemoteEmptyHint =>
@@ -6652,7 +6652,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceConnectorDownloadStep => '1. Download and install Connector';
 
   @override
-  String get spaceConnectorBindStep => '2. Scan to bind Connector';
+  String get spaceConnectorBindStep => '2. Bind to this Space';
 
   @override
   String get spaceConnectorDownloadFailed =>
@@ -6660,4 +6660,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceConnectorAdd => 'Add Connector';
+
+  @override
+  String get spaceRemoteStatusUnavailable => 'Couldn’t load Connector status';
+
+  @override
+  String get spaceRemoteNoPublishedServices => 'No active services';
+
+  @override
+  String get spaceRemoteServicesPublished => 'Home services published';
+
+  @override
+  String get spaceRemotePublishedHint =>
+      'Test a published service from another network to check remote access.';
+
+  @override
+  String get spaceRemoteSetupTitle => 'Set up a Connector';
+
+  @override
+  String get spaceRemoteInstallStepHint =>
+      'Install and start Connector on a device that stays on at home.';
+
+  @override
+  String get spaceRemoteBindStepHint =>
+      'Scan the QR code or enter the pairing code shown by Connector.';
+
+  @override
+  String get spaceRemotePublishStep => '3. Publish a service';
+
+  @override
+  String get spaceRemotePublishStepHint =>
+      'In the Connector manager, add and enable the services you want to share. Then refresh this page.';
+
+  @override
+  String get spaceRemoteHowItWorks => 'How remote access works';
+
+  @override
+  String get spaceRemoteMediaAccess => 'Media access';
+
+  @override
+  String get spaceRemoteMediaAccessHint =>
+      'Play from your library as usual. OpenPlayX uses a direct connection when available and Relay for published sources when needed.';
+
+  @override
+  String get spaceRemoteServiceAccess => 'API / MCP access';
+
+  @override
+  String get spaceRemoteServiceAccessHint =>
+      'Open a published MCP service from External Capabilities and check its connection there.';
+
+  @override
+  String get spaceRemoteOtherServices => 'Other published services';
+
+  @override
+  String get spaceRemoteConnectorStatus => 'Connector status';
+
+  @override
+  String get spaceRemoteNoRelayReport => 'No Relay connection reported yet.';
+
+  @override
+  String spaceRemoteLastRelayReport(String time) {
+    return 'Last Relay report $time';
+  }
 }

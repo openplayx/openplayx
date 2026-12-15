@@ -10500,7 +10500,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceConnections.
   ///
   /// In en, this message translates to:
-  /// **'Home services & remote access'**
+  /// **'Remote access'**
   String get spaceConnections;
 
   /// No description provided for @spaceConnectionDetails.
@@ -11232,7 +11232,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingConnectorPrepare.
   ///
   /// In en, this message translates to:
-  /// **'Open the Connector management page and generate a pairing QR code. Keep that page open.'**
+  /// **'In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.'**
   String get pairingConnectorPrepare;
 
   /// No description provided for @pairingConnectorReview.
@@ -11706,7 +11706,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceHomeRemoteHint.
   ///
   /// In en, this message translates to:
-  /// **'Bind a Connector to reach home services through Relay'**
+  /// **'Manage home Connectors, shared services and Relay usage'**
   String get spaceHomeRemoteHint;
 
   /// No description provided for @spaceHomeAccountHint.
@@ -11754,7 +11754,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceRemoteEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No home services connected yet'**
+  /// **'No Connector bound'**
   String get spaceRemoteEmpty;
 
   /// No description provided for @spaceRemoteEmptyHint.
@@ -11826,7 +11826,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceConnectorBindStep.
   ///
   /// In en, this message translates to:
-  /// **'2. Scan to bind Connector'**
+  /// **'2. Bind to this Space'**
   String get spaceConnectorBindStep;
 
   /// No description provided for @spaceConnectorDownloadFailed.
@@ -11840,6 +11840,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add Connector'**
   String get spaceConnectorAdd;
+
+  /// No description provided for @spaceRemoteStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load Connector status'**
+  String get spaceRemoteStatusUnavailable;
+
+  /// No description provided for @spaceRemoteNoPublishedServices.
+  ///
+  /// In en, this message translates to:
+  /// **'No active services'**
+  String get spaceRemoteNoPublishedServices;
+
+  /// No description provided for @spaceRemoteServicesPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Home services published'**
+  String get spaceRemoteServicesPublished;
+
+  /// No description provided for @spaceRemotePublishedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Test a published service from another network to check remote access.'**
+  String get spaceRemotePublishedHint;
+
+  /// No description provided for @spaceRemoteSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a Connector'**
+  String get spaceRemoteSetupTitle;
+
+  /// No description provided for @spaceRemoteInstallStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and start Connector on a device that stays on at home.'**
+  String get spaceRemoteInstallStepHint;
+
+  /// No description provided for @spaceRemoteBindStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code or enter the pairing code shown by Connector.'**
+  String get spaceRemoteBindStepHint;
+
+  /// No description provided for @spaceRemotePublishStep.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Publish a service'**
+  String get spaceRemotePublishStep;
+
+  /// No description provided for @spaceRemotePublishStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In the Connector manager, add and enable the services you want to share. Then refresh this page.'**
+  String get spaceRemotePublishStepHint;
+
+  /// No description provided for @spaceRemoteHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How remote access works'**
+  String get spaceRemoteHowItWorks;
+
+  /// No description provided for @spaceRemoteMediaAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Media access'**
+  String get spaceRemoteMediaAccess;
+
+  /// No description provided for @spaceRemoteMediaAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from your library as usual. OpenPlayX uses a direct connection when available and Relay for published sources when needed.'**
+  String get spaceRemoteMediaAccessHint;
+
+  /// No description provided for @spaceRemoteServiceAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'API / MCP access'**
+  String get spaceRemoteServiceAccess;
+
+  /// No description provided for @spaceRemoteServiceAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a published MCP service from External Capabilities and check its connection there.'**
+  String get spaceRemoteServiceAccessHint;
+
+  /// No description provided for @spaceRemoteOtherServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Other published services'**
+  String get spaceRemoteOtherServices;
+
+  /// No description provided for @spaceRemoteConnectorStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Connector status'**
+  String get spaceRemoteConnectorStatus;
+
+  /// No description provided for @spaceRemoteNoRelayReport.
+  ///
+  /// In en, this message translates to:
+  /// **'No Relay connection reported yet.'**
+  String get spaceRemoteNoRelayReport;
+
+  /// No description provided for @spaceRemoteLastRelayReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Relay report {time}'**
+  String spaceRemoteLastRelayReport(String time);
 }
 
 class _AppLocalizationsDelegate

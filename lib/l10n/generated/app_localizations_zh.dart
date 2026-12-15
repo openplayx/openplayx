@@ -5486,7 +5486,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => '家中服务与远程访问';
+  String get spaceConnections => '远程访问';
 
   @override
   String get spaceConnectionDetails => 'Relay 连接与诊断';
@@ -5877,7 +5877,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingConnectorHeading => '连接你的媒体服务';
 
   @override
-  String get pairingConnectorPrepare => '打开 Connector 管理页面，生成配对二维码，并保持该页面打开。';
+  String get pairingConnectorPrepare =>
+      '在 Connector 管理页打开「设置 → 空间绑定 → 生成配对码」，并保持配对码显示。';
 
   @override
   String get pairingConnectorReview =>
@@ -6125,7 +6126,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
 
   @override
-  String get spaceHomeRemoteHint => '绑定 Connector，通过 Relay 在外访问家中服务';
+  String get spaceHomeRemoteHint => '管理家中 Connector、已发布服务和中继用量';
 
   @override
   String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
@@ -6149,7 +6150,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceRelayMeaningHint => '在 App 和 Connector 之间转发连接，节点自动选择。';
 
   @override
-  String get spaceRemoteEmpty => '还没有连接家中的服务';
+  String get spaceRemoteEmpty => '尚未绑定 Connector';
 
   @override
   String get spaceRemoteEmptyHint => '先在家中电脑或 NAS 安装 Connector，再扫码绑定。';
@@ -6186,13 +6187,70 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceConnectorDownloadStep => '1. 下载并安装 Connector';
 
   @override
-  String get spaceConnectorBindStep => '2. 扫码绑定 Connector';
+  String get spaceConnectorBindStep => '2. 绑定到此空间';
 
   @override
   String get spaceConnectorDownloadFailed => '无法打开下载页面，请稍后重试。';
 
   @override
   String get spaceConnectorAdd => '添加 Connector';
+
+  @override
+  String get spaceRemoteStatusUnavailable => '无法获取 Connector 状态';
+
+  @override
+  String get spaceRemoteNoPublishedServices => '暂无启用的服务';
+
+  @override
+  String get spaceRemoteServicesPublished => '家中服务已发布';
+
+  @override
+  String get spaceRemotePublishedHint => '可切换到外部网络试用已发布的服务，确认远程访问。';
+
+  @override
+  String get spaceRemoteSetupTitle => '设置 Connector';
+
+  @override
+  String get spaceRemoteInstallStepHint => '在家中常开的设备上安装并启动 Connector。';
+
+  @override
+  String get spaceRemoteBindStepHint => '扫描 Connector 显示的二维码，或输入配对码。';
+
+  @override
+  String get spaceRemotePublishStep => '3. 发布服务';
+
+  @override
+  String get spaceRemotePublishStepHint => '在 Connector 管理页添加并启用要共享的服务，然后刷新此页。';
+
+  @override
+  String get spaceRemoteHowItWorks => '如何使用远程访问';
+
+  @override
+  String get spaceRemoteMediaAccess => '媒体访问';
+
+  @override
+  String get spaceRemoteMediaAccessHint =>
+      '照常从媒体库播放。可直连时优先直连，需要时通过 Relay 访问已发布的媒体源。';
+
+  @override
+  String get spaceRemoteServiceAccess => 'API / MCP 服务';
+
+  @override
+  String get spaceRemoteServiceAccessHint => '在「外部能力」中添加已发布的 MCP 服务，并在那里检查连接。';
+
+  @override
+  String get spaceRemoteOtherServices => '其他已发布服务';
+
+  @override
+  String get spaceRemoteConnectorStatus => 'Connector 状态';
+
+  @override
+  String get spaceRemoteNoRelayReport => '尚无 Relay 连接报告。';
+
+  @override
+  String spaceRemoteLastRelayReport(String time) {
+    return '最近一次 Relay 报告于 $time';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11676,7 +11734,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSharedMedia => '共享内容';
 
   @override
-  String get spaceConnections => '家中服务与远程访问';
+  String get spaceConnections => '远程访问';
 
   @override
   String get spaceConnectionDetails => 'Relay 连接与诊断';
@@ -12067,7 +12125,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get pairingConnectorHeading => '连接你的媒体服务';
 
   @override
-  String get pairingConnectorPrepare => '打开 Connector 管理页面，生成配对二维码，并保持该页面打开。';
+  String get pairingConnectorPrepare =>
+      '在 Connector 管理页打开「设置 → 空间绑定 → 生成配对码」，并保持配对码显示。';
 
   @override
   String get pairingConnectorReview =>
@@ -12315,7 +12374,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
 
   @override
-  String get spaceHomeRemoteHint => '绑定 Connector，通过 Relay 在外访问家中服务';
+  String get spaceHomeRemoteHint => '管理家中 Connector、已发布服务和中继用量';
 
   @override
   String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
@@ -12339,7 +12398,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceRelayMeaningHint => '在 App 和 Connector 之间转发连接，节点自动选择。';
 
   @override
-  String get spaceRemoteEmpty => '还没有连接家中的服务';
+  String get spaceRemoteEmpty => '尚未绑定 Connector';
 
   @override
   String get spaceRemoteEmptyHint => '先在家中电脑或 NAS 安装 Connector，再扫码绑定。';
@@ -12376,13 +12435,70 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceConnectorDownloadStep => '1. 下载并安装 Connector';
 
   @override
-  String get spaceConnectorBindStep => '2. 扫码绑定 Connector';
+  String get spaceConnectorBindStep => '2. 绑定到此空间';
 
   @override
   String get spaceConnectorDownloadFailed => '无法打开下载页面，请稍后重试。';
 
   @override
   String get spaceConnectorAdd => '添加 Connector';
+
+  @override
+  String get spaceRemoteStatusUnavailable => '无法获取 Connector 状态';
+
+  @override
+  String get spaceRemoteNoPublishedServices => '暂无启用的服务';
+
+  @override
+  String get spaceRemoteServicesPublished => '家中服务已发布';
+
+  @override
+  String get spaceRemotePublishedHint => '可切换到外部网络试用已发布的服务，确认远程访问。';
+
+  @override
+  String get spaceRemoteSetupTitle => '设置 Connector';
+
+  @override
+  String get spaceRemoteInstallStepHint => '在家中常开的设备上安装并启动 Connector。';
+
+  @override
+  String get spaceRemoteBindStepHint => '扫描 Connector 显示的二维码，或输入配对码。';
+
+  @override
+  String get spaceRemotePublishStep => '3. 发布服务';
+
+  @override
+  String get spaceRemotePublishStepHint => '在 Connector 管理页添加并启用要共享的服务，然后刷新此页。';
+
+  @override
+  String get spaceRemoteHowItWorks => '如何使用远程访问';
+
+  @override
+  String get spaceRemoteMediaAccess => '媒体访问';
+
+  @override
+  String get spaceRemoteMediaAccessHint =>
+      '照常从媒体库播放。可直连时优先直连，需要时通过 Relay 访问已发布的媒体源。';
+
+  @override
+  String get spaceRemoteServiceAccess => 'API / MCP 服务';
+
+  @override
+  String get spaceRemoteServiceAccessHint => '在「外部能力」中添加已发布的 MCP 服务，并在那里检查连接。';
+
+  @override
+  String get spaceRemoteOtherServices => '其他已发布服务';
+
+  @override
+  String get spaceRemoteConnectorStatus => 'Connector 状态';
+
+  @override
+  String get spaceRemoteNoRelayReport => '尚无 Relay 连接报告。';
+
+  @override
+  String spaceRemoteLastRelayReport(String time) {
+    return '最近一次 Relay 报告于 $time';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17867,7 +17983,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceSharedMedia => '共享內容';
 
   @override
-  String get spaceConnections => '連線管理';
+  String get spaceConnections => '遠端存取';
 
   @override
   String get spaceConnectionDetails => '連線詳情與診斷';
@@ -18258,7 +18374,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingConnectorHeading => '連接你的媒體服務';
 
   @override
-  String get pairingConnectorPrepare => '開啟 Connector 管理頁面，產生配對 QR 碼，並保持該頁面開啟。';
+  String get pairingConnectorPrepare =>
+      '在 Connector 管理頁開啟「設定 → 空間綁定 → 產生配對碼」，並保持配對碼顯示。';
 
   @override
   String get pairingConnectorReview =>
@@ -18302,6 +18419,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get accountDeleteConfirmAction => '確認永久刪除';
 
   @override
+  String get spaceHomeRemoteHint => '管理家中 Connector、已發佈服務和中繼用量';
+
+  @override
+  String get spaceRemoteEmpty => '尚未綁定 Connector';
+
+  @override
   String get spaceRemoteEmptyHint => '先在家中電腦或 NAS 安裝 Connector，再掃碼綁定。';
 
   @override
@@ -18314,11 +18437,69 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceConnectorDownloadStep => '1. 下載並安裝 Connector';
 
   @override
-  String get spaceConnectorBindStep => '2. 掃碼綁定 Connector';
+  String get spaceConnectorBindStep => '2. 綁定到此空間';
 
   @override
   String get spaceConnectorDownloadFailed => '無法開啟下載頁面，請稍後重試。';
 
   @override
   String get spaceConnectorAdd => '新增 Connector';
+
+  @override
+  String get spaceRemoteStatusUnavailable => '無法取得 Connector 狀態';
+
+  @override
+  String get spaceRemoteNoPublishedServices => '暫無啟用的服務';
+
+  @override
+  String get spaceRemoteServicesPublished => '家中服務已發佈';
+
+  @override
+  String get spaceRemotePublishedHint => '可切換到外部網路試用已發佈的服務，確認遠端存取。';
+
+  @override
+  String get spaceRemoteSetupTitle => '設定 Connector';
+
+  @override
+  String get spaceRemoteInstallStepHint => '在家中常開的裝置上安裝並啟動 Connector。';
+
+  @override
+  String get spaceRemoteBindStepHint => '掃描 Connector 顯示的 QR 碼，或輸入配對碼。';
+
+  @override
+  String get spaceRemotePublishStep => '3. 發佈服務';
+
+  @override
+  String get spaceRemotePublishStepHint =>
+      '在 Connector 管理頁新增並啟用要共享的服務，然後重新整理此頁。';
+
+  @override
+  String get spaceRemoteHowItWorks => '如何使用遠端存取';
+
+  @override
+  String get spaceRemoteMediaAccess => '媒體存取';
+
+  @override
+  String get spaceRemoteMediaAccessHint =>
+      '照常從媒體庫播放。可直連時優先直連，需要時透過 Relay 存取已發佈的媒體來源。';
+
+  @override
+  String get spaceRemoteServiceAccess => 'API / MCP 服務';
+
+  @override
+  String get spaceRemoteServiceAccessHint => '在「外部能力」中新增已發佈的 MCP 服務，並在該處檢查連線。';
+
+  @override
+  String get spaceRemoteOtherServices => '其他已發佈服務';
+
+  @override
+  String get spaceRemoteConnectorStatus => 'Connector 狀態';
+
+  @override
+  String get spaceRemoteNoRelayReport => '尚無 Relay 連線回報。';
+
+  @override
+  String spaceRemoteLastRelayReport(String time) {
+    return '最近一次 Relay 回報於 $time';
+  }
 }
