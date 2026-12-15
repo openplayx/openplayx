@@ -86,6 +86,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutDescription => 'Your media. A quieter place to play.';
 
   @override
+  String get aboutWebsite => 'Official website';
+
+  @override
+  String get aboutWebsiteOpenFailed => 'Could not open the OpenPlayX website.';
+
+  @override
   String get retry => 'Retry';
 
   @override
@@ -2762,6 +2768,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get extConfigureFooter =>
       'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.';
+
+  @override
+  String get extOfficialProviders => 'Official providers';
+
+  @override
+  String get extOfficialTvmaze =>
+      'Search TV shows and upcoming episodes. Queries go directly to TVmaze.';
+
+  @override
+  String get extOfficialAnilist =>
+      'Search public anime information. Queries go directly to AniList.';
+
+  @override
+  String get extOfficialTavily =>
+      'Search the web with your own Tavily key and quota.';
+
+  @override
+  String get extOfficialEnable => 'Enable';
+
+  @override
+  String get extOfficialConnectTavily => 'Connect Tavily';
+
+  @override
+  String get extOfficialGetKey => 'Get an API key';
+
+  @override
+  String get extOfficialKey => 'Tavily API key';
+
+  @override
+  String get extOfficialKeyNotice =>
+      'The key stays in memory until you quit the app. Verification sends one search to Tavily and may use your quota.';
+
+  @override
+  String get extOfficialVerify => 'Verify and connect';
+
+  @override
+  String get extOfficialQuota =>
+      'The provider’s request limit or quota has been reached. Try again later.';
+
+  @override
+  String get extOfficialUpdateKey => 'Update API key';
+
+  @override
+  String get extOfficialEnableTvmaze => 'Enable TVmaze';
+
+  @override
+  String get extOfficialEnableAnilist => 'Enable AniList';
+
+  @override
+  String get extOfficialSearchTvmaze => 'Search TVmaze';
+
+  @override
+  String get extOfficialSearchAnilist => 'Search AniList';
+
+  @override
+  String get extOfficialSearchTavily => 'Search Tavily';
 
   @override
   String get extPresets => 'Included with OpenPlayX';
@@ -6662,6 +6724,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceConnectorAdd => 'Add Connector';
 
   @override
+  String get spaceAddDeviceHint => 'Scan the QR code shown on the new device.';
+
+  @override
+  String get spaceReviewDevice => 'Review device';
+
+  @override
+  String get spaceDeviceGroupQuestion => 'Which group should this device use?';
+
+  @override
+  String get spaceDeviceNewGroup => 'Create a watch group';
+
+  @override
+  String get spaceDeviceConfirm => 'Confirm and add device';
+
+  @override
+  String get spaceDeviceApproved =>
+      'Device approved. It will join automatically.';
+
+  @override
+  String get syncSpaceJoining => 'Approval received. Setting up this device…';
+
+  @override
+  String get spacePairingUnavailable =>
+      'This request is no longer available. Ask the new device for a fresh code.';
+
+  @override
+  String get spacePairingKeyMismatch =>
+      'The QR code and request do not match. Ask the new device for a fresh code.';
+
+  @override
   String get spaceRemoteStatusUnavailable => 'Couldn’t load Connector status';
 
   @override
@@ -6722,34 +6814,4 @@ class AppLocalizationsEn extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return 'Last Relay report $time';
   }
-
-  @override
-  String get spaceAddDeviceHint => 'Scan the QR code shown on the new device.';
-
-  @override
-  String get spaceReviewDevice => 'Review device';
-
-  @override
-  String get spaceDeviceGroupQuestion => 'Which group should this device use?';
-
-  @override
-  String get spaceDeviceNewGroup => 'Create a watch group';
-
-  @override
-  String get spaceDeviceConfirm => 'Confirm and add device';
-
-  @override
-  String get spaceDeviceApproved =>
-      'Device approved. It will join automatically.';
-
-  @override
-  String get syncSpaceJoining => 'Approval received. Setting up this device…';
-
-  @override
-  String get spacePairingUnavailable =>
-      'This request is no longer available. Ask the new device for a fresh code.';
-
-  @override
-  String get spacePairingKeyMismatch =>
-      'The QR code and request do not match. Ask the new device for a fresh code.';
 }

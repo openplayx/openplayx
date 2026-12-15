@@ -134,6 +134,9 @@ class ExternalServiceRegistry {
 
   final Database db;
   List<ExternalService> services = const [];
+  // A user-supplied API key for the preview stays in memory for this run.
+  final _sessionServices = <String, ExternalService>{};
+  final _sessionTokens = <String, String>{};
   bool loaded = false;
   final changes = StreamController<void>.broadcast();
 
@@ -150,6 +153,7 @@ class ExternalServiceRegistry {
       'SELECT * FROM external_services ORDER BY created, id',
     ))
       _row(r),
+    ..._sessionServices.values,
   ];
 
   static ExternalService _row(Row r) => ExternalService(
@@ -219,13 +223,24 @@ class ExternalServiceRegistry {
     changes.add(null);
   }
 
+  Future<void> saveForSession(ExternalService service, String token) async {
+    if (!loaded) await load();
+    _sessionServices[service.id] = service;
+    _sessionTokens[service.id] = token;
+    _reload();
+    changes.add(null);
+  }
+
   Future<String?> token(String id) async =>
+      _sessionTokens[id] ??
       db.select('SELECT token FROM external_services WHERE id=?', [
             id,
           ]).firstOrNull?['token']
           as String?;
 
   Future<void> remove(String id) async {
+    _sessionServices.remove(id);
+    _sessionTokens.remove(id);
     db.execute('DELETE FROM external_services WHERE id=?', [id]);
     _reload();
     changes.add(null);

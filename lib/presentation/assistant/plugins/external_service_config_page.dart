@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../assistant/plugins/external/external_presets.dart';
 import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
+import '../../../assistant/plugins/external/official_provider.dart';
+import 'official_provider_dialog.dart';
 import '../../shared/adaptive/app_page.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/forms/form_actions.dart';
@@ -90,6 +92,18 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
         _added(preset);
       });
 
+  Future<void> _configureOfficial(OfficialProvider provider) async {
+    if (provider.needsKey) {
+      final saved = await showTavilyKeyDialog(context, widget.setup);
+      if (saved != null) _added(saved);
+      return;
+    }
+    await _run(appStrings.extConnecting, () async {
+      final saved = await widget.setup.connectOfficial(provider);
+      _added(saved);
+    });
+  }
+
   void _added(ExternalService service) {
     if (!mounted) return;
     showAppToast(
@@ -132,6 +146,9 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
     final l = AppLocalizations.of(context);
     final probe = _probe;
     final presets = ExternalPresets.missing(widget.setup.registry);
+    final providers = OfficialProvider.values.where(
+      (provider) => widget.setup.registry.get(provider.id) == null,
+    );
     return AppPage(
       pageContext: const PageContextData(
         pageType: 'external_service_configuration',
@@ -139,6 +156,29 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
       title: Text(l.extConfigureTitle),
       body: SettingsListView(
         children: [
+          if (providers.isNotEmpty)
+            SettingsSection(
+              title: l.extOfficialProviders,
+              children: [
+                for (final provider in providers)
+                  SettingsRow(
+                    key: ValueKey('external-${provider.id}'),
+                    title: provider.label,
+                    description: switch (provider) {
+                      OfficialProvider.tvmaze => l.extOfficialTvmaze,
+                      OfficialProvider.anilist => l.extOfficialAnilist,
+                      OfficialProvider.tavily => l.extOfficialTavily,
+                    },
+                    control: Text(
+                      provider.needsKey
+                          ? l.extOfficialConnectTavily
+                          : l.extOfficialEnable,
+                    ),
+                    onTap: _busy ? null : () => _configureOfficial(provider),
+                  ),
+              ],
+            ),
+          if (_error != null) AppAlert.error(title: _error!),
           if (presets.isNotEmpty)
             SettingsSection(
               key: const ValueKey('external-presets'),
@@ -190,11 +230,7 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
           // Connecting is the commit until the service is identified; then
           // saving is.
           FormActions(
-            status: _busy
-                ? FormStatus.busy(_busyLabel!)
-                : _error == null
-                ? FormStatus.idle
-                : FormStatus.error(_error!),
+            status: _busy ? FormStatus.busy(_busyLabel!) : FormStatus.idle,
             [
               if (probe == null)
                 FormAction.primary(

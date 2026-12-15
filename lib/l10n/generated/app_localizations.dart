@@ -250,6 +250,18 @@ abstract class AppLocalizations {
   /// **'Your media. A quieter place to play.'**
   String get aboutDescription;
 
+  /// No description provided for @aboutWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Official website'**
+  String get aboutWebsite;
+
+  /// No description provided for @aboutWebsiteOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the OpenPlayX website.'**
+  String get aboutWebsiteOpenFailed;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
@@ -5000,6 +5012,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.'**
   String get extConfigureFooter;
+
+  /// No description provided for @extOfficialProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Official providers'**
+  String get extOfficialProviders;
+
+  /// No description provided for @extOfficialTvmaze.
+  ///
+  /// In en, this message translates to:
+  /// **'Search TV shows and upcoming episodes. Queries go directly to TVmaze.'**
+  String get extOfficialTvmaze;
+
+  /// No description provided for @extOfficialAnilist.
+  ///
+  /// In en, this message translates to:
+  /// **'Search public anime information. Queries go directly to AniList.'**
+  String get extOfficialAnilist;
+
+  /// No description provided for @extOfficialTavily.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the web with your own Tavily key and quota.'**
+  String get extOfficialTavily;
+
+  /// No description provided for @extOfficialEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get extOfficialEnable;
+
+  /// No description provided for @extOfficialConnectTavily.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Tavily'**
+  String get extOfficialConnectTavily;
+
+  /// No description provided for @extOfficialGetKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Get an API key'**
+  String get extOfficialGetKey;
+
+  /// No description provided for @extOfficialKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Tavily API key'**
+  String get extOfficialKey;
+
+  /// No description provided for @extOfficialKeyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The key stays in memory until you quit the app. Verification sends one search to Tavily and may use your quota.'**
+  String get extOfficialKeyNotice;
+
+  /// No description provided for @extOfficialVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and connect'**
+  String get extOfficialVerify;
+
+  /// No description provided for @extOfficialQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider’s request limit or quota has been reached. Try again later.'**
+  String get extOfficialQuota;
+
+  /// No description provided for @extOfficialUpdateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Update API key'**
+  String get extOfficialUpdateKey;
+
+  /// No description provided for @extOfficialEnableTvmaze.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable TVmaze'**
+  String get extOfficialEnableTvmaze;
+
+  /// No description provided for @extOfficialEnableAnilist.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable AniList'**
+  String get extOfficialEnableAnilist;
+
+  /// No description provided for @extOfficialSearchTvmaze.
+  ///
+  /// In en, this message translates to:
+  /// **'Search TVmaze'**
+  String get extOfficialSearchTvmaze;
+
+  /// No description provided for @extOfficialSearchAnilist.
+  ///
+  /// In en, this message translates to:
+  /// **'Search AniList'**
+  String get extOfficialSearchAnilist;
+
+  /// No description provided for @extOfficialSearchTavily.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Tavily'**
+  String get extOfficialSearchTavily;
 
   /// No description provided for @extPresets.
   ///
@@ -11841,6 +11955,60 @@ abstract class AppLocalizations {
   /// **'Add Connector'**
   String get spaceConnectorAdd;
 
+  /// No description provided for @spaceAddDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code shown on the new device.'**
+  String get spaceAddDeviceHint;
+
+  /// No description provided for @spaceReviewDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Review device'**
+  String get spaceReviewDevice;
+
+  /// No description provided for @spaceDeviceGroupQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which group should this device use?'**
+  String get spaceDeviceGroupQuestion;
+
+  /// No description provided for @spaceDeviceNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a watch group'**
+  String get spaceDeviceNewGroup;
+
+  /// No description provided for @spaceDeviceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and add device'**
+  String get spaceDeviceConfirm;
+
+  /// No description provided for @spaceDeviceApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Device approved. It will join automatically.'**
+  String get spaceDeviceApproved;
+
+  /// No description provided for @syncSpaceJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval received. Setting up this device…'**
+  String get syncSpaceJoining;
+
+  /// No description provided for @spacePairingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer available. Ask the new device for a fresh code.'**
+  String get spacePairingUnavailable;
+
+  /// No description provided for @spacePairingKeyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR code and request do not match. Ask the new device for a fresh code.'**
+  String get spacePairingKeyMismatch;
+
   /// No description provided for @spaceRemoteStatusUnavailable.
   ///
   /// In en, this message translates to:
@@ -11948,60 +12116,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last Relay report {time}'**
   String spaceRemoteLastRelayReport(String time);
-
-  /// No description provided for @spaceAddDeviceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan the QR code shown on the new device.'**
-  String get spaceAddDeviceHint;
-
-  /// No description provided for @spaceReviewDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Review device'**
-  String get spaceReviewDevice;
-
-  /// No description provided for @spaceDeviceGroupQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Which group should this device use?'**
-  String get spaceDeviceGroupQuestion;
-
-  /// No description provided for @spaceDeviceNewGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a watch group'**
-  String get spaceDeviceNewGroup;
-
-  /// No description provided for @spaceDeviceConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm and add device'**
-  String get spaceDeviceConfirm;
-
-  /// No description provided for @spaceDeviceApproved.
-  ///
-  /// In en, this message translates to:
-  /// **'Device approved. It will join automatically.'**
-  String get spaceDeviceApproved;
-
-  /// No description provided for @syncSpaceJoining.
-  ///
-  /// In en, this message translates to:
-  /// **'Approval received. Setting up this device…'**
-  String get syncSpaceJoining;
-
-  /// No description provided for @spacePairingUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This request is no longer available. Ask the new device for a fresh code.'**
-  String get spacePairingUnavailable;
-
-  /// No description provided for @spacePairingKeyMismatch.
-  ///
-  /// In en, this message translates to:
-  /// **'The QR code and request do not match. Ask the new device for a fresh code.'**
-  String get spacePairingKeyMismatch;
 }
 
 class _AppLocalizationsDelegate

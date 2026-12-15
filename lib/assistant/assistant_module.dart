@@ -13,6 +13,7 @@ import 'conversation/conversation_coordinator.dart';
 import 'model/langchain_model.dart';
 import 'playback_port.dart';
 import 'plugins/external/connector_mcp.dart';
+import 'plugins/external/official_provider.dart';
 import 'plugins/external/external_presets.dart';
 import 'plugins/external/external_file_transfer.dart';
 import 'plugins/external/external_service_registry.dart';
@@ -199,6 +200,10 @@ class AssistantModule {
       context: context,
       transfers: transfers,
       confirmationTarget: (tool, arguments) {
+        final provider = OfficialProvider.values
+            .where((provider) => provider.enableTool == tool)
+            .firstOrNull;
+        if (provider != null) return Uri.parse(provider.origin).host;
         final described = external.describe(tool);
         if (described != null) return described;
         if (tool == 'external_file_save_to_source') {

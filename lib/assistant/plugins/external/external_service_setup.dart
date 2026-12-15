@@ -5,6 +5,8 @@ import '../../../core/capabilities/source_capability.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'mcp_client.dart';
+import 'official_provider.dart';
+import '../tools/tool_registry.dart';
 import '../../../l10n/l10n.dart';
 
 /// What an address turned out to be after the MCP handshake.
@@ -49,11 +51,13 @@ class ExternalServiceSetup {
     required this.registry,
     HttpClient Function()? http,
     this.timeout = const Duration(seconds: 10),
-  }) : _http = http ?? HttpClient.new;
+  }) : _http = http ?? HttpClient.new,
+       official = OfficialProviderClient(http: http, timeout: timeout);
 
   final ExternalServiceRegistry registry;
   final HttpClient Function() _http;
   final Duration timeout;
+  final OfficialProviderClient official;
 
   /// MCP paths tried in order (torrent-search / ASR use /mcp, the
   /// BitTorrent server keeps its API under /api).
@@ -270,9 +274,73 @@ class ExternalServiceSetup {
     return service;
   }
 
+  Future<ExternalService> connectOfficial(
+    OfficialProvider provider, {
+    String key = '',
+    bool Function()? active,
+  }) async {
+    final token = key.trim();
+    if (provider.needsKey && token.isEmpty) {
+      throw ExternalServiceException(appStrings.errExtTokenRequired);
+    }
+    await _verifyOfficial(provider, token);
+    if (active != null && !active()) throw const ToolFailure('cancelled');
+    final service = provider.connection();
+    if (provider.needsKey) {
+      await registry.saveForSession(service, token);
+    } else {
+      await registry.save(service);
+    }
+    return service;
+  }
+
+  Future<void> _verifyOfficial(OfficialProvider provider, String token) async {
+    try {
+      await official.verify(provider, token);
+    } on ToolFailure catch (e) {
+      throw ExternalServiceException(switch (e.code) {
+        'external_timeout' => appStrings.errExtTimeout,
+        'external_unreachable' => appStrings.errExtUnreachable,
+        'external_unauthorized' => appStrings.errExtTokenInvalid,
+        'quota_exceeded' => appStrings.extOfficialQuota,
+        'external_response_too_large' => appStrings.errExtTooLarge,
+        _ => appStrings.errExtError(e.code),
+      });
+    }
+  }
+
+  Future<ExternalService> _recheckOfficial(
+    OfficialProvider provider,
+    ExternalService service,
+    String token,
+  ) async {
+    ExternalServiceException? error;
+    try {
+      await _verifyOfficial(provider, token);
+    } on ExternalServiceException catch (e) {
+      error = e;
+    }
+    final current = registry.get(service.id);
+    if (current == null) throw ExternalServiceException(appStrings.extRemoved);
+    if (current.checkedAt != service.checkedAt) return current;
+    final next = current.copyWith(
+      available: error == null,
+      checkedAt: DateTime.now(),
+    );
+    if (provider.needsKey) {
+      await registry.saveForSession(next, token);
+    } else {
+      await registry.save(next);
+    }
+    if (error != null) throw error;
+    return next;
+  }
+
   /// Connects again with the stored token and refreshes tools and status.
   Future<ExternalService> recheck(ExternalService service) async {
     final token = await registry.token(service.id) ?? '';
+    final provider = OfficialProvider.forService(service.id);
+    if (provider != null) return _recheckOfficial(provider, service, token);
     try {
       final probe = ConnectorMcpServices.owns(service.id)
           ? await _probeConnector(service, token)

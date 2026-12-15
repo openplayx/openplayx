@@ -734,7 +734,7 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
           },
     ],
     'external_capabilities': externalSummary?.call() ?? const [],
-    'note': 'Read-only. Built-in capabilities are listed under plugins; services the user added under AI → External capabilities are listed under external_capabilities, and their tools are offered directly (names start with mcp_). Credentials and servers can only be changed by the user on the AI page.',
+    'note': 'Read-only. Built-in capabilities are listed under plugins; services the user added under AI → External capabilities are listed under external_capabilities, and their tools are offered directly. Credentials are entered by the user in settings. Public providers can be enabled in chat with user confirmation.',
   };
 
   @override

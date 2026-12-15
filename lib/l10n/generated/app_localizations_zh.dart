@@ -85,6 +85,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutDescription => '你的媒体，一个安静的播放空间。';
 
   @override
+  String get aboutWebsite => '官方网站';
+
+  @override
+  String get aboutWebsiteOpenFailed => '无法打开 OpenPlayX 官网。';
+
+  @override
   String get retry => '重试';
 
   @override
@@ -2628,6 +2634,58 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get extConfigureFooter =>
       '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
+
+  @override
+  String get extOfficialProviders => '官方服务';
+
+  @override
+  String get extOfficialTvmaze => '查询剧集和下一集播出时间，查询内容直接发送给 TVmaze。';
+
+  @override
+  String get extOfficialAnilist => '查询公开动漫资料，查询内容直接发送给 AniList。';
+
+  @override
+  String get extOfficialTavily => '使用自己的 Tavily Key 和额度进行联网搜索。';
+
+  @override
+  String get extOfficialEnable => '启用';
+
+  @override
+  String get extOfficialConnectTavily => '连接 Tavily';
+
+  @override
+  String get extOfficialGetKey => '获取 API Key';
+
+  @override
+  String get extOfficialKey => 'Tavily API Key';
+
+  @override
+  String get extOfficialKeyNotice =>
+      'Key 仅在本次运行期间保存在内存中。验证会向 Tavily 发起一次搜索，可能消耗你的额度。';
+
+  @override
+  String get extOfficialVerify => '验证并连接';
+
+  @override
+  String get extOfficialQuota => '已达到服务限额或额度上限，请稍后再试。';
+
+  @override
+  String get extOfficialUpdateKey => '更新 API Key';
+
+  @override
+  String get extOfficialEnableTvmaze => '启用 TVmaze';
+
+  @override
+  String get extOfficialEnableAnilist => '启用 AniList';
+
+  @override
+  String get extOfficialSearchTvmaze => '查询 TVmaze';
+
+  @override
+  String get extOfficialSearchAnilist => '查询 AniList';
+
+  @override
+  String get extOfficialSearchTavily => '搜索 Tavily';
 
   @override
   String get extPresets => '预置能力';
@@ -6195,6 +6253,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceConnectorAdd => '添加 Connector';
 
   @override
+  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
+
+  @override
+  String get spaceReviewDevice => '核对加入请求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
+
+  @override
+  String get spaceDeviceNewGroup => '创建观看组';
+
+  @override
+  String get spaceDeviceConfirm => '确认并添加设备';
+
+  @override
+  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
+
+  @override
+  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
+
+  @override
+  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
+
+  @override
+  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
+
+  @override
   String get spaceRemoteStatusUnavailable => '无法获取 Connector 状态';
 
   @override
@@ -6250,33 +6335,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
-
-  @override
-  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
-
-  @override
-  String get spaceReviewDevice => '核对加入请求';
-
-  @override
-  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
-
-  @override
-  String get spaceDeviceNewGroup => '创建观看组';
-
-  @override
-  String get spaceDeviceConfirm => '确认并添加设备';
-
-  @override
-  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
-
-  @override
-  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
-
-  @override
-  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
-
-  @override
-  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -6359,6 +6417,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aboutDescription => '你的媒体，一个安静的播放空间。';
 
   @override
+  String get aboutWebsite => '官方网站';
+
+  @override
+  String get aboutWebsiteOpenFailed => '无法打开 OpenPlayX 官网。';
+
+  @override
   String get retry => '重试';
 
   @override
@@ -8902,6 +8966,58 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get extConfigureFooter =>
       '填写服务地址和访问令牌，App 会通过 MCP 连接，读取它是什么服务、提供哪些工具。';
+
+  @override
+  String get extOfficialProviders => '官方服务';
+
+  @override
+  String get extOfficialTvmaze => '查询剧集和下一集播出时间，查询内容直接发送给 TVmaze。';
+
+  @override
+  String get extOfficialAnilist => '查询公开动漫资料，查询内容直接发送给 AniList。';
+
+  @override
+  String get extOfficialTavily => '使用自己的 Tavily Key 和额度进行联网搜索。';
+
+  @override
+  String get extOfficialEnable => '启用';
+
+  @override
+  String get extOfficialConnectTavily => '连接 Tavily';
+
+  @override
+  String get extOfficialGetKey => '获取 API Key';
+
+  @override
+  String get extOfficialKey => 'Tavily API Key';
+
+  @override
+  String get extOfficialKeyNotice =>
+      'Key 仅在本次运行期间保存在内存中。验证会向 Tavily 发起一次搜索，可能消耗你的额度。';
+
+  @override
+  String get extOfficialVerify => '验证并连接';
+
+  @override
+  String get extOfficialQuota => '已达到服务限额或额度上限，请稍后再试。';
+
+  @override
+  String get extOfficialUpdateKey => '更新 API Key';
+
+  @override
+  String get extOfficialEnableTvmaze => '启用 TVmaze';
+
+  @override
+  String get extOfficialEnableAnilist => '启用 AniList';
+
+  @override
+  String get extOfficialSearchTvmaze => '查询 TVmaze';
+
+  @override
+  String get extOfficialSearchAnilist => '查询 AniList';
+
+  @override
+  String get extOfficialSearchTavily => '搜索 Tavily';
 
   @override
   String get extPresets => '预置能力';
@@ -12469,6 +12585,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceConnectorAdd => '添加 Connector';
 
   @override
+  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
+
+  @override
+  String get spaceReviewDevice => '核对加入请求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
+
+  @override
+  String get spaceDeviceNewGroup => '创建观看组';
+
+  @override
+  String get spaceDeviceConfirm => '确认并添加设备';
+
+  @override
+  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
+
+  @override
+  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
+
+  @override
+  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
+
+  @override
+  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
+
+  @override
   String get spaceRemoteStatusUnavailable => '无法获取 Connector 状态';
 
   @override
@@ -12524,33 +12667,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
-
-  @override
-  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
-
-  @override
-  String get spaceReviewDevice => '核对加入请求';
-
-  @override
-  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
-
-  @override
-  String get spaceDeviceNewGroup => '创建观看组';
-
-  @override
-  String get spaceDeviceConfirm => '确认并添加设备';
-
-  @override
-  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
-
-  @override
-  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
-
-  @override
-  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
-
-  @override
-  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -12631,6 +12747,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aboutDescription => '你的媒體，一個安靜的播放空間。';
+
+  @override
+  String get aboutWebsite => '官方網站';
+
+  @override
+  String get aboutWebsiteOpenFailed => '無法開啟 OpenPlayX 官網。';
 
   @override
   String get retry => '重試';
@@ -15177,6 +15299,58 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get extConfigureFooter =>
       '填寫服務位址和存取權杖，App 會透過 MCP 連線，讀取它是什麼服務、提供哪些工具。';
+
+  @override
+  String get extOfficialProviders => '官方服務';
+
+  @override
+  String get extOfficialTvmaze => '查詢影集和下一集播出時間，查詢內容直接傳送給 TVmaze。';
+
+  @override
+  String get extOfficialAnilist => '查詢公開動漫資料，查詢內容直接傳送給 AniList。';
+
+  @override
+  String get extOfficialTavily => '使用自己的 Tavily Key 和額度進行網路搜尋。';
+
+  @override
+  String get extOfficialEnable => '啟用';
+
+  @override
+  String get extOfficialConnectTavily => '連線 Tavily';
+
+  @override
+  String get extOfficialGetKey => '取得 API Key';
+
+  @override
+  String get extOfficialKey => 'Tavily API Key';
+
+  @override
+  String get extOfficialKeyNotice =>
+      'Key 僅在本次執行期間保存在記憶體中。驗證會向 Tavily 發起一次搜尋，可能消耗你的額度。';
+
+  @override
+  String get extOfficialVerify => '驗證並連線';
+
+  @override
+  String get extOfficialQuota => '已達到服務限制或額度上限，請稍後再試。';
+
+  @override
+  String get extOfficialUpdateKey => '更新 API Key';
+
+  @override
+  String get extOfficialEnableTvmaze => '啟用 TVmaze';
+
+  @override
+  String get extOfficialEnableAnilist => '啟用 AniList';
+
+  @override
+  String get extOfficialSearchTvmaze => '查詢 TVmaze';
+
+  @override
+  String get extOfficialSearchAnilist => '查詢 AniList';
+
+  @override
+  String get extOfficialSearchTavily => '搜尋 Tavily';
 
   @override
   String get extPresets => '預設能力';
@@ -18497,6 +18671,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceConnectorAdd => '新增 Connector';
 
   @override
+  String get spaceAddDeviceHint => '掃描新裝置上顯示的 QR 碼。';
+
+  @override
+  String get spaceReviewDevice => '核對加入請求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '這部裝置要使用哪個觀看群組？';
+
+  @override
+  String get spaceDeviceNewGroup => '建立觀看群組';
+
+  @override
+  String get spaceDeviceConfirm => '確認並加入裝置';
+
+  @override
+  String get spaceDeviceApproved => '已核准，新裝置將自動加入。';
+
+  @override
+  String get syncSpaceJoining => '已獲核准，正在設定這部裝置…';
+
+  @override
+  String get spacePairingUnavailable => '這個請求已失效。請在新裝置上取得新的配對碼。';
+
+  @override
+  String get spacePairingKeyMismatch => 'QR 碼與加入請求不符。請在新裝置上取得新的配對碼。';
+
+  @override
   String get spaceRemoteStatusUnavailable => '無法取得 Connector 狀態';
 
   @override
@@ -18553,31 +18754,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 回報於 $time';
   }
-
-  @override
-  String get spaceAddDeviceHint => '掃描新裝置上顯示的 QR 碼。';
-
-  @override
-  String get spaceReviewDevice => '核對加入請求';
-
-  @override
-  String get spaceDeviceGroupQuestion => '這部裝置要使用哪個觀看群組？';
-
-  @override
-  String get spaceDeviceNewGroup => '建立觀看群組';
-
-  @override
-  String get spaceDeviceConfirm => '確認並加入裝置';
-
-  @override
-  String get spaceDeviceApproved => '已核准，新裝置將自動加入。';
-
-  @override
-  String get syncSpaceJoining => '已獲核准，正在設定這部裝置…';
-
-  @override
-  String get spacePairingUnavailable => '這個請求已失效。請在新裝置上取得新的配對碼。';
-
-  @override
-  String get spacePairingKeyMismatch => 'QR 碼與加入請求不符。請在新裝置上取得新的配對碼。';
 }

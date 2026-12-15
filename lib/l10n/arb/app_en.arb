@@ -25,6 +25,8 @@
   "manage": "Manage",
   "about": "About OpenPlayX",
   "aboutDescription": "Your media. A quieter place to play.",
+  "aboutWebsite": "Official website",
+  "aboutWebsiteOpenFailed": "Could not open the OpenPlayX website.",
   "retry": "Retry",
   "cancel": "Cancel",
   "aiSettingsSaved": "Saved.",
@@ -1480,6 +1482,23 @@
     }
   },
   "extConfigureFooter": "Enter the service address and access token. The App connects over MCP to find out what the service is and which tools it offers.",
+  "extOfficialProviders": "Official providers",
+  "extOfficialTvmaze": "Search TV shows and upcoming episodes. Queries go directly to TVmaze.",
+  "extOfficialAnilist": "Search public anime information. Queries go directly to AniList.",
+  "extOfficialTavily": "Search the web with your own Tavily key and quota.",
+  "extOfficialEnable": "Enable",
+  "extOfficialConnectTavily": "Connect Tavily",
+  "extOfficialGetKey": "Get an API key",
+  "extOfficialKey": "Tavily API key",
+  "extOfficialKeyNotice": "The key stays in memory until you quit the app. Verification sends one search to Tavily and may use your quota.",
+  "extOfficialVerify": "Verify and connect",
+  "extOfficialQuota": "The provider’s request limit or quota has been reached. Try again later.",
+  "extOfficialUpdateKey": "Update API key",
+  "extOfficialEnableTvmaze": "Enable TVmaze",
+  "extOfficialEnableAnilist": "Enable AniList",
+  "extOfficialSearchTvmaze": "Search TVmaze",
+  "extOfficialSearchAnilist": "Search AniList",
+  "extOfficialSearchTavily": "Search Tavily",
   "extPresets": "Included with OpenPlayX",
   "extPresetHint": "Tap to add. No address or token needed.",
   "extServiceAddress": "Service address",
@@ -3023,6 +3042,15 @@
   "spaceConnectorBindStep": "2. Bind to this Space",
   "spaceConnectorDownloadFailed": "Could not open the download page. Please try again.",
   "spaceConnectorAdd": "Add Connector",
+  "spaceAddDeviceHint": "Scan the QR code shown on the new device.",
+  "spaceReviewDevice": "Review device",
+  "spaceDeviceGroupQuestion": "Which group should this device use?",
+  "spaceDeviceNewGroup": "Create a watch group",
+  "spaceDeviceConfirm": "Confirm and add device",
+  "spaceDeviceApproved": "Device approved. It will join automatically.",
+  "syncSpaceJoining": "Approval received. Setting up this device…",
+  "spacePairingUnavailable": "This request is no longer available. Ask the new device for a fresh code.",
+  "spacePairingKeyMismatch": "The QR code and request do not match. Ask the new device for a fresh code.",
   "spaceRemoteStatusUnavailable": "Couldn’t load Connector status",
   "spaceRemoteNoPublishedServices": "No active services",
   "spaceRemoteServicesPublished": "Home services published",
@@ -3041,20 +3069,5 @@
   "spaceRemoteConnectorStatus": "Connector status",
   "spaceRemoteNoRelayReport": "No Relay connection reported yet.",
   "spaceRemoteLastRelayReport": "Last Relay report {time}",
-  "@spaceRemoteLastRelayReport": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "spaceAddDeviceHint": "Scan the QR code shown on the new device.",
-  "spaceReviewDevice": "Review device",
-  "spaceDeviceGroupQuestion": "Which group should this device use?",
-  "spaceDeviceNewGroup": "Create a watch group",
-  "spaceDeviceConfirm": "Confirm and add device",
-  "spaceDeviceApproved": "Device approved. It will join automatically.",
-  "syncSpaceJoining": "Approval received. Setting up this device…",
-  "spacePairingUnavailable": "This request is no longer available. Ask the new device for a fresh code.",
-  "spacePairingKeyMismatch": "The QR code and request do not match. Ask the new device for a fresh code."
+  "@spaceRemoteLastRelayReport": {"placeholders": {"time": {"type": "String"}}}
 }

@@ -409,14 +409,20 @@ void main() {
       await services.remove(s.id);
       await Future<void>.delayed(Duration.zero);
       expect(registry[search], isNull);
-      expect(registry.available, isEmpty);
+      expect(
+        registry.available.where((tool) => tool.name.startsWith('mcp_')),
+        isEmpty,
+      );
     });
 
     test('an unavailable service is not offered', () async {
       final s = await add();
       await services.save(s.copyWith(available: false));
       await Future<void>.delayed(Duration.zero);
-      expect(registry.available, isEmpty);
+      expect(
+        registry.available.where((tool) => tool.name.startsWith('mcp_')),
+        isEmpty,
+      );
     });
 
     test('oversized results are trimmed, not failed', () {

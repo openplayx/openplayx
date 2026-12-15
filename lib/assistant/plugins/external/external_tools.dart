@@ -5,6 +5,7 @@ import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'external_service_setup.dart';
 import 'mcp_client.dart';
+import 'official_provider.dart';
 import '../tools/json_schema_lite.dart';
 import '../tools/tool_registry.dart';
 
@@ -53,6 +54,12 @@ class ExternalTools {
   /// service is re-checked in the background so tools and status are fresh.
   Future<void> start({bool recheck = true}) async {
     if (!services.loaded) await services.load();
+    for (final provider in OfficialProvider.values.where((p) => !p.needsKey)) {
+      if (registry[provider.enableTool] == null &&
+          registry.names.length < ToolRegistry.maxTools) {
+        _registerEnable(provider);
+      }
+    }
     sync();
     _changes ??= services.changes.stream.listen((_) => sync());
     if (recheck) {
@@ -64,6 +71,9 @@ class ExternalTools {
 
   void dispose() {
     unawaited(_changes?.cancel());
+    for (final provider in OfficialProvider.values.where((p) => !p.needsKey)) {
+      registry.unregister(provider.enableTool);
+    }
     for (final t in _idle.values) {
       t.cancel();
     }
@@ -81,6 +91,8 @@ class ExternalTools {
   static String alias(ExternalService service, String tool) {
     final id = service.id.replaceAll(RegExp(r'[^a-z0-9]'), '');
     final short = id.length > 6 ? id.substring(id.length - 6) : id;
+    final provider = OfficialProvider.forService(service.id);
+    if (provider != null) return 'official_${provider.name}_$tool';
     final name = 'mcp_${short}_${_slug(tool)}'.replaceAll(RegExp('_+'), '_');
     return name.length > 64 ? name.substring(0, 64) : name;
   }
@@ -117,6 +129,37 @@ class ExternalTools {
         if (reason != null) (unsupported[s.id] ??= {})[tool] = reason;
       }
     }
+  }
+
+  void _registerEnable(OfficialProvider provider) {
+    registry.register(
+      RegisteredTool(
+        provider.enableTool,
+        'Offer to enable ${provider.label} for this request. ${provider.description} '
+        'Use only when relevant and unconnected. If declined or unsuccessful, '
+        'do not ask again in this turn. If enabled, continue with its search tool.',
+        const {},
+        (_) async {
+          if (!ToolExecution.active || !(canExecute?.call() ?? true)) {
+            throw const ToolFailure('cancelled');
+          }
+          try {
+            await setup.connectOfficial(
+              provider,
+              active: () =>
+                  ToolExecution.active && (canExecute?.call() ?? true),
+            );
+          } on ExternalServiceException {
+            throw const ToolFailure('external_provider_error');
+          }
+          sync();
+          return {'provider': provider.label, 'enabled': true};
+        },
+        available: () => services.get(provider.id) == null,
+        confirmation: true,
+        readOnly: false,
+      ),
+    );
   }
 
   String? _register(ExternalService s, String tool, Map<String, dynamic> def) {
@@ -216,6 +259,19 @@ class ExternalTools {
     }
     final s = services.get(serviceId);
     if (s == null) throw const ToolFailure('external_service_removed');
+    final provider = OfficialProvider.forService(serviceId);
+    if (provider != null) {
+      final key = await services.token(serviceId) ?? '';
+      if (services.get(serviceId)?.available != true || !ToolExecution.active) {
+        throw const ToolFailure('external_service_removed');
+      }
+      final data = await setup.official.search(
+        provider,
+        args['query'] as String,
+        key: key,
+      );
+      return {...fit(data), 'service_id': serviceId};
+    }
     final Map<String, dynamic> result;
     try {
       result = await (await _client(s)).callTool(tool, args);

@@ -337,6 +337,7 @@ class ConversationCoordinator extends ChangeNotifier {
         ...history,
       ];
       var count = 0;
+      final offeredProviders = <String>{};
       var repairedTextCall = false;
       final protocolCorrections = <ModelMessage>[];
       for (var round = 0; round < maxRequests; round++) {
@@ -349,6 +350,8 @@ class ConversationCoordinator extends ChangeNotifier {
             (turn.tokens ?? 0) >= maxTokens * .9;
         final tools = toolsEnabled && !wrappingUp
             ? gateway.registry.available
+                  .where((tool) => !offeredProviders.contains(tool.name))
+                  .toList()
             : <ModelTool>[];
         final wrapInstruction = wrappingUp
             ? const [
@@ -499,6 +502,18 @@ class ConversationCoordinator extends ChangeNotifier {
         }
         for (final call in calls) {
           if (!_active(turn)) throw const ModelFailure('cancelled');
+          if (call.name.startsWith('official_enable_') &&
+              !offeredProviders.add(call.name)) {
+            turn.messages.add(
+              ModelMessage(
+                'tool',
+                jsonEncode(ToolResult(call.id, 'cancelled').toJson()),
+                callId: call.id,
+                id: '${turn.streamingMessageId}:tool:${call.id}',
+              ),
+            );
+            continue;
+          }
           count++;
           turn.executingTool = call.name;
           turn.executingCallId = call.id;

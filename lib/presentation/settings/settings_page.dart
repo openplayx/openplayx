@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../shared/adaptive/snapshot_navigation.dart';
 import 'app_theme_controller.dart';
@@ -532,9 +533,30 @@ class _AboutSection extends StatefulWidget {
 }
 
 class _AboutSectionState extends State<_AboutSection> {
+  static const _website = 'https://openplayx.com';
+
   late final _version = PackageInfo.fromPlatform();
   int _taps = 0;
   DateTime? _lastTap;
+
+  Future<void> _openWebsite() async {
+    try {
+      if (await launchUrl(
+        Uri.parse(_website),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {
+      // A missing browser and a rejected launch use the same feedback.
+    }
+    if (!mounted) return;
+    showAppToast(
+      context,
+      AppLocalizations.of(context).aboutWebsiteOpenFailed,
+      kind: FeedbackKind.error,
+    );
+  }
 
   /// Consecutive taps on the version number unlock the developer entry for
   /// this APP version; a pause longer than two seconds starts over.
@@ -572,6 +594,12 @@ class _AboutSectionState extends State<_AboutSection> {
     return SettingsSection(
       title: l.about,
       children: [
+        SettingsRow(
+          title: l.aboutWebsite,
+          description: _website,
+          onTap: _openWebsite,
+          chevron: true,
+        ),
         SettingsRow(
           title: 'OpenPlayX',
           description: l.aboutDescription,

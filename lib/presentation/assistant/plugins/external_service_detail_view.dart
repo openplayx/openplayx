@@ -8,6 +8,8 @@ import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/settings/settings_section.dart';
 import '../../shared/components/forms/secret_input.dart';
+import 'official_provider_dialog.dart';
+import '../../../assistant/plugins/external/official_provider.dart';
 import 'plugin_management_page.dart';
 import '../../../l10n/l10n.dart';
 
@@ -201,6 +203,14 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
           ),
           SettingsSection(
             children: [
+              if (s.id == OfficialProvider.tavily.id)
+                SettingsRow(
+                  title: appStrings.extOfficialUpdateKey,
+                  description: appStrings.extOfficialKeyNotice,
+                  onTap: _busy
+                      ? null
+                      : () => showTavilyKeyDialog(context, widget.setup),
+                ),
               if (fromConnector)
                 SettingsRow(
                   key: const ValueKey('external-local-token'),
