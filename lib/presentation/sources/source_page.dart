@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -704,7 +705,28 @@ class _SourcePageState extends State<SourcePage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final browsing = _source != null;
+    final sample = _visible.where((source) => source.enabled).firstOrNull;
+    return SnapshotPageLink(
+      id: 'source-browser',
+      open: browsing || sample == null || _busy
+          ? null
+          : () => _browseConnection(sample),
+      restore: _controller.back,
+      child: SnapshotPageLink(
+        id: 'add-video',
+        open: browsing || _busy ? null : _openAddSource,
+        child: SnapshotPageContent(
+          id: 'source-browser',
+          active: browsing,
+          child: _buildPage(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) => PopScope(
     canPop: _source == null && !(_files?.scanning ?? false),
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop && _source != null && !_busy) _back();

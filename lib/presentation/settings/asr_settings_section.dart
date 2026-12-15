@@ -216,10 +216,12 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
                 description:
                     '${c.host} · ${c.modelId}${selected.id == c.id ? ' · ${l.asrModelInUse}' : ''}',
                 chevron: true,
+                snapshotPage: 'asr-edit-service',
                 onTap: () => _editHttp(c),
               ),
             SettingsRow(
               key: const ValueKey('asr-add-service'),
+              snapshotPage: 'asr-add-service',
               title: l.asrAddService,
               chevron: true,
               onTap: _editHttp,

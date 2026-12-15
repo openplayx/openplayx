@@ -119,6 +119,28 @@ Future<void> enterPassword(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'snapshot pairing code opens and closes without a service request',
+    (tester) async {
+      final requests = <String>[];
+      final sync = fixture(tester, (request) async {
+        requests.add(request.url.path);
+        return http.Response('{}', 500);
+      });
+      final model = spaceTestModel(sync);
+      await tester.pumpWidget(
+        TestApp(home: SyncSpaceJoinPage(space: model, snapshotPreview: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('SNAPS HOT00'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 4));
+      expect(requests, isEmpty);
+      expect(sync.accountId, isNull);
+    },
+  );
+
   testWidgets('creation can skip space password without abandoning the space', (
     tester,
   ) async {
@@ -431,50 +453,98 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('existing device must review a pairing request before approval', (
+  testWidgets('an expired pairing hides its QR and can get a fresh code', (
     tester,
   ) async {
-    final paths = <String>[];
+    var starts = 0;
     final sync = fixture(tester, (request) async {
-      paths.add(request.url.path);
-      return http.Response(
-        jsonEncode(
-          request.url.path.endsWith('/lookup')
-              ? {
-                  'code': 'ABCDEFGH23',
-                  'name': 'Living room TV',
-                  'platform': 'tvos',
-                }
-              : {'status': 'approved'},
-        ),
-        200,
-      );
+      if (request.url.path.endsWith('/start')) {
+        starts++;
+        return http.Response(
+          jsonEncode({
+            'pairing_id': spaceUid,
+            'code': starts == 1 ? 'ABCDEFGH23' : 'BCDEFGHJ34',
+            'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
+          }),
+          200,
+        );
+      }
+      if (request.url.path.endsWith('/claim')) {
+        return http.Response('{"error":{"code":"pairing_expired"}}', 410);
+      }
+      return http.Response('{"status":"cancelled"}', 200);
     });
-    sync.spaces.transport.adoptSpaceSession(spaceSession());
-    sync.store.put(sync.accountId!, 'meta', 'device', {'role': 'admin'});
     await tester.pumpWidget(
-      TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
+      TestApp(home: SyncSpaceJoinPage(space: spaceTestModel(sync))),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('sync-space-pair-code')),
-      'ABCDE FGH23',
-    );
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('sync-space-lookup')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
     await settle(tester);
-    expect(paths, [
-      '/v1/spaces/devices/pairings/lookup',
-      '/v1/spaces/watch-groups',
-    ]);
-    expect(find.textContaining('Living room TV'), findsAtLeastNWidgets(1));
-    await tester.tap(find.text('连接新设备').hitTestable().last);
+    expect(find.text('ABCDE FGH23'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
     await settle(tester);
-    expect(paths.last, '/v1/spaces/devices/pairings/approve');
-    expect(tester.takeException(), isNull);
+    expect(find.byType(QrImageView), findsNothing);
+    expect(find.text('二维码已过期。请获取新码后重试。'), findsOneWidget);
+    final refresh = find.byType(FilledButton);
+    await tester.ensureVisible(refresh);
+    await tester.tap(refresh);
+    await settle(tester);
+    expect(find.text('BCDEF GHJ34'), findsOneWidget);
+    expect(starts, 2);
+    expect(sync.accountId, isNull);
   });
+
+  for (final reject in [false, true]) {
+    testWidgets(
+      'existing device reviews a pairing before accepting or rejecting it (reject: $reject)',
+      (tester) async {
+        final paths = <String>[];
+        final sync = fixture(tester, (request) async {
+          paths.add(request.url.path);
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/lookup')
+                  ? {
+                      'code': 'ABCDEFGH23',
+                      'name': 'Living room TV',
+                      'platform': 'tvos',
+                    }
+                  : {'status': 'approved'},
+            ),
+            200,
+          );
+        });
+        sync.spaces.transport.adoptSpaceSession(spaceSession());
+        sync.store.put(sync.accountId!, 'meta', 'device', {'role': 'admin'});
+        await tester.pumpWidget(
+          TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('sync-space-pair-code')),
+          'ABCDE FGH23',
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('sync-space-lookup')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
+        await settle(tester);
+        expect(paths, [
+          '/v1/spaces/devices/pairings/lookup',
+          '/v1/spaces/watch-groups',
+        ]);
+        expect(find.textContaining('Living room TV'), findsAtLeastNWidgets(1));
+        final action = reject ? 'reject' : 'confirm';
+        await tester.tap(find.byKey(ValueKey('watch-group-$action')));
+        await settle(tester);
+        expect(
+          paths.last,
+          '/v1/spaces/devices/pairings/${reject ? 'reject' : 'approve'}',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

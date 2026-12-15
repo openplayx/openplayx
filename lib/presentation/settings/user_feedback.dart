@@ -4,10 +4,12 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/components/feedback/app_feedback.dart';
 
+bool get canOpenUserFeedback => Sentry.isEnabled;
+
 /// Open general feedback without associating it with an unrelated last error.
 void openUserFeedback(BuildContext context) {
   final l = AppLocalizations.of(context);
-  if (!Sentry.isEnabled) {
+  if (!canOpenUserFeedback) {
     showAppToast(context, l.userFeedbackUnavailable, kind: FeedbackKind.error);
     return;
   }

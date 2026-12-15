@@ -569,6 +569,15 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// A manual retry must wait for any automatic fallback using the same backend.
+  Future<void> waitForStreamRecovery() async {
+    try {
+      await _streamRecovery;
+    } catch (_) {
+      // The playback command that started recovery reports its failure.
+    }
+  }
+
   Future<void> _recoverStream(PlayableStream stream) {
     final pending = _streamRecovery;
     if (pending != null) return pending;

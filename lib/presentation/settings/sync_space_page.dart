@@ -9,13 +9,16 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'pairing_scan_page.dart';
+import 'platform_login_page.dart';
 import 'pairing_setup_content.dart';
 import 'watch_group_dialog.dart';
 
 import '../../capabilities/space/space_model.dart';
+import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -201,12 +204,14 @@ class SyncSpaceSetupOptions extends StatefulWidget {
     required this.loginWithEmail,
     required this.onConnected,
     this.registerWithEmail,
+    this.socialLogin,
     this.confirm,
     this.onActiveChanged,
   });
   final SpaceModel space;
   final Future<bool> Function() loginWithEmail;
   final Future<bool> Function()? registerWithEmail;
+  final Future<bool> Function(SocialProvider)? socialLogin;
   final Future<bool> Function()? confirm;
 
   /// True while an action runs. A host that swaps this widget out once the
@@ -218,9 +223,12 @@ class SyncSpaceSetupOptions extends StatefulWidget {
 }
 
 class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
-  bool _busy = false, _failed = false, _confirmed = false;
-  String? _stage, _createdKey;
-  Future<void> _run(Future<bool> Function() action) async {
+  bool _busy = false, _confirmed = false;
+  String? _stage, _createdKey, _error;
+  Future<void> _run(
+    Future<bool> Function() action, {
+    bool social = false,
+  }) async {
     if (_busy) return;
     if (!_confirmed && widget.confirm != null) {
       setState(() => _busy = true);
@@ -233,7 +241,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
     }
     setState(() {
       _busy = true;
-      _failed = false;
+      _error = null;
     });
     final onActive = widget.onActiveChanged;
     onActive?.call(true);
@@ -243,8 +251,15 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
         connected =
             await withDeviceEnrollment<bool>(context, widget.space, action) ??
             false;
-      } catch (_) {
-        if (mounted) setState(() => _failed = true);
+      } catch (error) {
+        if (mounted) {
+          final l = AppLocalizations.of(context);
+          setState(() {
+            _error = social
+                ? platformSocialError(l, error)
+                : l.syncSpaceRequestFailed;
+          });
+        }
       } finally {
         if (mounted) {
           setState(() {
@@ -285,8 +300,42 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
     return true;
   }
 
+  Future<bool> _join({bool snapshotPreview = false}) => openSyncSpaceJoin(
+    context,
+    widget.space,
+    snapshotPreview: snapshotPreview,
+  );
+
+  Future<bool> _recover() async =>
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SpacePasswordPage(space: widget.space, recover: true),
+        ),
+      ) ??
+      false;
+
   @override
   Widget build(BuildContext context) {
+    final links = <String, VoidCallback?>{
+      'space-email-login': widget.loginWithEmail,
+      'space-email-register': widget.registerWithEmail,
+      'space-enable-consent': widget.confirm,
+      'space-create-password': () => collectSpacePassword(context),
+      'space-join': () => _join(snapshotPreview: true),
+      'space-recover': _recover,
+    };
+    Widget content = _buildOptions(context);
+    for (final entry in links.entries) {
+      content = SnapshotPageLink(
+        id: entry.key,
+        open: _busy ? null : entry.value,
+        child: content,
+      );
+    }
+    return content;
+  }
+
+  Widget _buildOptions(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,10 +347,22 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             child: Text(_stage!, key: const ValueKey('sync-space-progress')),
           ),
         ],
-        if (_failed) Text(l.syncSpaceRequestFailed),
+        if (_error case final error?)
+          Semantics(liveRegion: true, child: Text(error)),
         SettingsSection(
-          title: l.syncSpaceEmailSection,
+          title: l.welcomeAccount,
           children: [
+            if (widget.socialLogin case final login?)
+              for (final provider in SocialProvider.values.where(
+                SocialSignIn.available,
+              ))
+                PlatformSocialButton(
+                  key: ValueKey('sync-space-${provider.name}'),
+                  provider: provider,
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() => login(provider), social: true),
+                ),
             SettingsRow(
               title: l.syncSpaceEmailLogin,
               icon: Icons.mail_outline,
@@ -324,6 +385,29 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
           ],
         ),
         SettingsSection(
+          title: l.syncSpaceJoinExisting,
+          children: [
+            SettingsRow(
+              title: l.syncSpaceJoinByDevice,
+              icon: Icons.qr_code_2,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-join'),
+                onPressed: _busy ? null : () => _run(_join),
+                child: Text(l.syncSpaceJoinAction),
+              ),
+            ),
+            SettingsRow(
+              title: l.syncSpaceRecover,
+              icon: Icons.key_outlined,
+              control: OutlinedButton(
+                key: const ValueKey('sync-space-recover'),
+                onPressed: _busy ? null : () => _run(_recover),
+                child: Text(l.syncSpaceRecoverAction),
+              ),
+            ),
+          ],
+        ),
+        SettingsSection(
           key: const ValueKey('sync-space-recommended'),
           title: l.syncSpaceRecommended,
           children: [
@@ -335,53 +419,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
                 key: const ValueKey('sync-space-create'),
                 onPressed: _busy ? null : () => _run(_create),
                 child: Text(l.syncSpaceCreateAction),
-              ),
-            ),
-          ],
-        ),
-        SettingsSection(
-          title: l.syncSpaceJoinExisting,
-          children: [
-            SettingsRow(
-              title: l.syncSpaceJoinByDevice,
-              icon: Icons.qr_code_2,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-join'),
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        () async =>
-                            await Navigator.of(context).push<bool>(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    SyncSpaceJoinPage(space: widget.space),
-                              ),
-                            ) ??
-                            false,
-                      ),
-                child: Text(l.syncSpaceJoinAction),
-              ),
-            ),
-            SettingsRow(
-              title: l.syncSpaceRecover,
-              icon: Icons.key_outlined,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-recover'),
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        () async =>
-                            await Navigator.of(context).push<bool>(
-                              MaterialPageRoute(
-                                builder: (_) => SpacePasswordPage(
-                                  space: widget.space,
-                                  recover: true,
-                                ),
-                              ),
-                            ) ??
-                            false,
-                      ),
-                child: Text(l.syncSpaceRecoverAction),
               ),
             ),
           ],
@@ -400,13 +437,29 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
   }
 }
 
+Future<bool> openSyncSpaceJoin(
+  BuildContext context,
+  SpaceModel space, {
+  bool snapshotPreview = false,
+}) async =>
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'sync_space_join'),
+        builder: (_) =>
+            SyncSpaceJoinPage(space: space, snapshotPreview: snapshotPreview),
+      ),
+    ) ??
+    false;
+
 class SyncSpaceJoinPage extends StatefulWidget {
   const SyncSpaceJoinPage({
     super.key,
     required this.space,
     this.keyOnly = false,
+    this.snapshotPreview = false,
   });
   final SpaceModel space;
+  final bool snapshotPreview;
 
   /// A device already in the space asks another device for the space key.
   final bool keyOnly;
@@ -415,35 +468,69 @@ class SyncSpaceJoinPage extends StatefulWidget {
 }
 
 class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
+  bool get _snapshotPreview => widget.snapshotPreview && !kReleaseMode;
   Map<String, dynamic>? _pair;
   String? _safety;
   Timer? _timer;
-  bool _polling = false, _failed = false, _done = false;
+  bool _polling = false, _done = false;
+  String? _failure;
+
+  bool get _needsNewCode =>
+      _pair == null ||
+      const {
+        'pairing_expired',
+        'pairing_cancelled',
+        'invalid_pairing',
+      }.contains(_failure);
   @override
   void initState() {
     super.initState();
-    unawaited(_start());
+    if (_snapshotPreview) {
+      _pair = const {'code': 'SNAPSHOT00'};
+      _safety = '5824';
+    } else {
+      unawaited(_start());
+    }
   }
 
   Future<void> _start() async {
     try {
       final pair = await widget.space.startPairing(keyOnly: widget.keyOnly);
       final safety = pair['safety_code'] as String?;
-      if (!mounted) {
-        await widget.space.cancelPairing();
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         _pair = pair;
         _safety = safety;
-        _failed = false;
+        _failure = null;
       });
-      _timer = Timer.periodic(
-        const Duration(seconds: 3),
-        (_) => unawaited(_poll()),
-      );
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      _startPolling();
+    } catch (error) {
+      if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
+    }
+  }
+
+  void _startPolling() {
+    _timer?.cancel();
+    _timer = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => unawaited(_poll()),
+    );
+  }
+
+  Future<void> _retry() async {
+    final needsNewCode = _needsNewCode;
+    setState(() {
+      _failure = null;
+      if (needsNewCode) {
+        _pair = null;
+        _safety = null;
+      }
+    });
+    if (needsNewCode) {
+      await _start();
+    } else {
+      _startPolling();
+      await _poll();
     }
   }
 
@@ -461,9 +548,9 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
         _timer?.cancel();
         if (mounted) Navigator.pop(context, true);
       }
-    } catch (_) {
+    } catch (error) {
       _timer?.cancel();
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
     } finally {
       _polling = false;
     }
@@ -472,7 +559,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
   @override
   void dispose() {
     _timer?.cancel();
-    if (!_done) {
+    if (!_done && !_snapshotPreview) {
       unawaited(widget.space.cancelPairing().catchError((Object _) {}));
     }
     super.dispose();
@@ -480,13 +567,18 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context), code = _pair?['code'] as String?;
+    final l = AppLocalizations.of(context);
+    final code = _needsNewCode ? null : _pair?['code'] as String?;
     return AppPage(
-      title: Text(l.syncSpaceJoin),
+      title: Text(widget.keyOnly ? l.syncSpaceJoin : l.syncSpaceJoinExisting),
       pageContext: const PageContextData(pageType: 'sync_space_join'),
       body: SettingsListView(
         children: [
-          Text(widget.keyOnly ? l.syncSpaceKeyWaiting : l.syncSpaceWaiting),
+          Text(widget.keyOnly ? l.syncSpaceKeyWaiting : l.welcomeJoinHint),
+          if (!widget.keyOnly) ...[
+            const SizedBox(height: 8),
+            Text(l.syncSpaceWaiting),
+          ],
           const SizedBox(height: 24),
           if (code != null)
             Center(
@@ -496,16 +588,20 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                     color: Colors.white,
                     padding: const EdgeInsets.all(16),
                     child: QrImageView(
-                      data: SpaceModel.pairingQr(
-                        code,
-                        _pair?['public_key'] as String?,
-                      ),
+                      data: _snapshotPreview
+                          ? 'OpenPlayX snapshot preview'
+                          : SpaceModel.pairingQr(
+                              code,
+                              _pair?['public_key'] as String?,
+                            ),
                       size: 200,
                     ),
                   ),
                   const SizedBox(height: 16),
                   SelectableText(
-                    '${code.substring(0, 5)} ${code.substring(5)}',
+                    code.length > 5
+                        ? '${code.substring(0, 5)} ${code.substring(5)}'
+                        : code,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   if (_safety != null) ...[
@@ -516,27 +612,34 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  Text(l.syncSpaceExpires),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _failure == null
+                          ? l.welcomeWaitingApproval
+                          : l.syncSpaceExpires,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  if (_failure == null) Text(l.syncSpaceExpires),
                 ],
               ),
             )
-          else if (!_failed)
+          else if (_failure == null)
             const Center(child: CircularProgressIndicator()),
-          if (_failed) ...[
-            Text(l.syncSpaceRequestFailed),
+          if (_failure case final failure?) ...[
+            Semantics(
+              liveRegion: true,
+              child: Text(switch (failure) {
+                'pairing_expired' => l.welcomePairExpired,
+                'pairing_cancelled' ||
+                'invalid_pairing' => l.welcomePairDeclined,
+                _ => l.syncSpaceRequestFailed,
+              }),
+            ),
             FilledButton(
-              onPressed: () async {
-                _timer?.cancel();
-                await widget.space.cancelPairing().catchError((Object _) {});
-                if (mounted) {
-                  setState(() {
-                    _pair = null;
-                    _failed = false;
-                  });
-                  await _start();
-                }
-              },
-              child: Text(l.syncSpaceRetry),
+              onPressed: _retry,
+              child: Text(_needsNewCode ? l.syncSpaceRetry : l.retry),
             ),
           ],
           TextButton(
@@ -585,6 +688,7 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
       if (!mounted || widget.space.accountId != _owner) return;
       final l = AppLocalizations.of(context);
       setState(() => _busy = false);
+      var rejected = false;
       final group = await showWatchGroupDialog(
         context,
         space: widget.space,
@@ -592,21 +696,29 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
         title: l.syncSpaceApprove,
         details:
             '${l.syncSpaceVerify}\n\n${pair['name']} (${pair['platform']})\n${pair['code']}'
+            '\n${l.syncDeviceRoleMember}'
             '${safety == null ? '' : '\n${l.syncSpaceSafetyCode(safety)}'}',
         confirmLabel: l.syncSpaceApprove,
+        onReject: () => rejected = true,
       );
       if (!mounted ||
           widget.space.accountId != _owner ||
           !widget.space.spaceAdmin ||
-          group == null)
+          (!rejected && group == null)) {
         return;
+      }
       setState(() => _busy = true);
-      await widget.space.approvePairing(
-        pair['code'] as String,
-        publicKey: pair['public_key'] as String?,
-        watchGroupId: group.id,
-        watchGroupName: group.name,
-      );
+      final code = pair['code'] as String;
+      if (rejected) {
+        await widget.space.rejectPairing(code);
+      } else if (group != null) {
+        await widget.space.approvePairing(
+          code,
+          publicKey: pair['public_key'] as String?,
+          watchGroupId: group.id,
+          watchGroupName: group.name,
+        );
+      }
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

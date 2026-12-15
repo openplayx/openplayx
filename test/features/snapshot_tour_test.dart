@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/snapshot_tour.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/adaptive/snapshot_navigation.dart';
 
 import '../app_test_host.dart';
 
@@ -153,6 +154,175 @@ void main() {
       SnapshotTour.startIfRequested(appearance);
     },
   );
+
+  testWidgets('discovers available tabs and nested pages on every run', (
+    tester,
+  ) async {
+    final root = Directory.systemTemp.createTempSync('opx_page_discovery');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final events = <Map<String, dynamic>>[];
+    final failures = <String>[];
+    final preparedAtShot = <bool>[];
+    var prepared = false;
+    Map<String, String>? preparedFiles;
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) {
+      if (message?.startsWith('${SnapshotTour.marker}_STEP_FAILED ') == true) {
+        failures.add(message!);
+      }
+      if (message?.startsWith('${SnapshotTour.marker} ') != true) return;
+      final data = jsonDecode(
+        utf8.decode(base64Decode(message!.split(' ').last)),
+      ) as Map<String, dynamic>;
+      events.add(data);
+      preparedAtShot.add(prepared);
+      File('${root.path}/ack-${data['seq']}').writeAsStringSync('ok');
+    };
+    addTearDown(() => debugPrint = original);
+    var selected = 0;
+    var editorOpen = false;
+    var duplicateCalls = 0;
+    var destructiveCalls = 0;
+    var hiddenCalls = 0;
+
+    Future<List<String>> capture({required bool newPage}) async {
+      events.clear();
+      preparedAtShot.clear();
+      prepared = false;
+      preparedFiles = null;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              void push(WidgetBuilder builder) =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: builder));
+              return Scaffold(
+                body: SnapshotTabs(
+                  tabs: ['home', if (newPage) 'new-tab'],
+                  selected: selected,
+                  select: (index) => setState(() => selected = index),
+                  prepareMedia: (files) async {
+                    preparedFiles = Map.of(files);
+                    await Future<void>.delayed(
+                      const Duration(milliseconds: 100),
+                    );
+                    prepared = true;
+                  },
+                  child: selected != 0
+                      ? const Text('New tab')
+                      : Column(
+                          children: [
+                            SnapshotPageLink(
+                              id: 'settings',
+                              open: () => push(
+                                (settingsContext) => Scaffold(
+                                  body: SnapshotPageLink(
+                                    id: 'new-page',
+                                    open: !newPage
+                                        ? null
+                                        : () => Navigator.of(settingsContext)
+                                              .push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) =>
+                                                      const Text('New page'),
+                                                ),
+                                              ),
+                                    child: const Text('Settings'),
+                                  ),
+                                ),
+                              ),
+                              child: const Text('Settings link'),
+                            ),
+                            SnapshotPageLink(
+                              id: 'settings',
+                              open: () => duplicateCalls++,
+                              child: const Text('Another settings link'),
+                            ),
+                            SnapshotPageLink(
+                              id: 'inline-editor',
+                              open: () => setState(() => editorOpen = true),
+                              restore: () => setState(() => editorOpen = false),
+                              child: const Text('Editor link'),
+                            ),
+                            if (editorOpen)
+                              SnapshotPageContent(
+                                id: 'inline-editor',
+                                child: SnapshotPageLink(
+                                  id: 'inline-child',
+                                  open: () => push((_) => const Text('Child')),
+                                  child: const Text('Editor'),
+                                ),
+                              ),
+                            Offstage(
+                              child: SnapshotPageLink(
+                                id: 'hidden',
+                                open: () => hiddenCalls++,
+                                child: const Text('Hidden'),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => destructiveCalls++,
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      var done = false;
+      final running = SnapshotTour.runPlan(_Appearance(), {
+        'discover': true,
+        if (newPage) 'mediaFixture': {'sample.mp4': 'test-fixture'},
+        'startDelayMs': 0,
+        'settleTimeoutMs': 0,
+        'shotDelayMs': 0,
+        'navigationTimeoutMs': 250,
+      }, root).then((_) => done = true);
+      for (var i = 0; i < 150 && !done; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(done, isTrue);
+      await running;
+      expect(failures, isEmpty);
+      expect(preparedFiles, newPage ? {'sample.mp4': 'test-fixture'} : isNull);
+      expect(preparedAtShot, everyElement(newPage));
+      return [for (final event in events) event['name'] as String];
+    }
+
+    expect(await capture(newPage: false), [
+      'home',
+      'settings',
+      'inline-editor',
+      'inline-child',
+    ]);
+    expect(await capture(newPage: true), [
+      'home',
+      'settings',
+      'new-page',
+      'inline-editor',
+      'inline-child',
+      'new-tab',
+    ]);
+    expect(await capture(newPage: false), [
+      'home',
+      'settings',
+      'inline-editor',
+      'inline-child',
+    ]);
+    expect(selected, 0);
+    expect(editorOpen, isFalse);
+    expect(failures, isEmpty);
+    expect(duplicateCalls, 0);
+    expect(destructiveCalls, 0);
+    expect(hiddenCalls, 0);
+  });
 
   testWidgets('player steps hold opening and pin controls until released', (
     tester,

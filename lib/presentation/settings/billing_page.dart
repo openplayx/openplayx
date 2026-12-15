@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/remote_access/billing_client.dart';
 import '../../l10n/l10n.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import 'billing_shared.dart';
 import 'usage_page.dart';
 
@@ -95,16 +96,21 @@ class _SubscriptionOptionsState extends State<_SubscriptionOptions> {
     }
 
     // The only way into Usage: it belongs to the plan the account is on.
-    Widget usageEntry() => ShadButton.link(
-      key: const ValueKey('billing-usage'),
-      padding: EdgeInsets.zero,
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => UsagePage(sources: widget.sources),
-        ),
+    void openUsage() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UsagePage(sources: widget.sources),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-      child: Text(l.usageTitle),
+    );
+    Widget usageEntry() => SnapshotPageLink(
+      id: 'billing-usage',
+      open: openUsage,
+      child: ShadButton.link(
+        key: const ValueKey('billing-usage'),
+        padding: EdgeInsets.zero,
+        onPressed: openUsage,
+        trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+        child: Text(l.usageTitle),
+      ),
     );
 
     return Column(

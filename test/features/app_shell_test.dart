@@ -2,6 +2,8 @@ import '../app_test_host.dart';
 
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
+import 'package:openplayx/data/configuration/configuration_database.dart';
+import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
@@ -44,6 +46,146 @@ class ShellSources extends Sources {
 }
 
 void main() {
+  testWidgets('guests can return from login, skip once and play a local file', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 720);
+    addTearDown(tester.view.reset);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    final film = Uri.file('/tmp/first-film.mp4');
+
+    Future<void> launch(FakeBackend backend) async {
+      await tester.pumpWidget(
+        TestApp(
+          home: AppShell(
+            onboardNewInstalls: true,
+            library: library,
+            sources: sources,
+            backend: backend,
+            pickMedia: () async => LocalMedia(film, 'First film'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await sources.dispose();
+      library.close();
+    });
+
+    await launch(FakeBackend());
+    final email = find.byKey(const ValueKey('welcome-email'));
+    final skip = find.byKey(const ValueKey('welcome-skip'));
+    expect(find.byKey(const ValueKey('welcome-join')), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
+    await tester.tap(email);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('relay-account-email')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      ConfigurationDatabase.hasSeenWelcome(library.configuration),
+      isFalse,
+    );
+    await tester.ensureVisible(skip);
+    await tester.tap(skip);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(ConfigurationDatabase.hasSeenWelcome(library.configuration), isTrue);
+    expect(library.space.accountId, isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    final backend = FakeBackend();
+    await launch(backend);
+    expect(skip, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('home-open-local-file')));
+    await tester.pumpAndSettle();
+    expect(backend.opened, [film]);
+  });
+
+  testWidgets('an empty shared library offers adding media only to admins', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      SpaceModel.debugDisplayOverride.value = const {};
+      await sources.dispose();
+      library.close();
+    });
+    SpaceModel.debugDisplayOverride.value = const {
+      'usesSpaceSession': true,
+      'spaceAdmin': false,
+    };
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          library: library,
+          sources: sources,
+          backend: FakeBackend(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final add = find.byKey(const ValueKey('home-add-video-empty'));
+    expect(add, findsNothing);
+    expect(find.text('这个空间还没有媒体。请联系管理员添加。'), findsOneWidget);
+    SpaceModel.debugDisplayOverride.value = const {
+      'usesSpaceSession': true,
+      'spaceAdmin': true,
+    };
+    await tester.pumpAndSettle();
+    expect(add, findsOneWidget);
+  });
+
+  testWidgets('shared sync failure opens welcome without disconnecting', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    final backend = FakeBackend();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      SpaceModel.debugDisplayOverride.value = const {};
+      await sources.dispose();
+      library.close();
+    });
+    SpaceModel.debugDisplayOverride.value = const {
+      'usesSpaceSession': true,
+      'error': 'sync_unavailable',
+    };
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(library: library, sources: sources, backend: backend),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final back = find.byKey(const ValueKey('sync-back-to-welcome'));
+    final retry = find.byKey(const ValueKey('welcome-retry-sync'));
+    expect(back, findsOneWidget);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(retry, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('welcome-disconnect-space')),
+      findsOneWidget,
+    );
+    expect(backend.released, isFalse);
+
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(back, findsOneWidget);
+    expect(library.space.usesSpaceSession, isTrue);
+    expect(backend.released, isFalse);
+  });
+
   for (final width in [390.0, 1200.0]) {
     testWidgets('all tabs share the selected theme at width $width', (
       tester,

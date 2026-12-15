@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter, TileMode;
 
 import '../../data/analytics/analytics_service.dart';
+import '../../data/configuration/configuration_database.dart';
 import '../shared/foundations/theme/app_background.dart';
 import '../../app/snapshot_tour.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../../data/analytics/analytics_navigation_observer.dart';
 
 import 'package:flutter/material.dart';
@@ -42,6 +44,8 @@ import '../../capabilities/metadata/metadata_runtime.dart';
 import 'adaptations/tv/tv_navigation.dart';
 import 'navigation/shell_navigation.dart';
 import 'state/shell_layout.dart';
+import 'state/snapshot_media.dart';
+import 'welcome_page.dart';
 import '../settings/settings_page.dart';
 import '../settings/app_update_widgets.dart';
 import '../../data/updates/app_update_service.dart';
@@ -82,12 +86,14 @@ class AppShell extends StatefulWidget {
     this.backend,
     this.assistantModel,
     this.pickMedia = pickLocalMedia,
+    this.onboardNewInstalls = false,
   });
   final SourceManager? sources;
   final LibraryService? library;
   final PlayerBackend? backend;
   final Future<TextModelCapability> Function()? assistantModel;
   final Future<LocalMedia?> Function() pickMedia;
+  final bool onboardNewInstalls;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -144,6 +150,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   // Build chat on first visit and retain its state when switching tabs.
   bool _chatVisited = false;
   bool _showPlayer = false;
+  bool _showWelcome = false;
   FocusNode? _playbackReturnFocus;
   bool _opening = false;
   bool _exitingPlayer = false;
@@ -187,6 +194,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       unawaited(library.recoverScans(_sources).catchError((Object _) {}));
       setState(() {
         _library = library;
+        _showWelcome =
+            widget.onboardNewInstalls &&
+            !SnapshotTour.requested &&
+            library.space.accountId == null &&
+            !ConfigurationDatabase.hasSeenWelcome(library.configuration);
         if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
           _webPlayback = WebPlaybackService(
             LibraryWebPlaybackCatalog(library, _sources),
@@ -587,7 +599,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _play(SourceSelection selection) async {
-    if (_playerWindows != null && !_opening && !_exitingPlayer) {
+    if (_playerWindows != null &&
+        !SnapshotTour.discovering &&
+        !_opening &&
+        !_exitingPlayer) {
       _opening = true;
       try {
         if (await _playerWindows.open(selection)) return;
@@ -670,10 +685,93 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// is one, otherwise as the regular page header.
   Widget _homeContent() => PageContextScope(
     data: const PageContextData(pageType: 'home'),
-    child: _homeMedia(),
+    child: SnapshotPageLink(
+      id: 'welcome',
+      open: SnapshotTour.requested ? () => _previewWelcome() : null,
+      child: SnapshotPageLink(
+        id: 'space-sync-error',
+        open: SnapshotTour.requested ? _previewSyncFailure : null,
+        child: SnapshotPageLink(
+          id: 'search',
+          open: _openLibrarySearch,
+          child: SnapshotPageLink(
+            id: 'add-video',
+            open: _canAddVideo ? _addVideo : null,
+            child: _homeMedia(),
+          ),
+        ),
+      ),
+    ),
   );
 
+  void _previewWelcome({bool recovering = false}) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'welcome'),
+        builder: (routeContext) => WelcomePage(
+          space: _library!.space,
+          snapshotPreview: true,
+          recovering: recovering,
+          onContinue: ({required joinedSpace}) =>
+              Navigator.of(routeContext).pop(),
+        ),
+      ),
+    );
+  }
+
+  void _previewSyncFailure() {
+    void openWelcome() => _previewWelcome(recovering: true);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AppPage(
+          pageContext: const PageContextData(pageType: 'home'),
+          title: Text(l.home),
+          body: SnapshotPageLink(
+            id: 'welcome-sync-recovery',
+            open: openWelcome,
+            child: SharedLibrarySyncFailure(
+              error: 'sync_unavailable',
+              onRetry: () {},
+              onBackToWelcome: openWelcome,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _returnToWelcome() {
+    final space = _library!.space;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'welcome'),
+        builder: (routeContext) => WelcomePage(
+          space: space,
+          recovering: true,
+          onContinue: ({required joinedSpace}) {
+            if (joinedSpace) unawaited(space.refresh());
+            _revision.value++;
+            Navigator.of(routeContext).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _completeWelcome({required bool joinedSpace}) {
+    final library = _library!;
+    ConfigurationDatabase.completeWelcome(library.configuration);
+    setState(() => _showWelcome = false);
+    if (joinedSpace) unawaited(library.space.refresh());
+  }
+
+  bool get _canAddVideo {
+    final space = _library!.space;
+    return !space.usesSpaceSession || space.spaceAdmin;
+  }
+
   Future<void> _addVideo() async {
+    if (!_canAddVideo) return;
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'AddVideoPage'),
@@ -693,17 +791,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onPlay: _play,
       onResume: _playHistory,
       onAddVideo: _addVideo,
+      onBackToWelcome: _returnToWelcome,
+      showAddVideoHeader: true,
       revealRevision: _homeRevealRevision,
-      headerActions: AppExperience.isTelevision(context)
-          ? const []
-          : [
-              HomeHeaderAction(
-                key: const ValueKey('home-add-video'),
-                icon: AppIcons.add,
-                tooltip: l.addVideo,
-                onPressed: _addVideo,
-              ),
-            ],
+      onOpenFile: _backend == null || AppExperience.isTelevision(context)
+          ? null
+          : () => _player.currentState?.openFile(
+              onPickerError: () => _message(l.openFileFailed),
+            ),
     ),
   );
 
@@ -907,7 +1002,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   );
 
   /// The update reminder above the current tab's navigator.
-  Widget _shellPages() => Column(
+  Widget _shellPages() => SnapshotTabs(
+    tabs: [for (final destination in AppDestination.values) destination.name],
+    selected: _destination,
+    select: _select,
+    prepareMedia: (fixture) =>
+        prepareSnapshotMedia(_library!, _sources, fixture),
+    child: _shellPageContent(),
+  );
+
+  Widget _shellPageContent() => Column(
     children: [
       if (_destination == 0 &&
           _depths[0].depth <= 1 &&
@@ -1017,6 +1121,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         ),
       );
     }
+    if (_showWelcome) {
+      return WelcomePage(space: _library!.space, onContinue: _completeWelcome);
+    }
     return PopScope(
       canPop:
           !_showPlayer &&
@@ -1115,21 +1222,25 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       offstage: !_showPlayer,
                       child: ExcludeFocus(
                         excluding: !_showPlayer,
-                        child: PlayerPage(
-                          key: _player,
-                          backend: _backend,
-                          controlsVisibility: _playerControlsVisibility,
-                          onAssistantPressed: _assistant == null
-                              ? null
-                              : _openPlayerAssistant,
-                          sourceManager: _sources,
-                          libraryService: _library,
-                          active: _showPlayer,
-                          onExit: _exitPlayer,
-                          onPictureInPicture: _onPictureInPicture,
-                          pickMedia: widget.pickMedia,
-                          onFileSelected: () =>
-                              setState(() => _showPlayer = true),
+                        child: SnapshotPageContent(
+                          id: 'player',
+                          close: _exitPlayer,
+                          child: PlayerPage(
+                            key: _player,
+                            backend: _backend,
+                            controlsVisibility: _playerControlsVisibility,
+                            onAssistantPressed: _assistant == null
+                                ? null
+                                : _openPlayerAssistant,
+                            sourceManager: _sources,
+                            libraryService: _library,
+                            active: _showPlayer,
+                            onExit: _exitPlayer,
+                            onPictureInPicture: _onPictureInPicture,
+                            pickMedia: widget.pickMedia,
+                            onFileSelected: () =>
+                                setState(() => _showPlayer = true),
+                          ),
                         ),
                       ),
                     ),

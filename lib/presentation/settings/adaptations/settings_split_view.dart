@@ -89,35 +89,49 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
         ],
       );
       final key = item.rowKey ?? ValueKey('settings-${item.title}');
+      final inline = item.sections.isNotEmpty || item.detailBuilder != null;
+      Widget snapshot(Widget child) => SnapshotPageLink(
+        id: item.id,
+        open: item.snapshotEnabled ? () => select(index) : null,
+        restore: inline ? () => select(selected) : null,
+        child: child,
+      );
       if (television) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: TvAction(
-            key: key,
-            selected: active,
-            autofocus: index == 0,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            onPressed: () => select(index),
-            child: content,
+        return snapshot(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: TvAction(
+              key: key,
+              selected: active,
+              autofocus: index == 0,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              onPressed: () => select(index),
+              child: content,
+            ),
           ),
         );
       }
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: Semantics(
-          selected: active,
-          child: Material(
-            color: active
-                ? colors.foreground.withValues(alpha: .09)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              key: key,
+      return snapshot(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Semantics(
+            selected: active,
+            child: Material(
+              color: active
+                  ? colors.foreground.withValues(alpha: .09)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
-              onTap: () => select(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                child: content,
+              child: InkWell(
+                key: key,
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => select(index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  child: content,
+                ),
               ),
             ),
           ),
@@ -177,8 +191,9 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
                                     0,
                                     entries.length - 1,
                                   )];
-                              return KeyedSubtree(
+                              return SnapshotPageContent(
                                 key: ValueKey('settings-content-$selected'),
+                                id: item.id,
                                 child:
                                     item.detailBuilder?.call(context) ??
                                     _SettingsSubPage(

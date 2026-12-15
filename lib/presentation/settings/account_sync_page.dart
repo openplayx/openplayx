@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -9,12 +10,12 @@ import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
 import 'device_enrollment_page.dart';
-import 'platform_register_page.dart';
 import 'sync_coverage_page.dart';
 import 'sync_space_page.dart';
 import 'space_password_page.dart';
@@ -35,7 +36,9 @@ class AccountSyncPage extends StatefulWidget {
     this.onResume,
     this.section = SpaceSettingsSection.overview,
     this.embedded = false,
-  });
+    bool snapshotJoined = false,
+  }) : _snapshotJoined = snapshotJoined;
+  final bool _snapshotJoined;
   final bool embedded;
   final SpaceSettingsSection section;
   final LibraryService library;
@@ -47,14 +50,25 @@ class AccountSyncPage extends StatefulWidget {
 
 class _AccountSyncPageState extends State<AccountSyncPage> {
   SpaceModel get sync => widget.library.space;
-  bool get _canManage => sync.spaceAdmin;
-  List<Map<String, dynamic>> get _visibleDevices => sync.devices
-      .where(
-        (d) =>
-            d['revoked'] != true &&
-            (_canManage || d['device_id'] == sync.localDeviceId),
-      )
-      .toList();
+  bool get _snapshotJoined => !kReleaseMode && widget._snapshotJoined;
+  bool get _canManage => _snapshotJoined || sync.spaceAdmin;
+  bool get _usesSpaceSession => _snapshotJoined || sync.usesSpaceSession;
+  List<Map<String, dynamic>> get _visibleDevices => _snapshotJoined
+      ? const [
+          {
+            'device_id': 'snapshot-device',
+            'name': 'Sample Device',
+            'role': 'admin',
+            'watch_group_id': 'default',
+          },
+        ]
+      : sync.devices
+            .where(
+              (d) =>
+                  d['revoked'] != true &&
+                  (_canManage || d['device_id'] == sync.localDeviceId),
+            )
+            .toList();
 
   bool get _sectionAllowed =>
       widget.section != SpaceSettingsSection.connections || _canManage;
@@ -72,7 +86,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   void initState() {
     super.initState();
     sync.addListener(_changed);
-    unawaited(_load());
+    if (!_snapshotJoined) unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -149,54 +163,25 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     }
   }
 
-  Future<bool> _loginWithEmail() async {
-    final signedIn =
-        await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => PlatformLoginPage(
-              email: sync.email,
-              login: sync.login,
-              registrationSignsIn: true,
-              socialProviders: SocialProvider.values
-                  .where(SocialSignIn.available)
-                  .toList(),
-              socialLogin: _socialLogin,
-              register: () => Navigator.of(context).push<String>(
-                MaterialPageRoute(
-                  builder: (_) => PlatformRegisterPage(
-                    email: sync.email,
-                    request: sync.requestRegistration,
-                    complete: sync.completeRegistration,
-                    loginAfterRegistration: sync.login,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ) ??
-        false;
+  Future<bool> _loginWithEmail({bool includeSocial = true}) async {
+    final signedIn = await openPlatformLogin(
+      context,
+      sync,
+      includeSocial: includeSocial,
+    );
     if (!signedIn || !mounted) return false;
     return ensureSpacePassword(context, sync, allowSkip: true);
   }
 
   Future<bool> _socialLogin(SocialProvider provider) async {
-    final credential = await SocialSignIn.signIn(provider);
-    if (credential == null) return false;
-    await sync.loginWithProvider(credential);
-    return true;
+    if (!await signInWithPlatformProvider(sync, provider) || !mounted) {
+      return false;
+    }
+    return ensureSpacePassword(context, sync, allowSkip: true);
   }
 
   Future<bool> _registerWithEmail() async {
-    final email = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => PlatformRegisterPage(
-          email: sync.email,
-          request: sync.requestRegistration,
-          complete: sync.completeRegistration,
-          loginAfterRegistration: sync.login,
-        ),
-      ),
-    );
+    final email = await openPlatformRegistration(context, sync);
     if (email == null || !mounted) return false;
     return ensureSpacePassword(context, sync, allowSkip: true);
   }
@@ -214,6 +199,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     children: [
       SettingsRow(
         key: const ValueKey('sync-coverage-entry'),
+        snapshotPage: 'sync-coverage',
         title: l.syncCoverageEntry,
         description: l.syncCoverageEntryHint,
         icon: Icons.table_chart_outlined,
@@ -587,6 +573,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           sources: widget.sources,
           onResume: widget.onResume,
           section: section,
+          snapshotJoined: _snapshotJoined,
         ),
       ),
     );
@@ -601,6 +588,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     IconData? icon,
   }) => SettingsRow(
     key: ValueKey(key),
+    snapshotPage: 'space-${section.name}',
     title: title,
     description: description,
     icon: icon,
@@ -612,14 +600,15 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   );
 
   List<Widget> _home(AppLocalizations l) {
-    if (sync.accountId == null || _settingUp) {
+    if (!_snapshotJoined && (sync.accountId == null || _settingUp)) {
       return [
         Text(l.syncSpaceDescription),
         const SizedBox(height: 20),
         SyncSpaceSetupOptions(
           key: const ValueKey('sync-space-onboarding'),
           space: sync,
-          loginWithEmail: _loginWithEmail,
+          loginWithEmail: () => _loginWithEmail(includeSocial: false),
+          socialLogin: _socialLogin,
           registerWithEmail: _registerWithEmail,
           confirm: _confirmConsent,
           onActiveChanged: (active) {
@@ -641,7 +630,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             key: const ValueKey('sync-current-device-role'),
             title: l.spaceHomeIdentity,
             description: sync.linkedEmail ?? sync.email ?? l.syncSpaceNoEmail,
-            control: Text(_roleLabel(l, sync.deviceRole)),
+            control: Text(
+              _roleLabel(l, _snapshotJoined ? 'admin' : sync.deviceRole),
+            ),
           ),
           ..._syncControls(l).children,
         ],
@@ -727,6 +718,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           children: [
             SettingsRow(
               key: const ValueKey('space-approve-device'),
+              snapshotPage: 'space-approve-device',
               title: l.syncSpaceApprove,
               icon: Icons.qr_code_scanner,
               chevron: true,
@@ -753,6 +745,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ))
               SettingsRow(
                 key: ValueKey('sync-device-${device['device_id']}'),
+                snapshotPage: 'space-device-details',
                 title: device['name'] as String,
                 accent: device['device_id'] == sync.localDeviceId,
                 description: device['device_id'] == sync.localDeviceId
@@ -850,11 +843,14 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   List<Widget> _account(AppLocalizations l) {
     final owner = sync.accountId;
+    final displayId = _snapshotJoined
+        ? 'snapshot-space'
+        : (sync.spaceId ?? owner);
     return [
-      if (owner != null)
+      if (displayId != null)
         SettingsSection(
           title: l.spacePasswordSpaceId,
-          children: [SelectableText(sync.spaceId ?? owner)],
+          children: [SelectableText(displayId)],
         ),
       if (_canManage)
         ExpansionTile(
@@ -919,7 +915,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             ),
           ],
         ),
-      if (sync.usesSpaceSession)
+      if (_usesSpaceSession)
         SettingsSection(
           title: l.syncSpaceTitle,
           children: [
@@ -1190,6 +1186,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               .map(
                 (r) => SettingsRow(
                   title: r['name'] as String,
+                  snapshotPage: 'space-resource-history',
                   description: r['resource_uid'] as String,
                   onTap: () => Navigator.push(
                     context,
@@ -1247,6 +1244,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               ),
             SettingsRow(
               key: const ValueKey('space-bind-connector'),
+              snapshotPage: 'space-bind-connector',
               title: sync.spaceConnectors.isEmpty
                   ? l.spaceConnectorBindStep
                   : l.spaceConnectorAdd,
@@ -1298,7 +1296,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         widget.section != SpaceSettingsSection.overview &&
         _initialOwner != sync.accountId &&
         sync.spaceProfile['accountId'] != _initialOwner;
-    final body = SettingsListView(
+    final list = SettingsListView(
       inset: !widget.embedded,
       children: [
         if (!ownerChanged) ...[
@@ -1354,6 +1352,27 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         ] else
           Text(l.syncEmpty),
       ],
+    );
+    final allowSnapshotPreview =
+        !_snapshotJoined &&
+        widget.section == SpaceSettingsSection.overview &&
+        sync.accountId == null;
+    final body = SnapshotPageLink(
+      id: 'space-admin-preview',
+      // Keep this wrapper mounted during real onboarding: creating the space
+      // changes the account ID before the remaining setup steps have finished.
+      open: allowSnapshotPreview
+          ? () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => AccountSyncPage(
+                  library: widget.library,
+                  sources: widget.sources,
+                  snapshotJoined: true,
+                ),
+              ),
+            )
+          : null,
+      child: _snapshotJoined ? IgnorePointer(child: list) : list,
     );
     if (widget.embedded) {
       return PageContextScope(

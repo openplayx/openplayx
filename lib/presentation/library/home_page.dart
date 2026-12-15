@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../../data/library/scan_status.dart';
 
 import '../../capabilities/sources/source_manager.dart';
@@ -15,6 +16,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/assistant_action.dart';
 import '../shared/components/media/media_shelf.dart';
 import '../shared/components/surfaces/glass.dart';
+import '../shared/components/states/content_state.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/theme/app_background.dart';
 import 'adaptations/desktop/home_hero_desktop.dart';
@@ -54,10 +56,14 @@ class HomePage extends StatefulWidget {
     required this.onPlay,
     required this.onResume,
     this.onAddVideo,
+    this.onOpenFile,
+    this.onBackToWelcome,
+    this.showAddVideoHeader = false,
     this.revealRevision = 0,
     this.headerActions = const [],
   });
-  final VoidCallback? onAddVideo;
+  final VoidCallback? onAddVideo, onOpenFile, onBackToWelcome;
+  final bool showAddVideoHeader;
 
   /// Phone and desktop header buttons; drawn as glass circles over the hero,
   /// or in the regular page header when there is no hero.
@@ -264,6 +270,41 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final movie = _shelves.movies.firstOrNull;
+    final series = _shelves.series.firstOrNull;
+    return SnapshotPageLink(
+      id: 'movie-detail',
+      open: movie == null ? null : () => openDetail(movie),
+      child: SnapshotPageLink(
+        id: 'series-detail',
+        open: series == null ? null : () => openDetail(series),
+        child: ListenableBuilder(
+          listenable: widget.service.space,
+          builder: (context, _) => _buildHome(context),
+        ),
+      ),
+    );
+  }
+
+  VoidCallback? get _addVideo {
+    final space = widget.service.space;
+    return space.usesSpaceSession && !space.spaceAdmin
+        ? null
+        : widget.onAddVideo;
+  }
+
+  List<HomeHeaderAction> get _headerActions => [
+    ...widget.headerActions,
+    if (_addVideo case final add? when widget.showAddVideoHeader)
+      HomeHeaderAction(
+        key: const ValueKey('home-add-video'),
+        icon: AppIcons.add,
+        tooltip: AppLocalizations.of(context).addVideo,
+        onPressed: add,
+      ),
+  ];
+
+  Widget _buildHome(BuildContext context) {
     final l = AppLocalizations.of(context);
     final service = widget.service;
     final shelves = [
@@ -312,54 +353,19 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                 onPressed: () => service.startScan(f.id, widget.sources),
                 child: Text(l.retry),
               ),
-            if (!f.scanning && widget.onAddVideo != null)
+            if (!f.scanning && _addVideo != null)
               ShadButton.ghost(
-                onPressed: widget.onAddVideo,
+                onPressed: _addVideo,
                 child: Text(l.homeAdjustScope),
               ),
           ],
         ),
       );
     }).toList();
+    final sharedSync = empty ? _sharedSyncStatus(l) : null;
+    if (sharedSync != null) return _framed(sharedSync);
     if (empty && statuses.every((s) => s is SizedBox)) {
-      return _framed(
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  !_controller.hasFileSources
-                      ? l.libraryNoFileSources
-                      : l.libraryEmptyNoMedia,
-                  textAlign: TextAlign.center,
-                ),
-                if (widget.onAddVideo != null) ...[
-                  const SizedBox(height: 16),
-                  if (_television)
-                    TvAction(
-                      key: const ValueKey('tv-home-add-video'),
-                      autofocus: true,
-                      primary: true,
-                      onPressed: widget.onAddVideo,
-                      child: Text(
-                        l.addVideo,
-                        style: const TextStyle(fontSize: 22),
-                      ),
-                    )
-                  else
-                    ShadButton(
-                      key: const ValueKey('home-add-video-empty'),
-                      onPressed: widget.onAddVideo,
-                      child: Text(l.addVideo),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
+      return _framed(_emptyHome(l));
     }
     final heroItems = [
       for (final row in _shelves.hero) ?HomeHeroItem.of(context, service, row),
@@ -434,6 +440,81 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     );
   }
 
+  Widget? _sharedSyncStatus(AppLocalizations l) {
+    final space = widget.service.space;
+    if (!space.usesSpaceSession) return null;
+    if (space.busy) {
+      return ContentState(message: l.welcomeLibrarySyncing, loading: true);
+    }
+    final error = space.error;
+    if (error == null || error == 'content_confirmation_required') return null;
+    return SharedLibrarySyncFailure(
+      error: error,
+      onRetry: () {
+        final refresh = space.refresh();
+        _changed();
+        unawaited(refresh);
+      },
+      onBackToWelcome: widget.onBackToWelcome,
+    );
+  }
+
+  Widget _emptyHome(AppLocalizations l) {
+    final space = widget.service.space;
+    final shared = space.usesSpaceSession;
+    final add = _addVideo;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              shared
+                  ? (space.spaceAdmin
+                        ? l.welcomeSharedEmptyAdmin
+                        : l.welcomeSharedEmptyMember)
+                  : !_controller.hasFileSources
+                  ? l.libraryNoFileSources
+                  : l.libraryEmptyNoMedia,
+              textAlign: TextAlign.center,
+            ),
+            if (add != null || !shared && widget.onOpenFile != null)
+              const SizedBox(height: 16),
+            if (_television && add != null)
+              TvAction(
+                key: const ValueKey('tv-home-add-video'),
+                autofocus: true,
+                primary: true,
+                onPressed: add,
+                child: Text(l.addVideo, style: const TextStyle(fontSize: 22)),
+              )
+            else
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (add != null)
+                    ShadButton(
+                      key: const ValueKey('home-add-video-empty'),
+                      onPressed: add,
+                      child: Text(l.addVideo),
+                    ),
+                  if (widget.onOpenFile case final open? when !shared)
+                    ShadButton.outline(
+                      key: const ValueKey('home-open-local-file'),
+                      onPressed: open,
+                      child: Text(l.openFile),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Without a hero, phones and desktops keep the regular page header.
   Widget _framed(Widget body) => _television
       ? body
@@ -442,7 +523,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           pageContext: const PageContextData(pageType: 'home'),
           title: Text(AppLocalizations.of(context).home),
           trailing: [
-            for (final action in widget.headerActions)
+            for (final action in _headerActions)
               Tooltip(
                 message: action.tooltip,
                 child: Semantics(
@@ -478,7 +559,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           child: Row(
             children: [
               const Spacer(),
-              for (final action in widget.headerActions) ...[
+              for (final action in _headerActions) ...[
                 GlassIconButton(
                   key: action.key,
                   icon: action.icon,
@@ -616,6 +697,37 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class SharedLibrarySyncFailure extends StatelessWidget {
+  const SharedLibrarySyncFailure({
+    super.key,
+    required this.error,
+    required this.onRetry,
+    required this.onBackToWelcome,
+  });
+
+  final String error;
+  final VoidCallback onRetry;
+  final VoidCallback? onBackToWelcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ContentState(
+      message: l.syncFailure(error),
+      error: true,
+      retryLabel: l.retry,
+      onRetry: onRetry,
+      secondaryAction: onBackToWelcome == null
+          ? null
+          : ShadButton.ghost(
+              key: const ValueKey('sync-back-to-welcome'),
+              onPressed: onBackToWelcome,
+              child: Text(l.welcomeBack),
+            ),
     );
   }
 }

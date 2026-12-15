@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -7,7 +8,6 @@ import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
 import 'media_detail_page.dart';
-import '../shared/components/feedback/app_feedback.dart';
 
 /// Opening a library item's detail page and playing one of its versions,
 /// shared by the home shelves and the library poster wall.
@@ -59,29 +59,49 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
     if (_resolvingResource) return;
     _resolvingResource = true;
     try {
-      final selection = await PlaybackLauncher(openerSources).select(
-        version.ref,
-        version.name,
-        wanted: () => mounted && detail.mounted,
-      );
-      if (selection == null) return;
-      if (!mounted || !detail.mounted) {
-        await selection.stream.release();
+      while (mounted && detail.mounted) {
+        SourceSelection? selection;
+        try {
+          selection = await PlaybackLauncher(openerSources).select(
+            version.ref,
+            version.name,
+            wanted: () => mounted && detail.mounted,
+          );
+        } catch (_) {
+          if (!mounted || !detail.mounted) return;
+          final l = AppLocalizations.of(detail);
+          final retry = await showShadDialog<bool>(
+            context: detail,
+            builder: (dialog) => ShadDialog(
+              title: Text(l.versionOpenFailed),
+              actions: [
+                ShadButton.ghost(
+                  onPressed: () => Navigator.pop(dialog, false),
+                  child: Text(l.cancel),
+                ),
+                ShadButton(
+                  key: const ValueKey('media-open-retry'),
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(l.retry),
+                ),
+              ],
+            ),
+          );
+          if (retry == true) continue;
+          return;
+        }
+        if (selection == null) return;
+        if (!mounted || !detail.mounted) {
+          await selection.stream.release();
+          return;
+        }
+        if (openerPlay != null) {
+          openerPlay!(selection);
+        } else {
+          Navigator.pop(detail);
+          Navigator.pop(context, selection);
+        }
         return;
-      }
-      if (openerPlay != null) {
-        openerPlay!(selection);
-      } else {
-        Navigator.pop(detail);
-        Navigator.pop(context, selection);
-      }
-    } catch (_) {
-      if (detail.mounted) {
-        showAppToast(
-          detail,
-          AppLocalizations.of(detail).versionOpenFailed,
-          kind: FeedbackKind.error,
-        );
       }
     } finally {
       _resolvingResource = false;

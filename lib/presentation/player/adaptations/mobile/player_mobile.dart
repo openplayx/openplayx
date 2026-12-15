@@ -82,22 +82,23 @@ extension _MobilePlayer on PlayerPageState {
               right: 0,
               child: _chrome(_mobileTopBar(portrait: !landscape)),
             ),
-            Positioned.fromRect(
-              rect: landscape ? Offset.zero & size : _portraitVideoRect(size),
-              child: _chrome(
-                IgnorePointer(
-                  ignoring: _name == null,
-                  child: Center(
-                    child: ValueListenableBuilder<PlayerSnapshot>(
-                      valueListenable: _backend,
-                      builder: (context, value, _) =>
-                          _centerControls(value, compact: !landscape),
+            if (!_hasPlaybackError)
+              Positioned.fromRect(
+                rect: landscape ? Offset.zero & size : _portraitVideoRect(size),
+                child: _chrome(
+                  IgnorePointer(
+                    ignoring: _name == null,
+                    child: Center(
+                      child: ValueListenableBuilder<PlayerSnapshot>(
+                        valueListenable: _backend,
+                        builder: (context, value, _) =>
+                            _centerControls(value, compact: !landscape),
+                      ),
                     ),
                   ),
+                  opaque: false,
                 ),
-                opaque: false,
               ),
-            ),
             Positioned(
               bottom: 0,
               left: 0,
@@ -110,6 +111,7 @@ extension _MobilePlayer on PlayerPageState {
               ),
             ),
           ],
+          if (!_pipVideoOnly) _playbackErrorLayer(),
           if (_panel != PlayerPanel.none && !_pipVideoOnly)
             ..._mobileSheet(landscape),
           if (_locked && _showUnlock && !_pipVideoOnly)

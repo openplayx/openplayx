@@ -316,6 +316,90 @@ abstract class AppLocalizations {
   /// **'Pick up where you left off, or explore your library.'**
   String get welcomeDescription;
 
+  /// No description provided for @welcomeStartDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how to get started.'**
+  String get welcomeStartDescription;
+
+  /// No description provided for @welcomeAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account'**
+  String get welcomeAccount;
+
+  /// No description provided for @welcomeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with email'**
+  String get welcomeEmail;
+
+  /// No description provided for @welcomeJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a space admin to scan your code. No account required.'**
+  String get welcomeJoinHint;
+
+  /// No description provided for @welcomeShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get welcomeShowQr;
+
+  /// No description provided for @welcomeSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get welcomeSkip;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to welcome'**
+  String get welcomeBack;
+
+  /// No description provided for @welcomeSyncRecoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is still connected to the space. You can retry sync or disconnect to choose another way to get started.'**
+  String get welcomeSyncRecoveryHint;
+
+  /// No description provided for @welcomeWaitingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for admin approval'**
+  String get welcomeWaitingApproval;
+
+  /// No description provided for @welcomePairExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code has expired. Get a new code to try again.'**
+  String get welcomePairExpired;
+
+  /// No description provided for @welcomePairDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'This pairing request is no longer active. Get a new code to try again.'**
+  String get welcomePairDeclined;
+
+  /// No description provided for @welcomeLibrarySyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing your shared library…'**
+  String get welcomeLibrarySyncing;
+
+  /// No description provided for @welcomeSharedEmptyAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s no media in this space yet. Add a source to get started.'**
+  String get welcomeSharedEmptyAdmin;
+
+  /// No description provided for @welcomeSharedEmptyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s no media in this space yet. Ask a space admin to add media.'**
+  String get welcomeSharedEmptyMember;
+
   /// No description provided for @continueWatching.
   ///
   /// In en, this message translates to:

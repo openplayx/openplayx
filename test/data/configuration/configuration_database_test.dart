@@ -26,6 +26,25 @@ void main() {
     });
   });
 
+  test('only new installations show the welcome screen', () {
+    final fresh = sqlite3.openInMemory();
+    final installed = sqlite3.openInMemory();
+    addTearDown(fresh.close);
+    addTearDown(installed.close);
+
+    ConfigurationDatabase.initialize(fresh);
+    ConfigurationDatabase.initialize(fresh);
+    expect(ConfigurationDatabase.hasSeenWelcome(fresh), isFalse);
+
+    installed.execute('PRAGMA user_version = 5');
+    ConfigurationDatabase.initialize(installed);
+    expect(ConfigurationDatabase.hasSeenWelcome(installed), isTrue);
+
+    ConfigurationDatabase.completeWelcome(fresh);
+    ConfigurationDatabase.initialize(fresh);
+    expect(ConfigurationDatabase.hasSeenWelcome(fresh), isTrue);
+  });
+
   test('source application state is library data', () {
     final repository = LibraryRepository(sqlite3.openInMemory());
     addTearDown(repository.close);

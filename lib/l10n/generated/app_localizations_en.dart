@@ -120,6 +120,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick up where you left off, or explore your library.';
 
   @override
+  String get welcomeStartDescription => 'Choose how to get started.';
+
+  @override
+  String get welcomeAccount => 'Sign in or create an account';
+
+  @override
+  String get welcomeEmail => 'Continue with email';
+
+  @override
+  String get welcomeJoinHint =>
+      'Ask a space admin to scan your code. No account required.';
+
+  @override
+  String get welcomeShowQr => 'Show QR code';
+
+  @override
+  String get welcomeSkip => 'Skip for now';
+
+  @override
+  String get welcomeBack => 'Back to welcome';
+
+  @override
+  String get welcomeSyncRecoveryHint =>
+      'This device is still connected to the space. You can retry sync or disconnect to choose another way to get started.';
+
+  @override
+  String get welcomeWaitingApproval => 'Waiting for admin approval';
+
+  @override
+  String get welcomePairExpired =>
+      'This QR code has expired. Get a new code to try again.';
+
+  @override
+  String get welcomePairDeclined =>
+      'This pairing request is no longer active. Get a new code to try again.';
+
+  @override
+  String get welcomeLibrarySyncing => 'Syncing your shared library…';
+
+  @override
+  String get welcomeSharedEmptyAdmin =>
+      'There’s no media in this space yet. Add a source to get started.';
+
+  @override
+  String get welcomeSharedEmptyMember =>
+      'There’s no media in this space yet. Ask a space admin to add media.';
+
+  @override
   String get continueWatching => 'Continue watching';
 
   @override

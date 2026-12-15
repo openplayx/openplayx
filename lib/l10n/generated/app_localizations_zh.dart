@@ -118,6 +118,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeDescription => '从上次停下的地方继续，或浏览你的媒体库。';
 
   @override
+  String get welcomeStartDescription => '选择一种方式开始使用。';
+
+  @override
+  String get welcomeAccount => '注册或登录账号';
+
+  @override
+  String get welcomeEmail => '使用邮箱注册或登录';
+
+  @override
+  String get welcomeJoinHint => '请空间管理员扫码批准，无需注册账号。';
+
+  @override
+  String get welcomeShowQr => '显示二维码';
+
+  @override
+  String get welcomeSkip => '跳过，直接使用';
+
+  @override
+  String get welcomeBack => '返回欢迎页';
+
+  @override
+  String get welcomeSyncRecoveryHint => '此设备仍连接到共享空间。你可以重试同步，或断开空间后选择其他使用方式。';
+
+  @override
+  String get welcomeWaitingApproval => '等待管理员批准';
+
+  @override
+  String get welcomePairExpired => '二维码已过期。请获取新码后重试。';
+
+  @override
+  String get welcomePairDeclined => '本次配对请求已失效。请获取新码后重试。';
+
+  @override
+  String get welcomeLibrarySyncing => '正在同步共享媒体库…';
+
+  @override
+  String get welcomeSharedEmptyAdmin => '这个空间还没有媒体。添加数据源即可开始。';
+
+  @override
+  String get welcomeSharedEmptyMember => '这个空间还没有媒体。请联系管理员添加。';
+
+  @override
   String get continueWatching => '继续观看';
 
   @override
@@ -6242,6 +6284,48 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get welcomeDescription => '从上次停下的地方继续，或浏览你的媒体库。';
 
   @override
+  String get welcomeStartDescription => '选择一种方式开始使用。';
+
+  @override
+  String get welcomeAccount => '注册或登录账号';
+
+  @override
+  String get welcomeEmail => '使用邮箱注册或登录';
+
+  @override
+  String get welcomeJoinHint => '请空间管理员扫码批准，无需注册账号。';
+
+  @override
+  String get welcomeShowQr => '显示二维码';
+
+  @override
+  String get welcomeSkip => '跳过，直接使用';
+
+  @override
+  String get welcomeBack => '返回欢迎页';
+
+  @override
+  String get welcomeSyncRecoveryHint => '此设备仍连接到共享空间。你可以重试同步，或断开空间后选择其他使用方式。';
+
+  @override
+  String get welcomeWaitingApproval => '等待管理员批准';
+
+  @override
+  String get welcomePairExpired => '二维码已过期。请获取新码后重试。';
+
+  @override
+  String get welcomePairDeclined => '本次配对请求已失效。请获取新码后重试。';
+
+  @override
+  String get welcomeLibrarySyncing => '正在同步共享媒体库…';
+
+  @override
+  String get welcomeSharedEmptyAdmin => '这个空间还没有媒体。添加数据源即可开始。';
+
+  @override
+  String get welcomeSharedEmptyMember => '这个空间还没有媒体。请联系管理员添加。';
+
+  @override
   String get continueWatching => '继续观看';
 
   @override
@@ -12364,6 +12448,48 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get welcomeDescription => '從上次停下的地方繼續，或瀏覽你的媒體庫。';
+
+  @override
+  String get welcomeStartDescription => '選擇一種方式開始使用。';
+
+  @override
+  String get welcomeAccount => '註冊或登入帳號';
+
+  @override
+  String get welcomeEmail => '使用電子郵件註冊或登入';
+
+  @override
+  String get welcomeJoinHint => '請空間管理員掃碼核准，無需註冊帳號。';
+
+  @override
+  String get welcomeShowQr => '顯示 QR 碼';
+
+  @override
+  String get welcomeSkip => '跳過，直接使用';
+
+  @override
+  String get welcomeBack => '返回歡迎頁';
+
+  @override
+  String get welcomeSyncRecoveryHint => '此裝置仍連線至共享空間。你可以重試同步，或中斷空間連線後選擇其他使用方式。';
+
+  @override
+  String get welcomeWaitingApproval => '等待管理員核准';
+
+  @override
+  String get welcomePairExpired => 'QR 碼已過期。請取得新碼後重試。';
+
+  @override
+  String get welcomePairDeclined => '本次配對請求已失效。請取得新碼後重試。';
+
+  @override
+  String get welcomeLibrarySyncing => '正在同步共享媒體庫…';
+
+  @override
+  String get welcomeSharedEmptyAdmin => '這個空間還沒有媒體。新增資料來源即可開始。';
+
+  @override
+  String get welcomeSharedEmptyMember => '這個空間還沒有媒體。請聯絡管理員新增。';
 
   @override
   String get continueWatching => '繼續觀看';

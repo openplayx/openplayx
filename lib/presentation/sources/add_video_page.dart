@@ -190,6 +190,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         (c) => c.enabled,
                       ))
                         SettingsRow(
+                          snapshotPage: 'scan-scope',
                           title: config.displayName,
                           control: SourceKindIcon(config.kind),
                           onTap: _busy ? null : () => _existing(config.id),
@@ -202,6 +203,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                     for (final kind in SourceKind.values)
                       SettingsRow(
                         key: ValueKey('add-video-${kind.name}'),
+                        snapshotPage: 'add-source-${kind.name}',
                         title: kind == SourceKind.local
                             ? l.localFolder
                             : kind.label,

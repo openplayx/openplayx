@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../forms/settings_text_input.dart';
 import '../../foundations/icons/app_icons.dart';
 import '../../adaptive/app_experience.dart';
+import '../../adaptive/snapshot_navigation.dart';
 import '../../foundations/tokens/app_metrics.dart';
 import '../../foundations/tokens/app_spacing.dart';
 import 'menu_back_scope.dart';
@@ -138,6 +140,7 @@ class SettingsRow extends StatelessWidget {
     this.icon,
     this.leading,
     this.onTap,
+    this.snapshotPage,
     this.chevron = false,
     this.stacked = false,
     this.destructive = false,
@@ -151,6 +154,7 @@ class SettingsRow extends StatelessWidget {
   /// A custom leading mark (e.g. a brand logo); takes precedence over [icon].
   final Widget? leading;
   final VoidCallback? onTap;
+  final String? snapshotPage;
   final bool chevron, stacked, destructive;
 
   /// Colors the title as an action (primary color).
@@ -251,10 +255,14 @@ class SettingsRow extends StatelessWidget {
       ),
     );
     if (onTap == null) return content;
-    return Semantics(
+    final button = Semantics(
       button: true,
       child: InkWell(onTap: onTap, child: content),
     );
+    final pageId = snapshotPage;
+    return pageId == null
+        ? button
+        : SnapshotPageLink(id: pageId, open: onTap, child: button);
   }
 }
 

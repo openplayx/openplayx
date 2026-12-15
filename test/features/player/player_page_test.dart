@@ -10,6 +10,16 @@ import 'package:openplayx/data/remote_access/remote_transport.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx_playback/playback.dart';
 
+class RetrySources extends SourceManager {
+  final resolved = <ResourceRef>[];
+
+  @override
+  Future<PlayableStream> resolve(ResourceRef resource) async {
+    resolved.add(resource);
+    return PlayableStream(Uri.parse('https://example.test/fresh'));
+  }
+}
+
 class FakeBackend extends PlayerBackend {
   final opened = <Uri>[];
   final seeks = <Duration>[];
@@ -159,26 +169,75 @@ void main() {
     },
   );
 
-  testWidgets('command failure is visible and a subsequent open recovers', (
+  testWidgets(
+    'retry opens the same local file without showing the picker again',
+    (tester) async {
+      final backend = FakeBackend()..fail = true;
+      var picks = 0;
+      await tester.pumpWidget(
+        TestApp(
+          home: PlayerPage(
+            backend: backend,
+            pickMedia: () async {
+              picks++;
+              return LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4');
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester.pumpAndSettle();
+      expect(find.text('播放操作失败，请重新打开媒体文件。'), findsOneWidget);
+      backend.fail = false;
+      await tester.tap(find.byKey(const ValueKey('player-retry')));
+      await tester.pumpAndSettle();
+      expect(backend.value.status, PlaybackStatus.playing);
+      expect(picks, 1);
+      expect(backend.opened, [Uri.file('/demo.mp4')]);
+    },
+  );
+
+  testWidgets('retry resolves the same remote resource into a fresh stream', (
     tester,
   ) async {
     final backend = FakeBackend()..fail = true;
+    final sources = RetrySources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await sources.dispose();
+    });
     await tester.pumpWidget(
       TestApp(
-        home: PlayerPage(
-          backend: backend,
-          pickMedia: () async => LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
-        ),
+        home: PlayerPage(backend: backend, sourceManager: sources),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    var released = 0;
+    const ref = ResourceRef('nas', '/demo.mp4');
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .playSelection(
+          SourceSelection(
+            'Demo',
+            PlayableStream(
+              Uri.parse('https://example.test/expired'),
+              release: () async {
+                released++;
+              },
+            ),
+            ref: ref,
+          ),
+        );
     await tester.pumpAndSettle();
-    expect(find.text('播放操作失败，请重新打开媒体文件。'), findsOneWidget);
+
     backend.fail = false;
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester.tap(find.byKey(const ValueKey('player-retry')));
     await tester.pumpAndSettle();
-    expect(backend.value.status, PlaybackStatus.playing);
+    expect(sources.resolved, [ref]);
+    expect(backend.opened, [Uri.parse('https://example.test/fresh')]);
+    expect(released, 1);
+    expect(find.byKey(const ValueKey('player-retry')), findsNothing);
   });
 
   testWidgets('seek is submitted once after dragging finishes', (tester) async {

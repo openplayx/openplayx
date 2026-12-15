@@ -323,6 +323,7 @@ extension _TvPlayer on PlayerPageState {
             ),
           ),
         ],
+        _playbackErrorLayer(),
         if (_panel != PlayerPanel.none) _tvPanel(),
       ],
     ),

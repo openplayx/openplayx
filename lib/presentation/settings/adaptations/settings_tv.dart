@@ -2,11 +2,15 @@ part of '../settings_page.dart';
 
 class _TvSettingsEntry {
   const _TvSettingsEntry({
+    required this.id,
     required this.key,
     required this.title,
     required this.open,
     this.value,
+    this.snapshotEnabled = true,
   });
+  final String id;
+  final bool snapshotEnabled;
   final Key key;
   final String title;
   final String? value;
@@ -33,6 +37,8 @@ class _TvSettingsView extends StatelessWidget {
       AppPalette.system => l.system,
     };
     _TvSettingsEntry category(_Category item) => _TvSettingsEntry(
+      id: item.id,
+      snapshotEnabled: item.snapshotEnabled,
       key: item.rowKey ?? ValueKey('settings-${item.title}'),
       title: item.title,
       value: item.title == l.appearance ? palette : null,
@@ -50,22 +56,20 @@ class _TvSettingsView extends StatelessWidget {
     for (final group in groups) {
       // The short, frequently used settings stay on the overview. Larger
       // collections have a second overview before their individual editors.
-      if ({
-        l.settingsAccount,
-        l.settingsGeneral,
-        l.plMenuPlayback,
-      }.contains(group.title)) {
+      final id = group.id;
+      if (const {'account', 'general', 'playback'}.contains(id)) {
         entries.addAll(group.categories.map(category));
         continue;
       }
-      final (id, icon) = group.title == l.settingsMediaLibrary
-          ? ('library', AppIcons.library)
-          : group.title == l.plugins
-          ? ('plugins', AppIcons.assistant)
-          : ('application', AppIcons.info);
+      final icon = switch (id) {
+        'library' => AppIcons.library,
+        'plugins' => AppIcons.assistant,
+        _ => AppIcons.info,
+      };
       final summary = group.categories.take(2).map((c) => c.title).join(' · ');
       entries.add(
         _TvSettingsEntry(
+          id: 'settings-group-$id',
           key: ValueKey('settings-group-$id'),
           title: group.title,
           value: summary,
@@ -227,61 +231,69 @@ class _TvSettingsMenu extends StatelessWidget {
                                         : const Color(0x10ffffff),
                                     borderRadius: BorderRadius.circular(13.3),
                                   ),
-                                  child: TvAction(
-                                    key: entry.key,
-                                    autofocus: i == 0,
-                                    focusScale: 1.03,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(13.3),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                    ),
-                                    onPressed: entry.open,
-                                    child: SizedBox(
-                                      height: rowHeight > 50.7
-                                          ? rowHeight
-                                          : 50.7,
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              entry.title,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 20.7,
-                                              ),
-                                            ),
-                                          ),
-                                          if (entry.value
-                                              case final value?) ...[
-                                            const SizedBox(width: 16),
+                                  child: SnapshotPageLink(
+                                    id: entry.id,
+                                    open: entry.snapshotEnabled
+                                        ? entry.open
+                                        : null,
+                                    child: TvAction(
+                                      key: entry.key,
+                                      autofocus: i == 0,
+                                      focusScale: 1.03,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          13.3,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                      ),
+                                      onPressed: entry.open,
+                                      child: SizedBox(
+                                        height: rowHeight > 50.7
+                                            ? rowHeight
+                                            : 50.7,
+                                        child: Row(
+                                          children: [
                                             Expanded(
-                                              child: Opacity(
-                                                opacity: .6,
-                                                child: Text(
-                                                  value,
-                                                  textAlign: TextAlign.end,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 19.3,
-                                                  ),
+                                              child: Text(
+                                                entry.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 20.7,
                                                 ),
                                               ),
                                             ),
-                                          ],
-                                          const SizedBox(width: 8),
-                                          const Opacity(
-                                            opacity: .6,
-                                            child: Icon(
-                                              AppIcons.next,
-                                              size: 20,
+                                            if (entry.value
+                                                case final value?) ...[
+                                              const SizedBox(width: 16),
+                                              Expanded(
+                                                child: Opacity(
+                                                  opacity: .6,
+                                                  child: Text(
+                                                    value,
+                                                    textAlign: TextAlign.end,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 19.3,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                            const SizedBox(width: 8),
+                                            const Opacity(
+                                              opacity: .6,
+                                              child: Icon(
+                                                AppIcons.next,
+                                                size: 20,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),

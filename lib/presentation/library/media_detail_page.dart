@@ -18,6 +18,7 @@ import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
 import '../../capabilities/space/space_model.dart';
 import 'controllers/media_detail_controller.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/assistant_action.dart';
 import '../shared/components/media/content_row.dart';
@@ -441,7 +442,17 @@ class _MediaDetailPageState extends State<MediaDetailPage>
   }
 
   @override
-  Widget build(BuildContext context) =>
+  Widget build(BuildContext context) {
+    final media = _c.snapshotMedia;
+    final version = media == null ? null : _c.versions(media).firstOrNull;
+    return SnapshotPageLink(
+      id: 'player',
+      open: version == null ? null : () => _play(version),
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) =>
       MediaCanvas(child: Builder(builder: _buildDetail));
 
   Widget _buildDetail(BuildContext context) {

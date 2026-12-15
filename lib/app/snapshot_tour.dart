@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
 import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/shared/adaptive/snapshot_navigation.dart';
 
 /// Walks the running App through a plan of pages so a host script can take
 /// native simulator/emulator screenshots (openplayx/test-snapshot).
@@ -59,6 +60,7 @@ abstract final class SnapshotTour {
 
   static Completer<void>? _openHold;
   static bool _pinControls = false;
+  static bool discovering = false;
 
   /// The player awaits this after it starts opening a title, so the tour can
   /// capture the loading state; completes at once unless a
@@ -142,9 +144,11 @@ class _TourRunner {
     await Future<void>.delayed(
       Duration(milliseconds: _int('startDelayMs', 3000)),
     );
-    final steps = (plan['steps'] as List).cast<Map<String, dynamic>>();
+    final steps = (plan['steps'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
     SnapshotTour._emit('${SnapshotTour.marker}_START', {
       'steps': steps.length,
+      'discover': plan['discover'] == true,
       'platform': Platform.operatingSystem,
       'ackDir': ackDir.path,
     });
@@ -162,10 +166,220 @@ class _TourRunner {
         if (step['required'] == true) break;
       }
     }
+    if (plan['discover'] == true) {
+      SnapshotTour.discovering = true;
+      SnapshotTour._pinControls = true;
+      try {
+        await _discoverPages();
+      } finally {
+        SnapshotTour.discovering = false;
+        SnapshotTour._pinControls = false;
+      }
+    }
     SnapshotTour._releaseOpenHold();
     SnapshotTour._pinControls = false;
     SpaceModel.debugDisplayOverride.value = const {};
     SnapshotTour._emit('${SnapshotTour.marker}_DONE', {'shots': _seq});
+  }
+
+  final _visitedPages = <String>{};
+
+  SnapshotTabs? get _tabs =>
+      _matching((widget) => widget is SnapshotTabs).firstOrNull?.widget
+          as SnapshotTabs?;
+
+  Future<void> _discoverPages() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    var tabs = _tabs;
+    while (tabs == null && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      tabs = _tabs;
+    }
+    if (tabs == null) {
+      _reportPageFailure('tabs', StateError('no snapshot navigation found'));
+      return;
+    }
+    final prepareMedia = tabs.prepareMedia;
+    if (plan['mediaFixture'] case final Map<String, dynamic> fixture
+        when prepareMedia != null) {
+      try {
+        await prepareMedia(fixture.cast<String, String>())
+            .timeout(const Duration(seconds: 60));
+        await SchedulerBinding.instance.endOfFrame;
+      } catch (error) {
+        _reportPageFailure('prepare-media', error);
+      }
+    }
+    final original = tabs.selected;
+    for (final (index, id) in tabs.tabs.indexed) {
+      try {
+        if (_tabs?.selected != index) {
+          _tabs!.select(index);
+          await SchedulerBinding.instance.endOfFrame;
+        }
+        if (_tabs?.selected != index) {
+          throw StateError('tab selection did not change');
+        }
+        await _visitPage(id);
+      } catch (error) {
+        _reportPageFailure(id, error);
+      }
+    }
+    _tabs?.select(original);
+  }
+
+  Future<void> _visitPage(
+    String id, {
+    ModalRoute<dynamic>? route,
+    Element? content,
+  }) async {
+    if (!_visitedPages.add(id)) return;
+    try {
+      await _step({'shot': id});
+    } catch (error) {
+      _reportPageFailure(id, error);
+    }
+
+    // Re-read after returning from each page. Navigation and availability can
+    // change during the tour, and mounted widgets may have been replaced.
+    final attempted = <String>{};
+    while (true) {
+      final element = _matching((widget) => widget is SnapshotPageLink)
+          .where((element) => _pageLinkInScope(element, route, content))
+          .where((element) {
+            final link = element.widget as SnapshotPageLink;
+            return link.open != null &&
+                !_visitedPages.contains(link.id) &&
+                !attempted.contains(link.id);
+          })
+          .firstOrNull;
+      if (element == null) return;
+      final link = element.widget as SnapshotPageLink;
+      attempted.add(link.id);
+      try {
+        await _openPage(link, content);
+      } catch (error) {
+        _reportPageFailure(link.id, error);
+      }
+    }
+  }
+
+  bool _pageLinkInScope(
+    Element element,
+    ModalRoute<dynamic>? scope,
+    Element? content,
+  ) {
+    if (!TickerMode.valuesOf(element).enabled) return false;
+    Element? nearestContent;
+    var offstage = false;
+    element.visitAncestorElements((ancestor) {
+      final widget = ancestor.widget;
+      if (widget is Offstage && widget.offstage) offstage = true;
+      if (widget is SnapshotPageContent && widget.active) {
+        nearestContent ??= ancestor;
+      }
+      return !offstage;
+    });
+    if (offstage || nearestContent != content) return false;
+    // Check this route and its outer navigators. A nested route can be current
+    // in its own Navigator while a root dialog covers the whole shell.
+    var route = ModalRoute.of(element);
+    var inScope = scope == null;
+    while (route != null) {
+      if (!route.isCurrent) return false;
+      if (identical(route, scope)) inScope = true;
+      final navigator = route.navigator;
+      route = navigator == null ? null : ModalRoute.of(navigator.context);
+    }
+    return inScope;
+  }
+
+  Map<NavigatorState, ModalRoute<dynamic>> _currentRoutes() => {
+    for (final element in _matching((widget) => widget is Navigator))
+      if (element is StatefulElement && TickerMode.valuesOf(element).enabled)
+        element.state as NavigatorState: ?_topRoute(
+          element.state as NavigatorState,
+        ),
+  };
+
+  ModalRoute<dynamic>? _topRoute(NavigatorState navigator) {
+    ModalRoute<dynamic>? current;
+    navigator.popUntil((route) {
+      if (route is ModalRoute<dynamic>) current = route;
+      return true;
+    });
+    return current;
+  }
+
+  Future<void> _openPage(SnapshotPageLink link, Element? parentContent) async {
+    if (!RegExp(r'^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$').hasMatch(link.id)) {
+      throw ArgumentError.value(link.id, 'id', 'invalid snapshot page ID');
+    }
+    final before = _currentRoutes();
+    final deadline = DateTime.now().add(
+      Duration(milliseconds: _int('navigationTimeoutMs', 10000)),
+    );
+    ModalRoute<dynamic>? openedRoute;
+    FutureOr<void> Function()? closeInline;
+    try {
+      link.open!();
+      await SchedulerBinding.instance.endOfFrame;
+      do {
+        // When an outer route and its nested navigator appear in the same frame,
+        // visit the outer route and return via its original navigator.
+        for (final entry in _currentRoutes().entries) {
+          if (before.containsKey(entry.key) &&
+              !identical(before[entry.key], entry.value)) {
+            openedRoute = entry.value;
+            break;
+          }
+        }
+        if (openedRoute != null) {
+          await _visitPage(link.id, route: openedRoute);
+          return;
+        }
+        final content =
+            _matching(
+                  (widget) =>
+                      widget is SnapshotPageContent &&
+                      widget.active &&
+                      widget.id == link.id,
+                )
+                .where(
+                  (element) => _pageLinkInScope(element, null, parentContent),
+                )
+                .firstOrNull;
+        if (content != null) {
+          closeInline =
+              link.restore ?? (content.widget as SnapshotPageContent).close;
+          if (closeInline == null) {
+            throw StateError('inline page has no way back');
+          }
+          await _visitPage(link.id, content: content);
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      } while (DateTime.now().isBefore(deadline));
+      throw StateError('opening the page did not change navigation');
+    } finally {
+      final route = openedRoute;
+      if (route != null && route.isCurrent) {
+        final navigator = route.navigator!;
+        await navigator.maybePop();
+        if (route.isCurrent) throw StateError('page could not be closed');
+        await route.completed.timeout(const Duration(seconds: 3));
+      } else if (closeInline != null) {
+        await closeInline();
+        await SchedulerBinding.instance.endOfFrame;
+      }
+    }
+  }
+
+  void _reportPageFailure(String id, Object error) {
+    SnapshotTour._emit('${SnapshotTour.marker}_STEP_FAILED', {
+      'step': {'visit': id},
+      'error': '$error',
+    });
   }
 
   Future<void> _step(Map<String, dynamic> step) async {

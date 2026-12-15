@@ -115,7 +115,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
             );
           },
           routes: {'/design-system': (_) => const ComponentGalleryPage()},
-          home: widget.home ?? const AppShell(),
+          home: widget.home ?? const AppShell(onboardNewInstalls: true),
         ),
       ),
     ),

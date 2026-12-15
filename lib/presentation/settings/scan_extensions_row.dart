@@ -35,6 +35,7 @@ class _ScanExtensionsRowState extends State<ScanExtensionsRow> {
       key: const ValueKey('scan-extensions'),
       title: l.scanExtensions,
       chevron: true,
+      snapshotPage: 'scan-extensions',
       onTap: _edit,
       control: Text(
         values.isEmpty ? '*' : values.join(', '),

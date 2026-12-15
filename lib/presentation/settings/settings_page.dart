@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../shared/adaptive/snapshot_navigation.dart';
 import 'app_theme_controller.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
@@ -42,13 +43,17 @@ part 'adaptations/settings_tv.dart';
 /// A navigation entry shared by compact and desktop settings layouts.
 class _Category {
   const _Category({
+    required this.id,
     required this.icon,
     required this.title,
     this.sections = const [],
     this.onOpen,
     this.detailBuilder,
     this.rowKey,
+    this.snapshotEnabled = true,
   });
+  final String id;
+  final bool snapshotEnabled;
   final IconData icon;
   final Key? rowKey;
   final String title;
@@ -58,7 +63,8 @@ class _Category {
 }
 
 class _SettingsGroup {
-  const _SettingsGroup(this.title, this.categories);
+  const _SettingsGroup(this.id, this.title, this.categories);
+  final String id;
   final String title;
   final List<_Category> categories;
 }
@@ -113,6 +119,7 @@ class SettingsPage extends StatelessWidget {
         ),
       );
       return _Category(
+        id: 'settings-$id',
         rowKey: ValueKey('settings-$id'),
         icon: icon,
         title: title,
@@ -133,6 +140,7 @@ class SettingsPage extends StatelessWidget {
               for (final group in PluginGroup.advanced)
                 SettingsRow(
                   key: ValueKey('plugin-group-${group.name}'),
+                  snapshotPage: 'plugin-group-${group.name}',
                   icon: group.icon,
                   title: group.label,
                   chevron: true,
@@ -145,9 +153,10 @@ class SettingsPage extends StatelessWidget {
     );
 
     return [
-      _SettingsGroup(l.settingsAccount, [
+      _SettingsGroup('account', l.settingsAccount, [
         if (library != null && sources != null)
           _Category(
+            id: 'settings-space',
             rowKey: const ValueKey('settings-space'),
             icon: AppIcons.family,
             title: l.spaceManagementTitle,
@@ -169,6 +178,7 @@ class SettingsPage extends StatelessWidget {
           ),
         if (sources != null)
           _Category(
+            id: 'settings-billing',
             rowKey: const ValueKey('settings-billing'),
             icon: Icons.receipt_long_outlined,
             title: l.billingTitle,
@@ -180,14 +190,15 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
       ]),
-      _SettingsGroup(l.settingsGeneral, [
+      _SettingsGroup('general', l.settingsGeneral, [
         _Category(
+          id: 'settings-appearance',
           icon: AppIcons.theme,
           title: l.appearance,
           sections: [_AppearanceSection(key: const ValueKey('appearance'))],
         ),
       ]),
-      _SettingsGroup(l.plMenuPlayback, [
+      _SettingsGroup('playback', l.plMenuPlayback, [
         if (sources != null)
           settingsPageCategory(
             id: 'video-cache',
@@ -213,6 +224,7 @@ class SettingsPage extends StatelessWidget {
                   const _SubtitleSizeRow(),
                   SettingsRow(
                     key: const ValueKey('settings-speech-recognition'),
+                    snapshotPage: 'settings-speech-recognition',
                     icon: AppIcons.mic,
                     title: l.asrSettingsTitle,
                     chevron: true,
@@ -239,9 +251,10 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
       ]),
-      _SettingsGroup(l.settingsMediaLibrary, [
+      _SettingsGroup('library', l.settingsMediaLibrary, [
         if (webPlayback != null)
           _Category(
+            id: 'settings-web-playback',
             rowKey: const ValueKey('settings-web-playback'),
             icon: AppIcons.server,
             title: l.webPlaybackTitle,
@@ -256,6 +269,7 @@ class SettingsPage extends StatelessWidget {
           ),
         if (sources != null)
           _Category(
+            id: 'settings-sources',
             icon: AppIcons.folder,
             title: l.sources,
             sections: [
@@ -292,10 +306,11 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
       ]),
-      _SettingsGroup(l.plugins, [
+      _SettingsGroup('plugins', l.plugins, [
         if (aiGroupBuilder != null)
           for (final group in PluginGroup.root)
             _Category(
+              id: 'plugin-group-${group.name}',
               rowKey: ValueKey('plugin-group-${group.name}'),
               icon: group.icon,
               title: group.label,
@@ -305,6 +320,7 @@ class SettingsPage extends StatelessWidget {
         // LLM / Whisper sit one level down, beside 外部能力 and 内部能力.
         if (aiGroupBuilder != null)
           _Category(
+            id: 'assistant-advanced-settings',
             rowKey: const ValueKey('assistant-advanced-settings'),
             icon: AppIcons.preferences,
             title: l.assistantAdvancedSettings,
@@ -319,8 +335,10 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
       ]),
-      _SettingsGroup(l.settingsApplication, [
+      _SettingsGroup('application', l.settingsApplication, [
         _Category(
+          id: 'settings-user-feedback',
+          snapshotEnabled: canOpenUserFeedback,
           rowKey: const ValueKey('settings-user-feedback'),
           icon: AppIcons.chat,
           title: l.userFeedback,
@@ -328,12 +346,14 @@ class SettingsPage extends StatelessWidget {
         ),
         if (AppAppearance.maybeOf(context)?.developerEntryUnlocked ?? false)
           _Category(
+            id: 'settings-developer',
             rowKey: const ValueKey('settings-developer'),
             icon: AppIcons.preferences,
             title: l.developerMode,
             sections: [_DeveloperSection(key: const ValueKey('developer'))],
           ),
         _Category(
+          id: 'settings-about',
           icon: AppIcons.info,
           title: l.about,
           sections: [_AboutSection(key: const ValueKey('about'))],
@@ -363,6 +383,7 @@ class SettingsPage extends StatelessWidget {
             for (final category in group.categories)
               SettingsRow(
                 key: category.rowKey ?? ValueKey('settings-${category.title}'),
+                snapshotPage: category.snapshotEnabled ? category.id : null,
                 icon: category.icon,
                 title: category.title,
                 chevron: true,

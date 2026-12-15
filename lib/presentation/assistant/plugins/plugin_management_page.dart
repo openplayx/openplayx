@@ -8,6 +8,7 @@ import '../../../assistant/conversation/assistant_store.dart';
 import '../../../assistant/plugins/plugin_catalog.dart';
 import '../../../assistant/plugins/plugin_manager.dart';
 import '../../shared/adaptive/app_page.dart';
+import '../../shared/adaptive/snapshot_navigation.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/components/settings/settings_section.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
@@ -210,6 +211,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
   Widget _externalRow(BuildContext context, ExternalService s, bool wide) =>
       SettingsRow(
         key: ValueKey('external-service-${s.id}'),
+        snapshotPage: wide ? null : 'external-service-detail',
         title: s.displayName,
         description: [
           if (s.label.isNotEmpty && s.label != s.displayName) s.label,
@@ -240,6 +242,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
         : null;
     return SettingsRow(
       key: ValueKey('plugin-row-${s.id}'),
+      snapshotPage: wide ? null : 'plugin-detail-${s.id.replaceAll('.', '-')}',
       icon: pluginIcon(d),
       title: d.name,
       description: [
@@ -286,34 +289,47 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
 
   /// Header button (top right, next to the assistant), same look as the
   /// 来源 page's add button.
-  Widget _configureExternalButton(BuildContext context) => Tooltip(
-    message: appStrings.extConfigureTitle,
-    child: Semantics(
-      label: appStrings.extConfigureTitle,
-      button: true,
-      excludeSemantics: true,
-      child: ShadIconButton.ghost(
-        key: const ValueKey('external-configure'),
-        width: 40,
-        height: 40,
-        icon: const Icon(AppIcons.add),
-        onPressed: () => _configureExternal(context),
+  Widget _externalConfigLink(BuildContext context, Widget child) =>
+      SnapshotPageLink(
+        id: 'external-service-config',
+        open: () => _configureExternal(context),
+        child: child,
+      );
+
+  /// Header button next to the assistant.
+  Widget _configureExternalButton(BuildContext context) => _externalConfigLink(
+    context,
+    Tooltip(
+      message: appStrings.extConfigureTitle,
+      child: Semantics(
+        label: appStrings.extConfigureTitle,
+        button: true,
+        excludeSemantics: true,
+        child: ShadIconButton.ghost(
+          key: const ValueKey('external-configure'),
+          width: 40,
+          height: 40,
+          icon: const Icon(AppIcons.add),
+          onPressed: () => _configureExternal(context),
+        ),
       ),
     ),
   );
 
-  /// Shown in the middle of the page while no external service exists.
   Widget _emptyExternal(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ShadButton(
-            key: const ValueKey('external-configure-empty'),
-            onPressed: () => _configureExternal(context),
-            leading: const Icon(AppIcons.add),
-            child: Text(appStrings.extConfigureTitle),
+          _externalConfigLink(
+            context,
+            ShadButton(
+              key: const ValueKey('external-configure-empty'),
+              onPressed: () => _configureExternal(context),
+              leading: const Icon(AppIcons.add),
+              child: Text(appStrings.extConfigureTitle),
+            ),
           ),
         ],
       ),

@@ -13,6 +13,7 @@ import '../../capabilities/playback/controllers/media_info_controller.dart';
 import '../../capabilities/playback/controllers/playback_history.dart';
 import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
+import '../../capabilities/playback/playback_launcher.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
 import '../../platform/orientation/player_orientation_session.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
@@ -40,6 +41,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../shared/foundations/theme/app_theme.dart';
 import '../shared/foundations/theme/system_ui.dart';
 import '../shared/adaptive/app_experience.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/foundations/tokens/app_semantic_colors.dart';
 import '../shared/foundations/tokens/app_motion.dart';
@@ -130,6 +132,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final size = _backend.value.videoSize;
     if (_videoSize.value != size) _videoSize.value = size;
   }
+
   late final SourceManager _sources;
   late final WindowFullscreen _window;
   late final PictureInPictureController _pip;
@@ -999,7 +1002,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _open() async {
+  Future<void> _open({VoidCallback? onPickerError}) async {
     _endBoost();
     await _tools.speedCommands;
     if (!mounted) return;
@@ -1010,12 +1013,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       final media = await widget.pickMedia();
       if (media == null || !mounted) return;
       widget.onFileSelected?.call();
-      _player.beginMedia(media.name);
-      setState(_resetMediaState);
-      await _player.openLocal(media);
+      _retryMedia = () => _playLocal(media);
+      await _playLocal(media);
     } catch (error, stack) {
       debugPrint('File selection failed: $error\n$stack');
-      if (mounted) _player.failOpen();
+      if (mounted) {
+        if (widget.active || onPickerError == null) {
+          _player.failOpen();
+        } else {
+          onPickerError();
+        }
+      }
     } finally {
       if (mounted) {
         _player.setBusy(false);
@@ -1024,11 +1032,45 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void>? _openingMedia;
+  Future<void> _playLocal(LocalMedia media) async {
+    _player.beginMedia(media.name);
+    setState(_resetMediaState);
+    await _player.openLocal(media);
+  }
 
-  Future<void> openFile() {
+  Future<void>? _openingMedia;
+  Future<void> Function()? _retryMedia;
+  bool _snapshotRetry = false;
+
+  void _showSnapshotRetry(bool value) => setState(() => _snapshotRetry = value);
+
+  void _retryPlayback() {
+    final retry = _retryMedia;
+    if (_busy || _closing || retry == null || _snapshotRetry) return;
+    _player.setBusy(true);
+    _openingMedia = _player
+        .command(() async {
+          await _player.waitForStreamRecovery();
+          if (!mounted || _closing) return;
+          final status = _backend.value.status;
+          if (_error == null &&
+              (status == PlaybackStatus.playing ||
+                  status == PlaybackStatus.paused)) {
+            return;
+          }
+          await retry();
+        })
+        .whenComplete(() {
+          if (mounted) {
+            _player.setBusy(false);
+            _scheduleHide();
+          }
+        });
+  }
+
+  Future<void> openFile({VoidCallback? onPickerError}) {
     if (_closing || _busy) return Future.value();
-    return _openingMedia = _open();
+    return _openingMedia = _open(onPickerError: onPickerError);
   }
 
   Future<void> _exitPlayback() async {
@@ -1080,6 +1122,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _player.endMedia();
       setState(() {
         _displayTitle = null;
+        _retryMedia = null;
         _locked = false;
         _videoQuarterTurns = 0;
         _frame = const VideoFrameSettings();
@@ -1102,6 +1145,20 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> playSelection(SourceSelection selection) {
     if (_closing || _busy) return selection.stream.release();
+    final ref = selection.ref;
+    final name = selection.name;
+    final entry = selection.entry;
+    _retryMedia = ref == null
+        ? null
+        : () async {
+            final replacement = await PlaybackLauncher(_sources).select(
+              ref,
+              name,
+              entry: entry,
+              wanted: () => mounted && !_closing,
+            );
+            if (replacement != null) await _playSelection(replacement);
+          };
     return _openingMedia = _playSelection(selection);
   }
 
@@ -1826,23 +1883,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           ),
         ),
       ),
-    if (_error != null || _backend.value.status == PlaybackStatus.error)
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            switch (_error) {
-              PlayerError.openFile => l.openFileFailed,
-              PlayerError.playbackCommand => l.playbackCommandFailed,
-              PlayerError.audioDiscRequired => l.plAudioCdRequired,
-              PlayerError.protectedAudio => l.plProtectedAudioUnsupported,
-              null => l.playbackFailed,
-            },
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      ),
     if (_boosting)
       Positioned(
         top: 64 + _insets.top,
@@ -1886,8 +1926,84 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       ),
   ];
 
+  bool get _hasPlaybackError =>
+      _snapshotRetry ||
+      !_busy &&
+          (_error != null || _backend.value.status == PlaybackStatus.error);
+
+  Widget _playbackErrorLayer() {
+    if (!_hasPlaybackError) return const SizedBox.shrink();
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: ShadCard(
+            padding: const EdgeInsets.all(20),
+            child: Semantics(
+              liveRegion: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    switch (_error) {
+                      PlayerError.openFile => l.openFileFailed,
+                      PlayerError.playbackCommand => l.playbackCommandFailed,
+                      PlayerError.audioDiscRequired => l.plAudioCdRequired,
+                      PlayerError.protectedAudio =>
+                        l.plProtectedAudioUnsupported,
+                      null => l.playbackFailed,
+                    },
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  if (_snapshotRetry ||
+                      _retryMedia != null &&
+                          !_closing &&
+                          _error != PlayerError.protectedAudio &&
+                          _error != PlayerError.audioDiscRequired) ...[
+                    const SizedBox(height: 12),
+                    if (_television)
+                      TvAction(
+                        key: const ValueKey('player-retry'),
+                        autofocus: true,
+                        primary: true,
+                        onPressed: _retryPlayback,
+                        child: Text(l.retry),
+                      )
+                    else
+                      ShadButton(
+                        key: const ValueKey('player-retry'),
+                        onPressed: _retryPlayback,
+                        child: Text(l.retry),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+  Widget build(BuildContext context) => SnapshotPageLink(
+    id: 'player-retry',
+    open: SnapshotTour.requested && widget.active
+        ? () => _showSnapshotRetry(true)
+        : null,
+    child: SnapshotPageContent(
+      id: 'player-retry',
+      active: _snapshotRetry,
+      close: () => _showSnapshotRetry(false),
+      child: _buildPlayer(),
+    ),
+  );
+
+  Widget _buildPlayer() => AnnotatedRegion<SystemUiOverlayStyle>(
     // The player is always dark, so bars revealed by an edge swipe need
     // light icons whatever the app theme is.
     value: appSystemUiStyle(Brightness.dark),

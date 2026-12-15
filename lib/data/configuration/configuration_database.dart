@@ -85,7 +85,13 @@ abstract final class ConfigurationDatabase {
   }
 
   static const fileName = 'configuration.sqlite3';
-  static const version = 5;
+  static const version = 6;
+
+  static bool hasSeenWelcome(Database db) =>
+      readSetting(db, 'app', 'welcome_completed') == true;
+
+  static void completeWelcome(Database db) =>
+      writeSetting(db, 'app', 'welcome_completed', true);
 
   static Future<Database> open() async {
     final directory = await appSupportDirectory();
@@ -179,7 +185,21 @@ abstract final class ConfigurationDatabase {
         rethrow;
       }
     }
-    if (current != version) db.execute('PRAGMA user_version = $version');
+    if (current != version) {
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        final installed = db.select('PRAGMA user_version').first.values.first;
+        // Existing installations have already entered the app, including guests.
+        if (installed != version) {
+          if (installed != 0) completeWelcome(db);
+          db.execute('PRAGMA user_version = $version');
+        }
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
   }
 
   /// Reads a device-level setting written by [writeSetting].

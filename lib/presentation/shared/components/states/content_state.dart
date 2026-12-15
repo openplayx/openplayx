@@ -12,11 +12,13 @@ class ContentState extends StatelessWidget {
     this.loading = false,
     this.onRetry,
     this.retryLabel,
+    this.secondaryAction,
   });
   final String message;
   final bool error, loading;
   final VoidCallback? onRetry;
   final String? retryLabel;
+  final Widget? secondaryAction;
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
@@ -56,6 +58,10 @@ class ContentState extends StatelessWidget {
                         MaterialLocalizations.of(context).okButtonLabel,
                   ),
                 ),
+              if (secondaryAction case final action?) ...[
+                const SizedBox(height: AppSpacing.sm),
+                action,
+              ],
             ],
           ),
         ),

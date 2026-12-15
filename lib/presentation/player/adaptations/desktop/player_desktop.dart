@@ -45,7 +45,7 @@ extension _DesktopPlayer on PlayerPageState {
                       right: 0,
                       child: _chrome(_desktopTopBar()),
                     ),
-                    if (!_pip.active)
+                    if (!_pip.active && !_hasPlaybackError)
                       Positioned.fill(
                         child: _chrome(
                           Center(
@@ -70,6 +70,7 @@ extension _DesktopPlayer on PlayerPageState {
                         ),
                       ),
                     ),
+                    _playbackErrorLayer(),
                     if ((_panel != PlayerPanel.none && !settingsOpen) ||
                         (settingsOpen && !docked))
                       Positioned.fill(
