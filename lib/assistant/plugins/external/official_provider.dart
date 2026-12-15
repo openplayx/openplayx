@@ -118,9 +118,9 @@ class OfficialProviderClient {
       OfficialProvider.anilist when result is Map => _anime(result),
       OfficialProvider.tavily when result is Map && result['results'] is List =>
         [
-          for (final row in (result['results'] as List).whereType<Map>().take(
-            5,
-          ))
+          for (final row in (result['results'] as List<dynamic>)
+              .whereType<Map<dynamic, dynamic>>()
+              .take(5))
             {
               'title': row['title'],
               'url': row['url'],
@@ -139,7 +139,10 @@ class OfficialProviderClient {
         OfficialProvider.tavily => 'OpenPlayX',
       }, key: key);
 
-  Future<List<Map<String, dynamic>>> _tvShows(Uri base, List rows) async {
+  Future<List<Map<String, dynamic>>> _tvShows(
+    Uri base,
+    List<dynamic> rows,
+  ) async {
     final shows = [
       for (final row in rows.take(5))
         if (row is Map && row['show'] is Map) row['show'] as Map,
@@ -183,7 +186,7 @@ class OfficialProviderClient {
     ];
   }
 
-  static List<dynamic> _anime(Map result) {
+  static List<dynamic> _anime(Map<dynamic, dynamic> result) {
     final data = result['data'];
     final page = data is Map ? data['Page'] : null;
     final media = page is Map ? page['media'] : null;

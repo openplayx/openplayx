@@ -166,8 +166,8 @@ Future<HealthEvidence> _modelMetadata(
       if (payload is! Map || payload['data'] is! List) {
         return HealthEvidence.externalIncompatible;
       }
-      final models = payload['data'] as List;
-      return models.whereType<Map>().any(
+      final models = payload['data'] as List<dynamic>;
+      return models.whereType<Map<dynamic, dynamic>>().any(
             (model) => model['id'] == config.effectiveModel,
           )
           ? HealthEvidence.externalVerified

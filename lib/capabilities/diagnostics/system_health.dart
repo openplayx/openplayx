@@ -295,7 +295,7 @@ class SystemHealth {
           HealthEvidence.folderReachable,
         );
       } finally {
-        _sourceChecks.remove(id);
+        unawaited(_sourceChecks.remove(id));
       }
     });
     return _bounded(operation);
