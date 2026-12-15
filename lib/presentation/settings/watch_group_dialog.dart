@@ -9,9 +9,7 @@ Future<({String id, String? name})?> showWatchGroupDialog(
   required String deviceName,
   required String title,
   required String confirmLabel,
-  String? details,
   String? initialGroup,
-  VoidCallback? onReject,
 }) async {
   final owner = space.accountId;
   await space.loadWatchGroups();
@@ -23,9 +21,7 @@ Future<({String id, String? name})?> showWatchGroupDialog(
       deviceName: deviceName,
       title: title,
       confirmLabel: confirmLabel,
-      details: details,
       initialGroup: initialGroup,
-      onReject: onReject,
     ),
   );
 }
@@ -36,14 +32,11 @@ class _WatchGroupDialog extends StatefulWidget {
     required this.deviceName,
     required this.title,
     required this.confirmLabel,
-    this.details,
     this.initialGroup,
-    this.onReject,
   });
   final List<Map<String, dynamic>> groups;
   final String deviceName, title, confirmLabel;
-  final String? details, initialGroup;
-  final VoidCallback? onReject;
+  final String? initialGroup;
   @override
   State<_WatchGroupDialog> createState() => _WatchGroupDialogState();
 }
@@ -70,10 +63,6 @@ class _WatchGroupDialogState extends State<_WatchGroupDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.details != null) ...[
-                Text(widget.details!),
-                const SizedBox(height: 16),
-              ],
               Text(l.syncWatchGroupHint),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -121,15 +110,6 @@ class _WatchGroupDialogState extends State<_WatchGroupDialog> {
         ),
       ),
       actions: [
-        if (widget.onReject case final reject?)
-          TextButton(
-            key: const ValueKey('watch-group-reject'),
-            onPressed: () {
-              reject();
-              Navigator.pop(context);
-            },
-            child: Text(l.syncSpaceReject),
-          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),

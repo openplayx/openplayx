@@ -637,8 +637,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               : _groupName(l, a).compareTo(_groupName(l, b)),
         );
     return [
-      Text(l.syncWatchGroupHint),
-      const SizedBox(height: 16),
       if (_canManage)
         SettingsSection(
           children: [
@@ -646,16 +644,25 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               key: const ValueKey('space-approve-device'),
               snapshotPage: 'space-approve-device',
               title: l.syncSpaceApprove,
+              description: l.spaceAddDeviceHint,
               icon: Icons.qr_code_scanner,
               chevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SyncSpaceApprovePage(space: sync),
-                ),
-              ),
+              onTap: () async {
+                final owner = sync.accountId;
+                final added = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => SyncSpaceApprovePage(space: sync),
+                  ),
+                );
+                if (added == true && mounted && sync.accountId == owner) {
+                  await _run(sync.loadSpaceOverview);
+                }
+              },
             ),
           ],
         ),
+      Text(l.syncWatchGroupHint),
+      const SizedBox(height: 16),
       for (final group in groups)
         SettingsSection(
           key: ValueKey('space-group-$group'),

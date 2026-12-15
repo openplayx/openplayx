@@ -2528,7 +2528,7 @@
   "syncSpaceSavedKey": "I have saved the key",
   "syncSpaceRotateKey": "Replace recovery key",
   "syncSpaceRotateWarning": "The previous recovery key will stop working. Paired devices remain connected. Save the replacement key.",
-  "syncSpaceWaiting": "On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.",
+  "syncSpaceWaiting": "On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.",
   "syncSpaceExpires": "Valid for 5 minutes. No data is shared until an existing device approves.",
   "syncSpaceSafetyCode": "Safety code {code}",
   "@syncSpaceSafetyCode": {
@@ -2538,12 +2538,12 @@
       }
     }
   },
-  "syncSpaceKeyWaiting": "On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.",
+  "syncSpaceKeyWaiting": "On a device that already syncs passwords, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code and approve.",
   "syncSpaceKeyMissing": "Passwords are not synced to this device yet",
   "syncSpaceKeyMissingDescription": "Unlock this device with your space password.",
   "syncSpaceGetKey": "Get from another device",
-  "syncSpaceApprove": "Connect a device",
-  "syncSpaceVerify": "Check that the device and code match. Approving gives this device access to this space’s data and remote media services.",
+  "syncSpaceApprove": "Add a device",
+  "syncSpaceVerify": "Check the device name and pairing code. Approval gives this device access to the shared library and remote media services.",
   "syncSpaceReject": "Reject",
   "syncSpaceCode": "Pairing code",
   "syncSpaceScan": "Scan the new device QR code",
@@ -2908,7 +2908,7 @@
   "spaceSyncWaiting": "Waiting to sync",
   "spaceSyncWorking": "Syncing",
   "pairingDeviceHeading": "Add a viewing device",
-  "pairingDevicePrepare": "On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.",
+  "pairingDevicePrepare": "On the new device, choose Join an existing space and leave the QR code on screen.",
   "pairingDeviceReview": "Check the device name and choose its viewing group. It joins only after you confirm.",
   "pairingConnectorHeading": "Connect your media services",
   "pairingConnectorPrepare": "In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.",
@@ -3047,5 +3047,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "spaceAddDeviceHint": "Scan the QR code shown on the new device.",
+  "spaceReviewDevice": "Review device",
+  "spaceDeviceGroupQuestion": "Which group should this device use?",
+  "spaceDeviceNewGroup": "Create a watch group",
+  "spaceDeviceConfirm": "Confirm and add device",
+  "spaceDeviceApproved": "Device approved. It will join automatically.",
+  "syncSpaceJoining": "Approval received. Setting up this device…",
+  "spacePairingUnavailable": "This request is no longer available. Ask the new device for a fresh code.",
+  "spacePairingKeyMismatch": "The QR code and request do not match. Ask the new device for a fresh code."
 }

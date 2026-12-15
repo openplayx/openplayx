@@ -5124,7 +5124,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceWaiting =>
-      '请在已有设备打开“同步空间 → 连接新设备”，扫描此二维码或输入下方配对码，并在已有设备确认。';
+      '请管理员在已有设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描二维码或输入下方配对码。';
 
   @override
   String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
@@ -5136,7 +5136,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '请在已能同步密码的设备上打开“同步空间 → 连接新设备”，扫描此二维码并批准。本设备会继续留在空间中。';
+      '请在已同步密码的设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描此二维码并批准。';
 
   @override
   String get syncSpaceKeyMissing => '本设备还未同步密码';
@@ -5148,10 +5148,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSpaceGetKey => '从已有设备获取';
 
   @override
-  String get syncSpaceApprove => '连接新设备';
+  String get syncSpaceApprove => '添加设备';
 
   @override
-  String get syncSpaceVerify => '请核对设备名称及配对码。批准后，该设备将获得本空间的数据同步和媒体服务远程访问权限。';
+  String get syncSpaceVerify => '请核对设备名称与配对码。批准后，这台设备可以访问共享媒体库和远程媒体服务。';
 
   @override
   String get syncSpaceReject => '拒绝';
@@ -5867,8 +5867,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingDeviceHeading => '添加一起观看的设备';
 
   @override
-  String get pairingDevicePrepare =>
-      '在新设备打开「共享与同步」，选择「用已有设备扫码加入」，保持二维码和配对码页面打开。';
+  String get pairingDevicePrepare => '在新设备选择「加入已有空间」，并保持二维码页面打开。';
 
   @override
   String get pairingDeviceReview => '扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。';
@@ -6251,6 +6250,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
+
+  @override
+  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
+
+  @override
+  String get spaceReviewDevice => '核对加入请求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
+
+  @override
+  String get spaceDeviceNewGroup => '创建观看组';
+
+  @override
+  String get spaceDeviceConfirm => '确认并添加设备';
+
+  @override
+  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
+
+  @override
+  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
+
+  @override
+  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
+
+  @override
+  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11372,7 +11398,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceWaiting =>
-      '请在已有设备打开“同步空间 → 连接新设备”，扫描此二维码或输入下方配对码，并在已有设备确认。';
+      '请管理员在已有设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描二维码或输入下方配对码。';
 
   @override
   String get syncSpaceExpires => '配对码 5 分钟有效，已有设备确认前不会共享数据。';
@@ -11384,7 +11410,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '请在已能同步密码的设备上打开“同步空间 → 连接新设备”，扫描此二维码并批准。本设备会继续留在空间中。';
+      '请在已同步密码的设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描此二维码并批准。';
 
   @override
   String get syncSpaceKeyMissing => '本设备还未同步密码';
@@ -11396,10 +11422,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncSpaceGetKey => '从已有设备获取';
 
   @override
-  String get syncSpaceApprove => '连接新设备';
+  String get syncSpaceApprove => '添加设备';
 
   @override
-  String get syncSpaceVerify => '请核对设备名称及配对码。批准后，该设备将获得本空间的数据同步和媒体服务远程访问权限。';
+  String get syncSpaceVerify => '请核对设备名称与配对码。批准后，这台设备可以访问共享媒体库和远程媒体服务。';
 
   @override
   String get syncSpaceReject => '拒绝';
@@ -12115,8 +12141,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get pairingDeviceHeading => '添加一起观看的设备';
 
   @override
-  String get pairingDevicePrepare =>
-      '在新设备打开「共享与同步」，选择「用已有设备扫码加入」，保持二维码和配对码页面打开。';
+  String get pairingDevicePrepare => '在新设备选择「加入已有空间」，并保持二维码页面打开。';
 
   @override
   String get pairingDeviceReview => '扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。';
@@ -12499,6 +12524,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 报告于 $time';
   }
+
+  @override
+  String get spaceAddDeviceHint => '扫描新设备上显示的二维码。';
+
+  @override
+  String get spaceReviewDevice => '核对加入请求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '这台设备使用哪个观看组？';
+
+  @override
+  String get spaceDeviceNewGroup => '创建观看组';
+
+  @override
+  String get spaceDeviceConfirm => '确认并添加设备';
+
+  @override
+  String get spaceDeviceApproved => '已批准，新设备将自动加入。';
+
+  @override
+  String get syncSpaceJoining => '已获批准，正在设置这台设备…';
+
+  @override
+  String get spacePairingUnavailable => '此请求已失效。请在新设备上获取新的配对码。';
+
+  @override
+  String get spacePairingKeyMismatch => '二维码与加入请求不匹配。请在新设备上获取新的配对码。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17621,7 +17673,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceWaiting =>
-      '請在現有裝置開啟「同步空間 → 連接新裝置」，掃描此二維碼或輸入下方配對碼，並在現有裝置確認。';
+      '請管理員在現有裝置開啟「共享與同步 → 裝置與觀看群組 → 加入裝置」，掃描 QR 碼或輸入下方配對碼。';
 
   @override
   String get syncSpaceExpires => '配對碼 5 分鐘有效，現有裝置確認前不會共享資料。';
@@ -17633,7 +17685,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '請在已能同步密碼的裝置上開啟「同步空間 → 連接新裝置」，掃描此 QR 碼並批准。本裝置會繼續留在空間中。';
+      '請在已同步密碼的裝置開啟「共享與同步 → 裝置與觀看群組 → 加入裝置」，掃描此 QR 碼並核准。';
 
   @override
   String get syncSpaceKeyMissing => '本裝置尚未同步密碼';
@@ -17645,10 +17697,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncSpaceGetKey => '從現有裝置取得';
 
   @override
-  String get syncSpaceApprove => '連接新裝置';
+  String get syncSpaceApprove => '加入裝置';
 
   @override
-  String get syncSpaceVerify => '請核對裝置名稱及配對碼。批准後，此裝置將獲得本空間的資料同步及媒體服務遠端存取權限。';
+  String get syncSpaceVerify => '請核對裝置名稱與配對碼。核准後，這部裝置即可存取共享媒體庫與遠端媒體服務。';
 
   @override
   String get syncSpaceReject => '拒絕';
@@ -18364,8 +18416,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pairingDeviceHeading => '新增一起觀看的裝置';
 
   @override
-  String get pairingDevicePrepare =>
-      '在新裝置開啟「共享與同步」，選擇「用已有裝置掃碼加入」，保持 QR 碼與配對碼頁面開啟。';
+  String get pairingDevicePrepare => '在新裝置選擇「加入已有空間」，並保持 QR 碼頁面開啟。';
 
   @override
   String get pairingDeviceReview => '掃描後核對裝置名稱，並選擇觀看群組；確認後，新裝置才會加入目前空間。';
@@ -18502,4 +18553,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String spaceRemoteLastRelayReport(String time) {
     return '最近一次 Relay 回報於 $time';
   }
+
+  @override
+  String get spaceAddDeviceHint => '掃描新裝置上顯示的 QR 碼。';
+
+  @override
+  String get spaceReviewDevice => '核對加入請求';
+
+  @override
+  String get spaceDeviceGroupQuestion => '這部裝置要使用哪個觀看群組？';
+
+  @override
+  String get spaceDeviceNewGroup => '建立觀看群組';
+
+  @override
+  String get spaceDeviceConfirm => '確認並加入裝置';
+
+  @override
+  String get spaceDeviceApproved => '已核准，新裝置將自動加入。';
+
+  @override
+  String get syncSpaceJoining => '已獲核准，正在設定這部裝置…';
+
+  @override
+  String get spacePairingUnavailable => '這個請求已失效。請在新裝置上取得新的配對碼。';
+
+  @override
+  String get spacePairingKeyMismatch => 'QR 碼與加入請求不符。請在新裝置上取得新的配對碼。';
 }

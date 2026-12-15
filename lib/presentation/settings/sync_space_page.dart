@@ -11,7 +11,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'pairing_scan_page.dart';
 import 'platform_login_page.dart';
 import 'pairing_setup_content.dart';
-import 'watch_group_dialog.dart';
+import 'space_device_review_page.dart';
 
 import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/social_sign_in.dart';
@@ -472,16 +472,18 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
   Map<String, dynamic>? _pair;
   String? _safety;
   Timer? _timer;
-  bool _polling = false, _done = false;
+  Future<void>? _pollTask;
+  bool _refreshing = false, _approved = false, _done = false;
   String? _failure;
 
   bool get _needsNewCode =>
-      _pair == null ||
-      const {
-        'pairing_expired',
-        'pairing_cancelled',
-        'invalid_pairing',
-      }.contains(_failure);
+      !_approved &&
+      (_pair == null ||
+          const {
+            'pairing_expired',
+            'pairing_cancelled',
+            'invalid_pairing',
+          }.contains(_failure));
   @override
   void initState() {
     super.initState();
@@ -534,32 +536,72 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     }
   }
 
+  Future<void> _refreshCode() async {
+    if (_refreshing || _approved) return;
+    setState(() => _refreshing = true);
+    _timer?.cancel();
+    try {
+      await _pollTask;
+      if (!mounted || _approved) return;
+      setState(() {
+        _pair = null;
+        _safety = null;
+        _failure = null;
+      });
+      try {
+        await widget.space.cancelPairing();
+      } catch (_) {
+        // The old local request is cleared even if the server is unreachable.
+      }
+      if (mounted) await _start();
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   Future<void> _poll() async {
-    if (_polling || _done || !mounted) return;
-    _polling = true;
+    if (_done || !mounted) return;
+    if (_pollTask case final task?) return task;
+    final task = _claim();
+    _pollTask = task;
+    try {
+      await task;
+    } finally {
+      _pollTask = null;
+    }
+  }
+
+  Future<void> _claim() async {
     try {
       if (await withDeviceEnrollment<bool>(
             context,
             widget.space,
-            () => widget.space.claimPairing(keyOnly: widget.keyOnly),
+            () => widget.space.claimPairing(
+              keyOnly: widget.keyOnly,
+              onApproved: () {
+                if (mounted && !_approved) setState(() => _approved = true);
+              },
+            ),
           ) ==
           true) {
         _done = true;
         _timer?.cancel();
         if (mounted) Navigator.pop(context, true);
+      } else if (_pair?['expiresAt'] case final num expiresAt
+          when !_approved &&
+              DateTime.now().millisecondsSinceEpoch >= expiresAt) {
+        throw StateError('pairing_expired');
       }
     } catch (error) {
       _timer?.cancel();
       if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
-    } finally {
-      _polling = false;
     }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    if (!_done && !_snapshotPreview) {
+    if (!_approved && !_snapshotPreview) {
       unawaited(widget.space.cancelPairing().catchError((Object _) {}));
     }
     super.dispose();
@@ -568,85 +610,120 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final code = _needsNewCode ? null : _pair?['code'] as String?;
-    return AppPage(
-      title: Text(widget.keyOnly ? l.syncSpaceJoin : l.syncSpaceJoinExisting),
-      pageContext: const PageContextData(pageType: 'sync_space_join'),
-      body: SettingsListView(
-        children: [
-          Text(widget.keyOnly ? l.syncSpaceKeyWaiting : l.welcomeJoinHint),
-          if (!widget.keyOnly) ...[
-            const SizedBox(height: 8),
-            Text(l.syncSpaceWaiting),
-          ],
-          const SizedBox(height: 24),
-          if (code != null)
-            Center(
-              child: Column(
-                children: [
-                  Container(
+    final code = _needsNewCode || _approved ? null : _pair?['code'] as String?;
+    final theme = Theme.of(context);
+    final preparing = _approved && _failure == null;
+    return PopScope(
+      canPop: !preparing,
+      child: AppPage(
+        title: Text(widget.keyOnly ? l.syncSpaceJoin : l.syncSpaceJoinExisting),
+        pageContext: const PageContextData(pageType: 'sync_space_join'),
+        body: SettingsListView(
+          children: [
+            if (code != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _failure == null ? l.welcomeWaitingApproval : l.welcomeShowQr,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.keyOnly ? l.syncSpaceKeyWaiting : l.syncSpaceWaiting,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    padding: const EdgeInsets.all(16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
                     child: QrImageView(
+                      semanticsLabel: l.welcomeShowQr,
                       data: _snapshotPreview
                           ? 'OpenPlayX snapshot preview'
                           : SpaceModel.pairingQr(
                               code,
                               _pair?['public_key'] as String?,
                             ),
-                      size: 200,
+                      size: 192,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  SelectableText(
-                    code.length > 5
-                        ? '${code.substring(0, 5)} ${code.substring(5)}'
-                        : code,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  if (_safety != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l.syncSpaceSafetyCode(_safety!),
-                      key: const ValueKey('sync-space-safety-code'),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _failure == null
-                          ? l.welcomeWaitingApproval
-                          : l.syncSpaceExpires,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  if (_failure == null) Text(l.syncSpaceExpires),
-                ],
+                ),
               ),
-            )
-          else if (_failure == null)
-            const Center(child: CircularProgressIndicator()),
-          if (_failure case final failure?) ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(switch (failure) {
-                'pairing_expired' => l.welcomePairExpired,
-                'pairing_cancelled' ||
-                'invalid_pairing' => l.welcomePairDeclined,
-                _ => l.syncSpaceRequestFailed,
-              }),
-            ),
-            FilledButton(
-              onPressed: _retry,
-              child: Text(_needsNewCode ? l.syncSpaceRetry : l.retry),
+              const SizedBox(height: 12),
+              Text(l.syncSpaceCode, textAlign: TextAlign.center),
+              SelectableText(
+                code.length > 5
+                    ? '${code.substring(0, 5)} ${code.substring(5)}'
+                    : code,
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              if (_safety != null)
+                Text(
+                  l.syncSpaceSafetyCode(_safety!),
+                  key: const ValueKey('sync-space-safety-code'),
+                  textAlign: TextAlign.center,
+                ),
+              const SizedBox(height: 12),
+              Text(
+                l.syncSpaceExpires,
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ] else if (_failure == null) ...[
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 16),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _approved ? l.syncSpaceJoining : l.loading,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+            if (_failure case final failure?) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  switch (failure) {
+                    'pairing_expired' => l.welcomePairExpired,
+                    'pairing_cancelled' ||
+                    'invalid_pairing' => l.welcomePairDeclined,
+                    _ => l.syncSpaceRequestFailed,
+                  },
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _retry,
+                child: Text(_needsNewCode ? l.syncSpaceRetry : l.retry),
+              ),
+            ],
+            if (code != null && _failure == null)
+              OutlinedButton(
+                key: const ValueKey('space-join-refresh-code'),
+                onPressed: _refreshing || _snapshotPreview
+                    ? null
+                    : _refreshCode,
+                child: Text(l.syncSpaceRetry),
+              ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: preparing ? null : () => Navigator.pop(context, false),
+              child: Text(l.cancel),
             ),
           ],
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -661,7 +738,8 @@ class SyncSpaceApprovePage extends StatefulWidget {
 
 class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
   final _input = TextEditingController();
-  bool _busy = false, _failed = false;
+  bool _busy = false;
+  String? _failure;
   late final String? _owner = widget.space.accountId;
   @override
   void dispose() {
@@ -672,56 +750,51 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
   /// The joining device's key as the scanned QR shows it.
   String? _scannedKey;
 
+  bool get _canApprove =>
+      widget.space.accountId == _owner && widget.space.spaceAdmin;
+
+  Future<bool?> _review(
+    Map<String, dynamic> pair, {
+    bool snapshotPreview = false,
+  }) => Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => SpaceDeviceReviewPage(
+        space: widget.space,
+        pair: pair,
+        snapshotPreview: snapshotPreview,
+      ),
+    ),
+  );
+
   Future<void> _lookup() async {
-    if (_busy || widget.space.accountId != _owner || !widget.space.spaceAdmin)
-      return;
+    if (_busy || !_canApprove) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
-      _failed = false;
+      _failure = null;
     });
     try {
       final pair = await widget.space.lookupPairing(
         _input.text,
-        scannedKey: _scannedKey,
+        scannedKey: _scannedKey ?? SpaceModel.pairingKey(_input.text),
       );
-      final safety = pair['safety_code'] as String?;
-      if (!mounted || widget.space.accountId != _owner) return;
-      final l = AppLocalizations.of(context);
-      setState(() => _busy = false);
-      var rejected = false;
-      final group = await showWatchGroupDialog(
-        context,
-        space: widget.space,
-        deviceName: pair['name'] as String,
-        title: l.syncSpaceApprove,
-        details:
-            '${l.syncSpaceVerify}\n\n${pair['name']} (${pair['platform']})\n${pair['code']}'
-            '\n${l.syncDeviceRoleMember}'
-            '${safety == null ? '' : '\n${l.syncSpaceSafetyCode(safety)}'}',
-        confirmLabel: l.syncSpaceApprove,
-        onReject: () => rejected = true,
-      );
-      if (!mounted ||
-          widget.space.accountId != _owner ||
-          !widget.space.spaceAdmin ||
-          (!rejected && group == null)) {
-        return;
+      if (!mounted || !_canApprove) return;
+      await widget.space.loadWatchGroups();
+      if (!mounted || !_canApprove) return;
+      final approved = await _review(pair);
+      if (mounted && approved != null) {
+        if (approved) {
+          final l = AppLocalizations.of(context);
+          showAppToast(
+            context,
+            l.spaceDeviceApproved,
+            kind: FeedbackKind.success,
+          );
+        }
+        Navigator.pop(context, approved);
       }
-      setState(() => _busy = true);
-      final code = pair['code'] as String;
-      if (rejected) {
-        await widget.space.rejectPairing(code);
-      } else if (group != null) {
-        await widget.space.approvePairing(
-          code,
-          publicKey: pair['public_key'] as String?,
-          watchGroupId: group.id,
-          watchGroupName: group.name,
-        );
-      }
-      if (mounted) Navigator.pop(context);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (error) {
+      if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -740,43 +813,52 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
     return AppPage(
       title: Text(l.syncSpaceApprove),
       pageContext: const PageContextData(pageType: 'sync_space_approve'),
-      body: PairingSetupContent(
-        icon: Icons.devices_outlined,
-        heading: l.pairingDeviceHeading,
-        preparation: l.pairingDevicePrepare,
-        reviewHint: l.pairingDeviceReview,
-        scanLabel: l.syncSpaceScan,
-        controller: _input,
-        validate: SpaceModel.pairingCode,
-        onChanged: (_) => _scannedKey = null,
-        busy: _busy,
-        enabled: widget.space.accountId == _owner && widget.space.spaceAdmin,
-        error: _failed ? l.syncSpaceRequestFailed : null,
-        inputKey: const ValueKey('sync-space-pair-code'),
-        reviewKey: const ValueKey('sync-space-lookup'),
-        scanKey: const ValueKey('sync-space-approve-scan'),
-        onReview: _lookup,
-        onScan: !canScan
-            ? null
-            : () async {
-                final code = await Navigator.of(context).push<String>(
-                  MaterialPageRoute(
-                    builder: (_) => PairingScanPage(
-                      validate: SpaceModel.pairingCode,
-                      title: l.syncSpaceScan,
-                      instruction: l.pairingDevicePrepare,
+      body: SnapshotPageLink(
+        id: 'space-device-review',
+        open: () => _review(const {
+          'name': 'Living Room TV',
+          'platform': 'tvOS',
+          'code': 'ABCDEGHJ23',
+          'safety_code': '5824',
+        }, snapshotPreview: true),
+        child: PairingSetupContent(
+          icon: Icons.devices_outlined,
+          heading: l.pairingDeviceHeading,
+          preparation: l.pairingDevicePrepare,
+          reviewHint: l.pairingDeviceReview,
+          scanLabel: l.syncSpaceScan,
+          controller: _input,
+          validate: SpaceModel.pairingCode,
+          onChanged: (_) => _scannedKey = null,
+          busy: _busy,
+          enabled: _canApprove,
+          error: _failure == null ? null : spacePairingError(l, _failure!),
+          inputKey: const ValueKey('sync-space-pair-code'),
+          reviewKey: const ValueKey('sync-space-lookup'),
+          scanKey: const ValueKey('sync-space-approve-scan'),
+          onReview: _lookup,
+          onScan: !canScan
+              ? null
+              : () async {
+                  final code = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(
+                      builder: (_) => PairingScanPage(
+                        validate: SpaceModel.pairingCode,
+                        title: l.syncSpaceScan,
+                        instruction: l.pairingDevicePrepare,
+                      ),
                     ),
-                  ),
-                );
-                if (mounted &&
-                    code != null &&
-                    widget.space.accountId == _owner &&
-                    widget.space.spaceAdmin) {
-                  _input.text = SpaceModel.pairingCode(code);
-                  _scannedKey = SpaceModel.pairingKey(code);
-                  await _lookup();
-                }
-              },
+                  );
+                  if (mounted &&
+                      code != null &&
+                      widget.space.accountId == _owner &&
+                      widget.space.spaceAdmin) {
+                    _input.text = SpaceModel.pairingCode(code);
+                    _scannedKey = SpaceModel.pairingKey(code);
+                    await _lookup();
+                  }
+                },
+        ),
       ),
     );
   }

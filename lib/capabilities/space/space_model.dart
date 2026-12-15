@@ -379,11 +379,15 @@ class SpaceModel extends ChangeNotifier {
   }
 
   String? _claimedPairingOwner;
-  Future<bool> claimPairing({bool keyOnly = false}) async {
+  Future<bool> claimPairing({
+    bool keyOnly = false,
+    void Function()? onApproved,
+  }) async {
     if (_claimedPairingOwner == null) {
       if (!await _service.spaces.claimPairing()) return false;
       _claimedPairingOwner = accountId!;
     }
+    onApproved?.call();
     await prepareDevice(_claimedPairingOwner!);
     _claimedPairingOwner = null;
     _service.spaceKeyChanged();

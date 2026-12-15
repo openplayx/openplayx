@@ -9816,7 +9816,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceWaiting.
   ///
   /// In en, this message translates to:
-  /// **'On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.'**
+  /// **'On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.'**
   String get syncSpaceWaiting;
 
   /// No description provided for @syncSpaceExpires.
@@ -9834,7 +9834,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceKeyWaiting.
   ///
   /// In en, this message translates to:
-  /// **'On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.'**
+  /// **'On a device that already syncs passwords, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code and approve.'**
   String get syncSpaceKeyWaiting;
 
   /// No description provided for @syncSpaceKeyMissing.
@@ -9858,13 +9858,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceApprove.
   ///
   /// In en, this message translates to:
-  /// **'Connect a device'**
+  /// **'Add a device'**
   String get syncSpaceApprove;
 
   /// No description provided for @syncSpaceVerify.
   ///
   /// In en, this message translates to:
-  /// **'Check that the device and code match. Approving gives this device access to this space’s data and remote media services.'**
+  /// **'Check the device name and pairing code. Approval gives this device access to the shared library and remote media services.'**
   String get syncSpaceVerify;
 
   /// No description provided for @syncSpaceReject.
@@ -11214,7 +11214,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingDevicePrepare.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.'**
+  /// **'On the new device, choose Join an existing space and leave the QR code on screen.'**
   String get pairingDevicePrepare;
 
   /// No description provided for @pairingDeviceReview.
@@ -11948,6 +11948,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last Relay report {time}'**
   String spaceRemoteLastRelayReport(String time);
+
+  /// No description provided for @spaceAddDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code shown on the new device.'**
+  String get spaceAddDeviceHint;
+
+  /// No description provided for @spaceReviewDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Review device'**
+  String get spaceReviewDevice;
+
+  /// No description provided for @spaceDeviceGroupQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which group should this device use?'**
+  String get spaceDeviceGroupQuestion;
+
+  /// No description provided for @spaceDeviceNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a watch group'**
+  String get spaceDeviceNewGroup;
+
+  /// No description provided for @spaceDeviceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and add device'**
+  String get spaceDeviceConfirm;
+
+  /// No description provided for @spaceDeviceApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Device approved. It will join automatically.'**
+  String get spaceDeviceApproved;
+
+  /// No description provided for @syncSpaceJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval received. Setting up this device…'**
+  String get syncSpaceJoining;
+
+  /// No description provided for @spacePairingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer available. Ask the new device for a fresh code.'**
+  String get spacePairingUnavailable;
+
+  /// No description provided for @spacePairingKeyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR code and request do not match. Ask the new device for a fresh code.'**
+  String get spacePairingKeyMismatch;
 }
 
 class _AppLocalizationsDelegate

@@ -419,9 +419,10 @@ void main() {
     );
   }
   testWidgets(
-    'new device QR contains only the approval code and closing cancels the request',
+    'refresh replaces the QR and closing cancels the current request',
     (tester) async {
       final paths = <String>[];
+      var starts = 0;
       final sync = fixture(tester, (request) async {
         paths.add(request.url.path);
         return http.Response(
@@ -429,7 +430,7 @@ void main() {
             request.url.path.endsWith('/start')
                 ? {
                     'pairing_id': spaceUid,
-                    'code': 'ABCDEFGH23',
+                    'code': ++starts == 1 ? 'ABCDEFGH23' : 'BCDEFGHJ34',
                     'expiresAt': DateTime.now().millisecondsSinceEpoch + 300000,
                   }
                 : {'status': 'cancelled'},
@@ -443,10 +444,17 @@ void main() {
       await settle(tester);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('ABCDE FGH23'), findsOneWidget);
+      final refresh = find.byKey(const ValueKey('space-join-refresh-code'));
+      await tester.ensureVisible(refresh);
+      await tester.tap(refresh);
+      await settle(tester);
+      expect(find.text('BCDEF GHJ34'), findsOneWidget);
       expect(sync.accountId, isNull);
       await tester.pumpWidget(const SizedBox());
       await settle(tester);
       expect(paths, [
+        '/v1/spaces/devices/pairings/start',
+        '/v1/spaces/devices/pairings/cancel',
         '/v1/spaces/devices/pairings/start',
         '/v1/spaces/devices/pairings/cancel',
       ]);
@@ -492,59 +500,106 @@ void main() {
     expect(sync.accountId, isNull);
   });
 
-  for (final reject in [false, true]) {
-    testWidgets(
-      'existing device reviews a pairing before accepting or rejecting it (reject: $reject)',
-      (tester) async {
-        final paths = <String>[];
-        final sync = fixture(tester, (request) async {
-          paths.add(request.url.path);
+  for (final choice in ['existing', 'new', 'reject']) {
+    testWidgets('admin reviews the request before submitting: $choice', (
+      tester,
+    ) async {
+      final reject = choice == 'reject';
+      final paths = <String>[];
+      final submissions = <Map<String, dynamic>>[];
+      final sync = fixture(tester, (request) async {
+        paths.add(request.url.path);
+        if (request.url.path.endsWith('/watch-groups')) {
           return http.Response(
-            jsonEncode(
-              request.url.path.endsWith('/lookup')
-                  ? {
-                      'code': 'ABCDEFGH23',
-                      'name': 'Living room TV',
-                      'platform': 'tvos',
-                    }
-                  : {'status': 'approved'},
-            ),
+            '{"items":[{"watchGroupId":"family","name":"Family"}]}',
             200,
           );
-        });
-        sync.spaces.transport.adoptSpaceSession(spaceSession());
-        sync.store.put(sync.accountId!, 'meta', 'device', {'role': 'admin'});
-        await tester.pumpWidget(
-          TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
+        }
+        if (request.url.path.endsWith('/approve')) {
+          submissions.add(jsonDecode(request.body) as Map<String, dynamic>);
+          if (choice == 'new' && submissions.length == 1) {
+            return http.Response(
+              '{"error":{"code":"temporarily_unavailable"}}',
+              503,
+            );
+          }
+        }
+        return http.Response(
+          jsonEncode(
+            request.url.path.endsWith('/lookup')
+                ? {
+                    'code': 'ABCDEFGH23',
+                    'name': 'Living room TV',
+                    'platform': 'tvos',
+                  }
+                : {'status': 'approved'},
+          ),
+          200,
         );
+      });
+      sync.spaces.transport.adoptSpaceSession(spaceSession());
+      sync.store.put(sync.accountId!, 'meta', 'device', {'role': 'admin'});
+      await tester.pumpWidget(
+        TestApp(home: SyncSpaceApprovePage(space: spaceTestModel(sync))),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('sync-space-pair-code')),
+        'ABCDE FGH23',
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sync-space-lookup')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
+      await settle(tester);
+      expect(paths, [
+        '/v1/spaces/devices/pairings/lookup',
+        '/v1/spaces/watch-groups',
+      ]);
+      expect(find.textContaining('Living room TV'), findsAtLeastNWidgets(1));
+      final confirm = find.byKey(const ValueKey('watch-group-confirm'));
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      if (choice == 'existing') {
+        await tester.tap(find.text('Family'));
+      } else if (choice == 'new') {
+        final newGroup = find.byKey(const ValueKey('space-pair-group-new'));
+        await tester.ensureVisible(newGroup);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('pairing-manual-entry')));
+        await tester.tap(newGroup);
         await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const ValueKey('sync-space-pair-code')),
-          'ABCDE FGH23',
-        );
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('sync-space-lookup')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('sync-space-lookup')));
+        final name = find.byKey(const ValueKey('watch-group-name'));
+        await tester.ensureVisible(name);
+        await tester.enterText(name, '  Kids  ');
+      }
+      await tester.pumpAndSettle();
+      final action = reject
+          ? find.byKey(const ValueKey('watch-group-reject'))
+          : confirm;
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await settle(tester);
+      if (choice == 'new') {
+        expect(find.textContaining('暂时无法完成'), findsOneWidget);
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
         await settle(tester);
-        expect(paths, [
-          '/v1/spaces/devices/pairings/lookup',
-          '/v1/spaces/watch-groups',
-        ]);
-        expect(find.textContaining('Living room TV'), findsAtLeastNWidgets(1));
-        final action = reject ? 'reject' : 'confirm';
-        await tester.tap(find.byKey(ValueKey('watch-group-$action')));
-        await settle(tester);
-        expect(
-          paths.last,
-          '/v1/spaces/devices/pairings/${reject ? 'reject' : 'approve'}',
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+        expect(submissions, hasLength(2));
+        expect(submissions.first, submissions.last);
+        expect(submissions.last['watchGroupName'], 'Kids');
+        expect(submissions.last['watchGroupId'], isNot('family'));
+      } else if (choice == 'existing') {
+        expect(submissions.single['watchGroupId'], 'family');
+        expect(submissions.single, isNot(contains('watchGroupName')));
+      }
+      expect(
+        paths.last,
+        '/v1/spaces/devices/pairings/${reject ? 'reject' : 'approve'}',
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 }

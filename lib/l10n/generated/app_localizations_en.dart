@@ -5509,7 +5509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceWaiting =>
-      'On an existing device, open Sync space → Connect a device. Scan this QR code or enter the code below, then confirm there.';
+      'On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.';
 
   @override
   String get syncSpaceExpires =>
@@ -5522,7 +5522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceKeyWaiting =>
-      'On a device that already syncs passwords, open “Sync space → Connect new device”, scan this QR code and approve. This device stays in the space either way.';
+      'On a device that already syncs passwords, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code and approve.';
 
   @override
   String get syncSpaceKeyMissing =>
@@ -5536,11 +5536,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSpaceGetKey => 'Get from another device';
 
   @override
-  String get syncSpaceApprove => 'Connect a device';
+  String get syncSpaceApprove => 'Add a device';
 
   @override
   String get syncSpaceVerify =>
-      'Check that the device and code match. Approving gives this device access to this space’s data and remote media services.';
+      'Check the device name and pairing code. Approval gives this device access to the shared library and remote media services.';
 
   @override
   String get syncSpaceReject => 'Reject';
@@ -6310,7 +6310,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingDevicePrepare =>
-      'On the new device, open Sharing & sync and choose Join from another device. Keep its QR code and pairing code on screen.';
+      'On the new device, choose Join an existing space and leave the QR code on screen.';
 
   @override
   String get pairingDeviceReview =>
@@ -6722,4 +6722,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String spaceRemoteLastRelayReport(String time) {
     return 'Last Relay report $time';
   }
+
+  @override
+  String get spaceAddDeviceHint => 'Scan the QR code shown on the new device.';
+
+  @override
+  String get spaceReviewDevice => 'Review device';
+
+  @override
+  String get spaceDeviceGroupQuestion => 'Which group should this device use?';
+
+  @override
+  String get spaceDeviceNewGroup => 'Create a watch group';
+
+  @override
+  String get spaceDeviceConfirm => 'Confirm and add device';
+
+  @override
+  String get spaceDeviceApproved =>
+      'Device approved. It will join automatically.';
+
+  @override
+  String get syncSpaceJoining => 'Approval received. Setting up this device…';
+
+  @override
+  String get spacePairingUnavailable =>
+      'This request is no longer available. Ask the new device for a fresh code.';
+
+  @override
+  String get spacePairingKeyMismatch =>
+      'The QR code and request do not match. Ask the new device for a fresh code.';
 }
