@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/data/remote_access/billing_client.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
+import 'package:openplayx/l10n/l10n.dart';
 import 'package:openplayx/l10n/generated/app_localizations_en.dart';
 import 'package:openplayx/presentation/settings/billing_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -105,6 +107,44 @@ void main() {
     );
     expect(billingError(l, 'other'), l.billingUnavailable);
   });
+
+  testWidgets(
+    'BillingStatus keeps restore problems visible without a success banner',
+    (tester) async {
+      final db = sqlite3.openInMemory();
+      final account = _TestBillingAccount(db, isSignedIn: true);
+      final client = BillingClient(account, expectedSpaceId: 'space_1');
+      addTearDown(() {
+        client.dispose();
+        db.close();
+      });
+      Future<void> showStatus() async {
+        await tester.pumpWidget(
+          ShadApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: BillingStatus(client: client),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final l = AppLocalizationsEn();
+      client.restoreNotice = 'restored';
+      await showStatus();
+      expect(find.text(l.billingRestoreDone), findsNothing);
+
+      client.restoreNotice = 'nothing_to_restore';
+      await showStatus();
+      expect(find.text(l.billingRestoreNothing), findsOneWidget);
+
+      client.errorCode = 'store_unavailable';
+      await showStatus();
+      expect(find.text(l.billingStoreUnavailable), findsOneWidget);
+      expect(find.text(l.billingRestoreNothing), findsNothing);
+    },
+  );
 
   testWidgets('BillingFrame shows login required when signed out or remote fails', (
     tester,

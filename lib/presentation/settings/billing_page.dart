@@ -47,12 +47,6 @@ class BillingPage extends StatelessWidget {
             ),
           ),
         );
-        void openUsage() => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => UsagePage(sources: sources, space: space),
-          ),
-        );
-
         return _BillingScroll(
           children: [
             if (fromMemberLimit)
@@ -61,7 +55,7 @@ class BillingPage extends StatelessWidget {
                 text: canManage ? l.billingMemberLimit : l.billingContactAdmin,
               ),
             if (billing.currentPlan case final plan?)
-              _PlanOverview(billing: billing, plan: plan, openUsage: openUsage),
+              _PlanOverview(billing: billing, plan: plan),
             if (billing.usage.exhausted)
               _BillingNotice(
                 icon: Icons.data_usage_rounded,
@@ -85,19 +79,12 @@ class BillingPage extends StatelessWidget {
                   child: Text(l.billingChoosePlan),
                 ),
               ),
-              if (billing.hasSubscription)
-                ShadButton.outline(
-                  onPressed: client.busy
-                      ? null
-                      : () => _manageSubscription(context, billing, space),
-                  child: Text(l.billingManage),
-                ),
+              _BillingLinks(billing: billing, space: space),
             ] else
               Text(
                 isMember ? l.billingContactAdmin : l.billingLoginRequired,
                 style: ShadTheme.of(context).textTheme.muted,
               ),
-            if (canManage) _BillingLinks(client: client, space: space),
           ],
         );
       },
@@ -200,15 +187,10 @@ class _BillingView {
 }
 
 class _PlanOverview extends StatelessWidget {
-  const _PlanOverview({
-    required this.billing,
-    required this.plan,
-    required this.openUsage,
-  });
+  const _PlanOverview({required this.billing, required this.plan});
 
   final _BillingView billing;
   final _Plan plan;
-  final VoidCallback openUsage;
 
   @override
   Widget build(BuildContext context) {
@@ -290,21 +272,6 @@ class _PlanOverview extends StatelessWidget {
                 ),
               ),
           ],
-          const SizedBox(height: 6),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SnapshotPageLink(
-              id: 'billing-usage',
-              open: openUsage,
-              child: ShadButton.link(
-                key: const ValueKey('billing-usage'),
-                padding: EdgeInsets.zero,
-                onPressed: openUsage,
-                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-                child: Text(l.usageTitle),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -392,9 +359,7 @@ class _PlanPickerState extends State<_PlanPicker> {
                       Text(
                         l.billingOriginalChannel,
                         style: theme.textTheme.muted,
-                      )
-                    else
-                      Text(l.billingMonthly, style: theme.textTheme.muted),
+                      ),
                     for (final (title, plans) in [
                       (
                         l.billingPlanFree,
@@ -432,12 +397,14 @@ class _PlanPickerState extends State<_PlanPicker> {
                                     plan['id'] as String,
                                   ),
                                   detail: _benefits(l, plan).join(' · '),
-                                  price: plan['id'] == 'free'
+                                  price: billing.differentStore
+                                      ? null
+                                      : billing.price(plan),
+                                  priceFallback: plan['id'] == 'free'
                                       ? l.billingNoSubscription
                                       : billing.differentStore
                                       ? _channelName(billing.source)
-                                      : billing.price(plan) ??
-                                            l.billingPricePending,
+                                      : l.billingPricePending,
                                   selected: plan['id'] == selectedId,
                                   current: plan['id'] == billing.currentId,
                                   onTap: client.busy
@@ -586,12 +553,33 @@ class _PlanPickerState extends State<_PlanPicker> {
           await client.buy(id);
         }
       } else if (accepted == false) {
-        await client.restore();
+        await _restorePurchases(context, client);
       }
     } finally {
       if (mounted) setState(() => confirming = false);
     }
   }
+}
+
+Future<void> _restorePurchases(
+  BuildContext context,
+  BillingClient client,
+) async {
+  if (client.busy) return;
+  await client.restore();
+  if (!context.mounted ||
+      ModalRoute.of(context)?.isCurrent == false ||
+      client.errorCode != null ||
+      client.restoreNotice != 'restored') {
+    return;
+  }
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(AppLocalizations.of(context).billingRestoreDone),
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 4),
+    ),
+  );
 }
 
 Future<void> _manageSubscription(
@@ -680,23 +668,33 @@ class _BillingNotice extends StatelessWidget {
 }
 
 class _BillingLinks extends StatelessWidget {
-  const _BillingLinks({required this.client, required this.space});
-  final BillingClient client;
+  const _BillingLinks({required this.billing, required this.space});
+  final _BillingView billing;
   final SpaceModel? space;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final client = billing.client;
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
       children: [
+        if (billing.hasSubscription)
+          ShadButton.link(
+            onPressed: client.busy
+                ? null
+                : () => _manageSubscription(context, billing, space),
+            child: Text(l.billingManage),
+          ),
         if (client.provider != null)
           ShadButton.link(
             onPressed: client.busy
                 ? null
                 : () {
-                    if (space?.spaceAdmin != false) unawaited(client.restore());
+                    if (space?.spaceAdmin != false) {
+                      unawaited(_restorePurchases(context, client));
+                    }
                   },
             child: Text(l.billingRestore),
           ),
@@ -728,11 +726,13 @@ class _PlanOption extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.price,
+    required this.priceFallback,
     required this.selected,
     required this.current,
     required this.onTap,
   });
-  final String title, detail, price;
+  final String title, detail, priceFallback;
+  final String? price;
   final bool selected, current;
   final VoidCallback? onTap;
   @override
@@ -793,12 +793,24 @@ class _PlanOption extends StatelessWidget {
                 Flexible(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      price,
-                      style: t.textTheme.small.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.end,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          price ?? priceFallback,
+                          style: t.textTheme.small.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.end,
+                        ),
+                        if (price != null)
+                          Text(
+                            l.billingMonthly,
+                            style: t.textTheme.muted.copyWith(fontSize: 12),
+                            textAlign: TextAlign.end,
+                          ),
+                      ],
                     ),
                   ),
                 ),

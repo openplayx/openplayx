@@ -210,21 +210,15 @@ class BillingStatus extends StatelessWidget {
               ),
             ),
           ),
-        if (c.errorCode == null && c.restoreNotice != null)
+        if (c.errorCode == null && c.restoreNotice == 'nothing_to_restore')
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Semantics(
               liveRegion: true,
               child: Text(
                 key: const ValueKey('billing-restore-notice'),
-                c.restoreNotice == 'restored'
-                    ? l.billingRestoreDone
-                    : l.billingRestoreNothing,
-                style: TextStyle(
-                  color: c.restoreNotice == 'restored'
-                      ? colors.primary
-                      : colors.mutedForeground,
-                ),
+                l.billingRestoreNothing,
+                style: TextStyle(color: colors.mutedForeground),
               ),
             ),
           ),

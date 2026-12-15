@@ -196,9 +196,24 @@ void main() {
       expect(find.text('最高 1 MB/s'), findsOneWidget);
       expect(find.text('2 / 2'), findsOneWidget);
       expect(find.text('space_preview'), findsNothing);
+      expect(find.text('用量'), findsNothing);
       expect(find.byKey(const ValueKey('billing-plan-relay100')), findsNothing);
       await selectPlan(tester, 'relay100');
       expect(find.text('US\$12.99'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('billing-plan-relay100')),
+          matching: find.text('每月'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('billing-plan-free')),
+          matching: find.text('每月'),
+        ),
+        findsNothing,
+      );
       await tester.tap(find.byKey(const ValueKey('billing-subscribe')));
       await tester.pumpAndSettle();
       expect(find.text('确认套餐'), findsOneWidget);
@@ -227,25 +242,6 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('usage opens only from the current plan and returns to it', (
-    tester,
-  ) async {
-    await host(tester);
-    expect(find.text('用量'), findsOneWidget);
-    final entry = find.descendant(
-      of: find.byKey(const ValueKey('billing-free-plan')),
-      matching: find.byKey(const ValueKey('billing-usage')),
-    );
-    expect(entry, findsOneWidget);
-    await tester.tap(entry);
-    await tester.pumpAndSettle();
-    expect(find.text('已用 0.6 GB'), findsOneWidget);
-    Navigator.of(tester.element(find.text('已用 0.6 GB'))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('billing-usage')), findsOneWidget);
-    expect(find.text('已用 0.6 GB'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
   testWidgets(
     'paid subscription shows current plan card at the top instead of free card',
     (tester) async {
@@ -268,13 +264,7 @@ void main() {
         find.descendant(of: card, matching: find.text('2 / 6')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.byKey(const ValueKey('billing-usage')),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('用量'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
