@@ -382,6 +382,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// Open model configuration in the Settings branch, including from chat.
   Future<void> _modelSettings() async {
     if (_assistantStore == null || (_assistant?.busy ?? false)) return;
+    await _openPluginGroup(PluginGroup.model);
+  }
+
+  Future<void> _openPluginGroup(PluginGroup group) async {
     Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
     final settings = AppDestination.settings.index;
     _select(settings);
@@ -390,7 +394,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await navigator.push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'PluginGroupPage'),
-        builder: (_) => _pluginGroupPage(PluginGroup.model),
+        builder: (_) => _pluginGroupPage(group),
       ),
     );
   }
@@ -405,6 +409,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // The registry and gateway still enforce per-plugin AI permissions.
     toolsEnabled: () => _assistant!.configured,
     onSettings: _modelSettings,
+    onExternalCapabilities: () => _openPluginGroup(PluginGroup.external),
+    onBuiltInCapabilities: () => _openPluginGroup(PluginGroup.builtIn),
     onOpenMedia: _openChatMedia,
   );
 

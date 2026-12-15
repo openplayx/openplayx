@@ -572,17 +572,25 @@ void main() {
         findsOneWidget,
       );
 
-      // Chat's model shortcut opens the same configuration under Settings.
-      await tester.tap(find.byKey(const ValueKey('nav-plugins')));
-      await tester.pumpAndSettle();
-      tester.widget<AiChatView>(find.byType(AiChatView)).onSettings();
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('plugin-group-page-model')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byTooltip('返回'));
-      await tester.pumpAndSettle();
+      // Chat's More menu opens the existing configuration pages.
+      for (final (label, group) in [
+        ('模型设置', 'model'),
+        ('外部能力', 'external'),
+        ('内部能力', 'builtIn'),
+      ]) {
+        await tester.tap(find.byKey(const ValueKey('nav-plugins')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('更多'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(ValueKey('plugin-group-page-$group')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+      }
       expect(
         find.byKey(const ValueKey('plugin-group-builtIn')),
         findsOneWidget,
