@@ -134,6 +134,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('SNAPS HOT00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 4));
       expect(requests, isEmpty);

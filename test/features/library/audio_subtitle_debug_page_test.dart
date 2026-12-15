@@ -199,7 +199,7 @@ void main() {
     await tester.pump();
     await until(find.byKey(const ValueKey('asr-segments')));
     expect(find.textContaining('fox', findRichText: true), findsWidgets);
-    expect(find.textContaining('Partial: 00:00:35.000'), findsOneWidget);
+    expect(find.textContaining('Selected range: 00:00:35.000'), findsOneWidget);
     expect(find.textContaining('00:00:4'), findsWidgets);
     expect(service.bindings(ResourceRef('@local', wav)), isEmpty);
 

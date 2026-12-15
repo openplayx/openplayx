@@ -193,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('source-delete-nas')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('删除它下面的 1 个文件源'), findsOneWidget);
+      expect(find.textContaining('其 1 个文件源的文件记录'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(sources.saved, hasLength(1));

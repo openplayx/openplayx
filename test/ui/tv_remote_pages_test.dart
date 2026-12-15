@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/presentation/shell/navigation/app_destination.dart';
 
@@ -19,7 +20,7 @@ const _skipped = [
   '还剩',
   '导入',
   '开始语音输入',
-  '添加并显示到首页',
+  '将文件夹加入媒体库',
   'detail-back',
   'detail-play',
   'hero-play',
@@ -27,8 +28,9 @@ const _skipped = [
   '.mkv',
 ];
 
-/// Text with no controls: arrows scroll it, so nothing is focused at first.
-const _textOnly = ['同步内容', '订阅'];
+/// These pages can be read-only before signing in. Header controls are still
+/// reachable with the remote, but nothing in the body takes initial focus.
+const _textOnly = ['同步内容', '订阅', '远程访问', 'Relay 连接与诊断'];
 
 /// Opens every page it can find with the remote alone and checks each one.
 void main() {
@@ -92,8 +94,15 @@ void main() {
         )) {
           return;
         }
+        final textOnly =
+            _textOnly.contains(name) &&
+            audit.targets().every(
+              (node) =>
+                  node.context!.findAncestorWidgetOfExactType<TvPageChrome>() !=
+                  null,
+            );
         for (final problem in (await audit.page()).toSet()) {
-          if (_textOnly.contains(name) && problem.startsWith('initial focus')) {
+          if (textOnly && problem.startsWith('initial focus')) {
             continue;
           }
           problems.add('$path: $problem');

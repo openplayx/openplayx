@@ -11,6 +11,7 @@ import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/social_sign_in.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/l10n/l10n.dart';
 
 import 'package:openplayx/presentation/settings/platform_login_page.dart';
 
@@ -73,7 +74,8 @@ void main() {
       expect(google, findsOneWidget, reason: 'cancel keeps the page');
       await tester.tap(apple);
       await tester.pumpAndSettle();
-      expect(find.textContaining('需要获取你的邮箱地址'), findsOneWidget);
+      final l = AppLocalizations.of(tester.element(apple));
+      expect(find.text(l.remotePlatformSocialEmailRequired), findsOneWidget);
       await tester.tap(apple);
       await tester.pumpAndSettle();
       expect(used, [

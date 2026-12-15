@@ -71,6 +71,9 @@ void main() {
         find.byKey(const ValueKey('settings-group-application')),
         findsNothing,
       );
+      expect(focusedAction(), const ValueKey('settings-diagnostics'));
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedAction(), const ValueKey('settings-user-feedback'));
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.select);
       expect(find.byKey(const ValueKey('about-version')), findsOneWidget);
