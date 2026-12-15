@@ -86,13 +86,9 @@ class VoiceInputController extends ChangeNotifier {
         ..reset()
         ..start();
       state = VoiceInputState.recording;
-      // Bound temporary audio size and avoid unattended recordings.
-      _limit = Timer(const Duration(minutes: 5), () async {
-        await cancel();
-        if (!_disposed) {
-          error = 'tooLarge';
-          _notify();
-        }
+      // Keep the recording at the limit and transcribe into the editable draft.
+      _limit = Timer(maxVoiceRecordingDuration, () {
+        unawaited(stop());
       });
     } catch (e) {
       if (generation != _generation) return;

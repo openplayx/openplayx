@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../../assistant/voice/voice_service.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../controllers/voice_input_controller.dart';
 
@@ -35,9 +36,11 @@ class _VoiceElapsedState extends State<VoiceElapsed> {
 
   @override
   Widget build(BuildContext context) {
-    final seconds = widget.stopwatch.elapsed.inSeconds;
+    final limit = maxVoiceRecordingDuration.inSeconds;
+    final seconds = widget.stopwatch.elapsed.inSeconds.clamp(0, limit);
     return Text(
-      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')} / '
+      '${limit ~/ 60}:${(limit % 60).toString().padLeft(2, '0')}',
       style: widget.style?.copyWith(
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
@@ -162,7 +165,7 @@ class VoiceRecordingBar extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           SizedBox(
-            width: 44,
+            width: 88,
             child: VoiceElapsed(
               stopwatch: voice.elapsed,
               style: theme.textTheme.small.copyWith(

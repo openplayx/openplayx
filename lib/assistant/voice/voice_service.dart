@@ -10,6 +10,8 @@ import 'package:record/record.dart';
 
 import 'voice_settings.dart';
 
+const maxVoiceRecordingDuration = Duration(seconds: 60);
+
 class VoiceFailure implements Exception {
   const VoiceFailure(this.code);
   final String code;
@@ -86,10 +88,48 @@ class DeviceVoiceRecorder implements VoiceRecorder {
       final size = await file.length();
       if (size <= 44) throw const VoiceFailure('empty');
       if (size > 24 * 1024 * 1024) throw const VoiceFailure('tooLarge');
-      return await file.readAsBytes();
+      return _limitDuration(await file.readAsBytes());
     } finally {
       await _clean(directory);
     }
+  }
+
+  // Stopping a native recorder can finish a little after the UI timer fires.
+  // Cap the PCM data too, so the uploaded WAV never exceeds the server limit.
+  Uint8List _limitDuration(Uint8List audio) {
+    if (audio.length < 44 ||
+        String.fromCharCodes(audio.sublist(0, 4)) != 'RIFF' ||
+        String.fromCharCodes(audio.sublist(8, 12)) != 'WAVE') {
+      return audio;
+    }
+    final header = ByteData.sublistView(audio);
+    var pcm = false;
+    for (var offset = 12; offset + 8 <= audio.length;) {
+      final chunk = String.fromCharCodes(audio.sublist(offset, offset + 4));
+      final size = header.getUint32(offset + 4, Endian.little);
+      final start = offset + 8;
+      if (start + size > audio.length) return audio;
+      if (chunk == 'fmt ' && size >= 16) {
+        pcm =
+            header.getUint16(start, Endian.little) == 1 &&
+            header.getUint16(start + 2, Endian.little) == 1 &&
+            header.getUint32(start + 4, Endian.little) == 16000 &&
+            header.getUint32(start + 8, Endian.little) == 32000 &&
+            header.getUint16(start + 12, Endian.little) == 2 &&
+            header.getUint16(start + 14, Endian.little) == 16;
+      }
+      if (chunk == 'data' && pcm) {
+        final maxBytes = maxVoiceRecordingDuration.inSeconds * 32000;
+        if (size <= maxBytes) return audio;
+        final limited = Uint8List.fromList(audio.sublist(0, start + maxBytes));
+        final limitedHeader = ByteData.sublistView(limited);
+        limitedHeader.setUint32(4, limited.length - 8, Endian.little);
+        limitedHeader.setUint32(offset + 4, maxBytes, Endian.little);
+        return limited;
+      }
+      offset = start + size + size % 2;
+    }
+    return audio;
   }
 
   Future<void> _clean(Directory? directory) async {

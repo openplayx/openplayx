@@ -73,7 +73,7 @@ void main() {
     await tester.pump();
     // The text field is replaced by the recording bar with a live timer.
     expect(find.byKey(const ValueKey('ai-composer-input')), findsNothing);
-    expect(find.text('0:00'), findsOneWidget);
+    expect(find.text('0:00 / 1:00'), findsOneWidget);
     recorder.levelController
       ..add(0.9)
       ..add(0.02);
@@ -94,6 +94,43 @@ void main() {
     await tester.pump();
     expect(model.requests, hasLength(1));
     expect(chat.draft.text, isEmpty);
+  });
+
+  testWidgets(
+    '60 second limit transcribes once into the draft without sending',
+    (tester) async {
+      chat.draft.text = 'draft';
+      transcriber.pending = Completer<String>();
+      await tester.pumpWidget(composer());
+      await tester.tap(find.byTooltip('Start voice input'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 59));
+      expect(recorder.stops, 0);
+      expect(transcriber.calls, 0);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(recorder.stops, 1);
+      expect(transcriber.calls, 1);
+      expect(await chat.voice.stop(), false);
+      transcriber.pending!.complete('sixty seconds of speech');
+      await tester.pump();
+      await tester.pump();
+      expect(chat.draft.text, 'draft\nsixty seconds of speech');
+      expect(model.requests, isEmpty);
+      expect(find.byKey(const ValueKey('ai-composer-input')), findsOneWidget);
+    },
+  );
+
+  testWidgets('cancelling clears the recording deadline', (tester) async {
+    await tester.pumpWidget(composer());
+    await tester.tap(find.byTooltip('Start voice input'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 59));
+    await chat.voice.cancel();
+    await tester.pump(const Duration(seconds: 2));
+    expect(recorder.stops, 0);
+    expect(transcriber.calls, 0);
+    expect(model.requests, isEmpty);
   });
 
   testWidgets('send while recording transcribes and sends directly', (
@@ -140,20 +177,25 @@ void main() {
     },
   );
 
-  testWidgets('recording limit discards audio without uploading', (
-    tester,
-  ) async {
-    chat.draft.text = 'keep me';
-    await tester.pumpWidget(composer());
-    await tester.tap(find.byTooltip('Start voice input'));
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 5));
-    await tester.pump();
-    expect(transcriber.calls, 0);
-    expect(recorder.cancellations, 1);
-    expect(chat.draft.text, 'keep me');
-    expect(chat.voice.busy, false);
-  });
+  testWidgets(
+    'manual stop clears the deadline without a second transcription',
+    (tester) async {
+      chat.draft.text = 'keep me';
+      await tester.pumpWidget(composer());
+      await tester.tap(find.byTooltip('Start voice input'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.byTooltip('Stop and transcribe'));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 5));
+      await tester.pump();
+      expect(transcriber.calls, 1);
+      expect(recorder.stops, 1);
+      expect(recorder.cancellations, 0);
+      expect(chat.draft.text, 'keep me\nrecognized words');
+      expect(chat.voice.busy, false);
+    },
+  );
 
   testWidgets('unsupported platform displays feedback and retains draft', (
     tester,
