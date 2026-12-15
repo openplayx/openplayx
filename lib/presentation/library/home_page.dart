@@ -299,7 +299,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       HomeHeaderAction(
         key: const ValueKey('home-add-video'),
         icon: AppIcons.add,
-        tooltip: AppLocalizations.of(context).addVideo,
+        tooltip: AppLocalizations.of(context).addSource,
         onPressed: add,
       ),
   ];
@@ -318,34 +318,45 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       _posterShelf(l.tvShows, 'series', _shelves.series),
     ];
     final empty = shelves.every((s) => s is SizedBox);
-    // Scan progress only fills an otherwise empty home; once videos show up the
-    // shelves themselves are the progress. Failures and empty results stay visible.
     final statuses = _controller.scanStates.map((state) {
       final f = state.source;
       final count = state.count;
       final retry =
           f.status == ScanStatus.failed || f.status == ScanStatus.interrupted;
-      if (f.scanning && !empty ||
-          !f.scanning &&
-              !retry &&
-              !(f.status == ScanStatus.done && count == 0)) {
+      if (!f.scanning &&
+          !retry &&
+          !(f.status == ScanStatus.done && count == 0)) {
         return const SizedBox.shrink();
       }
       // Once videos show, a failed source is one quiet row instead of a card
       // pushing the shelves down; tapping it reveals the full reason.
       if (retry && !empty) return _failedScanRow(l, f);
+      if (f.scanning && !empty) {
+        return Padding(
+          padding: _padding.add(const EdgeInsets.only(bottom: 8)),
+          child: Text(
+            '${f.name ?? l.sourceRootFolder} · ${l.homeFindingVideos(count)}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ShadTheme.of(context).textTheme.muted,
+          ),
+        );
+      }
       return Padding(
         padding: _padding.add(const EdgeInsets.only(bottom: 16)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(f.name ?? l.sourceRootFolder),
-            Text(
-              f.scanning
-                  ? l.homeFindingVideos(count)
-                  : retry
-                  ? l.homeScanInterrupted
-                  : l.homeNoVideos,
+            Semantics(
+              liveRegion: f.scanning,
+              child: Text(
+                f.scanning
+                    ? l.homeFindingVideos(count)
+                    : retry
+                    ? l.homeScanInterrupted
+                    : l.homeNoVideos,
+              ),
             ),
             if (retry && f.error != null) Text(ScanStatus.error(f.error)!),
             if (retry)
@@ -475,7 +486,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                         ? l.welcomeSharedEmptyAdmin
                         : l.welcomeSharedEmptyMember)
                   : !_controller.hasFileSources
-                  ? l.libraryNoFileSources
+                  ? (add == null ? l.libraryNoFileSources : l.homeAddSourceHelp)
                   : l.libraryEmptyNoMedia,
               textAlign: TextAlign.center,
             ),
@@ -487,7 +498,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                 autofocus: true,
                 primary: true,
                 onPressed: add,
-                child: Text(l.addVideo, style: const TextStyle(fontSize: 22)),
+                child: Text(l.addSource, style: const TextStyle(fontSize: 22)),
               )
             else
               Wrap(
@@ -499,7 +510,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                     ShadButton(
                       key: const ValueKey('home-add-video-empty'),
                       onPressed: add,
-                      child: Text(l.addVideo),
+                      child: Text(l.addSource),
                     ),
                   if (widget.onOpenFile case final open? when !shared)
                     ShadButton.outline(

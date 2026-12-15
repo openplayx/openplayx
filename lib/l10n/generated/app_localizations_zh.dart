@@ -4195,6 +4195,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceTranscriptionError => '转写失败，请检查网络和独立转写配置后重试。';
 
   @override
+  String get sourceCategoryMediaServer => '媒体服务器';
+
+  @override
+  String get sourceCategoryCloud => '云存储';
+
+  @override
+  String get sourceCategoryLocal => '本地存储';
+
+  @override
+  String get sourcePickerHelp => '选择来源和媒体文件夹。扫描发现的视频会陆续出现在首页。';
+
+  @override
+  String get sourceChooseMediaFolder => '选择媒体文件夹';
+
+  @override
+  String get sourceAddFolderToLibrary => '将文件夹加入媒体库';
+
+  @override
+  String get sourceConnect => '连接';
+
+  @override
+  String get homeAddSourceHelp => '添加媒体文件夹，扫描发现的视频会陆续出现在这里。';
+
+  @override
   String get addVideo => '添加视频';
 
   @override
@@ -10359,6 +10383,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get voiceTranscriptionError => '转写失败，请检查网络和独立转写配置后重试。';
+
+  @override
+  String get sourceCategoryMediaServer => '媒体服务器';
+
+  @override
+  String get sourceCategoryCloud => '云存储';
+
+  @override
+  String get sourceCategoryLocal => '本地存储';
+
+  @override
+  String get sourcePickerHelp => '选择来源和媒体文件夹。扫描发现的视频会陆续出现在首页。';
+
+  @override
+  String get sourceChooseMediaFolder => '选择媒体文件夹';
+
+  @override
+  String get sourceAddFolderToLibrary => '将文件夹加入媒体库';
+
+  @override
+  String get sourceConnect => '连接';
+
+  @override
+  String get homeAddSourceHelp => '添加媒体文件夹，扫描发现的视频会陆续出现在这里。';
 
   @override
   String get addVideo => '添加视频';
@@ -16526,6 +16574,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get voiceTranscriptionError => '轉寫失敗，請檢查網路和獨立轉寫設定後重試。';
+
+  @override
+  String get sourceCategoryMediaServer => '媒體伺服器';
+
+  @override
+  String get sourceCategoryCloud => '雲端儲存';
+
+  @override
+  String get sourceCategoryLocal => '本機儲存';
+
+  @override
+  String get sourcePickerHelp => '選擇來源和媒體資料夾。掃描找到的影片會陸續出現在首頁。';
+
+  @override
+  String get sourceChooseMediaFolder => '選擇媒體資料夾';
+
+  @override
+  String get sourceAddFolderToLibrary => '將資料夾加入媒體庫';
+
+  @override
+  String get sourceConnect => '連線';
+
+  @override
+  String get homeAddSourceHelp => '新增媒體資料夾，掃描找到的影片會陸續出現在這裡。';
 
   @override
   String get addVideo => '新增影片';

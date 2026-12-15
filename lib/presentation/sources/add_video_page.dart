@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -10,10 +11,10 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
-import '../shared/foundations/tokens/app_spacing.dart';
+import '../shared/foundations/icons/app_icons.dart';
+import 'connector_source_setup.dart';
 import 'scan_scope_page.dart';
 import 'source_instance_form.dart';
-import 'connector_source_setup.dart';
 import 'widgets/source_kind_icon.dart';
 
 /// The one add entry, shared by Home and Sources: Connector sources, scopes
@@ -74,7 +75,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
     try {
       final config = widget.sources.configs.firstWhere((c) => c.id == id);
       SourceEntry? scope;
-      if (existing || _needsFolder(config)) {
+      if (existing || (config.kind != SourceKind.local && !config.kind.oauth)) {
         scope = await Navigator.of(context).push<SourceEntry>(
           MaterialPageRoute(
             settings: const RouteSettings(name: 'ScanScopePage'),
@@ -106,8 +107,8 @@ class _AddVideoPageState extends State<AddVideoPage> {
     }
   }
 
-  Future<void> _add(SourceKind kind) async {
-    if (_busy) return;
+  Future<bool> _add(SourceKind kind) async {
+    if (_busy) return false;
     setState(() => _busy = true);
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -115,16 +116,49 @@ class _AddVideoPageState extends State<AddVideoPage> {
         builder: (_) => SourceInstanceForm(
           manager: widget.sources,
           initialKind: kind,
+          providerSelected: true,
           onAddToHome: widget.library == null ? null : (id) => _bind(id),
         ),
       ),
     );
-    if (!mounted) return;
-    if (added == true) {
-      Navigator.pop(context, true);
-    } else {
-      setState(() => _busy = false);
-    }
+    if (mounted) setState(() => _busy = false);
+    return added == true;
+  }
+
+  Future<void> _chooseCategory(_SourceCategory category) async {
+    final added = category.kinds.length == 1
+        ? await _add(category.kinds.single)
+        : await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'SourceProviderPage'),
+              builder: (context) => AppPage(
+                title: Text(category.title(AppLocalizations.of(context))),
+                pageContext: const PageContextData(pageType: 'source_provider'),
+                body: SettingsListView(
+                  children: [
+                    SettingsSection(
+                      children: [
+                        for (final kind in category.kinds)
+                          SettingsRow(
+                            key: ValueKey('add-video-${kind.name}'),
+                            snapshotPage: 'add-source-${kind.name}',
+                            title: kind.label,
+                            leading: SourceKindIcon(kind),
+                            chevron: true,
+                            onTap: () async {
+                              if (await _add(kind) && context.mounted) {
+                                Navigator.pop(context, true);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+    if (added == true && mounted) Navigator.pop(context, true);
   }
 
   Future<void> _existing(String id) async {
@@ -143,14 +177,47 @@ class _AddVideoPageState extends State<AddVideoPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return AppPage(
-      title: Text(l.addVideo),
+      title: Text(l.addSource),
       pageContext: const PageContextData(pageType: 'add_video'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: AppSpacing.page(context),
+          : SettingsListView(
               children: [
-                if (_error != null) Text(_error!),
+                if (_error != null)
+                  AppAlert.error(
+                    title: _error!,
+                    action: ShadButton.ghost(
+                      onPressed: () {
+                        setState(() {
+                          _error = null;
+                          _loading = true;
+                        });
+                        unawaited(_load());
+                      },
+                      child: Text(l.retry),
+                    ),
+                  ),
+                SettingsSection(
+                  footer: widget.library == null ? null : l.sourcePickerHelp,
+                  children: [
+                    for (final category in _SourceCategory.values)
+                      SettingsRow(
+                        key: ValueKey('source-category-${category.name}'),
+                        snapshotPage: category == _SourceCategory.local
+                            ? 'add-source-local'
+                            : 'source-providers-${category.name}',
+                        title: category.title(l),
+                        description: category == _SourceCategory.local
+                            ? l.localFolder
+                            : category.kinds
+                                  .map((kind) => kind.label)
+                                  .join(' · '),
+                        icon: category.icon,
+                        chevron: true,
+                        onTap: _busy ? null : () => _chooseCategory(category),
+                      ),
+                  ],
+                ),
                 if (widget.sources.pendingDiscoveredSources.isNotEmpty)
                   SettingsSection(
                     title: l.connectorSources,
@@ -160,7 +227,8 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         SettingsRow(
                           title: source.name,
                           description: source.connectorName,
-                          control: SourceKindIcon(source.kind!),
+                          leading: SourceKindIcon(source.kind!),
+                          chevron: true,
                           onTap: _busy || !source.enabled
                               ? null
                               : () async {
@@ -192,28 +260,48 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         SettingsRow(
                           snapshotPage: 'scan-scope',
                           title: config.displayName,
-                          control: SourceKindIcon(config.kind),
+                          leading: SourceKindIcon(config.kind),
+                          chevron: true,
                           onTap: _busy ? null : () => _existing(config.id),
                         ),
                     ],
                   ),
-                SettingsSection(
-                  title: l.addSource,
-                  children: [
-                    for (final kind in SourceKind.values)
-                      SettingsRow(
-                        key: ValueKey('add-video-${kind.name}'),
-                        snapshotPage: 'add-source-${kind.name}',
-                        title: kind == SourceKind.local
-                            ? l.localFolder
-                            : kind.label,
-                        control: SourceKindIcon(kind),
-                        onTap: _busy ? null : () => _add(kind),
-                      ),
-                  ],
-                ),
               ],
             ),
     );
   }
+}
+
+enum _SourceCategory {
+  mediaServer(AppIcons.server, [
+    SourceKind.jellyfin,
+    SourceKind.plex,
+    SourceKind.emby,
+    SourceKind.dlna,
+  ]),
+  network(LucideIcons.network, [
+    SourceKind.smb,
+    SourceKind.ftp,
+    SourceKind.sftp,
+    SourceKind.webdav,
+  ]),
+  cloud(LucideIcons.cloud, [
+    SourceKind.googledrive,
+    SourceKind.onedrive,
+    SourceKind.dropbox,
+    SourceKind.s3,
+  ]),
+  local(AppIcons.folder, [SourceKind.local]);
+
+  const _SourceCategory(this.icon, this.kinds);
+
+  final IconData icon;
+  final List<SourceKind> kinds;
+
+  String title(AppLocalizations l) => switch (this) {
+    mediaServer => l.sourceCategoryMediaServer,
+    network => l.catLocationNetwork,
+    cloud => l.sourceCategoryCloud,
+    local => l.sourceCategoryLocal,
+  };
 }

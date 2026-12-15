@@ -4492,6 +4492,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transcription failed. Check your network and transcription settings, then try again.';
 
   @override
+  String get sourceCategoryMediaServer => 'Media servers';
+
+  @override
+  String get sourceCategoryCloud => 'Cloud storage';
+
+  @override
+  String get sourceCategoryLocal => 'Local storage';
+
+  @override
+  String get sourcePickerHelp =>
+      'Choose a source and a media folder. Videos appear on Home as they’re found.';
+
+  @override
+  String get sourceChooseMediaFolder => 'Choose media folder';
+
+  @override
+  String get sourceAddFolderToLibrary => 'Add folder to library';
+
+  @override
+  String get sourceConnect => 'Connect';
+
+  @override
+  String get homeAddSourceHelp =>
+      'Add a media folder and your videos will appear here as they’re found.';
+
+  @override
   String get addVideo => 'Add videos';
 
   @override

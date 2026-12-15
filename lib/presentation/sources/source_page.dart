@@ -199,7 +199,7 @@ class _SourcePageState extends State<SourcePage> {
     }
   }
 
-  /// Header and empty-state buttons: the same Add Video page as Home.
+  /// Header and empty-state buttons: the same source picker as Home.
   Future<void> _openAddSource() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -213,9 +213,9 @@ class _SourcePageState extends State<SourcePage> {
 
   /// Plain ghost icon, same look as the assistant button beside it.
   Widget _addSourceButton() => Tooltip(
-    message: l.addVideo,
+    message: l.addSource,
     child: Semantics(
-      label: l.addVideo,
+      label: l.addSource,
       button: true,
       excludeSemantics: true,
       child: ShadIconButton.ghost(
@@ -247,7 +247,7 @@ class _SourcePageState extends State<SourcePage> {
             onPressed: _busy ? null : _openAddSource,
             enabled: !_busy,
             leading: const Icon(AppIcons.add),
-            child: Text(l.addVideo),
+            child: Text(l.addSource),
           ),
         ],
       ),
