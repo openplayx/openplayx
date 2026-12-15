@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -24,7 +23,8 @@ enum DeviceIdentitySource {
 }
 
 /// App-scoped matching hint, never an authentication credential. Apple mobile
-/// platforms keep it in device-only Keychain storage; other OSes use system IDs.
+/// platforms keep it in device-only Keychain storage. Each other target uses
+/// a system ID or the app-local installation ID.
 abstract final class DeviceIdentity {
   static const _channel = MethodChannel('openplayx/device_identity');
   static Future<void>? _keychainTail;
@@ -36,6 +36,7 @@ abstract final class DeviceIdentity {
         AppPlatform.android ||
         AppPlatform.linux ||
         AppPlatform.macos ||
+        AppPlatform.tizen ||
         AppPlatform.web ||
         AppPlatform.windows => DeviceIdentityPersistence.none,
       };
@@ -49,6 +50,7 @@ abstract final class DeviceIdentity {
         AppPlatform.linux => DeviceIdentitySource.linuxMachineId,
         AppPlatform.macos => DeviceIdentitySource.macosPlatformUuid,
         AppPlatform.tvos => DeviceIdentitySource.tvosVendorId,
+        AppPlatform.tizen ||
         AppPlatform.web => DeviceIdentitySource.localInstallation,
         AppPlatform.windows => DeviceIdentitySource.windowsMachineGuid,
       };
@@ -58,7 +60,7 @@ abstract final class DeviceIdentity {
     utf8.encode('openplayx.device.v1:${ServerEnvironment.origin}'),
   ).convert(utf8.encode('$platform:${raw.trim().toLowerCase()}')).toString();
 
-  static Future<String?> current() => read(Platform.operatingSystem);
+  static Future<String?> current() => read(AppPlatform.operatingSystem);
 
   static Future<String?> read(
     String platform, {

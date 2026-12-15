@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
 import 'package:cryptography/cryptography.dart';
 
+import '../../core/app_platform.dart';
 import '../configuration/configuration_database.dart';
 import '../remote_access/relay_subscription.dart';
 import 'space_crypto.dart';
@@ -507,7 +507,7 @@ class SyncSpaceIdentity {
         'request_id': request,
         'join_secret': proof['secret'],
         'name': _pairingName(await DeviceDescriptor.current()),
-        'platform': Platform.operatingSystem,
+        'platform': AppPlatform.operatingSystem,
         'public_key': keys.publicKey,
       });
     } on RelayApiException catch (e) {

@@ -33,7 +33,10 @@ Set<String> discoverPlatformRunners(Directory root) {
         Directory('$path/entry').existsSync() &&
         File('$path/build-profile.json5').existsSync();
     final gn = File('$path/BUILD.gn').existsSync();
-    if (apple || cmake || android || harmony || gn) result.add(name);
+    final tizen = File('$path/tizen-manifest.xml').existsSync();
+    if (apple || cmake || android || harmony || gn || tizen) {
+      result.add(name);
+    }
   }
   return result;
 }

@@ -4,6 +4,8 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/app_platform.dart';
+
 /// How this install describes itself in Space device lists: a readable
 /// model name ("iPhone 15 Pro", "MacBook Pro (16-inch, 2021)") plus the OS and
 /// app versions. Lookups that fail (tvOS has no device_info plugin, tests have
@@ -18,8 +20,8 @@ class DeviceDescriptor {
   });
 
   factory DeviceDescriptor.fallback() => DeviceDescriptor(
-    name: 'OpenPlayX ${Platform.operatingSystem}',
-    platform: Platform.operatingSystem,
+    name: 'OpenPlayX ${AppPlatform.operatingSystem}',
+    platform: AppPlatform.operatingSystem,
   );
 
   final String name;
@@ -50,14 +52,14 @@ class DeviceDescriptor {
   }
 
   static Future<DeviceDescriptor> _read() async {
-    final platform = Platform.operatingSystem;
+    final platform = AppPlatform.operatingSystem;
     String? model;
     String? osVersion;
     String? appVersion;
     try {
       appVersion = _clean((await PackageInfo.fromPlatform()).version, 40);
     } catch (_) {}
-    if (platform != 'tvos') {
+    if (platform != 'tvos' && !AppPlatform.isSmartTv) {
       try {
         final info = DeviceInfoPlugin();
         if (Platform.isIOS) {

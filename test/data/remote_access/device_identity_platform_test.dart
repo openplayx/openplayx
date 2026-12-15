@@ -111,6 +111,10 @@ final _fixtures = <AppPlatform, _Fixture>{
     '22345678-1234-1234-1234-123456789abc',
     info: _macos,
   ),
+  AppPlatform.tizen: const _Fixture(
+    DeviceIdentitySource.localInstallation,
+    null,
+  ),
   AppPlatform.tvos: const _Fixture(
     DeviceIdentitySource.tvosVendorId,
     '32345678-1234-1234-1234-123456789abc',
@@ -216,6 +220,9 @@ void main() {
           .createSync(recursive: true);
       Directory('${root.path}/new_tv_target/Runner.xcodeproj').createSync();
       final detected = discoverPlatformRunners(root);
+      final tizen = Directory('${root.path}/tizen')..createSync();
+      File('${tizen.path}/tizen-manifest.xml').createSync();
+      expect(discoverPlatformRunners(root), {'new_tv_target', 'tizen'});
       expect(detected, {'new_tv_target'});
       expect(
         () => requirePlatformCoverage(

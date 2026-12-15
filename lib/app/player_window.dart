@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/app_platform.dart';
 import '../core/capabilities/source_capability.dart';
 import '../data/configuration/server_environment.dart';
 import '../data/remote_access/remote_transport.dart';
@@ -81,6 +82,7 @@ Future<void> initializeAnalyticsWindowBridge() async {
 /// Each desktop runner registers the plugins and the close bridge for these.
 bool get supportsPlayerWindow =>
     !kIsWeb &&
+    !AppPlatform.isSmartTv &&
     (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
     playbackEngineSupported;
 

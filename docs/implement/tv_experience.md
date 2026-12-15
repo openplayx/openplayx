@@ -107,3 +107,33 @@ flutter test test/features/tv_experience_test.dart \
   --dart-define=OPX_TV_PREVIEW_ART_DIR=build/reports/tv-refresh/details/art \
   --dart-define=OPX_TV_PREVIEW_FONT=/path/to/a/CJK-font.ttc
 ```
+
+## Samsung TV (Tizen)
+
+The Tizen runner selects the same `AppExperience.tv` and keeps the same
+Dart pages, focus rules, dialogs, and Flutter player controls. The player uses
+the Tizen `video_player` implementation and
+device identity uses the app-local installation ID.
+
+From the Flutter App directory, build with the vendor SDK on `PATH`. The
+wrapper also accepts `FLUTTER_TIZEN` as a path to the CLI.
+
+```sh
+tool/build_smart_tv.sh tizen --release --target-arch arm --security-profile PROFILE
+```
+
+- **Samsung TV** packages are written to `build/tizen/tpk/`. Use a local
+  development profile for test builds and the Samsung signing profile for
+  store releases. Flutter-Tizen's TV profile supports `arm` for devices
+  and `x64` for supported emulator images when the emulator build uses
+  a manifest API version of 8.0 or higher. ARM packaging uses the Tizen
+  6.0 ARM sysroot with Clang, CMake, Ninja and Go to build the FFmpeg bridge,
+  CPU Whisper and the remote-access core. Set `TIZEN_SDK` to the installed
+  SDK directory before building; `tool/tizen/build_native.sh` also accepts
+  `ffmpeg`, `whisper` or `remote` to build a single library.
+  The Tizen playback plugin uses the system decoder. Embedded SubRip,
+  WebVTT, mov_text and ASS/SSA tracks from files and OpenPlayX loopback
+  streams use the FFmpeg bridge and Flutter's text captions. External and
+  generated SRT/WebVTT captions use the same renderer. VLC/mpv and bitmap
+  subtitle rendering need Tizen playback adapters. The Tizen media plugin
+  requires a physical TV for playback.

@@ -41,7 +41,8 @@ class RemoteNative {
             : DynamicLibrary.open(
                 Platform.isWindows
                     ? 'openplayx_remote.dll'
-                    : 'libopenplayx_remote.so',
+                    : Platform.environment['OPX_REMOTE_LIBRARY'] ??
+                          'libopenplayx_remote.so',
               ),
       );
     } catch (_) {

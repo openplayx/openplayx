@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 /// OS targets with an explicit device identity policy. iPadOS uses `ios` and
 /// Android TV uses `android`; Apple TV has its own `tvos` runner.
 /// Keep this catalog in sync with runner discovery in the architecture tests.
@@ -6,9 +8,27 @@ enum AppPlatform {
   ios,
   linux,
   macos,
+  tizen,
   tvos,
   web,
   windows;
+
+  // The Tizen engine can report Linux through dart:io. Its build command
+  // sets the TV target explicitly.
+  static String get operatingSystem {
+    if (const bool.fromEnvironment('dart.library.js_interop')) return 'web';
+    const target = String.fromEnvironment('OPENPLAYX_TV_PLATFORM');
+    return switch (target) {
+      '' => Platform.operatingSystem,
+      'tizen' => target,
+      _ => throw UnsupportedError('Unknown TV platform $target'),
+    };
+  }
+
+  static bool get isSmartTv => switch (operatingSystem) {
+    'tizen' => true,
+    _ => false,
+  };
 
   static AppPlatform fromOperatingSystem(String value) {
     for (final platform in values) {

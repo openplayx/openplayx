@@ -1,0 +1,9 @@
+bin/
+.app.deps.json
+Runner.csproj.user
+flutter/generated_main.dart
+obj/
+flutter/ephemeral/
+GeneratedPluginRegistrant.cs
+Runner.csproj.backup
+tizen_dotnet_project.yaml
