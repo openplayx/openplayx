@@ -59,6 +59,8 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('home-add-video-empty')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('source-category-network')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -67,6 +69,10 @@ void main() {
       );
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
       await tester.tap(find.byKey(const ValueKey('source-save')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScanScopePage), findsOneWidget);
+      expect(library.fileSources(), isEmpty);
+      await tester.tap(find.text('将文件夹加入媒体库'));
       await tester.pumpAndSettle();
       expect(sources.saved, hasLength(1));
       expect(library.fileSources(), hasLength(1));
@@ -117,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saved NAS'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('添加并显示到首页'));
+      await tester.tap(find.text('将文件夹加入媒体库'));
       await tester.pumpAndSettle();
     }
     expect(sources.saved, hasLength(1));
@@ -149,6 +155,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-add-video')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('source-category-network')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-video-smb')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText).at(0), 'smb://localhost');
@@ -157,7 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ScanScopePage), findsOneWidget);
     final submit = tester.widget<ShadButton>(
-      find.widgetWithText(ShadButton, '添加并显示到首页').last,
+      find.widgetWithText(ShadButton, '将文件夹加入媒体库').last,
     );
     expect(submit.enabled, isFalse);
     expect(library.fileSources(), isEmpty);

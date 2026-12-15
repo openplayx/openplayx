@@ -85,6 +85,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-source')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('source-category-network')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       final fields = find.byType(EditableText);
@@ -101,6 +103,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
       await tester.tap(find.byKey(const ValueKey('source-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('将文件夹加入媒体库'));
       await tester.pumpAndSettle();
       expect(sources.saved.single.kind, SourceKind.smb);
       expect(sources.secrets.single, 'password');

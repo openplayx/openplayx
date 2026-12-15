@@ -38,6 +38,7 @@ class SourceInstanceForm extends StatefulWidget {
     this.chooseDirectory,
     this.discoverDlna,
     this.onAddToHome,
+    this.providerSelected = false,
   });
 
   /// Saves the confirmed scope and schedules indexing before dismissing.
@@ -50,6 +51,9 @@ class SourceInstanceForm extends StatefulWidget {
 
   /// Preselected type for a new instance (Settings → plugin → add instance).
   final SourceKind? initialKind;
+
+  /// The previous page already chose the provider and owns type selection.
+  final bool providerSelected;
   final SourceManager manager;
   final SourceSignIn? signIn;
   final Future<bool> Function(Uri)? openBrowser;
@@ -79,6 +83,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       }
     },
   );
+  bool get _choosesFolderAfterConnect =>
+      widget.onAddToHome != null &&
+      _c.kind != SourceKind.local &&
+      !_c.kind.oauth;
+
   bool get _managed => widget.initial?.remote?.accountId != null;
   final _addressFocus = FocusNode();
   bool _localNetworkRequested = false;
@@ -591,7 +600,13 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     canPop: !_submitting && !(_c.busy && !_c.authorizing),
     child: AppPage(
       pageContext: const PageContextData(pageType: 'source_configuration'),
-      title: Text(_c.initial == null ? l.addSource : l.editSource),
+      title: Text(
+        _c.initial != null
+            ? l.editSource
+            : !widget.providerSelected
+            ? l.addSource
+            : _kindName(_c.kind),
+      ),
       body: SingleChildScrollView(
         padding: AppSpacing.page(context),
         child: Center(
@@ -610,7 +625,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                       ),
                     ],
                   )
-                else
+                else if (!widget.providerSelected)
                   SettingsSection(
                     children: [
                       SettingsChoiceRow<SourceKind>(
@@ -668,12 +683,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                 if (_failure != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(
-                      _failure!,
-                      style: TextStyle(
-                        color: ShadTheme.of(context).colorScheme.destructive,
-                      ),
-                    ),
+                    child: AppAlert.error(title: _failure!),
                   ),
                 FormActions(
                   status: _c.busy && !_c.authorizing
@@ -683,8 +693,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     FormAction.primary(
                       _managed
                           ? l.connectorSourceLogin
+                          : _choosesFolderAfterConnect
+                          ? l.sourceConnect
                           : widget.onAddToHome != null
-                          ? l.addAndShowHome
+                          ? l.sourceAddFolderToLibrary
                           : _c.initial == null
                           ? l.add
                           : l.save,

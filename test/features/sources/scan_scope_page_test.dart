@@ -117,11 +117,11 @@ void main() {
       await tester.tap(find.text('Videos'));
       await tester.pumpAndSettle();
       expect(find.text('测试服务不可用'), findsOneWidget);
-      // Only the title remains, not the stale folder row from the parent.
-      expect(find.text('Videos'), findsOneWidget);
+      expect(find.textContaining(' / Videos'), findsOneWidget);
+      expect(find.text('Videos'), findsNothing);
       expect(find.byIcon(Icons.folder_outlined), findsNothing);
       ShadButton submit() => tester.widget<ShadButton>(
-        find.widgetWithText(ShadButton, '添加并显示到首页'),
+        find.widgetWithText(ShadButton, '将文件夹加入媒体库'),
       );
       expect(submit().enabled, isFalse);
 

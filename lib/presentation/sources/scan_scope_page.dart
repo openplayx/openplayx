@@ -8,7 +8,10 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/media/content_row.dart';
+import '../shared/foundations/tokens/app_metrics.dart';
+import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/foundations/icons/app_icons.dart';
 
 /// Picks the folder of a connection that a new file source scans.
@@ -90,89 +93,118 @@ class _ScanScopePageState extends State<ScanScopePage> {
   }
 
   @override
-  Widget build(BuildContext context) => AppPage(
-    pageContext: const PageContextData(pageType: 'scan_scope_picker'),
-    body: Column(
-      children: [
-        Padding(padding: EdgeInsets.all(16), child: Text(l.scopeDescription)),
-        if (_busy) ShadProgress(),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Text(_error!),
-                ShadButton.ghost(
-                  onPressed: _busy ? null : () => _load(),
-                  child: Text(l.retry),
-                ),
-              ],
-            ),
-          ),
-        if (_path.isNotEmpty)
-          ContentRow(
-            title: Text(l.parent),
-            onTap: _busy
-                ? null
-                : () {
-                    _path.removeLast();
-                    unawaited(_load());
-                  },
-          ),
-        Expanded(
-          child: ListView(
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final connection = widget.sources.configs
+        .where((config) => config.id == widget.source)
+        .firstOrNull;
+    final folder = _path.lastOrNull;
+    final canConfirm =
+        !_busy && _error == null && (!widget.requireFolder || folder != null);
+    final pathLabel = [
+      connection?.displayName ?? l.rootFolder,
+      for (final entry in _path) entry.name,
+    ].join(' / ');
+    final padding = AppSpacing.page(context);
+
+    return AppPage(
+      pageContext: const PageContextData(pageType: 'scan_scope_picker'),
+      title: Text(
+        widget.forHome ? l.sourceChooseMediaFolder : l.chooseScanScope,
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppMetrics.formWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final folder in _folders)
-                ContentRow(
-                  leading: Icon(AppIcons.folder),
-                  title: Text(folder.name),
-                  onTap: _busy
-                      ? null
-                      : () {
-                          _path.add(folder);
-                          unawaited(_load());
-                        },
+              if (_busy) ShadProgress(),
+              Expanded(
+                child: ListView(
+                  padding: padding,
+                  children: [
+                    Text(pathLabel, style: theme.textTheme.small),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(l.scopeDescription, style: theme.textTheme.muted),
+                    const SizedBox(height: AppSpacing.md),
+                    if (_path.isNotEmpty)
+                      ContentRow(
+                        leading: const Icon(AppIcons.parent),
+                        title: Text(l.parent),
+                        onTap: _busy
+                            ? null
+                            : () {
+                                _path.removeLast();
+                                unawaited(_load());
+                              },
+                      ),
+                    if (_error case final error?)
+                      AppAlert.error(
+                        title: error,
+                        action: ShadButton.ghost(
+                          onPressed: () => _load(more: _next != null),
+                          child: Text(l.retry),
+                        ),
+                      ),
+                    if (!_busy &&
+                        _error == null &&
+                        _folders.isEmpty &&
+                        _files.isEmpty &&
+                        _next == null)
+                      ContentRow(title: Text(l.folderEmpty)),
+                    for (final folder in _folders)
+                      ContentRow(
+                        leading: const Icon(AppIcons.folder),
+                        title: Text(folder.name),
+                        trailing: const Icon(AppIcons.next, size: 18),
+                        onTap: _busy
+                            ? null
+                            : () {
+                                _path.add(folder);
+                                unawaited(_load());
+                              },
+                      ),
+                    for (final file in _files)
+                      ContentRow(
+                        leading: const Icon(AppIcons.openFile),
+                        title: Text(file.name),
+                      ),
+                    if (_next != null && _error == null)
+                      ShadButton.ghost(
+                        onPressed: _busy ? null : () => _load(more: true),
+                        enabled: !_busy,
+                        child: Text(l.loadMore),
+                      ),
+                  ],
                 ),
-              for (final file in _files)
-                ContentRow(
-                  leading: Icon(AppIcons.playMedia),
-                  title: Text(file.name),
+              ),
+              Divider(height: 1, color: theme.colorScheme.border),
+              Padding(
+                padding: padding,
+                child: ShadButton(
+                  onPressed: canConfirm
+                      ? () => Navigator.pop(
+                          context,
+                          folder ??
+                              SourceEntry(
+                                ResourceRef(widget.source, ''),
+                                l.rootFolder,
+                                isFolder: true,
+                              ),
+                        )
+                      : null,
+                  enabled: canConfirm,
+                  child: Text(
+                    widget.forHome
+                        ? l.sourceAddFolderToLibrary
+                        : l.confirmScanScope,
+                  ),
                 ),
-              if (_next != null)
-                ShadButton.ghost(
-                  onPressed: _busy ? null : () => _load(more: true),
-                  enabled: !(_busy),
-                  child: Text(l.loadMore),
-                ),
+              ),
             ],
           ),
         ),
-        Padding(
-          padding: EdgeInsets.all(16),
-          child: ShadButton(
-            onPressed:
-                _busy ||
-                    _error != null ||
-                    (widget.requireFolder && _path.isEmpty)
-                ? null
-                : () => Navigator.pop(
-                    context,
-                    _path.lastOrNull ??
-                        SourceEntry(
-                          ResourceRef(widget.source, ''),
-                          l.rootFolder,
-                          isFolder: true,
-                        ),
-                  ),
-            enabled:
-                !(_busy ||
-                    _error != null ||
-                    (widget.requireFolder && _path.isEmpty)),
-            child: Text(widget.forHome ? l.addAndShowHome : l.confirmScanScope),
-          ),
-        ),
-      ],
-    ),
-    title: Text(_path.lastOrNull?.name ?? l.chooseScanScope),
-  );
+      ),
+    );
+  }
 }

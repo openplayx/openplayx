@@ -8013,6 +8013,54 @@ abstract class AppLocalizations {
   /// **'Transcription failed. Check your network and transcription settings, then try again.'**
   String get voiceTranscriptionError;
 
+  /// No description provided for @sourceCategoryMediaServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Media servers'**
+  String get sourceCategoryMediaServer;
+
+  /// No description provided for @sourceCategoryCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud storage'**
+  String get sourceCategoryCloud;
+
+  /// No description provided for @sourceCategoryLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get sourceCategoryLocal;
+
+  /// No description provided for @sourcePickerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source and a media folder. Videos appear on Home as they’re found.'**
+  String get sourcePickerHelp;
+
+  /// No description provided for @sourceChooseMediaFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose media folder'**
+  String get sourceChooseMediaFolder;
+
+  /// No description provided for @sourceAddFolderToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder to library'**
+  String get sourceAddFolderToLibrary;
+
+  /// No description provided for @sourceConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get sourceConnect;
+
+  /// No description provided for @homeAddSourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a media folder and your videos will appear here as they’re found.'**
+  String get homeAddSourceHelp;
+
   /// No description provided for @addVideo.
   ///
   /// In en, this message translates to:

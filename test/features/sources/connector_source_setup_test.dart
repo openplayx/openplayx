@@ -87,7 +87,7 @@ void main() {
       expect(library.fileSourceList(), isEmpty);
       await tester.tap(find.text('Videos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('添加并显示到首页'));
+      await tester.tap(find.text('将文件夹加入媒体库'));
       await tester.pumpAndSettle();
       expect(library.fileSourceList(), hasLength(1));
       expect(library.fileSourceList().single.root, 'folder');
