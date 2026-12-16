@@ -166,8 +166,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final continueLocal = find.byKey(const ValueKey('sync-continue-local'));
     final back = find.byKey(const ValueKey('sync-back-to-welcome'));
     final retry = find.byKey(const ValueKey('welcome-retry-sync'));
+    expect(continueLocal, findsOneWidget);
+    await tester.tap(continueLocal);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-open-local-file')), findsOneWidget);
     expect(back, findsOneWidget);
     await tester.tap(back);
     await tester.pumpAndSettle();
@@ -181,7 +186,7 @@ void main() {
     await tester.tap(retry);
     await tester.pumpAndSettle();
     expect(retry, findsNothing);
-    expect(back, findsOneWidget);
+    expect(continueLocal, findsOneWidget);
     expect(library.space.usesSpaceSession, isTrue);
     expect(backend.released, isFalse);
   });

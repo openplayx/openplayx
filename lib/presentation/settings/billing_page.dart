@@ -191,6 +191,9 @@ class _PlanOverview extends StatelessWidget {
         ? null
         : billing.price(plan);
     final usage = billing.usage;
+    final hasQuota = billing.summary['period'] != null && usage.total > 0;
+    final allowanceBytes = plan['allowanceBytes'];
+    final hasAllowance = allowanceBytes is num && allowanceBytes > 0;
     final limit = plan['memberLimit'] as int;
     final count = billing.memberCount;
     final end = billing.periodEnd;
@@ -219,20 +222,33 @@ class _PlanOverview extends StatelessWidget {
             value: count == null ? l.billingMembers(limit) : '$count / $limit',
             fraction: count == null || limit <= 0 ? null : count / limit,
           ),
-          const SizedBox(height: 14),
-          BillingMeter(
-            label: l.billingRelayTraffic,
-            icon: Icons.data_usage_rounded,
-            value: billing.summary['period'] == null
-                ? l.billingMonthlyTraffic(
-                    billingAmount(plan['allowanceBytes'] as num?),
-                  )
-                : l.billingRelayUsage(
-                    billingAmount(usage.used),
-                    billingAmount(usage.total),
-                  ),
-            fraction: usage.total > 0 ? usage.used / usage.total : null,
-          ),
+          if (hasQuota) ...[
+            const SizedBox(height: 14),
+            BillingMeter(
+              label: l.billingRelayTraffic,
+              icon: Icons.data_usage_rounded,
+              value: l.billingRelayUsage(
+                billingAmount(usage.used),
+                billingAmount(usage.total),
+              ),
+              fraction: usage.used / usage.total,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              usage.exhausted
+                  ? l.usageExhausted
+                  : l.billingRelayRemaining(billingAmount(usage.available)),
+              key: const ValueKey('billing-remaining-quota'),
+              style: theme.textTheme.muted,
+            ),
+          ] else if (hasAllowance) ...[
+            const SizedBox(height: 14),
+            BillingMeter(
+              label: l.billingRelayTraffic,
+              icon: Icons.data_usage_rounded,
+              value: l.billingMonthlyTraffic(billingAmount(allowanceBytes)),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(_speed(l, plan), style: theme.textTheme.muted),
           const SizedBox(height: 12),

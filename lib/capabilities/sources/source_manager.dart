@@ -101,11 +101,18 @@ SourceCapability createSourceProvider(
 };
 
 class SourceSelection {
-  const SourceSelection(this.name, this.stream, {this.ref, this.entry});
+  const SourceSelection(
+    this.name,
+    this.stream, {
+    this.ref,
+    this.entry,
+    this.startFromBeginning = false,
+  });
   final SourceEntry? entry;
   final ResourceRef? ref;
   final String name;
   final PlayableStream stream;
+  final bool startFromBeginning;
 }
 
 class SourceInstanceImpact {

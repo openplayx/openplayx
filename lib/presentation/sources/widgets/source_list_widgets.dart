@@ -16,6 +16,7 @@ class SourceListRow extends StatelessWidget {
     required this.subtitle,
     required this.actions,
     this.status,
+    this.trailingAction,
     this.onTap,
     this.expanded,
   });
@@ -23,6 +24,7 @@ class SourceListRow extends StatelessWidget {
   final String title;
   final Widget leading, subtitle, actions;
   final Widget? status;
+  final Widget? trailingAction;
   final VoidCallback? onTap;
   final bool? expanded;
 
@@ -100,6 +102,10 @@ class SourceListRow extends StatelessWidget {
                 ),
                 child: status!,
               ),
+            ],
+            if (trailingAction != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              trailingAction!,
             ],
             if (expanded != null)
               Padding(

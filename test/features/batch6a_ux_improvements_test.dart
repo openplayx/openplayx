@@ -199,9 +199,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('默认全部开放'), findsNothing);
-        expect(find.textContaining('需配置对应连接或模型后才可使用'), findsOneWidget);
+        expect(find.textContaining('远程来源仍需验证连接后才确认可用'), findsOneWidget);
 
-        // SMB has connected instances -> 内置支持 + 实例已配置 + 当前可用.
+        // SMB has connected instances -> 内置支持 + 连接已配置 + 连接待验证 (saved, unverified).
         expect(
           find.descendant(
             of: find.byKey(const ValueKey('plugin-builtin-source.smb')),
@@ -212,14 +212,14 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(const ValueKey('plugin-configured-source.smb')),
-            matching: find.text('实例已配置'),
+            matching: find.text('连接已配置'),
           ),
           findsOneWidget,
         );
         expect(
           find.descendant(
             of: find.byKey(const ValueKey('plugin-available-source.smb')),
-            matching: find.text('当前可用'),
+            matching: find.text('连接待验证'),
           ),
           findsOneWidget,
         );
@@ -255,7 +255,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(const ValueKey('plugin-configured-source.jellyfin')),
-            matching: find.text('未配置实例'),
+            matching: find.text('未配置连接'),
           ),
           findsOneWidget,
         );

@@ -1052,8 +1052,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> Function()? _retryMedia;
   ResourceRef? _diagnosticResource;
   bool _snapshotRetry = false;
+  PlayerError? _snapshotError;
 
-  void _showSnapshotRetry(bool value) => setState(() => _snapshotRetry = value);
+  void _showSnapshotRetry(bool value, {PlayerError? error}) => setState(() {
+    _snapshotRetry = value;
+    _snapshotError = value ? error : null;
+  });
 
   void _retryPlayback() {
     final retry = _retryMedia;
@@ -1161,6 +1165,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _diagnosticResource = ref;
     final name = selection.name;
     final entry = selection.entry;
+    final startFromBeginning = selection.startFromBeginning;
     _retryMedia = ref == null
         ? null
         : () async {
@@ -1168,6 +1173,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               ref,
               name,
               entry: entry,
+              startFromBeginning: startFromBeginning,
               wanted: () => mounted && !_closing,
             );
             if (replacement != null) await _playSelection(replacement);
@@ -1341,6 +1347,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _controlsVisible = true;
     });
     if (const {
+      PlayerPanel.more,
       PlayerPanel.tracks,
       PlayerPanel.audio,
       PlayerPanel.subtitles,
@@ -2030,13 +2037,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Widget _playbackErrorLayer() {
     if (!_hasPlaybackError) return const SizedBox.shrink();
+    final error = _snapshotRetry ? _snapshotError : _error;
     final canRetry =
         _snapshotRetry ||
         (_retryMedia != null &&
             !_closing &&
-            _error != PlayerError.protectedAudio &&
-            _error != PlayerError.audioDiscRequired);
-    final (message, hint) = switch (_error) {
+            error != PlayerError.protectedAudio &&
+            error != PlayerError.audioDiscRequired);
+    final (message, hint) = switch (error) {
       PlayerError.network => (l.plErrorNetworkTitle, l.plErrorNetworkHint),
       PlayerError.authOrPermission => (l.plErrorAuthTitle, l.plErrorAuthHint),
       PlayerError.notFound => (l.plErrorNotFoundTitle, l.plErrorNotFoundHint),
@@ -2149,28 +2157,71 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) => SnapshotPageLink(
     id: 'player-retry',
     state: SnapshotState.error,
-    open: SnapshotTour.requested && widget.active
+    open: SnapshotTour.requested && widget.active && !_snapshotRetry
         ? () => _showSnapshotRetry(true)
         : null,
     child: SnapshotPageContent(
       id: 'player-retry',
-      active: _snapshotRetry,
+      active: _snapshotRetry && _snapshotError == null,
       close: () => _showSnapshotRetry(false),
       child: SnapshotPageLink(
-        id: 'player-more',
-        state: SnapshotState.menu,
-        open:
-            SnapshotTour.requested &&
-                widget.active &&
-                !_snapshotRetry &&
-                _enabled
-            ? () => _openPanel(PlayerPanel.more)
+        id: 'player-error-network',
+        state: SnapshotState.error,
+        open: SnapshotTour.requested && widget.active && !_snapshotRetry
+            ? () => _showSnapshotRetry(true, error: PlayerError.network)
             : null,
         child: SnapshotPageContent(
-          id: 'player-more',
-          active: _panel == PlayerPanel.more,
-          close: _closePanel,
-          child: _buildPlayer(),
+          id: 'player-error-network',
+          active: _snapshotRetry && _snapshotError == PlayerError.network,
+          close: () => _showSnapshotRetry(false),
+          child: SnapshotPageLink(
+            id: 'player-error-auth',
+            state: SnapshotState.error,
+            open: SnapshotTour.requested && widget.active && !_snapshotRetry
+                ? () => _showSnapshotRetry(
+                    true,
+                    error: PlayerError.authOrPermission,
+                  )
+                : null,
+            child: SnapshotPageContent(
+              id: 'player-error-auth',
+              active:
+                  _snapshotRetry &&
+                  _snapshotError == PlayerError.authOrPermission,
+              close: () => _showSnapshotRetry(false),
+              child: SnapshotPageLink(
+                id: 'player-error-not-found',
+                state: SnapshotState.error,
+                open: SnapshotTour.requested && widget.active && !_snapshotRetry
+                    ? () =>
+                          _showSnapshotRetry(true, error: PlayerError.notFound)
+                    : null,
+                child: SnapshotPageContent(
+                  id: 'player-error-not-found',
+                  active:
+                      _snapshotRetry && _snapshotError == PlayerError.notFound,
+                  close: () => _showSnapshotRetry(false),
+                  child: SnapshotPageLink(
+                    id: 'player-more',
+                    state: SnapshotState.menu,
+                    open:
+                        SnapshotTour.requested &&
+                            widget.active &&
+                            !_snapshotRetry &&
+                            _enabled
+                        ? () => _openPanel(PlayerPanel.more)
+                        : null,
+                    child: SnapshotPageContent(
+                      id: 'player-more',
+                      active: _panel == PlayerPanel.more,
+                      close: _closePanel,
+                      child: _buildPlayer(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     ),

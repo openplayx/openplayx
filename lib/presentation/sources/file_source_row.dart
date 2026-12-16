@@ -9,6 +9,7 @@ import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'controllers/file_source_controller.dart';
 import 'file_source_browser_page.dart';
@@ -182,6 +183,19 @@ class FileSourceRow extends StatelessWidget {
         color: theme.colorScheme.mutedForeground,
       ),
       onTap: canBrowse ? browse : null,
+      trailingAction: canBrowse
+          ? Tooltip(
+              message: l.browseSourceFiles,
+              child: ShadIconButton.ghost(
+                key: ValueKey('file-source-browse-action-$id'),
+                width: AppMetrics.touchTarget,
+                height: AppMetrics.touchTarget,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                icon: const Icon(AppIcons.openFolder, size: 18),
+                onPressed: browse,
+              ),
+            )
+          : null,
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

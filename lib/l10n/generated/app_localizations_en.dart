@@ -801,7 +801,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceInitialized => 'Ready to test connection';
 
   @override
-  String get sourceSaved => 'Saved · Applies on next access';
+  String get sourceSaved => 'Saved · Not yet verified';
 
   @override
   String get credentialsNotRequired => 'No credentials required';
@@ -2542,8 +2542,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count instances',
-      one: '1 instance',
+      other: '$count connections',
+      one: '1 connection',
     );
     return '$_temp0';
   }
@@ -2560,7 +2560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plgBuiltInHint(int count) {
-    return '$count built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.';
+    return '$count built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.';
   }
 
   @override
@@ -2669,7 +2669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plgInstancesTitle(int count) {
-    return 'Instances ($count)';
+    return 'Connections ($count)';
   }
 
   @override
@@ -2678,7 +2678,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get plgNoInstances => 'No instances';
+  String get plgNoInstances => 'No connections';
 
   @override
   String get plgOpenSettings => 'Open settings';
@@ -2971,7 +2971,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errPortRange => 'Port must be 1–65535.';
 
   @override
-  String get errSmbPort => 'SMB connections use port 445.';
+  String get errSmbPort =>
+      'Only standard SMB port 445 is supported. Use an address without a custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.';
 
   @override
   String get errPathDots => 'The path cannot contain “.” or “..”.';
@@ -3255,7 +3256,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get srcStatusInitialized => 'Ready to test connection';
 
   @override
-  String get srcStatusSaved => 'Saved · Applies on next access';
+  String get srcStatusSaved => 'Saved · Not yet verified';
 
   @override
   String get errArtworkCacheLimit => 'Unsupported image cache limit.';
@@ -3590,16 +3591,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get plgNoInstanceAdded => 'No instance added yet';
+  String get plgNoInstanceAdded => 'No connection added yet';
 
   @override
-  String get plgAllInstancesDisabled => 'All instances are disabled';
+  String get plgAllInstancesDisabled => 'All connections are disabled';
 
   @override
-  String get plgInstanceFailing => 'An instance failed to connect';
+  String get plgInstanceFailing => 'A connection failed';
 
   @override
-  String get plgSomeInstancesBlocked => 'Some instances need attention';
+  String get plgSomeInstancesBlocked => 'Some connections need attention';
 
   @override
   String get plgNfoInstance => 'Adjacent file rules';
@@ -4585,7 +4586,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sourcePickerHelp =>
-      'Choose a source and a media folder. Videos appear on Home as they’re found.';
+      'Choose a source and a media folder. Scanning only builds an index without downloading files, and videos appear on Home as they’re found.';
 
   @override
   String get sourceChooseMediaFolder => 'Choose media folder';
@@ -5590,7 +5591,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceWaiting =>
-      'On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.';
+      'Ask an admin to open Sharing & Sync → Add a device on an existing device and scan or enter this code.';
 
   @override
   String get syncSpaceExpires =>
@@ -6493,7 +6494,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingCodeHint =>
-      'Use the code shown on the other device. You can also paste its pairing link.';
+      'Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.';
 
   @override
   String get pairingReview => 'Next: review details';
@@ -6636,7 +6637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSyncHint =>
-      'Use your space password to unlock saved passwords on new devices.';
+      'Used to recover this space and unlock saved service credentials on new devices—separate from your email login password.';
 
   @override
   String get flowEnableSync => 'Enable password sync';
@@ -6646,7 +6647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNewHint =>
-      'Use at least 12 characters. You’ll need it on new devices.';
+      'At least 12 characters. Used for space recovery on new devices, separate from your email login password.';
 
   @override
   String get flowConfirmTitle => 'Enter it once more';
@@ -6770,11 +6771,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forwards connections between the app and Connector; the node is selected automatically.';
 
   @override
-  String get spaceRemoteEmpty => 'No Connector bound';
+  String get spaceRemoteEmpty => 'No home device connected yet';
 
   @override
   String get spaceRemoteEmptyHint =>
-      'Install Connector on your home computer or NAS, then scan to bind it.';
+      'Follow the steps below to install and bind Connector on your home computer or NAS.';
 
   @override
   String get spaceDiagramPhone => 'Your phone';
@@ -7637,10 +7638,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusBuiltInSupported => 'Built-in';
 
   @override
-  String get statusInstanceConfigured => 'Instance configured';
+  String get statusInstanceConfigured => 'Connection configured';
 
   @override
-  String get statusNoInstanceConfigured => 'No instance';
+  String get statusNoInstanceConfigured => 'No connection';
 
   @override
   String get statusCurrentlyAvailable => 'Available now';
@@ -7787,4 +7788,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagExternalServices => 'Configured external services';
+
+  @override
+  String get remotePlatformLoginOrRegister => 'Sign in or register with email';
+
+  @override
+  String get remotePlatformNetworkRetry =>
+      'Network unavailable. Check your connection and try again.';
+
+  @override
+  String syncSpaceExpiresIn(String remaining) {
+    return 'Code expires in $remaining. No data is shared until an existing device approves.';
+  }
+
+  @override
+  String get syncSpaceExpiresFallback =>
+      'This pairing code is time-limited. No data is shared until an existing device approves.';
+
+  @override
+  String get welcomeSyncRecoveryTitle => 'Resume space sync';
+
+  @override
+  String get welcomeSyncRecoveryAction => 'Retry sync recovery';
+
+  @override
+  String get spacePasswordSpaceIdRequired => 'Please enter the Space ID.';
+
+  @override
+  String get sourceVerifyAction => 'Verify';
+
+  @override
+  String get sourceRepairAction => 'Fix';
+
+  @override
+  String get browseFullPathTitle => 'Full path';
+
+  @override
+  String get browseViewFullPath => 'View full path';
+
+  @override
+  String get savedConnectionIndexOnlyHelp =>
+      'Select a saved connection to choose a folder. Scanning only builds an index and does not download or modify your files.';
+
+  @override
+  String scanScopeCurrentTarget(String path) {
+    return 'Target path: $path';
+  }
+
+  @override
+  String get smbUnsupportedPortInline =>
+      'Only standard SMB port 445 is supported right now. Remove the custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.';
+
+  @override
+  String get remoteRelayLastCheck => 'Relay status check';
+
+  @override
+  String remoteRelayLastCheckedAt(String time) {
+    return 'Last checked: $time';
+  }
+
+  @override
+  String get remoteRelayNotChecked =>
+      'Not checked yet. Refresh to check Relay status.';
+
+  @override
+  String get remoteRelayUnconfigured =>
+      'Relay is not configured for this Space.';
+
+  @override
+  String get remoteRelayCheckFailed => 'Check failed. Refresh to try again.';
+
+  @override
+  String billingRelayRemaining(String amount) {
+    return '$amount GB remaining';
+  }
+
+  @override
+  String get homeSyncOfflineLocalEmpty =>
+      'Sync is unavailable right now. Your space stays connected—you can open a local video file to play.';
+
+  @override
+  String get librarySearchNoResultsHint =>
+      'Try a different keyword or clear the search to browse your library.';
+
+  @override
+  String get librarySearchClear => 'Clear search';
+
+  @override
+  String get detailPlayFromBeginning => 'Play from beginning';
+
+  @override
+  String get extDownloadConfirmTitle => 'Confirm download task';
+
+  @override
+  String get extDownloadTargetVideo => 'Target video';
+
+  @override
+  String get extDownloadSummary => 'Task summary';
+
+  @override
+  String get extDownloadSubmit => 'Start download';
+
+  @override
+  String get extDownloadCreateFailed =>
+      'Could not create download task. Check the settings and try again.';
+
+  @override
+  String get extStatusNeedsAuth => 'Authorization required';
+
+  @override
+  String get extStatusConnectFailed => 'Connection failed';
+
+  @override
+  String get extStatusUnknown => 'Status unknown';
+
+  @override
+  String get extShowRawTools => 'Show raw tool names and descriptions';
+
+  @override
+  String get extHideRawTools => 'Hide raw tool list';
+
+  @override
+  String detailViewAllSeasonEpisodes(String season, int count) {
+    return 'View all $count in $season';
+  }
+
+  @override
+  String get aiTestBeforeSaveHint =>
+      'You can test the connection first. Testing does not save automatically—tap Save to apply.';
+
+  @override
+  String get statusConnectionUnverified => 'Connection unverified';
+
+  @override
+  String get diagSourceNotVerified =>
+      'Not verified yet · Tap Verify to check connection';
+
+  @override
+  String get diagSourceNotVerifiedRemote =>
+      'Not verified yet · Verified automatically on next access';
+
+  @override
+  String get diagSourceLastOk =>
+      'Last access succeeded · Not re-verified in this session';
+
+  @override
+  String get diagSourceLastFailed =>
+      'Last connection failed · Tap Verify to recheck';
+
+  @override
+  String diagBatchVerifySummary(int healthy, int issues) {
+    return 'Last batch check: $healthy healthy, $issues with issues';
+  }
 }

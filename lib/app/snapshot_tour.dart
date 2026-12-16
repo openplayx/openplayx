@@ -248,10 +248,16 @@ class _TourRunner {
     String id, {
     ModalRoute<dynamic>? route,
     Element? content,
+    String? from,
+    SnapshotState? state,
   }) async {
     if (!_visitedPages.add(id)) return;
     try {
-      await _step({'shot': id});
+      await _step({
+        'shot': id,
+        if (state != null) 'state': state.name,
+        if (state != null) 'parent': from,
+      });
     } catch (error) {
       _reportPageFailure(id, error);
     }
@@ -358,7 +364,16 @@ class _TourRunner {
         }
         if (openedRoute != null) {
           _recordTransition(from, link.id, 'open');
-          await _visitPage(link.id, route: openedRoute);
+          await _visitPage(
+            link.id,
+            route: openedRoute,
+            from: from,
+            state:
+                link.state ??
+                (openedRoute is PopupRoute<dynamic>
+                    ? SnapshotState.dialog
+                    : null),
+          );
           return;
         }
         final content =
@@ -379,7 +394,12 @@ class _TourRunner {
             throw StateError('inline page has no way back');
           }
           _recordTransition(from, link.id, 'open');
-          await _visitPage(link.id, content: content);
+          await _visitPage(
+            link.id,
+            content: content,
+            from: from,
+            state: link.state,
+          );
           return;
         }
         await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -420,6 +440,8 @@ class _TourRunner {
         'width': view.physicalSize.width / view.devicePixelRatio,
         'height': view.physicalSize.height / view.devicePixelRatio,
         'file': ?capturedPath,
+        if (step['state'] case final String state) 'state': state,
+        if (step['parent'] case final String parent) 'parent': parent,
       });
       final deadline = DateTime.now().add(
         Duration(milliseconds: _int('ackTimeoutMs', 20000)),

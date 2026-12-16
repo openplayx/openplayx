@@ -283,25 +283,39 @@ class _ScanScopePageState extends State<ScanScopePage> {
               Divider(height: 1, color: theme.colorScheme.border),
               Padding(
                 padding: padding,
-                child: ShadButton(
-                  onPressed: canConfirm
-                      ? () => _confirm(
-                          folder ??
-                              SourceEntry(
-                                ResourceRef(widget.source, ''),
-                                l.rootFolder,
-                                isFolder: true,
-                              ),
-                          overlaps,
-                          connection,
-                        )
-                      : null,
-                  enabled: canConfirm,
-                  child: Text(
-                    widget.forHome
-                        ? l.sourceAddFolderToLibrary
-                        : l.confirmScanScope,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l.scanScopeCurrentTarget(pathLabel),
+                      key: const ValueKey('scan-scope-target-path'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.muted,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    ShadButton(
+                      onPressed: canConfirm
+                          ? () => _confirm(
+                              folder ??
+                                  SourceEntry(
+                                    ResourceRef(widget.source, ''),
+                                    l.rootFolder,
+                                    isFolder: true,
+                                  ),
+                              overlaps,
+                              connection,
+                            )
+                          : null,
+                      enabled: canConfirm,
+                      child: Text(
+                        widget.forHome
+                            ? l.sourceAddFolderToLibrary
+                            : l.confirmScanScope,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

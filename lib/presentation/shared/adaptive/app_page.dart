@@ -35,7 +35,7 @@ class AppPage extends StatelessWidget {
   final PageContextData pageContext;
 
   /// Height of the header row (title, back button and header controls).
-  static const headerHeight = 40.0;
+  static const headerHeight = 44.0;
 
   static ShadThemeData _compactHeaderTheme(ShadThemeData theme) {
     ShadButtonTheme compact(ShadButtonTheme t) =>
@@ -123,6 +123,8 @@ class AppPage extends StatelessWidget {
                                               ).backButtonTooltip,
                                               button: true,
                                               child: ShadIconButton.ghost(
+                                                width: headerHeight,
+                                                height: headerHeight,
                                                 icon: const Icon(AppIcons.back),
                                                 onPressed: () =>
                                                     Navigator.of(context)

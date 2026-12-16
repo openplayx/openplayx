@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../assistant/plugins/external/external_presets.dart';
 import '../../../assistant/plugins/external/external_service_registry.dart';
@@ -32,7 +33,10 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
   final _token = SecretController();
   final _name = TextEditingController();
   ExternalServiceProbe? _probe;
-  String? _error;
+  String? _urlError;
+  String? _tokenError;
+  String? _globalError;
+  Future<void> Function()? _lastAction;
 
   /// What is running (shown in the action bar), or null when idle.
   String? _busyLabel;
@@ -46,29 +50,76 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
     super.dispose();
   }
 
-  void _edited() {
-    if (_probe != null || _error != null) {
+  String _sanitizeError(String raw) {
+    var text = raw.replaceAll(
+      RegExp(r'Bearer\s+\S+', caseSensitive: false),
+      'Bearer [REDACTED]',
+    );
+    final secret = _token.text.trim();
+    if (secret.isNotEmpty) {
+      text = text.replaceAll(secret, '[REDACTED]');
+    }
+    return text.trim().isEmpty ? appStrings.actionFailedRetry : text;
+  }
+
+  void _onUrlEdited() {
+    if (_probe != null || _urlError != null || _globalError != null) {
       setState(() {
         _probe = null;
-        _error = null;
+        _urlError = null;
+        _globalError = null;
       });
+    }
+  }
+
+  void _onTokenEdited() {
+    if (_probe != null || _tokenError != null || _globalError != null) {
+      setState(() {
+        _probe = null;
+        _tokenError = null;
+        _globalError = null;
+      });
+    }
+  }
+
+  void _onNameEdited() {
+    if (_globalError != null) {
+      setState(() => _globalError = null);
     }
   }
 
   Future<void> _run(String busyLabel, Future<void> Function() task) async {
     if (_busy) return;
+    _lastAction = () => _run(busyLabel, task);
     setState(() {
       _busyLabel = busyLabel;
-      _error = null;
+      _urlError = null;
+      _tokenError = null;
+      _globalError = null;
     });
     try {
       await task();
     } on ExternalServiceException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (!mounted) return;
+      final message = _sanitizeError(e.message);
+      setState(() {
+        switch (e.code) {
+          case 'invalid_url' || 'https_required':
+            _urlError = message;
+          case 'token_missing' || 'unauthorized':
+            _tokenError = message;
+          default:
+            _globalError = message;
+        }
+      });
     } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() => _urlError = _sanitizeError(e.message));
+      }
     } catch (_) {
-      if (mounted) setState(() => _error = appStrings.actionFailedRetry);
+      if (mounted) {
+        setState(() => _globalError = appStrings.actionFailedRetry);
+      }
     } finally {
       if (mounted) setState(() => _busyLabel = null);
     }
@@ -115,21 +166,24 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
   }
 
   Widget _field(
+    BuildContext context,
     String key,
     String label,
     TextEditingController controller, {
     String? placeholder,
     TextInputType? keyboard,
-  }) => SettingsRow(
-    title: label,
-    stacked: true,
-    control: controller is SecretController
+    String? errorText,
+    Key? errorKey,
+    VoidCallback? onChanged,
+  }) {
+    final theme = ShadTheme.of(context);
+    final input = controller is SecretController
         ? SecretInput(
             key: ValueKey(key),
             controller: controller,
             enabled: !_busy,
             placeholder: placeholder,
-            onChanged: (_) => _edited(),
+            onChanged: (_) => onChanged?.call(),
           )
         : SettingsTextInput(
             key: ValueKey(key),
@@ -137,9 +191,31 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
             enabled: !_busy,
             keyboardType: keyboard,
             example: placeholder,
-            onChanged: (_) => _edited(),
-          ),
-  );
+            onChanged: (_) => onChanged?.call(),
+          );
+    return SettingsRow(
+      title: label,
+      stacked: true,
+      control: errorText == null
+          ? input
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                input,
+                const SizedBox(height: 6),
+                Text(
+                  errorText,
+                  key: errorKey,
+                  style: theme.textTheme.small.copyWith(
+                    color: theme.colorScheme.destructive,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +255,27 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                   ),
               ],
             ),
-          if (_error != null) AppAlert.error(title: _error!),
+          if (_globalError != null)
+            AppAlert.error(
+              key: const ValueKey('external-global-error'),
+              title: _globalError!,
+              action: ShadButton.outline(
+                key: const ValueKey('external-global-retry'),
+                size: ShadButtonSize.sm,
+                enabled: !_busy,
+                onPressed: () {
+                  final retry = _lastAction;
+                  if (retry != null) {
+                    retry();
+                  } else if (_probe == null) {
+                    _connect();
+                  } else {
+                    _save();
+                  }
+                },
+                child: Text(l.retry),
+              ),
+            ),
           if (presets.isNotEmpty)
             SettingsSection(
               key: const ValueKey('external-presets'),
@@ -199,14 +295,32 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
             footer: l.extConfigureFooter,
             children: [
               _field(
+                context,
                 'external-url',
                 l.extServiceAddress,
                 _url,
                 placeholder: 'https://bt.example.com',
                 keyboard: TextInputType.url,
+                errorText: _urlError,
+                errorKey: const ValueKey('external-url-error'),
+                onChanged: _onUrlEdited,
               ),
-              _field('external-token', l.extAccessToken, _token),
-              _field('external-name', l.extNameOptional, _name),
+              _field(
+                context,
+                'external-token',
+                l.extAccessToken,
+                _token,
+                errorText: _tokenError,
+                errorKey: const ValueKey('external-token-error'),
+                onChanged: _onTokenEdited,
+              ),
+              _field(
+                context,
+                'external-name',
+                l.extNameOptional,
+                _name,
+                onChanged: _onNameEdited,
+              ),
             ],
           ),
           if (probe != null)

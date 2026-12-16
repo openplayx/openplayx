@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/space/space_model.dart';
@@ -46,8 +50,10 @@ class PlatformLoginPage extends StatefulWidget {
 
 class PlatformLoginPageState extends State<PlatformLoginPage> {
   late final _email = TextEditingController(text: widget.email);
+  final _emailFocus = FocusNode();
   final _password = TextEditingController();
   bool _busy = false;
+  String? _emailError;
   String? _error;
 
   String get currentEmail => _email.text.trim();
@@ -57,6 +63,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
     setState(() {
       _email.text = email;
       _password.clear();
+      _emailError = null;
       _error = null;
     });
   }
@@ -86,9 +93,22 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
 
   @override
   void dispose() {
+    _emailFocus.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  String _loginErrorMessage(AppLocalizations l, Object error) {
+    if (error is SocketException ||
+        error is HandshakeException ||
+        error is TimeoutException ||
+        error is http.ClientException ||
+        (error is RelayApiException &&
+            (error.status == 0 || error.status >= 500))) {
+      return l.remotePlatformNetworkRetry;
+    }
+    return l.errSignInFailed;
   }
 
   Future<void> _submit() async {
@@ -96,16 +116,24 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
     final l = AppLocalizations.of(context);
     final email = _email.text.trim();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _error = l.remotePlatformInvalidEmail);
+      setState(() {
+        _emailError = l.remotePlatformInvalidEmail;
+        _error = null;
+      });
+      _emailFocus.requestFocus();
       return;
     }
     if (_password.text.isEmpty) {
-      setState(() => _error = l.errSignInFailed);
+      setState(() {
+        _emailError = null;
+        _error = l.errSignInFailed;
+      });
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
+      _emailError = null;
       _error = null;
     });
     try {
@@ -116,11 +144,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error is RelayApiException && error.code == 'invalid_login'
-            ? l.errSignInFailed
-            : error is FormatException
-            ? error.message
-            : '$error';
+        _error = _loginErrorMessage(l, error);
       });
     }
   }
@@ -159,7 +183,11 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
         showAssistant: false,
         pageContext: const PageContextData(pageType: 'platform_login'),
         title: Text(
-          widget.reauthenticate ? l.flowResetVerify : l.remotePlatformLogin,
+          widget.reauthenticate
+              ? l.flowResetVerify
+              : widget.register != null
+              ? l.remotePlatformLoginOrRegister
+              : l.remotePlatformLogin,
         ),
         body: SnapshotPageLink(
           id: 'space-email-login-invalid',
@@ -168,13 +196,17 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
               snapshotTourRequested &&
                   !_busy &&
                   _error == null &&
+                  _emailError == null &&
                   _email.text.isEmpty
               ? _submit
               : null,
           child: SnapshotPageContent(
             id: 'space-email-login-invalid',
-            active: _error != null && _email.text.isEmpty,
-            close: () => setState(() => _error = null),
+            active: (_error != null || _emailError != null) && _email.text.isEmpty,
+            close: () => setState(() {
+              _error = null;
+              _emailError = null;
+            }),
             child: OrderedAutofillGroup(
               child: SettingsListView(
                 children: [
@@ -199,20 +231,51 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
                     ),
                   SettingsSection(
                     children: [
-                      ShadInput(
-                        key: const ValueKey('relay-account-email'),
-                        controller: _email,
-                        readOnly: widget.reauthenticate,
-                        placeholder: Text(l.remotePlatformEmail),
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [
-                          AutofillHints.username,
-                          AutofillHints.email,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ShadInput(
+                            key: const ValueKey('relay-account-email'),
+                            controller: _email,
+                            focusNode: _emailFocus,
+                            readOnly: widget.reauthenticate,
+                            placeholder: Text(l.remotePlatformEmail),
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [
+                              AutofillHints.username,
+                              AutofillHints.email,
+                            ],
+                            textInputAction: TextInputAction.next,
+                            enabled: !_busy,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            onChanged: (_) {
+                              if (_emailError != null) {
+                                setState(() => _emailError = null);
+                              }
+                            },
+                          ),
+                          if (_emailError case final emailError?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  emailError,
+                                  key: const ValueKey(
+                                    'relay-account-email-error',
+                                  ),
+                                  style: TextStyle(
+                                    color: ShadTheme.of(
+                                      context,
+                                    ).colorScheme.destructive,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
-                        textInputAction: TextInputAction.next,
-                        enabled: !_busy,
-                        autocorrect: false,
-                        enableSuggestions: false,
                       ),
                       SecretInput(
                         key: const ValueKey('relay-account-password'),
@@ -251,6 +314,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
                                     setState(() {
                                       _email.text = email;
                                       _password.clear();
+                                      _emailError = null;
                                       _error = null;
                                     });
                                   }

@@ -115,6 +115,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   void initState() {
     super.initState();
     _c.addListener(_changed);
+    _c.address.addListener(_onAddressChanged);
     _requestLocalNetworkAfterFrame();
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -130,6 +131,12 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     if (mounted) {
       setState(() {});
       _requestLocalNetworkAfterFrame();
+    }
+  }
+
+  void _onAddressChanged() {
+    if (_failure != null && mounted) {
+      setState(() => _failure = null);
     }
   }
 
@@ -155,6 +162,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   @override
   void dispose() {
+    _c.address.removeListener(_onAddressChanged);
     _addressFocus.dispose();
     _c.dispose();
     super.dispose();
@@ -506,6 +514,14 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               ? l.webdavPresetUrlExample(_c.preset!.exampleAddress)
               : null,
         ),
+        if (_c.kind == SourceKind.smb && _c.hasUnsupportedSmbPort)
+          Text(
+            l.smbUnsupportedPortInline,
+            key: const ValueKey('smb-port-restriction-error'),
+            style: ShadTheme.of(context).textTheme.small.copyWith(
+              color: ShadTheme.of(context).colorScheme.destructive,
+            ),
+          ),
         if (_c.kind != SourceKind.s3 ||
             _c.s3AccessMode == S3AccessMode.credentials) ...[
           _field(

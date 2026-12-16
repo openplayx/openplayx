@@ -82,6 +82,12 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
     super.dispose();
   }
 
+  void _clearSearch() {
+    _debounce?.cancel();
+    _input.clear();
+    if (mounted) setState(() => _query = '');
+  }
+
   void _openDownloads() {
     if (widget.onOpenDownloads != null) {
       widget.onOpenDownloads!();
@@ -155,6 +161,22 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
                         padding: EdgeInsets.all(4),
                         child: Icon(AppIcons.search, size: 18),
                       ),
+                      trailing: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _input,
+                        builder: (context, value, _) => value.text.isEmpty
+                            ? const SizedBox.shrink()
+                            : Tooltip(
+                                message: l.librarySearchClear,
+                                child: ShadIconButton.ghost(
+                                  key: const ValueKey('library-search-clear'),
+                                  width: 28,
+                                  height: 28,
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(AppIcons.close, size: 16),
+                                  onPressed: _clearSearch,
+                                ),
+                              ),
+                      ),
                       onChanged: (value) {
                         _debounce?.cancel();
                         _debounce = Timer(
@@ -188,6 +210,33 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
               key: ValueKey(query),
               embedded: true,
               emptyLabel: l.aiNoResults,
+              emptyState: query.isEmpty
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.aiNoResults,
+                            textAlign: TextAlign.center,
+                            style: ShadTheme.of(context).textTheme.p,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l.librarySearchNoResultsHint,
+                            textAlign: TextAlign.center,
+                            style: ShadTheme.of(context).textTheme.muted,
+                          ),
+                          const SizedBox(height: 16),
+                          ShadButton.outline(
+                            key: const ValueKey('library-search-empty-clear'),
+                            onPressed: _clearSearch,
+                            child: Text(l.librarySearchClear),
+                          ),
+                        ],
+                      ),
+                    ),
               title: title,
               contentType: widget.contentType,
               posterQuery: true,

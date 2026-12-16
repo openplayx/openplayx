@@ -53,6 +53,8 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
           artwork: openerArtwork,
           media: media,
           play: playResource,
+          playFromBeginning: (detail, version) =>
+              playResource(detail, version, startFromBeginning: true),
           resourceLabel: resourceLabel,
         ),
       ),
@@ -60,7 +62,11 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
     if (mounted) setState(() {});
   }
 
-  Future<void> playResource(BuildContext detail, MediaVersion version) async {
+  Future<void> playResource(
+    BuildContext detail,
+    MediaVersion version, {
+    bool startFromBeginning = false,
+  }) async {
     if (_resolvingResource) return;
     _resolvingResource = true;
     try {
@@ -79,6 +85,7 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
           selection = await launcher.select(
             version.ref,
             version.name,
+            startFromBeginning: startFromBeginning,
             wanted: () => mounted && detail.mounted,
           );
         } catch (error) {

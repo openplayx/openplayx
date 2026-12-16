@@ -236,11 +236,9 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
           children: [
             StatusBadge(label: appStrings.statusConfigured, positive: true),
             const SizedBox(width: AppSpacing.xs),
-            StatusBadge(
-              label: s.available
-                  ? appStrings.statusAvailable
-                  : appStrings.statusUnavailable,
-              positive: s.available,
+            ExternalServiceStatusBadge(
+              key: ValueKey('external-status-${s.id}'),
+              status: s.status,
             ),
           ],
         ),
@@ -381,20 +379,41 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
             children: [SettingsRow(title: appStrings.plgNoneConfigured)],
           ),
         ..._sections(context, configured, wide, 'plugin-builtin'),
-        if (unconfigured.isNotEmpty)
-          SettingsSection(
-            key: const ValueKey('plugin-unconfigured-toggle'),
-            children: [
-              SettingsRow(
-                title: expanded
-                    ? appStrings.plgHideUnconfigured
-                    : appStrings.plgShowUnconfigured(unconfigured.length),
-                accent: true,
-                control: Icon(expanded ? AppIcons.collapse : AppIcons.expand),
-                onTap: () => setState(() => _showUnconfigured = !expanded),
-              ),
-            ],
+        if (unconfigured.isNotEmpty) ...[
+          Builder(
+            builder: (context) {
+              final toggleSection = SettingsSection(
+                key: const ValueKey('plugin-unconfigured-toggle'),
+                children: [
+                  SettingsRow(
+                    title: expanded
+                        ? appStrings.plgHideUnconfigured
+                        : appStrings.plgShowUnconfigured(unconfigured.length),
+                    accent: true,
+                    control: Icon(
+                      expanded ? AppIcons.collapse : AppIcons.expand,
+                    ),
+                    onTap: () => setState(() => _showUnconfigured = !expanded),
+                  ),
+                ],
+              );
+              if (!snapshotTourRequested) return toggleSection;
+              return SnapshotPageLink(
+                id: 'plugin-builtin-unconfigured',
+                state: SnapshotState.expanded,
+                open: _showUnconfigured
+                    ? null
+                    : () => setState(() => _showUnconfigured = true),
+                child: SnapshotPageContent(
+                  id: 'plugin-builtin-unconfigured',
+                  active: _showUnconfigured,
+                  close: () => setState(() => _showUnconfigured = false),
+                  child: toggleSection,
+                ),
+              );
+            },
           ),
+        ],
         if (expanded)
           ..._sections(context, unconfigured, wide, 'plugin-unconfigured'),
       ],
@@ -577,10 +596,13 @@ class PluginStatusBadges extends StatelessWidget {
           ),
         StatusBadge(
           key: ValueKey('plugin-available-${s.id}'),
-          label: s.available
-              ? appStrings.statusCurrentlyAvailable
-              : appStrings.statusUnavailable,
-          positive: s.available,
+          label: !s.available
+              ? appStrings.statusUnavailable
+              : s.connectionUnverified
+              ? appStrings.statusConnectionUnverified
+              : appStrings.statusCurrentlyAvailable,
+          positive: s.available && !s.connectionUnverified,
+          warning: s.connectionUnverified,
         ),
       ],
     );
@@ -588,15 +610,23 @@ class PluginStatusBadges extends StatelessWidget {
 }
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.label, required this.positive});
+  const StatusBadge({
+    super.key,
+    required this.label,
+    required this.positive,
+    this.warning = false,
+  });
   final String label;
   final bool positive;
+  final bool warning;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final semantic = AppSemanticColors.of(context);
-    final (fg, bg) = positive
+    final (fg, bg) = warning
+        ? (semantic.warning, semantic.warningSurface)
+        : positive
         ? (semantic.success, semantic.successSurface)
         : (colors.mutedForeground, colors.muted);
     return Container(
@@ -614,6 +644,57 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
+/// Localized status label for an [ExternalServiceStatus].
+String externalServiceStatusLabel(ExternalServiceStatus status) =>
+    switch (status) {
+      ExternalServiceStatus.available => appStrings.statusAvailable,
+      ExternalServiceStatus.needsAuth => appStrings.extStatusNeedsAuth,
+      ExternalServiceStatus.connectionFailed =>
+        appStrings.extStatusConnectFailed,
+      ExternalServiceStatus.unknown => appStrings.extStatusUnknown,
+    };
+
+/// Status badge for an external service reflecting [ExternalServiceStatus].
+class ExternalServiceStatusBadge extends StatelessWidget {
+  const ExternalServiceStatusBadge({super.key, required this.status});
+  final ExternalServiceStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final (fg, bg) = switch (status) {
+      ExternalServiceStatus.available => (
+        semantic.success,
+        semantic.successSurface,
+      ),
+      ExternalServiceStatus.needsAuth => (
+        semantic.warning,
+        semantic.warningSurface,
+      ),
+      ExternalServiceStatus.connectionFailed => (
+        colors.destructive,
+        colors.destructive.withValues(alpha: 0.12),
+      ),
+      ExternalServiceStatus.unknown => (colors.mutedForeground, colors.muted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
+      ),
+      child: Text(
+        externalServiceStatusLabel(status),
+        style: ShadTheme.of(context).textTheme.small.copyWith(
+          color: fg,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
 /// Leading brand mark or icon of a plugin, reusing [SourceKindIcon] for
 /// source capabilities so Plex/Jellyfin/Emby/cloud logos stay consistent.
 class PluginLeadingIcon extends StatelessWidget {
@@ -625,6 +706,7 @@ class PluginLeadingIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = definition.sourceKind;
     if (kind != null) return SourceKindIcon(kind, size: size);
+    if (definition.id == 'metadata.tmdb') return TmdbBrandIcon(size: size);
     final colors = ShadTheme.of(context).colorScheme;
     return Container(
       width: size,

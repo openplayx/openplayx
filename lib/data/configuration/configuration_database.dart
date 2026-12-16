@@ -155,7 +155,7 @@ abstract final class ConfigurationDatabase {
       tool_defs_json TEXT NOT NULL DEFAULT '[]',
       available INTEGER NOT NULL DEFAULT 0,
       checked_at TEXT,
-      created INTEGER NOT NULL, token TEXT)''');
+      created INTEGER NOT NULL, token TEXT, last_error_code TEXT)''');
     // File sources: one connection (a media source instance) plus the folder
     // chosen on it, with a display name and a switch. Their scan state and
     // results live in library.sqlite3, keyed by this id.
@@ -178,6 +178,24 @@ abstract final class ConfigurationDatabase {
           db.execute('UPDATE plugin_instance_configs SET owner=?', [
             dataOwner(db),
           ]);
+        }
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
+    if (!db
+        .select('PRAGMA table_info(external_services)')
+        .any((c) => c['name'] == 'last_error_code')) {
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        if (!db
+            .select('PRAGMA table_info(external_services)')
+            .any((c) => c['name'] == 'last_error_code')) {
+          db.execute(
+            'ALTER TABLE external_services ADD COLUMN last_error_code TEXT',
+          );
         }
         db.execute('COMMIT');
       } catch (_) {

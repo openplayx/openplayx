@@ -95,6 +95,12 @@ class ModelConfigController extends ChangeNotifier {
     _notify();
   }
 
+  /// Sets a preview result for snapshot tours and tests.
+  void setSnapshotPreviewResult(ModelConfigResult? result) {
+    _result = result;
+    _notify();
+  }
+
   // Accept a pasted full URL such as .../v1/chat/completions or a trailing /.
   static String normalizeEndpoint(String endpoint) {
     var value = endpoint.trim();

@@ -465,7 +465,7 @@ extension _MobilePlayer on PlayerPageState {
               PlayerIconButton(
                 key: const ValueKey('player-back'),
                 tooltip: l.back,
-                icon: AppIcons.collapsePlayer,
+                icon: AppIcons.back,
                 size: 44,
                 iconSize: 24,
                 onPressed: _closing ? null : _exitPlayback,
@@ -501,12 +501,57 @@ extension _MobilePlayer on PlayerPageState {
                 onPressed: _enabled ? () => _openPanel(PlayerPanel.more) : null,
               ),
               if (widget.onAssistantPressed != null)
-                PlayerIconButton(
-                  key: const ValueKey('player-assistant'),
-                  tooltip: l.aiAssistant,
-                  icon: AppIcons.assistant,
-                  size: 44,
-                  onPressed: widget.onAssistantPressed,
+                Tooltip(
+                  message: l.aiAssistant,
+                  child: Semantics(
+                    button: true,
+                    label: l.aiAssistant,
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: const ValueKey('player-assistant'),
+                      onTap: widget.onAssistantPressed,
+                      borderRadius: const BorderRadius.all(Radius.circular(18)),
+                      child: SizedBox(
+                        height: 44,
+                        child: Center(
+                          child: Container(
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 11),
+                            decoration: BoxDecoration(
+                              color: PlayerStyle.glass,
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(17),
+                              ),
+                              border: Border.all(
+                                color: PlayerStyle.glassStroke,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  AppIcons.assistant,
+                                  size: 16,
+                                  color: PlayerStyle.fg,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  l.aiAssistant,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    color: PlayerStyle.fg,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    shadows: PlayerStyle.shadow,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ],

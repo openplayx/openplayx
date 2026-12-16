@@ -468,11 +468,14 @@ class SyncSpaceJoinPage extends StatefulWidget {
   State<SyncSpaceJoinPage> createState() => _SyncSpaceJoinPageState();
 }
 
-class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
+class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
+    with WidgetsBindingObserver {
   bool get _snapshotPreview => widget.snapshotPreview && !kReleaseMode;
   Map<String, dynamic>? _pair;
   String? _safety;
   Timer? _timer;
+  Timer? _countdownTimer;
+  Duration? _remaining;
   Future<void>? _pollTask;
   bool _refreshing = false, _approved = false, _done = false;
   String? _failure;
@@ -485,14 +488,82 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
             'pairing_cancelled',
             'invalid_pairing',
           }.contains(_failure));
+
+  DateTime? _parseExpiresAt(Object? raw) {
+    if (raw is num) {
+      return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
+    }
+    if (raw is String && raw.isNotEmpty) {
+      return DateTime.tryParse(raw);
+    }
+    return null;
+  }
+
+  String _formatRemaining(Duration remaining) {
+    final totalSeconds = (remaining.inMilliseconds + 999) ~/ 1000;
+    final clamped = totalSeconds.clamp(0, 86400 * 365);
+    final minutes = clamped ~/ 60;
+    final seconds = clamped % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  void _syncCountdown({bool startTimer = false}) {
+    final expiresAt = _parseExpiresAt(_pair?['expiresAt']);
+    if (expiresAt == null || _approved || _done || _failure != null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (_remaining != null) {
+        if (mounted) {
+          setState(() => _remaining = null);
+        } else {
+          _remaining = null;
+        }
+      }
+      return;
+    }
+    final remaining = expiresAt.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      _timer?.cancel();
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (mounted) {
+        setState(() {
+          _remaining = null;
+          _failure = 'pairing_expired';
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() => _remaining = remaining);
+    } else {
+      _remaining = remaining;
+    }
+    if (startTimer || _countdownTimer == null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _syncCountdown(),
+      );
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_snapshotPreview) {
       _pair = const {'code': 'SNAPSHOT00'};
       _safety = '5824';
     } else {
       unawaited(_start());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncCountdown();
     }
   }
 
@@ -506,7 +577,10 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
         _safety = safety;
         _failure = null;
       });
-      _startPolling();
+      _syncCountdown(startTimer: true);
+      if (_failure == null) {
+        _startPolling();
+      }
     } catch (error) {
       if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
     }
@@ -522,18 +596,26 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
 
   Future<void> _retry() async {
     final needsNewCode = _needsNewCode;
+    if (needsNewCode) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+    }
     setState(() {
       _failure = null;
       if (needsNewCode) {
         _pair = null;
         _safety = null;
+        _remaining = null;
       }
     });
     if (needsNewCode) {
       await _start();
     } else {
-      _startPolling();
-      await _poll();
+      _syncCountdown(startTimer: true);
+      if (_failure == null) {
+        _startPolling();
+        await _poll();
+      }
     }
   }
 
@@ -541,12 +623,15 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     if (_refreshing || _approved) return;
     setState(() => _refreshing = true);
     _timer?.cancel();
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
     try {
       await _pollTask;
       if (!mounted || _approved) return;
       setState(() {
         _pair = null;
         _safety = null;
+        _remaining = null;
         _failure = null;
       });
       try {
@@ -580,28 +665,45 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
             () => widget.space.claimPairing(
               keyOnly: widget.keyOnly,
               onApproved: () {
-                if (mounted && !_approved) setState(() => _approved = true);
+                _countdownTimer?.cancel();
+                _countdownTimer = null;
+                if (mounted && !_approved) {
+                  setState(() {
+                    _approved = true;
+                    _remaining = null;
+                  });
+                }
               },
             ),
           ) ==
           true) {
         _done = true;
         _timer?.cancel();
+        _countdownTimer?.cancel();
+        _countdownTimer = null;
         if (mounted) Navigator.pop(context, true);
-      } else if (_pair?['expiresAt'] case final num expiresAt
-          when !_approved &&
-              DateTime.now().millisecondsSinceEpoch >= expiresAt) {
+      } else if (_parseExpiresAt(_pair?['expiresAt']) case final expiresAt?
+          when !_approved && !expiresAt.isAfter(DateTime.now())) {
         throw StateError('pairing_expired');
       }
     } catch (error) {
       _timer?.cancel();
-      if (mounted) setState(() => _failure = SpaceModel.failureCode(error));
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      if (mounted) {
+        setState(() {
+          _remaining = null;
+          _failure = SpaceModel.failureCode(error);
+        });
+      }
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _countdownTimer?.cancel();
     if (!_approved && !_snapshotPreview) {
       unawaited(widget.space.cancelPairing().catchError((Object _) {}));
     }
@@ -675,7 +777,10 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
                 ),
               const SizedBox(height: 12),
               Text(
-                l.syncSpaceExpires,
+                _remaining != null
+                    ? l.syncSpaceExpiresIn(_formatRemaining(_remaining!))
+                    : l.syncSpaceExpiresFallback,
+                key: const ValueKey('sync-space-expires'),
                 style: theme.textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),

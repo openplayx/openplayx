@@ -466,6 +466,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         widget.sources.configs.any((c) => c.kind == SourceKind.local) ||
         _controller.hasFileSources ||
         space.resources.isNotEmpty;
+    final canContinueLocal = hasLocalMedia || widget.onOpenFile != null;
     return SharedLibrarySyncFailure(
       error: error,
       onRetry: () {
@@ -474,7 +475,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         _changed();
         unawaited(refresh);
       },
-      onContinueLocal: hasLocalMedia
+      onContinueLocal: canContinueLocal
           ? () => setState(() => _dismissedSyncError = error)
           : null,
       onBackToWelcome: widget.onBackToWelcome,
@@ -484,7 +485,10 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   Widget _emptyHome(AppLocalizations l) {
     final space = widget.service.space;
     final shared = space.usesSpaceSession;
+    final offlineLocal = shared && _dismissedSyncError != null;
     final add = _addVideo;
+    final canOpenLocalFile =
+        (!shared || offlineLocal) && widget.onOpenFile != null;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -492,7 +496,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              shared
+              offlineLocal
+                  ? l.homeSyncOfflineLocalEmpty
+                  : shared
                   ? (space.spaceAdmin
                         ? l.welcomeSharedEmptyAdmin
                         : l.welcomeSharedEmptyMember)
@@ -501,8 +507,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                   : l.libraryEmptyNoMedia,
               textAlign: TextAlign.center,
             ),
-            if (add != null || !shared && widget.onOpenFile != null)
-              const SizedBox(height: 16),
+            if (add != null || canOpenLocalFile) const SizedBox(height: 16),
             if (_television && add != null)
               TvAction(
                 key: const ValueKey('tv-home-add-video'),
@@ -523,11 +528,21 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                       onPressed: add,
                       child: Text(l.addSource),
                     ),
-                  if (widget.onOpenFile case final open? when !shared)
+                  if (widget.onOpenFile case final open?
+                      when !shared || offlineLocal)
                     ShadButton.outline(
                       key: const ValueKey('home-open-local-file'),
                       onPressed: open,
                       child: Text(l.openFile),
+                    ),
+                  if (offlineLocal && widget.onBackToWelcome != null)
+                    ShadButton.ghost(
+                      key: const ValueKey('sync-back-to-welcome'),
+                      onPressed: () {
+                        setState(() => _dismissedSyncError = null);
+                        widget.onBackToWelcome?.call();
+                      },
+                      child: Text(l.welcomeBack),
                     ),
                 ],
               ),

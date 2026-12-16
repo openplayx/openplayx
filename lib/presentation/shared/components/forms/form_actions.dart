@@ -88,12 +88,21 @@ class FormStatus {
 /// last. Phone: full-width buttons stacked, primary on top, status below
 /// them (so a long message never moves a button).
 class FormActions extends StatelessWidget {
-  const FormActions(this.actions, {super.key, this.status});
+  const FormActions(
+    this.actions, {
+    super.key,
+    this.status,
+    this.secondaryFirstOnCompact = false,
+  });
 
   final List<FormAction> actions;
 
   /// Null: the bar has no status slot. [FormStatus.idle]: an empty slot.
   final FormStatus? status;
+
+  /// When true, compact screens keep secondary actions before primary
+  /// (e.g. "Test connection" before "Save") instead of reversing order.
+  final bool secondaryFirstOnCompact;
 
   Widget _status(BuildContext context, FormStatus status) {
     final theme = ShadTheme.of(context);
@@ -172,11 +181,14 @@ class FormActions extends StatelessWidget {
       ..sort((a, b) => _rank(a.kind).compareTo(_rank(b.kind)));
     final status = this.status;
     if (isCompactSettings(context)) {
+      final compactActions = secondaryFirstOnCompact
+          ? ordered
+          : ordered.reversed;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
         children: [
-          for (final a in ordered.reversed) _button(context, a, expand: true),
+          for (final a in compactActions) _button(context, a, expand: true),
           if (status != null)
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 20),

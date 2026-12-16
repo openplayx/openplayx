@@ -8,6 +8,7 @@ import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/settings/settings_section.dart';
 import '../../shared/components/forms/secret_input.dart';
+import '../../shared/foundations/icons/app_icons.dart';
 import 'official_provider_dialog.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
 import 'plugin_management_page.dart';
@@ -35,9 +36,19 @@ class ExternalServiceDetailView extends StatefulWidget {
 
 class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
   bool _busy = false;
+  bool _toolsExpanded = false;
   String? _error;
 
   ExternalServiceRegistry get registry => widget.setup.registry;
+
+  @override
+  void didUpdateWidget(covariant ExternalServiceDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.serviceId != widget.serviceId) {
+      _toolsExpanded = false;
+      _error = null;
+    }
+  }
 
   Future<void> _configureToken(ExternalService service) async {
     final stored = await registry.token(service.id);
@@ -165,11 +176,9 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                       positive: true,
                     ),
                     const SizedBox(width: 4),
-                    StatusBadge(
-                      label: s.available
-                          ? appStrings.statusAvailable
-                          : appStrings.statusUnavailable,
-                      positive: s.available,
+                    ExternalServiceStatusBadge(
+                      key: ValueKey('external-detail-status-${s.id}'),
+                      status: s.status,
                     ),
                   ],
                 ),
@@ -196,9 +205,25 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
             key: const ValueKey('external-tools'),
             title: appStrings.extToolsTitle(s.tools.length),
             children: [
-              for (final t in s.tools)
-                SettingsRow(title: t, description: _toolNote(s, t)),
-              if (s.tools.isEmpty) SettingsRow(title: appStrings.extNoTools),
+              if (s.tools.isEmpty)
+                SettingsRow(title: appStrings.extNoTools)
+              else ...[
+                SettingsRow(
+                  key: const ValueKey('external-tools-toggle'),
+                  title: _toolsExpanded
+                      ? appStrings.extHideRawTools
+                      : appStrings.extShowRawTools,
+                  accent: true,
+                  control: Icon(
+                    _toolsExpanded ? AppIcons.collapse : AppIcons.expand,
+                  ),
+                  onTap: () =>
+                      setState(() => _toolsExpanded = !_toolsExpanded),
+                ),
+                if (_toolsExpanded)
+                  for (final t in s.tools)
+                    SettingsRow(title: t, description: _toolNote(s, t)),
+              ],
             ],
           ),
           SettingsSection(

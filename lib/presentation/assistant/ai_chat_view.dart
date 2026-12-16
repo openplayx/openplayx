@@ -7,6 +7,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../assistant/conversation/conversation_coordinator.dart';
+import '../../assistant/plugins/external/external_service_registry.dart';
+import '../../assistant/plugins/external/external_video_capabilities.dart';
 import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -23,6 +25,7 @@ import 'widgets/ai_text_message.dart';
 import 'widgets/ai_tool_execution_card.dart';
 import 'widgets/ai_activity.dart';
 import 'widgets/ai_tool_execution_group.dart';
+import 'widgets/external_download_tasks_view.dart';
 
 class AiChatView extends StatefulWidget {
   const AiChatView({
@@ -369,10 +372,71 @@ class _AiChatViewState extends State<AiChatView> {
     );
   }
 
+  ExternalVideoCapabilities? get _videoCapabilities {
+    final transfers = widget.coordinator.transfers;
+    if (transfers == null && ExternalServiceRegistry.current == null) {
+      return null;
+    }
+    return ExternalVideoCapabilities(
+      services: transfers?.services ?? ExternalServiceRegistry.current,
+      sources: transfers?.sources,
+      access: transfers?.access,
+    );
+  }
+
+  Future<void> _createDownload(Map<String, dynamic> item) async {
+    final transfers = widget.coordinator.transfers;
+    final capabilities =
+        _videoCapabilities ??
+        ExternalVideoCapabilities(
+          services: transfers?.services ?? ExternalServiceRegistry.current,
+          sources: transfers?.sources,
+          access: transfers?.access,
+        );
+    await showExternalDownloadConfirmDialog(
+      context,
+      item: item,
+      capabilities: capabilities,
+      transfers: transfers,
+      sources: transfers?.sources,
+      onPlayMedia: widget.onOpenMedia,
+      onSubmit: (targetSourceId, folder) async {
+        if (transfers == null) {
+          throw StateError('ExternalFileTransfers unavailable');
+        }
+        final serviceId =
+            (item['service_id'] as String?) ??
+            capabilities.videoDownloadServices.firstOrNull?.id ??
+            '';
+        final jobId =
+            (item['job_id'] as String?) ??
+            (item['download_id'] as String?) ??
+            (item['info_hash'] as String?) ??
+            (item['hash'] as String?) ??
+            '';
+        final fileIndex = item['file_index'] is int
+            ? item['file_index'] as int
+            : 0;
+        await transfers.submit({
+          'service_id': serviceId,
+          'job_id': jobId,
+          'file_index': fileIndex,
+          'target_instance_id': targetSourceId,
+          'folder': folder,
+          if (item['title'] is String) 'resource_name': item['title'],
+          if (item['name'] is String && item['title'] == null)
+            'resource_name': item['name'],
+        });
+      },
+    );
+  }
+
   Widget _part(String id) {
     final part = _adapter.parts[id];
     if (part == null) return const SizedBox.shrink();
     final c = widget.coordinator, l = AppLocalizations.of(context);
+    final videoCapabilities = _videoCapabilities;
+    final createDownload = c.transfers != null ? _createDownload : null;
     return switch (part.kind) {
       AiPartKind.text => AiTextMessage(
         text: part.text,
@@ -395,11 +459,15 @@ class _AiChatViewState extends State<AiChatView> {
         parts: part.children,
         coordinator: c,
         onOpenMedia: widget.onOpenMedia,
+        onCreateDownload: createDownload,
+        videoCapabilities: videoCapabilities,
       ),
       AiPartKind.tool => AiToolExecutionCard(
         part: part,
         coordinator: c,
         onOpenMedia: widget.onOpenMedia,
+        onCreateDownload: createDownload,
+        videoCapabilities: videoCapabilities,
       ),
       AiPartKind.error => AppAlert.error(
         title: aiFailureMessage(part.text, l),

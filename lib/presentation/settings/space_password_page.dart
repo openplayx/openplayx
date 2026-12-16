@@ -72,6 +72,7 @@ enum _PasswordStep { choice, current, password, confirm, reset, spaceId }
 
 class _SpacePasswordPageState extends State<SpacePasswordPage> {
   final _spaceId = TextEditingController();
+  final _spaceIdFocus = FocusNode();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   final _previous = TextEditingController();
@@ -151,7 +152,11 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
       return;
     }
     if (_step == _PasswordStep.spaceId) {
-      if (_spaceId.text.trim().isEmpty) return;
+      if (_spaceId.text.trim().isEmpty) {
+        setState(() => _error = l.spacePasswordSpaceIdRequired);
+        _spaceIdFocus.requestFocus();
+        return;
+      }
       _go(_PasswordStep.password);
       return;
     }
@@ -275,6 +280,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
 
   @override
   void dispose() {
+    _spaceIdFocus.dispose();
     _spaceId.dispose();
     _password.dispose();
     _confirm.dispose();
@@ -385,13 +391,20 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                   TextField(
                     key: ValueKey(key),
                     controller: controller,
+                    focusNode: _spaceIdFocus,
                     enabled: !_busy,
                     autocorrect: false,
                     enableSuggestions: false,
                     textInputAction: TextInputAction.done,
+                    onChanged: (v) {
+                      if (_error != null && v.trim().isNotEmpty) {
+                        setState(() => _error = null);
+                      }
+                    },
                     onSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       labelText: l.spacePasswordSpaceId,
+                      errorText: _error,
                     ),
                   )
                 else
@@ -412,7 +425,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                   l.flowAnonymousWarning,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              if (_error != null)
+              if (_error != null && !spaceId)
                 Text(
                   _error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -451,7 +464,28 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                           ? l.spacePasswordSkipHint
                           : l.spacePasswordRemember,
                     ),
-                    if (widget.recover)
+                    if (widget.recover) ...[
+                      const SizedBox(height: 12),
+                      SettingsSection(
+                        key: const ValueKey('space-recover-boundaries'),
+                        children: [
+                          SettingsRow(
+                            icon: Icons.sync_outlined,
+                            title: l.syncCoverageSummaryAutoTitle,
+                            description: l.syncCoverageSummaryAutoBody,
+                          ),
+                          SettingsRow(
+                            icon: Icons.login_outlined,
+                            title: l.syncCoverageSummaryReloginTitle,
+                            description: l.syncCoverageSummaryReloginBody,
+                          ),
+                          SettingsRow(
+                            icon: Icons.phonelink_lock_outlined,
+                            title: l.syncCoverageSummaryLocalTitle,
+                            description: l.syncCoverageSummaryLocalBody,
+                          ),
+                        ],
+                      ),
                       TextButton(
                         onPressed: _busy
                             ? null
@@ -466,6 +500,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                               },
                         child: Text(l.spacePasswordLegacyRecovery),
                       ),
+                    ],
                   ],
                 ),
             ],

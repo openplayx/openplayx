@@ -131,6 +131,7 @@ class SourceFormController extends ChangeNotifier {
     // DLNA validates the address live; the name hint follows the address.
     // S3 credential mode validates username/password live for canSave.
     address.addListener(_notify);
+    port.addListener(_notify);
     username.addListener(_notify);
     password.addListener(_notify);
   }
@@ -423,6 +424,16 @@ class SourceFormController extends ChangeNotifier {
       if (_remoteProxy != null && !proxies.any((p) => p.name == _remoteProxy))
         _remoteProxy!: null,
     };
+  }
+
+  bool get hasUnsupportedSmbPort {
+    if (_kind != SourceKind.smb) return false;
+    final portText = port.text.trim();
+    if (portText.isNotEmpty && portText != '445') return true;
+    final raw = address.text.trim();
+    if (raw.isEmpty) return false;
+    final uri = Uri.tryParse(raw.contains('://') ? raw : 'smb://$raw');
+    return uri != null && uri.hasPort && uri.port != 445;
   }
 
   bool get canSave =>

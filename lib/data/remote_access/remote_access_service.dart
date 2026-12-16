@@ -181,7 +181,8 @@ class RemoteAccessService {
     this.db, {
     RelaySubscription? subscription,
     RelaySubscription? spaceSubscription,
-  }) {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
     _emailAccount = subscription ?? RelaySubscription(db);
     _spaceAccount =
         spaceSubscription ?? RelaySubscription(db, namespace: 'sync_space');
@@ -191,6 +192,7 @@ class RemoteAccessService {
       if (_observedIdentity == identity) return;
       _observedIdentity = identity;
       platformProfile = null;
+      platformCheckedAt = null;
       ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
       _configureTransport();
       await onChanged?.call();
@@ -237,8 +239,10 @@ class RemoteAccessService {
     return '${transport.namespace}:${transport.syncSpaceId ?? transport.userId}';
   }
 
+  final DateTime Function() _now;
   RelayDeviceProfile? platformProfile;
   String? platformError;
+  DateTime? platformCheckedAt;
   Future<void> Function()? onChanged;
   Timer? _refreshTimer;
   Future<void>? _syncing;
@@ -474,6 +478,7 @@ class RemoteAccessService {
       if (!transport.signedIn) {
         platformProfile = null;
         platformError = null;
+        platformCheckedAt = null;
         _refreshTimer?.cancel();
         _refreshTimer = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
@@ -482,6 +487,7 @@ class RemoteAccessService {
       if (platformProfile != null &&
           platformProfile!.userId != account.syncSpaceId) {
         platformProfile = null;
+        platformCheckedAt = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
       }
       final next = await transport.fetchProfile();
@@ -499,6 +505,7 @@ class RemoteAccessService {
       }
       platformProfile = next;
       platformError = null;
+      platformCheckedAt = _now();
       ConfigurationDatabase.writeSetting(db, _namespace, 'profile', next.data);
     } catch (e) {
       platformError = e is RelayApiException ? e.code : 'profile_unavailable';
@@ -510,6 +517,7 @@ class RemoteAccessService {
                 'unauthorized',
               ].contains(e.code))) {
         platformProfile = null;
+        platformCheckedAt = null;
         ConfigurationDatabase.writeSetting(db, _namespace, 'profile', null);
         _refreshTimer?.cancel();
         _refreshTimer = null;

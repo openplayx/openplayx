@@ -196,6 +196,46 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                               ],
                                             ),
                                           ),
+                                          if (summary.resumes &&
+                                              target != null &&
+                                              _c.playable)
+                                            TvAction(
+                                              key: const ValueKey(
+                                                'tv-detail-play-from-beginning',
+                                              ),
+                                              label: l.detailPlayFromBeginning,
+                                              primary: true,
+                                              shape: const StadiumBorder(),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 22,
+                                                    vertical: 14,
+                                                  ),
+                                              onPressed: _busy
+                                                  ? null
+                                                  : () => _playMedia(
+                                                      target,
+                                                      startFromBeginning: true,
+                                                    ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    LucideIcons.rotateCcw,
+                                                    size: 22,
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Text(
+                                                    l.detailPlayFromBeginning,
+                                                    style: const TextStyle(
+                                                      fontSize: 19,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           if (versionLabel != null)
                                             TvAction(
                                               key: const ValueKey(

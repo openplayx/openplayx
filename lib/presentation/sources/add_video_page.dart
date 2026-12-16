@@ -304,6 +304,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                     widget.sources.visibleConfigs.any((c) => c.enabled))
                   SettingsSection(
                     title: l.homeSavedConnections,
+                    footer: l.savedConnectionIndexOnlyHelp,
                     children: [
                       for (final config in widget.sources.visibleConfigs.where(
                         (c) => c.enabled,
@@ -312,6 +313,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                           snapshotPage: 'scan-scope',
                           title: config.displayName,
                           leading: SourceKindIcon(config.kind),
+                          control: Text(l.chooseFolder),
                           chevron: true,
                           onTap: _busy ? null : () => _existing(config.id),
                         ),

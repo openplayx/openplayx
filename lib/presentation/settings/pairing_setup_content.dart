@@ -143,7 +143,7 @@ class PairingSetupContent extends StatelessWidget {
                         decoration: InputDecoration(
                           labelText: l.syncSpaceCode,
                           helperText: l.pairingCodeHint,
-                          helperMaxLines: 3,
+                          helperMaxLines: 4,
                         ),
                       ),
                       const SizedBox(height: 16),

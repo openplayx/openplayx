@@ -6,6 +6,14 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../../data/configuration/configuration_database.dart';
 import '../../../l10n/l10n.dart';
 
+/// User-facing status of a configured external service.
+enum ExternalServiceStatus {
+  available,
+  needsAuth,
+  connectionFailed,
+  unknown,
+}
+
 /// One user-configured external capability: an MCP server (Streamable HTTP)
 /// added from the AI page's 外部能力 → 配置.
 class ExternalService {
@@ -21,6 +29,7 @@ class ExternalService {
     this.toolDefs = const [],
     this.available = false,
     this.checkedAt,
+    this.lastErrorCode,
   });
 
   final String id;
@@ -48,6 +57,27 @@ class ExternalService {
   final bool available;
   final DateTime? checkedAt;
 
+  /// Machine-readable error code from the last failed check, or null when
+  /// available / never checked.
+  final String? lastErrorCode;
+
+  /// Derived status for UI badges and health mapping.
+  ExternalServiceStatus get status {
+    if (available) return ExternalServiceStatus.available;
+    return switch (lastErrorCode) {
+      'unauthorized' ||
+      'token_missing' ||
+      'external_unauthorized' => ExternalServiceStatus.needsAuth,
+      'timeout' ||
+      'unreachable' ||
+      'tls_failed' ||
+      'network_unavailable' ||
+      'external_timeout' ||
+      'external_unreachable' => ExternalServiceStatus.connectionFailed,
+      _ => ExternalServiceStatus.unknown,
+    };
+  }
+
   String get label => serverTitle.isNotEmpty ? serverTitle : serverName;
 
   /// Name to show. The web search preset keeps following the App language
@@ -68,6 +98,8 @@ class ExternalService {
     List<Map<String, dynamic>>? toolDefs,
     bool? available,
     DateTime? checkedAt,
+    String? lastErrorCode,
+    bool clearError = false,
   }) => ExternalService(
     id: id,
     name: name ?? this.name,
@@ -80,6 +112,7 @@ class ExternalService {
     toolDefs: toolDefs ?? this.toolDefs,
     available: available ?? this.available,
     checkedAt: checkedAt ?? this.checkedAt,
+    lastErrorCode: clearError ? null : (lastErrorCode ?? this.lastErrorCode),
   );
 
   Map<String, dynamic> toJson() => {
@@ -94,6 +127,7 @@ class ExternalService {
     'tool_defs': toolDefs,
     'available': available,
     'checked_at': checkedAt?.toUtc().toIso8601String(),
+    'last_error_code': lastErrorCode,
   };
 
   factory ExternalService.fromJson(Map<String, dynamic> j) => ExternalService(
@@ -111,6 +145,7 @@ class ExternalService {
     ],
     available: j['available'] as bool? ?? false,
     checkedAt: DateTime.tryParse(j['checked_at'] as String? ?? ''),
+    lastErrorCode: j['last_error_code'] as String?,
   );
 }
 
@@ -173,19 +208,21 @@ class ExternalServiceRegistry {
     ],
     available: r['available'] == 1,
     checkedAt: DateTime.tryParse(r['checked_at'] as String? ?? ''),
+    lastErrorCode: r['last_error_code'] as String?,
   );
 
   /// Inserts or updates by id; an update keeps the row's position.
   void _upsert(ExternalService s, {required int created}) => db.execute(
     '''INSERT INTO external_services (id,name,base_url,endpoint,server_name,
        server_title,version,tools_json,tool_defs_json,available,checked_at,
-       created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+       last_error_code,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(id) DO UPDATE SET name=excluded.name,
        base_url=excluded.base_url,endpoint=excluded.endpoint,
        server_name=excluded.server_name,server_title=excluded.server_title,
        version=excluded.version,tools_json=excluded.tools_json,
        tool_defs_json=excluded.tool_defs_json,available=excluded.available,
-       checked_at=excluded.checked_at''',
+       checked_at=excluded.checked_at,
+       last_error_code=excluded.last_error_code''',
     [
       s.id,
       s.name,
@@ -198,6 +235,7 @@ class ExternalServiceRegistry {
       jsonEncode(s.toolDefs),
       s.available ? 1 : 0,
       s.checkedAt?.toUtc().toIso8601String(),
+      s.lastErrorCode,
       created,
     ],
   );

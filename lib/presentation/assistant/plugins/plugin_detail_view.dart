@@ -186,8 +186,10 @@ class _PluginDetailViewState extends State<PluginDetailView> {
               i.configured
                   ? appStrings.statusConfigured
                   : appStrings.statusNotConfigured,
-              instanceAvailable(i)
+              i.state == PluginRuntimeState.ready
                   ? appStrings.statusAvailable
+                  : instanceAvailable(i)
+                  ? appStrings.statusConnectionUnverified
                   : appStrings.statusUnavailable,
               ?i.detail,
               if (i.busy) appStrings.plgInstanceBusy(i.playing, i.running),
@@ -257,11 +259,13 @@ class _PluginDetailViewState extends State<PluginDetailView> {
       title: appStrings.plgRuntime,
       children: [
         for (final i in s.instances)
-          if (i.savedRevision != null || i.busy || i.errorCode != null)
+          if (i.busy ||
+              i.pendingApply ||
+              (developer && (i.savedRevision != null || i.errorCode != null)))
             SettingsRow(
               title: i.name,
               description: [
-                if (i.savedRevision != null)
+                if (developer && i.savedRevision != null)
                   appStrings.plgRevisions(
                     '${i.savedRevision}',
                     i.appliedRevision == null
@@ -270,7 +274,8 @@ class _PluginDetailViewState extends State<PluginDetailView> {
                   ),
                 if (i.pendingApply) appStrings.plgPendingApply,
                 appStrings.plgActivity(i.playing, i.running),
-                if (i.errorCode != null) appStrings.plgLastError(i.errorCode!),
+                if (developer && i.errorCode != null)
+                  appStrings.plgLastError(i.errorCode!),
               ].join(' · '),
             ),
         SettingsRow(

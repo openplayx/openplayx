@@ -257,6 +257,7 @@ void main() {
                             ),
                             SnapshotPageLink(
                               id: 'inline-editor',
+                              state: SnapshotState.expanded,
                               open: () => setState(() => editorOpen = true),
                               restore: () => setState(() => editorOpen = false),
                               child: const Text('Editor link'),
@@ -309,6 +310,9 @@ void main() {
       expect(failures, isEmpty);
       expect(preparedFiles, newPage ? {'sample.mp4': 'test-fixture'} : isNull);
       expect(preparedAtShot, everyElement(newPage));
+      final editor = events.singleWhere((e) => e['name'] == 'inline-editor');
+      expect(editor['state'], 'expanded');
+      expect(editor['parent'], 'home');
       expect(
         transitions,
         unorderedEquals([

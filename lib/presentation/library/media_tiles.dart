@@ -254,6 +254,7 @@ class LibraryGridPage extends StatefulWidget {
     required this.tileBuilder,
     this.embedded = false,
     this.emptyLabel,
+    this.emptyState,
     this.landscape = false,
     this.posterQuery = false,
     this.contentType,
@@ -265,6 +266,7 @@ class LibraryGridPage extends StatefulWidget {
   final bool landscape, posterQuery;
   final bool embedded;
   final String? emptyLabel;
+  final Widget? emptyState;
   final String? contentType;
 
   @override
@@ -494,10 +496,12 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
           if (rows.isEmpty &&
               !_loading &&
               !_failed &&
-              widget.emptyLabel != null)
+              (widget.emptyState != null || widget.emptyLabel != null))
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: Text(widget.emptyLabel!)),
+              child: Center(
+                child: widget.emptyState ?? Text(widget.emptyLabel!),
+              ),
             ),
           if (_failed)
             SliverToBoxAdapter(

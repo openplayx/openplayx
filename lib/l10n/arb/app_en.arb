@@ -366,7 +366,7 @@
   "sourceReady": "Ready",
   "sourceConnectionFailed": "Connection failed",
   "sourceInitialized": "Ready to test connection",
-  "sourceSaved": "Saved · Applies on next access",
+  "sourceSaved": "Saved · Not yet verified",
   "credentialsNotRequired": "No credentials required",
   "credentialsUnverified": "Credentials saved · Not verified",
   "credentialsExpiring": "Token expires within 7 days",
@@ -745,10 +745,10 @@
   "detailViewAll": "View all",
   "detailScrollStart": "Back to start",
   "detailScrollEnd": "Jump to end",
-  "detailEpisodeCount": "{n} episodes",
+  "detailEpisodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
   "@detailEpisodeCount": {
     "placeholders": {
-      "n": {
+      "count": {
         "type": "int"
       }
     }
@@ -1267,7 +1267,7 @@
       }
     }
   },
-  "plgInstanceCount": "{count, plural, =1{1 instance} other{{count} instances}}",
+  "plgInstanceCount": "{count, plural, =1{1 connection} other{{count} connections}}",
   "@plgInstanceCount": {
     "placeholders": {
       "count": {
@@ -1278,7 +1278,7 @@
   "plgExternalHint": "Enter an address and token to detect and set up a service automatically",
   "plgExternalEmpty": "No external services yet",
   "extConfigureTitle": "Set up external capability",
-  "plgBuiltInHint": "{count} built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.",
+  "plgBuiltInHint": "{count} built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.",
   "@plgBuiltInHint": {
     "placeholders": {
       "count": {
@@ -1366,7 +1366,7 @@
   },
   "plgCapabilities": "Capabilities",
   "plgCapabilitiesFooter": "Only methods this plugin actually implements are listed.",
-  "plgInstancesTitle": "Instances ({count})",
+  "plgInstancesTitle": "Connections ({count})",
   "@plgInstancesTitle": {
     "placeholders": {
       "count": {
@@ -1385,7 +1385,7 @@
       }
     }
   },
-  "plgNoInstances": "No instances",
+  "plgNoInstances": "No connections",
   "plgOpenSettings": "Open settings",
   "plgManageSources": "Manage connections",
   "plgRuntime": "Status and diagnostics",
@@ -1547,7 +1547,7 @@
   "errServerAddressRequired": "Please enter the server address.",
   "errInvalidHost": "Enter a valid IP, host name or server address.",
   "errPortRange": "Port must be 1–65535.",
-  "errSmbPort": "SMB connections use port 445.",
+  "errSmbPort": "Only standard SMB port 445 is supported. Use an address without a custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.",
   "errPathDots": "The path cannot contain “.” or “..”.",
   "errSignInFailed": "Sign-in failed. Check the account and password, or authorize again.",
   "errAddressRedirected": "The address redirects. Enter the server's actual entry point.",
@@ -1684,7 +1684,7 @@
   "srcStatusReady": "Ready",
   "srcStatusFailed": "Connection failed",
   "srcStatusInitialized": "Ready to test connection",
-  "srcStatusSaved": "Saved · Applies on next access",
+  "srcStatusSaved": "Saved · Not yet verified",
   "errArtworkCacheLimit": "Unsupported image cache limit.",
   "errExtensions": "File extensions may contain only letters, digits, - and +, up to 256.",
   "errSourceDisabled": "The media source is disabled; its configuration is kept.",
@@ -1783,10 +1783,10 @@
       }
     }
   },
-  "plgNoInstanceAdded": "No instance added yet",
-  "plgAllInstancesDisabled": "All instances are disabled",
-  "plgInstanceFailing": "An instance failed to connect",
-  "plgSomeInstancesBlocked": "Some instances need attention",
+  "plgNoInstanceAdded": "No connection added yet",
+  "plgAllInstancesDisabled": "All connections are disabled",
+  "plgInstanceFailing": "A connection failed",
+  "plgSomeInstancesBlocked": "Some connections need attention",
   "plgNfoInstance": "Adjacent file rules",
   "plgNoTmdb": "This build does not include TMDB settings",
   "plgTmdbInstance": "TMDB settings",
@@ -2194,7 +2194,7 @@
   "sourceCategoryMediaServer": "Media servers",
   "sourceCategoryCloud": "Cloud storage",
   "sourceCategoryLocal": "Local storage",
-  "sourcePickerHelp": "Choose a source and a media folder. Videos appear on Home as they’re found.",
+  "sourcePickerHelp": "Choose a source and a media folder. Scanning only builds an index without downloading files, and videos appear on Home as they’re found.",
   "sourceChooseMediaFolder": "Choose media folder",
   "sourceAddFolderToLibrary": "Add folder to library",
   "sourceConnect": "Connect",
@@ -2553,7 +2553,7 @@
   "syncSpaceSavedKey": "I have saved the key",
   "syncSpaceRotateKey": "Replace recovery key",
   "syncSpaceRotateWarning": "The previous recovery key will stop working. Paired devices remain connected. Save the replacement key.",
-  "syncSpaceWaiting": "On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.",
+  "syncSpaceWaiting": "Ask an admin to open Sharing & Sync → Add a device on an existing device and scan or enter this code.",
   "syncSpaceExpires": "Valid for 5 minutes. No data is shared until an existing device approves.",
   "syncSpaceSafetyCode": "Safety code {code}",
   "@syncSpaceSafetyCode": {
@@ -2991,7 +2991,7 @@
   "pairingPrepare": "Prepare on the other device",
   "pairingConfirm": "Review before confirming",
   "pairingManual": "Enter a pairing code instead",
-  "pairingCodeHint": "Use the code shown on the other device. You can also paste its pairing link.",
+  "pairingCodeHint": "Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.",
   "pairingReview": "Next: review details",
   "pairingScanHint": "Scan the QR code shown on the other device. You will review the details before anything is added.",
   "billingPrivacyPolicy": "Privacy Policy",
@@ -3033,10 +3033,10 @@
   "flowAccountTitle": "Choose a login password",
   "flowAccountHint": "At least 12 characters, to sign in to your account.",
   "flowSyncTitle": "Sync your service passwords?",
-  "flowSyncHint": "Use your space password to unlock saved passwords on new devices.",
+  "flowSyncHint": "Used to recover this space and unlock saved service credentials on new devices—separate from your email login password.",
   "flowEnableSync": "Enable password sync",
   "flowNewTitle": "Choose a space password",
-  "flowNewHint": "Use at least 12 characters. You’ll need it on new devices.",
+  "flowNewHint": "At least 12 characters. Used for space recovery on new devices, separate from your email login password.",
   "flowConfirmTitle": "Enter it once more",
   "flowConfirmHint": "Enter your new space password again.",
   "flowUnlockTitle": "Unlock saved service passwords",
@@ -3083,8 +3083,8 @@
   "spaceConnectorMeaningHint": "Connects home services such as your NAS to this space.",
   "spaceRelayMeaning": "Relay provides the remote path",
   "spaceRelayMeaningHint": "Forwards connections between the app and Connector; the node is selected automatically.",
-  "spaceRemoteEmpty": "No Connector bound",
-  "spaceRemoteEmptyHint": "Install Connector on your home computer or NAS, then scan to bind it.",
+  "spaceRemoteEmpty": "No home device connected yet",
+  "spaceRemoteEmptyHint": "Follow the steps below to install and bind Connector on your home computer or NAS.",
   "spaceDiagramPhone": "Your phone",
   "spaceDiagramForward": "Remote forwarding",
   "spaceDiagramHome": "At home",
@@ -3125,7 +3125,13 @@
   "spaceRemoteConnectorStatus": "Connector status",
   "spaceRemoteNoRelayReport": "No Relay connection reported yet.",
   "spaceRemoteLastRelayReport": "Last Relay report {time}",
-  "@spaceRemoteLastRelayReport": {"placeholders": {"time": {"type": "String"}}},
+  "@spaceRemoteLastRelayReport": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "diagTitle": "Diagnostics",
   "diagHealth": "System health",
   "diagChecking": "Checking…",
@@ -3436,14 +3442,6 @@
   "plexSignedInAccount": "Signed-in Plex account",
   "plexConnectDisabledSignIn": "Sign in to your Plex account first to enable connecting.",
   "plexConnectDisabledSelectServer": "Select a Plex server above to enable connecting.",
-  "detailEpisodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
-  "@detailEpisodeCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "plUnmute": "Unmute",
   "plErrorNetworkTitle": "Network connection failed",
   "plErrorNetworkHint": "Check your network or server connection and try again.",
@@ -3483,8 +3481,8 @@
   "aiEnableCustomApi": "Enable custom API",
   "aiSettingsApplied": "Saved and active.",
   "statusBuiltInSupported": "Built-in",
-  "statusInstanceConfigured": "Instance configured",
-  "statusNoInstanceConfigured": "No instance",
+  "statusInstanceConfigured": "Connection configured",
+  "statusNoInstanceConfigured": "No connection",
   "statusCurrentlyAvailable": "Available now",
   "plgLocalModelNotInstalled": "Local model not installed",
   "plgInstallOrConfigure": "Install / Configure",
@@ -3582,5 +3580,95 @@
       }
     }
   },
-  "diagExternalServices": "Configured external services"
+  "diagExternalServices": "Configured external services",
+  "remotePlatformLoginOrRegister": "Sign in or register with email",
+  "remotePlatformNetworkRetry": "Network unavailable. Check your connection and try again.",
+  "syncSpaceExpiresIn": "Code expires in {remaining}. No data is shared until an existing device approves.",
+  "@syncSpaceExpiresIn": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSpaceExpiresFallback": "This pairing code is time-limited. No data is shared until an existing device approves.",
+  "welcomeSyncRecoveryTitle": "Resume space sync",
+  "welcomeSyncRecoveryAction": "Retry sync recovery",
+  "spacePasswordSpaceIdRequired": "Please enter the Space ID.",
+  "sourceVerifyAction": "Verify",
+  "sourceRepairAction": "Fix",
+  "browseFullPathTitle": "Full path",
+  "browseViewFullPath": "View full path",
+  "savedConnectionIndexOnlyHelp": "Select a saved connection to choose a folder. Scanning only builds an index and does not download or modify your files.",
+  "scanScopeCurrentTarget": "Target path: {path}",
+  "@scanScopeCurrentTarget": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "smbUnsupportedPortInline": "Only standard SMB port 445 is supported right now. Remove the custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.",
+  "remoteRelayLastCheck": "Relay status check",
+  "remoteRelayLastCheckedAt": "Last checked: {time}",
+  "@remoteRelayLastCheckedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteRelayNotChecked": "Not checked yet. Refresh to check Relay status.",
+  "remoteRelayUnconfigured": "Relay is not configured for this Space.",
+  "remoteRelayCheckFailed": "Check failed. Refresh to try again.",
+  "billingRelayRemaining": "{amount} GB remaining",
+  "@billingRelayRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSyncOfflineLocalEmpty": "Sync is unavailable right now. Your space stays connected—you can open a local video file to play.",
+  "librarySearchNoResultsHint": "Try a different keyword or clear the search to browse your library.",
+  "librarySearchClear": "Clear search",
+  "detailPlayFromBeginning": "Play from beginning",
+  "extDownloadConfirmTitle": "Confirm download task",
+  "extDownloadTargetVideo": "Target video",
+  "extDownloadSummary": "Task summary",
+  "extDownloadSubmit": "Start download",
+  "extDownloadCreateFailed": "Could not create download task. Check the settings and try again.",
+  "extStatusNeedsAuth": "Authorization required",
+  "extStatusConnectFailed": "Connection failed",
+  "extStatusUnknown": "Status unknown",
+  "extShowRawTools": "Show raw tool names and descriptions",
+  "extHideRawTools": "Hide raw tool list",
+  "detailViewAllSeasonEpisodes": "View all {count} in {season}",
+  "@detailViewAllSeasonEpisodes": {
+    "placeholders": {
+      "season": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiTestBeforeSaveHint": "You can test the connection first. Testing does not save automatically—tap Save to apply.",
+  "statusConnectionUnverified": "Connection unverified",
+  "diagSourceNotVerified": "Not verified yet · Tap Verify to check connection",
+  "diagSourceNotVerifiedRemote": "Not verified yet · Verified automatically on next access",
+  "diagSourceLastOk": "Last access succeeded · Not re-verified in this session",
+  "diagSourceLastFailed": "Last connection failed · Tap Verify to recheck",
+  "diagBatchVerifySummary": "Last batch check: {healthy} healthy, {issues} with issues",
+  "@diagBatchVerifySummary": {
+    "placeholders": {
+      "healthy": {
+        "type": "int"
+      },
+      "issues": {
+        "type": "int"
+      }
+    }
+  }
 }

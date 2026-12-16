@@ -132,6 +132,11 @@ class PluginSnapshot {
         PluginRuntimeState.validating,
         PluginRuntimeState.starting,
       }.contains(state);
+
+  /// Usable/configured, but live connection has not been verified yet.
+  bool get connectionUnverified =>
+      available && state != PluginRuntimeState.ready;
+
   int get enabledInstances => instances.where((i) => i.enabled).length;
   bool get busy => instances.any((i) => i.busy);
 }

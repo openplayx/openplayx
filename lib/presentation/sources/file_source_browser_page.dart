@@ -202,25 +202,91 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
     unawaited(_load());
   }
 
-  @override
-  Widget build(BuildContext context) => PopScope(
-    // Back goes up one folder first, then leaves the browser.
-    canPop: _folders.isEmpty,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && !_busy) _up();
-    },
-    child: AppPage(
-      pageContext: PageContextData(
-        pageType: 'file_source_browser',
-        entity: {'source_id': widget.sourceId},
-        state: {
-          'folderDepth': _folders.length,
-          'loading': _busy,
-          'visibleEntryCount': _entries.length,
-        },
+  String get _fullPath {
+    final connectionName = widget.manager.configs
+        .where((c) => c.id == widget.sourceId)
+        .firstOrNull
+        ?.displayName;
+    final rootPath = (widget.root?.id ?? '').trim();
+    final normalizedRoot = rootPath.replaceAll(RegExp(r'^/+|/+$'), '');
+    final parts = <String>[
+      if (connectionName != null &&
+          connectionName.isNotEmpty &&
+          connectionName != widget.title)
+        connectionName,
+      widget.title,
+      if (normalizedRoot.isNotEmpty)
+        ...normalizedRoot.split('/').where((s) => s.isNotEmpty),
+      for (final folder in _folders) folder.name,
+    ];
+    return parts.join(' / ');
+  }
+
+  Future<void> _showFullPathDialog() => showShadDialog<void>(
+    context: context,
+    builder: (dialogContext) => ShadDialog(
+      title: Text(l.browseFullPathTitle),
+      actions: [
+        ShadButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l.close),
+        ),
+      ],
+      child: SelectableText(
+        _fullPath,
+        key: const ValueKey('browser-full-path-text'),
       ),
-      title: Text(_folders.isEmpty ? widget.title : _folders.last.name),
-      body: Column(
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final leafTitle = _folders.isEmpty ? widget.title : _folders.last.name;
+    return PopScope(
+      // Back goes up one folder first, then leaves the browser.
+      canPop: _folders.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _up();
+      },
+      child: AppPage(
+        pageContext: PageContextData(
+          pageType: 'file_source_browser',
+          title: leafTitle,
+          entity: {'source_id': widget.sourceId},
+          state: {
+            'folderDepth': _folders.length,
+            'loading': _busy,
+            'visibleEntryCount': _entries.length,
+          },
+        ),
+        title: Tooltip(
+          message: l.browseViewFullPath,
+          child: InkWell(
+            key: const ValueKey('browser-title-path-trigger'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: _showFullPathDialog,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    leafTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Icon(
+                  AppIcons.info,
+                  size: 16,
+                  color: theme.colorScheme.mutedForeground,
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: Column(
         children: [
           if (_busy) ShadProgress(),
           if (_error != null)
@@ -295,4 +361,5 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
       ),
     ),
   );
+  }
 }

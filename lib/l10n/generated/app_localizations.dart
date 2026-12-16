@@ -1561,7 +1561,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved · Applies on next access'**
+  /// **'Saved · Not yet verified'**
   String get sourceSaved;
 
   /// No description provided for @credentialsNotRequired.
@@ -4656,7 +4656,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgInstanceCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 instance} other{{count} instances}}'**
+  /// **'{count, plural, =1{1 connection} other{{count} connections}}'**
   String plgInstanceCount(int count);
 
   /// No description provided for @plgExternalHint.
@@ -4680,7 +4680,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgBuiltInHint.
   ///
   /// In en, this message translates to:
-  /// **'{count} built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.'**
+  /// **'{count} built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.'**
   String plgBuiltInHint(int count);
 
   /// No description provided for @plgShowUnconfigured.
@@ -4854,7 +4854,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgInstancesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Instances ({count})'**
+  /// **'Connections ({count})'**
   String plgInstancesTitle(int count);
 
   /// No description provided for @plgInstanceBusy.
@@ -4866,7 +4866,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgNoInstances.
   ///
   /// In en, this message translates to:
-  /// **'No instances'**
+  /// **'No connections'**
   String get plgNoInstances;
 
   /// No description provided for @plgOpenSettings.
@@ -5364,7 +5364,7 @@ abstract class AppLocalizations {
   /// No description provided for @errSmbPort.
   ///
   /// In en, this message translates to:
-  /// **'SMB connections use port 445.'**
+  /// **'Only standard SMB port 445 is supported. Use an address without a custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.'**
   String get errSmbPort;
 
   /// No description provided for @errPathDots.
@@ -5838,7 +5838,7 @@ abstract class AppLocalizations {
   /// No description provided for @srcStatusSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved · Applies on next access'**
+  /// **'Saved · Not yet verified'**
   String get srcStatusSaved;
 
   /// No description provided for @errArtworkCacheLimit.
@@ -6390,25 +6390,25 @@ abstract class AppLocalizations {
   /// No description provided for @plgNoInstanceAdded.
   ///
   /// In en, this message translates to:
-  /// **'No instance added yet'**
+  /// **'No connection added yet'**
   String get plgNoInstanceAdded;
 
   /// No description provided for @plgAllInstancesDisabled.
   ///
   /// In en, this message translates to:
-  /// **'All instances are disabled'**
+  /// **'All connections are disabled'**
   String get plgAllInstancesDisabled;
 
   /// No description provided for @plgInstanceFailing.
   ///
   /// In en, this message translates to:
-  /// **'An instance failed to connect'**
+  /// **'A connection failed'**
   String get plgInstanceFailing;
 
   /// No description provided for @plgSomeInstancesBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Some instances need attention'**
+  /// **'Some connections need attention'**
   String get plgSomeInstancesBlocked;
 
   /// No description provided for @plgNfoInstance.
@@ -8184,7 +8184,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourcePickerHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choose a source and a media folder. Videos appear on Home as they’re found.'**
+  /// **'Choose a source and a media folder. Scanning only builds an index without downloading files, and videos appear on Home as they’re found.'**
   String get sourcePickerHelp;
 
   /// No description provided for @sourceChooseMediaFolder.
@@ -9966,7 +9966,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceWaiting.
   ///
   /// In en, this message translates to:
-  /// **'On an admin device, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code or enter the pairing code.'**
+  /// **'Ask an admin to open Sharing & Sync → Add a device on an existing device and scan or enter this code.'**
   String get syncSpaceWaiting;
 
   /// No description provided for @syncSpaceExpires.
@@ -11526,7 +11526,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Use the code shown on the other device. You can also paste its pairing link.'**
+  /// **'Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.'**
   String get pairingCodeHint;
 
   /// No description provided for @pairingReview.
@@ -11778,7 +11778,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSyncHint.
   ///
   /// In en, this message translates to:
-  /// **'Use your space password to unlock saved passwords on new devices.'**
+  /// **'Used to recover this space and unlock saved service credentials on new devices—separate from your email login password.'**
   String get flowSyncHint;
 
   /// No description provided for @flowEnableSync.
@@ -11796,7 +11796,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNewHint.
   ///
   /// In en, this message translates to:
-  /// **'Use at least 12 characters. You’ll need it on new devices.'**
+  /// **'At least 12 characters. Used for space recovery on new devices, separate from your email login password.'**
   String get flowNewHint;
 
   /// No description provided for @flowConfirmTitle.
@@ -12018,13 +12018,13 @@ abstract class AppLocalizations {
   /// No description provided for @spaceRemoteEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No Connector bound'**
+  /// **'No home device connected yet'**
   String get spaceRemoteEmpty;
 
   /// No description provided for @spaceRemoteEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Install Connector on your home computer or NAS, then scan to bind it.'**
+  /// **'Follow the steps below to install and bind Connector on your home computer or NAS.'**
   String get spaceRemoteEmptyHint;
 
   /// No description provided for @spaceDiagramPhone.
@@ -13494,13 +13494,13 @@ abstract class AppLocalizations {
   /// No description provided for @statusInstanceConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Instance configured'**
+  /// **'Connection configured'**
   String get statusInstanceConfigured;
 
   /// No description provided for @statusNoInstanceConfigured.
   ///
   /// In en, this message translates to:
-  /// **'No instance'**
+  /// **'No connection'**
   String get statusNoInstanceConfigured;
 
   /// No description provided for @statusCurrentlyAvailable.
@@ -13742,6 +13742,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Configured external services'**
   String get diagExternalServices;
+
+  /// No description provided for @remotePlatformLoginOrRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or register with email'**
+  String get remotePlatformLoginOrRegister;
+
+  /// No description provided for @remotePlatformNetworkRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Network unavailable. Check your connection and try again.'**
+  String get remotePlatformNetworkRetry;
+
+  /// No description provided for @syncSpaceExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Code expires in {remaining}. No data is shared until an existing device approves.'**
+  String syncSpaceExpiresIn(String remaining);
+
+  /// No description provided for @syncSpaceExpiresFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'This pairing code is time-limited. No data is shared until an existing device approves.'**
+  String get syncSpaceExpiresFallback;
+
+  /// No description provided for @welcomeSyncRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume space sync'**
+  String get welcomeSyncRecoveryTitle;
+
+  /// No description provided for @welcomeSyncRecoveryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sync recovery'**
+  String get welcomeSyncRecoveryAction;
+
+  /// No description provided for @spacePasswordSpaceIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the Space ID.'**
+  String get spacePasswordSpaceIdRequired;
+
+  /// No description provided for @sourceVerifyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get sourceVerifyAction;
+
+  /// No description provided for @sourceRepairAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get sourceRepairAction;
+
+  /// No description provided for @browseFullPathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full path'**
+  String get browseFullPathTitle;
+
+  /// No description provided for @browseViewFullPath.
+  ///
+  /// In en, this message translates to:
+  /// **'View full path'**
+  String get browseViewFullPath;
+
+  /// No description provided for @savedConnectionIndexOnlyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a saved connection to choose a folder. Scanning only builds an index and does not download or modify your files.'**
+  String get savedConnectionIndexOnlyHelp;
+
+  /// No description provided for @scanScopeCurrentTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target path: {path}'**
+  String scanScopeCurrentTarget(String path);
+
+  /// No description provided for @smbUnsupportedPortInline.
+  ///
+  /// In en, this message translates to:
+  /// **'Only standard SMB port 445 is supported right now. Remove the custom port, e.g. 192.168.1.10 or smb://192.168.1.10/Movies.'**
+  String get smbUnsupportedPortInline;
+
+  /// No description provided for @remoteRelayLastCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay status check'**
+  String get remoteRelayLastCheck;
+
+  /// No description provided for @remoteRelayLastCheckedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked: {time}'**
+  String remoteRelayLastCheckedAt(String time);
+
+  /// No description provided for @remoteRelayNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet. Refresh to check Relay status.'**
+  String get remoteRelayNotChecked;
+
+  /// No description provided for @remoteRelayUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay is not configured for this Space.'**
+  String get remoteRelayUnconfigured;
+
+  /// No description provided for @remoteRelayCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed. Refresh to try again.'**
+  String get remoteRelayCheckFailed;
+
+  /// No description provided for @billingRelayRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} GB remaining'**
+  String billingRelayRemaining(String amount);
+
+  /// No description provided for @homeSyncOfflineLocalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is unavailable right now. Your space stays connected—you can open a local video file to play.'**
+  String get homeSyncOfflineLocalEmpty;
+
+  /// No description provided for @librarySearchNoResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different keyword or clear the search to browse your library.'**
+  String get librarySearchNoResultsHint;
+
+  /// No description provided for @librarySearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get librarySearchClear;
+
+  /// No description provided for @detailPlayFromBeginning.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from beginning'**
+  String get detailPlayFromBeginning;
+
+  /// No description provided for @extDownloadConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm download task'**
+  String get extDownloadConfirmTitle;
+
+  /// No description provided for @extDownloadTargetVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Target video'**
+  String get extDownloadTargetVideo;
+
+  /// No description provided for @extDownloadSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Task summary'**
+  String get extDownloadSummary;
+
+  /// No description provided for @extDownloadSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Start download'**
+  String get extDownloadSubmit;
+
+  /// No description provided for @extDownloadCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create download task. Check the settings and try again.'**
+  String get extDownloadCreateFailed;
+
+  /// No description provided for @extStatusNeedsAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization required'**
+  String get extStatusNeedsAuth;
+
+  /// No description provided for @extStatusConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get extStatusConnectFailed;
+
+  /// No description provided for @extStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get extStatusUnknown;
+
+  /// No description provided for @extShowRawTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Show raw tool names and descriptions'**
+  String get extShowRawTools;
+
+  /// No description provided for @extHideRawTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide raw tool list'**
+  String get extHideRawTools;
+
+  /// No description provided for @detailViewAllSeasonEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'View all {count} in {season}'**
+  String detailViewAllSeasonEpisodes(String season, int count);
+
+  /// No description provided for @aiTestBeforeSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can test the connection first. Testing does not save automatically—tap Save to apply.'**
+  String get aiTestBeforeSaveHint;
+
+  /// No description provided for @statusConnectionUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection unverified'**
+  String get statusConnectionUnverified;
+
+  /// No description provided for @diagSourceNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet · Tap Verify to check connection'**
+  String get diagSourceNotVerified;
+
+  /// No description provided for @diagSourceNotVerifiedRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet · Verified automatically on next access'**
+  String get diagSourceNotVerifiedRemote;
+
+  /// No description provided for @diagSourceLastOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Last access succeeded · Not re-verified in this session'**
+  String get diagSourceLastOk;
+
+  /// No description provided for @diagSourceLastFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last connection failed · Tap Verify to recheck'**
+  String get diagSourceLastFailed;
+
+  /// No description provided for @diagBatchVerifySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Last batch check: {healthy} healthy, {issues} with issues'**
+  String diagBatchVerifySummary(int healthy, int issues);
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../assistant/conversation/conversation_coordinator.dart';
+import '../../../assistant/plugins/external/external_video_capabilities.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../state/ai_chat_part.dart';
@@ -16,11 +17,17 @@ class AiToolExecutionGroup extends StatelessWidget {
     required this.parts,
     required this.coordinator,
     this.onOpenMedia,
+    this.onCreateDownload,
+    this.onAddToLibrary,
+    this.videoCapabilities,
   });
 
   final List<AiChatPart> parts;
   final ConversationCoordinator coordinator;
   final OpenChatMedia? onOpenMedia;
+  final CreateExternalDownload? onCreateDownload;
+  final AddTransferToLibrary? onAddToLibrary;
+  final ExternalVideoCapabilities? videoCapabilities;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +36,9 @@ class AiToolExecutionGroup extends StatelessWidget {
       part: part,
       coordinator: coordinator,
       onOpenMedia: onOpenMedia,
+      onCreateDownload: onCreateDownload,
+      onAddToLibrary: onAddToLibrary,
+      videoCapabilities: videoCapabilities,
     );
     final colors = ShadTheme.of(context).colorScheme;
     final active = parts.any(

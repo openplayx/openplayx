@@ -103,10 +103,16 @@ class ExternalServiceSetup {
         uri.hasQuery ||
         uri.hasFragment ||
         (uri.path.isNotEmpty && uri.path != '/')) {
-      throw ExternalServiceException(appStrings.errExtRootAddress);
+      throw ExternalServiceException(
+        appStrings.errExtRootAddress,
+        code: 'invalid_url',
+      );
     }
     if (uri.scheme == 'http' && !isLanHost(uri.host)) {
-      throw ExternalServiceException(appStrings.errExtHttpsRequired);
+      throw ExternalServiceException(
+        appStrings.errExtHttpsRequired,
+        code: 'https_required',
+      );
     }
     return uri.replace(path: '');
   }
@@ -115,7 +121,10 @@ class ExternalServiceSetup {
     final base = normalize(rawUrl);
     final secret = token.trim();
     if (secret.isEmpty) {
-      throw ExternalServiceException(appStrings.errExtTokenRequired);
+      throw ExternalServiceException(
+        appStrings.errExtTokenRequired,
+        code: 'token_missing',
+      );
     }
     return _probe(base, [
       for (final p in _paths) base.replace(path: p),
@@ -130,11 +139,14 @@ class ExternalServiceSetup {
     final connector = ConnectorMcpServices.current;
     final entry = connector?.entryFor(service.id);
     if (connector == null || entry == null) {
-      throw ExternalServiceException(appStrings.extRemoved);
+      throw ExternalServiceException(appStrings.extRemoved, code: 'removed');
     }
     // Use either a decrypted shared token or one entered on this device.
     if (token.trim().isEmpty) {
-      throw ExternalServiceException(appStrings.errExtConnectorKeyMissing);
+      throw ExternalServiceException(
+        appStrings.errExtConnectorKeyMissing,
+        code: 'token_missing',
+      );
     }
     final ConnectorMcpRoute route;
     try {
@@ -144,6 +156,7 @@ class ExternalServiceSetup {
         e.code == 'unreachable'
             ? _unreachable(e.message)
             : appStrings.extRemoved,
+        code: e.code == 'unreachable' ? 'unreachable' : 'removed',
       );
     }
     try {
@@ -156,7 +169,10 @@ class ExternalServiceSetup {
     } on PluginException catch (e) {
       // Raised by the route itself while connecting (network policy, a
       // Relay that refused the session).
-      throw ExternalServiceException(_unreachable(e.message));
+      throw ExternalServiceException(
+        _unreachable(e.message),
+        code: 'unreachable',
+      );
     } finally {
       route.close();
     }
@@ -282,6 +298,7 @@ class ExternalServiceSetup {
       toolDefs: probe.toolDefs,
       available: true,
       checkedAt: DateTime.now(),
+      lastErrorCode: null,
     );
     await registry.save(service, token: token);
     return service;
@@ -294,7 +311,10 @@ class ExternalServiceSetup {
   }) async {
     final token = key.trim();
     if (provider.needsKey && token.isEmpty) {
-      throw ExternalServiceException(appStrings.errExtTokenRequired);
+      throw ExternalServiceException(
+        appStrings.errExtTokenRequired,
+        code: 'token_missing',
+      );
     }
     await _verifyOfficial(provider, token);
     if (active != null && !active()) throw const ToolFailure('cancelled');
@@ -311,14 +331,17 @@ class ExternalServiceSetup {
     try {
       await official.verify(provider, token);
     } on ToolFailure catch (e) {
-      throw ExternalServiceException(switch (e.code) {
-        'external_timeout' => appStrings.errExtTimeout,
-        'external_unreachable' => appStrings.errExtUnreachable,
-        'external_unauthorized' => appStrings.errExtTokenInvalid,
-        'quota_exceeded' => appStrings.extOfficialQuota,
-        'external_response_too_large' => appStrings.errExtTooLarge,
-        _ => appStrings.errExtError(e.code),
-      });
+      throw ExternalServiceException(
+        switch (e.code) {
+          'external_timeout' => appStrings.errExtTimeout,
+          'external_unreachable' => appStrings.errExtUnreachable,
+          'external_unauthorized' => appStrings.errExtTokenInvalid,
+          'quota_exceeded' => appStrings.extOfficialQuota,
+          'external_response_too_large' => appStrings.errExtTooLarge,
+          _ => appStrings.errExtError(e.code),
+        },
+        code: e.code,
+      );
     }
   }
 
@@ -334,11 +357,15 @@ class ExternalServiceSetup {
       error = e;
     }
     final current = registry.get(service.id);
-    if (current == null) throw ExternalServiceException(appStrings.extRemoved);
+    if (current == null) {
+      throw ExternalServiceException(appStrings.extRemoved, code: 'removed');
+    }
     if (current.checkedAt != service.checkedAt) return current;
     final next = current.copyWith(
       available: error == null,
       checkedAt: DateTime.now(),
+      lastErrorCode: error?.code,
+      clearError: error == null,
     );
     if (provider.needsKey) {
       await registry.saveForSession(next, token);
@@ -367,12 +394,17 @@ class ExternalServiceSetup {
         toolDefs: probe.toolDefs,
         available: true,
         checkedAt: DateTime.now(),
+        clearError: true,
       );
       await registry.save(next);
       return next;
-    } on ExternalServiceException {
+    } on ExternalServiceException catch (e) {
       await registry.save(
-        service.copyWith(available: false, checkedAt: DateTime.now()),
+        service.copyWith(
+          available: false,
+          checkedAt: DateTime.now(),
+          lastErrorCode: e.code,
+        ),
       );
       rethrow;
     }

@@ -31,6 +31,7 @@ import 'hidden_connector_sources.dart';
 import '../../data/remote_access/discovered_source.dart';
 import '../../data/remote_access/remote_config.dart';
 import '../settings/account_sync_page.dart';
+import '../settings/app_theme_controller.dart';
 import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_list_widgets.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -303,6 +304,7 @@ class _SourcePageState extends State<SourcePage> {
 
   bool _syncing = false;
   bool _connectorCollapsed = false;
+  final Set<String> _verifying = <String>{};
   List<SourceConfig> get _visible => widget.manager.visibleConfigs;
 
   /// Remote access is optional: connector UI appears only while platform
@@ -565,6 +567,64 @@ class _SourcePageState extends State<SourcePage> {
     _controller.browse(source);
   }
 
+  Future<void> _verify(SourceConfig source) async {
+    if (_verifying.contains(source.id)) return;
+    setState(() => _verifying.add(source.id));
+    try {
+      await widget.manager.testConnection(source.id);
+    } catch (error) {
+      if (mounted) {
+        showAppToast(
+          context,
+          error is PluginException ? error.message : l.sourceConnectionFailed,
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        await _load();
+        if (mounted) {
+          setState(() => _verifying.remove(source.id));
+        }
+      }
+    }
+  }
+
+  String _browseFullPath(SourceConfig source) {
+    final rawRoot = source.kind == SourceKind.local
+        ? source.address.trim()
+        : source.rootPath.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    final parts = <String>[
+      source.displayName,
+      if (source.kind == SourceKind.local &&
+          rawRoot.isNotEmpty &&
+          rawRoot != source.displayName)
+        rawRoot
+      else if (source.kind != SourceKind.local && rawRoot.isNotEmpty)
+        ...rawRoot.split('/').where((s) => s.isNotEmpty),
+      for (final entry in _state.path) entry.name,
+    ];
+    return parts.join(' / ');
+  }
+
+  Future<void> _showBrowseFullPathDialog(SourceConfig source) =>
+      showShadDialog<void>(
+        context: context,
+        builder: (dialogContext) => ShadDialog(
+          title: Text(l.browseFullPathTitle),
+          actions: [
+            ShadButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l.close),
+            ),
+          ],
+          child: SelectableText(
+            _browseFullPath(source),
+            key: const ValueKey('browser-full-path-text'),
+          ),
+        ),
+      );
+
   /// A lightweight expandable group, with independent parent/child actions.
   Widget _connectionGroup(SourceConfig source) {
     final theme = ShadTheme.of(context);
@@ -586,17 +646,53 @@ class _SourcePageState extends State<SourcePage> {
         scannable.isNotEmpty;
     final discovered = widget.manager.discoveredFor(source);
     final localPath = widget.manager.connectionUsesLocal(source.id);
+    final appStatus = widget.manager.applicationStatus(source.id);
+    final authorization = widget.manager
+        .credentialStatus(source.id)
+        .authorization;
+    final statusKind = SourcePresentation.statusKind(
+      appStatus,
+      authorization,
+      discoveredStatus: discovered?.status,
+      localPath: localPath,
+    );
+    final statusColor = SourcePresentation.statusColor(context, statusKind);
     final status = discovered?.status == 'removed'
         ? l.connectorSourceRemoved
         : discovered?.status == 'disabled'
         ? l.connectorSourceDisabled
         : localPath != null
         ? (localPath ? l.connectorSourceLan : l.connectorSourceRemote)
-        : SourcePresentation.summary(
-            l,
-            widget.manager.applicationStatus(source.id),
-            widget.manager.credentialStatus(source.id).authorization,
-          );
+        : SourcePresentation.summary(l, appStatus, authorization);
+    final verifying = _verifying.contains(source.id);
+    final Widget? inlineAction =
+        statusKind == SourceStatusKind.awaitingVerification && source.enabled
+        ? ShadButton.outline(
+            key: ValueKey('source-verify-${source.id}'),
+            size: ShadButtonSize.sm,
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            enabled: !_busy && !verifying,
+            onPressed: _busy || verifying ? null : () => _verify(source),
+            child: verifying
+                ? const SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.sourceVerifyAction),
+          )
+        : statusKind == SourceStatusKind.offline &&
+              (discovered == null || discovered.enabled)
+        ? ShadButton.outline(
+            key: ValueKey('source-repair-${source.id}'),
+            size: ShadButtonSize.sm,
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            enabled: !_busy,
+            onPressed: _busy ? null : () => _edit(source),
+            child: Text(l.sourceRepairAction),
+          )
+        : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
@@ -612,19 +708,28 @@ class _SourcePageState extends State<SourcePage> {
               '${discovered == null ? '' : ' · ${discovered.connectorName}'}'
               '${files == null ? '' : ' · ${l.sourceFileCount(bindings.length)}'}',
             ),
-            status: Text(
-              status,
-              key: ValueKey('source-status-${source.id}'),
-              style: theme.textTheme.muted.copyWith(
-                color:
-                    SourcePresentation.needsAttention(
-                      widget.manager.applicationStatus(source.id),
-                      widget.manager.credentialStatus(source.id).authorization,
-                    )
-                    ? theme.colorScheme.destructive
-                    : theme.colorScheme.mutedForeground,
-              ),
+            status: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  SourcePresentation.statusIcon(statusKind),
+                  key: ValueKey('source-status-icon-${source.id}'),
+                  size: 14,
+                  color: statusColor,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    status,
+                    key: ValueKey('source-status-${source.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.muted.copyWith(color: statusColor),
+                  ),
+                ),
+              ],
             ),
+            trailingAction: inlineAction,
             onTap: () => _controller.setExpanded(source.id, !expanded),
             actions: SourceActionsMenu(
               key: ValueKey('source-menu-${source.id}'),
@@ -777,15 +882,23 @@ class _SourcePageState extends State<SourcePage> {
     );
   }
 
-  Widget _buildPage(BuildContext context) => PopScope(
-    canPop: _source == null && !(_files?.scanning ?? false),
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && _source != null && !_busy) _back();
-    },
-    child: AppPage(
-      pageContext: const PageContextData(pageType: 'sources'),
-      trailing: [if (_source == null) _addSourceButton()],
-      body: Column(
+  Widget _buildPage(BuildContext context) {
+    final browsingSource = _source;
+    final leafTitle = _state.path.isNotEmpty
+        ? _state.path.last.name
+        : browsingSource?.displayName ?? l.sources;
+    return PopScope(
+      canPop: _source == null && !(_files?.scanning ?? false),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _source != null && !_busy) _back();
+      },
+      child: AppPage(
+        pageContext: PageContextData(
+          pageType: 'sources',
+          title: browsingSource != null ? leafTitle : null,
+        ),
+        trailing: [if (_source == null) _addSourceButton()],
+        body: Column(
         children: [
           ...[
             if (_source != null)
@@ -809,7 +922,10 @@ class _SourcePageState extends State<SourcePage> {
               ContentRow(
                 leading: Icon(AppIcons.warning),
                 title: Text(issue.message),
-                subtitle: Text(issue.instanceId),
+                subtitle:
+                    (AppAppearance.maybeOf(context)?.developerMode ?? false)
+                    ? Text(issue.instanceId)
+                    : null,
               ),
             if (_error != null)
               Padding(
@@ -910,11 +1026,35 @@ class _SourcePageState extends State<SourcePage> {
           ],
         ],
       ),
-      title: Text(
-        _state.path.isNotEmpty
-            ? _state.path.last.name
-            : _source?.displayName ?? l.sources,
-      ),
+      title: browsingSource == null
+          ? Text(l.sources)
+          : Tooltip(
+              message: l.browseViewFullPath,
+              child: InkWell(
+                key: const ValueKey('browser-title-path-trigger'),
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _showBrowseFullPathDialog(browsingSource),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        leafTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Icon(
+                      AppIcons.info,
+                      size: 16,
+                      color: ShadTheme.of(context).colorScheme.mutedForeground,
+                    ),
+                  ],
+                ),
+              ),
+            ),
     ),
   );
+  }
 }

@@ -214,6 +214,7 @@ class PlayerWindows {
                 'instance': selection.ref!.instanceId,
                 'id': selection.ref!.id,
               },
+            if (selection.startFromBeginning) 'startFromBeginning': true,
           }),
         ),
       );
@@ -373,6 +374,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
       ref: ref == null
           ? null
           : ResourceRef(ref['instance'] as String, ref['id'] as String),
+      startFromBeginning: request['startFromBeginning'] == true,
     );
     final window = await WindowController.fromCurrentEngine();
     await window.setWindowMethodHandler((call) async {

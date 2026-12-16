@@ -3,6 +3,24 @@ part of 'player_page.dart';
 /// Panel contents shared by the desktop popovers/side panel and the mobile
 /// sheets (design §5): the same functions, different containers.
 extension _PlayerPanels on PlayerPageState {
+  String _currentSubtitleValue() {
+    if (_subtitleState.isOff) return l.subtitleOff;
+    final selected = _subtitleState.selected;
+    if (selected != null) return _subtitleName(selected);
+    return l.subtitleOff;
+  }
+
+  String _currentAudioValue() {
+    final current = _audioState.current;
+    if (current != null) {
+      final track = _audioState.tracks
+          .where((t) => t.id == current)
+          .firstOrNull;
+      if (track != null) return _audioName(track);
+    }
+    return l.noAudioTracks;
+  }
+
   /// One capability-aware feature menu for every device. Layouts only decide
   /// whether speed/sleep are already exposed as compact quick actions.
   Widget _playbackSettingsContent({bool includeQuickActions = true}) => Column(
@@ -30,8 +48,10 @@ extension _PlayerPanels on PlayerPageState {
       ],
       PlayerSectionLabel(l.plMenuPlayback),
       PlayerMenuRow(
+        key: const Key('playback-menu-subtitles'),
         icon: AppIcons.captions,
         label: l.subtitleTrack,
+        value: _currentSubtitleValue(),
         chevron: true,
         height: 44,
         enabled: _enabled,
@@ -67,8 +87,10 @@ extension _PlayerPanels on PlayerPageState {
       ),
       PlayerSectionLabel(l.plPictureAndSound),
       PlayerMenuRow(
+        key: const Key('playback-menu-audio'),
         icon: AppIcons.audio,
         label: l.audioTrack,
+        value: _currentAudioValue(),
         chevron: true,
         height: 44,
         enabled: _enabled,

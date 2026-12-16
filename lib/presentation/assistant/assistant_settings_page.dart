@@ -3,10 +3,13 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../assistant/conversation/assistant_store.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/forms/settings_text_input.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../shared/foundations/tokens/app_semantic_colors.dart';
+import '../shared/foundations/tokens/app_spacing.dart';
 import 'controllers/model_config_controller.dart';
 import 'widgets/ai_failure_message.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -42,7 +45,35 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
     probe: widget.probe,
   )..addListener(_changed);
 
+  bool _snapshotPreviewActive = false;
+  bool? _snapshotPrevUsePlatform;
+  ModelConfigResult? _snapshotPrevResult;
+
   void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  void _openTestedUnsavedPreview() {
+    _snapshotPrevUsePlatform = _c.usePlatform;
+    _snapshotPrevResult = _c.result;
+    _c.setUsePlatform(false);
+    _c.setSnapshotPreviewResult(
+      const ModelConfigResult(ModelConfigOutcome.connectionOk),
+    );
+    setState(() => _snapshotPreviewActive = true);
+  }
+
+  void _closeTestedUnsavedPreview() {
+    if (!_snapshotPreviewActive) return;
+    final prevUsePlatform = _snapshotPrevUsePlatform;
+    final prevResult = _snapshotPrevResult;
+    _snapshotPreviewActive = false;
+    _snapshotPrevUsePlatform = null;
+    _snapshotPrevResult = null;
+    if (prevUsePlatform != null) {
+      _c.setUsePlatform(prevUsePlatform);
+    }
+    _c.setSnapshotPreviewResult(prevResult);
     if (mounted) setState(() {});
   }
 
@@ -105,7 +136,13 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
       );
     }
 
-    return Column(
+    final testedUnsaved =
+        _c.result?.outcome == ModelConfigOutcome.connectionOk ||
+        _c.result?.outcome == ModelConfigOutcome.connectionOkNoTools;
+    final semantic = AppSemanticColors.of(context);
+    final theme = ShadTheme.of(context);
+
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ShadTabs<bool>(
@@ -167,12 +204,65 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
               ),
             ],
           ),
+        if (!_c.usePlatform)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              l.aiTestBeforeSaveHint,
+              style: theme.textTheme.muted,
+            ),
+          ),
+        if (testedUnsaved)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Semantics(
+              liveRegion: true,
+              child: Container(
+                key: const ValueKey('ai-model-tested-unsaved-banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: semantic.warningSurface,
+                  borderRadius: BorderRadius.circular(AppSpacing.sm),
+                  border: Border.all(
+                    color: semantic.warning.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: semantic.warning,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        _message(_c.result!, l),
+                        style: theme.textTheme.small.copyWith(
+                          color: semantic.warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         FormActions(
+          secondaryFirstOnCompact: true,
           status: switch (_c.task) {
             ModelConfigTask.testing => FormStatus.busy(l.aiCheckingConnection),
             ModelConfigTask.saving => FormStatus.busy(l.saving),
             null => switch (_c.result) {
               null => FormStatus.idle,
+              _ when testedUnsaved => FormStatus.idle,
               final r => FormStatus.result(_message(r, l), failed: !r.ok),
             },
           },
@@ -194,6 +284,18 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
           ],
         ),
       ],
+    );
+    if (!snapshotTourRequested) return content;
+    return SnapshotPageLink(
+      id: 'ai-model-tested-unsaved',
+      state: SnapshotState.expanded,
+      open: _snapshotPreviewActive || _busy ? null : _openTestedUnsavedPreview,
+      child: SnapshotPageContent(
+        id: 'ai-model-tested-unsaved',
+        active: _snapshotPreviewActive,
+        close: _closeTestedUnsavedPreview,
+        child: content,
+      ),
     );
   }
 }

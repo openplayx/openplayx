@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../../data/diagnostics/diagnostics_bootstrap.dart';
+import '../playback_launcher.dart';
 import '../smart_playlist.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/files/local_media_picker.dart';
@@ -321,9 +322,14 @@ class PlayerController extends ChangeNotifier {
         MediaInputProblem.protectedAudio => PlayerError.protectedAudio,
       };
     }
+    if (error is MediaUnavailable) {
+      return PlayerError.notFound;
+    }
     if (error is PluginException) {
       return switch (error.code) {
         'networkUnavailable' ||
+        'remoteUnavailable' ||
+        'localIdentityUnavailable' ||
         'timeout' ||
         'rateLimited' ||
         'offline' => PlayerError.network,
@@ -581,6 +587,7 @@ class PlayerController extends ChangeNotifier {
           selection.name,
           localPath: localPath,
           entry: selection.entry,
+          startFromBeginning: selection.startFromBeginning,
         ),
       );
     }

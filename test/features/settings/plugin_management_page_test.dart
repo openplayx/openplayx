@@ -133,7 +133,7 @@ void main() {
     await openGroup(tester, 'builtIn');
     expect(find.byKey(const ValueKey('plugin-search')), findsNothing);
     expect(find.byKey(const ValueKey('plugin-row-source.smb')), findsOneWidget);
-    expect(find.textContaining(' 个实例'), findsWidgets);
+    expect(find.textContaining(' 个连接'), findsWidgets);
     expect(
       find.byKey(const ValueKey('assistant-advanced-settings')),
       findsNothing,
@@ -177,6 +177,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('external-service-ext-1')));
     await tester.pump();
     expect(find.text('工具（2 个）'), findsOneWidget);
+    expect(find.text('start_download'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('external-tools-toggle')));
+    await tester.pump();
     expect(find.text('start_download'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('external-remove')));
     await tester.pumpAndSettle();
@@ -273,8 +276,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('plugin-row-source.smb')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('plugin-overview')), findsOneWidget);
-    // Instances are listed with a count; nothing can be added here.
-    expect(find.text('实例（2 个）'), findsOneWidget);
+    // Connections are listed with a count; nothing can be added here.
+    expect(find.text('连接（2 个）'), findsOneWidget);
     expect(find.byKey(const ValueKey('plugin-add-instance')), findsNothing);
     expect(find.text('添加实例'), findsNothing);
   });
@@ -351,7 +354,7 @@ void main() {
     expect(find.byKey(const ValueKey('plugin-overview')), findsOneWidget);
     expect(find.byKey(const ValueKey('plugin-ai')), findsNothing);
     expect(find.byKey(const ValueKey('plugin-permissions')), findsNothing);
-    expect(find.textContaining('已配置 · 可用'), findsWidgets);
+    expect(find.textContaining('已配置 · 连接待验证'), findsWidgets);
   });
 
   testWidgets('LLM page is the model settings form', (tester) async {

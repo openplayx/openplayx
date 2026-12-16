@@ -143,7 +143,7 @@ class _WelcomePageState extends State<WelcomePage> {
           ),
           const SizedBox(height: 20),
           Text(
-            l.welcome,
+            recovering ? l.welcomeSyncRecoveryTitle : l.welcome,
             style: theme.textTheme.h2,
             textAlign: TextAlign.center,
           ),
@@ -160,7 +160,7 @@ class _WelcomePageState extends State<WelcomePage> {
               onPressed: _busy
                   ? null
                   : () => _run(() async => true, joinedSpace: true),
-              child: Text(l.syncNow),
+              child: Text(l.welcomeSyncRecoveryAction),
             ),
             const SizedBox(height: 12),
             ShadButton.ghost(

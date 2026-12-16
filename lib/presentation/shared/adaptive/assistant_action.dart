@@ -37,7 +37,7 @@ class AssistantAction extends InheritedWidget {
 
 /// The assistant button for the nearest [AssistantAction]; empty without one.
 class AssistantButton extends StatelessWidget {
-  const AssistantButton({super.key, this.size = 40, this.builder});
+  const AssistantButton({super.key, this.size = 44, this.builder});
 
   final double size;
 

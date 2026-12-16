@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/remote_access/remote_access_service.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -72,10 +73,31 @@ class _ConnectorConnectionDetailsState
     return '$name · ${results[id] == null ? l.remoteNodeUnreachable : l.remoteNodeLatency(results[id]!)}';
   }
 
+  String _formatCheckTime(BuildContext context, DateTime value) {
+    final time = value.toLocal();
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final date = time.year == DateTime.now().year
+        ? DateFormat.MMMd(locale)
+        : DateFormat.yMMMd(locale);
+    return '${date.format(time)} ${DateFormat.Hm(locale).format(time)}';
+  }
+
   List<Widget> _platform(AppLocalizations l) {
     final service = _service!;
     final profile = service.platformProfile;
     final active = service.activeNode;
+    final String lastCheckDescription;
+    if (!service.account.signedIn) {
+      lastCheckDescription = l.remoteRelayUnconfigured;
+    } else if (service.platformError != null) {
+      lastCheckDescription = l.remoteRelayCheckFailed;
+    } else if (service.platformCheckedAt case final checkedAt?) {
+      lastCheckDescription = l.remoteRelayLastCheckedAt(
+        _formatCheckTime(context, checkedAt),
+      );
+    } else {
+      lastCheckDescription = l.remoteRelayNotChecked;
+    }
     return [
       if (service.account.signedIn) ...[
         if (profile == null) SettingsRow(title: l.remotePlatformNotLoaded),
@@ -93,6 +115,11 @@ class _ConnectorConnectionDetailsState
                 '${_nodeLabel(active, l)} · ${service.followsConnector ? l.remotePlatformAutomatic : l.remotePlatformNodeUnavailable}',
           ),
       ],
+      SettingsRow(
+        key: const ValueKey('relay-last-check'),
+        title: l.remoteRelayLastCheck,
+        description: lastCheckDescription,
+      ),
       if (service.platformError != null)
         SettingsRow(
           title: l.remotePlatformRequestFailed(service.platformError!),

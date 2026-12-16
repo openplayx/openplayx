@@ -136,16 +136,13 @@ Future<HealthReading> probeExternalHealth({
           OfficialProvider.forService(service.id) != null ||
           checks.length >= 3) {
         skipped++;
+        final evidence = _skippedServiceEvidence(service);
         staticItems.add(
           ExternalServiceHealthItem(
             id: 'ext:${service.id}',
             name: service.displayName,
-            status: service.available
-                ? HealthStatus.unknown
-                : HealthStatus.attention,
-            evidence: service.available
-                ? HealthEvidence.unchecked
-                : HealthEvidence.checkFailed,
+            status: evidence.status,
+            evidence: evidence,
             pluginId: 'ext:${service.id}',
             serviceId: service.id,
           ),
@@ -179,9 +176,11 @@ Future<HealthReading> probeExternalHealth({
                 (result) => result == HealthEvidence.externalVerified,
               )
           ? HealthEvidence.externalVerified
-          : results.contains(HealthEvidence.networkUnavailable)
+          : allItems.any(
+              (item) => item.evidence == HealthEvidence.networkUnavailable,
+            )
           ? HealthEvidence.networkUnavailable
-          : results.contains(HealthEvidence.timedOut)
+          : allItems.any((item) => item.evidence == HealthEvidence.timedOut)
           ? HealthEvidence.timedOut
           : HealthEvidence.unchecked);
   return HealthReading(
@@ -193,11 +192,31 @@ Future<HealthReading> probeExternalHealth({
   );
 }
 
+HealthEvidence _skippedServiceEvidence(ExternalService service) =>
+    switch (service.status) {
+      ExternalServiceStatus.available => HealthEvidence.unchecked,
+      ExternalServiceStatus.needsAuth => HealthEvidence.accessDenied,
+      ExternalServiceStatus.connectionFailed =>
+        service.lastErrorCode == 'timeout' ||
+                service.lastErrorCode == 'external_timeout'
+            ? HealthEvidence.timedOut
+            : HealthEvidence.networkUnavailable,
+      ExternalServiceStatus.unknown => HealthEvidence.unchecked,
+    };
+
 HealthEvidence classifyExternalError(Object error) => switch (error) {
-  ExternalServiceException(code: 'unauthorized') => HealthEvidence.accessDenied,
-  ExternalServiceException(code: 'timeout') ||
+  ExternalServiceException(
+    code: 'unauthorized' || 'token_missing' || 'external_unauthorized',
+  ) =>
+    HealthEvidence.accessDenied,
+  ExternalServiceException(code: 'timeout' || 'external_timeout') ||
   TimeoutException() => HealthEvidence.timedOut,
-  ExternalServiceException(code: 'unreachable' || 'tls_failed') ||
+  ExternalServiceException(
+    code: 'unreachable' ||
+        'tls_failed' ||
+        'network_unavailable' ||
+        'external_unreachable',
+  ) ||
   SocketException() ||
   HttpException() ||
   HandshakeException() => HealthEvidence.networkUnavailable,

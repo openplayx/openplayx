@@ -1,9 +1,54 @@
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
 import '../../data/configuration/source_credential_broker.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/foundations/icons/app_icons.dart';
+import '../shared/foundations/tokens/app_semantic_colors.dart';
+
+enum SourceStatusKind { ready, awaitingVerification, offline, disabled }
 
 /// Host-owned status translations; source services stay independent of Widgets.
 abstract final class SourcePresentation {
+  static SourceStatusKind statusKind(
+    SourceApplicationStatus application,
+    SourceAuthorization authorization, {
+    String? discoveredStatus,
+    bool? localPath,
+  }) {
+    if (discoveredStatus == 'removed') return SourceStatusKind.offline;
+    if (discoveredStatus == 'disabled' ||
+        application == SourceApplicationStatus.disabled) {
+      return SourceStatusKind.disabled;
+    }
+    if (needsAttention(application, authorization)) {
+      return SourceStatusKind.offline;
+    }
+    if (localPath != null || application == SourceApplicationStatus.ready) {
+      return SourceStatusKind.ready;
+    }
+    return SourceStatusKind.awaitingVerification;
+  }
+
+  static IconData statusIcon(SourceStatusKind kind) => switch (kind) {
+    SourceStatusKind.ready => AppIcons.success,
+    SourceStatusKind.awaitingVerification => AppIcons.clock,
+    SourceStatusKind.offline => AppIcons.error,
+    SourceStatusKind.disabled => AppIcons.pause,
+  };
+
+  static Color statusColor(BuildContext context, SourceStatusKind kind) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    return switch (kind) {
+      SourceStatusKind.ready => semantic.success,
+      SourceStatusKind.awaitingVerification => semantic.warning,
+      SourceStatusKind.offline => colors.destructive,
+      SourceStatusKind.disabled => colors.mutedForeground,
+    };
+  }
+
   static bool needsAttention(
     SourceApplicationStatus application,
     SourceAuthorization authorization,

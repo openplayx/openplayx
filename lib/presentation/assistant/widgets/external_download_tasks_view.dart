@@ -383,3 +383,335 @@ class ExternalTransferDetailSheet extends StatelessWidget {
     );
   }
 }
+
+/// Opens [ExternalDownloadConfirmDialog] and, on successful submission,
+/// navigates to [ExternalDownloadTasksPage] when [transfers] is provided.
+Future<bool?> showExternalDownloadConfirmDialog(
+  BuildContext context, {
+  required Map<String, dynamic> item,
+  required ExternalVideoCapabilities capabilities,
+  required Future<void> Function(String targetSourceId, String folder) onSubmit,
+  ExternalFileTransfers? transfers,
+  SourceManager? sources,
+  Future<void> Function(Map<String, dynamic> task)? onPlayMedia,
+  Future<void> Function(Map<String, dynamic> task)? onAddToLibrary,
+  String initialFolder = 'OpenPlayX/Downloads',
+}) async {
+  final submitted = await showShadDialog<bool>(
+    context: context,
+    builder: (_) => ExternalDownloadConfirmDialog(
+      item: item,
+      capabilities: capabilities,
+      onSubmit: onSubmit,
+      initialFolder: initialFolder,
+    ),
+  );
+  if (submitted == true && context.mounted && transfers != null) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'ExternalDownloadTasksPage'),
+        builder: (_) => ExternalDownloadTasksPage(
+          transfers: transfers,
+          sources: sources ?? transfers.sources,
+          onPlayMedia: onPlayMedia,
+          onAddToLibrary: onAddToLibrary,
+        ),
+      ),
+    );
+  }
+  return submitted;
+}
+
+/// Confirmation dialog for creating a de-branded external video download task.
+class ExternalDownloadConfirmDialog extends StatefulWidget {
+  const ExternalDownloadConfirmDialog({
+    super.key,
+    required this.item,
+    required this.capabilities,
+    required this.onSubmit,
+    this.initialFolder = 'OpenPlayX/Downloads',
+  });
+
+  final Map<String, dynamic> item;
+  final ExternalVideoCapabilities capabilities;
+  final Future<void> Function(String targetSourceId, String folder) onSubmit;
+  final String initialFolder;
+
+  @override
+  State<ExternalDownloadConfirmDialog> createState() =>
+      _ExternalDownloadConfirmDialogState();
+}
+
+class _ExternalDownloadConfirmDialogState
+    extends State<ExternalDownloadConfirmDialog> {
+  static const _defaultFolder = 'OpenPlayX/Downloads';
+
+  late final TextEditingController _folder = TextEditingController(
+    text: widget.initialFolder.trim().isEmpty
+        ? _defaultFolder
+        : widget.initialFolder.trim(),
+  );
+  String? _selectedSourceId;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final sources = widget.capabilities.writableSources;
+    if (sources.isNotEmpty) {
+      _selectedSourceId = sources.first.id;
+    }
+  }
+
+  @override
+  void dispose() {
+    _folder.dispose();
+    super.dispose();
+  }
+
+  String _videoTitle(AppLocalizations l) {
+    for (final key in const ['title', 'name', 'resource_name']) {
+      final value = widget.item[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return l.media;
+  }
+
+  String? _locatorSummary() {
+    for (final key in const [
+      'magnet',
+      'magnet_url',
+      'download_url',
+      'torrent_url',
+      'file_url',
+      'url',
+      'link',
+      'uri',
+      'info_hash',
+      'hash',
+      'download_id',
+      'job_id',
+    ]) {
+      final value = widget.item[key];
+      if (value is String && value.trim().isNotEmpty) {
+        final trimmed = value.trim();
+        return trimmed.length > 80 ? '${trimmed.substring(0, 80)}…' : trimmed;
+      }
+    }
+    return null;
+  }
+
+  String _effectiveFolder() {
+    final trimmed = _folder.text.trim();
+    return trimmed.isEmpty ? _defaultFolder : trimmed;
+  }
+
+  Future<void> _submit() async {
+    final sourceId = _selectedSourceId;
+    if (_submitting || sourceId == null) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(sourceId, _effectiveFolder());
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = AppLocalizations.of(context).extDownloadCreateFailed;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
+    final writableSources = widget.capabilities.writableSources;
+    final canSubmit =
+        widget.capabilities.canCreateDownloadForResult(widget.item) &&
+        writableSources.isNotEmpty;
+
+    if (writableSources.isNotEmpty &&
+        !writableSources.any((s) => s.id == _selectedSourceId)) {
+      _selectedSourceId = writableSources.first.id;
+    }
+
+    final selectedSource = writableSources
+        .where((s) => s.id == _selectedSourceId)
+        .firstOrNull;
+    final title = _videoTitle(l);
+    final locator = _locatorSummary();
+    final folder = _effectiveFolder();
+    final summaryParts = <String>[
+      title,
+      if (selectedSource != null) selectedSource.displayName,
+      folder,
+    ];
+
+    return ShadDialog(
+      title: Text(l.extDownloadConfirmTitle),
+      actions: [
+        ShadButton.ghost(
+          key: const ValueKey('ext-download-confirm-cancel'),
+          enabled: !_submitting,
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l.cancel),
+        ),
+        if (canSubmit)
+          ShadButton(
+            key: const ValueKey('ext-download-confirm-submit'),
+            enabled: !_submitting && _selectedSourceId != null,
+            onPressed: _submit,
+            child: Text(_error != null ? l.retry : l.extDownloadSubmit),
+          ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.extDownloadTargetVideo,
+                style: theme.textTheme.muted.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: theme.textTheme.small.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (locator != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  locator,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.muted.copyWith(fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l.extTransferTargetSource,
+                style: theme.textTheme.muted.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              if (writableSources.isEmpty)
+                Text(
+                  l.statusUnavailable,
+                  style: theme.textTheme.muted,
+                )
+              else
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final source in writableSources)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            key: ValueKey('ext-download-source-${source.id}'),
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: _submitting
+                                ? null
+                                : () => setState(
+                                    () => _selectedSourceId = source.id,
+                                  ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: _selectedSourceId == source.id
+                                      ? colors.primary
+                                      : colors.border,
+                                ),
+                                color: _selectedSourceId == source.id
+                                    ? colors.muted.withValues(alpha: 0.6)
+                                    : Colors.transparent,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      source.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.small,
+                                    ),
+                                  ),
+                                  if (_selectedSourceId == source.id)
+                                    Icon(
+                                      AppIcons.check,
+                                      size: 16,
+                                      color: colors.primary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l.extTransferTargetFolder,
+                style: theme.textTheme.muted.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              ShadInput(
+                key: const ValueKey('ext-download-folder-input'),
+                controller: _folder,
+                enabled: !_submitting,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l.extDownloadSummary,
+                style: theme.textTheme.muted.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                key: const ValueKey('ext-download-confirm-summary'),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colors.muted.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  summaryParts.join(' · '),
+                  style: theme.textTheme.small,
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  _error!,
+                  key: const ValueKey('ext-download-confirm-error'),
+                  style: theme.textTheme.small.copyWith(
+                    color: colors.destructive,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

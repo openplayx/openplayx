@@ -98,9 +98,11 @@ extension _DetailSections on _MediaDetailPageState {
     );
   }
 
-  void _playSummary(DetailSummary summary) {
+  void _playSummary(DetailSummary summary, {bool startFromBeginning = false}) {
     final target = summary.target;
-    if (target != null) unawaited(_playMedia(target));
+    if (target != null) {
+      unawaited(_playMedia(target, startFromBeginning: startFromBeginning));
+    }
   }
 
   /// The white primary button: 播放, 继续播放 or 继续播放 S1 · E3.
@@ -174,6 +176,16 @@ extension _DetailSections on _MediaDetailPageState {
     })
   >
   _secondaryActions(DetailSummary summary, {bool includeVersion = true}) => [
+    if (summary.resumes && summary.target != null && _c.playable)
+      (
+        key: const ValueKey('media-detail-play-from-beginning'),
+        icon: LucideIcons.rotateCcw,
+        label: l.detailPlayFromBeginning,
+        detail: null,
+        onPressed: _busy
+            ? null
+            : () => _playSummary(summary, startFromBeginning: true),
+      ),
     if (includeVersion && _versionLabel2(summary) != null)
       (
         key: const ValueKey('media-detail-versions'),
@@ -254,17 +266,23 @@ extension _DetailSections on _MediaDetailPageState {
   Widget _header(Widget title, {List<Widget> trailing = const []}) => Padding(
     padding: const EdgeInsets.fromLTRB(_M.gutter, 0, _M.gutter, _M.headerGap),
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: DefaultTextStyle.merge(
-              style: _sectionTitle(context),
-              child: title,
-            ),
+        Flexible(
+          flex: 2,
+          child: DefaultTextStyle.merge(
+            style: _sectionTitle(context),
+            child: title,
           ),
         ),
-        ...trailing,
+        if (trailing.isNotEmpty)
+          Flexible(
+            flex: 3,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              child: Row(mainAxisSize: MainAxisSize.min, children: trailing),
+            ),
+          ),
       ],
     ),
   );
@@ -380,14 +398,21 @@ extension _DetailSections on _MediaDetailPageState {
           const SizedBox(width: AppSpacing.md),
         ],
         if (episodes.isNotEmpty)
-          _Pressable(
-            onPressed: () => _openEpisodeList(label, episodes),
-            builder: (hover) => Text(
-              l.detailViewAll,
-              style: TextStyle(
-                color: hover ? _C.text(context) : _C.secondary(context),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+          Flexible(
+            child: KeyedSubtree(
+              key: const ValueKey('detail-view-all-episodes'),
+              child: _Pressable(
+                onPressed: () => _openEpisodeList(label, episodes),
+                builder: (hover) => Text(
+                  l.detailViewAllSeasonEpisodes(label, episodes.length),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: hover ? _C.text(context) : _C.secondary(context),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
           ),

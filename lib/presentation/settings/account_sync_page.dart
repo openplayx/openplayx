@@ -1254,7 +1254,11 @@ class _AccountSyncPageState extends State<AccountSyncPage>
         null,
         Icons.sync_problem_outlined,
       ),
-      (true, _) => (l.spaceRemoteEmpty, null, Icons.hub_outlined),
+      (true, _) => (
+        l.spaceRemoteEmpty,
+        l.spaceRemoteEmptyHint,
+        Icons.hub_outlined,
+      ),
       (_, false) => (
         l.spaceRemoteNoPublishedServices,
         l.spaceRemotePublishStepHint,

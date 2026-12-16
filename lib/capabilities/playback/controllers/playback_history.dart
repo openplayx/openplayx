@@ -241,6 +241,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     String? localPath,
     int? generation,
     SourceEntry? entry,
+    bool startFromBeginning = false,
   }) async {
     generation ??= _generation;
     _session = PlaybackSession(ref: ref);
@@ -259,7 +260,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
       _session = _session.copyWith(resourceId: id);
       final title = service.metadata.fields(media)['title']?.toString().trim();
       if (!_disposed && title != null && title.isNotEmpty) onTitle(title);
-      if (checkpoint != null &&
+      if (!startFromBeginning &&
+          checkpoint != null &&
           checkpoint['completed'] == 0 &&
           (checkpoint['position'] as int) > 0) {
         _resume = Duration(milliseconds: checkpoint['position'] as int);
@@ -270,7 +272,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
       try {
         final cloud = await service.space.begin(id, localSession);
         if (_disposed || generation != _generation) return;
-        if (cloud != null) {
+        if (!startFromBeginning && cloud != null) {
           _resume = cloud['completed'] == true
               ? null
               : Duration(milliseconds: cloud['position_ms'] as int);

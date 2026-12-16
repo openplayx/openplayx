@@ -8,12 +8,16 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/diagnostics/system_health.dart';
+import '../../capabilities/sources/source_manager.dart';
 import '../../core/app_platform.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/configuration/source_credential_broker.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../sources/source_presentation.dart';
 import 'user_feedback.dart';
 
 class DiagnosticsPage extends StatefulWidget {
@@ -332,6 +336,10 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
   String? _checkingSourceId;
   int _batchCompleted = 0;
   int _batchTotal = 0;
+  ({int healthy, int issues, DateTime checkedAt})? _batchSummary;
+  bool _snapshotVerifiedActive = false;
+  Map<String, HealthReading>? _snapshotPrevProbes;
+  ({int healthy, int issues, DateTime checkedAt})? _snapshotPrevBatchSummary;
 
   @override
   void initState() {
@@ -382,11 +390,18 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
       _batchTotal = sourceIds.length;
     });
     final health = widget.health;
+    var healthy = 0;
+    var issues = 0;
     for (final id in sourceIds) {
       if (!mounted) return;
       setState(() => _checkingSourceId = id);
       final probe = await health.checkSource(id);
       if (!mounted) return;
+      if (probe.status == HealthStatus.healthy) {
+        healthy++;
+      } else if (probe.status.hasIssue) {
+        issues++;
+      }
       setState(() {
         _probes[id] = probe;
         _batchCompleted++;
@@ -397,12 +412,66 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
     if (!mounted) return;
     setState(() {
       _reading = reading;
+      _batchSummary = (
+        healthy: healthy,
+        issues: issues,
+        checkedAt: DateTime.now(),
+      );
       _checkingSourceId = null;
       _batchTotal = 0;
       _batchCompleted = 0;
       _busy = false;
     });
     widget.onReading(reading);
+  }
+
+  void _openSourcesVerifiedPreview(List<String> checkableIds) {
+    _snapshotPrevProbes = Map<String, HealthReading>.of(_probes);
+    _snapshotPrevBatchSummary = _batchSummary;
+    var healthy = 0;
+    var issues = 0;
+    setState(() {
+      _probes.clear();
+      for (var idx = 0; idx < checkableIds.length; idx++) {
+        final id = checkableIds[idx];
+        final isIssue =
+            checkableIds.length > 1 && idx == checkableIds.length - 1;
+        final probe = isIssue
+            ? HealthReading(
+                HealthStatus.unavailable,
+                HealthEvidence.accessDenied,
+              )
+            : HealthReading(
+                HealthStatus.healthy,
+                HealthEvidence.folderReachable,
+              );
+        _probes[id] = probe;
+        if (isIssue) {
+          issues++;
+        } else {
+          healthy++;
+        }
+      }
+      _batchSummary = (
+        healthy: healthy,
+        issues: issues,
+        checkedAt: DateTime.now(),
+      );
+      _snapshotVerifiedActive = true;
+    });
+  }
+
+  void _closeSourcesVerifiedPreview() {
+    if (!_snapshotVerifiedActive) return;
+    setState(() {
+      _probes
+        ..clear()
+        ..addAll(_snapshotPrevProbes ?? const {});
+      _batchSummary = _snapshotPrevBatchSummary;
+      _snapshotPrevProbes = null;
+      _snapshotPrevBatchSummary = null;
+      _snapshotVerifiedActive = false;
+    });
   }
 
   @override
@@ -463,7 +532,8 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                   for (final source in ordered)
                     if (widget.health.canCheckSource(source)) source.id,
                 ];
-                return SettingsSection(
+                final summary = _batchSummary;
+                final section = SettingsSection(
                   title: l.diagSources,
                   footer: l.diagSourceHint,
                   children: [
@@ -477,6 +547,12 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                                 _batchTotal,
                               )
                             : l.diagVerifyAllSources,
+                        description: _batchTotal == 0 && summary != null
+                            ? l.diagBatchVerifySummary(
+                                summary.healthy,
+                                summary.issues,
+                              )
+                            : null,
                         onTap: _busy
                             ? null
                             : () => _checkAllSources(checkableIds),
@@ -486,9 +562,51 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                         builder: (context) {
                           final probe = _probes[source.id];
                           final checkingThis = _checkingSourceId == source.id;
-                          final description = probe != null
-                              ? '${_evidence(l, probe.evidence)} · ${_time(context, probe.checkedAt)}'
-                              : sources!.applicationLabel(source.id);
+                          final canCheck = widget.health.canCheckSource(source);
+                          final HealthStatus rowStatus;
+                          final String description;
+                          if (probe != null) {
+                            rowStatus = probe.status;
+                            description =
+                                '${_evidence(l, probe.evidence)} · ${_time(context, probe.checkedAt)}';
+                          } else {
+                            SourceAuthorization? credential;
+                            try {
+                              credential = sources!
+                                  .credentialStatus(source.id)
+                                  .authorization;
+                            } catch (_) {
+                              credential = null;
+                            }
+                            final appStatus = sources!.applicationStatus(
+                              source.id,
+                            );
+                            if (credential != null &&
+                                const {
+                                  SourceAuthorization.missing,
+                                  SourceAuthorization.expired,
+                                  SourceAuthorization.rejected,
+                                }.contains(credential)) {
+                              rowStatus = HealthStatus.unavailable;
+                              description = SourcePresentation.credential(
+                                l,
+                                credential,
+                              );
+                            } else if (appStatus ==
+                                SourceApplicationStatus.ready) {
+                              rowStatus = HealthStatus.healthy;
+                              description = l.diagSourceLastOk;
+                            } else if (appStatus ==
+                                SourceApplicationStatus.failed) {
+                              rowStatus = HealthStatus.attention;
+                              description = l.diagSourceLastFailed;
+                            } else {
+                              rowStatus = HealthStatus.unknown;
+                              description = canCheck
+                                  ? l.diagSourceNotVerified
+                                  : l.diagSourceNotVerifiedRemote;
+                            }
+                          }
                           return SettingsRow(
                             key: ValueKey('diagnostics-source-${source.id}'),
                             title: source.displayName,
@@ -498,8 +616,8 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                               runSpacing: 6,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                if (probe != null) _StatusLabel(probe.status),
-                                if (widget.health.canCheckSource(source))
+                                _StatusLabel(rowStatus),
+                                if (canCheck)
                                   ShadButton.outline(
                                     key: ValueKey(
                                       'diagnostics-verify-source-${source.id}',
@@ -520,6 +638,22 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                         },
                       ),
                   ],
+                );
+                if (!snapshotTourRequested || checkableIds.isEmpty) {
+                  return section;
+                }
+                return SnapshotPageLink(
+                  id: 'diagnostics-sources-verified',
+                  state: SnapshotState.expanded,
+                  open: _snapshotVerifiedActive || _busy
+                      ? null
+                      : () => _openSourcesVerifiedPreview(checkableIds),
+                  child: SnapshotPageContent(
+                    id: 'diagnostics-sources-verified',
+                    active: _snapshotVerifiedActive,
+                    close: _closeSourcesVerifiedPreview,
+                    child: section,
+                  ),
                 );
               },
             ),

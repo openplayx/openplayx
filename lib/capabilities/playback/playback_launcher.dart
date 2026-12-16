@@ -50,6 +50,7 @@ class PlaybackLauncher {
     ResourceRef ref,
     String name, {
     SourceEntry? entry,
+    bool startFromBeginning = false,
     bool Function()? wanted,
   }) async {
     final startup = startupFactory();
@@ -88,7 +89,13 @@ class PlaybackLauncher {
         await stream.release();
         return null;
       }
-      return SourceSelection(name, stream, ref: ref, entry: entry);
+      return SourceSelection(
+        name,
+        stream,
+        ref: ref,
+        entry: entry,
+        startFromBeginning: startFromBeginning,
+      );
     } catch (_) {
       startup.finish('failed');
       rethrow;

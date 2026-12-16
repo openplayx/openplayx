@@ -117,7 +117,12 @@ void main() {
       await tester.tap(find.text('Videos'));
       await tester.pumpAndSettle();
       expect(find.text('测试服务不可用'), findsOneWidget);
-      expect(find.textContaining(' / Videos'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('scan-scope-target-path')))
+            .data,
+        contains(' / Videos'),
+      );
       expect(find.text('Videos'), findsNothing);
       expect(find.byIcon(Icons.folder_outlined), findsNothing);
       ShadButton submit() => tester.widget<ShadButton>(

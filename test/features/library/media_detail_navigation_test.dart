@@ -127,12 +127,32 @@ void main() {
       await tap(find.text(l.seasonLabel(1)).first);
       await tap(find.widgetWithText(MenuItemButton, l.seasonLabel(2)));
       expect(find.textContaining('Episode 2.1'), findsWidgets);
-      await tap(find.text(l.detailViewAll).first);
+      final viewAllFinder = find.byKey(
+        const ValueKey('detail-view-all-episodes'),
+      );
+      expect(
+        find.descendant(
+          of: viewAllFinder,
+          matching: find.text(l.detailViewAllSeasonEpisodes(l.seasonLabel(2), 30)),
+        ),
+        findsOneWidget,
+      );
+      final verticalScroll = Scrollable.of(tester.element(viewAllFinder));
+      if (verticalScroll.position.maxScrollExtent > 40) {
+        verticalScroll.position.jumpTo(40);
+        await tester.pumpAndSettle();
+      }
+      final offsetBefore = verticalScroll.position.pixels;
+      await tap(viewAllFinder);
       expect(find.textContaining('Episode 2.'), findsWidgets);
       await tap(find.textContaining('Episode 2.1').first);
       expect(played.single, 's2-e1.mkv');
       await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(
+        Scrollable.of(tester.element(viewAllFinder)).position.pixels,
+        offsetBefore,
+      );
       await tap(find.byTooltip(l.metadata));
       expect(find.byType(MetadataPage), findsOneWidget);
       await tester.pageBack();

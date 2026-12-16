@@ -68,6 +68,7 @@ class MediaDetailPage extends StatefulWidget {
     required this.artwork,
     required this.media,
     required this.play,
+    this.playFromBeginning,
     required this.resourceLabel,
   });
   final LibraryService service;
@@ -75,6 +76,7 @@ class MediaDetailPage extends StatefulWidget {
   final ArtworkService artwork;
   final dynamic media;
   final PlayResource play;
+  final PlayResource? playFromBeginning;
   final String Function(MediaVersion version) resourceLabel;
 
   static bool isSeries(LibraryService service, String id) =>
@@ -218,9 +220,15 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     if (chunk != _episodeChunk) setState(() => _episodeChunk = chunk);
   }
 
-  Future<void> _play(MediaVersion version) {
+  Future<void> _play(
+    MediaVersion version, {
+    bool startFromBeginning = false,
+  }) {
     _cancelPreparation();
-    return _c.play(() => widget.play(context, version));
+    final play = startFromBeginning
+        ? (widget.playFromBeginning ?? widget.play)
+        : widget.play;
+    return _c.play(() => play(context, version));
   }
 
   /// File size (when known) and where the version plays from.
@@ -233,12 +241,19 @@ class _MediaDetailPageState extends State<MediaDetailPage>
 
   /// Plays a media item, asking which version when it has several, largest
   /// first.
-  Future<void> _playMedia(String media) async {
+  Future<void> _playMedia(
+    String media, {
+    bool startFromBeginning = false,
+  }) async {
     final versions = _c.versions(media);
     if (versions.isEmpty) return;
-    if (versions.length == 1) return _play(versions.first);
+    if (versions.length == 1) {
+      return _play(versions.first, startFromBeginning: startFromBeginning);
+    }
     final picked = await _chooseVersion(media);
-    if (picked != null && mounted) await _play(picked);
+    if (picked != null && mounted) {
+      await _play(picked, startFromBeginning: startFromBeginning);
+    }
   }
 
   Future<MediaVersion?> _chooseVersion(String media) =>
@@ -435,6 +450,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
           artwork: widget.artwork,
           media: media.toRow(),
           play: widget.play,
+          playFromBeginning: widget.playFromBeginning,
           resourceLabel: widget.resourceLabel,
         ),
       ),

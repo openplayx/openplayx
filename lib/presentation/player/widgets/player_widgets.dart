@@ -646,14 +646,22 @@ class PlayerMenuRow extends StatelessWidget {
                 ),
               ),
               if (value != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    value!,
-                    style: const TextStyle(
-                      color: PlayerStyle.muted,
-                      fontSize: 12,
-                      fontFeatures: PlayerStyle.tabular,
+                Flexible(
+                  flex: 0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        value!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: PlayerStyle.muted,
+                          fontSize: 12,
+                          fontFeatures: PlayerStyle.tabular,
+                        ),
+                      ),
                     ),
                   ),
                 ),
