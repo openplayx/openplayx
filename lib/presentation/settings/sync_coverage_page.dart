@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
 
 /// What a Space syncs for each kind of media source, as a table.
@@ -91,61 +92,93 @@ class SyncCoveragePage extends StatelessWidget {
               children: [
                 Text(l.syncCoverageIntro),
                 const SizedBox(height: 16),
-                Container(
-                  key: const ValueKey('sync-coverage-table'),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    border: Border.fromBorderSide(divider),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Table(
-                    columnWidths: const {
-                      0: FlexColumnWidth(1.3),
-                      1: FlexColumnWidth(),
-                      2: FlexColumnWidth(),
-                      3: FlexColumnWidth(),
-                    },
-                    border: TableBorder(horizontalInside: divider),
-                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                    children: [
-                      TableRow(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                        ),
+                SettingsSection(
+                  key: const ValueKey('sync-coverage-summary'),
+                  children: [
+                    SettingsRow(
+                      icon: Icons.sync_outlined,
+                      title: l.syncCoverageSummaryAutoTitle,
+                      description: l.syncCoverageSummaryAutoBody,
+                    ),
+                    SettingsRow(
+                      icon: Icons.login_outlined,
+                      title: l.syncCoverageSummaryReloginTitle,
+                      description: l.syncCoverageSummaryReloginBody,
+                    ),
+                    SettingsRow(
+                      icon: Icons.phonelink_lock_outlined,
+                      title: l.syncCoverageSummaryLocalTitle,
+                      description: l.syncCoverageSummaryLocalBody,
+                    ),
+                  ],
+                ),
+                SnapshotExpansionTile(
+                  key: const ValueKey('sync-coverage-details'),
+                  snapshotId: 'sync-coverage-details',
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(l.syncCoverageDetailsTitle),
+                  children: [
+                    const SizedBox(height: 8),
+                    Container(
+                      key: const ValueKey('sync-coverage-table'),
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        border: Border.fromBorderSide(divider),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Table(
+                        columnWidths: const {
+                          0: FlexColumnWidth(1.3),
+                          1: FlexColumnWidth(),
+                          2: FlexColumnWidth(),
+                          3: FlexColumnWidth(),
+                        },
+                        border: TableBorder(horizontalInside: divider),
+                        defaultVerticalAlignment:
+                            TableCellVerticalAlignment.middle,
                         children: [
-                          header(l.syncCoverageSource, center: false),
-                          header(l.syncCoverageConnection),
-                          header(l.syncCoverageSecret),
-                          header(l.syncCoverageLibrary),
+                          TableRow(
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                            ),
+                            children: [
+                              header(l.syncCoverageSource, center: false),
+                              header(l.syncCoverageConnection),
+                              header(l.syncCoverageSecret),
+                              header(l.syncCoverageLibrary),
+                            ],
+                          ),
+                          for (final row in rows)
+                            TableRow(
+                              children: [
+                                source(row.$1),
+                                cell(row.$2.$1, row.$2.$2),
+                                cell(row.$3.$1, row.$3.$2),
+                                cell(row.$4.$1, row.$4.$2),
+                              ],
+                            ),
                         ],
                       ),
-                      for (final row in rows)
-                        TableRow(
-                          children: [
-                            source(row.$1),
-                            cell(row.$2.$1, row.$2.$2),
-                            cell(row.$3.$1, row.$3.$2),
-                            cell(row.$4.$1, row.$4.$2),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final note in [
-                  l.syncCoverageNoteSecrets,
-                  l.syncCoverageNoteWebdav,
-                  l.syncCoverageNoteHistory,
-                  l.syncCoverageNoteJoin,
-                  l.syncCoverageNoteDelete,
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      '• $note',
-                      style: small?.copyWith(color: scheme.onSurfaceVariant),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    for (final note in [
+                      l.syncCoverageNoteSecrets,
+                      l.syncCoverageNoteWebdav,
+                      l.syncCoverageNoteHistory,
+                      l.syncCoverageNoteJoin,
+                      l.syncCoverageNoteDelete,
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '• $note',
+                          style: small?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

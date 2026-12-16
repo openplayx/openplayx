@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../capabilities/artwork/artwork_service.dart';
 import '../../../capabilities/library/library_service.dart';
@@ -161,7 +162,7 @@ class HomeHeroBackdrop extends StatelessWidget {
       artwork: item.backdrop,
       alignment: alignment,
       cacheWidth: cacheWidth,
-      placeholder: const ColoredBox(color: Color(0xFF1C1C1F)),
+      placeholder: ColoredBox(color: ShadTheme.of(context).colorScheme.muted),
     ),
   );
 }

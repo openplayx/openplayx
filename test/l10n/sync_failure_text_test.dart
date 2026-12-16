@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/l10n/l10n.dart';
 
 void main() {
-  test('paused members get an explanation instead of a raw code', () {
+  test('known sync failures get human-readable explanations', () {
     final zh = lookupAppLocalizations(const Locale('zh'));
     expect(
       syncFailureText(zh, 'member_sync_paused'),
@@ -11,11 +11,19 @@ void main() {
     );
     expect(
       syncFailureText(zh, 'sync_unavailable'),
-      contains('sync_unavailable'),
+      isNot(contains('sync_unavailable')),
+    );
+    expect(syncFailureText(zh, 'sync_unavailable'), contains('同步服务'));
+    expect(syncFailureText(zh, 'network_error'), contains('网络'));
+    expect(syncFailureText(zh, 'sync_device_revoked'), contains('登录状态已失效'));
+    expect(
+      syncFailureText(zh, 'unexpected_backend_code'),
+      contains('unexpected_backend_code'),
     );
     final hant = lookupAppLocalizations(
       const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
     );
     expect(syncFailureText(hant, 'member_sync_paused'), contains('空間管理員'));
+    expect(syncFailureText(hant, 'sync_unavailable'), contains('同步服務'));
   });
 }

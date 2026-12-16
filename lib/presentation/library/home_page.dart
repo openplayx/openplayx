@@ -6,9 +6,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../../data/library/scan_status.dart';
+import '../../data/sources/source_config.dart';
 
 import '../../capabilities/sources/source_manager.dart';
-import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/l10n.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/file_source.dart';
 import '../../capabilities/library/library_service.dart';
@@ -101,6 +102,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   ValueListenable<TickerModeData>? _visible;
   final _scroll = ScrollController();
   final _hero = HomeHeroController();
+  String? _dismissedSyncError;
 
   void _changed() {
     if (mounted) setState(() {});
@@ -459,13 +461,22 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
     }
     final error = space.error;
     if (error == null || error == 'content_confirmation_required') return null;
+    if (_dismissedSyncError == error) return null;
+    final hasLocalMedia =
+        widget.sources.configs.any((c) => c.kind == SourceKind.local) ||
+        _controller.hasFileSources ||
+        space.resources.isNotEmpty;
     return SharedLibrarySyncFailure(
       error: error,
       onRetry: () {
+        _dismissedSyncError = null;
         final refresh = space.refresh();
         _changed();
         unawaited(refresh);
       },
+      onContinueLocal: hasLocalMedia
+          ? () => setState(() => _dismissedSyncError = error)
+          : null,
       onBackToWelcome: widget.onBackToWelcome,
     );
   }
@@ -717,22 +728,30 @@ class SharedLibrarySyncFailure extends StatelessWidget {
     super.key,
     required this.error,
     required this.onRetry,
+    this.onContinueLocal,
     required this.onBackToWelcome,
   });
 
   final String error;
   final VoidCallback onRetry;
+  final VoidCallback? onContinueLocal;
   final VoidCallback? onBackToWelcome;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return ContentState(
-      message: l.syncFailure(error),
+      message: syncFailureText(l, error),
       error: true,
       retryLabel: l.retry,
       onRetry: onRetry,
-      secondaryAction: onBackToWelcome == null
+      secondaryAction: onContinueLocal != null
+          ? ShadButton.ghost(
+              key: const ValueKey('sync-continue-local'),
+              onPressed: onContinueLocal,
+              child: Text(l.syncContinueLocal),
+            )
+          : onBackToWelcome == null
           ? null
           : ShadButton.ghost(
               key: const ValueKey('sync-back-to-welcome'),

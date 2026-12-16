@@ -167,6 +167,51 @@ Future<void> showSettingsActionSheet(
   selected?.onSelected();
 }
 
+/// Standard short confirmation alert dialog:
+/// Cancel on the left (outline), Confirm on the right (primary or destructive).
+Future<bool> showAppConfirmDialog(
+  BuildContext context, {
+  required String title,
+  String? description,
+  Widget? content,
+  String? confirmLabel,
+  String? cancelLabel,
+  bool destructive = false,
+  Key? confirmKey,
+  Key? cancelKey,
+}) async {
+  final result = await showShadDialog<bool>(
+    context: context,
+    builder: (c) => ShadDialog.alert(
+      title: Text(title),
+      description: description == null ? null : Text(description),
+      actions: [
+        ShadButton.outline(
+          key: cancelKey,
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(
+            cancelLabel ?? MaterialLocalizations.of(c).cancelButtonLabel,
+          ),
+        ),
+        if (confirmLabel != null)
+          destructive
+              ? ShadButton.destructive(
+                  key: confirmKey,
+                  onPressed: () => Navigator.pop(c, true),
+                  child: Text(confirmLabel),
+                )
+              : ShadButton(
+                  key: confirmKey,
+                  onPressed: () => Navigator.pop(c, true),
+                  child: Text(confirmLabel),
+                ),
+      ],
+      child: content,
+    ),
+  );
+  return result == true;
+}
+
 /// Asks before a consequential action. Phones get an action sheet, wider
 /// windows a dialog. Resolves to true only when confirmed.
 Future<bool> showSettingsConfirm(
@@ -193,29 +238,14 @@ Future<bool> showSettingsConfirm(
     );
     return confirmed;
   }
-  final result = await showShadDialog<bool>(
-    context: context,
-    builder: (c) => ShadDialog(
-      title: Text(title),
-      description: Text(message),
-      actions: [
-        ShadButton.ghost(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(cancelLabel),
-        ),
-        destructive
-            ? ShadButton.destructive(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(confirmLabel),
-              )
-            : ShadButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(confirmLabel),
-              ),
-      ],
-    ),
+  return showAppConfirmDialog(
+    context,
+    title: title,
+    description: message,
+    confirmLabel: confirmLabel,
+    cancelLabel: cancelLabel,
+    destructive: destructive,
   );
-  return result == true;
 }
 
 /// Full-screen settings page pushed from a row; [trailing] goes in the

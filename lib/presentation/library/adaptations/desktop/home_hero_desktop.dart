@@ -221,6 +221,7 @@ class _DesktopHomeHeroState extends State<DesktopHomeHero> {
                   child: PageDots(
                     count: data.items.length,
                     index: _controller.index,
+                    color: ShadTheme.of(context).colorScheme.foreground,
                     onSelected: _controller.jump,
                   ),
                 ),

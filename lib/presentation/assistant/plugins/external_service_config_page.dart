@@ -150,6 +150,7 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
       (provider) => widget.setup.registry.get(provider.id) == null,
     );
     return AppPage(
+      showAssistant: false,
       pageContext: const PageContextData(
         pageType: 'external_service_configuration',
       ),

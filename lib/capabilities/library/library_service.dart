@@ -416,6 +416,25 @@ class LibraryService {
     for (final row in fileSources()) FileSource.fromRow(row),
   ];
 
+  /// Detects exact duplicate, parent-covers-existing, and child-covered-by-
+  /// existing overlaps for [root] against existing file sources on
+  /// [connectionId]. Internal `sync:` rows are excluded.
+  List<ScopeOverlap> detectScopeOverlaps(String connectionId, String? root) {
+    final overlaps = <ScopeOverlap>[];
+    for (final existing in fileSourceList()) {
+      if (existing.id.startsWith('sync:') ||
+          existing.connectionId != connectionId) {
+        continue;
+      }
+      final kind = compareScopeRoots(root, existing.root);
+      if (kind != null) {
+        overlaps.add(ScopeOverlap(kind: kind, existing: existing));
+      }
+    }
+    overlaps.sort((a, b) => a.kind.index.compareTo(b.kind.index));
+    return overlaps;
+  }
+
   void setFileSourceEnabled(String id, bool enabled) {
     repository.setFileSourceEnabled(id, enabled);
     final source = configuration.select(

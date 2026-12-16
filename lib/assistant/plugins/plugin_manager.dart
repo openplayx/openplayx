@@ -299,6 +299,12 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
         .where((dep) => !pluginEnabled(dep))
         .map((dep) => catalog[dep]!.name)
         .firstOrNull;
+    final hasUsable = active.any(
+      (i) =>
+          i.state == PluginRuntimeState.ready ||
+          i.state == PluginRuntimeState.starting ||
+          i.state == PluginRuntimeState.validating,
+    );
     if (platform != null) {
       state = PluginRuntimeState.blocked;
       reason = platform;
@@ -314,6 +320,22 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
     } else if (active.isEmpty) {
       state = PluginRuntimeState.disabled;
       reason = appStrings.plgAllInstancesDisabled;
+    } else if (d.id == 'asr.whisper' && hasUsable) {
+      // Speech recognition stays available when cloud or another transcription
+      // backend can still run, even if the local model is not installed or one
+      // custom service is failing.
+      state = active.any((i) => i.state == PluginRuntimeState.ready)
+          ? PluginRuntimeState.ready
+          : active.any((i) => i.state == PluginRuntimeState.starting)
+          ? PluginRuntimeState.starting
+          : PluginRuntimeState.validating;
+      if (active.any(
+        (i) =>
+            i.state == PluginRuntimeState.blocked ||
+            i.state == PluginRuntimeState.error,
+      )) {
+        reason = appStrings.plgSomeInstancesBlocked;
+      }
     } else if (active.any((i) => i.state == PluginRuntimeState.error)) {
       state = PluginRuntimeState.error;
       reason = appStrings.plgInstanceFailing;
@@ -511,6 +533,13 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
     );
   }
 
+  static String _asrStatusReason(String? reason) => switch (reason) {
+    'model_not_installed' ||
+    'model_unknown' ||
+    'modelMissing' => appStrings.plgLocalModelNotInstalled,
+    _ => appStrings.plgLocalAsrUnavailable,
+  };
+
   Future<List<PluginInstanceView>> _asrInstances(PluginDefinition d) async {
     final registry = asr?.call();
     if (registry == null) {
@@ -523,6 +552,7 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
       var state = PluginRuntimeState.validating;
       String? detail;
       var health = InstanceHealth.unchecked;
+      var configured = true;
       if (c.kind == 'embedded') {
         health = InstanceHealth.local;
         try {
@@ -530,11 +560,15 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
           state = status.available
               ? PluginRuntimeState.ready
               : PluginRuntimeState.blocked;
-          detail = status.available
-              ? appStrings.plgModelDetail(c.modelId)
-              : status.reason;
+          if (status.available) {
+            detail = appStrings.plgModelDetail(c.modelId);
+          } else {
+            configured = false;
+            detail = _asrStatusReason(status.reason);
+          }
         } catch (_) {
           state = PluginRuntimeState.blocked;
+          configured = false;
           detail = appStrings.plgLocalAsrUnavailable;
         }
       } else {
@@ -549,6 +583,7 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
           state: state,
           detail: detail,
           health: health,
+          configured: configured,
         ),
       );
     }

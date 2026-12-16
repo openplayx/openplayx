@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../capabilities/library/file_source.dart';
+import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
@@ -14,17 +16,32 @@ import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/foundations/icons/app_icons.dart';
 
+/// Result returned by [ScanScopePage]: either a newly chosen [entry] to import,
+/// or an existing [reused] file source when the user chooses to reuse an
+/// overlapping folder instead of indexing it again.
+class ScanScopeSelection {
+  const ScanScopeSelection.entry(this.entry) : reused = null;
+  const ScanScopeSelection.reuse(this.reused) : entry = null;
+
+  final SourceEntry? entry;
+  final FileSource? reused;
+}
+
+enum _OverlapAction { adjust, reuse, continueImport }
+
 /// Picks the folder of a connection that a new file source scans.
 class ScanScopePage extends StatefulWidget {
   const ScanScopePage({
     super.key,
     required this.sources,
     required this.source,
+    this.library,
     this.forHome = false,
     this.requireFolder = false,
   });
   final SourceManager sources;
   final String source;
+  final LibraryService? library;
   final bool forHome;
   final bool requireFolder;
   @override
@@ -92,6 +109,72 @@ class _ScanScopePageState extends State<ScanScopePage> {
     }
   }
 
+  String _overlapMessage(ScopeOverlap overlap, SourceConfig? connection) {
+    final existingName =
+        overlap.existing.name ?? connection?.displayName ?? l.rootFolder;
+    final existingPath = overlap.existing.isRoot
+        ? l.sourceRootFolder
+        : overlap.existing.root!;
+    return switch (overlap.kind) {
+      ScopeOverlapKind.exact => l.scopeOverlapExact(existingName, existingPath),
+      ScopeOverlapKind.coveredByExisting =>
+        l.scopeOverlapCoveredBy(existingName, existingPath),
+      ScopeOverlapKind.coversExisting =>
+        l.scopeOverlapCovers(existingName, existingPath),
+    };
+  }
+
+  Future<void> _confirm(
+    SourceEntry selected,
+    List<ScopeOverlap> overlaps,
+    SourceConfig? connection,
+  ) async {
+    if (overlaps.isEmpty) {
+      Navigator.pop(context, ScanScopeSelection.entry(selected));
+      return;
+    }
+    final primary = overlaps.first;
+    final isExact = primary.kind == ScopeOverlapKind.exact;
+    final extraCount = overlaps.length - 1;
+    final details = [
+      _overlapMessage(primary, connection),
+      if (extraCount > 0) l.scopeOverlapMore(extraCount),
+    ].join('\n');
+    final decision = await showShadDialog<_OverlapAction>(
+      context: context,
+      builder: (c) => ShadDialog.alert(
+        title: Text(l.scopeOverlapTitle),
+        description: Text(details),
+        actions: [
+          ShadButton.outline(
+            key: const ValueKey('scope-overlap-adjust'),
+            onPressed: () => Navigator.pop(c, _OverlapAction.adjust),
+            child: Text(l.scopeOverlapAdjust),
+          ),
+          if (!isExact)
+            ShadButton.secondary(
+              key: const ValueKey('scope-overlap-continue'),
+              onPressed: () => Navigator.pop(c, _OverlapAction.continueImport),
+              child: Text(l.scopeOverlapContinue),
+            ),
+          ShadButton(
+            key: const ValueKey('scope-overlap-reuse'),
+            onPressed: () => Navigator.pop(c, _OverlapAction.reuse),
+            child: Text(l.scopeOverlapReuse),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || decision == null || decision == _OverlapAction.adjust) {
+      return;
+    }
+    if (decision == _OverlapAction.reuse) {
+      Navigator.pop(context, ScanScopeSelection.reuse(primary.existing));
+      return;
+    }
+    Navigator.pop(context, ScanScopeSelection.entry(selected));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
@@ -101,6 +184,12 @@ class _ScanScopePageState extends State<ScanScopePage> {
     final folder = _path.lastOrNull;
     final canConfirm =
         !_busy && _error == null && (!widget.requireFolder || folder != null);
+    final overlaps =
+        widget.library?.detectScopeOverlaps(
+          widget.source,
+          folder?.ref.id ?? '',
+        ) ??
+        const <ScopeOverlap>[];
     final pathLabel = [
       connection?.displayName ?? l.rootFolder,
       for (final entry in _path) entry.name,
@@ -126,6 +215,19 @@ class _ScanScopePageState extends State<ScanScopePage> {
                     Text(pathLabel, style: theme.textTheme.small),
                     const SizedBox(height: AppSpacing.sm),
                     Text(l.scopeDescription, style: theme.textTheme.muted),
+                    if (overlaps.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      AppAlert(
+                        key: const ValueKey('scope-overlap-banner'),
+                        kind: FeedbackKind.warning,
+                        title: l.scopeOverlapTitle,
+                        description: [
+                          _overlapMessage(overlaps.first, connection),
+                          if (overlaps.length > 1)
+                            l.scopeOverlapMore(overlaps.length - 1),
+                        ].join('\n'),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                     if (_path.isNotEmpty)
                       ContentRow(
@@ -183,14 +285,15 @@ class _ScanScopePageState extends State<ScanScopePage> {
                 padding: padding,
                 child: ShadButton(
                   onPressed: canConfirm
-                      ? () => Navigator.pop(
-                          context,
+                      ? () => _confirm(
                           folder ??
                               SourceEntry(
                                 ResourceRef(widget.source, ''),
                                 l.rootFolder,
                                 isFolder: true,
                               ),
+                          overlaps,
+                          connection,
                         )
                       : null,
                   enabled: canConfirm,

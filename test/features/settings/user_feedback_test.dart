@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/presentation/settings/settings_page.dart';
+import 'package:openplayx/presentation/settings/user_feedback.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../app_test_host.dart';
@@ -26,7 +27,7 @@ class _FeedbackTransport implements Transport {
 
 void main() {
   tearDown(() async {
-    SentryFeedbackForm.clearPreservedData();
+    UserFeedbackForm.clearDraft();
     await Sentry.close();
   });
 
@@ -57,34 +58,46 @@ void main() {
 
   testWidgets('disabled Sentry shows a localized message', (tester) async {
     await open(tester);
-    expect(find.byType(SentryFeedbackForm), findsNothing);
+    expect(find.byType(UserFeedbackForm), findsNothing);
     expect(find.text('反馈功能暂不可用，请稍后重试。'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'settings feedback validates and sends without an error association',
+    'settings feedback validates, sends without diagnostic attachment, and clears draft',
     (tester) async {
       final transport = await initialize();
       await open(tester);
-      final form = tester.widget<SentryFeedbackForm>(
-        find.byType(SentryFeedbackForm),
+      expect(find.byType(UserFeedbackForm), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('user-feedback-attach-diagnostics')),
+        findsNothing,
       );
-      expect(form.associatedEventId, isNull);
-      expect(form.options.showCaptureScreenshot, isFalse);
       expect(find.text('用户反馈'), findsWidgets);
-      final submit = find.byKey(
-        const ValueKey('sentry_feedback_submit_button'),
-      );
+
+      final submit = find.byKey(const ValueKey('user-feedback-submit'));
+      await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(find.text('请填写问题描述。'), findsOneWidget);
       expect(transport.envelopes, isEmpty);
 
       await tester.enterText(
-        find.byKey(const ValueKey('sentry_feedback_message_textfield')),
+        find.byKey(const ValueKey('user-feedback-message')),
         '播放时字幕没有显示',
       );
+      await tester.pumpAndSettle();
+
+      // Going back and re-entering preserves the draft.
+      Navigator.of(tester.element(find.byType(UserFeedbackForm))).pop();
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('settings-user-feedback'));
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.text('播放时字幕没有显示'), findsOneWidget);
+
+      await tester.ensureVisible(submit);
       await tester.runAsync(() async {
         await tester.tap(submit);
         await transport.waitForSends(1);
@@ -96,7 +109,13 @@ void main() {
       expect(event.type, 'feedback');
       expect(event.contexts.feedback?.message, '播放时字幕没有显示');
       expect(event.contexts.feedback?.associatedEventId, isNull);
-      expect(find.byType(SentryFeedbackForm), findsNothing);
+      expect(find.byType(UserFeedbackForm), findsNothing);
+
+      // Re-entering after submission starts with an empty draft.
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.text('播放时字幕没有显示'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -107,25 +126,25 @@ void main() {
     final transport = await initialize();
     transport.fail = true;
     await open(tester);
-    final message = find.byKey(
-      const ValueKey('sentry_feedback_message_textfield'),
-    );
+    final message = find.byKey(const ValueKey('user-feedback-message'));
     await tester.enterText(message, '字幕不同步');
-    final submit = find.byKey(const ValueKey('sentry_feedback_submit_button'));
+    final submit = find.byKey(const ValueKey('user-feedback-submit'));
+    await tester.ensureVisible(submit);
     await tester.runAsync(() async {
       await tester.tap(submit);
       await transport.waitForSends(1);
     });
     await tester.pumpAndSettle();
-    expect(find.text('反馈发送失败，请重试。'), findsOneWidget);
+    expect(find.text('反馈发送失败，请重试。'), findsWidgets);
     expect(find.text('字幕不同步'), findsOneWidget);
     transport.fail = false;
+    await tester.ensureVisible(submit);
     await tester.runAsync(() async {
       await tester.tap(submit);
       await transport.waitForSends(2);
     });
     await tester.pumpAndSettle();
     expect(transport.envelopes, hasLength(2));
-    expect(find.byType(SentryFeedbackForm), findsNothing);
+    expect(find.byType(UserFeedbackForm), findsNothing);
   });
 }

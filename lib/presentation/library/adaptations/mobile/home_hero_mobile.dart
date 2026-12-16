@@ -181,7 +181,7 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0, .22, .45, .8, 1],
+                  stops: const [0, .22, .45, .86, 1],
                   colors: [
                     Colors.black.withValues(alpha: .45),
                     Colors.black.withValues(alpha: 0),
@@ -233,6 +233,7 @@ class _MobileHomeHeroState extends State<MobileHomeHero> {
                     PageDots(
                       count: data.items.length,
                       index: _controller.index,
+                      color: ShadTheme.of(context).colorScheme.foreground,
                       onSelected: _controller.jump,
                     ),
                 ],

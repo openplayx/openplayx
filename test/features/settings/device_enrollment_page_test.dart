@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/presentation/settings/device_enrollment_page.dart';
@@ -89,7 +90,9 @@ void main() {
       expect(space.calls, 0);
       await tester.tap(find.byKey(const ValueKey('device-enrollment-submit')));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, '替换所选设备并继续'));
+      await tester.tap(
+        find.widgetWithText(ShadButton, '替换所选设备并继续').last,
+      );
       await tester.pumpAndSettle();
       expect(space.calls, 1);
       expect(space.replaced, 'phone');
@@ -118,7 +121,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('device-enrollment-submit')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '替换所选设备并继续'));
+    await tester.tap(
+      find.widgetWithText(ShadButton, '替换所选设备并继续').last,
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('replace-device-phone')), findsOneWidget);
     expect(space.replaced, isNull);

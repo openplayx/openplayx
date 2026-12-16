@@ -125,14 +125,23 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final isTv = AppExperience.isTelevision(context);
     final canScan =
-        !AppExperience.isTelevision(context) &&
+        !isTv &&
         [
           TargetPlatform.android,
           TargetPlatform.iOS,
           TargetPlatform.macOS,
         ].contains(defaultTargetPlatform);
+    final scanDisabledReason = !_current
+        ? l.connectorBindAdminRequired
+        : isTv
+        ? l.pairingScanUnsupportedTv
+        : !canScan
+        ? l.pairingScanUnsupportedPlatform
+        : null;
     return AppPage(
+      showAssistant: false,
       title: Text(l.connectorBindTitle),
       pageContext: const PageContextData(pageType: 'connector_binding'),
       body: PairingSetupContent(
@@ -146,8 +155,10 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
         onChanged: (_) => _scanned = null,
         busy: _loading,
         enabled: !_busy && _current,
+        scanDisabledReason: scanDisabledReason,
         error: !_current ? l.connectorBindAdminRequired : _error,
         inputKey: const ValueKey('connector-binding-code'),
+        snapshotManualId: 'space-bind-connector-manual',
         reviewKey: const ValueKey('connector-binding-review'),
         scanKey: const ValueKey('connector-binding-scan'),
         onReview: _bind,

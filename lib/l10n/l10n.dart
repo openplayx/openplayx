@@ -23,5 +23,11 @@ String syncFailureText(AppLocalizations l, String code) => switch (code) {
   // The Space's plan no longer covers this member (expired or downgraded).
   'member_sync_paused' => l.syncMemberPaused,
   'member_limit' => l.billingMemberLimit,
+  'sync_unavailable' => l.syncFailureUnavailable,
+  'network_error' || 'timeout' || 'connection_failed' => l.syncFailureNetwork,
+  'unauthorized' ||
+  'invalid_session' ||
+  'session_expired' ||
+  'sync_device_revoked' => l.syncFailureAuth,
   _ => l.syncFailure(code),
 };

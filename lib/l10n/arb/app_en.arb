@@ -592,7 +592,7 @@
   "localLibrary": "Local library",
   "remoteHomeAccess": "Home remote access",
   "remoteProxy": "Service (frpc proxy)",
-  "remoteNoProxies": "No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.",
+  "remoteNoProxies": "No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.",
   "remoteProxyMissing": "{name} (missing from app settings)",
   "@remoteProxyMissing": {
     "placeholders": {
@@ -778,8 +778,8 @@
   "aiSuggestSciFi": "What sci-fi is in my library?",
   "aiTestConnection": "Test connection",
   "aiCheckingConnection": "Testing connection…",
-  "aiConnectionOk": "Connected. The model can chat and use tools.",
-  "aiConnectionOkNoTools": "Connected. The tool test failed. Tasks will still try to use the registered tools.",
+  "aiConnectionOk": "Connection test passed (not saved yet). Tap Save to apply.",
+  "aiConnectionOkNoTools": "Connection test passed without tool support (not saved yet). Tap Save to apply.",
   "aiInvalidSettings": "Enter a valid HTTPS API URL and a model name.",
   "remoteConnectionMode": "Connection mode",
   "ffmpegSnapshotDebug": "FFmpeg snapshot debug",
@@ -1278,7 +1278,7 @@
   "plgExternalHint": "Enter an address and token to detect and set up a service automatically",
   "plgExternalEmpty": "No external services yet",
   "extConfigureTitle": "Set up external capability",
-  "plgBuiltInHint": "{count} capabilities ship with the App, all open by default — nothing to enable one by one",
+  "plgBuiltInHint": "{count} built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.",
   "@plgBuiltInHint": {
     "placeholders": {
       "count": {
@@ -1387,6 +1387,7 @@
   },
   "plgNoInstances": "No instances",
   "plgOpenSettings": "Open settings",
+  "plgManageSources": "Manage connections",
   "plgRuntime": "Status and diagnostics",
   "plgRevisions": "Saved revision {saved} · In effect {applied}",
   "@plgRevisions": {
@@ -1705,11 +1706,11 @@
   "errReloadBeforeTest": "Reload the configuration before testing.",
   "errTestTimeout": "Connection test timed out.",
   "errTestFailed": "Connection test failed. Check the address, permissions and credentials.",
-  "errManualScanDisabled": "Manual file scanning is not enabled for this instance.",
+  "errManualScanDisabled": "Manual file scanning is not enabled for this source.",
   "errScanLimit": "The scan limit must be 1–5000.",
   "errScanPageLimit": "The scan reached the limit of 1000 folder pages. Narrow the access scope.",
   "errScanConfigChanged": "Source settings changed during the scan. Scan again.",
-  "errTooManyQueued": "Too many queued requests for this instance. Try again later.",
+  "errTooManyQueued": "Too many queued requests for this source. Try again later.",
   "credNotRequired": "No account credentials needed",
   "credMissing": "Credentials missing",
   "credConfigured": "Credentials saved · Not yet verified",
@@ -1724,7 +1725,7 @@
   "errInstanceNoOverwrite": "An instance configuration with an incompatible version cannot be overwritten.",
   "errConfigChangedElsewhereEdit": "The configuration was changed in another window. Reload before editing.",
   "errConfigChangedDelete": "The configuration was updated. Reload before deleting.",
-  "errDefaultInstanceChanged": "The default instance setting was updated. Please reload.",
+  "errDefaultInstanceChanged": "The default source setting was updated. Please reload.",
   "errSettingsChangedElsewhere": "Settings were changed in another window. Please reload.",
   "pickerVideoAudio": "Video and audio",
   "pickerAllFiles": "All files",
@@ -2168,9 +2169,9 @@
   "aiUsePlatform": "Use platform default service",
   "aiUsePlatformHint": "No API URL, model, or key needed.",
   "aiPlatformService": "Platform service",
-  "aiPlatformPrivacy": "Your messages are sent to the platform AI service. Daily usage limits apply.",
+  "aiPlatformPrivacy": "Conversations and tool context are sent to OpenPlayX Cloud. No API key needed; subject to platform quota and rate limits.",
   "aiCustomService": "Use your own AI service",
-  "aiCustomServiceHint": "Use your own API service. Existing settings are kept.",
+  "aiCustomServiceHint": "Conversations and tool context are sent directly to your configured API endpoint. Usage is billed or limited by your provider (or local resources for localhost). Your API key stays on this device.",
   "detailVideoFile": "Video file",
   "detailNoCatalogInfo": "No movie or TV details yet. This video can be played directly.",
   "detailPlaybackProgress": "Playback progress",
@@ -2304,13 +2305,13 @@
   "remoteClearActiveMessage": "Removes the local import and its credentials from this device. Remote access switches to the cloud configuration.",
   "remoteSwitched": "Switched.",
   "remoteSwitch": "Switch",
-  "tmdbCloudHint": "No token needed. Titles, years, IDs and language go through OpenPlayX to TMDB. Videos and private paths stay local.",
-  "tmdbLocalHint": "Connect directly with your TMDB token, stored on this device.",
+  "tmdbCloudHint": "OpenPlayX Cloud proxy: no TMDB token needed. Media titles, years, IDs, and language are sent to TMDB through OpenPlayX Cloud. Videos and local paths are never uploaded.",
+  "tmdbLocalHint": "Direct connection to TMDB: requires your own TMDB token (stored on this device). Media titles, years, IDs, and language are sent directly from this device to TMDB servers (internet required).",
   "voiceCloudHint": "Audio is sent through OpenPlayX to OpenAI for transcription. No API key needed.",
   "voiceConnectionOk": "Connected. The transcription service accepted the test audio.",
   "voiceConnectionTimeout": "The connection test timed out. Check the endpoint and network, then try again.",
   "voiceConnectionTestHint": "Sends one second of silence. Does not use the microphone or save changes.",
-  "llmModelSettings": "LLM Model",
+  "llmModelSettings": "Chat Model (LLM)",
   "whisperModelSettings": "Whisper Model",
   "assistantAdvancedSettings": "Advanced settings",
   "settingsPlayer": "Player",
@@ -2430,7 +2431,7 @@
   "webPlaybackStopped": "Service is off",
   "tvViewDetails": "View details",
   "tvSeekHint": "Left / right to preview · Confirm to seek · Back to cancel",
-  "syncTitle": "Sync space",
+  "syncTitle": "Shared space",
   "syncDescription": "Share preferences, resource identities and watch history. Device credentials and permissions stay local.",
   "syncEnable": "Enable space sync",
   "syncDisable": "Pause sync",
@@ -2521,11 +2522,11 @@
   "syncReactivate": "Sign in again to restore this device",
   "syncDevices": "Sync devices",
   "syncThisDevice": "This device",
-  "syncSpaceTitle": "Sync space",
+  "syncSpaceTitle": "Shared space",
   "syncSpaceDescription": "Share your media and watch history across devices.",
   "syncSpaceCreating": "Creating your Space…",
   "syncSpacePreparingDevice": "Preparing this device for sync and remote access…",
-  "syncSpaceCreate": "Create a sync space",
+  "syncSpaceCreate": "Create a shared space",
   "syncSpaceJoin": "Join from a new device",
   "syncSpaceCreateHint": "No email needed. You can set a space password. This device becomes an admin, and its sources and watch history move into the new space.",
   "syncSpaceJoinHint": "On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.",
@@ -2546,7 +2547,7 @@
   "syncSpaceJoinExisting": "Join an existing space",
   "syncSpaceRecommended": "Without email",
   "syncSpaceRecoveryKey": "Recovery key",
-  "syncSpaceRecoveryWarning": "Keep this key somewhere safe. It can grant access to your sync space. If every device and this key are lost, the space cannot be recovered.",
+  "syncSpaceRecoveryWarning": "Keep this key somewhere safe. It can grant access to your shared space. If every device and this key are lost, the space cannot be recovered.",
   "syncSpaceNoKey": "This device has no saved recovery key. You can create a replacement key.",
   "syncSpaceCopyKey": "Copy key",
   "syncSpaceSavedKey": "I have saved the key",
@@ -2721,9 +2722,9 @@
   "syncScanImage": "Scan QR code from photos",
   "syncScanImageFailed": "No valid QR code found. Choose a current pairing screenshot.",
   "spaceManagementTitle": "Sharing & Sync",
-  "spaceHomeHint": "Manage shared media, viewing groups and connected devices.",
+  "spaceHomeHint": "Manage shared media, watch groups and connected devices.",
   "spaceFamilyWatching": "Family watching",
-  "spaceViewingGroups": "Viewing groups",
+  "spaceViewingGroups": "Watch groups",
   "spaceDevicesTitle": "Devices & watch progress",
   "spaceMediaConnections": "Media and connections",
   "spaceSharedMedia": "Shared content",
@@ -2941,7 +2942,7 @@
   "videoCacheUsed": "Cached data",
   "videoCacheClear": "Clear video cache",
   "videoCacheClearTitle": "Clear video cache?",
-  "videoCacheClearDescription": "Removes cached indexes and video segments. Source videos and playback history are kept.",
+  "videoCacheClearDescription": "Removes cached indexes and video segments. Source videos and playback history are kept. Currently playing videos may briefly re-buffer.",
   "videoCacheCleared": "Video cache cleared.",
   "videoCacheClearFailed": "Could not clear the video cache. Try again.",
   "videoCacheDisabled": "Off",
@@ -3214,7 +3215,7 @@
     }
   },
   "diagSourceHint": "Folder checks are available for supported direct sources. Remote and cloud sources use their most recent recorded status.",
-  "diagCheckFolder": "Check folder",
+  "diagCheckFolder": "Verify",
   "diagRetrySync": "Retry sync",
   "diagOpenSettings": "Open related settings",
   "diagTechnical": "Technical details",
@@ -3258,5 +3259,328 @@
   "diagExternalIncompatible": "The service responded, but its model directory or tool list did not match the configuration.",
   "diagNetworkUnavailable": "The source could not be reached over the current connection.",
   "diagCodecs": "Detected codecs",
-  "diagCodecIdentified": "The file metadata identified these codecs. The playback engine still needs to verify decoding."
+  "diagCodecIdentified": "The file metadata identified these codecs. The playback engine still needs to verify decoding.",
+  "remotePlatformForgotPassword": "Forgot password?",
+  "remotePlatformForgotPasswordHelp": "In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.",
+  "remotePlatformEmailAlreadyRegistered": "This email is already registered. You can switch directly to sign in.",
+  "remotePlatformSwitchToLogin": "Switch to sign in",
+  "syncFailureUnavailable": "Unable to reach the sync service right now. Check your network and try again. Cached data is kept on this device.",
+  "syncFailureNetwork": "Network connection failed while syncing. Check your network and try again.",
+  "syncFailureAuth": "Your sync session expired or needs verification. Please sign in or re-verify this device.",
+  "syncContinueLocal": "Continue with local / cached media",
+  "spaceNotJoinedTitle": "Sharing & Sync (Not in a Space)",
+  "spaceNotJoinedStatus": "Not in a Space",
+  "spaceHowItWorksTitle": "How Spaces and accounts differ",
+  "spaceExplainSharedMediaTitle": "Shared media library",
+  "spaceExplainSharedMediaBody": "Devices in the same Space share the same media sources and library catalog.",
+  "spaceExplainWatchHistoryTitle": "Watch history follows viewing groups",
+  "spaceExplainWatchHistoryBody": "Playback progress only syncs within the same viewing group, so family members do not overwrite each other's progress.",
+  "spaceExplainAccountVsSpaceTitle": "Joining a Space is not signing in",
+  "spaceExplainAccountVsSpaceBody": "This device can join a Space with a QR or pairing code without an account. Email or social sign-in is only needed to create, recover, or manage a Space.",
+  "pairingApproveAdminRequired": "Only a Space administrator can add devices. Approve from an admin device or ask your Space admin for help.",
+  "pairingScanUnsupportedTv": "QR scanning is unavailable on TV devices. Enter the pairing code manually below.",
+  "pairingScanUnsupportedPlatform": "QR scanning is not supported on this platform. Enter the pairing code manually below.",
+  "pairingScanErrorPermission": "Camera permission was denied. Allow camera access in system settings, choose a QR image below, or go back to enter the pairing code manually.",
+  "pairingScanErrorUnsupported": "No usable camera was detected on this device or simulator. Choose a QR image below, or go back to enter the pairing code manually.",
+  "pairingScanBackToManual": "Go back to enter code manually",
+  "syncCoverageSummaryAutoTitle": "Syncs automatically",
+  "syncCoverageSummaryAutoBody": "Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.",
+  "syncCoverageSummaryReloginTitle": "Sign in again on each device",
+  "syncCoverageSummaryReloginBody": "Cloud drives sync their account and folder setup, but sign-in authorization stays per device.",
+  "syncCoverageSummaryLocalTitle": "Stays on this device only",
+  "syncCoverageSummaryLocalBody": "Local folders and files on this device are never uploaded or synced.",
+  "syncCoverageDetailsTitle": "Full sync table & details",
+  "syncSpaceRolesPending": "Pending sync confirmation",
+  "spaceRemotePlainIntro": "Access and stream your home media library while you are away from home. Follow the setup steps below to connect your home server.",
+  "spaceRemoteStepDone": "Done",
+  "spaceRemoteStepPending": "Not done",
+  "spaceRemoteBindDoneHint": "Bound to this Space. You can bind another Connector if needed.",
+  "removeSource": "Remove source",
+  "removeSourceTitle": "Remove source \"{name}\"?",
+  "@removeSourceTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSourceWillClearTitle": "Local data to be cleared",
+  "removeSourceWillKeepTitle": "Kept untouched",
+  "removeSourceClearConnectionItems": "Connection settings, sign-in details, and {fileSources} file sources (library index, playback progress, and media info).",
+  "@removeSourceClearConnectionItems": {
+    "placeholders": {
+      "fileSources": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceActiveWorkNote": "{playing} active playbacks and {running} requests can finish.",
+  "@removeSourceActiveWorkNote": {
+    "placeholders": {
+      "playing": {
+        "type": "int"
+      },
+      "running": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceClearFileSourceItems": "Library index, file records, playback progress, and media info for {count} linked items.",
+  "@removeSourceClearFileSourceItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceKeepFilesDetail": "Original files on your device, NAS, media server, or cloud storage will not be deleted.",
+  "sourceCommonSection": "Common sources",
+  "scopeOverlapTitle": "Folder range overlaps",
+  "scopeOverlapExact": "Already added as \"{name}\" ({path}).",
+  "@scopeOverlapExact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapCoveredBy": "Already covered by parent folder \"{name}\" ({path}).",
+  "@scopeOverlapCoveredBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapCovers": "Contains already added subfolder \"{name}\" ({path}).",
+  "@scopeOverlapCovers": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapMore": "{count} more overlapping folders",
+  "@scopeOverlapMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scopeOverlapReuse": "Reuse existing",
+  "scopeOverlapAdjust": "Adjust selection",
+  "scopeOverlapContinue": "Import anyway",
+  "scanProgressTitle": "Scanning folder",
+  "scanProgressDoneTitle": "Scan complete",
+  "scanProgressFailedTitle": "Scan failed",
+  "scanProgressScanningHint": "Videos appear as they are found. You can start browsing now or continue in the background.",
+  "scanProgressDoneEmptyHint": "No supported video files were found in this folder yet.",
+  "scanProgressStartBrowsing": "Start browsing",
+  "scanProgressContinueInBackground": "Continue in background",
+  "localChangeFolder": "Change folder",
+  "localSelectedFolderLabel": "Selected folder",
+  "localFolderPickCancelled": "Folder selection was cancelled. Tap above to choose a folder.",
+  "localFolderPermissionDenied": "Permission to access this folder was denied. Allow storage access in system settings and try again.",
+  "localFolderNoVideos": "No supported video files were found in this folder. You can choose another folder or add videos later.",
+  "cloudSignInHelpOneDrive": "Read-only access. Choose the root folder below. To fully disconnect OneDrive, also remove this app in your Microsoft account permissions.",
+  "cloudSignInHelpGoogleDrive": "Read-only access to Google Drive. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Google Account permissions.",
+  "cloudSignInHelpDropbox": "Read-only access to Dropbox. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Dropbox Connected Apps settings.",
+  "cloudDisconnectHelpOneDrive": "Clears local credentials and stops OneDrive requests. Also remove this app in your Microsoft account permissions to revoke the platform grant.",
+  "cloudDisconnectHelpGoogleDrive": "Clears local credentials and stops Google Drive requests. Also remove this app in your Google Account permissions to revoke the platform grant.",
+  "cloudDisconnectHelpDropbox": "Clears local credentials and stops Dropbox requests. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.",
+  "cloudAuthStatusUnauthorized": "Not authorized",
+  "cloudAuthStatusAuthorizing": "Authorizing…",
+  "cloudAuthStatusAuthorized": "Authorized",
+  "cloudAuthStatusExpired": "Expired or revoked",
+  "cloudReauthorizeAction": "Reauthorize",
+  "cloudAuthorizedAccount": "Account: {account}",
+  "@cloudAuthorizedAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudFolderSelectPrompt": "Authorization complete. Select a folder below to limit access, or save now to use all files.",
+  "cloudUseAllFiles": "Use all files (root)",
+  "webdavPresetRequiredAccountHelp": "Required. Enter the account for this WebDAV service.",
+  "webdavPresetRequiredPasswordHelp": "Required. Enter the WebDAV app password.",
+  "webdavPresetUrlExample": "Example URL: {url}",
+  "@webdavPresetUrlExample": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "webdavPresetCredentialsRequired": "Enter the WebDAV username and password.",
+  "s3AccessModeLabel": "Access mode",
+  "s3ModeCredentials": "Credentials",
+  "s3ModePublic": "Public access",
+  "s3ModeCredentialsHelp": "Requires Access Key ID and Secret Access Key to sign requests.",
+  "s3ModePublicHelp": "For public-read buckets. No access keys are required or sent.",
+  "s3AccessKeyHelp": "Required. Identifies your S3 account or IAM user.",
+  "s3SecretKeyHelp": "Private access key used to sign requests (required).",
+  "s3AccessKeyRequired": "Enter Access Key ID.",
+  "s3SecretKeyRequired": "Enter Secret Access Key.",
+  "plexSignedInAccount": "Signed-in Plex account",
+  "plexConnectDisabledSignIn": "Sign in to your Plex account first to enable connecting.",
+  "plexConnectDisabledSelectServer": "Select a Plex server above to enable connecting.",
+  "detailEpisodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
+  "@detailEpisodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plUnmute": "Unmute",
+  "plErrorNetworkTitle": "Network connection failed",
+  "plErrorNetworkHint": "Check your network or server connection and try again.",
+  "plErrorAuthTitle": "Sign-in expired or access denied",
+  "plErrorAuthHint": "Sign in to this source again or check your file permissions.",
+  "plErrorNotFoundTitle": "File not found",
+  "plErrorNotFoundHint": "The file may have been moved, renamed, or deleted. Go back to choose another source.",
+  "plErrorFormatTitle": "Unsupported format or codec",
+  "plErrorFormatHint": "This player could not decode the video format. Try another version or run diagnostics.",
+  "plErrorFallbackHint": "You can retry playback, return to details to switch sources, or run diagnostics.",
+  "plErrorBackToDetail": "Back to details",
+  "extVideoSearchEntry": "External video search",
+  "extDownloadTasksTitle": "Video download tasks",
+  "extDownloadTasksEmpty": "No video download tasks yet.",
+  "extCreateDownloadTask": "Create download task",
+  "extTransferAwaitingPath": "Transfer completed, waiting for an accessible path",
+  "extTransferPlayNow": "Play now",
+  "extTransferAddToLibrary": "Add to library",
+  "extTransferViewDetails": "Details",
+  "extTransferTargetSource": "Target source",
+  "extTransferTargetFolder": "Target folder",
+  "aiStageConnecting": "Connecting",
+  "aiStageDownloading": "Downloading",
+  "aiStageWriting": "Writing",
+  "aiStageComplete": "Completed",
+  "assistantAdvancedSettingsHint": "Chat model and voice transcription are configured independently.",
+  "advancedModeCloud": "Current: Cloud service",
+  "advancedModeCustom": "Current: Custom API · {model}",
+  "@advancedModeCustom": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTabCustomApi": "Custom API",
+  "aiEnableCustomApi": "Enable custom API",
+  "aiSettingsApplied": "Saved and active.",
+  "statusBuiltInSupported": "Built-in",
+  "statusInstanceConfigured": "Instance configured",
+  "statusNoInstanceConfigured": "No instance",
+  "statusCurrentlyAvailable": "Available now",
+  "plgLocalModelNotInstalled": "Local model not installed",
+  "plgInstallOrConfigure": "Install / Configure",
+  "asrProtocolOpenAiHint": "Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).",
+  "asrProtocolOpenPlayXHint": "Required: Service URL and Model. Uses OpenPlayX /v1/capabilities and /v1/transcription-jobs API.",
+  "asrServiceModelRequired": "Enter a model name.",
+  "asrServiceLanguageInvalid": "Enter 'auto' or a 2-3 letter language code (e.g. zh, en).",
+  "asrServiceTestOk": "Connection test passed. Tap Save to apply.",
+  "asrServiceTestUnauthorized": "Authentication failed. Check your access token.",
+  "asrServiceTestModelMissing": "Connected, but the specified model is not available on this service.",
+  "asrServiceTestUnreachable": "Could not reach the service. Check the URL and network.",
+  "asrServiceTestTimeout": "Connection timed out.",
+  "asrServiceTestTlsFailed": "TLS certificate verification failed.",
+  "asrServiceTestFailed": "Connection test failed. Check the protocol, URL, and credentials.",
+  "asrModeReady": "Ready",
+  "asrModeNeedDownload": "Model download required",
+  "asrModeNeedConfig": "Service setup required",
+  "tmdbTabCustomToken": "Custom token (Direct)",
+  "tmdbEnableCustomToken": "Enable custom token",
+  "settingsAppearanceSummary": "Theme & language: {theme} · {language}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppearanceHint": "Theme & language",
+  "followSystemOrientationDescription": "When off, playback stays in the current screen orientation instead of auto-rotating; you can still rotate manually in the player. Takes effect immediately (manual rotation holds for the current playback).",
+  "videoCacheEmptyHint": "No cached video data to clear.",
+  "videoCacheClearedDetail": "Freed {freed}, remaining {remaining}.",
+  "@videoCacheClearedDetail": {
+    "placeholders": {
+      "freed": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "subtitleDefaultLanguageDescription": "Only affects automatic subtitle selection (separate from App UI language). \"System\" follows the device language. If no match is found, falls back to forced or default tracks, otherwise turns subtitles off.",
+  "subtitleSizePreviewLabel": "Preview",
+  "subtitleSizePreviewSample": "Subtitle preview · 字幕效果预览",
+  "updateAppTitle": "App updates",
+  "updateNotChecked": "Tap to check for new versions.",
+  "userFeedbackContextTitle": "Diagnostic context",
+  "userFeedbackDraftRestored": "Draft preserved. It will clear after submission.",
+  "diagHealthyWithOthers": "Checked items are healthy; some items are unchecked or not configured.",
+  "diagNoCheckedItems": "No verified healthy items yet; some items are unchecked or not configured.",
+  "diagCountHealthy": "Healthy {count}",
+  "@diagCountHealthy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountIssues": "Issues {count}",
+  "@diagCountIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountUnknown": "Unchecked {count}",
+  "@diagCountUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountUnconfigured": "Not configured {count}",
+  "@diagCountUnconfigured": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagVerifyAllSources": "Verify all sources",
+  "diagVerifyingSourcesProgress": "Verifying {completed}/{total}…",
+  "@diagVerifyingSourcesProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "diagExternalServices": "Configured external services"
 }

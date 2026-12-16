@@ -2616,7 +2616,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteNoProxies.
   ///
   /// In en, this message translates to:
-  /// **'No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.'**
+  /// **'No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.'**
   String get remoteNoProxies;
 
   /// No description provided for @remoteProxyMissing.
@@ -2946,8 +2946,8 @@ abstract class AppLocalizations {
   /// No description provided for @detailEpisodeCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} episodes'**
-  String detailEpisodeCount(int n);
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
+  String detailEpisodeCount(int count);
 
   /// No description provided for @detailMovieCount.
   ///
@@ -3018,13 +3018,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiConnectionOk.
   ///
   /// In en, this message translates to:
-  /// **'Connected. The model can chat and use tools.'**
+  /// **'Connection test passed (not saved yet). Tap Save to apply.'**
   String get aiConnectionOk;
 
   /// No description provided for @aiConnectionOkNoTools.
   ///
   /// In en, this message translates to:
-  /// **'Connected. The tool test failed. Tasks will still try to use the registered tools.'**
+  /// **'Connection test passed without tool support (not saved yet). Tap Save to apply.'**
   String get aiConnectionOkNoTools;
 
   /// No description provided for @aiInvalidSettings.
@@ -4680,7 +4680,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgBuiltInHint.
   ///
   /// In en, this message translates to:
-  /// **'{count} capabilities ship with the App, all open by default — nothing to enable one by one'**
+  /// **'{count} built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.'**
   String plgBuiltInHint(int count);
 
   /// No description provided for @plgShowUnconfigured.
@@ -4874,6 +4874,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open settings'**
   String get plgOpenSettings;
+
+  /// No description provided for @plgManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage connections'**
+  String get plgManageSources;
 
   /// No description provided for @plgRuntime.
   ///
@@ -5964,7 +5970,7 @@ abstract class AppLocalizations {
   /// No description provided for @errManualScanDisabled.
   ///
   /// In en, this message translates to:
-  /// **'Manual file scanning is not enabled for this instance.'**
+  /// **'Manual file scanning is not enabled for this source.'**
   String get errManualScanDisabled;
 
   /// No description provided for @errScanLimit.
@@ -5988,7 +5994,7 @@ abstract class AppLocalizations {
   /// No description provided for @errTooManyQueued.
   ///
   /// In en, this message translates to:
-  /// **'Too many queued requests for this instance. Try again later.'**
+  /// **'Too many queued requests for this source. Try again later.'**
   String get errTooManyQueued;
 
   /// No description provided for @credNotRequired.
@@ -6078,7 +6084,7 @@ abstract class AppLocalizations {
   /// No description provided for @errDefaultInstanceChanged.
   ///
   /// In en, this message translates to:
-  /// **'The default instance setting was updated. Please reload.'**
+  /// **'The default source setting was updated. Please reload.'**
   String get errDefaultInstanceChanged;
 
   /// No description provided for @errSettingsChangedElsewhere.
@@ -8028,7 +8034,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiPlatformPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Your messages are sent to the platform AI service. Daily usage limits apply.'**
+  /// **'Conversations and tool context are sent to OpenPlayX Cloud. No API key needed; subject to platform quota and rate limits.'**
   String get aiPlatformPrivacy;
 
   /// No description provided for @aiCustomService.
@@ -8040,7 +8046,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiCustomServiceHint.
   ///
   /// In en, this message translates to:
-  /// **'Use your own API service. Existing settings are kept.'**
+  /// **'Conversations and tool context are sent directly to your configured API endpoint. Usage is billed or limited by your provider (or local resources for localhost). Your API key stays on this device.'**
   String get aiCustomServiceHint;
 
   /// No description provided for @detailVideoFile.
@@ -8634,13 +8640,13 @@ abstract class AppLocalizations {
   /// No description provided for @tmdbCloudHint.
   ///
   /// In en, this message translates to:
-  /// **'No token needed. Titles, years, IDs and language go through OpenPlayX to TMDB. Videos and private paths stay local.'**
+  /// **'OpenPlayX Cloud proxy: no TMDB token needed. Media titles, years, IDs, and language are sent to TMDB through OpenPlayX Cloud. Videos and local paths are never uploaded.'**
   String get tmdbCloudHint;
 
   /// No description provided for @tmdbLocalHint.
   ///
   /// In en, this message translates to:
-  /// **'Connect directly with your TMDB token, stored on this device.'**
+  /// **'Direct connection to TMDB: requires your own TMDB token (stored on this device). Media titles, years, IDs, and language are sent directly from this device to TMDB servers (internet required).'**
   String get tmdbLocalHint;
 
   /// No description provided for @voiceCloudHint.
@@ -8670,7 +8676,7 @@ abstract class AppLocalizations {
   /// No description provided for @llmModelSettings.
   ///
   /// In en, this message translates to:
-  /// **'LLM Model'**
+  /// **'Chat Model (LLM)'**
   String get llmModelSettings;
 
   /// No description provided for @whisperModelSettings.
@@ -9330,7 +9336,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync space'**
+  /// **'Shared space'**
   String get syncTitle;
 
   /// No description provided for @syncDescription.
@@ -9774,7 +9780,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync space'**
+  /// **'Shared space'**
   String get syncSpaceTitle;
 
   /// No description provided for @syncSpaceDescription.
@@ -9798,7 +9804,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create a sync space'**
+  /// **'Create a shared space'**
   String get syncSpaceCreate;
 
   /// No description provided for @syncSpaceJoin.
@@ -9924,7 +9930,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceRecoveryWarning.
   ///
   /// In en, this message translates to:
-  /// **'Keep this key somewhere safe. It can grant access to your sync space. If every device and this key are lost, the space cannot be recovered.'**
+  /// **'Keep this key somewhere safe. It can grant access to your shared space. If every device and this key are lost, the space cannot be recovered.'**
   String get syncSpaceRecoveryWarning;
 
   /// No description provided for @syncSpaceNoKey.
@@ -10608,7 +10614,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceHomeHint.
   ///
   /// In en, this message translates to:
-  /// **'Manage shared media, viewing groups and connected devices.'**
+  /// **'Manage shared media, watch groups and connected devices.'**
   String get spaceHomeHint;
 
   /// No description provided for @spaceFamilyWatching.
@@ -10620,7 +10626,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceViewingGroups.
   ///
   /// In en, this message translates to:
-  /// **'Viewing groups'**
+  /// **'Watch groups'**
   String get spaceViewingGroups;
 
   /// No description provided for @spaceDevicesTitle.
@@ -11328,7 +11334,7 @@ abstract class AppLocalizations {
   /// No description provided for @videoCacheClearDescription.
   ///
   /// In en, this message translates to:
-  /// **'Removes cached indexes and video segments. Source videos and playback history are kept.'**
+  /// **'Removes cached indexes and video segments. Source videos and playback history are kept. Currently playing videos may briefly re-buffer.'**
   String get videoCacheClearDescription;
 
   /// No description provided for @videoCacheCleared.
@@ -12504,7 +12510,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagCheckFolder.
   ///
   /// In en, this message translates to:
-  /// **'Check folder'**
+  /// **'Verify'**
   String get diagCheckFolder;
 
   /// No description provided for @diagRetrySync.
@@ -12728,6 +12734,1014 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file metadata identified these codecs. The playback engine still needs to verify decoding.'**
   String get diagCodecIdentified;
+
+  /// No description provided for @remotePlatformForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get remotePlatformForgotPassword;
+
+  /// No description provided for @remotePlatformForgotPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.'**
+  String get remotePlatformForgotPasswordHelp;
+
+  /// No description provided for @remotePlatformEmailAlreadyRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered. You can switch directly to sign in.'**
+  String get remotePlatformEmailAlreadyRegistered;
+
+  /// No description provided for @remotePlatformSwitchToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to sign in'**
+  String get remotePlatformSwitchToLogin;
+
+  /// No description provided for @syncFailureUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach the sync service right now. Check your network and try again. Cached data is kept on this device.'**
+  String get syncFailureUnavailable;
+
+  /// No description provided for @syncFailureNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed while syncing. Check your network and try again.'**
+  String get syncFailureNetwork;
+
+  /// No description provided for @syncFailureAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sync session expired or needs verification. Please sign in or re-verify this device.'**
+  String get syncFailureAuth;
+
+  /// No description provided for @syncContinueLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with local / cached media'**
+  String get syncContinueLocal;
+
+  /// No description provided for @spaceNotJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing & Sync (Not in a Space)'**
+  String get spaceNotJoinedTitle;
+
+  /// No description provided for @spaceNotJoinedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in a Space'**
+  String get spaceNotJoinedStatus;
+
+  /// No description provided for @spaceHowItWorksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How Spaces and accounts differ'**
+  String get spaceHowItWorksTitle;
+
+  /// No description provided for @spaceExplainSharedMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared media library'**
+  String get spaceExplainSharedMediaTitle;
+
+  /// No description provided for @spaceExplainSharedMediaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices in the same Space share the same media sources and library catalog.'**
+  String get spaceExplainSharedMediaBody;
+
+  /// No description provided for @spaceExplainWatchHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch history follows viewing groups'**
+  String get spaceExplainWatchHistoryTitle;
+
+  /// No description provided for @spaceExplainWatchHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback progress only syncs within the same viewing group, so family members do not overwrite each other\'s progress.'**
+  String get spaceExplainWatchHistoryBody;
+
+  /// No description provided for @spaceExplainAccountVsSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining a Space is not signing in'**
+  String get spaceExplainAccountVsSpaceTitle;
+
+  /// No description provided for @spaceExplainAccountVsSpaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can join a Space with a QR or pairing code without an account. Email or social sign-in is only needed to create, recover, or manage a Space.'**
+  String get spaceExplainAccountVsSpaceBody;
+
+  /// No description provided for @pairingApproveAdminRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a Space administrator can add devices. Approve from an admin device or ask your Space admin for help.'**
+  String get pairingApproveAdminRequired;
+
+  /// No description provided for @pairingScanUnsupportedTv.
+  ///
+  /// In en, this message translates to:
+  /// **'QR scanning is unavailable on TV devices. Enter the pairing code manually below.'**
+  String get pairingScanUnsupportedTv;
+
+  /// No description provided for @pairingScanUnsupportedPlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'QR scanning is not supported on this platform. Enter the pairing code manually below.'**
+  String get pairingScanUnsupportedPlatform;
+
+  /// No description provided for @pairingScanErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission was denied. Allow camera access in system settings, choose a QR image below, or go back to enter the pairing code manually.'**
+  String get pairingScanErrorPermission;
+
+  /// No description provided for @pairingScanErrorUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable camera was detected on this device or simulator. Choose a QR image below, or go back to enter the pairing code manually.'**
+  String get pairingScanErrorUnsupported;
+
+  /// No description provided for @pairingScanBackToManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to enter code manually'**
+  String get pairingScanBackToManual;
+
+  /// No description provided for @syncCoverageSummaryAutoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs automatically'**
+  String get syncCoverageSummaryAutoTitle;
+
+  /// No description provided for @syncCoverageSummaryAutoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.'**
+  String get syncCoverageSummaryAutoBody;
+
+  /// No description provided for @syncCoverageSummaryReloginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again on each device'**
+  String get syncCoverageSummaryReloginTitle;
+
+  /// No description provided for @syncCoverageSummaryReloginBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud drives sync their account and folder setup, but sign-in authorization stays per device.'**
+  String get syncCoverageSummaryReloginBody;
+
+  /// No description provided for @syncCoverageSummaryLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this device only'**
+  String get syncCoverageSummaryLocalTitle;
+
+  /// No description provided for @syncCoverageSummaryLocalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folders and files on this device are never uploaded or synced.'**
+  String get syncCoverageSummaryLocalBody;
+
+  /// No description provided for @syncCoverageDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full sync table & details'**
+  String get syncCoverageDetailsTitle;
+
+  /// No description provided for @syncSpaceRolesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync confirmation'**
+  String get syncSpaceRolesPending;
+
+  /// No description provided for @spaceRemotePlainIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Access and stream your home media library while you are away from home. Follow the setup steps below to connect your home server.'**
+  String get spaceRemotePlainIntro;
+
+  /// No description provided for @spaceRemoteStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get spaceRemoteStepDone;
+
+  /// No description provided for @spaceRemoteStepPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get spaceRemoteStepPending;
+
+  /// No description provided for @spaceRemoteBindDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to this Space. You can bind another Connector if needed.'**
+  String get spaceRemoteBindDoneHint;
+
+  /// No description provided for @removeSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove source'**
+  String get removeSource;
+
+  /// No description provided for @removeSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove source \"{name}\"?'**
+  String removeSourceTitle(String name);
+
+  /// No description provided for @removeSourceWillClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local data to be cleared'**
+  String get removeSourceWillClearTitle;
+
+  /// No description provided for @removeSourceWillKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept untouched'**
+  String get removeSourceWillKeepTitle;
+
+  /// No description provided for @removeSourceClearConnectionItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection settings, sign-in details, and {fileSources} file sources (library index, playback progress, and media info).'**
+  String removeSourceClearConnectionItems(int fileSources);
+
+  /// No description provided for @removeSourceActiveWorkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{playing} active playbacks and {running} requests can finish.'**
+  String removeSourceActiveWorkNote(int playing, int running);
+
+  /// No description provided for @removeSourceClearFileSourceItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Library index, file records, playback progress, and media info for {count} linked items.'**
+  String removeSourceClearFileSourceItems(int count);
+
+  /// No description provided for @removeSourceKeepFilesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Original files on your device, NAS, media server, or cloud storage will not be deleted.'**
+  String get removeSourceKeepFilesDetail;
+
+  /// No description provided for @sourceCommonSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Common sources'**
+  String get sourceCommonSection;
+
+  /// No description provided for @scopeOverlapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder range overlaps'**
+  String get scopeOverlapTitle;
+
+  /// No description provided for @scopeOverlapExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Already added as \"{name}\" ({path}).'**
+  String scopeOverlapExact(String name, String path);
+
+  /// No description provided for @scopeOverlapCoveredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Already covered by parent folder \"{name}\" ({path}).'**
+  String scopeOverlapCoveredBy(String name, String path);
+
+  /// No description provided for @scopeOverlapCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains already added subfolder \"{name}\" ({path}).'**
+  String scopeOverlapCovers(String name, String path);
+
+  /// No description provided for @scopeOverlapMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more overlapping folders'**
+  String scopeOverlapMore(int count);
+
+  /// No description provided for @scopeOverlapReuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reuse existing'**
+  String get scopeOverlapReuse;
+
+  /// No description provided for @scopeOverlapAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust selection'**
+  String get scopeOverlapAdjust;
+
+  /// No description provided for @scopeOverlapContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Import anyway'**
+  String get scopeOverlapContinue;
+
+  /// No description provided for @scanProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning folder'**
+  String get scanProgressTitle;
+
+  /// No description provided for @scanProgressDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan complete'**
+  String get scanProgressDoneTitle;
+
+  /// No description provided for @scanProgressFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan failed'**
+  String get scanProgressFailedTitle;
+
+  /// No description provided for @scanProgressScanningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos appear as they are found. You can start browsing now or continue in the background.'**
+  String get scanProgressScanningHint;
+
+  /// No description provided for @scanProgressDoneEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported video files were found in this folder yet.'**
+  String get scanProgressDoneEmptyHint;
+
+  /// No description provided for @scanProgressStartBrowsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Start browsing'**
+  String get scanProgressStartBrowsing;
+
+  /// No description provided for @scanProgressContinueInBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in background'**
+  String get scanProgressContinueInBackground;
+
+  /// No description provided for @localChangeFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change folder'**
+  String get localChangeFolder;
+
+  /// No description provided for @localSelectedFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected folder'**
+  String get localSelectedFolderLabel;
+
+  /// No description provided for @localFolderPickCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder selection was cancelled. Tap above to choose a folder.'**
+  String get localFolderPickCancelled;
+
+  /// No description provided for @localFolderPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission to access this folder was denied. Allow storage access in system settings and try again.'**
+  String get localFolderPermissionDenied;
+
+  /// No description provided for @localFolderNoVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported video files were found in this folder. You can choose another folder or add videos later.'**
+  String get localFolderNoVideos;
+
+  /// No description provided for @cloudSignInHelpOneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access. Choose the root folder below. To fully disconnect OneDrive, also remove this app in your Microsoft account permissions.'**
+  String get cloudSignInHelpOneDrive;
+
+  /// No description provided for @cloudSignInHelpGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access to Google Drive. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Google Account permissions.'**
+  String get cloudSignInHelpGoogleDrive;
+
+  /// No description provided for @cloudSignInHelpDropbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access to Dropbox. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Dropbox Connected Apps settings.'**
+  String get cloudSignInHelpDropbox;
+
+  /// No description provided for @cloudDisconnectHelpOneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears local credentials and stops OneDrive requests. Also remove this app in your Microsoft account permissions to revoke the platform grant.'**
+  String get cloudDisconnectHelpOneDrive;
+
+  /// No description provided for @cloudDisconnectHelpGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears local credentials and stops Google Drive requests. Also remove this app in your Google Account permissions to revoke the platform grant.'**
+  String get cloudDisconnectHelpGoogleDrive;
+
+  /// No description provided for @cloudDisconnectHelpDropbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears local credentials and stops Dropbox requests. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.'**
+  String get cloudDisconnectHelpDropbox;
+
+  /// No description provided for @cloudAuthStatusUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Not authorized'**
+  String get cloudAuthStatusUnauthorized;
+
+  /// No description provided for @cloudAuthStatusAuthorizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorizing…'**
+  String get cloudAuthStatusAuthorizing;
+
+  /// No description provided for @cloudAuthStatusAuthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized'**
+  String get cloudAuthStatusAuthorized;
+
+  /// No description provided for @cloudAuthStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired or revoked'**
+  String get cloudAuthStatusExpired;
+
+  /// No description provided for @cloudReauthorizeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reauthorize'**
+  String get cloudReauthorizeAction;
+
+  /// No description provided for @cloudAuthorizedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {account}'**
+  String cloudAuthorizedAccount(String account);
+
+  /// No description provided for @cloudFolderSelectPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization complete. Select a folder below to limit access, or save now to use all files.'**
+  String get cloudFolderSelectPrompt;
+
+  /// No description provided for @cloudUseAllFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Use all files (root)'**
+  String get cloudUseAllFiles;
+
+  /// No description provided for @webdavPresetRequiredAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Required. Enter the account for this WebDAV service.'**
+  String get webdavPresetRequiredAccountHelp;
+
+  /// No description provided for @webdavPresetRequiredPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Required. Enter the WebDAV app password.'**
+  String get webdavPresetRequiredPasswordHelp;
+
+  /// No description provided for @webdavPresetUrlExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example URL: {url}'**
+  String webdavPresetUrlExample(String url);
+
+  /// No description provided for @webdavPresetCredentialsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the WebDAV username and password.'**
+  String get webdavPresetCredentialsRequired;
+
+  /// No description provided for @s3AccessModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access mode'**
+  String get s3AccessModeLabel;
+
+  /// No description provided for @s3ModeCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials'**
+  String get s3ModeCredentials;
+
+  /// No description provided for @s3ModePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public access'**
+  String get s3ModePublic;
+
+  /// No description provided for @s3ModeCredentialsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Access Key ID and Secret Access Key to sign requests.'**
+  String get s3ModeCredentialsHelp;
+
+  /// No description provided for @s3ModePublicHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For public-read buckets. No access keys are required or sent.'**
+  String get s3ModePublicHelp;
+
+  /// No description provided for @s3AccessKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Required. Identifies your S3 account or IAM user.'**
+  String get s3AccessKeyHelp;
+
+  /// No description provided for @s3SecretKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Private access key used to sign requests (required).'**
+  String get s3SecretKeyHelp;
+
+  /// No description provided for @s3AccessKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Access Key ID.'**
+  String get s3AccessKeyRequired;
+
+  /// No description provided for @s3SecretKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Secret Access Key.'**
+  String get s3SecretKeyRequired;
+
+  /// No description provided for @plexSignedInAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in Plex account'**
+  String get plexSignedInAccount;
+
+  /// No description provided for @plexConnectDisabledSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your Plex account first to enable connecting.'**
+  String get plexConnectDisabledSignIn;
+
+  /// No description provided for @plexConnectDisabledSelectServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a Plex server above to enable connecting.'**
+  String get plexConnectDisabledSelectServer;
+
+  /// No description provided for @plUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get plUnmute;
+
+  /// No description provided for @plErrorNetworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed'**
+  String get plErrorNetworkTitle;
+
+  /// No description provided for @plErrorNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your network or server connection and try again.'**
+  String get plErrorNetworkHint;
+
+  /// No description provided for @plErrorAuthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in expired or access denied'**
+  String get plErrorAuthTitle;
+
+  /// No description provided for @plErrorAuthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this source again or check your file permissions.'**
+  String get plErrorAuthHint;
+
+  /// No description provided for @plErrorNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get plErrorNotFoundTitle;
+
+  /// No description provided for @plErrorNotFoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file may have been moved, renamed, or deleted. Go back to choose another source.'**
+  String get plErrorNotFoundHint;
+
+  /// No description provided for @plErrorFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported format or codec'**
+  String get plErrorFormatTitle;
+
+  /// No description provided for @plErrorFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This player could not decode the video format. Try another version or run diagnostics.'**
+  String get plErrorFormatHint;
+
+  /// No description provided for @plErrorFallbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can retry playback, return to details to switch sources, or run diagnostics.'**
+  String get plErrorFallbackHint;
+
+  /// No description provided for @plErrorBackToDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to details'**
+  String get plErrorBackToDetail;
+
+  /// No description provided for @extVideoSearchEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'External video search'**
+  String get extVideoSearchEntry;
+
+  /// No description provided for @extDownloadTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video download tasks'**
+  String get extDownloadTasksTitle;
+
+  /// No description provided for @extDownloadTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No video download tasks yet.'**
+  String get extDownloadTasksEmpty;
+
+  /// No description provided for @extCreateDownloadTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Create download task'**
+  String get extCreateDownloadTask;
+
+  /// No description provided for @extTransferAwaitingPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer completed, waiting for an accessible path'**
+  String get extTransferAwaitingPath;
+
+  /// No description provided for @extTransferPlayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get extTransferPlayNow;
+
+  /// No description provided for @extTransferAddToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to library'**
+  String get extTransferAddToLibrary;
+
+  /// No description provided for @extTransferViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get extTransferViewDetails;
+
+  /// No description provided for @extTransferTargetSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Target source'**
+  String get extTransferTargetSource;
+
+  /// No description provided for @extTransferTargetFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Target folder'**
+  String get extTransferTargetFolder;
+
+  /// No description provided for @aiStageConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get aiStageConnecting;
+
+  /// No description provided for @aiStageDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get aiStageDownloading;
+
+  /// No description provided for @aiStageWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get aiStageWriting;
+
+  /// No description provided for @aiStageComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get aiStageComplete;
+
+  /// No description provided for @assistantAdvancedSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat model and voice transcription are configured independently.'**
+  String get assistantAdvancedSettingsHint;
+
+  /// No description provided for @advancedModeCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: Cloud service'**
+  String get advancedModeCloud;
+
+  /// No description provided for @advancedModeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: Custom API · {model}'**
+  String advancedModeCustom(String model);
+
+  /// No description provided for @aiTabCustomApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom API'**
+  String get aiTabCustomApi;
+
+  /// No description provided for @aiEnableCustomApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable custom API'**
+  String get aiEnableCustomApi;
+
+  /// No description provided for @aiSettingsApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and active.'**
+  String get aiSettingsApplied;
+
+  /// No description provided for @statusBuiltInSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get statusBuiltInSupported;
+
+  /// No description provided for @statusInstanceConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance configured'**
+  String get statusInstanceConfigured;
+
+  /// No description provided for @statusNoInstanceConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No instance'**
+  String get statusNoInstanceConfigured;
+
+  /// No description provided for @statusCurrentlyAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available now'**
+  String get statusCurrentlyAvailable;
+
+  /// No description provided for @plgLocalModelNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model not installed'**
+  String get plgLocalModelNotInstalled;
+
+  /// No description provided for @plgInstallOrConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Install / Configure'**
+  String get plgInstallOrConfigure;
+
+  /// No description provided for @asrProtocolOpenAiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).'**
+  String get asrProtocolOpenAiHint;
+
+  /// No description provided for @asrProtocolOpenPlayXHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required: Service URL and Model. Uses OpenPlayX /v1/capabilities and /v1/transcription-jobs API.'**
+  String get asrProtocolOpenPlayXHint;
+
+  /// No description provided for @asrServiceModelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a model name.'**
+  String get asrServiceModelRequired;
+
+  /// No description provided for @asrServiceLanguageInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter \'auto\' or a 2-3 letter language code (e.g. zh, en).'**
+  String get asrServiceLanguageInvalid;
+
+  /// No description provided for @asrServiceTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection test passed. Tap Save to apply.'**
+  String get asrServiceTestOk;
+
+  /// No description provided for @asrServiceTestUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Check your access token.'**
+  String get asrServiceTestUnauthorized;
+
+  /// No description provided for @asrServiceTestModelMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but the specified model is not available on this service.'**
+  String get asrServiceTestModelMissing;
+
+  /// No description provided for @asrServiceTestUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service. Check the URL and network.'**
+  String get asrServiceTestUnreachable;
+
+  /// No description provided for @asrServiceTestTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out.'**
+  String get asrServiceTestTimeout;
+
+  /// No description provided for @asrServiceTestTlsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS certificate verification failed.'**
+  String get asrServiceTestTlsFailed;
+
+  /// No description provided for @asrServiceTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection test failed. Check the protocol, URL, and credentials.'**
+  String get asrServiceTestFailed;
+
+  /// No description provided for @asrModeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get asrModeReady;
+
+  /// No description provided for @asrModeNeedDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Model download required'**
+  String get asrModeNeedDownload;
+
+  /// No description provided for @asrModeNeedConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Service setup required'**
+  String get asrModeNeedConfig;
+
+  /// No description provided for @tmdbTabCustomToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom token (Direct)'**
+  String get tmdbTabCustomToken;
+
+  /// No description provided for @tmdbEnableCustomToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable custom token'**
+  String get tmdbEnableCustomToken;
+
+  /// No description provided for @settingsAppearanceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & language: {theme} · {language}'**
+  String settingsAppearanceSummary(String theme, String language);
+
+  /// No description provided for @settingsAppearanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & language'**
+  String get settingsAppearanceHint;
+
+  /// No description provided for @followSystemOrientationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, playback stays in the current screen orientation instead of auto-rotating; you can still rotate manually in the player. Takes effect immediately (manual rotation holds for the current playback).'**
+  String get followSystemOrientationDescription;
+
+  /// No description provided for @videoCacheEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No cached video data to clear.'**
+  String get videoCacheEmptyHint;
+
+  /// No description provided for @videoCacheClearedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {freed}, remaining {remaining}.'**
+  String videoCacheClearedDetail(String freed, String remaining);
+
+  /// No description provided for @subtitleDefaultLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Only affects automatic subtitle selection (separate from App UI language). \"System\" follows the device language. If no match is found, falls back to forced or default tracks, otherwise turns subtitles off.'**
+  String get subtitleDefaultLanguageDescription;
+
+  /// No description provided for @subtitleSizePreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get subtitleSizePreviewLabel;
+
+  /// No description provided for @subtitleSizePreviewSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle preview · 字幕效果预览'**
+  String get subtitleSizePreviewSample;
+
+  /// No description provided for @updateAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get updateAppTitle;
+
+  /// No description provided for @updateNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to check for new versions.'**
+  String get updateNotChecked;
+
+  /// No description provided for @userFeedbackContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic context'**
+  String get userFeedbackContextTitle;
+
+  /// No description provided for @userFeedbackDraftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft preserved. It will clear after submission.'**
+  String get userFeedbackDraftRestored;
+
+  /// No description provided for @diagHealthyWithOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked items are healthy; some items are unchecked or not configured.'**
+  String get diagHealthyWithOthers;
+
+  /// No description provided for @diagNoCheckedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified healthy items yet; some items are unchecked or not configured.'**
+  String get diagNoCheckedItems;
+
+  /// No description provided for @diagCountHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy {count}'**
+  String diagCountHealthy(int count);
+
+  /// No description provided for @diagCountIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues {count}'**
+  String diagCountIssues(int count);
+
+  /// No description provided for @diagCountUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchecked {count}'**
+  String diagCountUnknown(int count);
+
+  /// No description provided for @diagCountUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured {count}'**
+  String diagCountUnconfigured(int count);
+
+  /// No description provided for @diagVerifyAllSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify all sources'**
+  String get diagVerifyAllSources;
+
+  /// No description provided for @diagVerifyingSourcesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying {completed}/{total}…'**
+  String diagVerifyingSourcesProgress(int completed, int total);
+
+  /// No description provided for @diagExternalServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured external services'**
+  String get diagExternalServices;
 }
 
 class _AppLocalizationsDelegate

@@ -15,9 +15,12 @@ import '../shared/components/forms/secret_input.dart';
 import '../shared/components/forms/settings_text_input.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/tokens/app_metrics.dart';
+import '../shared/foundations/tokens/app_semantic_colors.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/foundations/icons/app_icons.dart';
 
+import '../../data/sources/cloud_file_source.dart';
+import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/remote_access/remote_config.dart';
 import '../../data/sources/dlna_source.dart';
@@ -36,7 +39,10 @@ class SourceInstanceForm extends StatefulWidget {
     this.signIn,
     this.openBrowser,
     this.chooseDirectory,
+    this.checkLocalFolderHasVideos,
     this.discoverDlna,
+    this.signInCloud,
+    this.cloudProviderFactory,
     this.onAddToHome,
     this.providerSelected = false,
   });
@@ -58,7 +64,15 @@ class SourceInstanceForm extends StatefulWidget {
   final SourceSignIn? signIn;
   final Future<bool> Function(Uri)? openBrowser;
   final Future<String?> Function()? chooseDirectory;
+  final Future<bool?> Function(String path)? checkLocalFolderHasVideos;
   final Future<List<DlnaDevice>> Function()? discoverDlna;
+  final Future<CloudTokens?> Function(SourceKind kind)? signInCloud;
+  final CloudFileSource Function(
+    SourceConfig config,
+    CloudTokenSession session, {
+    required bool ownsSession,
+  })?
+  cloudProviderFactory;
   @override
   State<SourceInstanceForm> createState() => _SourceInstanceFormState();
 }
@@ -73,7 +87,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     signIn: widget.signIn,
     openBrowser: widget.openBrowser,
     chooseDirectory: widget.chooseDirectory,
+    checkLocalFolderHasVideos: widget.checkLocalFolderHasVideos,
     discoverDlna: widget.discoverDlna,
+    signInCloud: widget.signInCloud,
+    cloudProviderFactory: widget.cloudProviderFactory,
     onFailure: (message) {
       if (!mounted) return;
       if (widget.onAddToHome != null) {
@@ -261,15 +278,31 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   String get _addressHint => switch (_c.kind) {
     SourceKind.smb || SourceKind.ftp || SourceKind.sftp => '192.168.1.10',
     SourceKind.s3 => 's3.amazonaws.com',
+    SourceKind.webdav => _c.preset?.exampleAddress ?? l.addressHint,
     _ => l.addressHint,
   };
 
   String? get _usernameHelp => switch (_c.kind) {
     SourceKind.smb => l.guestHelp,
-    SourceKind.webdav || SourceKind.ftp => l.anonymousHelp,
-    SourceKind.s3 => l.s3AnonymousHelp,
+    SourceKind.webdav =>
+      _c.preset != null ? l.webdavPresetRequiredAccountHelp : l.anonymousHelp,
+    SourceKind.ftp => l.anonymousHelp,
+    SourceKind.s3 => l.s3AccessKeyHelp,
     _ => null,
   };
+
+  String? get _passwordHelp {
+    if (_c.kind == SourceKind.s3) {
+      return _c.initial?.hasSecret == true
+          ? '${l.s3SecretKeyHelp} ${l.keepCredentials}'
+          : l.s3SecretKeyHelp;
+    }
+    if (_c.initial != null) return l.keepCredentials;
+    if (_c.kind == SourceKind.webdav && _c.preset != null) {
+      return l.webdavPresetRequiredPasswordHelp;
+    }
+    return null;
+  }
 
   String get _pathHint => switch (_c.kind) {
     SourceKind.smb => l.smbPathHint,
@@ -280,20 +313,164 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   Widget _pathField() => _field(_c.path, l.optionalPath, hint: _pathHint);
 
-  List<Widget> _localSections() => [
-    SettingsSection(
-      footer: Platform.isAndroid || Platform.isIOS ? l.folderAccessHelp : null,
-      children: [
-        SettingsRow(
-          title: l.chooseFolder,
-          icon: AppIcons.openFolder,
-          accent: true,
-          description: _c.address.text.isEmpty ? null : _c.address.text,
-          onTap: _c.busy ? null : _c.pickDirectory,
+  List<Widget> _localSections() {
+    final theme = ShadTheme.of(context);
+    final folderName = _c.localFolderName;
+    final fullPath = _c.address.text.trim();
+    final hasFolder = folderName != null && fullPath.isNotEmpty;
+    final status = _c.localPickStatus;
+    return [
+      SettingsSection(
+        footer: Platform.isAndroid || Platform.isIOS ? l.folderAccessHelp : null,
+        children: [
+          SettingsRow(
+            key: const ValueKey('local-choose-folder'),
+            title: hasFolder ? l.localChangeFolder : l.chooseFolder,
+            icon: AppIcons.openFolder,
+            accent: true,
+            onTap: _c.busy ? null : _c.pickDirectory,
+          ),
+          if (hasFolder)
+            Padding(
+              key: const ValueKey('local-selected-folder'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    AppIcons.folder,
+                    size: 22,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l.localSelectedFolderLabel,
+                          style: theme.textTheme.muted,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          folderName,
+                          key: const ValueKey('local-folder-name'),
+                          style: theme.textTheme.large.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (fullPath != folderName) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            fullPath,
+                            key: const ValueKey('local-folder-path'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.muted,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      if (status == LocalFolderPickStatus.cancelled)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AppAlert(
+            key: const ValueKey('local-folder-status-cancelled'),
+            kind: FeedbackKind.info,
+            title: l.localFolderPickCancelled,
+          ),
+        )
+      else if (status == LocalFolderPickStatus.permissionDenied)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AppAlert.error(
+            key: const ValueKey('local-folder-status-permission'),
+            title: l.localFolderPermissionDenied,
+          ),
+        )
+      else if (status == LocalFolderPickStatus.emptyOrNoVideos)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AppAlert(
+            key: const ValueKey('local-folder-status-empty'),
+            kind: FeedbackKind.warning,
+            title: l.localFolderNoVideos,
+          ),
         ),
-      ],
-    ),
-  ];
+    ];
+  }
+
+  Widget _s3AccessModeSelector() {
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
+    Widget segment(S3AccessMode mode, String label, Key key) {
+      final selected = _c.s3AccessMode == mode;
+      return Expanded(
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(8),
+          onTap: _c.busy ? null : () => _c.setS3AccessMode(mode),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? colors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: theme.textTheme.small.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? colors.primaryForeground : colors.foreground,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SettingsRow(
+      title: l.s3AccessModeLabel,
+      stacked: true,
+      control: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: colors.muted,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            segment(
+              S3AccessMode.credentials,
+              l.s3ModeCredentials,
+              const ValueKey('s3-mode-credentials'),
+            ),
+            segment(
+              S3AccessMode.publicAccess,
+              l.s3ModePublic,
+              const ValueKey('s3-mode-public'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   List<Widget> _networkSections() => [
     if (_c.kind == SourceKind.webdav)
@@ -312,76 +489,232 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           ),
         ],
       ),
+    if (_c.kind == SourceKind.s3)
+      SettingsSection(
+        footer: _c.s3AccessMode == S3AccessMode.publicAccess
+            ? l.s3ModePublicHelp
+            : l.s3ModeCredentialsHelp,
+        children: [_s3AccessModeSelector()],
+      ),
     SettingsSection(
       children: [
-        _field(_c.address, l.address, hint: _addressHint),
         _field(
-          _c.username,
-          _c.kind == SourceKind.s3 ? l.s3AccessKey : l.username,
-          help: _usernameHelp,
+          _c.address,
+          l.address,
+          hint: _addressHint,
+          help: _c.kind == SourceKind.webdav && _c.preset != null
+              ? l.webdavPresetUrlExample(_c.preset!.exampleAddress)
+              : null,
         ),
-        _field(
-          _c.password,
-          _c.kind == SourceKind.s3 ? l.s3SecretKey : l.password,
-          password: true,
-          help: _c.initial != null ? l.keepCredentials : null,
-        ),
+        if (_c.kind != SourceKind.s3 ||
+            _c.s3AccessMode == S3AccessMode.credentials) ...[
+          _field(
+            _c.username,
+            _c.kind == SourceKind.s3 ? l.s3AccessKey : l.username,
+            help: _usernameHelp,
+          ),
+          _field(
+            _c.password,
+            _c.kind == SourceKind.s3 ? l.s3SecretKey : l.password,
+            password: true,
+            help: _passwordHelp,
+          ),
+        ],
       ],
     ),
   ];
 
-  List<Widget> _cloudSections() => [
-    SettingsSection(
-      footer: l.cloudSignInHelp,
-      children: [
-        SettingsRow(
-          title: l.cloudSignIn,
-          icon: AppIcons.signIn,
-          onTap: _c.busy ? null : _c.loginCloud,
+  String get _cloudSignInHelp => switch (_c.kind) {
+    SourceKind.onedrive => l.cloudSignInHelpOneDrive,
+    SourceKind.googledrive => l.cloudSignInHelpGoogleDrive,
+    SourceKind.dropbox => l.cloudSignInHelpDropbox,
+    _ => l.cloudSignInHelp,
+  };
+
+  String get _cloudDisconnectHelp => switch (_c.kind) {
+    SourceKind.onedrive => l.cloudDisconnectHelpOneDrive,
+    SourceKind.googledrive => l.cloudDisconnectHelpGoogleDrive,
+    SourceKind.dropbox => l.cloudDisconnectHelpDropbox,
+    _ => l.cloudDisconnectHelp,
+  };
+
+  Widget _cloudStatusBadge(CloudAuthStatus status) {
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final (label, bg, fg) = switch (status) {
+      CloudAuthStatus.unauthorized => (
+        l.cloudAuthStatusUnauthorized,
+        colors.muted,
+        colors.mutedForeground,
+      ),
+      CloudAuthStatus.authorizing => (
+        l.cloudAuthStatusAuthorizing,
+        semantic.infoSurface,
+        semantic.info,
+      ),
+      CloudAuthStatus.authorized => (
+        l.cloudAuthStatusAuthorized,
+        semantic.successSurface,
+        semantic.success,
+      ),
+      CloudAuthStatus.expiredOrRevoked => (
+        l.cloudAuthStatusExpired,
+        colors.destructive.withValues(alpha: 0.12),
+        colors.destructive,
+      ),
+    };
+    return Container(
+      key: const ValueKey('cloud-auth-status-badge'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.muted.copyWith(
+          color: fg,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
-      ],
-    ),
-    if (_c.cloudConnected)
+      ),
+    );
+  }
+
+  List<Widget> _cloudSections() {
+    final theme = ShadTheme.of(context);
+    final status = _c.cloudAuthStatus;
+    final accountName = _c.cloudAccountName;
+    final actionLabel = switch (status) {
+      CloudAuthStatus.unauthorized => l.cloudSignIn,
+      CloudAuthStatus.authorizing => l.cloudAuthStatusAuthorizing,
+      CloudAuthStatus.authorized ||
+      CloudAuthStatus.expiredOrRevoked => l.cloudReauthorizeAction,
+    };
+    return [
       SettingsSection(
-        footer: l.cloudRootHelp,
+        footer: _cloudSignInHelp,
         children: [
-          SettingsRow(
-            title: l.cloudRoot,
-            description: _c.cloudFolderName,
-            onTap: _c.busy ? null : () => _c.browseCloudFolder(),
+          Padding(
+            key: const ValueKey('cloud-provider-header'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                SourceKindIcon(_c.kind, size: 32),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _c.kind.label,
+                        style: theme.textTheme.large.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (accountName != null && accountName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          l.cloudAuthorizedAccount(accountName),
+                          key: const ValueKey('cloud-account-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.muted,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _cloudStatusBadge(status),
+              ],
+            ),
           ),
-          if (_c.cloudCanBack)
-            SettingsRow(
-              title: l.backToParent,
-              icon: AppIcons.parent,
-              onTap: _c.busy ? null : () => _c.browseCloudFolder(null, true),
-            ),
-          for (final folder in _c.cloudFolders)
-            SettingsRow(
-              title: folder.name,
-              icon: AppIcons.folder,
-              onTap: _c.busy ? null : () => _c.browseCloudFolder(folder),
-            ),
+          SettingsRow(
+            key: const ValueKey('cloud-auth-action'),
+            title: actionLabel,
+            icon: status == CloudAuthStatus.unauthorized
+                ? AppIcons.signIn
+                : AppIcons.refresh,
+            accent: true,
+            onTap: _c.busy ? null : _c.loginCloud,
+          ),
         ],
       ),
-    if (_c.initial != null)
-      SettingsSection(
-        footer: l.cloudDisconnectHelp,
-        children: [
-          SettingsRow(
-            title: l.cloudDisconnect,
-            icon: AppIcons.delete,
-            onTap: _c.busy
-                ? null
-                : () async {
-                    if (await _c.disconnectCloud() && mounted) {
-                      Navigator.pop(context, true);
-                    }
-                  },
+      if (status == CloudAuthStatus.expiredOrRevoked)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AppAlert.error(
+            key: const ValueKey('cloud-expired-alert'),
+            title: l.cloudReauthorize,
           ),
-        ],
-      ),
-  ];
+        ),
+      if (_c.cloudConnected && _c.cloudJustAuthorized)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AppAlert(
+            key: const ValueKey('cloud-folder-prompt'),
+            kind: FeedbackKind.info,
+            title: l.cloudFolderSelectPrompt,
+          ),
+        ),
+      if (_c.cloudConnected)
+        SettingsSection(
+          footer: l.cloudRootHelp,
+          children: [
+            SettingsRow(
+              title: l.cloudRoot,
+              description: _c.cloudFolderName,
+              onTap: _c.busy ? null : () => _c.browseCloudFolder(),
+            ),
+            if (_c.cloudRootId.isNotEmpty)
+              SettingsRow(
+                key: const ValueKey('cloud-use-all-files'),
+                title: l.cloudUseAllFiles,
+                icon: AppIcons.folder,
+                onTap: _c.busy ? null : _c.selectAllCloudFiles,
+              ),
+            if (_c.cloudCanBack)
+              SettingsRow(
+                title: l.backToParent,
+                icon: AppIcons.parent,
+                onTap: _c.busy ? null : () => _c.browseCloudFolder(null, true),
+              ),
+            for (final folder in _c.cloudFolders)
+              SettingsRow(
+                title: folder.name,
+                icon: AppIcons.folder,
+                onTap: _c.busy ? null : () => _c.browseCloudFolder(folder),
+              ),
+          ],
+        ),
+      if (_c.initial != null)
+        SettingsSection(
+          footer: _cloudDisconnectHelp,
+          children: [
+            SettingsRow(
+              title: l.cloudDisconnect,
+              icon: AppIcons.delete,
+              onTap: _c.busy
+                  ? null
+                  : () async {
+                      if (await _c.disconnectCloud() && mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
+            ),
+          ],
+        ),
+    ];
+  }
 
   List<Widget> _dlnaSections() => [
     SettingsSection(
@@ -425,6 +758,13 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             title: _c.initial!.displayName,
             description: Uri.parse(_c.initial!.address).host,
           ),
+        if (_c.plexAccount != null && _c.plexAccount!.isNotEmpty)
+          SettingsRow(
+            key: const ValueKey('plex-account-row'),
+            icon: AppIcons.check,
+            title: l.plexSignedInAccount,
+            description: _c.plexAccount!,
+          ),
         SettingsRow(
           title: _c.authorizing
               ? l.waitingPlex
@@ -456,6 +796,20 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         ],
       ),
   ];
+
+  String? get _plexConnectDisabledReason {
+    if (_c.kind != SourceKind.plex ||
+        _c.initial != null ||
+        _c.manualPlex ||
+        _c.canSave ||
+        _c.busy ||
+        _c.authorizing) {
+      return null;
+    }
+    return _c.servers.isEmpty
+        ? l.plexConnectDisabledSignIn
+        : l.plexConnectDisabledSelectServer;
+  }
 
   Widget _advancedSection() => SettingsSection(
     children: [
@@ -599,6 +953,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     // Leaving mid-save would orphan the request; Plex sign-in can be abandoned.
     canPop: !_submitting && !(_c.busy && !_c.authorizing),
     child: AppPage(
+      showAssistant: false,
       pageContext: const PageContextData(pageType: 'source_configuration'),
       title: Text(
         _c.initial != null
@@ -684,6 +1039,15 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: AppAlert.error(title: _failure!),
+                  ),
+                if (_plexConnectDisabledReason != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: AppAlert(
+                      key: const ValueKey('plex-connect-disabled-reason'),
+                      kind: FeedbackKind.info,
+                      title: _plexConnectDisabledReason!,
+                    ),
                   ),
                 FormActions(
                   status: _c.busy && !_c.authorizing

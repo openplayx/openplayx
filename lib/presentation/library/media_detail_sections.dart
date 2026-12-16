@@ -116,6 +116,7 @@ extension _DetailSections on _MediaDetailPageState {
     height: height,
     fontSize: fontSize,
     expand: expand,
+    onMedia: false,
     onPressed: !_c.playable || _busy || summary.target == null
         ? null
         : () => _playSummary(summary),
@@ -312,9 +313,14 @@ extension _DetailSections on _MediaDetailPageState {
     final header = _header(
       seasons.length > 1
           ? MenuAnchor(
-              style: const MenuStyle(
-                backgroundColor: WidgetStatePropertyAll(Color(0xF02A2A2E)),
-                shape: WidgetStatePropertyAll(
+              style: MenuStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  ShadTheme.of(context).colorScheme.popover,
+                ),
+                side: WidgetStatePropertyAll(
+                  BorderSide(color: _C.border(context)),
+                ),
+                shape: const WidgetStatePropertyAll(
                   RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(Radius.circular(10)),
                   ),
@@ -522,7 +528,9 @@ extension _DetailSections on _MediaDetailPageState {
                         value: progress.clamp(0.02, 1),
                         minHeight: 3,
                         backgroundColor: const Color(0x55FFFFFF),
-                        valueColor: AlwaysStoppedAnimation(_C.text(context)),
+                        valueColor: const AlwaysStoppedAnimation(
+                          Glass.mediaForeground,
+                        ),
                       ),
                     ),
                   ),
@@ -580,6 +588,7 @@ extension _DetailSections on _MediaDetailPageState {
   }
 
   void _openEpisodeList(String label, List<MediaItem> episodes) {
+    final header = '$label · ${l.detailEpisodeCount(episodes.length)}';
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'AppPage'),
@@ -589,8 +598,9 @@ extension _DetailSections on _MediaDetailPageState {
             entity: {'media_id': _id},
             state: {'episodeCount': episodes.length},
           ),
-          title: Text(label),
+          title: Text(header),
           body: ListView(
+            key: PageStorageKey<String>('episode-list-$_id-$label'),
             padding: AppSpacing.page(context),
             children: [for (final e in episodes) _episodeRow(e)],
           ),
@@ -636,12 +646,7 @@ extension _DetailSections on _MediaDetailPageState {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        onTap: !playable
-            ? null
-            : () async {
-                Navigator.of(context).pop();
-                await _playMedia(id);
-              },
+        onTap: !playable ? null : () => _playMedia(id),
       ),
     );
   }
@@ -720,8 +725,8 @@ extension _DetailSections on _MediaDetailPageState {
                     bottom: 4,
                     child: Text(
                       score,
-                      style: TextStyle(
-                        color: _C.text(context),
+                      style: const TextStyle(
+                        color: Glass.mediaForeground,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         fontStyle: FontStyle.italic,

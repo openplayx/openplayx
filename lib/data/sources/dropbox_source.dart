@@ -6,8 +6,35 @@ class DropboxSource extends CloudFileSource {
   DropboxSource(super.config, super.session, {super.client, super.ownsSession});
   @override
   String get apiHost => 'api.dropboxapi.com';
+  String? _accountName;
+  bool _accountNameLoaded = false;
+
   Future<Map<String, dynamic>> rpc(String route, Map<String, dynamic> body) =>
       api(Uri.https(apiHost, '/2/$route'), body: body, post: true);
+
+  @override
+  Future<String?> get accountName async {
+    if (_accountNameLoaded) return _accountName;
+    _accountNameLoaded = true;
+    try {
+      final result = await api(
+        Uri.https(apiHost, '/2/users/get_current_account'),
+        post: true,
+      );
+      final email = (result['email'] as String?)?.trim();
+      final displayName = ((result['name'] as Map?)?['display_name'] as String?)
+          ?.trim();
+      _accountName = (email != null && email.isNotEmpty)
+          ? email
+          : (displayName != null && displayName.isNotEmpty
+                ? displayName
+                : null);
+    } catch (_) {
+      // Optional metadata: current OAuth scope may omit account_info.read.
+      _accountName = null;
+    }
+    return _accountName;
+  }
   @override
   Future<CloudFile> root() async => config.cloudRootId.isEmpty
       ? const CloudFile('', '/', folder: true)

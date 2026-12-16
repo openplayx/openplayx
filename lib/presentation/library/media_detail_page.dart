@@ -552,7 +552,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
                 Positioned.fill(
                   child: ColoredBox(
                     key: const ValueKey('media-opening'),
-                    color: Colors.black54,
+                    color: _C.base(context).withValues(alpha: .78),
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

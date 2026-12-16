@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/configuration/server_environment.dart';
 import '../../data/storage/app_directories.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 
 class ServerEnvironmentSettings extends StatefulWidget {
@@ -22,24 +22,14 @@ class _ServerEnvironmentSettingsState extends State<ServerEnvironmentSettings> {
   Future<void> _select(ServerTarget target) async {
     if (_saving || target == ServerEnvironment.selected) return;
     final l = AppLocalizations.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.serverSwitchTitle),
-        content: Text(l.serverSwitchDescription),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          ShadButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.save),
-          ),
-        ],
-      ),
+    final accepted = await showAppConfirmDialog(
+      context,
+      title: l.serverSwitchTitle,
+      description: l.serverSwitchDescription,
+      cancelLabel: l.cancel,
+      confirmLabel: l.save,
     );
-    if (accepted != true || !mounted) return;
+    if (!accepted || !mounted) return;
     setState(() {
       _saving = true;
       _failed = false;

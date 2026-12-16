@@ -310,23 +310,115 @@ class PlayerController extends ChangeNotifier {
         _ => false,
       };
 
+  /// Classifies a playback or open failure into an actionable [PlayerError].
+  static PlayerError classifyError(
+    Object error, {
+    PlayerError fallback = PlayerError.playbackCommand,
+  }) {
+    if (error is MediaInputUnsupported) {
+      return switch (error.problem) {
+        MediaInputProblem.audioDiscRequired => PlayerError.audioDiscRequired,
+        MediaInputProblem.protectedAudio => PlayerError.protectedAudio,
+      };
+    }
+    if (error is PluginException) {
+      return switch (error.code) {
+        'networkUnavailable' ||
+        'timeout' ||
+        'rateLimited' ||
+        'offline' => PlayerError.network,
+        'authRequired' ||
+        'permissionDenied' ||
+        'unauthorized' ||
+        'forbidden' => PlayerError.authOrPermission,
+        'notFound' => PlayerError.notFound,
+        'unsupported' ||
+        'unsupportedFormat' ||
+        'codecUnsupported' => PlayerError.unsupportedFormat,
+        _ => fallback,
+      };
+    }
+    if (error is SocketException || error is TimeoutException) {
+      return PlayerError.network;
+    }
+    if (error is HttpException) {
+      final msg = error.message.toLowerCase();
+      if (msg.contains('401') ||
+          msg.contains('403') ||
+          msg.contains('unauthorized') ||
+          msg.contains('forbidden')) {
+        return PlayerError.authOrPermission;
+      }
+      if (msg.contains('404') ||
+          msg.contains('410') ||
+          msg.contains('not found')) {
+        return PlayerError.notFound;
+      }
+      return PlayerError.network;
+    }
+    if (error is FileSystemException) {
+      final code = error.osError?.errorCode;
+      final msg = '${error.message} ${error.osError?.message ?? ''}'
+          .toLowerCase();
+      if (code == 13 ||
+          code == 1 ||
+          msg.contains('permission') ||
+          msg.contains('access denied') ||
+          msg.contains('operation not permitted')) {
+        return PlayerError.authOrPermission;
+      }
+      return PlayerError.notFound;
+    }
+    if (error is UnsupportedError) {
+      return PlayerError.unsupportedFormat;
+    }
+    final text = error.toString().toLowerCase();
+    if (text.contains('401') ||
+        text.contains('403') ||
+        text.contains('unauthorized') ||
+        text.contains('forbidden') ||
+        text.contains('permission denied') ||
+        text.contains('authrequired')) {
+      return PlayerError.authOrPermission;
+    }
+    if (text.contains('404') ||
+        text.contains('not found') ||
+        text.contains('no such file') ||
+        text.contains('enoent') ||
+        text.contains('does not exist')) {
+      return PlayerError.notFound;
+    }
+    if (text.contains('codec') ||
+        text.contains('unsupported') ||
+        text.contains('demux') ||
+        text.contains('decoder') ||
+        text.contains('unrecognized format') ||
+        text.contains('invalid format')) {
+      return PlayerError.unsupportedFormat;
+    }
+    if (text.contains('timeout') ||
+        text.contains('timed out') ||
+        text.contains('network') ||
+        text.contains('socket') ||
+        text.contains('connection refused') ||
+        text.contains('connection reset') ||
+        text.contains('unreachable') ||
+        text.contains('failed host lookup')) {
+      return PlayerError.network;
+    }
+    return fallback;
+  }
+
   /// Runs a playback command; a failure is reported and shown as an error.
   Future<void> command(Future<void> Function() action) async {
     try {
       await action();
     } catch (error, stack) {
       _analytics.startup?.finish('failed');
+      final classified = classifyError(error);
       if (error is MediaInputUnsupported) {
         if (!_disposed) {
-          _set(
-            _state.copyWith(
-              error: () => switch (error.problem) {
-                MediaInputProblem.audioDiscRequired =>
-                  PlayerError.audioDiscRequired,
-                MediaInputProblem.protectedAudio => PlayerError.protectedAudio,
-              },
-            ),
-          );
+          _set(_state.copyWith(error: () => classified));
           onCommandFailed();
         }
         return;
@@ -341,7 +433,7 @@ class PlayerController extends ChangeNotifier {
       );
       debugPrint('Playback command failed: $error\n$stack');
       if (!_disposed) {
-        _set(_state.copyWith(error: () => PlayerError.playbackCommand));
+        _set(_state.copyWith(error: () => classified));
         onCommandFailed();
       }
     }
@@ -351,9 +443,15 @@ class PlayerController extends ChangeNotifier {
   void setClosing(bool closing) => _set(_state.copyWith(closing: closing));
 
   /// The picked file could not be opened.
-  void failOpen() {
+  void failOpen([Object? error]) {
     _analytics.startup?.finish('failed');
-    _set(_state.copyWith(error: () => PlayerError.openFile));
+    _set(
+      _state.copyWith(
+        error: () => error == null
+            ? PlayerError.openFile
+            : classifyError(error, fallback: PlayerError.openFile),
+      ),
+    );
   }
 
   /// Phones pause in the background and stay paused until they return.
@@ -534,6 +632,13 @@ class PlayerController extends ChangeNotifier {
         !_disposed &&
         !_state.closing) {
       unawaited(command(() => _recoverStream(stream!)));
+    } else if (snapshot.status == PlaybackStatus.error &&
+        _state.error == null &&
+        _streamRecovery == null &&
+        !_disposed &&
+        !_state.closing &&
+        playbackCompatibilityTried(backend)) {
+      _set(_state.copyWith(error: () => PlayerError.unsupportedFormat));
     }
     if (snapshot.status == PlaybackStatus.opening) _presentationReady = true;
     if (snapshot.status != PlaybackStatus.error || _streamRecovery == null) {

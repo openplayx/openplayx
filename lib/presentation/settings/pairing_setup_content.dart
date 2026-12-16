@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
 
 /// Preparation on the other device, scanning here, then explicit review.
@@ -20,7 +21,9 @@ class PairingSetupContent extends StatelessWidget {
     required this.inputKey,
     required this.reviewKey,
     required this.scanKey,
+    this.snapshotManualId,
     this.onScan,
+    this.scanDisabledReason,
     this.busy = false,
     this.enabled = true,
     this.error,
@@ -33,7 +36,9 @@ class PairingSetupContent extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onReview;
   final VoidCallback? onScan;
+  final String? scanDisabledReason;
   final Key inputKey, reviewKey, scanKey;
+  final String? snapshotManualId;
   final bool busy, enabled;
   final String? error;
 
@@ -74,14 +79,37 @@ class PairingSetupContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l.pairingScanHint,
-            style: theme.textTheme.bodySmall,
+            !enabled && scanDisabledReason != null
+                ? scanDisabledReason!
+                : l.pairingScanHint,
+            key: !enabled && scanDisabledReason != null
+                ? const ValueKey('pairing-scan-disabled-reason')
+                : null,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: !enabled && scanDisabledReason != null
+                  ? theme.colorScheme.error
+                  : null,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
+        ] else if (scanDisabledReason != null) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              scanDisabledReason!,
+              key: const ValueKey('pairing-scan-disabled-reason'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
-        ExpansionTile(
+        SnapshotExpansionTile(
           key: const ValueKey('pairing-manual-entry'),
+          snapshotId: snapshotManualId,
           initiallyExpanded: onScan == null,
           title: Text(l.pairingManual),
           leading: const Icon(Icons.keyboard_outlined),

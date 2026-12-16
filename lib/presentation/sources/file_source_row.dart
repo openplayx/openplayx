@@ -7,11 +7,13 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/library/scan_status.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'controllers/file_source_controller.dart';
 import 'file_source_browser_page.dart';
 import 'scan_scope_page.dart';
+import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_list_widgets.dart';
 
 Future<String?> _promptText(
@@ -54,14 +56,23 @@ Future<void> addFileSource(
   String connection,
 ) async {
   final l = AppLocalizations.of(context);
-  final scope = await Navigator.of(context).push<SourceEntry>(
+  final selection = await Navigator.of(context).push<ScanScopeSelection>(
     MaterialPageRoute(
       settings: const RouteSettings(name: 'ScanScopePage'),
-      builder: (_) =>
-          ScanScopePage(sources: controller.sources, source: connection),
+      builder: (_) => ScanScopePage(
+        sources: controller.sources,
+        source: connection,
+        library: controller.library,
+      ),
     ),
   );
-  if (scope == null || !context.mounted) return;
+  if (selection == null || !context.mounted) return;
+  if (selection.reused case final reused?) {
+    if (!reused.enabled) controller.setEnabled(reused.id, true);
+    await controller.scan([reused.id]);
+    return;
+  }
+  final scope = selection.entry!;
   final name = await _promptText(
     context,
     l.nameFileSource,
@@ -89,27 +100,23 @@ Future<void> _remove(
   BuildContext context,
   FileSourceController controller,
   String id,
+  String title,
 ) async {
   final l = AppLocalizations.of(context);
   final count = controller.impact(id);
-  final confirmed = await showShadDialog<bool>(
-    context: context,
-    builder: (c) => ShadDialog(
-      title: Text(l.removeFileSourceConfirm),
-      actions: [
-        ShadButton.ghost(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(l.cancel),
-        ),
-        ShadButton.ghost(
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(l.remove),
-        ),
-      ],
-      child: Text(l.removeBindingDescription(count)),
+  final confirmed = await showAppConfirmDialog(
+    context,
+    title: l.removeSourceTitle(title),
+    content: RemoveSourceConfirmBody(
+      clearedDetails: [l.removeSourceClearFileSourceItems(count)],
+      keptDetails: [l.removeSourceKeepFilesDetail],
     ),
+    confirmLabel: l.removeSource,
+    cancelLabel: l.cancel,
+    destructive: true,
+    confirmKey: const ValueKey('confirm-remove-file-source'),
   );
-  if (confirmed == true) await controller.remove(id);
+  if (confirmed) await controller.remove(id);
 }
 
 /// One file source, shown as a child of its connection.
@@ -234,10 +241,10 @@ class FileSourceRow extends StatelessWidget {
           ),
           SourceRowAction(
             key: ValueKey('file-source-delete-$id'),
-            label: l.remove,
+            label: l.removeSource,
             icon: AppIcons.delete,
             destructive: true,
-            onPressed: () => _remove(context, controller, id),
+            onPressed: () => _remove(context, controller, id, title),
           ),
         ],
       ),

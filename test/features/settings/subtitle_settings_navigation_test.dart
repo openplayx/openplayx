@@ -41,7 +41,9 @@ void main() {
         }
         await tester.tap(find.byKey(const ValueKey('asr-mode-embedded')));
         await tester.pumpAndSettle();
-        expect(registry.defaultBackendId, 'embedded');
+        // Local model is not downloaded yet: tapping only expands the download
+        // section without switching away from the active platform backend.
+        expect(registry.defaultBackendId, 'platform');
         expect(find.byKey(const ValueKey('asr-models')), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('asr-mode-platform')));
         await tester.pumpAndSettle();

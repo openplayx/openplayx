@@ -122,6 +122,26 @@ enum HealthEvidence {
 
 enum MediaCheck { file, directPath, relayPath, decoder }
 
+/// Per-service external diagnostic result (UI-only; not exported into JSON
+/// reports so private service names/addresses remain redacted).
+class ExternalServiceHealthItem {
+  const ExternalServiceHealthItem({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.evidence,
+    this.pluginId,
+    this.serviceId,
+  });
+
+  final String id;
+  final String name;
+  final HealthStatus status;
+  final HealthEvidence evidence;
+  final String? pluginId;
+  final String? serviceId;
+}
+
 class HealthReading {
   HealthReading(
     this.status,
@@ -134,6 +154,7 @@ class HealthReading {
     this.observedAt,
     this.checks = const {},
     this.codecs = const [],
+    this.services = const [],
   }) : checkedAt = DateTime.now().toUtc();
 
   final HealthStatus status;
@@ -142,6 +163,7 @@ class HealthReading {
   final DateTime? observedAt;
   final Map<MediaCheck, HealthEvidence> checks;
   final List<String> codecs;
+  final List<ExternalServiceHealthItem> services;
   final int? configured, affected, pending, availableBytes, remainingBytes;
 
   Map<String, Object> toJson() => {
@@ -182,8 +204,22 @@ class SystemHealth {
   HealthReading? _lastRelay;
   String? _relayOwner;
   final _sourceChecks = <String, Future<HealthReading>>{};
+  static final _rememberedSourceProbes =
+      <String, ({int revision, HealthReading reading})>{};
   Future<HealthReading>? _billingCheck;
   Future<void>? _connectorRefresh;
+
+  static void clearRememberedSourceProbes() => _rememberedSourceProbes.clear();
+
+  String _sourceProbeKey(String id) => '${sources?.partition ?? ''}:$id';
+
+  /// Returns the most recent verification result for [source] in this session,
+  /// if the source configuration revision has not changed since then.
+  HealthReading? lastSourceProbe(SourceConfig source) {
+    final entry = _rememberedSourceProbes[_sourceProbeKey(source.id)];
+    if (entry == null || entry.revision != source.revision) return null;
+    return entry.reading;
+  }
 
   Future<Map<HealthArea, HealthReading>> check({
     bool refreshRemote = false,
@@ -298,7 +334,15 @@ class SystemHealth {
         unawaited(_sourceChecks.remove(id));
       }
     });
-    return _bounded(operation);
+    return _bounded(operation).then((reading) {
+      if (sources?.partition == owner) {
+        _rememberedSourceProbes[_sourceProbeKey(id)] = (
+          revision: source.revision,
+          reading: reading,
+        );
+      }
+      return reading;
+    });
   }
 
   HealthReading _sync() {

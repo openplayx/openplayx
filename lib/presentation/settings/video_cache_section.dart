@@ -26,6 +26,7 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
   bool _busy = false, _failed = false, _refreshing = false;
   bool _available = true;
   String? _message;
+  String? _messageDetail;
 
   @override
   void initState() {
@@ -71,6 +72,7 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
       _quota = value;
       _busy = true;
       _message = null;
+      _messageDetail = null;
     });
     try {
       await widget.sources.setVideoCacheQuotaMb(value);
@@ -89,6 +91,7 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
 
   Future<void> _clear() async {
     final l = AppLocalizations.of(context);
+    final beforeBytes = _bytes ?? 0;
     final confirmed = await showSettingsConfirm(
       context,
       title: l.videoCacheClearTitle,
@@ -101,14 +104,33 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
     setState(() {
       _busy = true;
       _message = null;
+      _messageDetail = null;
       _failed = false;
     });
     try {
       await widget.sources.clearVideoCache();
-      _message = l.videoCacheCleared;
+      final stats = await widget.sources.videoCachePool.stats();
+      final afterBytes = stats.bytes;
+      final freed = (beforeBytes - afterBytes).clamp(0, beforeBytes);
+      if (mounted) {
+        setState(() {
+          _bytes = afterBytes;
+          _available = true;
+          _message = l.videoCacheCleared;
+          _messageDetail = l.videoCacheClearedDetail(
+            formatBytes(freed),
+            formatBytes(afterBytes),
+          );
+        });
+      }
     } catch (_) {
-      _failed = true;
-      _message = l.videoCacheClearFailed;
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _message = l.videoCacheClearFailed;
+          _messageDetail = null;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,12 +180,17 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
         SettingsRow(
           key: const ValueKey('video-cache-clear'),
           title: l.videoCacheClear,
-          destructive: true,
-          onTap: _busy ? null : _clear,
+          description: _bytes == 0 ? l.videoCacheEmptyHint : null,
+          destructive: (_bytes ?? 0) > 0,
+          onTap: _busy || (_bytes ?? 0) <= 0 ? null : _clear,
         ),
         if (_busy) const ShadProgress(),
         if (_message != null)
-          AppAlert.result(title: _message!, failed: _failed),
+          AppAlert.result(
+            title: _message!,
+            description: _messageDetail,
+            failed: _failed,
+          ),
       ],
     );
   }

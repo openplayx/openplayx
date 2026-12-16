@@ -102,6 +102,7 @@ class _SpaceDeviceReviewPageState extends State<SpaceDeviceReviewPage> {
       builder: (context, _) => PopScope(
         canPop: !_busy,
         child: AppPage(
+          showAssistant: false,
           title: Text(l.spaceReviewDevice),
           pageContext: const PageContextData(pageType: 'space_device_review'),
           body: _body(context, l),

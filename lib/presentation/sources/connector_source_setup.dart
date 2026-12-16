@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
-import '../../core/capabilities/source_capability.dart';
 import '../../data/remote_access/discovered_source.dart';
 import 'scan_scope_page.dart';
 import 'source_instance_form.dart';
@@ -37,25 +36,37 @@ Future<bool> setupConnectorSource(
                 ? null
                 : (id) async {
                     if (!context.mounted) return false;
-                    final scope = await Navigator.of(context).push<SourceEntry>(
+                    final selection = await Navigator.of(
+                      context,
+                    ).push<ScanScopeSelection>(
                       MaterialPageRoute(
                         settings: const RouteSettings(name: 'ScanScopePage'),
                         builder: (_) => ScanScopePage(
                           sources: sources,
                           source: id,
+                          library: library,
                           forHome: true,
                           requireFolder:
                               entry.kind!.remoteOnly || !entry.kind!.files,
                         ),
                       ),
                     );
-                    if (scope == null || !context.mounted) return false;
-                    final binding = await library.addToHomeAsync(
-                      id,
-                      root: scope.ref.id,
-                      name: scope.name,
-                      entry: scope,
-                    );
+                    if (selection == null || !context.mounted) return false;
+                    final String binding;
+                    if (selection.reused case final reused?) {
+                      if (!reused.enabled) {
+                        library.setFileSourceEnabled(reused.id, true);
+                      }
+                      binding = reused.id;
+                    } else {
+                      final scope = selection.entry!;
+                      binding = await library.addToHomeAsync(
+                        id,
+                        root: scope.ref.id,
+                        name: scope.name,
+                        entry: scope,
+                      );
+                    }
                     library.startScan(binding, sources);
                     return true;
                   },

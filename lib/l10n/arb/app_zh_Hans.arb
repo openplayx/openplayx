@@ -116,9 +116,9 @@
   "rootFolder": "根目录",
   "confirmScanScope": "确认扫描此范围",
   "chooseScanScope": "选择扫描范围",
-  "defaultDescription": "默认实例只用于未显式选择来源的操作。已有资源始终由原实例解析，不自动切换账号。",
-  "defaultBrowse": "默认浏览实例",
-  "defaultResolve": "默认资源解析实例",
+  "defaultDescription": "默认来源只用于未显式选择来源的操作。已有资源始终由原来源解析，不自动切换账号。",
+  "defaultBrowse": "默认浏览来源",
+  "defaultResolve": "默认资源解析来源",
   "localFolder": "本地文件夹",
   "pickFolderFailed": "无法选择文件夹，请重试。",
   "openBrowserFailed": "无法打开浏览器，请点击登录链接重试。",
@@ -547,7 +547,7 @@
   "localLibrary": "本地媒体库",
   "remoteHomeAccess": "家庭远程访问",
   "remoteProxy": "服务（frpc proxy）",
-  "remoteNoProxies": "暂无可用的远程服务，请在“设置 → 同步空间”加入空间后刷新服务。",
+  "remoteNoProxies": "暂无可用的远程服务，请在“设置 → 共享空间”加入空间后刷新服务。",
   "remoteProxyMissing": "{name}（App 未配置此服务）",
   "remoteLanAddress": "已配对的局域网 HTTPS 地址",
   "remoteLanFingerprint": "局域网服务证书 SHA-256",
@@ -614,8 +614,8 @@
   "aiSuggestSciFi": "我的片库里有哪些科幻片？",
   "aiTestConnection": "测试连接",
   "aiCheckingConnection": "正在测试连接…",
-  "aiConnectionOk": "连接成功，可以聊天和使用工具。",
-  "aiConnectionOkNoTools": "已连接。工具调用测试失败，执行任务时仍会尝试使用已注册的工具。",
+  "aiConnectionOk": "测试通过，尚未保存生效。请点击保存以应用配置。",
+  "aiConnectionOkNoTools": "测试通过（暂不支持工具调用），尚未保存生效。请点击保存以应用配置。",
   "aiInvalidSettings": "请填写有效的 HTTPS API 地址和模型名。",
   "remoteConnectionMode": "连接方式",
   "ffmpegSnapshotDebug": "FFmpeg 截图调试",
@@ -881,7 +881,7 @@
   "statusUnavailable": "不可用",
   "plgGroupModel": "模型",
   "plgGroupExternal": "外部能力",
-  "plgGroupBuiltIn": "内部能力",
+  "plgGroupBuiltIn": "内置能力",
   "plgGroupModelDescription": "配置 Agent 使用的模型",
   "plgGroupExternalDescription": "自部署或云端服务，由你添加",
   "plgGroupBuiltInDescription": "随 App 提供，默认全部开放",
@@ -891,7 +891,7 @@
   "plgExternalHint": "填写地址和令牌，自动识别并配置服务",
   "plgExternalEmpty": "还没有配置外部服务",
   "extConfigureTitle": "配置外部能力",
-  "plgBuiltInHint": "随 App 提供 {count} 项，默认全部开放，无需逐项启用",
+  "plgBuiltInHint": "随 App 内置 {count} 项能力支持；媒体源、语音识别等需配置对应连接或模型后才可使用。",
   "plgShowUnconfigured": "显示 {count} 项未配置",
   "plgHideUnconfigured": "收起未配置",
   "plgNoneConfigured": "尚未配置任何能力",
@@ -924,6 +924,7 @@
   "plgInstanceBusy": "使用中：播放 {playing} · 请求 {running}",
   "plgNoInstances": "暂无实例",
   "plgOpenSettings": "打开设置",
+  "plgManageSources": "管理连接",
   "plgRuntime": "运行状态与诊断",
   "plgRevisions": "已保存修订 {saved} · 实际生效 {applied}",
   "plgNotApplied": "尚未生效",
@@ -1105,11 +1106,11 @@
   "errReloadBeforeTest": "请重新加载配置后测试。",
   "errTestTimeout": "连接测试超时。",
   "errTestFailed": "连接测试失败，请检查地址、权限和凭据。",
-  "errManualScanDisabled": "此实例未启用手动文件扫描。",
+  "errManualScanDisabled": "此来源未启用手动文件扫描。",
   "errScanLimit": "扫描上限须为 1–5000。",
   "errScanPageLimit": "扫描达到 1000 次目录分页上限，请缩小访问范围。",
   "errScanConfigChanged": "扫描时媒体源设置有变动，请重新扫描。",
-  "errTooManyQueued": "此实例排队请求过多，请稍后重试。",
+  "errTooManyQueued": "此来源排队请求过多，请稍后重试。",
   "credNotRequired": "无需账号凭据",
   "credMissing": "缺少凭据",
   "credConfigured": "凭据已保存 · 尚未验证",
@@ -1124,7 +1125,7 @@
   "errInstanceNoOverwrite": "不能覆盖版本不兼容的实例配置。",
   "errConfigChangedElsewhereEdit": "配置已被其他窗口修改，请重新加载后编辑。",
   "errConfigChangedDelete": "配置已更新，请重新加载后删除。",
-  "errDefaultInstanceChanged": "默认实例设置已更新，请重新加载。",
+  "errDefaultInstanceChanged": "默认来源设置已更新，请重新加载。",
   "errSettingsChangedElsewhere": "设置已被其他窗口修改，请重新加载。",
   "pickerVideoAudio": "视频和音频",
   "pickerAllFiles": "所有文件",
@@ -1449,9 +1450,9 @@
   "aiUsePlatform": "使用平台默认服务",
   "aiUsePlatformHint": "无需填写 API 地址、模型或密钥。",
   "aiPlatformService": "平台服务",
-  "aiPlatformPrivacy": "对话内容将发送至平台 AI 服务，每日使用额度有限。",
+  "aiPlatformPrivacy": "对话内容与工具上下文将发送至 OpenPlayX 云端，无需自行配置密钥，使用量受平台配额与限流约束。",
   "aiCustomService": "使用自己的 AI 服务",
-  "aiCustomServiceHint": "填写自己的 API 服务，原配置会保留。",
+  "aiCustomServiceHint": "对话内容与工具上下文直接发送至你配置的接口地址，费用与配额由所选服务商承担（本机模型仅占用本机资源），密钥仅存于本机。",
   "detailVideoFile": "视频文件",
   "detailNoCatalogInfo": "暂无影片资料，可直接播放视频。",
   "detailPlaybackProgress": "播放进度",
@@ -1585,13 +1586,13 @@
   "remoteClearActiveMessage": "从本设备移除本地导入配置及凭据，远程访问将切换为云端配置。",
   "remoteSwitched": "已切换。",
   "remoteSwitch": "切换",
-  "tmdbCloudHint": "无需令牌。片名、年份、ID 和语言经 OpenPlayX 发送至 TMDB，视频和私人路径不上传。",
-  "tmdbLocalHint": "使用自己的 TMDB 令牌直连，令牌仅存本机。",
+  "tmdbCloudHint": "通过 OpenPlayX 云端代理请求 TMDB，无需自行配置令牌。仅发送片名、年份、ID 和语言，不上传视频文件或本地路径。",
+  "tmdbLocalHint": "使用你自己的 TMDB 令牌由本机直连 TMDB 服务器（需联网，非离线刮削）。片名、年份、ID 和语言直接发往 TMDB，令牌仅保存在本机。",
   "voiceCloudHint": "录音经 OpenPlayX 发送至 OpenAI 转写，无需密钥。",
   "voiceConnectionOk": "连接成功，转写服务已接受测试音频。",
   "voiceConnectionTimeout": "连接测试超时，请检查服务地址和网络后重试。",
   "voiceConnectionTestHint": "发送 1 秒静音测试，不使用麦克风或保存修改。",
-  "llmModelSettings": "LLM 模型",
+  "llmModelSettings": "对话模型（LLM）",
   "whisperModelSettings": "Whisper 模型",
   "assistantAdvancedSettings": "高级设置",
   "settingsPlayer": "播放器",
@@ -1701,7 +1702,7 @@
   "webPlaybackStopped": "服务已关闭",
   "tvViewDetails": "影片详情",
   "tvSeekHint": "左右预览 · 确认定位 · 返回取消",
-  "syncTitle": "同步空间",
+  "syncTitle": "共享空间",
   "syncDescription": "同步偏好、资源身份与观看历史。凭据和目录授权保留在本机。",
   "syncEnable": "启用空间同步",
   "syncDisable": "暂停同步",
@@ -1782,11 +1783,11 @@
   "syncReactivate": "重新登录并恢复本设备",
   "syncDevices": "同步设备",
   "syncThisDevice": "本机",
-  "syncSpaceTitle": "同步空间",
+  "syncSpaceTitle": "共享空间",
   "syncSpaceDescription": "在多台设备上共享媒体和观看记录。",
   "syncSpaceCreating": "正在创建空间…",
   "syncSpacePreparingDevice": "正在为此设备准备同步和远程访问权限…",
-  "syncSpaceCreate": "创建同步空间",
+  "syncSpaceCreate": "创建共享空间",
   "syncSpaceJoin": "新设备加入",
   "syncSpaceCreateHint": "创建空间无需邮箱，可选设空间密码。本机将成为管理员，已有媒体源和观看记录会移入新空间。",
   "syncSpaceJoinHint": "请在已加入空间的设备上扫码或输入配对码，批准新设备加入。本机原有的媒体源和观看记录会暂时隐藏，退出后恢复。",
@@ -1807,7 +1808,7 @@
   "syncSpaceJoinExisting": "加入已有空间",
   "syncSpaceRecommended": "不使用邮箱",
   "syncSpaceRecoveryKey": "恢复密钥",
-  "syncSpaceRecoveryWarning": "请妥善保存这份密钥，持有它即可恢复同步空间。若所有设备与密钥都丢失，将无法找回。",
+  "syncSpaceRecoveryWarning": "请妥善保存这份密钥，持有它即可恢复共享空间。若所有设备与密钥都丢失，将无法找回。",
   "syncSpaceNoKey": "本设备未保存恢复密钥，可生成一份替代密钥。",
   "syncSpaceCopyKey": "复制密钥",
   "syncSpaceSavedKey": "已保存密钥",
@@ -1919,18 +1920,18 @@
   "serverSwitchDescription": "各服务器使用独立的本地数据和凭证。首次进入测试服务器时为空白状态，切回正式服务器后原有数据仍在，不会删除视频文件。保存后请完全退出所有 App 窗口，再重新打开。",
   "serverRestartRequired": "需要重启 App",
   "serverRestartDescription": "选择已保存。请完全退出所有 App 窗口，再重新打开。在此之前，App 仍使用当前服务器和数据。",
-  "syncWatchGroup": "观看分组",
+  "syncWatchGroup": "观看组",
   "syncWatchGroupDefault": "默认观看组",
-  "syncWatchGroupIndependent": "独立观看（新分组）",
-  "syncWatchGroupName": "分组名称",
+  "syncWatchGroupIndependent": "独立观看（新观看组）",
+  "syncWatchGroupName": "观看组名称",
   "syncWatchGroupHint": "同组共用观看进度，各组均可观看共享内容。",
-  "syncWatchGroupChangeHint": "本机会使用新分组的观看进度。已有进度和正在播放的内容仍记在原分组。",
+  "syncWatchGroupChangeHint": "本机会使用新观看组的观看进度。已有进度和正在播放的内容仍记在原观看组。",
   "syncScanImage": "从相册识别二维码",
   "syncScanImageFailed": "未能识别有效的二维码，请选择未过期的加入截图。",
   "spaceManagementTitle": "共享与同步",
-  "spaceHomeHint": "管理家庭共享内容、观看分组和接入设备。",
+  "spaceHomeHint": "管理家庭共享内容、观看组和接入设备。",
   "spaceFamilyWatching": "家庭观看",
-  "spaceViewingGroups": "观看分组",
+  "spaceViewingGroups": "观看组",
   "spaceDevicesTitle": "设备与观看记录",
   "spaceMediaConnections": "媒体与连接",
   "spaceSharedMedia": "共享内容",
@@ -1939,7 +1940,7 @@
   "spaceSettingsTitle": "空间设置",
   "spaceSyncPreferences": "同步详情",
   "spaceAccountRecovery": "账号与空间密码",
-  "spaceThisViewingGroup": "本设备所在分组",
+  "spaceThisViewingGroup": "本设备所在观看组",
   "spaceSearchResources": "搜索资源名称",
   "spaceShowMore": "显示更多",
   "subtitleSize": "字幕大小",
@@ -2048,7 +2049,7 @@
   "videoCacheUsed": "已缓存",
   "videoCacheClear": "清理视频缓存",
   "videoCacheClearTitle": "清理视频缓存？",
-  "videoCacheClearDescription": "清除已缓存的索引和视频片段，不影响原视频文件和观看记录。",
+  "videoCacheClearDescription": "清除已缓存的索引和视频片段，不影响原视频文件和观看记录。正在播放的视频缓存也会被清理，可能需要短暂重新缓冲。",
   "videoCacheCleared": "视频缓存已清理。",
   "videoCacheClearFailed": "清理失败，请重试。",
   "videoCacheDisabled": "关闭",
@@ -2081,7 +2082,7 @@
   "deviceEnrollmentAvailable": "可以直接在本机继续使用，也可以选择替换一台旧设备。",
   "deviceEnrollmentReplace": "替换所选设备并继续",
   "deviceEnrollmentContinue": "在本机继续使用",
-  "deviceEnrollmentConfirm": "所选设备将退出登录并失去访问权限。观看记录会保留，本机会接用它的观看分组。",
+  "deviceEnrollmentConfirm": "所选设备将退出登录并失去访问权限。观看记录会保留，本机会接用它的观看组。",
   "deviceEnrollmentAuthRequired": "请使用空间管理员账号重新登录后管理设备。",
   "deviceEnrollmentRefresh": "刷新设备列表",
   "spaceAutomaticSync": "自动同步已开启",
@@ -2271,7 +2272,7 @@
   "diagDisk": "本机可用空间：{amount} GB",
   "diagQuota": "Relay 剩余额度：{amount} GB",
   "diagSourceHint": "支持的直连来源可以检查目录。远程和云端来源使用最近记录的状态。",
-  "diagCheckFolder": "检查目录",
+  "diagCheckFolder": "验证",
   "diagRetrySync": "重试同步",
   "diagOpenSettings": "打开相关设置",
   "diagTechnical": "技术详情",
@@ -2308,5 +2309,314 @@
   "diagExternalIncompatible": "服务已响应，但模型目录或工具列表与配置不符。",
   "diagNetworkUnavailable": "当前连接无法访问来源。",
   "diagCodecs": "检测到的编码",
-  "diagCodecIdentified": "已从文件元数据识别编码，仍需由播放器验证能否解码。"
+  "diagCodecIdentified": "已从文件元数据识别编码，仍需由播放器验证能否解码。",
+  "remotePlatformForgotPassword": "忘记密码？",
+  "remotePlatformForgotPasswordHelp": "暂不支持在应用内重置邮箱密码。如已绑定 Google 或 Apple 账号，可直接使用第三方登录；如需恢复空间，也可以通过已有设备扫码加入，或使用空间密码与恢复密钥找回。",
+  "remotePlatformEmailAlreadyRegistered": "该邮箱已注册，你可以直接切换到登录。",
+  "remotePlatformSwitchToLogin": "去登录",
+  "syncFailureUnavailable": "暂时无法连接同步服务，请检查网络后重试。本机缓存数据已保留。",
+  "syncFailureNetwork": "同步时网络连接失败，请检查网络后重试。",
+  "syncFailureAuth": "同步登录状态已失效，请重新登录或重新验证此设备。",
+  "syncContinueLocal": "继续使用本地/缓存媒体",
+  "spaceNotJoinedTitle": "共享与同步（未加入空间）",
+  "spaceNotJoinedStatus": "未加入空间",
+  "spaceHowItWorksTitle": "先了解空间与账号的区别",
+  "spaceExplainSharedMediaTitle": "共享媒体库",
+  "spaceExplainSharedMediaBody": "加入同一空间的设备可共享媒体来源与影片目录。",
+  "spaceExplainWatchHistoryTitle": "观看记录按观看组同步",
+  "spaceExplainWatchHistoryBody": "观看进度只在同一观看组内同步，不同成员的进度不会互相覆盖。",
+  "spaceExplainAccountVsSpaceTitle": "加入空间不等于登录账号",
+  "spaceExplainAccountVsSpaceBody": "本机可通过扫码或配对码直接加入空间，无需登录账号；邮箱或第三方账号仅用于创建空间、跨设备找回或管理订阅。",
+  "pairingApproveAdminRequired": "仅空间管理员可以添加设备。请在管理员设备上扫码批准，或联系空间管理员操作。",
+  "pairingScanUnsupportedTv": "电视设备不支持摄像头扫码，请在下方手动输入配对码。",
+  "pairingScanUnsupportedPlatform": "当前平台不支持摄像头扫码，请在下方手动输入配对码。",
+  "pairingScanErrorPermission": "未获得相机权限。请在系统设置中允许相机访问，或使用下方「从相册选二维码」，也可返回手动输入配对码。",
+  "pairingScanErrorUnsupported": "当前设备或模拟环境没有可用相机。可使用下方「从相册选二维码」，或返回手动输入配对码。",
+  "pairingScanBackToManual": "返回手动输入配对码",
+  "syncCoverageSummaryAutoTitle": "会自动同步",
+  "syncCoverageSummaryAutoBody": "网络共享与媒体服务器（Jellyfin、Emby、Plex）的连接信息、加密凭据、媒体库与同观看组的观看记录。",
+  "syncCoverageSummaryReloginTitle": "需在各设备重新登录",
+  "syncCoverageSummaryReloginBody": "网盘来源会同步账号与目录配置，但登录授权不会同步，需在每台设备单独登录。",
+  "syncCoverageSummaryLocalTitle": "仅保留在本机",
+  "syncCoverageSummaryLocalBody": "本机文件夹与本地文件不会上传或同步到其他设备。",
+  "syncCoverageDetailsTitle": "查看完整同步对照表与说明",
+  "syncSpaceRolesPending": "待同步确认",
+  "spaceRemotePlainIntro": "在外面也能访问家中的影片和媒体库。按以下步骤完成后，外出时即可自动连接家中媒体。",
+  "spaceRemoteStepDone": "已完成",
+  "spaceRemoteStepPending": "待完成",
+  "spaceRemoteBindDoneHint": "已绑定到当前空间，如需添加更多设备可再次绑定。",
+  "removeSource": "移除来源",
+  "removeSourceTitle": "移除来源「{name}」？",
+  "@removeSourceTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSourceWillClearTitle": "将清除的本地数据",
+  "removeSourceWillKeepTitle": "保留且不会删除",
+  "removeSourceClearConnectionItems": "连接配置、登录信息，及其 {fileSources} 个文件源的媒体库索引、播放进度和媒体资料。",
+  "@removeSourceClearConnectionItems": {
+    "placeholders": {
+      "fileSources": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceActiveWorkNote": "已开始的 {playing} 项播放和 {running} 项请求可继续完成。",
+  "@removeSourceActiveWorkNote": {
+    "placeholders": {
+      "playing": {
+        "type": "int"
+      },
+      "running": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceClearFileSourceItems": "此来源关联的 {count} 项媒体库索引、文件记录、播放进度和媒体资料。",
+  "@removeSourceClearFileSourceItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSourceKeepFilesDetail": "远端服务器或本地磁盘上的原始文件不会被删除。",
+  "sourceCommonSection": "常用来源",
+  "scopeOverlapTitle": "目录范围存在重叠",
+  "scopeOverlapExact": "该目录已入库为「{name}」（{path}）。",
+  "@scopeOverlapExact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapCoveredBy": "所选子目录已被已入库的上级目录「{name}」（{path}）覆盖。",
+  "@scopeOverlapCoveredBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapCovers": "所选上级目录包含已入库的子目录「{name}」（{path}）。",
+  "@scopeOverlapCovers": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeOverlapMore": "另有 {count} 个重叠目录",
+  "@scopeOverlapMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scopeOverlapReuse": "复用已有目录",
+  "scopeOverlapAdjust": "调整选择",
+  "scopeOverlapContinue": "继续导入",
+  "scanProgressTitle": "正在入库扫描",
+  "scanProgressDoneTitle": "入库扫描完成",
+  "scanProgressFailedTitle": "入库扫描失败",
+  "scanProgressScanningHint": "扫描发现的视频会陆续出现，你可以现在开始浏览或在后台继续。",
+  "scanProgressDoneEmptyHint": "该目录暂未发现支持的视频文件。",
+  "scanProgressStartBrowsing": "开始浏览",
+  "scanProgressContinueInBackground": "后台继续",
+  "localChangeFolder": "更换文件夹",
+  "localSelectedFolderLabel": "已选择文件夹",
+  "localFolderPickCancelled": "已取消选择文件夹，可点击上方按钮重新选择。",
+  "localFolderPermissionDenied": "未获得文件夹访问权限，请在系统设置中授权后重试。",
+  "localFolderNoVideos": "该文件夹中暂未发现支持的视频文件，可更换其他文件夹或稍后再放入视频。",
+  "cloudSignInHelpOneDrive": "仅读取文件，授权后可在下方选择根目录。如需完全断开 OneDrive，还需到微软账号权限页面移除此应用。",
+  "cloudSignInHelpGoogleDrive": "仅读取 Google Drive 文件，授权后可在下方选择根目录。如需完全撤销授权，还需到 Google 账号权限页面移除此应用。",
+  "cloudSignInHelpDropbox": "仅读取 Dropbox 文件，授权后可在下方选择根目录。如需完全撤销授权，还需到 Dropbox「已连接的应用」设置中移除此应用。",
+  "cloudDisconnectHelpOneDrive": "清除本地凭据并停止 OneDrive 请求。还需在微软账号权限页面移除此应用，以解除平台授权。",
+  "cloudDisconnectHelpGoogleDrive": "清除本地凭据并停止 Google Drive 请求。还需在 Google 账号权限页面移除此应用，以解除平台授权。",
+  "cloudDisconnectHelpDropbox": "清除本地凭据并停止 Dropbox 请求。还需在 Dropbox「已连接的应用」设置中移除此应用，以解除平台授权。",
+  "cloudAuthStatusUnauthorized": "未授权",
+  "cloudAuthStatusAuthorizing": "授权中…",
+  "cloudAuthStatusAuthorized": "已授权",
+  "cloudAuthStatusExpired": "授权已过期或已撤销",
+  "cloudReauthorizeAction": "重新授权",
+  "cloudAuthorizedAccount": "当前账号：{account}",
+  "@cloudAuthorizedAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudFolderSelectPrompt": "授权成功！请在下方选择要浏览的目录，或直接保存以使用全部文件。",
+  "cloudUseAllFiles": "使用全部文件（根目录）",
+  "webdavPresetRequiredAccountHelp": "必填，请填写该网盘的 WebDAV 账号。",
+  "webdavPresetRequiredPasswordHelp": "必填，请填写 WebDAV 应用密码。",
+  "webdavPresetUrlExample": "URL 示例：{url}",
+  "@webdavPresetUrlExample": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "webdavPresetCredentialsRequired": "请填写 WebDAV 用户名和密码。",
+  "s3AccessModeLabel": "访问方式",
+  "s3ModeCredentials": "凭据访问",
+  "s3ModePublic": "公开访问",
+  "s3ModeCredentialsHelp": "需要填写 Access Key ID 与 Secret Access Key 进行请求签名。",
+  "s3ModePublicHelp": "适用于公开可读的存储桶，无需填写也不会发送访问密钥。",
+  "s3AccessKeyHelp": "必填，访问密钥 ID，用于标识账号或访问身份。",
+  "s3SecretKeyHelp": "私有访问密钥，用于请求签名（必填）。",
+  "s3AccessKeyRequired": "请填写 Access Key ID。",
+  "s3SecretKeyRequired": "请填写 Secret Access Key。",
+  "plexSignedInAccount": "已登录 Plex 账号",
+  "plexConnectDisabledSignIn": "请先登录 Plex 账号并获取服务器列表后，再点击连接。",
+  "plexConnectDisabledSelectServer": "请在上方选择一台 Plex 服务器后，再点击连接。",
+  "detailEpisodeCount": "共 {count} 集",
+  "plUnmute": "取消静音",
+  "plErrorNetworkTitle": "网络连接中断或超时",
+  "plErrorNetworkHint": "请检查网络连接或服务器状态后重试。",
+  "plErrorAuthTitle": "认证已失效或无访问权限",
+  "plErrorAuthHint": "请重新登录该来源，或检查文件访问权限。",
+  "plErrorNotFoundTitle": "找不到此文件",
+  "plErrorNotFoundHint": "文件可能已被移动、重命名或删除，请返回详情切换来源。",
+  "plErrorFormatTitle": "不支持此格式或编码",
+  "plErrorFormatHint": "当前播放器无法解码该格式，可尝试切换版本或运行诊断。",
+  "plErrorFallbackHint": "你可以重试播放、返回详情切换来源，或运行播放诊断。",
+  "plErrorBackToDetail": "返回详情",
+  "extVideoSearchEntry": "外部视频搜索",
+  "extDownloadTasksTitle": "视频下载任务",
+  "extDownloadTasksEmpty": "暂无视频下载任务",
+  "extCreateDownloadTask": "创建下载任务",
+  "extTransferAwaitingPath": "传输已完成，等待可访问路径",
+  "extTransferPlayNow": "立即播放",
+  "extTransferAddToLibrary": "加入媒体库",
+  "extTransferViewDetails": "查看详情",
+  "extTransferTargetSource": "目标来源",
+  "extTransferTargetFolder": "保存位置",
+  "aiStageConnecting": "连接中",
+  "aiStageDownloading": "下载中",
+  "aiStageWriting": "写入中",
+  "aiStageComplete": "已完成",
+  "assistantAdvancedSettingsHint": "对话模型与语音转写分别独立配置，互不影响。",
+  "advancedModeCloud": "当前：云端服务",
+  "advancedModeCustom": "当前：自定义 API · {model}",
+  "aiTabCustomApi": "自定义 API",
+  "aiEnableCustomApi": "启用自定义 API",
+  "aiSettingsApplied": "已保存并生效。",
+  "statusBuiltInSupported": "内置支持",
+  "statusInstanceConfigured": "实例已配置",
+  "statusNoInstanceConfigured": "未配置实例",
+  "statusCurrentlyAvailable": "当前可用",
+  "plgLocalModelNotInstalled": "尚未安装本地模型",
+  "plgInstallOrConfigure": "安装或配置",
+  "asrProtocolOpenAiHint": "必填：服务地址、模型。兼容 OpenAI /audio/transcriptions 接口（自建服务可不填令牌）。",
+  "asrProtocolOpenPlayXHint": "必填：服务地址、模型。使用 OpenPlayX /v1/capabilities 与 /v1/transcription-jobs 接口。",
+  "asrServiceModelRequired": "请填写模型名称。",
+  "asrServiceLanguageInvalid": "语言请填写 auto 或 2-3 位语言代码（如 zh、en）。",
+  "asrServiceTestOk": "连接测试通过，保存后生效。",
+  "asrServiceTestUnauthorized": "认证失败，请检查访问令牌。",
+  "asrServiceTestModelMissing": "服务已连接，但未找到所填模型。",
+  "asrServiceTestUnreachable": "无法连接到服务，请检查地址与网络。",
+  "asrServiceTestTimeout": "连接超时，请稍后重试。",
+  "asrServiceTestTlsFailed": "TLS 证书验证失败。",
+  "asrServiceTestFailed": "连接测试失败，请检查协议、地址与凭据。",
+  "asrModeReady": "就绪",
+  "asrModeNeedDownload": "需下载模型",
+  "asrModeNeedConfig": "需配置服务",
+  "tmdbTabCustomToken": "自定义令牌（直连）",
+  "tmdbEnableCustomToken": "启用自定义令牌",
+  "settingsAppearanceSummary": "主题、语言：{theme} · {language}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppearanceHint": "主题、语言",
+  "followSystemOrientationDescription": "关闭后，开始播放时保持当前屏幕方向而不随设备自动旋转，仍可在播放器内手动切换横竖屏。修改后立即生效（手动切换后本次播放保持手动方向）。",
+  "videoCacheEmptyHint": "当前无缓存，无需清理。",
+  "videoCacheClearedDetail": "已释放 {freed}，当前剩余 {remaining}。",
+  "@videoCacheClearedDetail": {
+    "placeholders": {
+      "freed": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "subtitleDefaultLanguageDescription": "仅影响字幕自动选择，与 App 界面语言相互独立。「跟随系统」按设备系统语言匹配；若无对应字幕，依次回退到强制字幕或默认字幕，否则关闭字幕。",
+  "subtitleSizePreviewLabel": "效果预览",
+  "subtitleSizePreviewSample": "字幕大小实时预览 · Subtitle Preview",
+  "updateAppTitle": "应用更新",
+  "updateNotChecked": "点击检查是否有可用更新。",
+  "userFeedbackContextTitle": "诊断上下文",
+  "userFeedbackDraftRestored": "已保留未提交草稿，提交成功后将自动清空。",
+  "diagHealthyWithOthers": "已检查项正常，另有未检查或未配置项。",
+  "diagNoCheckedItems": "尚无已验证的正常项，存在未检查或未配置项。",
+  "diagCountHealthy": "正常 {count}",
+  "@diagCountHealthy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountIssues": "异常 {count}",
+  "@diagCountIssues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountUnknown": "未检查 {count}",
+  "@diagCountUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagCountUnconfigured": "未配置 {count}",
+  "@diagCountUnconfigured": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagVerifyAllSources": "验证全部来源",
+  "diagVerifyingSourcesProgress": "正在验证 {completed}/{total}…",
+  "@diagVerifyingSourcesProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "diagExternalServices": "已配置的外部服务"
 }

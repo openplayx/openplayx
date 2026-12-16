@@ -131,6 +131,8 @@ void main() {
       expect(find.textContaining('Episode 2.'), findsWidgets);
       await tap(find.textContaining('Episode 2.1').first);
       expect(played.single, 's2-e1.mkv');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap(find.byTooltip(l.metadata));
       expect(find.byType(MetadataPage), findsOneWidget);
       await tester.pageBack();

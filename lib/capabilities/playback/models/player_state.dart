@@ -7,6 +7,19 @@ enum PlayerError {
 
   /// A playback command (open, play, seek…) failed.
   playbackCommand,
+
+  /// Network connection, timeout, or rate-limit failure.
+  network,
+
+  /// Authentication expired or access permission denied.
+  authOrPermission,
+
+  /// Media file or remote stream could not be found (404 / missing file).
+  notFound,
+
+  /// Media format, container, or codec is unsupported.
+  unsupportedFormat,
+
   audioDiscRequired,
   protectedAudio,
 }

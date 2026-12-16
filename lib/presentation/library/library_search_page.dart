@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../assistant/plugins/external/external_file_transfer.dart';
+import '../../assistant/plugins/external/external_service_registry.dart';
+import '../../assistant/plugins/external/external_video_capabilities.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../assistant/widgets/external_download_tasks_view.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptations/tv/tv_text_input.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -22,12 +26,20 @@ class LibrarySearchPage extends StatefulWidget {
     required this.onPlay,
     this.contentType,
     this.showBackButton = true,
+    this.externalServices,
+    this.transfers,
+    this.onExternalSearch,
+    this.onOpenDownloads,
   });
   final String? contentType;
   final bool showBackButton;
   final LibraryService service;
   final SourceManager sources;
   final ValueChanged<SourceSelection> onPlay;
+  final ExternalServiceRegistry? externalServices;
+  final ExternalFileTransfers? transfers;
+  final VoidCallback? onExternalSearch;
+  final VoidCallback? onOpenDownloads;
   @override
   State<LibrarySearchPage> createState() => _LibrarySearchPageState();
 }
@@ -37,6 +49,8 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
   late final _artwork = ArtworkService(widget.sources);
   final _input = TextEditingController();
   Timer? _debounce;
+  StreamSubscription<void>? _externalChanges;
+  StreamSubscription<String>? _transferChanges;
   String _query = '';
   @override
   LibraryService get openerService => widget.service;
@@ -48,11 +62,44 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
   ValueChanged<SourceSelection> get openerPlay => widget.onPlay;
 
   @override
+  void initState() {
+    super.initState();
+    _externalChanges = widget.externalServices?.changes.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
+    _transferChanges = widget.transfers?.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
+    unawaited(_externalChanges?.cancel());
+    unawaited(_transferChanges?.cancel());
     _input.dispose();
     _artwork.dispose();
     super.dispose();
+  }
+
+  void _openDownloads() {
+    if (widget.onOpenDownloads != null) {
+      widget.onOpenDownloads!();
+      return;
+    }
+    final transfers = widget.transfers;
+    if (transfers == null) return;
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'ExternalDownloadTasksPage'),
+          builder: (_) => ExternalDownloadTasksPage(
+            transfers: transfers,
+            sources: widget.sources,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -64,33 +111,76 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
         : widget.contentType == 'movie'
         ? l.movie
         : l.tvShows;
+    final capabilities = ExternalVideoCapabilities(
+      services: widget.externalServices,
+      sources: widget.sources,
+    );
+    final showExternalSearch =
+        widget.contentType == null && capabilities.hasVideoSearch;
+    final showDownloadTasks =
+        widget.contentType == null &&
+        (capabilities.hasVideoDownload ||
+            (widget.transfers?.tasks().isNotEmpty ?? false));
     return AppPage(
       pageContext: const PageContextData(pageType: 'library_search'),
       title: Text(title),
       showBackButton: widget.showBackButton,
+      trailing: [
+        if (showDownloadTasks)
+          Tooltip(
+            message: l.extDownloadTasksTitle,
+            child: ShadIconButton.ghost(
+              key: const ValueKey('video-download-tasks-entry'),
+              icon: const Icon(AppIcons.download),
+              onPressed: _openDownloads,
+            ),
+          ),
+      ],
       body: Column(
         children: [
           if (widget.contentType == null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: TvTextInput(
-                child: ShadInput(
-                  key: const ValueKey('library-search-input'),
-                  controller: _input,
-                  onPressedOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  placeholder: Text(l.searchLibrary),
-                  leading: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(AppIcons.search, size: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TvTextInput(
+                    child: ShadInput(
+                      key: const ValueKey('library-search-input'),
+                      controller: _input,
+                      onPressedOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      placeholder: Text(l.searchLibrary),
+                      leading: const Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(AppIcons.search, size: 18),
+                      ),
+                      onChanged: (value) {
+                        _debounce?.cancel();
+                        _debounce = Timer(
+                          const Duration(milliseconds: 200),
+                          () {
+                            if (mounted) setState(() => _query = value.trim());
+                          },
+                        );
+                      },
+                    ),
                   ),
-                  onChanged: (value) {
-                    _debounce?.cancel();
-                    _debounce = Timer(const Duration(milliseconds: 200), () {
-                      if (mounted) setState(() => _query = value.trim());
-                    });
-                  },
-                ),
+                  if (showExternalSearch)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ShadButton.outline(
+                          key: const ValueKey('external-video-search-entry'),
+                          size: ShadButtonSize.sm,
+                          leading: const Icon(AppIcons.search, size: 15),
+                          onPressed: widget.onExternalSearch,
+                          child: Text(l.extVideoSearchEntry),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           Expanded(

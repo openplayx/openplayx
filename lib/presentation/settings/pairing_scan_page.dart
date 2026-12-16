@@ -113,12 +113,31 @@ class PairingScanPageState extends State<PairingScanPage>
       ),
       body: MobileScanner(
         controller: _controller,
-        errorBuilder: (_, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(l.syncSpaceCameraFallback),
-          ),
-        ),
+        errorBuilder: (context, error) {
+          final reason = switch (error.errorCode) {
+            MobileScannerErrorCode.permissionDenied =>
+              l.pairingScanErrorPermission,
+            MobileScannerErrorCode.unsupported => l.pairingScanErrorUnsupported,
+            _ => l.syncSpaceCameraFallback,
+          };
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(reason, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    key: const ValueKey('pairing-scan-back-manual'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l.pairingScanBackToManual),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
         onDetect: (capture) {
           if (!_picking) _detect(capture);
         },

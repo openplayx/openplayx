@@ -6,6 +6,7 @@ import 'sync_space_page.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/secret_input.dart';
@@ -358,6 +359,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
         if (!didPop && !_busy && _hasPrevious) _back();
       },
       child: AppPage(
+        showAssistant: false,
         title: Text(
           widget.recover
               ? l.syncSpaceRecover
@@ -435,7 +437,10 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
               if (choice ||
                   _setup && !confirm && !current && !reset ||
                   widget.recover && spaceId)
-                ExpansionTile(
+                SnapshotExpansionTile(
+                  snapshotId: widget.recover
+                      ? 'space-recover-details'
+                      : 'space-password-details',
                   tilePadding: EdgeInsets.zero,
                   title: Text(l.flowDetails),
                   children: [

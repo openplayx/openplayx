@@ -200,13 +200,13 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
                 trailing: _config.usePlatform == cloud
                     ? const Icon(Icons.check, size: 14)
                     : null,
-                child: Text(cloud ? l.remoteTabCloud : l.remoteTabLocal),
+                child: Text(cloud ? l.remoteTabCloud : l.tmdbTabCustomToken),
               ),
           ],
         ),
         SettingsSection(
           title: 'TMDB',
-          footer: hasConfig ? null : hint,
+          footer: hint,
           children: [
             SettingsRow(
               title: active ? l.remoteModeActive : l.remoteModeInactive,
@@ -220,7 +220,6 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
         ),
         if (hasConfig)
           SettingsSection(
-            footer: hint,
             children: [
               if (!_cloudTab)
                 SettingsRow(
@@ -239,7 +238,7 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
               if (!active)
                 FormActions([
                   FormAction.primary(
-                    _cloudTab ? l.remoteEnableCloud : l.remoteEnableLocal,
+                    _cloudTab ? l.remoteEnableCloud : l.tmdbEnableCustomToken,
                     _busy || (!_cloudTab && !configured)
                         ? null
                         : () => _run(() async {

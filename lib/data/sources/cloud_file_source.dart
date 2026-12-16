@@ -62,6 +62,9 @@ abstract class CloudFileSource
 
   /// The signed-in account, compared across devices sharing a connection.
   Future<String?> get accountId async => null;
+
+  /// Human-readable signed-in account label (email or display name), if known.
+  Future<String?> get accountName async => null;
   final _pages = <String, Map<int, String?>>{};
 
   @override

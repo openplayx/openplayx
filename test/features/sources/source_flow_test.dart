@@ -85,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-source')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('source-category-network')));
+      await tester.ensureVisible(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
@@ -105,6 +105,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('source-save')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('将文件夹加入媒体库'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('scan-progress-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('scan-progress-browse')));
       await tester.pumpAndSettle();
       expect(sources.saved.single.kind, SourceKind.smb);
       expect(sources.secrets.single, 'password');
@@ -193,7 +196,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('source-delete-nas')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('其 1 个文件源的文件记录'), findsOneWidget);
+      expect(find.text('将清除的本地数据'), findsOneWidget);
+      expect(find.text('保留且不会删除'), findsOneWidget);
+      expect(find.textContaining('及其 1 个文件源的媒体库索引'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(sources.saved, hasLength(1));
@@ -201,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('source-delete-nas')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('删除'));
+      await tester.tap(find.byKey(const ValueKey('confirm-remove-source')));
       await tester.pumpAndSettle();
       expect(sources.saved, isEmpty);
       // The connection's file sources and their media go with it.

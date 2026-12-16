@@ -15,6 +15,10 @@ abstract final class _C {
   static Color secondary(BuildContext c) => text(c).withValues(alpha: .85);
   static Color muted(BuildContext c) =>
       ShadTheme.of(c).colorScheme.mutedForeground;
+  static Color surface(BuildContext c) => ShadTheme.of(c).colorScheme.card;
+  static Color mutedSurface(BuildContext c) =>
+      ShadTheme.of(c).colorScheme.muted;
+  static Color border(BuildContext c) => ShadTheme.of(c).colorScheme.border;
   static Color glass(BuildContext c) => text(c).withValues(alpha: .22);
   static Color glassHover(BuildContext c) => text(c).withValues(alpha: .30);
   static Color chip(BuildContext c) => text(c).withValues(alpha: .12);
@@ -259,7 +263,7 @@ class _GlassButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: hover ? _C.glassHover(context) : _C.glass(context),
               borderRadius: BorderRadius.circular(height),
-              border: Border.all(color: const Color(0x14FFFFFF)),
+              border: Border.all(color: _C.border(context)),
             ),
             child: Opacity(opacity: onPressed == null ? 0.45 : 1, child: child),
           ),
@@ -298,7 +302,10 @@ class _CircleButton extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: hover ? const Color(0x80000000) : const Color(0x52000000),
+              color: _C
+                  .surface(context)
+                  .withValues(alpha: hover ? .92 : .76),
+              border: Border.all(color: _C.border(context)),
             ),
             child: Icon(icon, size: iconSize, color: _C.text(context)),
           ),
@@ -367,23 +374,23 @@ class _Card extends StatelessWidget {
     foregroundDecoration: BoxDecoration(
       borderRadius: BorderRadius.circular(_M.cardRadius),
       border: Border.all(
-        color: highlighted ? _C.text(context) : const Color(0x1AFFFFFF),
+        color: highlighted ? _C.text(context) : _C.border(context),
         width: highlighted ? 2.5 : 1,
       ),
     ),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(_M.cardRadius),
-      boxShadow: const [
+      boxShadow: [
         BoxShadow(
-          color: Color(0x40000000),
+          color: Colors.black.withValues(alpha: _C.light(context) ? .12 : .25),
           blurRadius: 14,
-          offset: Offset(0, 6),
+          offset: const Offset(0, 6),
         ),
       ],
     ),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(_M.cardRadius),
-      child: ColoredBox(color: const Color(0xFF26272B), child: child),
+      child: ColoredBox(color: _C.surface(context), child: child),
     ),
   );
 }
@@ -392,7 +399,7 @@ class _ArtPlaceholder extends StatelessWidget {
   const _ArtPlaceholder();
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Color(0xFF2A2B30),
+    color: _C.mutedSurface(context),
     child: Center(
       child: Icon(LucideIcons.clapperboard, size: 28, color: _C.muted(context)),
     ),
@@ -406,9 +413,10 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 22,
     height: 22,
-    decoration: const BoxDecoration(
-      color: Color(0xCC000000),
+    decoration: BoxDecoration(
+      color: _C.surface(context).withValues(alpha: .9),
       shape: BoxShape.circle,
+      border: Border.all(color: _C.border(context)),
     ),
     child: Icon(icon, size: 15, color: _C.text(context)),
   );
@@ -501,6 +509,7 @@ class _RoundAction extends StatelessWidget {
               icon: icon,
               size: 46,
               tooltip: '',
+              onMedia: false,
               onPressed: onPressed ?? () {},
             ),
             const SizedBox(height: 7),

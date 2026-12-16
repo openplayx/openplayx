@@ -36,8 +36,9 @@ class ExternalServiceProbe {
 }
 
 class ExternalServiceException implements Exception {
-  const ExternalServiceException(this.message);
+  const ExternalServiceException(this.message, {this.code});
   final String message;
+  final String? code;
   @override
   String toString() => message;
 }
@@ -215,22 +216,33 @@ class ExternalServiceSetup {
           case 'http_404' || 'http_405' || 'invalid_response':
             break;
           case 'timeout':
-            throw ExternalServiceException(appStrings.errExtTimeout);
+            throw ExternalServiceException(
+              appStrings.errExtTimeout,
+              code: 'timeout',
+            );
           case 'unreachable':
             throw ExternalServiceException(
               http == null
                   ? appStrings.errExtUnreachable
                   : _unreachable(e.message),
+              code: 'unreachable',
             );
           case 'tls_failed':
-            throw ExternalServiceException(appStrings.errExtTls);
+            throw ExternalServiceException(
+              appStrings.errExtTls,
+              code: 'tls_failed',
+            );
           case 'response_too_large':
-            throw ExternalServiceException(appStrings.errExtTooLarge);
+            throw ExternalServiceException(
+              appStrings.errExtTooLarge,
+              code: 'incompatible',
+            );
           default:
             throw ExternalServiceException(
               e.code.startsWith('rpc_')
                   ? appStrings.errExtRejected(e.message ?? e.code)
                   : appStrings.errExtError(e.code),
+              code: e.code.startsWith('rpc_') ? 'incompatible' : e.code,
             );
         }
       } finally {
@@ -239,6 +251,7 @@ class ExternalServiceSetup {
     }
     throw ExternalServiceException(
       rejected ? appStrings.errExtTokenInvalid : appStrings.errExtNoMcp,
+      code: rejected ? 'unauthorized' : 'incompatible',
     );
   }
 

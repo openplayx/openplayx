@@ -20,6 +20,7 @@ class AppPage extends StatelessWidget {
     this.trailing = const [],
     this.bottomSafeArea = true,
     this.showBackButton = true,
+    this.showAssistant = true,
     required this.pageContext,
   });
   final Widget title, body;
@@ -27,6 +28,10 @@ class AppPage extends StatelessWidget {
   /// Disable for scrollable bodies that paint behind the floating tab bar.
   final bool bottomSafeArea;
   final bool showBackButton;
+
+  /// Whether to show the top-right AI assistant button when available.
+  /// Disable on login, security confirmation, pairing, and form entry pages.
+  final bool showAssistant;
   final PageContextData pageContext;
 
   /// Height of the header row (title, back button and header controls).
@@ -151,7 +156,8 @@ class AppPage extends StatelessWidget {
                               widget,
                             ],
                             // Part of the page, so it slides with route transitions.
-                            if (AssistantAction.maybeOf(context) != null) ...[
+                            if (showAssistant &&
+                                AssistantAction.maybeOf(context) != null) ...[
                               const SizedBox(width: AppSpacing.sm),
                               const AssistantButton(size: headerHeight),
                             ],

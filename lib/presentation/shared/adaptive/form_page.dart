@@ -13,6 +13,7 @@ class FormPage extends StatelessWidget {
     required this.children,
     required this.actions,
     this.canPop = true,
+    this.showAssistant = false,
     required this.pageContext,
     this.maxWidth = 560,
     this.crossAxisAlignment = CrossAxisAlignment.start,
@@ -28,6 +29,7 @@ class FormPage extends StatelessWidget {
   /// When false, back gestures and the header back button are ignored (e.g.
   /// while a save is in flight).
   final bool canPop;
+  final bool showAssistant;
   final double maxWidth;
 
   @override
@@ -45,6 +47,7 @@ class FormPage extends StatelessWidget {
       canPop: canPop,
       child: AppPage(
         pageContext: pageContext,
+        showAssistant: showAssistant,
         title: title,
         body: Column(
           children: [

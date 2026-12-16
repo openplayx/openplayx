@@ -463,6 +463,7 @@ extension _MobilePlayer on PlayerPageState {
           children: [
             if (widget.showBack)
               PlayerIconButton(
+                key: const ValueKey('player-back'),
                 tooltip: l.back,
                 icon: AppIcons.collapsePlayer,
                 size: 44,
@@ -477,13 +478,19 @@ extension _MobilePlayer on PlayerPageState {
             else ...[
               const Spacer(),
               PlayerControlSurface(
-                child: PlayerIconButton(
-                  tooltip: l.playerVolume,
-                  icon: _backend.value.volume == 0
-                      ? AppIcons.muted
-                      : AppIcons.volume,
-                  size: 44,
-                  onPressed: _enabled ? _toggleMute : null,
+                child: ValueListenableBuilder<PlayerSnapshot>(
+                  valueListenable: _backend,
+                  builder: (context, value, _) {
+                    final muted = value.volume == 0;
+                    return PlayerIconButton(
+                      key: const ValueKey('player-mute'),
+                      tooltip: muted ? l.plUnmute : l.plMute,
+                      icon: muted ? AppIcons.muted : AppIcons.volume,
+                      active: muted,
+                      size: 44,
+                      onPressed: _enabled ? _toggleMute : null,
+                    );
+                  },
                 ),
               ),
               PlayerIconButton(
@@ -495,6 +502,7 @@ extension _MobilePlayer on PlayerPageState {
               ),
               if (widget.onAssistantPressed != null)
                 PlayerIconButton(
+                  key: const ValueKey('player-assistant'),
                   tooltip: l.aiAssistant,
                   icon: AppIcons.assistant,
                   size: 44,
@@ -519,8 +527,10 @@ extension _MobilePlayer on PlayerPageState {
 
   Widget _mobilePlaybackError(
     String message, {
+    String? hint,
     required bool canRetry,
     required bool canDiagnose,
+    required bool canBack,
   }) =>
       Center(
         child: Padding(
@@ -544,6 +554,18 @@ extension _MobilePlayer on PlayerPageState {
                     ),
                   ),
                 ),
+                if (hint != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    hint,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: PlayerStyle.muted,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
                 if (canRetry) ...[
                   const SizedBox(height: 24),
                   ShadButton(
@@ -563,13 +585,30 @@ extension _MobilePlayer on PlayerPageState {
                     child: Text(l.retry),
                   ),
                 ],
-                if (canDiagnose)
-                  ShadButton.ghost(
-                    key: const ValueKey('player-diagnose'),
-                    foregroundColor: PlayerStyle.fg,
-                    onPressed: _diagnosePlayback,
-                    child: Text(l.diagTitle),
+                if (canBack || canDiagnose) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (canBack)
+                        ShadButton.outline(
+                          key: const ValueKey('player-error-back'),
+                          foregroundColor: PlayerStyle.fg,
+                          onPressed: _exitPlayback,
+                          child: Text(l.plErrorBackToDetail),
+                        ),
+                      if (canDiagnose)
+                        ShadButton.ghost(
+                          key: const ValueKey('player-diagnose'),
+                          foregroundColor: PlayerStyle.fg,
+                          onPressed: _diagnosePlayback,
+                          child: Text(l.diagTitle),
+                        ),
+                    ],
                   ),
+                ],
               ],
             ),
           ),
@@ -606,6 +645,25 @@ extension _MobilePlayer on PlayerPageState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  PlayerIconButton(
+                    key: const ValueKey('player-audio'),
+                    tooltip: l.audioTrack,
+                    icon: AppIcons.audio,
+                    size: 44,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.audio)
+                        : null,
+                  ),
+                  PlayerIconButton(
+                    key: const ValueKey('player-subtitles'),
+                    tooltip: l.subtitleTrack,
+                    icon: AppIcons.captions,
+                    active: !_subtitleState.isOff,
+                    size: 44,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.subtitles)
+                        : null,
+                  ),
                   if (_canPictureInPicture) _pictureInPictureButton(),
                   _rotationButton(),
                 ],

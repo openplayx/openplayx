@@ -49,7 +49,8 @@ class AccountSyncPage extends StatefulWidget {
   State<AccountSyncPage> createState() => _AccountSyncPageState();
 }
 
-class _AccountSyncPageState extends State<AccountSyncPage> {
+class _AccountSyncPageState extends State<AccountSyncPage>
+    with WidgetsBindingObserver {
   SpaceModel get sync => widget.library.space;
   bool get _snapshotJoined => !kReleaseMode && widget._snapshotJoined;
   bool get _canManage => _snapshotJoined || sync.spaceAdmin;
@@ -86,8 +87,19 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     sync.addListener(_changed);
     if (!_snapshotJoined) unawaited(_load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (widget.section != SpaceSettingsSection.connections) return;
+    if (_snapshotJoined || _busy || !_canManage || sync.accountId == null) {
+      return;
+    }
+    unawaited(_run(sync.loadSpaceOverview));
   }
 
   Future<void> _load() async {
@@ -143,6 +155,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     sync.removeListener(_changed);
     super.dispose();
   }
@@ -439,8 +452,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           description: email ?? l.syncSpaceNoEmail,
         ),
         SettingsRow(
+          key: const ValueKey('sync-space-roles'),
           title: l.syncSpaceRoles,
-          description: l.syncSpaceRoleCounts(admins, devices.length - admins),
+          description: devices.isEmpty
+              ? l.syncSpaceRolesPending
+              : l.syncSpaceRoleCounts(admins, devices.length - admins),
           control: Text(_roleLabel(l, sync.deviceRole)),
         ),
         if (profile.isNotEmpty) ...[
@@ -484,7 +500,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
             l.syncWatchGroup;
 
   String _title(AppLocalizations l) => switch (widget.section) {
-    SpaceSettingsSection.overview => l.spaceManagementTitle,
+    SpaceSettingsSection.overview =>
+      !_snapshotJoined && sync.accountId == null
+          ? l.spaceNotJoinedTitle
+          : l.spaceManagementTitle,
     SpaceSettingsSection.devices => l.spaceDevicesTitle,
     SpaceSettingsSection.media => l.spaceSharedMedia,
     SpaceSettingsSection.connections => l.spaceConnections,
@@ -541,8 +560,37 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   List<Widget> _home(AppLocalizations l) {
     if (!_snapshotJoined && (sync.accountId == null || _settingUp)) {
       return [
-        Text(l.syncSpaceDescription),
-        const SizedBox(height: 20),
+        SettingsSection(
+          key: const ValueKey('space-not-joined-banner'),
+          children: [
+            SettingsRow(
+              icon: Icons.workspaces_outlined,
+              title: l.spaceNotJoinedStatus,
+              description: l.syncSpaceDescription,
+            ),
+          ],
+        ),
+        SettingsSection(
+          key: const ValueKey('space-not-joined-explainer'),
+          title: l.spaceHowItWorksTitle,
+          children: [
+            SettingsRow(
+              icon: Icons.video_library_outlined,
+              title: l.spaceExplainSharedMediaTitle,
+              description: l.spaceExplainSharedMediaBody,
+            ),
+            SettingsRow(
+              icon: Icons.history_outlined,
+              title: l.spaceExplainWatchHistoryTitle,
+              description: l.spaceExplainWatchHistoryBody,
+            ),
+            SettingsRow(
+              icon: Icons.badge_outlined,
+              title: l.spaceExplainAccountVsSpaceTitle,
+              description: l.spaceExplainAccountVsSpaceBody,
+            ),
+          ],
+        ),
         SyncSpaceSetupOptions(
           key: const ValueKey('sync-space-onboarding'),
           space: sync,
@@ -623,8 +671,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ],
       ),
-      ExpansionTile(
+      SnapshotExpansionTile(
         key: const ValueKey('space-sync-details'),
+        snapshotId: 'space-sync-details',
         title: Text(l.spaceSyncPreferences),
         children: [_uploadSection(l), _coverageEntry(l)],
       ),
@@ -718,7 +767,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   Future<void> _showDevice(String id) async {
     final owner = sync.accountId;
-    await showDialog<void>(
+    await showShadDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, update) => ListenableBuilder(
@@ -728,11 +777,17 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                 ? _visibleDevices.where((d) => d['device_id'] == id).firstOrNull
                 : null;
             final l = AppLocalizations.of(context);
-            return AlertDialog(
+            return ShadDialog(
               key: const ValueKey('space-device-details'),
-              semanticLabel: device?['name'] as String? ?? l.spaceDevicesTitle,
-              content: SizedBox(
-                width: 520,
+              title: Text(device?['name'] as String? ?? l.spaceDevicesTitle),
+              actions: [
+                ShadButton.outline(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l.close),
+                ),
+              ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 460),
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -755,12 +810,6 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
                   ),
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(l.close),
-                ),
-              ],
             );
           },
         ),
@@ -769,30 +818,16 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   Future<void> _confirmDeleteAccount(AppLocalizations l) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.accountDeleteTitle),
-        content: Text(l.accountDeleteConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            key: const ValueKey('space-email-delete-account-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              l.accountDeleteConfirmAction,
-              style: TextStyle(
-                color: Theme.of(dialogContext).colorScheme.error,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l.accountDeleteTitle,
+      description: l.accountDeleteConfirmBody,
+      cancelLabel: l.cancel,
+      confirmLabel: l.accountDeleteConfirmAction,
+      confirmKey: const ValueKey('space-email-delete-account-confirm'),
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _run(() async {
       await sync.deleteAccount();
     });
@@ -810,8 +845,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           children: [SelectableText(displayId)],
         ),
       if (_canManage)
-        ExpansionTile(
+        SnapshotExpansionTile(
           key: const ValueKey('space-account-advanced'),
+          snapshotId: 'space-account-advanced',
           title: Text(l.advanced),
           children: [_accountOverview(l, _resources.length)],
         ),
@@ -1230,7 +1266,18 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         Icons.hub_outlined,
       ),
     };
+    final hasConnector = connectors.isNotEmpty;
     return [
+      SettingsSection(
+        key: const ValueKey('space-remote-plain-intro'),
+        children: [
+          SettingsRow(
+            icon: Icons.home_outlined,
+            title: l.spaceConnections,
+            description: l.spaceRemotePlainIntro,
+          ),
+        ],
+      ),
       SettingsSection(
         children: [
           SettingsRow(
@@ -1247,7 +1294,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ],
       ),
-      if (connectors.isNotEmpty)
+      if (hasConnector)
         SettingsSection(
           key: const ValueKey('sync-space-connectors'),
           title: l.syncSpaceConnectors,
@@ -1271,34 +1318,66 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           children: _publishedServices(l, otherServices),
         ),
       SettingsSection(
-        title: connectors.isEmpty ? l.spaceRemoteSetupTitle : null,
+        key: const ValueKey('space-remote-setup-steps'),
+        title: l.spaceRemoteSetupTitle,
         children: [
-          if (connectors.isEmpty)
-            SettingsRow(
-              key: const ValueKey('space-download-connector'),
-              title: l.spaceConnectorDownloadStep,
-              description: l.spaceRemoteInstallStepHint,
-              icon: Icons.download_outlined,
-              control: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openConnectorDownload(context),
+          SettingsRow(
+            key: const ValueKey('space-download-connector'),
+            title: l.spaceConnectorDownloadStep,
+            description: l.spaceRemoteInstallStepHint,
+            icon: hasConnector
+                ? Icons.check_circle_outline
+                : Icons.download_outlined,
+            control: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  hasConnector
+                      ? l.spaceRemoteStepDone
+                      : l.spaceRemoteStepPending,
+                ),
+                const SizedBox(width: 6),
+                const Icon(Icons.open_in_new, size: 18),
+              ],
             ),
+            onTap: () => openConnectorDownload(context),
+          ),
           SettingsRow(
             key: const ValueKey('space-bind-connector'),
             snapshotPage: 'space-bind-connector',
-            title: connectors.isEmpty
-                ? l.spaceConnectorBindStep
-                : l.spaceConnectorAdd,
-            description: connectors.isEmpty ? l.spaceRemoteBindStepHint : null,
-            icon: Icons.qr_code_scanner,
+            title: hasConnector
+                ? l.spaceConnectorAdd
+                : l.spaceConnectorBindStep,
+            description: hasConnector
+                ? l.spaceRemoteBindDoneHint
+                : l.spaceRemoteBindStepHint,
+            icon: hasConnector
+                ? Icons.check_circle_outline
+                : Icons.qr_code_scanner,
+            control: Text(
+              hasConnector ? l.spaceRemoteStepDone : l.spaceRemoteStepPending,
+            ),
             chevron: true,
             onTap: _busy ? null : _bindConnector,
           ),
-          if (connectors.isEmpty)
-            SettingsRow(
-              title: l.spaceRemotePublishStep,
-              description: l.spaceRemotePublishStepHint,
-              icon: Icons.playlist_add,
+          SettingsRow(
+            key: const ValueKey('space-remote-publish-step'),
+            title: l.spaceRemotePublishStep,
+            description: hasPublishedService
+                ? l.spaceRemotePublishedHint
+                : l.spaceRemotePublishStepHint,
+            icon: hasPublishedService
+                ? Icons.check_circle_outline
+                : Icons.playlist_add,
+            control: Text(
+              hasPublishedService
+                  ? l.spaceRemoteStepDone
+                  : l.spaceRemoteStepPending,
             ),
+            onTap: !hasConnector || _busy
+                ? null
+                : () => _run(sync.loadSpaceOverview),
+          ),
         ],
       ),
       SettingsSection(
@@ -1320,18 +1399,12 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               ),
             ),
           ),
-          ExpansionTile(
+          SnapshotExpansionTile(
             key: const ValueKey('space-connection-details'),
+            snapshotId: 'space-connection-details',
             leading: const Icon(Icons.monitor_heart_outlined),
             title: Text(l.spaceConnectionDetails),
             children: [
-              if (connectors.isNotEmpty)
-                SettingsRow(
-                  key: const ValueKey('space-download-connector'),
-                  title: l.spaceConnectorDownload,
-                  control: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => openConnectorDownload(context),
-                ),
               ConnectorConnectionDetails(
                 key: ValueKey(sync.accountId),
                 sources: widget.sources,
@@ -1340,7 +1413,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
           ),
         ],
       ),
-      ExpansionTile(
+      SnapshotExpansionTile(
+        snapshotId: 'space-remote-explanation',
         title: Text(l.spaceRemoteHowItWorks),
         children: [
           SettingsRow(
@@ -1364,8 +1438,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     List<Map<String, dynamic>> services,
   ) {
     final observedAt = connector['activeNodeAt'];
-    return ExpansionTile(
+    return SnapshotExpansionTile(
       key: ValueKey("sync-connector-${connector['connectorId']}"),
+      snapshotId: 'space-connector-service-details',
       title: Text(
         connector['name'] as String? ?? "${connector['connectorId']}",
       ),

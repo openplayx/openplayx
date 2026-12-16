@@ -529,6 +529,10 @@ enum SourcePreset {
 
   const SourcePreset(this.address);
   final String address;
+  String get exampleAddress => switch (this) {
+    jianguoyun => 'https://dav.jianguoyun.com/dav/',
+    cloud123 => 'https://webdav.123pan.cn/webdav',
+  };
   String get label => switch (this) {
     jianguoyun => appStrings.cloudJianguoyun,
     cloud123 => appStrings.cloud123,

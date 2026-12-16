@@ -53,6 +53,7 @@ import '../../data/updates/app_update_service.dart';
 import '../settings/app_theme_controller.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../../capabilities/web_playback/web_playback_catalog.dart';
+import '../assistant/plugins/external_service_detail_view.dart';
 import '../assistant/plugins/plugin_management_page.dart';
 import '../../app/player_window.dart';
 import '../shared/foundations/tokens/app_motion.dart';
@@ -385,6 +386,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await _openPluginGroup(PluginGroup.model);
   }
 
+  Future<void> _openSourcesTab() async {
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    final sourcesIndex = AppDestination.sources.index;
+    _select(sourcesIndex);
+    _branches[sourcesIndex].currentState?.popUntil((r) => r.isFirst);
+  }
+
   Future<void> _openPluginGroup(PluginGroup group) async {
     Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
     final settings = AppDestination.settings.index;
@@ -707,6 +715,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       open: SnapshotTour.requested ? () => _previewWelcome() : null,
       child: SnapshotPageLink(
         id: 'space-sync-error',
+        state: SnapshotState.error,
         open: SnapshotTour.requested ? _previewSyncFailure : null,
         child: SnapshotPageLink(
           id: 'search',
@@ -749,6 +758,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             child: SharedLibrarySyncFailure(
               error: 'sync_unavailable',
               onRetry: () {},
+              onContinueLocal:
+                  _sources.configs.any((c) => c.kind == SourceKind.local)
+                  ? () => Navigator.of(context).pop()
+                  : null,
               onBackToWelcome: openWelcome,
             ),
           ),
@@ -837,6 +850,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onPlay: _play,
         contentType: contentType,
         showBackButton: contentType == null,
+        externalServices: ExternalServiceRegistry.forDb(library.configuration),
+        transfers: _assistantModule?.transfers,
+        onExternalSearch: _assistant == null ? null : _openAssistant,
       ),
     );
     const settings = RouteSettings(name: 'LibrarySearchPage');
@@ -941,6 +957,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     plugins: _plugins,
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
+    externalServiceDestination: (item) {
+      if (item.serviceId case final serviceId? when _library != null) {
+        final setup = _externalSetup ??= ExternalServiceSetup(
+          registry: ExternalServiceRegistry.forDb(_library!.configuration),
+        );
+        return (context) => AppPage(
+          pageContext: const PageContextData(pageType: 'external_service'),
+          title: Text(item.name),
+          body: ExternalServiceDetailView(
+            setup: setup,
+            serviceId: serviceId,
+            onRemoved: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+        );
+      }
+      return switch (item.pluginId) {
+        'model.llm' => (_) => _pluginGroupPage(PluginGroup.model),
+        'asr.whisper' => (_) => _pluginGroupPage(PluginGroup.whisper),
+        _ => (_) => _pluginGroupPage(PluginGroup.external),
+      };
+    },
     probeDiagnosticsExternal: () => probeExternalHealth(
       manager: _plugins,
       modelStore: _assistantStore,
@@ -981,6 +1022,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ),
           sources: _sources,
           assistantStore: _assistantStore,
+          onManageSources: (_, _) => _openSourcesTab(),
           openEditor: pluginEditorOpener(
             library: _library,
             sources: _sources,

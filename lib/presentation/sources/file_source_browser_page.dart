@@ -14,6 +14,7 @@ import '../shared/components/media/content_row.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import 'source_browse_memory.dart';
 
 /// Browses the folders of one file source, starting at its root; files play.
 class FileSourceBrowserPage extends StatefulWidget {
@@ -40,23 +41,86 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
   AppLocalizations get l => AppLocalizations.of(context);
   final _folders = <SourceEntry>[];
   final _entries = <SourceEntry>[];
+  final _scrollOffsets = <String, double>{};
+  final _scrollController = ScrollController();
   int? _next;
   String? _error;
   bool _busy = true;
 
+  String get _rootId => widget.root?.id ?? '';
+  String get _nodeKey => _node?.id ?? '';
+
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    final saved = SourceBrowseMemory.read(
+      widget.manager,
+      widget.sourceId,
+      rootId: _rootId,
+    );
+    if (saved != null) {
+      _folders.addAll(saved.folders);
+      _scrollOffsets.addAll(saved.scrollOffsets);
+    }
+    _scrollController.addListener(_onScroll);
+    unawaited(_load(restoring: _folders.isNotEmpty));
+  }
+
+  @override
+  void dispose() {
+    _captureScrollOffset();
+    _persistBrowseState();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients) {
+      _scrollOffsets[_nodeKey] = _scrollController.offset;
+    }
+  }
+
+  void _captureScrollOffset() {
+    if (_scrollController.hasClients) {
+      _scrollOffsets[_nodeKey] = _scrollController.offset;
+    }
+  }
+
+  void _persistBrowseState() {
+    SourceBrowseMemory.save(
+      widget.manager,
+      widget.sourceId,
+      rootId: _rootId,
+      folders: _folders,
+      scrollOffsets: _scrollOffsets,
+    );
+  }
+
+  void _restoreScrollOffset(String nodeKey) {
+    final target = _scrollOffsets[nodeKey] ?? 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients || _nodeKey != nodeKey) {
+        return;
+      }
+      final clamped = target
+          .clamp(0.0, _scrollController.position.maxScrollExtent)
+          .toDouble();
+      if ((_scrollController.offset - clamped).abs() > 0.5) {
+        _scrollController.jumpTo(clamped);
+      }
+    });
   }
 
   ResourceRef? get _node => _folders.isEmpty ? widget.root : _folders.last.ref;
 
-  Future<void> _load({bool more = false}) async {
+  Future<void> _load({bool more = false, bool restoring = false}) async {
+    final requestedNode = _nodeKey;
     setState(() {
       _busy = true;
       _error = null;
     });
+    var loaded = false;
     try {
       await widget.manager.load();
       final result = await widget.manager.browse(
@@ -67,23 +131,40 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
       if (!more) _entries.clear();
       _entries.addAll(result.entries);
       _next = result.nextOffset;
+      loaded = true;
     } catch (error) {
+      if (restoring && _folders.isNotEmpty && mounted) {
+        _folders.clear();
+        _entries.clear();
+        _next = null;
+        _persistBrowseState();
+        await _load();
+        return;
+      }
       if (mounted) {
         _error = error is PluginException ? error.message : l.loadSourcesFailed;
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        if (loaded && !more) {
+          _restoreScrollOffset(requestedNode);
+        }
+      }
     }
   }
 
   Future<void> _open(SourceEntry entry) async {
+    _captureScrollOffset();
     if (entry.isFolder) {
       _folders.add(entry);
       _entries.clear();
       _next = null;
+      _persistBrowseState();
       await _load();
       return;
     }
+    _persistBrowseState();
     setState(() {
       _busy = true;
       _error = null;
@@ -113,9 +194,11 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
   }
 
   void _up() {
+    _captureScrollOffset();
     _folders.removeLast();
     _entries.clear();
     _next = null;
+    _persistBrowseState();
     unawaited(_load());
   }
 
@@ -155,6 +238,7 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
             ),
           Expanded(
             child: ListView.builder(
+              controller: _scrollController,
               padding: AppSpacing.page(context),
               itemCount:
                   (_folders.isNotEmpty ? 1 : 0) +

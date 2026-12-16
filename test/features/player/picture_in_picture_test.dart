@@ -119,7 +119,7 @@ void main() {
       expect(pip, findsOneWidget);
       expect(tester.getCenter(pip).dx, greaterThan(bar.center.dx));
       expect(tester.getCenter(pip).dy, greaterThan(bar.top));
-      expect(find.byTooltip('字幕'), findsNothing);
+      expect(find.byTooltip('字幕'), findsOneWidget);
       expect(find.byTooltip('播放速度'), findsNothing);
       await tester.tap(find.byTooltip('画中画'));
       await tester.pumpAndSettle();

@@ -1026,7 +1026,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       debugPrint('File selection failed: $error\n$stack');
       if (mounted) {
         if (widget.active || onPickerError == null) {
-          _player.failOpen();
+          _player.failOpen(error);
         } else {
           onPickerError();
         }
@@ -2036,23 +2036,44 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             !_closing &&
             _error != PlayerError.protectedAudio &&
             _error != PlayerError.audioDiscRequired);
-    final message = switch (_error) {
-      PlayerError.openFile => l.openFileFailed,
-      PlayerError.playbackCommand => l.playbackCommandFailed,
-      PlayerError.audioDiscRequired => l.plAudioCdRequired,
-      PlayerError.protectedAudio => l.plProtectedAudioUnsupported,
-      null when _mobileDisplay && canRetry => l.filePlayFailed,
-      null => l.playbackFailed,
+    final (message, hint) = switch (_error) {
+      PlayerError.network => (l.plErrorNetworkTitle, l.plErrorNetworkHint),
+      PlayerError.authOrPermission => (l.plErrorAuthTitle, l.plErrorAuthHint),
+      PlayerError.notFound => (l.plErrorNotFoundTitle, l.plErrorNotFoundHint),
+      PlayerError.unsupportedFormat => (
+        l.plErrorFormatTitle,
+        l.plErrorFormatHint,
+      ),
+      PlayerError.openFile => (l.openFileFailed, l.plErrorFallbackHint),
+      PlayerError.playbackCommand => (
+        l.playbackCommandFailed,
+        l.plErrorFallbackHint,
+      ),
+      PlayerError.audioDiscRequired => (l.plAudioCdRequired, null),
+      PlayerError.protectedAudio => (l.plProtectedAudioUnsupported, null),
+      null when _mobileDisplay && canRetry => (
+        l.filePlayFailed,
+        l.plErrorFallbackHint,
+      ),
+      null => (l.playbackFailed, l.plErrorFallbackHint),
     };
-    final canDiagnose = !_snapshotRetry && !_closing && _diagnosticResource != null;
+    final canDiagnose =
+        !_snapshotRetry && !_closing && _diagnosticResource != null;
+    final canBack = widget.showBack && !_closing;
     if (_mobileDisplay) {
-      return _mobilePlaybackError(message, canRetry: canRetry, canDiagnose: canDiagnose);
+      return _mobilePlaybackError(
+        message,
+        hint: hint,
+        canRetry: canRetry,
+        canDiagnose: canDiagnose,
+        canBack: canBack,
+      );
     }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: const BoxConstraints(maxWidth: 380),
           child: ShadCard(
             padding: const EdgeInsets.all(20),
             child: Semantics(
@@ -2065,10 +2086,19 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (hint != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: ShadTheme.of(context).textTheme.muted,
+                    ),
+                  ],
                   if (canRetry) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     if (_television)
                       TvAction(
                         key: const ValueKey('player-retry'),
@@ -2084,12 +2114,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                         child: Text(l.retry),
                       ),
                   ],
-                  if (canDiagnose)
-                    ShadButton.ghost(
-                      key: const ValueKey('player-diagnose'),
-                      onPressed: _diagnosePlayback,
-                      child: Text(l.diagTitle),
+                  if (canBack || canDiagnose) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (canBack)
+                          ShadButton.outline(
+                            key: const ValueKey('player-error-back'),
+                            onPressed: _exitPlayback,
+                            child: Text(l.plErrorBackToDetail),
+                          ),
+                        if (canDiagnose)
+                          ShadButton.ghost(
+                            key: const ValueKey('player-diagnose'),
+                            onPressed: _diagnosePlayback,
+                            child: Text(l.diagTitle),
+                          ),
+                      ],
                     ),
+                  ],
                 ],
               ),
             ),
@@ -2102,6 +2148,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => SnapshotPageLink(
     id: 'player-retry',
+    state: SnapshotState.error,
     open: SnapshotTour.requested && widget.active
         ? () => _showSnapshotRetry(true)
         : null,
@@ -2111,6 +2158,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       close: () => _showSnapshotRetry(false),
       child: SnapshotPageLink(
         id: 'player-more',
+        state: SnapshotState.menu,
         open:
             SnapshotTour.requested &&
                 widget.active &&

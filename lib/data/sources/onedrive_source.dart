@@ -15,6 +15,7 @@ class OneDriveSource extends CloudFileSource {
   @override
   String get apiHost => 'graph.microsoft.com';
   String? _drive;
+  String? _accountName;
   String? _root;
   Future<void> _initialize() async {
     if (_drive != null) return;
@@ -26,6 +27,12 @@ class OneDriveSource extends CloudFileSource {
     if (config.cloudDriveId.isNotEmpty && config.cloudDriveId != driveId) {
       throw PluginException('authRequired', appStrings.cloudReauthorize);
     }
+    final ownerUser = (drive['owner'] as Map?)?['user'] as Map?;
+    final displayName = (ownerUser?['displayName'] as String?)?.trim();
+    final email = (ownerUser?['email'] as String?)?.trim();
+    _accountName = (displayName != null && displayName.isNotEmpty)
+        ? displayName
+        : (email != null && email.isNotEmpty ? email : null);
     final root = await api(
       Uri(
         scheme: 'https',
@@ -86,6 +93,12 @@ class OneDriveSource extends CloudFileSource {
 
   @override
   Future<String?> get accountId => driveId;
+
+  @override
+  Future<String?> get accountName async {
+    await _initialize();
+    return _accountName;
+  }
 
   @override
   Future<CloudFile> metadata(String id) async {

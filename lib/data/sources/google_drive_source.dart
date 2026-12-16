@@ -20,20 +20,29 @@ class GoogleDriveSource extends CloudFileSource {
   static final _id = RegExp(r'^[A-Za-z0-9_-]{1,256}$');
 
   String? _account;
+  String? _accountName;
   String? _root;
 
   Future<void> _initialize() async {
     if (_account != null) return;
     final about = await api(
-      Uri.https(apiHost, '/drive/v3/about', {'fields': 'user(permissionId)'}),
+      Uri.https(apiHost, '/drive/v3/about', {
+        'fields': 'user(permissionId,displayName,emailAddress)',
+      }),
     );
-    final account = (about['user'] as Map?)?['permissionId'] as String?;
+    final user = about['user'] as Map?;
+    final account = user?['permissionId'] as String?;
     if (account == null || account.isEmpty) {
       throw PluginException('authRequired', appStrings.cloudReauthorize);
     }
     if (config.cloudDriveId.isNotEmpty && config.cloudDriveId != account) {
       throw PluginException('authRequired', appStrings.cloudReauthorize);
     }
+    final email = (user?['emailAddress'] as String?)?.trim();
+    final displayName = (user?['displayName'] as String?)?.trim();
+    _accountName = (email != null && email.isNotEmpty)
+        ? email
+        : (displayName != null && displayName.isNotEmpty ? displayName : null);
     _root = (await _get('root')).id;
     _account = account;
   }
@@ -42,6 +51,12 @@ class GoogleDriveSource extends CloudFileSource {
   Future<String?> get accountId async {
     await _initialize();
     return _account;
+  }
+
+  @override
+  Future<String?> get accountName async {
+    await _initialize();
+    return _accountName;
   }
 
   Uri _file(String id, [Map<String, String> query = const {}]) => Uri(

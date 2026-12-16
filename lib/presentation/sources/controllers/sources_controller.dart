@@ -9,6 +9,7 @@ import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/configuration/source_configuration_service.dart';
 import '../../../data/sources/source_config.dart';
+import '../source_browse_memory.dart';
 import '../state/sources_state.dart';
 
 /// The Sources tab: connections with their file sources, switching and
@@ -101,9 +102,26 @@ class SourcesController extends ChangeNotifier {
 
   // ---- Loading and browsing --------------------------------------------------
 
+  Map<String, double> savedBrowseScrollOffsets(String sourceId) =>
+      Map<String, double>.from(
+        SourceBrowseMemory.read(sources, sourceId)?.scrollOffsets ?? const {},
+      );
+
+  void saveBrowseState({Map<String, double>? scrollOffsets}) {
+    final browsing = _state.browsing;
+    if (browsing == null) return;
+    final existing = SourceBrowseMemory.read(sources, browsing.id);
+    SourceBrowseMemory.save(
+      sources,
+      browsing.id,
+      folders: _state.path,
+      scrollOffsets: scrollOffsets ?? existing?.scrollOffsets ?? const {},
+    );
+  }
+
   /// Reloads the connections, or the current folder while browsing; [more]
   /// appends the folder's next page.
-  Future<void> load({bool more = false}) async {
+  Future<void> load({bool more = false, bool restoring = false}) async {
     _set(_state.copyWith(busy: true, failure: () => null));
     SourcesFailure? failure;
     BrowseResult? page;
@@ -121,6 +139,19 @@ class SourcesController extends ChangeNotifier {
         );
       }
     } catch (error) {
+      if (restoring && browsing != null && _state.path.isNotEmpty && !_disposed) {
+        _set(
+          _state.copyWith(
+            path: const [],
+            entries: const [],
+            nextOffset: () => null,
+            failure: () => null,
+          ),
+        );
+        saveBrowseState();
+        await load();
+        return;
+      }
       failure = SourcesFailure(
         SourcesFailureKind.load,
         error is PluginException ? error.message : null,
@@ -141,16 +172,24 @@ class SourcesController extends ChangeNotifier {
   }
 
   void browse(SourceConfig connection) {
+    final saved = SourceBrowseMemory.read(sources, connection.id);
+    final restoredPath = saved?.folders ?? const <SourceEntry>[];
     _set(
-      _state.copyWith(browsing: () => connection, path: const [], entries: []),
+      _state.copyWith(
+        browsing: () => connection,
+        path: restoredPath,
+        entries: const [],
+        nextOffset: () => null,
+      ),
     );
-    unawaited(load());
+    unawaited(load(restoring: restoredPath.isNotEmpty));
   }
 
   /// Up one folder, or out of the connection.
   void back() {
+    final wasInSubfolder = _state.path.isNotEmpty;
     _set(
-      _state.path.isNotEmpty
+      wasInSubfolder
           ? _state.copyWith(
               path: [..._state.path]..removeLast(),
               entries: const [],
@@ -162,6 +201,9 @@ class SourcesController extends ChangeNotifier {
               nextOffset: () => null,
             ),
     );
+    if (wasInSubfolder) {
+      saveBrowseState();
+    }
     unawaited(load());
   }
 
@@ -172,10 +214,18 @@ class SourcesController extends ChangeNotifier {
     required bool Function() wanted,
   }) async {
     if (entry.isFolder) {
-      _set(_state.copyWith(path: [..._state.path, entry]));
+      _set(
+        _state.copyWith(
+          path: [..._state.path, entry],
+          entries: const [],
+          nextOffset: () => null,
+        ),
+      );
+      saveBrowseState();
       await load();
       return null;
     }
+    saveBrowseState();
     _set(_state.copyWith(busy: true, failure: () => null));
     try {
       final selection = await PlaybackLauncher(sources)
@@ -225,6 +275,7 @@ class SourcesController extends ChangeNotifier {
     _set(_state.copyWith(busy: true));
     try {
       await sources.remove(connection);
+      SourceBrowseMemory.clearForSource(sources, connection);
     } catch (_) {
       _set(
         _state.copyWith(

@@ -423,7 +423,8 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             ),
           ],
         ),
-        ExpansionTile(
+        SnapshotExpansionTile(
+          snapshotId: 'space-setup-details',
           tilePadding: EdgeInsets.zero,
           title: Text(l.flowDetails),
           children: [
@@ -616,6 +617,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage> {
     return PopScope(
       canPop: !preparing,
       child: AppPage(
+        showAssistant: false,
         title: Text(widget.keyOnly ? l.syncSpaceJoin : l.syncSpaceJoinExisting),
         pageContext: const PageContextData(pageType: 'sync_space_join'),
         body: SettingsListView(
@@ -805,14 +807,23 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final isTv = AppExperience.isTelevision(context);
     final canScan =
-        !AppExperience.isTelevision(context) &&
+        !isTv &&
         [
           TargetPlatform.android,
           TargetPlatform.iOS,
           TargetPlatform.macOS,
         ].contains(defaultTargetPlatform);
+    final scanDisabledReason = !_canApprove
+        ? l.pairingApproveAdminRequired
+        : isTv
+        ? l.pairingScanUnsupportedTv
+        : !canScan
+        ? l.pairingScanUnsupportedPlatform
+        : null;
     return AppPage(
+      showAssistant: false,
       title: Text(l.syncSpaceApprove),
       pageContext: const PageContextData(pageType: 'sync_space_approve'),
       body: SnapshotPageLink(
@@ -834,8 +845,10 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
           onChanged: (_) => _scannedKey = null,
           busy: _busy,
           enabled: _canApprove,
+          scanDisabledReason: scanDisabledReason,
           error: _failure == null ? null : spacePairingError(l, _failure!),
           inputKey: const ValueKey('sync-space-pair-code'),
+          snapshotManualId: 'space-approve-device-manual',
           reviewKey: const ValueKey('sync-space-lookup'),
           scanKey: const ValueKey('sync-space-approve-scan'),
           onReview: _lookup,

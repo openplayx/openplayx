@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../data/remote_access/relay_subscription.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
+import '../shared/components/settings/settings_adaptive.dart';
 import 'billing_shared.dart';
 import 'usage_page.dart';
 
@@ -103,29 +104,16 @@ Future<bool> showRelayQuotaIfNeeded(
     return false;
   }
   final l = AppLocalizations.of(context);
-  final viewPlans = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l.billingRelayTraffic),
-      content: Text(
-        space?.spaceAdmin == true
-            ? l.billingQuotaExhausted
-            : l.billingRelayContactAdmin,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.close),
-        ),
-        if (space?.spaceAdmin == true)
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.usageViewPlans),
-          ),
-      ],
-    ),
+  final viewPlans = await showAppConfirmDialog(
+    context,
+    title: l.billingRelayTraffic,
+    description: space?.spaceAdmin == true
+        ? l.billingQuotaExhausted
+        : l.billingRelayContactAdmin,
+    cancelLabel: l.close,
+    confirmLabel: space?.spaceAdmin == true ? l.usageViewPlans : null,
   );
-  if (viewPlans == true && context.mounted) {
+  if (viewPlans && context.mounted) {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BillingPage(sources: sources, space: space),
@@ -486,55 +474,62 @@ class _PlanPickerState extends State<_PlanPicker> {
       final client = widget.client;
       final id = plan['id'] as String;
       final channel = _channelName(manage ? billing.source : client.provider);
-      final accepted = await showDialog<bool>(
+      final accepted = await showShadDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => ShadDialog.alert(
           title: Text(manage ? l.billingManage : l.billingConfirmPlan),
-          scrollable: true,
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  billingPlanName(l, id),
-                  style: ShadTheme.of(dialogContext).textTheme.large,
-                ),
-                if (price != null) Text('$price / ${l.billingMonthly}'),
-                const SizedBox(height: 12),
-                for (final benefit in _benefits(l, plan)) Text(benefit),
-                const SizedBox(height: 16),
-                Text(l.billingChannel(channel)),
-                const SizedBox(height: 8),
-                Text(
-                  id == 'free'
-                      ? l.billingCancelTerms
-                      : billing.hasSubscription
-                      ? l.billingChangeTerms
-                      : l.billingRenewalTerms,
-                ),
-                if (billing.differentStore) Text(l.billingOriginalChannel),
-                if (client.provider != null && !manage)
-                  ShadButton.link(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: Text(l.billingRestore),
-                  ),
-              ],
-            ),
-          ),
           actions: [
-            TextButton(
+            ShadButton.outline(
               onPressed: () => Navigator.pop(dialogContext),
               child: Text(l.cancel),
             ),
             if (!billing.differentStore)
-              FilledButton(
-                key: const ValueKey('billing-confirm-subscription'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(manage ? l.billingContinue : l.billingBuy),
-              ),
+              id == 'free'
+                  ? ShadButton.destructive(
+                      key: const ValueKey('billing-confirm-subscription'),
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: Text(manage ? l.billingContinue : l.billingBuy),
+                    )
+                  : ShadButton(
+                      key: const ValueKey('billing-confirm-subscription'),
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: Text(manage ? l.billingContinue : l.billingBuy),
+                    ),
           ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360, maxHeight: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    billingPlanName(l, id),
+                    style: ShadTheme.of(dialogContext).textTheme.large,
+                  ),
+                  if (price != null) Text('$price / ${l.billingMonthly}'),
+                  const SizedBox(height: 12),
+                  for (final benefit in _benefits(l, plan)) Text(benefit),
+                  const SizedBox(height: 16),
+                  Text(l.billingChannel(channel)),
+                  const SizedBox(height: 8),
+                  Text(
+                    id == 'free'
+                        ? l.billingCancelTerms
+                        : billing.hasSubscription
+                        ? l.billingChangeTerms
+                        : l.billingRenewalTerms,
+                  ),
+                  if (billing.differentStore) Text(l.billingOriginalChannel),
+                  if (client.provider != null && !manage)
+                    ShadButton.link(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: Text(l.billingRestore),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
       if (!mounted || widget.space?.spaceAdmin == false || client.busy) return;
@@ -588,27 +583,15 @@ Future<void> _manageSubscription(
   SpaceModel? space,
 ) async {
   final l = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l.billingManage),
-      content: Text(
+  final confirmed = await showAppConfirmDialog(
+    context,
+    title: l.billingManage,
+    description:
         '${l.billingChannel(_channelName(billing.source))}\n\n${l.billingManageTerms}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
-        if (!billing.differentStore)
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.billingContinue),
-          ),
-      ],
-    ),
+    cancelLabel: l.cancel,
+    confirmLabel: !billing.differentStore ? l.billingContinue : null,
   );
-  if (confirmed == true && context.mounted && space?.spaceAdmin != false) {
+  if (confirmed && context.mounted && space?.spaceAdmin != false) {
     await billing.client.manage();
   }
 }

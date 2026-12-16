@@ -38,7 +38,10 @@ import '../../capabilities/playback/models/subtitle_state.dart';
 import 'web_playback_settings_page.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../assistant/plugins/plugin_management_page.dart';
+import '../../assistant/conversation/assistant_store.dart';
 import '../../assistant/plugins/plugin_manager.dart';
+import '../../assistant/voice/voice_settings.dart';
+import '../../data/configuration/configuration_database.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
@@ -52,6 +55,7 @@ class _Category {
     required this.id,
     required this.icon,
     required this.title,
+    this.description,
     this.sections = const [],
     this.onOpen,
     this.detailBuilder,
@@ -63,6 +67,7 @@ class _Category {
   final IconData icon;
   final Key? rowKey;
   final String title;
+  final String? description;
   final List<Widget> sections;
   final VoidCallback? onOpen;
   final WidgetBuilder? detailBuilder;
@@ -82,6 +87,7 @@ class SettingsPage extends StatelessWidget {
     this.sources,
     this.plugins,
     this.probeDiagnosticsExternal,
+    this.externalServiceDestination,
     this.aiGroupBuilder,
     this.webPlayback,
     this.onSyncResume,
@@ -92,13 +98,15 @@ class SettingsPage extends StatelessWidget {
   final LibraryService? library;
   final PluginManager? plugins;
   final Future<HealthReading> Function()? probeDiagnosticsExternal;
+  final WidgetBuilder? Function(ExternalServiceHealthItem)?
+  externalServiceDestination;
   final SourceManager? sources;
   final WebPlaybackService? webPlayback;
   final Future<void> Function(Map<String, dynamic>)? onSyncResume;
 
   List<_SettingsGroup> _groups(BuildContext context) {
     final l = AppLocalizations.of(context);
-    void openAi(PluginGroup group) => Navigator.of(context).push(
+    Future<void> openAi(PluginGroup group) => Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'PluginGroupPage'),
         builder: (_) => aiGroupBuilder!(group),
@@ -136,32 +144,12 @@ class SettingsPage extends StatelessWidget {
       );
     }
 
-    Widget advancedPage(BuildContext context, {bool includeExternal = false}) => AppPage(
-      pageContext: const PageContextData(
-        pageType: 'assistant_advanced_settings',
-      ),
-      title: Text(includeExternal ? l.diagExternal : l.assistantAdvancedSettings),
-      body: SettingsListView(
-        children: [
-          SettingsSection(
-            children: [
-              for (final group in [
-                ...PluginGroup.advanced,
-                if (includeExternal) PluginGroup.external,
-              ])
-                SettingsRow(
-                  key: ValueKey('plugin-group-${group.name}'),
-                  snapshotPage: 'plugin-group-${group.name}',
-                  icon: group.icon,
-                  title: group.label,
-                  chevron: true,
-                  onTap: () => openAi(group),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
+    Widget advancedPage(BuildContext context, {bool includeExternal = false}) =>
+        _AssistantAdvancedPage(
+          includeExternal: includeExternal,
+          library: library,
+          onOpenGroup: openAi,
+        );
 
     Widget diagnostics(BuildContext context) => DiagnosticsPage(
       health: SystemHealth(
@@ -170,6 +158,16 @@ class SettingsPage extends StatelessWidget {
         externalReading: () => externalHealth(plugins),
         externalProbe: probeDiagnosticsExternal,
       ),
+      externalServiceDestination: (item) {
+        final direct = externalServiceDestination?.call(item);
+        if (direct != null) return direct;
+        if (aiGroupBuilder == null) return null;
+        return switch (item.pluginId) {
+          'model.llm' => (_) => aiGroupBuilder!(PluginGroup.model),
+          'asr.whisper' => (_) => aiGroupBuilder!(PluginGroup.whisper),
+          _ => (_) => aiGroupBuilder!(PluginGroup.external),
+        };
+      },
       destination: (area) => switch (area) {
         HealthArea.sources when sources != null => (_) =>
             SourcePage(manager: sources!, library: library),
@@ -245,8 +243,10 @@ class SettingsPage extends StatelessWidget {
       _SettingsGroup('general', l.settingsGeneral, [
         _Category(
           id: 'settings-appearance',
+          rowKey: const ValueKey('settings-appearance'),
           icon: AppIcons.theme,
           title: l.appearance,
+          description: _appearanceSummary(context, l),
           sections: [_AppearanceSection(key: const ValueKey('appearance'))],
         ),
       ]),
@@ -451,6 +451,7 @@ class SettingsPage extends StatelessWidget {
                 snapshotPage: category.snapshotEnabled ? category.id : null,
                 icon: category.icon,
                 title: category.title,
+                description: category.description,
                 chevron: true,
                 onTap:
                     category.onOpen ??
@@ -471,6 +472,90 @@ class SettingsPage extends StatelessWidget {
       pageContext: const PageContextData(pageType: 'settings'),
       title: Text(l.settings),
       body: SettingsListView(children: children),
+    );
+  }
+}
+
+class _AssistantAdvancedPage extends StatefulWidget {
+  const _AssistantAdvancedPage({
+    required this.includeExternal,
+    required this.library,
+    required this.onOpenGroup,
+  });
+
+  final bool includeExternal;
+  final LibraryService? library;
+  final Future<void> Function(PluginGroup group) onOpenGroup;
+
+  @override
+  State<_AssistantAdvancedPage> createState() => _AssistantAdvancedPageState();
+}
+
+class _AssistantAdvancedPageState extends State<_AssistantAdvancedPage> {
+  String? _modeDescription(PluginGroup group, AppLocalizations l) {
+    final db = widget.library?.configuration;
+    if (db == null) return null;
+    switch (group) {
+      case PluginGroup.model:
+        final doc = ConfigurationDatabase.readSetting(db, 'assistant', 'config');
+        final config = doc is Map
+            ? AssistantConfig.fromJson(Map<String, dynamic>.from(doc))
+            : const AssistantConfig(
+                usePlatform: true,
+                cloudAllowed: true,
+                toolsSupported: true,
+              );
+        return config.usePlatform
+            ? l.advancedModeCloud
+            : l.advancedModeCustom(config.model);
+      case PluginGroup.whisper:
+        final config = VoiceSettings(db).load();
+        return config.usePlatform
+            ? l.advancedModeCloud
+            : l.advancedModeCustom(config.model);
+      case PluginGroup.external:
+      case PluginGroup.builtIn:
+        return null;
+    }
+  }
+
+  Future<void> _open(PluginGroup group) async {
+    await widget.onOpenGroup(group);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppPage(
+      pageContext: const PageContextData(
+        pageType: 'assistant_advanced_settings',
+      ),
+      title: Text(
+        widget.includeExternal ? l.diagExternal : l.assistantAdvancedSettings,
+      ),
+      body: SettingsListView(
+        children: [
+          SettingsSection(
+            footer: l.assistantAdvancedSettingsHint,
+            children: [
+              for (final group in [
+                ...PluginGroup.advanced,
+                if (widget.includeExternal) PluginGroup.external,
+              ])
+                SettingsRow(
+                  key: ValueKey('plugin-group-${group.name}'),
+                  snapshotPage: 'plugin-group-${group.name}',
+                  icon: group.icon,
+                  title: group.label,
+                  description: _modeDescription(group, l),
+                  chevron: true,
+                  onTap: () => _open(group),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -742,6 +827,7 @@ class _SubtitleLanguageRow extends StatelessWidget {
     return SettingsRow(
       icon: AppIcons.captions,
       title: l.subtitleDefaultLanguage,
+      description: l.subtitleDefaultLanguageDescription,
       control: DropdownButton<String>(
         key: const ValueKey('settings-subtitle-language'),
         value: value,
@@ -769,25 +855,75 @@ class _SubtitleSizeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final preferences = AppAppearance.of(context);
     final l = AppLocalizations.of(context);
-    return SettingsRow(
-      icon: AppIcons.captions,
-      title: l.subtitleSize,
-      control: DropdownButton<double>(
-        key: const ValueKey('settings-subtitle-size'),
-        value: subtitleScales.contains(preferences.subtitleScale)
-            ? preferences.subtitleScale
-            : 1.0,
-        items: [
-          for (final scale in subtitleScales)
-            DropdownMenuItem(
-              value: scale,
-              child: Text(formatSubtitleScale(scale)),
-            ),
-        ],
-        onChanged: (v) {
-          if (v != null) unawaited(preferences.setSubtitleScale(v));
-        },
-      ),
+    final theme = ShadTheme.of(context);
+    final scale = subtitleScales.contains(preferences.subtitleScale)
+        ? preferences.subtitleScale
+        : 1.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          icon: AppIcons.captions,
+          title: l.subtitleSize,
+          control: DropdownButton<double>(
+            key: const ValueKey('settings-subtitle-size'),
+            value: scale,
+            items: [
+              for (final s in subtitleScales)
+                DropdownMenuItem(value: s, child: Text(formatSubtitleScale(s))),
+            ],
+            onChanged: (v) {
+              if (v != null) unawaited(preferences.setSubtitleScale(v));
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${l.subtitleSizePreviewLabel} (${formatSubtitleScale(scale)})',
+                style: theme.textTheme.muted,
+              ),
+              const SizedBox(height: 6),
+              Container(
+                key: const ValueKey('settings-subtitle-preview'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: theme.colorScheme.border.withValues(alpha: 0.5),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  l.subtitleSizePreviewSample,
+                  key: const ValueKey('settings-subtitle-preview-text'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16 * scale,
+                    height: 1.3,
+                    shadows: const [
+                      Shadow(
+                        color: Colors.black,
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -804,6 +940,7 @@ class _PlaybackSection extends StatelessWidget {
       children: [
         SettingsRow(
           title: l.followSystemOrientation,
+          description: l.followSystemOrientationDescription,
           control: ShadSwitch(
             key: const ValueKey('follow-system-orientation'),
             value: preferences.followSystemOrientation,
@@ -818,4 +955,25 @@ class _PlaybackSection extends StatelessWidget {
       ],
     );
   }
+}
+
+String _appearanceSummary(BuildContext context, AppLocalizations l) {
+  final appearance = AppAppearance.maybeOf(context);
+  if (appearance == null) return l.settingsAppearanceHint;
+  final themeLabel = switch (appearance.palette) {
+    AppPalette.dark => l.dark,
+    AppPalette.light => l.light,
+    AppPalette.appletv => l.themeAppleTv,
+    AppPalette.blueradiance => l.themeBlueRadiance,
+    AppPalette.purplehaze => l.themePurpleHaze,
+    AppPalette.wmc => l.themeWmc,
+    AppPalette.system => l.system,
+  };
+  final languageLabel = switch (appearance.language) {
+    'en' => 'English',
+    'zh-Hans' => '简体中文',
+    'zh-Hant' => '繁體中文',
+    _ => l.system,
+  };
+  return l.settingsAppearanceSummary(themeLabel, languageLabel);
 }

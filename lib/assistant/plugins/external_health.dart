@@ -11,38 +11,62 @@ import 'external/official_provider.dart';
 import 'plugin_catalog.dart';
 import 'plugin_manager.dart';
 
+bool _isExternalPlugin(PluginSnapshot plugin) =>
+    (plugin.definition.category == PluginCategory.model ||
+        plugin.definition.location == ExecutionLocation.selfHosted ||
+        plugin.definition.location == ExecutionLocation.cloudApi) &&
+    plugin.definition.sourceKind == null &&
+    plugin.definition.category != PluginCategory.metadata &&
+    plugin.enabled;
+
+ExternalServiceHealthItem _snapshotItem(
+  PluginSnapshot plugin,
+  PluginInstanceView instance,
+) {
+  final (status, evidence) =
+      instance.state.needsAttention ||
+          instance.health == InstanceHealth.failing
+      ? (HealthStatus.attention, HealthEvidence.checkFailed)
+      : instance.state == PluginRuntimeState.ready &&
+            (instance.health == InstanceHealth.lastOk ||
+                instance.health == InstanceHealth.local)
+      ? (HealthStatus.healthy, HealthEvidence.recorded)
+      : (HealthStatus.unknown, HealthEvidence.unchecked);
+  final pluginId = plugin.definition.id;
+  final serviceId = pluginId.startsWith('ext:')
+      ? pluginId.substring(4)
+      : instance.id.startsWith('ext:')
+      ? instance.id.substring(4)
+      : null;
+  final name = instance.name.trim().isNotEmpty
+      ? instance.name.trim()
+      : plugin.definition.name;
+  return ExternalServiceHealthItem(
+    id: '$pluginId:${instance.id}',
+    name: name,
+    status: status,
+    evidence: evidence,
+    pluginId: pluginId,
+    serviceId: serviceId,
+  );
+}
+
 HealthReading externalHealth(PluginManager? manager) {
   if (manager == null || manager.snapshots.isEmpty) {
     return HealthReading(HealthStatus.unknown, HealthEvidence.unchecked);
   }
-  final configured = [
+  final items = <ExternalServiceHealthItem>[
     for (final plugin in manager.snapshots)
-      if ((plugin.definition.category == PluginCategory.model ||
-              plugin.definition.location == ExecutionLocation.selfHosted ||
-              plugin.definition.location == ExecutionLocation.cloudApi) &&
-          plugin.definition.sourceKind == null &&
-          plugin.definition.category != PluginCategory.metadata &&
-          plugin.enabled)
-        ...plugin.instances.where(
-          (instance) => instance.enabled && instance.configured,
-        ),
+      if (_isExternalPlugin(plugin))
+        for (final instance in plugin.instances)
+          if (instance.enabled && instance.configured)
+            _snapshotItem(plugin, instance),
   ];
-  if (configured.isEmpty) {
+  if (items.isEmpty) {
     return HealthReading(HealthStatus.unconfigured, HealthEvidence.none);
   }
-  final affected = configured
-      .where(
-        (instance) =>
-            instance.state.needsAttention ||
-            instance.health == InstanceHealth.failing,
-      )
-      .length;
-  final verified = configured.every(
-    (instance) =>
-        instance.state == PluginRuntimeState.ready &&
-        (instance.health == InstanceHealth.lastOk ||
-            instance.health == InstanceHealth.local),
-  );
+  final affected = items.where((item) => item.status.hasIssue).length;
+  final verified = items.every((item) => item.status == HealthStatus.healthy);
   return HealthReading(
     affected > 0
         ? HealthStatus.attention
@@ -52,8 +76,9 @@ HealthReading externalHealth(PluginManager? manager) {
     affected > 0 || verified
         ? HealthEvidence.recorded
         : HealthEvidence.unchecked,
-    configured: configured.length,
+    configured: items.length,
     affected: affected,
+    services: items,
   );
 }
 
@@ -65,53 +90,121 @@ Future<HealthReading> probeExternalHealth({
   required ExternalServiceRegistry? registry,
 }) async {
   final config = modelStore?.loadConfig();
-  final instances = <Future<HealthEvidence> Function()>[];
+  final checks = <Future<ExternalServiceHealthItem> Function()>[];
+  final staticItems = <ExternalServiceHealthItem>[];
   var skipped = 0;
+
   if (config?.configured == true &&
       manager?.pluginEnabled('model.llm') != false) {
-    if (config!.usePlatform ||
+    final host = Uri.tryParse(config!.effectiveEndpoint)?.host ?? '';
+    final modelName = host.isEmpty
+        ? config.effectiveModel
+        : '${config.effectiveModel} · $host';
+    if (config.usePlatform ||
         !config.cloudAllowed &&
             !AssistantConfig.isLoopback(
               Uri.tryParse(config.effectiveEndpoint) ?? Uri(),
             )) {
       skipped++;
+      staticItems.add(
+        ExternalServiceHealthItem(
+          id: 'model.llm',
+          name: modelName.isEmpty ? 'LLM' : modelName,
+          status: HealthStatus.unknown,
+          evidence: HealthEvidence.unchecked,
+          pluginId: 'model.llm',
+        ),
+      );
     } else {
-      instances.add(() => _modelMetadata(modelStore!, config));
+      checks.add(() async {
+        final evidence = await _modelMetadata(modelStore!, config);
+        return ExternalServiceHealthItem(
+          id: 'model.llm',
+          name: modelName.isEmpty ? 'LLM' : modelName,
+          status: evidence.status,
+          evidence: evidence,
+          pluginId: 'model.llm',
+        );
+      });
     }
   }
+
   if (registry != null) {
     if (!registry.loaded) await registry.load();
     for (final service in registry.services) {
       if (ConnectorMcpServices.owns(service.id) ||
           OfficialProvider.forService(service.id) != null ||
-          instances.length >= 3) {
+          checks.length >= 3) {
         skipped++;
+        staticItems.add(
+          ExternalServiceHealthItem(
+            id: 'ext:${service.id}',
+            name: service.displayName,
+            status: service.available
+                ? HealthStatus.unknown
+                : HealthStatus.attention,
+            evidence: service.available
+                ? HealthEvidence.unchecked
+                : HealthEvidence.checkFailed,
+            pluginId: 'ext:${service.id}',
+            serviceId: service.id,
+          ),
+        );
         continue;
       }
-      instances.add(() => _mcpMetadata(registry, service));
+      checks.add(() async {
+        final evidence = await _mcpMetadata(registry, service);
+        return ExternalServiceHealthItem(
+          id: 'ext:${service.id}',
+          name: service.displayName,
+          status: evidence.status,
+          evidence: evidence,
+          pluginId: 'ext:${service.id}',
+          serviceId: service.id,
+        );
+      });
     }
   }
-  if (instances.isEmpty && skipped == 0) return externalHealth(manager);
-  final results = await Future.wait([for (final check in instances) check()]);
-  final affected = results.where((result) => result.status.hasIssue);
+
+  if (checks.isEmpty && skipped == 0) return externalHealth(manager);
+  final probed = await Future.wait([for (final check in checks) check()]);
+  final allItems = [...probed, ...staticItems];
+  final results = [for (final item in probed) item.evidence];
+  final affectedItems = allItems.where((item) => item.status.hasIssue).toList();
   final evidence =
-      affected.firstOrNull ??
+      affectedItems.map((item) => item.evidence).firstOrNull ??
       (results.isNotEmpty &&
               skipped == 0 &&
               results.every(
                 (result) => result == HealthEvidence.externalVerified,
               )
           ? HealthEvidence.externalVerified
+          : results.contains(HealthEvidence.networkUnavailable)
+          ? HealthEvidence.networkUnavailable
           : results.contains(HealthEvidence.timedOut)
           ? HealthEvidence.timedOut
           : HealthEvidence.unchecked);
   return HealthReading(
     evidence.status,
     evidence,
-    configured: results.length + skipped,
-    affected: affected.length,
+    configured: allItems.length,
+    affected: affectedItems.length,
+    services: allItems,
   );
 }
+
+HealthEvidence classifyExternalError(Object error) => switch (error) {
+  ExternalServiceException(code: 'unauthorized') => HealthEvidence.accessDenied,
+  ExternalServiceException(code: 'timeout') ||
+  TimeoutException() => HealthEvidence.timedOut,
+  ExternalServiceException(code: 'unreachable' || 'tls_failed') ||
+  SocketException() ||
+  HttpException() ||
+  HandshakeException() => HealthEvidence.networkUnavailable,
+  ExternalServiceException(code: 'incompatible') ||
+  FormatException() => HealthEvidence.externalIncompatible,
+  _ => HealthEvidence.checkFailed,
+};
 
 Future<HealthEvidence> _mcpMetadata(
   ExternalServiceRegistry registry,
@@ -127,8 +220,8 @@ Future<HealthEvidence> _mcpMetadata(
     return service.tools.every(info.tools.contains)
         ? HealthEvidence.externalVerified
         : HealthEvidence.externalIncompatible;
-  } catch (_) {
-    return HealthEvidence.checkFailed;
+  } catch (error) {
+    return classifyExternalError(error);
   }
 }
 
@@ -154,11 +247,14 @@ Future<HealthEvidence> _modelMetadata(
       if (response.statusCode == 401 || response.statusCode == 403) {
         return HealthEvidence.accessDenied;
       }
+      if (response.statusCode == 404 || response.statusCode == 405) {
+        return HealthEvidence.externalIncompatible;
+      }
       if (response.statusCode != 200) return HealthEvidence.unchecked;
       final body = <int>[];
       await for (final part in response) {
         if (body.length + part.length > 1024 * 1024) {
-          return HealthEvidence.unchecked;
+          return HealthEvidence.externalIncompatible;
         }
         body.addAll(part);
       }
@@ -173,10 +269,8 @@ Future<HealthEvidence> _modelMetadata(
           ? HealthEvidence.externalVerified
           : HealthEvidence.externalIncompatible;
     })().timeout(limit);
-  } on TimeoutException {
-    return HealthEvidence.timedOut;
-  } catch (_) {
-    return HealthEvidence.checkFailed;
+  } catch (error) {
+    return classifyExternalError(error);
   } finally {
     client.close(force: true);
   }

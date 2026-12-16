@@ -14,12 +14,14 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
+import 'user_feedback.dart';
 
 class DiagnosticsPage extends StatefulWidget {
   const DiagnosticsPage({
     super.key,
     required this.health,
     this.destination,
+    this.externalServiceDestination,
     this.playbackFailure,
     this.resource,
     this.compatibilityTried = false,
@@ -29,6 +31,8 @@ class DiagnosticsPage extends StatefulWidget {
 
   final SystemHealth health;
   final WidgetBuilder? Function(HealthArea)? destination;
+  final WidgetBuilder? Function(ExternalServiceHealthItem)?
+  externalServiceDestination;
   final HealthEvidence? playbackFailure;
   final ResourceRef? resource;
   final bool compatibilityTried, protectedMedia, canRetryPlayback;
@@ -90,6 +94,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           initial: _readings[area]!,
           sourceId: widget.resource?.instanceId,
           destination: widget.destination?.call(area),
+          externalServiceDestination: widget.externalServiceDestination,
           onReading: (reading) {
             if (mounted) {
               setState(() => _readings = {..._readings, area: reading});
@@ -128,12 +133,28 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = ShadTheme.of(context);
+    final healthyCount = _readings.values
+        .where((reading) => reading.status == HealthStatus.healthy)
+        .length;
     final issues = _readings.values
         .where((reading) => reading.status.hasIssue)
         .length;
-    final verified = _readings.values.any(
-      (reading) => reading.status == HealthStatus.healthy,
-    );
+    final unknownCount = _readings.values
+        .where((reading) => reading.status == HealthStatus.unknown)
+        .length;
+    final unconfiguredCount = _readings.values
+        .where((reading) => reading.status == HealthStatus.unconfigured)
+        .length;
+    final hasOtherStates = unknownCount > 0 || unconfiguredCount > 0;
+    final summaryText = _busy
+        ? l.diagChecking
+        : issues > 0
+        ? l.diagIssues(issues)
+        : hasOtherStates
+        ? (healthyCount > 0 ? l.diagHealthyWithOthers : l.diagNoCheckedItems)
+        : healthyCount > 0
+        ? l.diagNoIssues
+        : l.diagNoVerifiedIssues;
     final failure = widget.playbackFailure;
     return AppPage(
       title: Text(l.diagTitle),
@@ -150,16 +171,37 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      _busy
-                          ? l.diagChecking
-                          : issues > 0
-                          ? l.diagIssues(issues)
-                          : verified
-                          ? l.diagNoIssues
-                          : l.diagNoVerifiedIssues,
+                      summaryText,
+                      key: const ValueKey('diagnostics-overview-summary'),
                       style: theme.textTheme.p,
                     ),
                   ),
+                  if (_readings.isNotEmpty && !_busy) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      key: const ValueKey('diagnostics-status-counts'),
+                      spacing: 12,
+                      runSpacing: 6,
+                      children: [
+                        _SummaryCountBadge(
+                          status: HealthStatus.healthy,
+                          label: l.diagCountHealthy(healthyCount),
+                        ),
+                        _SummaryCountBadge(
+                          status: HealthStatus.unavailable,
+                          label: l.diagCountIssues(issues),
+                        ),
+                        _SummaryCountBadge(
+                          status: HealthStatus.unknown,
+                          label: l.diagCountUnknown(unknownCount),
+                        ),
+                        _SummaryCountBadge(
+                          status: HealthStatus.unconfigured,
+                          label: l.diagCountUnconfigured(unconfiguredCount),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (_lastChecked case final time?) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -266,12 +308,15 @@ class _HealthDetailPage extends StatefulWidget {
     required this.onSourceProbe,
     this.sourceId,
     this.destination,
+    this.externalServiceDestination,
   });
   final SystemHealth health;
   final HealthArea area;
   final HealthReading initial;
   final String? sourceId;
   final WidgetBuilder? destination;
+  final WidgetBuilder? Function(ExternalServiceHealthItem)?
+  externalServiceDestination;
   final ValueChanged<HealthReading> onReading;
   final void Function(String, HealthReading) onSourceProbe;
 
@@ -284,6 +329,21 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
   final _probes = <String, HealthReading>{};
   bool _busy = false;
   bool _technical = false;
+  String? _checkingSourceId;
+  int _batchCompleted = 0;
+  int _batchTotal = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final sources = widget.health.sources;
+    if (widget.area == HealthArea.sources && sources != null) {
+      for (final source in sources.visibleConfigs) {
+        final previous = widget.health.lastSourceProbe(source);
+        if (previous != null) _probes[source.id] = previous;
+      }
+    }
+  }
 
   Future<void> _check({
     String? source,
@@ -291,7 +351,10 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
     bool probeRemote = true,
   }) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _checkingSourceId = source;
+    });
     final health = widget.health;
     final area = widget.area;
     final probe = source == null ? null : await health.checkSource(source);
@@ -302,10 +365,44 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
     setState(() {
       _reading = reading;
       if (source != null && probe != null) _probes[source] = probe;
+      _checkingSourceId = null;
       _busy = false;
     });
     widget.onReading(reading);
     if (source != null && probe != null) widget.onSourceProbe(source, probe);
+  }
+
+  /// Verifies all checkable configured sources sequentially because
+  /// [SystemHealth.checkSource] does not permit concurrent source probes.
+  Future<void> _checkAllSources(List<String> sourceIds) async {
+    if (_busy || sourceIds.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _batchCompleted = 0;
+      _batchTotal = sourceIds.length;
+    });
+    final health = widget.health;
+    for (final id in sourceIds) {
+      if (!mounted) return;
+      setState(() => _checkingSourceId = id);
+      final probe = await health.checkSource(id);
+      if (!mounted) return;
+      setState(() {
+        _probes[id] = probe;
+        _batchCompleted++;
+      });
+      widget.onSourceProbe(id, probe);
+    }
+    final reading = await health.read(HealthArea.sources, refreshRemote: false);
+    if (!mounted) return;
+    setState(() {
+      _reading = reading;
+      _checkingSourceId = null;
+      _batchTotal = 0;
+      _batchCompleted = 0;
+      _busy = false;
+    });
+    widget.onReading(reading);
   }
 
   @override
@@ -359,31 +456,102 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                 SettingsRow(title: l.diagQuota(_gb(context, bytes))),
             ],
           ),
-          if (area == HealthArea.sources && ordered.isNotEmpty)
-            SettingsSection(
-              title: l.diagSources,
-              footer: l.diagSourceHint,
-              children: [
-                for (final source in ordered)
-                  SettingsRow(
-                    title: source.displayName,
-                    description: switch (_probes[source.id]) {
-                      final probe? => _evidence(l, probe.evidence),
-                      null => sources!.applicationLabel(source.id),
-                    },
-                    control: widget.health.canCheckSource(source)
-                        ? ShadButton.outline(
-                            onPressed: _busy
-                                ? null
-                                : () => _check(source: source.id),
-                            child: Text(
-                              _probes.containsKey(source.id)
-                                  ? l.retry
-                                  : l.diagCheckFolder,
+          if (area == HealthArea.sources && ordered.isNotEmpty) ...[
+            Builder(
+              builder: (context) {
+                final checkableIds = [
+                  for (final source in ordered)
+                    if (widget.health.canCheckSource(source)) source.id,
+                ];
+                return SettingsSection(
+                  title: l.diagSources,
+                  footer: l.diagSourceHint,
+                  children: [
+                    if (checkableIds.length > 1)
+                      SettingsRow(
+                        key: const ValueKey('diagnostics-verify-all-sources'),
+                        icon: Icons.fact_check_outlined,
+                        title: _batchTotal > 0
+                            ? l.diagVerifyingSourcesProgress(
+                                _batchCompleted,
+                                _batchTotal,
+                              )
+                            : l.diagVerifyAllSources,
+                        onTap: _busy
+                            ? null
+                            : () => _checkAllSources(checkableIds),
+                      ),
+                    for (final source in ordered)
+                      Builder(
+                        builder: (context) {
+                          final probe = _probes[source.id];
+                          final checkingThis = _checkingSourceId == source.id;
+                          final description = probe != null
+                              ? '${_evidence(l, probe.evidence)} · ${_time(context, probe.checkedAt)}'
+                              : sources!.applicationLabel(source.id);
+                          return SettingsRow(
+                            key: ValueKey('diagnostics-source-${source.id}'),
+                            title: source.displayName,
+                            description: description,
+                            control: Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (probe != null) _StatusLabel(probe.status),
+                                if (widget.health.canCheckSource(source))
+                                  ShadButton.outline(
+                                    key: ValueKey(
+                                      'diagnostics-verify-source-${source.id}',
+                                    ),
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _check(source: source.id),
+                                    child: Text(
+                                      checkingThis
+                                          ? l.diagChecking
+                                          : l.diagCheckFolder,
+                                    ),
+                                  ),
+                              ],
                             ),
-                          )
-                        : null,
-                    stacked: true,
+                            stacked: true,
+                          );
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+          if (area == HealthArea.external && _reading.services.isNotEmpty)
+            SettingsSection(
+              title: l.diagExternalServices,
+              children: [
+                for (final service in _reading.services)
+                  Builder(
+                    builder: (context) {
+                      final dest =
+                          widget.externalServiceDestination?.call(service);
+                      return SettingsRow(
+                        key: ValueKey('diagnostics-external-${service.id}'),
+                        title: service.name,
+                        description: _evidence(l, service.evidence),
+                        control: _StatusLabel(service.status),
+                        chevron: dest != null,
+                        stacked: true,
+                        onTap: dest == null
+                            ? null
+                            : () async {
+                                await Navigator.of(context).push<void>(
+                                  MaterialPageRoute(builder: dest),
+                                );
+                                if (mounted) {
+                                  unawaited(_check(probeRemote: false));
+                                }
+                              },
+                      );
+                    },
                   ),
               ],
             ),
@@ -449,11 +617,8 @@ class _DiagnosticReportPage extends StatefulWidget {
 }
 
 class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
-  final _description = TextEditingController();
-  final _steps = TextEditingController();
   DiagnosticEnvironment? _environment;
   bool _includeEnvironment = true;
-  bool _attach = false;
   bool _preview = false;
   bool _busy = false;
 
@@ -475,11 +640,24 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
     );
   }
 
-  @override
-  void dispose() {
-    _description.dispose();
-    _steps.dispose();
-    super.dispose();
+  String? _contextSummary(AppLocalizations l) {
+    final parts = <String>[];
+    if (widget.playbackFailure case final failure?) {
+      parts.add('${l.diagPlaybackIssue}: ${_evidence(l, failure)}');
+    }
+    final issues = [
+      for (final entry in widget.readings.entries)
+        if (entry.value.status.hasIssue)
+          '${_areaLabel(l, entry.key)}: ${_evidence(l, entry.value.evidence)}',
+    ];
+    if (issues.isNotEmpty) {
+      parts.add(issues.join(' · '));
+    }
+    if (widget.sourceProbe case final probe? when probe.status.hasIssue) {
+      parts.add('${l.diagSources}: ${_evidence(l, probe.evidence)}');
+    }
+    if (parts.isEmpty) return null;
+    return parts.join('\n');
   }
 
   Future<void> _copy() async {
@@ -510,52 +688,6 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
     } catch (_) {
       if (mounted) {
         showAppToast(context, l.diagExportFailed, kind: FeedbackKind.error);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _send() async {
-    if (_busy) return;
-    final l = AppLocalizations.of(context);
-    final description = _description.text.trim();
-    if (description.isEmpty) {
-      showAppToast(context, l.userFeedbackRequired, kind: FeedbackKind.error);
-      return;
-    }
-    final steps = _steps.text.trim();
-    final attachment = _attach ? _report : null;
-    setState(() => _busy = true);
-    try {
-      final id = await Sentry.captureFeedback(
-        SentryFeedback(
-          message: steps.isEmpty
-              ? description
-              : '$description\n\n${l.diagReproSteps}\n$steps',
-        ),
-        withScope: (scope) async {
-          await scope.clear();
-          if (attachment != null) {
-            scope.addAttachment(
-              SentryAttachment.fromIntList(
-                utf8.encode(attachment),
-                'openplayx-diagnostics.json',
-                contentType: 'application/json',
-              ),
-            );
-          }
-        },
-      );
-      if (id == SentryId.empty()) throw StateError('feedback_unavailable');
-      if (mounted) {
-        _description.clear();
-        _steps.clear();
-        showAppToast(context, l.userFeedbackSuccess);
-      }
-    } catch (_) {
-      if (mounted) {
-        showAppToast(context, l.userFeedbackError, kind: FeedbackKind.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -619,34 +751,14 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
               title: l.userFeedback,
               footer: l.diagFeedbackPrivacy,
               children: [
-                TextField(
-                  controller: _description,
-                  enabled: !_busy,
-                  maxLines: 3,
-                  maxLength: 2000,
-                  decoration: InputDecoration(labelText: l.userFeedbackMessage),
-                ),
-                TextField(
-                  controller: _steps,
-                  enabled: !_busy,
-                  maxLines: 3,
-                  maxLength: 2000,
-                  decoration: InputDecoration(labelText: l.diagReproSteps),
-                ),
-                SettingsRow(
-                  title: l.diagAttach,
-                  control: ShadSwitch(
-                    value: _attach,
-                    enabled: !_busy,
-                    onChanged: (value) => setState(() {
-                      _attach = value;
-                      if (value) _preview = true;
-                    }),
-                  ),
-                ),
-                ShadButton(
-                  onPressed: _busy ? null : _send,
-                  child: Text(l.userFeedbackSubmit),
+                UserFeedbackForm(
+                  diagnosticContext: _contextSummary(l),
+                  diagnosticReportBuilder: () => _report,
+                  onAttachChanged: (value) {
+                    if (value && !_preview) {
+                      setState(() => _preview = true);
+                    }
+                  },
                 ),
               ],
             ),
@@ -730,6 +842,36 @@ String _evidence(AppLocalizations l, HealthEvidence value) => switch (value) {
   HealthEvidence.externalIncompatible => l.diagExternalIncompatible,
   HealthEvidence.networkUnavailable => l.diagNetworkUnavailable,
 };
+
+class _SummaryCountBadge extends StatelessWidget {
+  const _SummaryCountBadge({required this.status, required this.label});
+  final HealthStatus status;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
+    final (icon, color) = switch (status) {
+      HealthStatus.healthy => (Icons.check_circle_outline, colors.primary),
+      HealthStatus.attention => (Icons.info_outline, colors.foreground),
+      HealthStatus.unavailable => (Icons.error_outline, colors.destructive),
+      HealthStatus.unconfigured => (
+        Icons.remove_circle_outline,
+        colors.mutedForeground,
+      ),
+      HealthStatus.unknown => (Icons.help_outline, colors.mutedForeground),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: theme.textTheme.small.copyWith(color: color)),
+      ],
+    );
+  }
+}
 
 class _StatusLabel extends StatelessWidget {
   const _StatusLabel(this.status);

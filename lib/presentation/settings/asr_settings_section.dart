@@ -8,6 +8,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
+import '../assistant/plugins/plugin_management_page.dart' show StatusBadge;
+import '../shared/foundations/tokens/app_spacing.dart';
 import 'asr_http_service_settings_page.dart';
 import '../shared/components/settings/settings_section.dart';
 
@@ -27,6 +29,7 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
   AsrBackendRegistry get registry => widget.registry;
   AsrModelStore get models => registry.models;
   Set<String> _installed = const {};
+  bool _showLocalModels = false;
   final _progress = <String, int>{};
   String? _error;
 
@@ -89,14 +92,16 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
   }
 
   Future<void> _editHttp([AsrBackendConfig? existing]) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         settings: const RouteSettings(name: 'AsrHttpServiceSettingsPage'),
         builder: (_) =>
             AsrHttpServiceSettingsPage(registry: registry, existing: existing),
       ),
     );
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    await _reload();
   }
 
   @override
@@ -105,19 +110,36 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
     final services = registry.list().where((c) => c.kind == 'http').toList();
     final theme = ShadTheme.of(context);
     final selected = registry.get(registry.defaultBackendId)!;
-    Widget option(
-      String id,
-      String title,
-      String description,
-      VoidCallback choose,
-    ) => SettingsRow(
+    final localReady = _installed.isNotEmpty;
+    final httpReady = services.isNotEmpty;
+    Widget option({
+      required String id,
+      required String title,
+      required String description,
+      required String statusLabel,
+      required bool statusReady,
+      required VoidCallback choose,
+    }) => SettingsRow(
       key: ValueKey('asr-mode-$id'),
       title: title,
       description: description,
-      control: Icon(
-        selected.kind == id
-            ? Icons.radio_button_checked
-            : Icons.radio_button_unchecked,
+      control: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.end,
+        children: [
+          StatusBadge(
+            key: ValueKey('asr-mode-status-$id'),
+            label: statusLabel,
+            positive: statusReady,
+          ),
+          Icon(
+            selected.kind == id
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+          ),
+        ],
       ),
       onTap: choose,
     );
@@ -126,25 +148,55 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
         SettingsSection(
           title: l.asrSectionBackend,
           children: [
-            option('platform', l.asrPlatform, l.asrPlatformHint, () {
-              registry.selectDefault('platform');
-              setState(() {});
-            }),
-            option('embedded', l.asrLocal, l.asrLocalHint, () {
-              registry.selectDefault('embedded');
-              setState(() {});
-            }),
-            option('http', l.asrCustom, l.asrCustomHint, () {
-              if (services.isEmpty) {
-                unawaited(_editHttp());
-              } else {
-                registry.selectDefault(services.first.id);
-                setState(() {});
-              }
-            }),
+            option(
+              id: 'platform',
+              title: l.asrPlatform,
+              description: l.asrPlatformHint,
+              statusLabel: l.asrModeReady,
+              statusReady: true,
+              choose: () {
+                registry.selectDefault('platform');
+                setState(() => _showLocalModels = false);
+              },
+            ),
+            option(
+              id: 'embedded',
+              title: l.asrLocal,
+              description: l.asrLocalHint,
+              statusLabel: localReady ? l.asrModeReady : l.asrModeNeedDownload,
+              statusReady: localReady,
+              choose: () {
+                if (!localReady) {
+                  // Only expand the model download list; do not switch the
+                  // active backend until a local model is installed.
+                  setState(() => _showLocalModels = true);
+                  return;
+                }
+                if (!_installed.contains(embedded.modelId)) {
+                  registry.save(embedded.copyWith(modelId: _installed.first));
+                }
+                registry.selectDefault('embedded');
+                setState(() => _showLocalModels = true);
+              },
+            ),
+            option(
+              id: 'http',
+              title: l.asrCustom,
+              description: l.asrCustomHint,
+              statusLabel: httpReady ? l.asrModeReady : l.asrModeNeedConfig,
+              statusReady: httpReady,
+              choose: () {
+                if (!httpReady) {
+                  unawaited(_editHttp());
+                } else {
+                  registry.selectDefault(services.first.id);
+                  setState(() => _showLocalModels = false);
+                }
+              },
+            ),
           ],
         ),
-        if (selected.kind == 'embedded')
+        if (selected.kind == 'embedded' || _showLocalModels)
           SettingsSection(
             key: const ValueKey('asr-models'),
             title: l.asrSettingsTitle,

@@ -23,6 +23,7 @@ class PlatformRegisterPage extends StatefulWidget {
     required this.request,
     required this.complete,
     this.loginAfterRegistration,
+    this.onSwitchToLogin,
   });
 
   final String? email;
@@ -31,6 +32,7 @@ class PlatformRegisterPage extends StatefulWidget {
   final Future<void> Function(String email) request;
   final Future<void> Function(String email, String code, String password)
   complete;
+  final FutureOr<void> Function(String email)? onSwitchToLogin;
 
   @override
   State<PlatformRegisterPage> createState() => _PlatformRegisterPageState();
@@ -46,6 +48,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
   /// The address the code went to; null while still on the email step.
   String? _sentTo;
   bool _busy = false, _passwordStep = false, _registered = false;
+  bool _emailAlreadyRegistered = false;
   String? _error;
   int _resendIn = 0;
   Timer? _timer;
@@ -89,7 +92,22 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     });
   }
 
+  bool _isEmailAlreadyRegistered(Object error) =>
+      error is RelayApiException &&
+      (error.status == 409 ||
+          const {
+            'email_exists',
+            'account_exists',
+            'already_registered',
+            'email_already_registered',
+            'conflict',
+            'user_exists',
+          }.contains(error.code));
+
   String _message(Object error, AppLocalizations l) {
+    if (_isEmailAlreadyRegistered(error)) {
+      return l.remotePlatformEmailAlreadyRegistered;
+    }
     if (error is RelayApiException) {
       switch (error.code) {
         case 'invalid_code':
@@ -109,12 +127,14 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     setState(() {
       _busy = true;
       _error = null;
+      _emailAlreadyRegistered = false;
     });
     try {
       await action();
     } catch (error) {
       if (mounted) {
         _error = _message(error, AppLocalizations.of(context));
+        _emailAlreadyRegistered = _isEmailAlreadyRegistered(error);
         if (error is RelayApiException &&
             (error.code == 'invalid_code' ||
                 error.code == 'invalid_challenge')) {
@@ -124,6 +144,16 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _switchToLogin() async {
+    if (_busy) return;
+    final email = (_sentTo ?? _email.text).trim();
+    if (widget.onSwitchToLogin case final handler?) {
+      await handler(email);
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _send() async {
@@ -201,6 +231,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
       _password.clear();
       _confirm.clear();
       _error = null;
+      _emailAlreadyRegistered = false;
       _code.clear();
     });
   }
@@ -248,6 +279,12 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
   List<Widget> _emailStep(AppLocalizations l) => [
     SettingsSection(children: [_emailField(l)]),
     FormActions([
+      if (_emailAlreadyRegistered)
+        FormAction(
+          l.remotePlatformSwitchToLogin,
+          _busy ? null : _switchToLogin,
+          key: const ValueKey('relay-registration-switch-login'),
+        ),
       FormAction.primary(
         l.remotePlatformSendRegistration,
         _busy ? null : _send,
@@ -336,6 +373,12 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
           _busy || _resendIn > 0 ? null : _resend,
           key: const ValueKey('relay-registration-resend'),
         ),
+      if (_emailAlreadyRegistered)
+        FormAction(
+          l.remotePlatformSwitchToLogin,
+          _busy ? null : _switchToLogin,
+          key: const ValueKey('relay-registration-switch-login'),
+        ),
       FormAction(
         l.remotePlatformChangeEmail,
         _busy || _registered ? null : _changeEmail,
@@ -363,6 +406,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
         }
       },
       child: AppPage(
+        showAssistant: false,
         pageContext: const PageContextData(pageType: 'platform_register'),
         title: Text(l.remotePlatformRegister),
         body: OrderedAutofillGroup(

@@ -199,6 +199,25 @@ class SourceSignIn {
     return token is String && token.isNotEmpty ? token : null;
   }
 
+  /// Fetches the signed-in Plex account label (`username`, `title`, or `email`),
+  /// returning null gracefully if the endpoint is unavailable.
+  Future<String?> plexUser(String instanceId, String accountToken) async {
+    try {
+      final data = await _json(
+        _plexApi.resolve('user'),
+        headers: {..._plexHeaders(instanceId), 'X-Plex-Token': accountToken},
+      );
+      if (data is! Map<String, dynamic>) return null;
+      for (final key in const ['username', 'title', 'email']) {
+        final value = (data[key] as String?)?.trim();
+        if (value != null && value.isNotEmpty) return value;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<PlexServer>> plexServers(
     String instanceId,
     String accountToken,

@@ -14,11 +14,23 @@ import '../shared/components/feedback/app_feedback.dart';
 /// Platform service by default, with an optional custom provider form.
 /// Embedded in the AI page's model settings.
 class AssistantModelSettings extends StatefulWidget {
-  const AssistantModelSettings({super.key, required this.store, this.onSaved});
+  const AssistantModelSettings({
+    super.key,
+    required this.store,
+    this.onSaved,
+    this.probe,
+  });
   final AssistantStore store;
 
   /// Called after a successful save (e.g. to refresh plugin status).
   final Future<void> Function()? onSaved;
+
+  /// Optional test hook overriding the network model probe.
+  final Future<({bool replies, bool tools})> Function(
+    AssistantConfig config,
+    String secret,
+  )?
+  probe;
   @override
   State<AssistantModelSettings> createState() => _AssistantModelSettingsState();
 }
@@ -27,6 +39,7 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
   late final _c = ModelConfigController(
     store: widget.store,
     onSaved: widget.onSaved,
+    probe: widget.probe,
   )..addListener(_changed);
 
   void _changed() {
@@ -45,6 +58,7 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
       switch (r.outcome) {
         ModelConfigOutcome.connectionOk => l.aiConnectionOk,
         ModelConfigOutcome.connectionOkNoTools => l.aiConnectionOkNoTools,
+        ModelConfigOutcome.saved => l.aiSettingsApplied,
         ModelConfigOutcome.invalidSettings => l.aiInvalidSettings,
         ModelConfigOutcome.keyRequired => l.aiKeyRequired,
         ModelConfigOutcome.modelFailure => aiFailureMessage(r.failureCode!, l),
@@ -107,7 +121,13 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
                 trailing: _c.activeUsePlatform == cloud
                     ? const Icon(Icons.check, size: 14)
                     : null,
-                child: Text(cloud ? l.remoteTabCloud : l.remoteTabLocal),
+                child: Flexible(
+                  child: Text(
+                    cloud ? l.remoteTabCloud : l.aiTabCustomApi,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
           ],
         ),
@@ -167,7 +187,7 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
                   ? l.save
                   : _c.usePlatform
                   ? l.remoteEnableCloud
-                  : l.remoteEnableLocal,
+                  : l.aiEnableCustomApi,
               _busy ? null : _save,
               key: const ValueKey('ai-save'),
             ),

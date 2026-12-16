@@ -477,7 +477,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: .35),
+                        color: colors.foreground.withValues(alpha: .35),
                         width: 1.5,
                       ),
                     )
@@ -591,7 +591,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
                 shape: BoxShape.circle,
                 border: focused
                     ? Border.all(
-                        color: Colors.white.withValues(alpha: .5),
+                        color: colors.foreground.withValues(alpha: .5),
                         width: 2,
                       )
                     : null,

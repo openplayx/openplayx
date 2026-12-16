@@ -1,18 +1,26 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../../assistant/plugins/external/external_service_registry.dart';
+import '../../../assistant/plugins/external/external_video_capabilities.dart';
+import '../../../core/format/byte_size.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../assistant/conversation/conversation_coordinator.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../state/ai_chat_part.dart';
 import '../state/ai_tool_labels.dart';
 import 'ai_disclosure.dart';
+import 'external_download_tasks_view.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 
 typedef OpenChatMedia = Future<void> Function(Map<String, dynamic> media);
+typedef CreateExternalDownload =
+    Future<void> Function(Map<String, dynamic> item);
+typedef AddTransferToLibrary = Future<void> Function(Map<String, dynamic> task);
 
 class AiToolExecutionCard extends StatefulWidget {
   const AiToolExecutionCard({
@@ -20,10 +28,16 @@ class AiToolExecutionCard extends StatefulWidget {
     required this.part,
     required this.coordinator,
     this.onOpenMedia,
+    this.onCreateDownload,
+    this.onAddToLibrary,
+    this.videoCapabilities,
   });
   final AiChatPart part;
   final ConversationCoordinator coordinator;
   final OpenChatMedia? onOpenMedia;
+  final CreateExternalDownload? onCreateDownload;
+  final AddTransferToLibrary? onAddToLibrary;
+  final ExternalVideoCapabilities? videoCapabilities;
   @override
   State<AiToolExecutionCard> createState() => _AiToolExecutionCardState();
 }
@@ -46,6 +60,8 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
       'entries',
       'progress',
       'resources',
+      'results',
+      'items',
     ]) {
       final list = data[key];
       if (list is List) {
@@ -327,6 +343,16 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
     final muted = theme.textTheme.muted;
     final small = theme.textTheme.small.copyWith(fontSize: 12);
 
+    final capabilities =
+        widget.videoCapabilities ??
+        ExternalVideoCapabilities(
+          services:
+              widget.coordinator.transfers?.services ??
+              ExternalServiceRegistry.current,
+          sources: widget.coordinator.transfers?.sources,
+          access: widget.coordinator.transfers?.access,
+        );
+
     // Result cards the user can act on, built from the tool's record.
     final results = <Widget>[
       for (final row in rows)
@@ -358,6 +384,18 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                       onPressed: () => _action(() => widget.onOpenMedia!(row)),
                       child: Text(l.play),
                     ),
+                  if (widget.onCreateDownload != null &&
+                      capabilities.canCreateDownloadForResult(row))
+                    ShadButton.outline(
+                      key: const ValueKey('create-download-task'),
+                      size: ShadButtonSize.sm,
+                      height: 30,
+                      enabled: !_acting,
+                      leading: const Icon(AppIcons.download, size: 16),
+                      onPressed: () =>
+                          _action(() => widget.onCreateDownload!(row)),
+                      child: Text(l.extCreateDownloadTask),
+                    ),
                 ],
               ),
             ],
@@ -379,6 +417,7 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
             final transfers = widget.coordinator.transfers;
             final live = transfers?.task(id);
             final data = live ?? p.data;
+            final status = data['status'] as String?;
             final running =
                 live != null &&
                 !{
@@ -386,14 +425,18 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                   'failed',
                   'cancelled',
                   'interrupted',
-                }.contains(data['status']);
+                }.contains(status);
+            final retryable =
+                live != null &&
+                const {'failed', 'interrupted', 'cancelled'}.contains(status);
+            final transferStatus = ExternalTransferStatus.classify(data);
             return Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    data['status'] is String
+                    status != null
                         ? AiToolLabels.progress(context, data)
                         : l.aiTaskSubmitted,
                     style: small,
@@ -401,24 +444,104 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                   if (data['reason'] ==
                       'dv_enhancement_layer_discarded_hdr10_output')
                     Text(l.dvHdr10LossWarning, style: small),
-                  if (live != null && data['total_bytes'] is num)
+                  if (data['total_bytes'] is num &&
+                      (data['total_bytes'] as num) > 0)
                     Text(
-                      '${data['transferred_bytes'] ?? 0} / ${data['total_bytes']} bytes',
+                      '${formatBytes((data['transferred_bytes'] as num? ?? 0).toInt())} / ${formatBytes((data['total_bytes'] as num).toInt())}',
                       style: small,
                     ),
-                  if (live != null && data['status'] == 'failed')
+                  if (live != null && status == 'failed' && data['error'] != null)
                     Text(_safe(data['error']), style: small),
-                  if (running)
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      height: 30,
-                      onPressed: data['status'] == 'cancelling'
-                          ? null
-                          : () {
-                              transfers!.cancel(id);
-                            },
-                      child: Text(l.cancel),
+                  if (transferStatus.awaitingAccessiblePath)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        l.extTransferAwaitingPath,
+                        key: const ValueKey('transfer-awaiting-path'),
+                        style: small,
+                      ),
                     ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (transferStatus.isPlayable &&
+                          widget.onOpenMedia != null)
+                        ShadButton.outline(
+                          key: const ValueKey('transfer-play-now'),
+                          size: ShadButtonSize.sm,
+                          height: 30,
+                          enabled: !_acting,
+                          leading: const Icon(AppIcons.play, size: 16),
+                          onPressed: () =>
+                              _action(() => widget.onOpenMedia!(data)),
+                          child: Text(l.extTransferPlayNow),
+                        ),
+                      if (transferStatus.isPlayable &&
+                          widget.onAddToLibrary != null)
+                        ShadButton.outline(
+                          key: const ValueKey('transfer-add-to-library'),
+                          size: ShadButtonSize.sm,
+                          height: 30,
+                          enabled: !_acting,
+                          leading: const Icon(AppIcons.add, size: 16),
+                          onPressed: () =>
+                              _action(() => widget.onAddToLibrary!(data)),
+                          child: Text(l.extTransferAddToLibrary),
+                        ),
+                      if (running)
+                        ShadButton.outline(
+                          key: const ValueKey('transfer-cancel'),
+                          size: ShadButtonSize.sm,
+                          height: 30,
+                          onPressed: status == 'cancelling'
+                              ? null
+                              : () {
+                                  transfers!.cancel(id);
+                                },
+                          child: Text(l.cancel),
+                        ),
+                      if (retryable)
+                        ShadButton.outline(
+                          key: const ValueKey('transfer-retry'),
+                          size: ShadButtonSize.sm,
+                          height: 30,
+                          enabled: !_acting,
+                          onPressed: () => _action(() async {
+                            await transfers!.retry(id);
+                          }),
+                          child: Text(l.retry),
+                        ),
+                      ShadButton.ghost(
+                        key: const ValueKey('transfer-details'),
+                        size: ShadButtonSize.sm,
+                        height: 30,
+                        onPressed: () => unawaited(
+                          showShadDialog<void>(
+                            context: context,
+                            builder: (_) => ShadDialog(
+                              title: Text(
+                                _safe(
+                                  data['resource_name'] ??
+                                      data['name'] ??
+                                      l.extDownloadTasksTitle,
+                                ),
+                              ),
+                              child: ExternalTransferDetailSheet(
+                                task: data,
+                                transfers: transfers,
+                                sources: transfers?.sources,
+                                onPlayMedia: widget.onOpenMedia,
+                                onAddToLibrary: widget.onAddToLibrary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: Text(l.extTransferViewDetails),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             );

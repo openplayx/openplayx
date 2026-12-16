@@ -15,6 +15,7 @@ enum ModelConfigTask { testing, saving }
 enum ModelConfigOutcome {
   connectionOk,
   connectionOkNoTools,
+  saved,
   invalidSettings,
   keyRequired,
 
@@ -31,12 +32,13 @@ class ModelConfigResult {
   final String? failureCode;
   bool get ok =>
       outcome == ModelConfigOutcome.connectionOk ||
-      outcome == ModelConfigOutcome.connectionOkNoTools;
+      outcome == ModelConfigOutcome.connectionOkNoTools ||
+      outcome == ModelConfigOutcome.saved;
 }
 
 /// Platform defaults or a custom API, with connection testing and save.
 class ModelConfigController extends ChangeNotifier {
-  ModelConfigController({required this.store, this.onSaved}) {
+  ModelConfigController({required this.store, this.onSaved, this.probe}) {
     _saved = store.loadConfig();
     _usePlatform = _saved.usePlatform;
     // Keep the user's custom configuration when switching service modes.
@@ -50,6 +52,13 @@ class ModelConfigController extends ChangeNotifier {
 
   /// Called after a successful save (e.g. to refresh plugin status).
   final Future<void> Function()? onSaved;
+
+  /// Optional test hook overriding the network model probe.
+  final Future<({bool replies, bool tools})> Function(
+    AssistantConfig config,
+    String secret,
+  )?
+  probe;
 
   final endpoint = TextEditingController();
   final model = TextEditingController();
@@ -151,16 +160,24 @@ class ModelConfigController extends ChangeNotifier {
         ? key.text.trim()
         : await store.key(_saved);
     if (secret.isEmpty) throw const ModelFailure('missingKey');
-    final candidate = LangChainModel(
-      apiKey: secret,
-      endpoint: draft.effectiveEndpoint,
-      model: draft.effectiveModel,
-      maxTokens: draft.effectiveMaxTokens,
-    );
-    if (!await ModelProbe.replies(candidate)) {
-      throw const ModelFailure('protocolMismatch');
+    if (probe != null) {
+      final probed = await probe!(draft, secret);
+      if (!probed.replies) {
+        throw const ModelFailure('protocolMismatch');
+      }
+      _tools = probed.tools;
+    } else {
+      final candidate = LangChainModel(
+        apiKey: secret,
+        endpoint: draft.effectiveEndpoint,
+        model: draft.effectiveModel,
+        maxTokens: draft.effectiveMaxTokens,
+      );
+      if (!await ModelProbe.replies(candidate)) {
+        throw const ModelFailure('protocolMismatch');
+      }
+      _tools = await ModelProbe.callsTools(candidate);
     }
-    _tools = await ModelProbe.callsTools(candidate);
     _result = ModelConfigResult(
       _tools
           ? ModelConfigOutcome.connectionOk
@@ -177,6 +194,7 @@ class ModelConfigController extends ChangeNotifier {
     await store.saveConfig(draft, key.text.trim());
     key.markSaved();
     _saved = store.loadConfig();
+    _result = const ModelConfigResult(ModelConfigOutcome.saved);
     await onSaved?.call();
   });
 

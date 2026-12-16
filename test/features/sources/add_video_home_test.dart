@@ -59,7 +59,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('home-add-video-empty')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('source-category-network')));
+      await tester.ensureVisible(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-video-smb')));
       await tester.pumpAndSettle();
@@ -73,6 +73,14 @@ void main() {
       expect(find.byType(ScanScopePage), findsOneWidget);
       expect(library.fileSources(), isEmpty);
       await tester.tap(find.text('将文件夹加入媒体库'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.byKey(const ValueKey('scan-progress-dialog')),
+        findsOneWidget,
+      );
+      expect(find.text('已发现 1 个媒体文件'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('scan-progress-browse')));
       await tester.pumpAndSettle();
       expect(sources.saved, hasLength(1));
       expect(library.fileSources(), hasLength(1));
@@ -125,6 +133,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('将文件夹加入媒体库'));
       await tester.pumpAndSettle();
+      if (attempt == 1) {
+        expect(find.text('目录范围存在重叠'), findsWidgets);
+        await tester.tap(find.byKey(const ValueKey('scope-overlap-reuse')));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.byKey(const ValueKey('scan-progress-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('scan-progress-browse')));
+      await tester.pumpAndSettle();
     }
     expect(sources.saved, hasLength(1));
     expect(sources.secrets, isEmpty);
@@ -155,7 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-add-video')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('source-category-network')));
+    await tester.ensureVisible(find.byKey(const ValueKey('add-video-smb')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-video-smb')));
     await tester.pumpAndSettle();

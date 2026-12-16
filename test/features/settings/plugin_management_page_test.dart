@@ -195,8 +195,10 @@ void main() {
     await tester.scrollUntilVisible(
       toggle,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
   }
@@ -231,7 +233,8 @@ void main() {
   testWidgets('内部能力 page is read-only and opens the detail', (tester) async {
     await pump(tester);
     await openGroup(tester, 'builtIn');
-    expect(find.textContaining('默认全部开放'), findsOneWidget);
+    expect(find.textContaining('默认全部开放'), findsNothing);
+    expect(find.textContaining('内置'), findsWidgets);
     // Only configured capabilities show up front; the rest are folded.
     expect(find.byKey(const ValueKey('plugin-row-source.smb')), findsOneWidget);
     expect(find.byKey(const ValueKey('plugin-row-source.plex')), findsNothing);
@@ -393,9 +396,9 @@ void main() {
         addTearDown(configuration.close);
         final store = AssistantStore(db, configuration: configuration);
         await pump(tester, size: Size(width, 1000), assistant: store);
-        expect(find.text('LLM 模型'), findsNothing);
+        expect(find.text('对话模型（LLM）'), findsNothing);
         await openAdvanced(tester);
-        expect(find.text('LLM 模型'), findsOneWidget);
+        expect(find.text('对话模型（LLM）'), findsOneWidget);
         expect(find.text('Whisper 模型'), findsOneWidget);
         await openGroup(tester, 'model');
         expect(

@@ -31,8 +31,10 @@ import 'hidden_connector_sources.dart';
 import '../../data/remote_access/discovered_source.dart';
 import '../../data/remote_access/remote_config.dart';
 import '../settings/account_sync_page.dart';
+import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_list_widgets.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import '../shared/components/settings/settings_adaptive.dart';
 
 class SourcePage extends StatefulWidget {
   const SourcePage({
@@ -59,17 +61,72 @@ class _SourcePageState extends State<SourcePage> {
     library: widget.library,
   );
   FileSourceController? _files;
+  final ScrollController _browseScrollController = ScrollController();
+  final Map<String, double> _browseScrollOffsets = {};
+  String? _lastBrowseTargetKey;
+  bool _wasBrowseBusy = false;
   SourcesState get _state => _controller.state;
   bool get _busy => _state.busy;
   SourceConfig? get _source => _state.browsing;
 
+  String get _currentBrowseNodeKey => _state.path.lastOrNull?.ref.id ?? '';
+
+  void _onBrowseScroll() {
+    if (_source != null && _browseScrollController.hasClients) {
+      _browseScrollOffsets[_currentBrowseNodeKey] =
+          _browseScrollController.offset;
+    }
+  }
+
+  void _captureBrowseScrollOffset() {
+    if (_source != null && _browseScrollController.hasClients) {
+      _browseScrollOffsets[_currentBrowseNodeKey] =
+          _browseScrollController.offset;
+      _controller.saveBrowseState(scrollOffsets: _browseScrollOffsets);
+    }
+  }
+
+  void _scheduleRestoreBrowseScroll(String sourceId, String nodeKey) {
+    final target = _browseScrollOffsets[nodeKey] ?? 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_browseScrollController.hasClients ||
+          _source?.id != sourceId ||
+          _currentBrowseNodeKey != nodeKey) {
+        return;
+      }
+      final clamped = target
+          .clamp(0.0, _browseScrollController.position.maxScrollExtent)
+          .toDouble();
+      if ((_browseScrollController.offset - clamped).abs() > 0.5) {
+        _browseScrollController.jumpTo(clamped);
+      }
+    });
+  }
+
   void _refresh() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final source = _source;
+    if (source != null) {
+      final targetKey = '${source.id}|$_currentBrowseNodeKey';
+      if (!_busy &&
+          (_wasBrowseBusy || _lastBrowseTargetKey != targetKey) &&
+          _error == null) {
+        _lastBrowseTargetKey = targetKey;
+        _scheduleRestoreBrowseScroll(source.id, _currentBrowseNodeKey);
+      }
+      _wasBrowseBusy = _busy;
+    } else {
+      _wasBrowseBusy = false;
+      _lastBrowseTargetKey = null;
+    }
+    setState(() {});
   }
 
   @override
   void initState() {
     super.initState();
+    _browseScrollController.addListener(_onBrowseScroll);
     _controller.addListener(_refresh);
     final library = widget.library;
     if (library != null) {
@@ -81,7 +138,7 @@ class _SourcePageState extends State<SourcePage> {
     unawaited(
       _load().then((_) {
         if (mounted && widget.initialSource != null) {
-          _controller.browse(widget.initialSource!);
+          _browseConnection(widget.initialSource!);
         }
         if (mounted && widget.manager.syncsDiscoveredSources) {
           unawaited(_syncDirectory());
@@ -92,6 +149,9 @@ class _SourcePageState extends State<SourcePage> {
 
   @override
   void dispose() {
+    _captureBrowseScrollOffset();
+    _browseScrollController.removeListener(_onBrowseScroll);
+    _browseScrollController.dispose();
     _controller.dispose();
     _files?.dispose();
     super.dispose();
@@ -111,6 +171,7 @@ class _SourcePageState extends State<SourcePage> {
   };
 
   Future<void> _select(SourceEntry entry) async {
+    _captureBrowseScrollOffset();
     final selection = await _controller.open(entry, wanted: () => mounted);
     if (selection == null) return;
     if (!mounted) {
@@ -124,31 +185,22 @@ class _SourcePageState extends State<SourcePage> {
     }
   }
 
-  void _back() => _controller.back();
+  void _back() {
+    _captureBrowseScrollOffset();
+    _controller.back();
+  }
 
   Future<void> _toggle(SourceConfig source, bool enabled) async {
     final impact = _controller.impact(source.id);
     if (!enabled && impact.interruptsWork) {
-      final accepted = await showShadDialog<bool>(
-        context: context,
-        builder: (context) => ShadDialog(
-          title: Text(l.disableSourceConfirm),
-          actions: [
-            ShadButton.ghost(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l.cancel),
-            ),
-            ShadButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l.disable),
-            ),
-          ],
-          child: Text(
-            l.disableSourceDescription(impact.playing, impact.running),
-          ),
-        ),
+      final accepted = await showAppConfirmDialog(
+        context,
+        title: l.disableSourceConfirm,
+        description: l.disableSourceDescription(impact.playing, impact.running),
+        confirmLabel: l.disable,
+        cancelLabel: l.cancel,
       );
-      if (accepted != true || !mounted) return;
+      if (!accepted || !mounted) return;
     }
     await _controller.setEnabled(source.id, enabled);
   }
@@ -167,31 +219,26 @@ class _SourcePageState extends State<SourcePage> {
   Future<void> _delete(SourceConfig source) async {
     final impact = _controller.impact(source.id);
     final discovered = widget.manager.discoveredFor(source);
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(
-          discovered == null
-              ? l.deleteNamedSource(source.displayName)
-              : l.connectorSourceClearLocal,
-        ),
-        actions: [
-          ShadButton.ghost(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          ShadButton.ghost(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.delete),
-          ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: discovered == null
+          ? l.removeSourceTitle(source.displayName)
+          : l.connectorSourceClearLocal,
+      content: RemoveSourceConfirmBody(
+        clearedDetails: [
+          l.removeSourceClearConnectionItems(impact.fileSources),
+          if (impact.interruptsWork)
+            l.removeSourceActiveWorkNote(impact.playing, impact.running),
+          if (discovered != null) l.connectorSourceClearLocalHelp,
         ],
-        child: Text(
-          '${l.deleteSourceDescription(impact.fileSources, impact.playing, impact.running)}'
-          '${discovered == null ? '' : '\n\n${l.connectorSourceClearLocalHelp}'}',
-        ),
+        keptDetails: [l.removeSourceKeepFilesDetail],
       ),
+      confirmLabel: l.removeSource,
+      cancelLabel: l.cancel,
+      destructive: true,
+      confirmKey: const ValueKey('confirm-remove-source'),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _controller.remove(source.id);
     if (discovered != null &&
         !widget.manager.configs.any((c) => c.id == source.id)) {
@@ -305,24 +352,14 @@ class _SourcePageState extends State<SourcePage> {
   }
 
   Future<void> _hide(DiscoveredSource entry) async {
-    final accepted = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(l.connectorSourceHide),
-        actions: [
-          ShadButton.ghost(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          ShadButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.connectorSourceHide),
-          ),
-        ],
-        child: Text(l.connectorSourceHideHelp),
-      ),
+    final accepted = await showAppConfirmDialog(
+      context,
+      title: l.connectorSourceHide,
+      description: l.connectorSourceHideHelp,
+      confirmLabel: l.connectorSourceHide,
+      cancelLabel: l.cancel,
     );
-    if (accepted == true) {
+    if (accepted) {
       await widget.manager.hideDiscoveredSource(entry, true);
     }
   }
@@ -520,7 +557,13 @@ class _SourcePageState extends State<SourcePage> {
     ),
   );
 
-  void _browseConnection(SourceConfig source) => _controller.browse(source);
+  void _browseConnection(SourceConfig source) {
+    _browseScrollOffsets
+      ..clear()
+      ..addAll(_controller.savedBrowseScrollOffsets(source.id));
+    _lastBrowseTargetKey = null;
+    _controller.browse(source);
+  }
 
   /// A lightweight expandable group, with independent parent/child actions.
   Widget _connectionGroup(SourceConfig source) {
@@ -641,7 +684,7 @@ class _SourcePageState extends State<SourcePage> {
                 SourceRowAction(
                   key: ValueKey('source-delete-${source.id}'),
                   label: discovered == null
-                      ? l.delete
+                      ? l.removeSource
                       : l.connectorSourceClearLocal,
                   icon: AppIcons.delete,
                   destructive: true,
@@ -708,7 +751,7 @@ class _SourcePageState extends State<SourcePage> {
   Widget build(BuildContext context) {
     final browsing = _source != null;
     final sample = _visible.where((source) => source.enabled).firstOrNull;
-    return SnapshotPageLink(
+    final page = SnapshotPageLink(
       id: 'source-browser',
       open: browsing || sample == null || _busy
           ? null
@@ -723,6 +766,14 @@ class _SourcePageState extends State<SourcePage> {
           child: _buildPage(context),
         ),
       ),
+    );
+    return SnapshotPageLink(
+      id: 'source-delete-confirm',
+      state: SnapshotState.dialog,
+      open: snapshotTourRequested && !browsing && !_busy && sample != null
+          ? () => _delete(sample)
+          : null,
+      child: page,
     );
   }
 
@@ -818,6 +869,7 @@ class _SourcePageState extends State<SourcePage> {
                             ),
                           )
                   : ListView(
+                      controller: _browseScrollController,
                       padding: AppSpacing.page(context),
                       children: [
                         if (!_busy && _error == null && _state.entries.isEmpty)

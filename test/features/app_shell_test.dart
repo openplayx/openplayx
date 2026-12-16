@@ -542,7 +542,7 @@ void main() {
       for (final group in ['external', 'builtIn']) {
         expect(find.byKey(ValueKey('plugin-group-$group')), findsOneWidget);
       }
-      // LLM / Whisper live under 高级设置, beside 外部能力 / 内部能力.
+      // LLM / Whisper live under 高级设置, beside 外部能力 / 内置能力.
       for (final group in ['model', 'whisper']) {
         expect(find.byKey(ValueKey('plugin-group-$group')), findsNothing);
       }
@@ -576,7 +576,7 @@ void main() {
       for (final (label, group) in [
         ('模型设置', 'model'),
         ('外部能力', 'external'),
-        ('内部能力', 'builtIn'),
+        ('内置能力', 'builtIn'),
       ]) {
         await tester.tap(find.byKey(const ValueKey('nav-plugins')));
         await tester.pumpAndSettle();

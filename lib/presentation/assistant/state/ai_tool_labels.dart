@@ -196,6 +196,10 @@ abstract final class AiToolLabels {
       'queued' => l.aiStageQueued,
       'transcribing' => l.aiStageTranscribing,
       'formatting' => l.aiStageFormatting,
+      'connecting' => l.aiStageConnecting,
+      'downloading' => l.aiStageDownloading,
+      'writing' => l.aiStageWriting,
+      'complete' => l.aiStageComplete,
       _ => stage,
     };
     final status = p['status'] as String?;

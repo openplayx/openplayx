@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../capabilities/sources/source_manager.dart';
+import '../../../data/sources/source_config.dart';
+import '../../sources/widgets/source_kind_icon.dart';
 import '../../../assistant/conversation/assistant_store.dart';
 import '../../../assistant/plugins/plugin_catalog.dart';
 import '../../../assistant/plugins/plugin_manager.dart';
@@ -31,6 +33,12 @@ import '../../../l10n/l10n.dart';
 typedef PluginEditorOpener = Future<void> Function(
   BuildContext context,
   String pluginId,
+);
+
+/// Navigates to the Sources page to manage connections for a source capability.
+typedef PluginSourcesOpener = Future<void> Function(
+  BuildContext context,
+  SourceKind kind,
 );
 
 /// AI configuration groups, each opening its own [PluginGroupPage]: external
@@ -89,6 +97,7 @@ class PluginGroupPage extends StatefulWidget {
     required this.setup,
     this.sources,
     this.openEditor,
+    this.onManageSources,
     this.assistantStore,
     this.initialSelected,
   });
@@ -97,6 +106,7 @@ class PluginGroupPage extends StatefulWidget {
   final ExternalServiceSetup setup;
   final SourceManager? sources;
   final PluginEditorOpener? openEditor;
+  final PluginSourcesOpener? onManageSources;
   final AssistantStore? assistantStore;
   final String? initialSelected;
 
@@ -164,6 +174,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
             pluginId: s.id,
             sources: widget.sources,
             openEditor: widget.openEditor,
+            onManageSources: widget.onManageSources,
           ),
         ),
       ),
@@ -243,7 +254,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     return SettingsRow(
       key: ValueKey('plugin-row-${s.id}'),
       snapshotPage: wide ? null : 'plugin-detail-${s.id.replaceAll('.', '-')}',
-      icon: pluginIcon(d),
+      leading: PluginLeadingIcon(d),
       title: d.name,
       description: [
         d.summary,
@@ -463,6 +474,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       pluginId: selected.id,
       sources: widget.sources,
       openEditor: widget.openEditor,
+      onManageSources: widget.onManageSources,
     );
   }
 
@@ -526,8 +538,9 @@ String unavailableReason(PluginSnapshot s) {
           : appStrings.plgDisabled);
 }
 
-/// The two status dimensions: configured or not, available or not. Text carries
-/// the state, so it never relies on color alone.
+/// Status dimensions: built-in support (when applicable), instance/config
+/// readiness, and current availability. Text carries the state so it never
+/// relies on color alone.
 class PluginStatusBadges extends StatelessWidget {
   const PluginStatusBadges({super.key, required this.snapshot});
   final PluginSnapshot snapshot;
@@ -535,25 +548,37 @@ class PluginStatusBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = snapshot;
+    final builtIn = PluginGroup.of(s.definition) == PluginGroup.builtIn;
+    final configuredLabel = s.definition.multiInstance
+        ? (s.configured
+              ? appStrings.statusInstanceConfigured
+              : appStrings.statusNoInstanceConfigured)
+        : (s.configured
+              ? appStrings.statusConfigured
+              : appStrings.statusNotConfigured);
     // Wrap, not Row: the row caps its trailing control's width, so on narrow
-    // phones the two badges stack instead of overflowing.
+    // phones the badges stack instead of overflowing.
     return Wrap(
       alignment: WrapAlignment.end,
       spacing: AppSpacing.xs,
       runSpacing: AppSpacing.xs,
       children: [
+        if (builtIn && s.platformSupported)
+          StatusBadge(
+            key: ValueKey('plugin-builtin-${s.id}'),
+            label: appStrings.statusBuiltInSupported,
+            positive: false,
+          ),
         if (s.platformSupported)
           StatusBadge(
             key: ValueKey('plugin-configured-${s.id}'),
-            label: s.configured
-                ? appStrings.statusConfigured
-                : appStrings.statusNotConfigured,
+            label: configuredLabel,
             positive: s.configured,
           ),
         StatusBadge(
           key: ValueKey('plugin-available-${s.id}'),
           label: s.available
-              ? appStrings.statusAvailable
+              ? appStrings.statusCurrentlyAvailable
               : appStrings.statusUnavailable,
           positive: s.available,
         ),
@@ -584,6 +609,35 @@ class StatusBadge extends StatelessWidget {
         label,
         style: ShadTheme.of(context).textTheme.small
             .copyWith(color: fg, fontSize: 12),
+      ),
+    );
+  }
+}
+
+/// Leading brand mark or icon of a plugin, reusing [SourceKindIcon] for
+/// source capabilities so Plex/Jellyfin/Emby/cloud logos stay consistent.
+class PluginLeadingIcon extends StatelessWidget {
+  const PluginLeadingIcon(this.definition, {super.key, this.size = 32});
+  final PluginDefinition definition;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = definition.sourceKind;
+    if (kind != null) return SourceKindIcon(kind, size: size);
+    final colors = ShadTheme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.muted,
+        borderRadius: BorderRadius.circular(size * 0.25),
+      ),
+      child: Icon(
+        pluginIcon(definition),
+        size: size * 0.56,
+        color: colors.foreground,
       ),
     );
   }

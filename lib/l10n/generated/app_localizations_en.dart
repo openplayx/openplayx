@@ -1381,7 +1381,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteNoProxies =>
-      'No remote services are available. Join a Space in Settings → Sync Space, then refresh the remote services.';
+      'No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.';
 
   @override
   String remoteProxyMissing(String name) {
@@ -1581,8 +1581,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailScrollEnd => 'Jump to end';
 
   @override
-  String detailEpisodeCount(int n) {
-    return '$n episodes';
+  String detailEpisodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1623,11 +1629,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiCheckingConnection => 'Testing connection…';
 
   @override
-  String get aiConnectionOk => 'Connected. The model can chat and use tools.';
+  String get aiConnectionOk =>
+      'Connection test passed (not saved yet). Tap Save to apply.';
 
   @override
   String get aiConnectionOkNoTools =>
-      'Connected. The tool test failed. Tasks will still try to use the registered tools.';
+      'Connection test passed without tool support (not saved yet). Tap Save to apply.';
 
   @override
   String get aiInvalidSettings =>
@@ -2553,7 +2560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plgBuiltInHint(int count) {
-    return '$count capabilities ship with the App, all open by default — nothing to enable one by one';
+    return '$count built-in capabilities ship with the App. Source and service capabilities require adding a connection or model before use.';
   }
 
   @override
@@ -2675,6 +2682,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plgOpenSettings => 'Open settings';
+
+  @override
+  String get plgManageSources => 'Manage connections';
 
   @override
   String get plgRuntime => 'Status and diagnostics';
@@ -3325,7 +3335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errManualScanDisabled =>
-      'Manual file scanning is not enabled for this instance.';
+      'Manual file scanning is not enabled for this source.';
 
   @override
   String get errScanLimit => 'The scan limit must be 1–5000.';
@@ -3340,7 +3350,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errTooManyQueued =>
-      'Too many queued requests for this instance. Try again later.';
+      'Too many queued requests for this source. Try again later.';
 
   @override
   String get credNotRequired => 'No account credentials needed';
@@ -3393,7 +3403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errDefaultInstanceChanged =>
-      'The default instance setting was updated. Please reload.';
+      'The default source setting was updated. Please reload.';
 
   @override
   String get errSettingsChangedElsewhere =>
@@ -4489,14 +4499,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiPlatformPrivacy =>
-      'Your messages are sent to the platform AI service. Daily usage limits apply.';
+      'Conversations and tool context are sent to OpenPlayX Cloud. No API key needed; subject to platform quota and rate limits.';
 
   @override
   String get aiCustomService => 'Use your own AI service';
 
   @override
   String get aiCustomServiceHint =>
-      'Use your own API service. Existing settings are kept.';
+      'Conversations and tool context are sent directly to your configured API endpoint. Usage is billed or limited by your provider (or local resources for localhost). Your API key stays on this device.';
 
   @override
   String get detailVideoFile => 'Video file';
@@ -4842,11 +4852,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tmdbCloudHint =>
-      'No token needed. Titles, years, IDs and language go through OpenPlayX to TMDB. Videos and private paths stay local.';
+      'OpenPlayX Cloud proxy: no TMDB token needed. Media titles, years, IDs, and language are sent to TMDB through OpenPlayX Cloud. Videos and local paths are never uploaded.';
 
   @override
   String get tmdbLocalHint =>
-      'Connect directly with your TMDB token, stored on this device.';
+      'Direct connection to TMDB: requires your own TMDB token (stored on this device). Media titles, years, IDs, and language are sent directly from this device to TMDB servers (internet required).';
 
   @override
   String get voiceCloudHint =>
@@ -4865,7 +4875,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sends one second of silence. Does not use the microphone or save changes.';
 
   @override
-  String get llmModelSettings => 'LLM Model';
+  String get llmModelSettings => 'Chat Model (LLM)';
 
   @override
   String get whisperModelSettings => 'Whisper Model';
@@ -5233,7 +5243,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Left / right to preview · Confirm to seek · Back to cancel';
 
   @override
-  String get syncTitle => 'Sync space';
+  String get syncTitle => 'Shared space';
 
   @override
   String get syncDescription =>
@@ -5475,7 +5485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncThisDevice => 'This device';
 
   @override
-  String get syncSpaceTitle => 'Sync space';
+  String get syncSpaceTitle => 'Shared space';
 
   @override
   String get syncSpaceDescription =>
@@ -5489,7 +5499,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Preparing this device for sync and remote access…';
 
   @override
-  String get syncSpaceCreate => 'Create a sync space';
+  String get syncSpaceCreate => 'Create a shared space';
 
   @override
   String get syncSpaceJoin => 'Join from a new device';
@@ -5559,7 +5569,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryWarning =>
-      'Keep this key somewhere safe. It can grant access to your sync space. If every device and this key are lost, the space cannot be recovered.';
+      'Keep this key somewhere safe. It can grant access to your shared space. If every device and this key are lost, the space cannot be recovered.';
 
   @override
   String get syncSpaceNoKey =>
@@ -5959,13 +5969,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceHomeHint =>
-      'Manage shared media, viewing groups and connected devices.';
+      'Manage shared media, watch groups and connected devices.';
 
   @override
   String get spaceFamilyWatching => 'Family watching';
 
   @override
-  String get spaceViewingGroups => 'Viewing groups';
+  String get spaceViewingGroups => 'Watch groups';
 
   @override
   String get spaceDevicesTitle => 'Devices & watch progress';
@@ -6372,7 +6382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoCacheClearDescription =>
-      'Removes cached indexes and video segments. Source videos and playback history are kept.';
+      'Removes cached indexes and video segments. Source videos and playback history are kept. Currently playing videos may briefly re-buffer.';
 
   @override
   String get videoCacheCleared => 'Video cache cleared.';
@@ -7044,7 +7054,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Folder checks are available for supported direct sources. Remote and cloud sources use their most recent recorded status.';
 
   @override
-  String get diagCheckFolder => 'Check folder';
+  String get diagCheckFolder => 'Verify';
 
   @override
   String get diagRetrySync => 'Retry sync';
@@ -7176,4 +7186,605 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagCodecIdentified =>
       'The file metadata identified these codecs. The playback engine still needs to verify decoding.';
+
+  @override
+  String get remotePlatformForgotPassword => 'Forgot password?';
+
+  @override
+  String get remotePlatformForgotPasswordHelp =>
+      'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.';
+
+  @override
+  String get remotePlatformEmailAlreadyRegistered =>
+      'This email is already registered. You can switch directly to sign in.';
+
+  @override
+  String get remotePlatformSwitchToLogin => 'Switch to sign in';
+
+  @override
+  String get syncFailureUnavailable =>
+      'Unable to reach the sync service right now. Check your network and try again. Cached data is kept on this device.';
+
+  @override
+  String get syncFailureNetwork =>
+      'Network connection failed while syncing. Check your network and try again.';
+
+  @override
+  String get syncFailureAuth =>
+      'Your sync session expired or needs verification. Please sign in or re-verify this device.';
+
+  @override
+  String get syncContinueLocal => 'Continue with local / cached media';
+
+  @override
+  String get spaceNotJoinedTitle => 'Sharing & Sync (Not in a Space)';
+
+  @override
+  String get spaceNotJoinedStatus => 'Not in a Space';
+
+  @override
+  String get spaceHowItWorksTitle => 'How Spaces and accounts differ';
+
+  @override
+  String get spaceExplainSharedMediaTitle => 'Shared media library';
+
+  @override
+  String get spaceExplainSharedMediaBody =>
+      'Devices in the same Space share the same media sources and library catalog.';
+
+  @override
+  String get spaceExplainWatchHistoryTitle =>
+      'Watch history follows viewing groups';
+
+  @override
+  String get spaceExplainWatchHistoryBody =>
+      'Playback progress only syncs within the same viewing group, so family members do not overwrite each other\'s progress.';
+
+  @override
+  String get spaceExplainAccountVsSpaceTitle =>
+      'Joining a Space is not signing in';
+
+  @override
+  String get spaceExplainAccountVsSpaceBody =>
+      'This device can join a Space with a QR or pairing code without an account. Email or social sign-in is only needed to create, recover, or manage a Space.';
+
+  @override
+  String get pairingApproveAdminRequired =>
+      'Only a Space administrator can add devices. Approve from an admin device or ask your Space admin for help.';
+
+  @override
+  String get pairingScanUnsupportedTv =>
+      'QR scanning is unavailable on TV devices. Enter the pairing code manually below.';
+
+  @override
+  String get pairingScanUnsupportedPlatform =>
+      'QR scanning is not supported on this platform. Enter the pairing code manually below.';
+
+  @override
+  String get pairingScanErrorPermission =>
+      'Camera permission was denied. Allow camera access in system settings, choose a QR image below, or go back to enter the pairing code manually.';
+
+  @override
+  String get pairingScanErrorUnsupported =>
+      'No usable camera was detected on this device or simulator. Choose a QR image below, or go back to enter the pairing code manually.';
+
+  @override
+  String get pairingScanBackToManual => 'Go back to enter code manually';
+
+  @override
+  String get syncCoverageSummaryAutoTitle => 'Syncs automatically';
+
+  @override
+  String get syncCoverageSummaryAutoBody =>
+      'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.';
+
+  @override
+  String get syncCoverageSummaryReloginTitle => 'Sign in again on each device';
+
+  @override
+  String get syncCoverageSummaryReloginBody =>
+      'Cloud drives sync their account and folder setup, but sign-in authorization stays per device.';
+
+  @override
+  String get syncCoverageSummaryLocalTitle => 'Stays on this device only';
+
+  @override
+  String get syncCoverageSummaryLocalBody =>
+      'Local folders and files on this device are never uploaded or synced.';
+
+  @override
+  String get syncCoverageDetailsTitle => 'Full sync table & details';
+
+  @override
+  String get syncSpaceRolesPending => 'Pending sync confirmation';
+
+  @override
+  String get spaceRemotePlainIntro =>
+      'Access and stream your home media library while you are away from home. Follow the setup steps below to connect your home server.';
+
+  @override
+  String get spaceRemoteStepDone => 'Done';
+
+  @override
+  String get spaceRemoteStepPending => 'Not done';
+
+  @override
+  String get spaceRemoteBindDoneHint =>
+      'Bound to this Space. You can bind another Connector if needed.';
+
+  @override
+  String get removeSource => 'Remove source';
+
+  @override
+  String removeSourceTitle(String name) {
+    return 'Remove source \"$name\"?';
+  }
+
+  @override
+  String get removeSourceWillClearTitle => 'Local data to be cleared';
+
+  @override
+  String get removeSourceWillKeepTitle => 'Kept untouched';
+
+  @override
+  String removeSourceClearConnectionItems(int fileSources) {
+    return 'Connection settings, sign-in details, and $fileSources file sources (library index, playback progress, and media info).';
+  }
+
+  @override
+  String removeSourceActiveWorkNote(int playing, int running) {
+    return '$playing active playbacks and $running requests can finish.';
+  }
+
+  @override
+  String removeSourceClearFileSourceItems(int count) {
+    return 'Library index, file records, playback progress, and media info for $count linked items.';
+  }
+
+  @override
+  String get removeSourceKeepFilesDetail =>
+      'Original files on your device, NAS, media server, or cloud storage will not be deleted.';
+
+  @override
+  String get sourceCommonSection => 'Common sources';
+
+  @override
+  String get scopeOverlapTitle => 'Folder range overlaps';
+
+  @override
+  String scopeOverlapExact(String name, String path) {
+    return 'Already added as \"$name\" ($path).';
+  }
+
+  @override
+  String scopeOverlapCoveredBy(String name, String path) {
+    return 'Already covered by parent folder \"$name\" ($path).';
+  }
+
+  @override
+  String scopeOverlapCovers(String name, String path) {
+    return 'Contains already added subfolder \"$name\" ($path).';
+  }
+
+  @override
+  String scopeOverlapMore(int count) {
+    return '$count more overlapping folders';
+  }
+
+  @override
+  String get scopeOverlapReuse => 'Reuse existing';
+
+  @override
+  String get scopeOverlapAdjust => 'Adjust selection';
+
+  @override
+  String get scopeOverlapContinue => 'Import anyway';
+
+  @override
+  String get scanProgressTitle => 'Scanning folder';
+
+  @override
+  String get scanProgressDoneTitle => 'Scan complete';
+
+  @override
+  String get scanProgressFailedTitle => 'Scan failed';
+
+  @override
+  String get scanProgressScanningHint =>
+      'Videos appear as they are found. You can start browsing now or continue in the background.';
+
+  @override
+  String get scanProgressDoneEmptyHint =>
+      'No supported video files were found in this folder yet.';
+
+  @override
+  String get scanProgressStartBrowsing => 'Start browsing';
+
+  @override
+  String get scanProgressContinueInBackground => 'Continue in background';
+
+  @override
+  String get localChangeFolder => 'Change folder';
+
+  @override
+  String get localSelectedFolderLabel => 'Selected folder';
+
+  @override
+  String get localFolderPickCancelled =>
+      'Folder selection was cancelled. Tap above to choose a folder.';
+
+  @override
+  String get localFolderPermissionDenied =>
+      'Permission to access this folder was denied. Allow storage access in system settings and try again.';
+
+  @override
+  String get localFolderNoVideos =>
+      'No supported video files were found in this folder. You can choose another folder or add videos later.';
+
+  @override
+  String get cloudSignInHelpOneDrive =>
+      'Read-only access. Choose the root folder below. To fully disconnect OneDrive, also remove this app in your Microsoft account permissions.';
+
+  @override
+  String get cloudSignInHelpGoogleDrive =>
+      'Read-only access to Google Drive. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Google Account permissions.';
+
+  @override
+  String get cloudSignInHelpDropbox =>
+      'Read-only access to Dropbox. Choose the root folder below after signing in. To fully revoke access, also remove this app in your Dropbox Connected Apps settings.';
+
+  @override
+  String get cloudDisconnectHelpOneDrive =>
+      'Clears local credentials and stops OneDrive requests. Also remove this app in your Microsoft account permissions to revoke the platform grant.';
+
+  @override
+  String get cloudDisconnectHelpGoogleDrive =>
+      'Clears local credentials and stops Google Drive requests. Also remove this app in your Google Account permissions to revoke the platform grant.';
+
+  @override
+  String get cloudDisconnectHelpDropbox =>
+      'Clears local credentials and stops Dropbox requests. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.';
+
+  @override
+  String get cloudAuthStatusUnauthorized => 'Not authorized';
+
+  @override
+  String get cloudAuthStatusAuthorizing => 'Authorizing…';
+
+  @override
+  String get cloudAuthStatusAuthorized => 'Authorized';
+
+  @override
+  String get cloudAuthStatusExpired => 'Expired or revoked';
+
+  @override
+  String get cloudReauthorizeAction => 'Reauthorize';
+
+  @override
+  String cloudAuthorizedAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get cloudFolderSelectPrompt =>
+      'Authorization complete. Select a folder below to limit access, or save now to use all files.';
+
+  @override
+  String get cloudUseAllFiles => 'Use all files (root)';
+
+  @override
+  String get webdavPresetRequiredAccountHelp =>
+      'Required. Enter the account for this WebDAV service.';
+
+  @override
+  String get webdavPresetRequiredPasswordHelp =>
+      'Required. Enter the WebDAV app password.';
+
+  @override
+  String webdavPresetUrlExample(String url) {
+    return 'Example URL: $url';
+  }
+
+  @override
+  String get webdavPresetCredentialsRequired =>
+      'Enter the WebDAV username and password.';
+
+  @override
+  String get s3AccessModeLabel => 'Access mode';
+
+  @override
+  String get s3ModeCredentials => 'Credentials';
+
+  @override
+  String get s3ModePublic => 'Public access';
+
+  @override
+  String get s3ModeCredentialsHelp =>
+      'Requires Access Key ID and Secret Access Key to sign requests.';
+
+  @override
+  String get s3ModePublicHelp =>
+      'For public-read buckets. No access keys are required or sent.';
+
+  @override
+  String get s3AccessKeyHelp =>
+      'Required. Identifies your S3 account or IAM user.';
+
+  @override
+  String get s3SecretKeyHelp =>
+      'Private access key used to sign requests (required).';
+
+  @override
+  String get s3AccessKeyRequired => 'Enter Access Key ID.';
+
+  @override
+  String get s3SecretKeyRequired => 'Enter Secret Access Key.';
+
+  @override
+  String get plexSignedInAccount => 'Signed-in Plex account';
+
+  @override
+  String get plexConnectDisabledSignIn =>
+      'Sign in to your Plex account first to enable connecting.';
+
+  @override
+  String get plexConnectDisabledSelectServer =>
+      'Select a Plex server above to enable connecting.';
+
+  @override
+  String get plUnmute => 'Unmute';
+
+  @override
+  String get plErrorNetworkTitle => 'Network connection failed';
+
+  @override
+  String get plErrorNetworkHint =>
+      'Check your network or server connection and try again.';
+
+  @override
+  String get plErrorAuthTitle => 'Sign-in expired or access denied';
+
+  @override
+  String get plErrorAuthHint =>
+      'Sign in to this source again or check your file permissions.';
+
+  @override
+  String get plErrorNotFoundTitle => 'File not found';
+
+  @override
+  String get plErrorNotFoundHint =>
+      'The file may have been moved, renamed, or deleted. Go back to choose another source.';
+
+  @override
+  String get plErrorFormatTitle => 'Unsupported format or codec';
+
+  @override
+  String get plErrorFormatHint =>
+      'This player could not decode the video format. Try another version or run diagnostics.';
+
+  @override
+  String get plErrorFallbackHint =>
+      'You can retry playback, return to details to switch sources, or run diagnostics.';
+
+  @override
+  String get plErrorBackToDetail => 'Back to details';
+
+  @override
+  String get extVideoSearchEntry => 'External video search';
+
+  @override
+  String get extDownloadTasksTitle => 'Video download tasks';
+
+  @override
+  String get extDownloadTasksEmpty => 'No video download tasks yet.';
+
+  @override
+  String get extCreateDownloadTask => 'Create download task';
+
+  @override
+  String get extTransferAwaitingPath =>
+      'Transfer completed, waiting for an accessible path';
+
+  @override
+  String get extTransferPlayNow => 'Play now';
+
+  @override
+  String get extTransferAddToLibrary => 'Add to library';
+
+  @override
+  String get extTransferViewDetails => 'Details';
+
+  @override
+  String get extTransferTargetSource => 'Target source';
+
+  @override
+  String get extTransferTargetFolder => 'Target folder';
+
+  @override
+  String get aiStageConnecting => 'Connecting';
+
+  @override
+  String get aiStageDownloading => 'Downloading';
+
+  @override
+  String get aiStageWriting => 'Writing';
+
+  @override
+  String get aiStageComplete => 'Completed';
+
+  @override
+  String get assistantAdvancedSettingsHint =>
+      'Chat model and voice transcription are configured independently.';
+
+  @override
+  String get advancedModeCloud => 'Current: Cloud service';
+
+  @override
+  String advancedModeCustom(String model) {
+    return 'Current: Custom API · $model';
+  }
+
+  @override
+  String get aiTabCustomApi => 'Custom API';
+
+  @override
+  String get aiEnableCustomApi => 'Enable custom API';
+
+  @override
+  String get aiSettingsApplied => 'Saved and active.';
+
+  @override
+  String get statusBuiltInSupported => 'Built-in';
+
+  @override
+  String get statusInstanceConfigured => 'Instance configured';
+
+  @override
+  String get statusNoInstanceConfigured => 'No instance';
+
+  @override
+  String get statusCurrentlyAvailable => 'Available now';
+
+  @override
+  String get plgLocalModelNotInstalled => 'Local model not installed';
+
+  @override
+  String get plgInstallOrConfigure => 'Install / Configure';
+
+  @override
+  String get asrProtocolOpenAiHint =>
+      'Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).';
+
+  @override
+  String get asrProtocolOpenPlayXHint =>
+      'Required: Service URL and Model. Uses OpenPlayX /v1/capabilities and /v1/transcription-jobs API.';
+
+  @override
+  String get asrServiceModelRequired => 'Enter a model name.';
+
+  @override
+  String get asrServiceLanguageInvalid =>
+      'Enter \'auto\' or a 2-3 letter language code (e.g. zh, en).';
+
+  @override
+  String get asrServiceTestOk => 'Connection test passed. Tap Save to apply.';
+
+  @override
+  String get asrServiceTestUnauthorized =>
+      'Authentication failed. Check your access token.';
+
+  @override
+  String get asrServiceTestModelMissing =>
+      'Connected, but the specified model is not available on this service.';
+
+  @override
+  String get asrServiceTestUnreachable =>
+      'Could not reach the service. Check the URL and network.';
+
+  @override
+  String get asrServiceTestTimeout => 'Connection timed out.';
+
+  @override
+  String get asrServiceTestTlsFailed => 'TLS certificate verification failed.';
+
+  @override
+  String get asrServiceTestFailed =>
+      'Connection test failed. Check the protocol, URL, and credentials.';
+
+  @override
+  String get asrModeReady => 'Ready';
+
+  @override
+  String get asrModeNeedDownload => 'Model download required';
+
+  @override
+  String get asrModeNeedConfig => 'Service setup required';
+
+  @override
+  String get tmdbTabCustomToken => 'Custom token (Direct)';
+
+  @override
+  String get tmdbEnableCustomToken => 'Enable custom token';
+
+  @override
+  String settingsAppearanceSummary(String theme, String language) {
+    return 'Theme & language: $theme · $language';
+  }
+
+  @override
+  String get settingsAppearanceHint => 'Theme & language';
+
+  @override
+  String get followSystemOrientationDescription =>
+      'When off, playback stays in the current screen orientation instead of auto-rotating; you can still rotate manually in the player. Takes effect immediately (manual rotation holds for the current playback).';
+
+  @override
+  String get videoCacheEmptyHint => 'No cached video data to clear.';
+
+  @override
+  String videoCacheClearedDetail(String freed, String remaining) {
+    return 'Freed $freed, remaining $remaining.';
+  }
+
+  @override
+  String get subtitleDefaultLanguageDescription =>
+      'Only affects automatic subtitle selection (separate from App UI language). \"System\" follows the device language. If no match is found, falls back to forced or default tracks, otherwise turns subtitles off.';
+
+  @override
+  String get subtitleSizePreviewLabel => 'Preview';
+
+  @override
+  String get subtitleSizePreviewSample => 'Subtitle preview · 字幕效果预览';
+
+  @override
+  String get updateAppTitle => 'App updates';
+
+  @override
+  String get updateNotChecked => 'Tap to check for new versions.';
+
+  @override
+  String get userFeedbackContextTitle => 'Diagnostic context';
+
+  @override
+  String get userFeedbackDraftRestored =>
+      'Draft preserved. It will clear after submission.';
+
+  @override
+  String get diagHealthyWithOthers =>
+      'Checked items are healthy; some items are unchecked or not configured.';
+
+  @override
+  String get diagNoCheckedItems =>
+      'No verified healthy items yet; some items are unchecked or not configured.';
+
+  @override
+  String diagCountHealthy(int count) {
+    return 'Healthy $count';
+  }
+
+  @override
+  String diagCountIssues(int count) {
+    return 'Issues $count';
+  }
+
+  @override
+  String diagCountUnknown(int count) {
+    return 'Unchecked $count';
+  }
+
+  @override
+  String diagCountUnconfigured(int count) {
+    return 'Not configured $count';
+  }
+
+  @override
+  String get diagVerifyAllSources => 'Verify all sources';
+
+  @override
+  String diagVerifyingSourcesProgress(int completed, int total) {
+    return 'Verifying $completed/$total…';
+  }
+
+  @override
+  String get diagExternalServices => 'Configured external services';
 }

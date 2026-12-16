@@ -112,14 +112,16 @@ class _AppUpdateSettingsState extends State<AppUpdateSettings> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingsRow(
-            title: l.updateCheck,
+            title: l.updateAppTitle,
             description: service.checking
                 ? l.updateChecking
                 : switch (_result) {
                     UpdateCheckResult.failed => l.updateCheckFailed,
                     UpdateCheckResult.current => l.updateCurrent,
                     _ =>
-                      release == null ? null : l.updateAvailable(release.tag),
+                      release == null
+                          ? l.updateNotChecked
+                          : l.updateAvailable(release.tag),
                   },
             control: ShadButton.outline(
               key: const ValueKey('check-app-update'),

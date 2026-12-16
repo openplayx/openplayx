@@ -750,8 +750,8 @@ void main() {
       expect(controls.top, greaterThanOrEqualTo(video.bottom));
       expect(find.text('demo.mp4'), findsOneWidget);
       expect(find.byTooltip('锁定控制'), findsNothing);
-      expect(find.byTooltip('音轨'), findsNothing);
-      expect(find.byTooltip('字幕'), findsNothing);
+      expect(find.byTooltip('音轨'), findsOneWidget);
+      expect(find.byTooltip('字幕'), findsOneWidget);
       expect(find.byTooltip('播放速度'), findsNothing);
       expect(controls.bottom, 844);
       final viewElement = tester.element(find.byType(PlayerVideoView));

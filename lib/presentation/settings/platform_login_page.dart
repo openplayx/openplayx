@@ -7,9 +7,11 @@ import '../../data/remote_access/relay_subscription.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/ordered_autofill_group.dart';
+import '../shared/components/forms/secret_input.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'platform_register_page.dart';
 
@@ -20,6 +22,7 @@ class PlatformLoginPage extends StatefulWidget {
     this.email,
     required this.login,
     this.register,
+    this.onForgotPassword,
     this.socialProviders = const [],
     this.socialLogin,
     this.reauthenticate = false,
@@ -29,6 +32,7 @@ class PlatformLoginPage extends StatefulWidget {
   final String? email;
   final bool reauthenticate, registrationSignsIn;
   final Future<String?> Function()? register;
+  final VoidCallback? onForgotPassword;
   final Future<void> Function(String email, String password) login;
 
   /// Google/Apple sign-in shown above the password form. [socialLogin]
@@ -37,14 +41,48 @@ class PlatformLoginPage extends StatefulWidget {
   final Future<bool> Function(SocialProvider provider)? socialLogin;
 
   @override
-  State<PlatformLoginPage> createState() => _PlatformLoginPageState();
+  State<PlatformLoginPage> createState() => PlatformLoginPageState();
 }
 
-class _PlatformLoginPageState extends State<PlatformLoginPage> {
+class PlatformLoginPageState extends State<PlatformLoginPage> {
   late final _email = TextEditingController(text: widget.email);
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  String get currentEmail => _email.text.trim();
+
+  void prefillEmail(String email) {
+    if (!mounted) return;
+    setState(() {
+      _email.text = email;
+      _password.clear();
+      _error = null;
+    });
+  }
+
+  Future<void> _forgotPassword() async {
+    if (_busy) return;
+    if (widget.onForgotPassword case final callback?) {
+      callback();
+      return;
+    }
+    final l = AppLocalizations.of(context);
+    await showShadDialog<void>(
+      context: context,
+      builder: (dialogContext) => ShadDialog(
+        key: const ValueKey('relay-forgot-password-dialog'),
+        title: Text(l.remotePlatformForgotPassword),
+        actions: [
+          ShadButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l.close),
+          ),
+        ],
+        child: Text(l.remotePlatformForgotPasswordHelp),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -118,99 +156,122 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
     return PopScope(
       canPop: !_busy,
       child: AppPage(
+        showAssistant: false,
         pageContext: const PageContextData(pageType: 'platform_login'),
         title: Text(
           widget.reauthenticate ? l.flowResetVerify : l.remotePlatformLogin,
         ),
-        body: OrderedAutofillGroup(
-          child: SettingsListView(
-            children: [
-              if (widget.reauthenticate)
-                GuidedStepHeader(
-                  step: 2,
-                  total: 4,
-                  title: l.flowResetVerify,
-                  hint: l.flowResetVerifyHint,
-                ),
-              if (widget.socialLogin != null &&
-                  widget.socialProviders.isNotEmpty)
-                SettingsSection(
-                  children: [
-                    for (final provider in widget.socialProviders)
-                      PlatformSocialButton(
-                        key: ValueKey('social-login-${provider.name}'),
-                        provider: provider,
-                        onPressed: _busy ? null : () => _social(provider),
-                      ),
-                  ],
-                ),
-              SettingsSection(
+        body: SnapshotPageLink(
+          id: 'space-email-login-invalid',
+          state: SnapshotState.error,
+          open:
+              snapshotTourRequested &&
+                  !_busy &&
+                  _error == null &&
+                  _email.text.isEmpty
+              ? _submit
+              : null,
+          child: SnapshotPageContent(
+            id: 'space-email-login-invalid',
+            active: _error != null && _email.text.isEmpty,
+            close: () => setState(() => _error = null),
+            child: OrderedAutofillGroup(
+              child: SettingsListView(
                 children: [
-                  ShadInput(
-                    key: const ValueKey('relay-account-email'),
-                    controller: _email,
-                    readOnly: widget.reauthenticate,
-                    placeholder: Text(l.remotePlatformEmail),
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [
-                      AutofillHints.username,
-                      AutofillHints.email,
-                    ],
-                    textInputAction: TextInputAction.next,
-                    enabled: !_busy,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                  ),
-                  ShadInput(
-                    key: const ValueKey('relay-account-password'),
-                    controller: _password,
-                    placeholder: Text(l.password),
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    enabled: !_busy,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    autocorrect: false,
-                    enableSuggestions: false,
-                  ),
-                ],
-              ),
-              FormActions(
-                [
-                  if (widget.register != null)
-                    FormAction(
-                      l.remotePlatformRegister,
-                      _busy
-                          ? null
-                          : () async {
-                              final email = await widget.register!();
-                              if (email != null && context.mounted) {
-                                if (widget.registrationSignsIn) {
-                                  Navigator.of(context).pop(true);
-                                  return;
-                                }
-                                setState(() {
-                                  _email.text = email;
-                                  _password.clear();
-                                  _error = null;
-                                });
-                              }
-                            },
-                      key: const ValueKey('space-email-register'),
+                  if (widget.reauthenticate)
+                    GuidedStepHeader(
+                      step: 2,
+                      total: 4,
+                      title: l.flowResetVerify,
+                      hint: l.flowResetVerifyHint,
                     ),
-                  FormAction.primary(
-                    l.remotePlatformLogin,
-                    _busy ? null : _submit,
-                    key: const ValueKey('relay-login-submit'),
+                  if (widget.socialLogin != null &&
+                      widget.socialProviders.isNotEmpty)
+                    SettingsSection(
+                      children: [
+                        for (final provider in widget.socialProviders)
+                          PlatformSocialButton(
+                            key: ValueKey('social-login-${provider.name}'),
+                            provider: provider,
+                            onPressed: _busy ? null : () => _social(provider),
+                          ),
+                      ],
+                    ),
+                  SettingsSection(
+                    children: [
+                      ShadInput(
+                        key: const ValueKey('relay-account-email'),
+                        controller: _email,
+                        readOnly: widget.reauthenticate,
+                        placeholder: Text(l.remotePlatformEmail),
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [
+                          AutofillHints.username,
+                          AutofillHints.email,
+                        ],
+                        textInputAction: TextInputAction.next,
+                        enabled: !_busy,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                      ),
+                      SecretInput(
+                        key: const ValueKey('relay-account-password'),
+                        controller: _password,
+                        placeholder: l.password,
+                        autofillHints: const [AutofillHints.password],
+                        enabled: !_busy,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: ShadButton.link(
+                          key: const ValueKey('relay-login-forgot-password'),
+                          padding: EdgeInsets.zero,
+                          onPressed: _busy ? null : _forgotPassword,
+                          child: Text(l.remotePlatformForgotPassword),
+                        ),
+                      ),
+                    ],
+                  ),
+                  FormActions(
+                    [
+                      if (widget.register != null)
+                        FormAction(
+                          l.remotePlatformRegister,
+                          _busy
+                              ? null
+                              : () async {
+                                  final email = await widget.register!();
+                                  if (email != null && context.mounted) {
+                                    if (widget.registrationSignsIn) {
+                                      Navigator.of(context).pop(true);
+                                      return;
+                                    }
+                                    setState(() {
+                                      _email.text = email;
+                                      _password.clear();
+                                      _error = null;
+                                    });
+                                  }
+                                },
+                          key: const ValueKey('space-email-register'),
+                        ),
+                      FormAction.primary(
+                        l.remotePlatformLogin,
+                        _busy ? null : _submit,
+                        key: const ValueKey('relay-login-submit'),
+                      ),
+                    ],
+                    status: _busy
+                        ? FormStatus.busy(l.loading)
+                        : _error == null
+                        ? FormStatus.idle
+                        : FormStatus.error(_error!),
                   ),
                 ],
-                status: _busy
-                    ? FormStatus.busy(l.loading)
-                    : _error == null
-                    ? FormStatus.idle
-                    : FormStatus.error(_error!),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -242,42 +303,79 @@ String platformSocialError(AppLocalizations l, Object error) {
 
 Future<String?> openPlatformRegistration(
   BuildContext context,
-  SpaceModel space,
-) => Navigator.of(context).push<String>(
-  MaterialPageRoute(
-    settings: const RouteSettings(name: 'platform_register'),
-    builder: (_) => PlatformRegisterPage(
-      email: space.email,
-      request: space.requestRegistration,
-      complete: space.completeRegistration,
-      loginAfterRegistration: space.login,
+  SpaceModel space, {
+  String? email,
+  bool allowSwitchToLogin = true,
+  ValueChanged<String>? onSwitchToLogin,
+}) async {
+  String? switchedEmail;
+  final registered = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      settings: const RouteSettings(name: 'platform_register'),
+      builder: (registerContext) => PlatformRegisterPage(
+        email: email ?? space.email,
+        request: space.requestRegistration,
+        complete: space.completeRegistration,
+        loginAfterRegistration: space.login,
+        onSwitchToLogin: allowSwitchToLogin
+            ? (address) {
+                switchedEmail = address;
+                Navigator.of(registerContext).pop();
+              }
+            : null,
+      ),
     ),
-  ),
-);
+  );
+  if (switchedEmail != null && context.mounted) {
+    if (onSwitchToLogin != null) {
+      onSwitchToLogin(switchedEmail!);
+      return null;
+    }
+    final signedIn = await openPlatformLogin(
+      context,
+      space,
+      email: switchedEmail,
+    );
+    return signedIn ? switchedEmail : null;
+  }
+  return registered;
+}
 
 Future<bool> openPlatformLogin(
   BuildContext context,
   SpaceModel space, {
   bool includeSocial = false,
-}) async =>
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'platform_login'),
-        builder: (routeContext) => PlatformLoginPage(
-          email: space.email,
-          login: space.login,
-          registrationSignsIn: true,
-          socialProviders: includeSocial
-              ? SocialProvider.values.where(SocialSignIn.available).toList()
-              : const [],
-          socialLogin: includeSocial
-              ? (provider) => signInWithPlatformProvider(space, provider)
-              : null,
-          register: () => openPlatformRegistration(routeContext, space),
+  String? email,
+}) async {
+  final loginKey = GlobalKey<PlatformLoginPageState>();
+  return await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'platform_login'),
+          builder: (routeContext) => PlatformLoginPage(
+            key: loginKey,
+            email: email ?? space.email,
+            login: space.login,
+            registrationSignsIn: true,
+            socialProviders: includeSocial
+                ? SocialProvider.values.where(SocialSignIn.available).toList()
+                : const [],
+            socialLogin: includeSocial
+                ? (provider) => signInWithPlatformProvider(space, provider)
+                : null,
+            register: () => openPlatformRegistration(
+              routeContext,
+              space,
+              email: loginKey.currentState?.currentEmail.isNotEmpty == true
+                  ? loginKey.currentState!.currentEmail
+                  : email,
+              onSwitchToLogin: (switched) =>
+                  loginKey.currentState?.prefillEmail(switched),
+            ),
+          ),
         ),
-      ),
-    ) ??
-    false;
+      ) ??
+      false;
+}
 
 class PlatformSocialButton extends StatelessWidget {
   const PlatformSocialButton({

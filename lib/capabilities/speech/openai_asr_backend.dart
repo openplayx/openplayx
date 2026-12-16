@@ -31,6 +31,91 @@ class OpenAiAsrBackend implements SpeechRecognitionModelCapability {
     limits: const {'max_audio_ms': 304000, 'timestamp_level': 'segment'},
   );
 
+  /// Lightweight reachability and authentication probe used before saving a
+  /// custom OpenAI-compatible ASR service.
+  Future<AsrBackendStatus> probe({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    final rawUrl = config.url;
+    if (rawUrl == null || rawUrl.trim().isEmpty) {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'backend_unreachable',
+        modelId: config.modelId,
+      );
+    }
+    final base = rawUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final client = _client()..connectionTimeout = timeout;
+    try {
+      final secret = await token();
+      Future<int> sendGet(Uri uri) async {
+        final req = await client.getUrl(uri).timeout(timeout);
+        if (secret != null && secret.isNotEmpty) {
+          req.headers.set('Authorization', 'Bearer $secret');
+        }
+        final res = await req.close().timeout(timeout);
+        await res.drain<void>().timeout(timeout);
+        return res.statusCode;
+      }
+
+      var code = await sendGet(Uri.parse('$base/models'));
+      if (code == 404 || code == 405) {
+        // Some self-hosted OpenAI-compatible ASR servers only expose
+        // /audio/transcriptions and omit /models.
+        code = await sendGet(Uri.parse('$base/audio/transcriptions'));
+        if (code == 200 || code == 400 || code == 405 || code == 415 || code == 422) {
+          return await status();
+        }
+      }
+      if (code >= 200 && code < 300) {
+        return await status();
+      }
+      final reason = switch (code) {
+        401 || 403 => 'backend_unauthorized',
+        404 => 'not_found',
+        >= 500 => 'backend_unavailable',
+        _ => 'backend_rejected',
+      };
+      return AsrBackendStatus(
+        available: false,
+        reason: reason,
+        modelId: config.modelId,
+      );
+    } on TimeoutException {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'backend_timeout',
+        modelId: config.modelId,
+      );
+    } on HandshakeException {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'tls_verification_failed',
+        modelId: config.modelId,
+      );
+    } on SocketException {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'backend_unreachable',
+        modelId: config.modelId,
+      );
+    } on HttpException {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'backend_unreachable',
+        modelId: config.modelId,
+      );
+    } catch (_) {
+      return AsrBackendStatus(
+        available: false,
+        reason: 'backend_error',
+        modelId: config.modelId,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   @override
   Future<TranscriptResult> transcribe(
     TranscriptionRequest input,

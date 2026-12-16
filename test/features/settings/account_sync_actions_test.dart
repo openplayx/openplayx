@@ -309,7 +309,7 @@ void main() {
     await tester.runAsync(h.sync.synchronize);
     await _settle(tester);
     expect(h.sync.error, 'sync_device_revoked');
-    expect(find.textContaining('sync_device_revoked'), findsOneWidget);
+    expect(find.textContaining('同步登录状态已失效'), findsOneWidget);
     expect(find.text('立即同步'), findsNothing);
     expect(find.text('暂停同步'), findsNothing);
     expect(find.byKey(const ValueKey('space-sync-status')), findsOneWidget);

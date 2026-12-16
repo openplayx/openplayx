@@ -166,7 +166,7 @@ extension _FileDetails on _MediaDetailPageState {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF455467), Color(0xFF1D252F)],
+        colors: [_C.mutedSurface(context), _C.surface(context)],
       ),
     ),
     child: Center(
@@ -186,7 +186,7 @@ extension _FileDetails on _MediaDetailPageState {
       decoration: BoxDecoration(
         color: highlighted ? _C.chipHover(context) : _C.chip(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x14FFFFFF)),
+        border: Border.all(color: _C.border(context)),
       ),
       child: Row(
         children: [

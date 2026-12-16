@@ -7,6 +7,7 @@ import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'platform_login_page.dart';
 
@@ -176,24 +177,15 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
   Future<void> _submit() async {
     final l = AppLocalizations.of(context);
     if (_selected != null) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(l.deviceEnrollmentReplace),
-          content: Text(l.deviceEnrollmentConfirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(l.deviceEnrollmentReplace),
-            ),
-          ],
-        ),
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: l.deviceEnrollmentReplace,
+        description: l.deviceEnrollmentConfirm,
+        cancelLabel: l.cancel,
+        confirmLabel: l.deviceEnrollmentReplace,
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     setState(() {
       _busy = true;
@@ -228,6 +220,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
     return PopScope(
       canPop: !_busy,
       child: AppPage(
+        showAssistant: false,
         title: Text(l.deviceEnrollmentTitle),
         pageContext: const PageContextData(pageType: 'device_enrollment'),
         body: SettingsListView(

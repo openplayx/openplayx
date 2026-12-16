@@ -99,4 +99,5 @@ abstract final class AppIcons {
   static const plus = LucideIcons.plus;
   static const tools = LucideIcons.wrench;
   static const chevronsRight = LucideIcons.chevronsRight;
+  static const download = LucideIcons.download;
 }

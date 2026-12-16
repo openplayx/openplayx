@@ -198,7 +198,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('file-source-delete-$id')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('移除'));
+    expect(find.text('将清除的本地数据'), findsOneWidget);
+    expect(find.text('保留且不会删除'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-remove-file-source')));
     await tester.pumpAndSettle();
     expect(service.fileSources(), isEmpty);
     expect(service.query(), isEmpty);

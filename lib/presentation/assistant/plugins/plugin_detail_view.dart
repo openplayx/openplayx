@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../settings/app_theme_controller.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../capabilities/sources/source_manager.dart';
+import '../../../data/sources/source_config.dart';
 import '../../../assistant/plugins/plugin_catalog.dart';
 import '../../../assistant/plugins/plugin_manager.dart';
 import '../../shared/components/settings/settings_section.dart';
@@ -24,11 +25,13 @@ class PluginDetailView extends StatefulWidget {
     required this.pluginId,
     this.sources,
     this.openEditor,
+    this.onManageSources,
   });
   final PluginManager manager;
   final String pluginId;
   final SourceManager? sources;
   final PluginEditorOpener? openEditor;
+  final PluginSourcesOpener? onManageSources;
 
   @override
   State<PluginDetailView> createState() => _PluginDetailViewState();
@@ -80,6 +83,13 @@ class _PluginDetailViewState extends State<PluginDetailView> {
     await manager.refresh();
   }
 
+  Future<void> _openManageSources(SourceKind kind) async {
+    final open = widget.onManageSources;
+    if (open == null) return;
+    await open(context, kind);
+    await manager.refresh();
+  }
+
   // ---- Sections ----
 
   Widget _overview(PluginSnapshot s) {
@@ -89,7 +99,7 @@ class _PluginDetailViewState extends State<PluginDetailView> {
       title: appStrings.detailOverview,
       children: [
         SettingsRow(
-          icon: pluginIcon(d),
+          leading: PluginLeadingIcon(d, size: 36),
           title: d.name,
           description: d.summary,
           control: PluginStatusBadges(snapshot: s),
@@ -160,6 +170,10 @@ class _PluginDetailViewState extends State<PluginDetailView> {
         PluginGroup.of(d) == PluginGroup.builtIn &&
         widget.openEditor != null &&
         s.platformSupported;
+    final manageSources =
+        d.sourceKind != null &&
+        widget.onManageSources != null &&
+        s.platformSupported;
     return SettingsSection(
       key: const ValueKey('plugin-instances'),
       title: appStrings.plgInstancesTitle(s.instances.length),
@@ -178,11 +192,29 @@ class _PluginDetailViewState extends State<PluginDetailView> {
               ?i.detail,
               if (i.busy) appStrings.plgInstanceBusy(i.playing, i.running),
             ].join(' · '),
+            control: editable && !i.configured
+                ? ShadButton.outline(
+                    key: ValueKey('plugin-instance-action-${i.id}'),
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy ? null : () => _openEditor(s),
+                    child: Text(appStrings.plgInstallOrConfigure),
+                  )
+                : null,
+            onTap: editable && !i.configured && !_busy
+                ? () => _openEditor(s)
+                : null,
           ),
         if (s.instances.isEmpty)
           SettingsRow(
             title: appStrings.plgNoInstances,
             description: s.platformSupported ? null : s.reason,
+          ),
+        if (manageSources)
+          SettingsRow(
+            key: const ValueKey('plugin-manage-sources'),
+            title: appStrings.plgManageSources,
+            chevron: true,
+            onTap: _busy ? null : () => _openManageSources(d.sourceKind!),
           ),
         if (editable)
           SettingsRow(
