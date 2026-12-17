@@ -60,24 +60,6 @@ class _FakeExternalSetup extends ExternalServiceSetup {
       tools: ['search_web', 'fetch_doc'],
     );
   }
-
-  @override
-  Future<ExternalService> save(
-    ExternalServiceProbe probe,
-    String token, {
-    String? name,
-  }) async => ExternalService(
-    id: 'ext-1',
-    name: name?.trim().isNotEmpty == true ? name!.trim() : probe.title,
-    baseUrl: probe.baseUrl,
-    endpoint: probe.endpoint,
-    serverName: probe.serverName,
-    serverTitle: probe.title,
-    version: probe.version,
-    tools: probe.tools,
-    available: true,
-    checkedAt: DateTime.now(),
-  );
 }
 
 void main() {
@@ -220,7 +202,7 @@ void main() {
     );
   });
 
-  testWidgets('ExternalServiceConfigPage handles connect, error and save', (
+  testWidgets('MCP manual setup shows errors, then confirms tools before saving', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1000, 1000);
@@ -237,7 +219,10 @@ void main() {
           builder: (c) => ElevatedButton(
             onPressed: () => Navigator.of(c).push(
               MaterialPageRoute<bool>(
-                builder: (_) => ExternalServiceConfigPage(setup: setup),
+                builder: (_) => ExternalServiceConfigPage(
+                  setup: setup,
+                  scope: ExternalServiceScope.mcp,
+                ),
               ),
             ),
             child: const Text('Open'),
@@ -265,9 +250,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('external-detected')), findsOneWidget);
     expect(find.textContaining('Demo MCP'), findsWidgets);
+    expect(find.text('search_web'), findsOneWidget);
+    expect(find.byKey(const ValueKey('external-url')), findsNothing);
+    expect(setup.registry.services, isEmpty);
 
     await tester.tap(find.byKey(const ValueKey('external-save')));
     await tester.pumpAndSettle();
+    final service = setup.registry.services.single;
+    expect(setup.registry.allowsAi(service.id), isFalse);
+    expect(find.text('Open'), findsOneWidget);
   });
 
   testWidgets('ContentState and showHiddenConnectorSources render all states', (

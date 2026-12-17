@@ -497,8 +497,10 @@ void main() {
           ),
         ),
       );
+      final server = await _fakeMcpServer(expectedToken: 'good-secret');
+      final url = 'http://127.0.0.1:${server.port}';
       await expectLater(
-        setup.probe('https://example.com', '   '),
+        setup.probe(url, '   '),
         throwsA(
           isA<ExternalServiceException>().having(
             (e) => e.code,
@@ -508,8 +510,6 @@ void main() {
         ),
       );
 
-      final server = await _fakeMcpServer(expectedToken: 'good-secret');
-      final url = 'http://127.0.0.1:${server.port}';
       final probe = await setup.probe(url, 'good-secret');
       final saved = await setup.save(probe, 'good-secret');
       expect(saved.available, isTrue);

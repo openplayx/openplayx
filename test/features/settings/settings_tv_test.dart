@@ -128,7 +128,9 @@ void main() {
         find.byKey(const ValueKey('plugin-group-subtitleRecognition')),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('asr-mode-platform')), findsOneWidget);
+      for (final id in ['platform', 'http', 'embedded']) {
+        expect(find.byKey(ValueKey('asr-mode-$id')), findsOneWidget);
+      }
       expect(find.byKey(const ValueKey('tv-settings-symbol')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

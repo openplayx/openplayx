@@ -10,6 +10,7 @@ import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
 import 'package:openplayx/presentation/settings/connector_connection_details.dart';
+import 'package:openplayx/presentation/settings/space_password_page.dart';
 
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
@@ -42,13 +43,12 @@ Future<void> _open(WidgetTester tester, String key) async {
 }
 
 void main() {
-  test('Space has five permanent management destinations', () {
+  test('Space has four permanent management destinations', () {
     expect(SpaceSettingsSection.values, [
       SpaceSettingsSection.overview,
       SpaceSettingsSection.devices,
       SpaceSettingsSection.media,
       SpaceSettingsSection.connections,
-      SpaceSettingsSection.account,
     ]);
   });
   for (final width in [360.0, 1100.0]) {
@@ -83,10 +83,17 @@ void main() {
           {'watchGroupId': 'mom', 'name': 'Mom'},
           {'watchGroupId': 'family', 'name': 'Together'},
         ];
+        const spaceId = 'space_ee0bcaa2-b92f-44fa-9919-e1cdc2f0aded';
+        const linkedEmail = 'owner@example.test';
         final h = setup((req) async {
           Object response = {'items': <Object?>[]};
-          if (req.url.path.endsWith('/spaces/current'))
-            response = {'spaceId': 'space_family', 'accountId': 'a'};
+          if (req.url.path.endsWith('/spaces/current')) {
+            response = {
+              'spaceId': spaceId,
+              'accountId': 'a',
+              'accountEmail': linkedEmail,
+            };
+          }
           if (req.url.path.endsWith('/devices'))
             response = {'deviceId': 'phone', 'items': devices};
           if (req.url.path.endsWith('/watch-groups'))
@@ -126,12 +133,53 @@ void main() {
           ),
         );
         await settle(tester);
-        expect(find.byKey(const ValueKey('space-nav-devices')), findsOneWidget);
+        expect(find.text('共享与同步'), findsOneWidget);
+        expect(find.text(spaceId), findsOneWidget);
+        final identitySection = find.widgetWithText(SettingsSection, '我的空间');
         expect(
-          find.byKey(const ValueKey('space-nav-connections')),
+          find.descendant(of: identitySection, matching: find.text(linkedEmail)),
           findsOneWidget,
         );
-        expect(find.byKey(const ValueKey('space-nav-account')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: identitySection,
+            matching: find.byKey(const ValueKey('space-email-logout')),
+          ),
+          findsOneWidget,
+        );
+        final deviceEntry = find.byKey(const ValueKey('space-nav-devices'));
+        expect(
+          find.descendant(of: deviceEntry, matching: find.text('设备管理')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('space-nav-billing')), findsNothing);
+        final remoteAccessSection = find.byKey(
+          const ValueKey('space-remote-access-section'),
+        );
+        expect(
+          tester.widget<SettingsSection>(remoteAccessSection).children,
+          hasLength(1),
+        );
+        expect(
+          find.descendant(
+            of: remoteAccessSection,
+            matching: find.byKey(const ValueKey('space-nav-connections')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('space-nav-account')), findsNothing);
+        final syncSection = find.widgetWithText(SettingsSection, '同步');
+        for (final key in ['space-sync-status', 'space-nav-password']) {
+          expect(
+            find.descendant(of: syncSection, matching: find.byKey(ValueKey(key))),
+            findsOneWidget,
+          );
+        }
+        await _open(tester, 'space-nav-password');
+        final passwordPage = find.byType(SpacePasswordPage);
+        expect(passwordPage, findsOneWidget);
+        Navigator.of(tester.element(passwordPage)).pop();
+        await settle(tester);
         expect(find.text('Mom phone'), findsNothing);
         expect(find.text('Movie 000'), findsNothing);
         expect(
@@ -139,7 +187,6 @@ void main() {
           findsNothing,
         );
         expect(find.byType(ConnectorConnectionDetails), findsNothing);
-        expect(find.byKey(const ValueKey('space-sync-status')), findsOneWidget);
         await _open(tester, 'space-sync-details');
         expect(
           find.byKey(const ValueKey('sync-progress-uploads')),
@@ -151,6 +198,7 @@ void main() {
         );
         await _open(tester, 'space-sync-details');
         await _open(tester, 'space-nav-devices');
+        expect(find.text('设备管理'), findsOneWidget);
         expect(find.byKey(const ValueKey('space-group-mom')), findsOneWidget);
         expect(
           find.byKey(const ValueKey('space-group-family')),
@@ -242,6 +290,8 @@ void main() {
           ),
         );
         await settle(tester);
+        expect(find.byKey(const ValueKey('space-nav-media')), findsNothing);
+        await _open(tester, 'space-sync-details');
         await _open(tester, 'space-nav-media');
         expect(find.text('Movie 000'), findsOneWidget);
         expect(find.text('Movie 049'), findsOneWidget);

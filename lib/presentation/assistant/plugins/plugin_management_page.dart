@@ -51,6 +51,8 @@ typedef PluginSourcesOpener = Future<void> Function(
 enum PluginGroup {
   model,
   whisper,
+  customModel,
+  customVoice,
   external,
   builtIn,
   metadataLookup,
@@ -63,6 +65,8 @@ enum PluginGroup {
   String get label => switch (this) {
     model => appStrings.pluginAskModel,
     whisper => appStrings.pluginAskVoiceInput,
+    customModel => appStrings.pluginCustomServiceTitle,
+    customVoice => appStrings.pluginCustomVoiceTitle,
     external => appStrings.plgGroupExternal,
     builtIn => appStrings.plgGroupBuiltIn,
     metadataLookup => appStrings.pluginMetadataLookup,
@@ -74,8 +78,8 @@ enum PluginGroup {
   };
 
   IconData get icon => switch (this) {
-    model => AppIcons.assistant,
-    whisper => AppIcons.mic,
+    model || customModel => AppIcons.assistant,
+    whisper || customVoice => AppIcons.mic,
     external => AppIcons.server,
     builtIn || mediaProcessing => AppIcons.tool,
     metadataLookup => AppIcons.movie,
@@ -83,6 +87,11 @@ enum PluginGroup {
     web => AppIcons.search,
     mcp => AppIcons.server,
     sources => AppIcons.folder,
+  };
+
+  bool get isAssistantEditor => switch (this) {
+    model || whisper || customModel || customVoice => true,
+    _ => false,
   };
 
   ExternalServiceScope? get externalScope => switch (this) {
@@ -187,6 +196,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     final definition = s.definition;
     if (definition.deprecated) return false;
     return switch (_group) {
+      PluginGroup.metadataLookup ||
       PluginGroup.metadataExtraction => definition.id == 'metadata.nfo',
       PluginGroup.sources => definition.sourceKind != null,
       PluginGroup.mediaProcessing =>
@@ -229,11 +239,13 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'ExternalServiceConfigPage'),
-        builder: (_) => ExternalServiceConfigPage(
-          setup: _setup,
-          scope: _group.externalScope!,
-          provider: provider,
-        ),
+        builder: (_) => _group == PluginGroup.mcp
+            ? _McpConnectionMethodPage(setup: _setup)
+            : ExternalServiceConfigPage(
+                setup: _setup,
+                scope: _group.externalScope!,
+                provider: provider,
+              ),
       ),
     );
     _changed();
@@ -260,6 +272,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
           body: ExternalServiceDetailView(
             setup: _setup,
             serviceId: s.id,
+            externalTools: widget.externalTools,
             onRemoved: () => Navigator.of(route).pop(),
           ),
         ),
@@ -269,30 +282,46 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
 
   Widget _externalRow(BuildContext context, ExternalService s, bool wide) {
     final provider = OfficialProvider.forService(s.id);
+    final isScoped =
+        _group == PluginGroup.metadataLookup || _group == PluginGroup.mcp;
     return SettingsRow(
       key: ValueKey('external-service-${s.id}'),
       snapshotPage: wide ? null : 'external-service-detail',
       title: s.displayName,
-      titlePrefix: pluginAiMethodsPrefix(
-        title: s.displayName,
-        names: widget.externalTools?.registeredNames(s.id) ?? const [],
-        registry: widget.toolRegistry,
-        origin: s.id == ExternalPresets.tavilyId
-            ? const PluginOriginBadge.preset()
-            : null,
-      ),
+      icon: isScoped
+          ? switch (provider) {
+              OfficialProvider.tvmaze => LucideIcons.tv,
+              OfficialProvider.anilist => LucideIcons.film,
+              _ => AppIcons.server,
+            }
+          : null,
+      titlePrefix: isScoped
+          ? null
+          : pluginAiMethodsPrefix(
+              title: s.displayName,
+              names: widget.externalTools?.registeredNames(s.id) ?? const [],
+              registry: widget.toolRegistry,
+              origin: s.id == ExternalPresets.tavilyId
+                  ? const PluginOriginBadge.preset()
+                  : null,
+            ),
       description: switch (provider) {
-        OfficialProvider.tvmaze => appStrings.extOfficialTvmaze,
-        OfficialProvider.anilist => appStrings.extOfficialAnilist,
+        OfficialProvider.tvmaze => _metadataProviderSummary(
+          OfficialProvider.tvmaze,
+        ),
+        OfficialProvider.anilist => _metadataProviderSummary(
+          OfficialProvider.anilist,
+        ),
         _ => [
           if (s.label.isNotEmpty && s.label != s.displayName) s.label,
+          if (_group == PluginGroup.mcp) externalServiceStatusLabel(s.status),
           appStrings.extToolCount(s.tools.length),
         ].join(' · '),
       },
       accent: wide && _selected == '$_ext${s.id}',
       chevron: !wide,
       onTap: () => _openExternal(context, s, wide),
-      control: provider?.isPublic == true
+      control: isScoped || provider?.isPublic == true
           ? null
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -380,50 +409,146 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       ? const PluginOriginBadge.custom()
       : const PluginOriginBadge.preset();
 
-  List<Widget> _scopedExternal(BuildContext context, bool wide) {
-    final scope = _group.externalScope!;
+  String _metadataProviderSummary(OfficialProvider provider) => [
+    provider == OfficialProvider.tvmaze
+        ? appStrings.extOfficialTvmaze
+        : appStrings.extOfficialAnilist,
+    appStrings.pluginPublicService,
+  ].join(' · ');
+
+  void _openAdvanced(BuildContext context, String pluginId) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AppPage(
+            pageContext: PageContextData(
+              pageType: 'plugin_diagnostics',
+              entity: {'plugin_id': pluginId},
+            ),
+            title: Text(appStrings.pluginAdvancedInfo),
+            body: PluginDetailView(
+              manager: manager,
+              pluginId: pluginId,
+              toolRegistry: widget.toolRegistry,
+              advancedOnly: true,
+            ),
+          ),
+        ),
+      );
+
+  List<Widget> _metadata(BuildContext context, bool wide) {
     final registry = _setup.registry;
-    final services = registry.services.where(scope.includesService);
+    const scope = ExternalServiceScope.metadata;
+    final nfo = manager.snapshot('metadata.nfo');
     return [
-      if (scope == ExternalServiceScope.mcp)
-        _hint(context, appStrings.pluginCustomPluginsHint),
-      if (scope == ExternalServiceScope.mcp && services.isEmpty)
-        _emptyExternalButton(context),
-      if (services.isNotEmpty || scope == ExternalServiceScope.metadata)
-        SettingsSection(
-          children: [
-            if (_group == PluginGroup.metadataLookup &&
-                widget.openEditor != null)
+      SettingsSection(
+        title: appStrings.pluginMetadataOnline,
+        children: [
+          if (widget.openEditor != null)
+            SettingsRow(
+              key: const ValueKey('settings-tmdb'),
+              snapshotPage: 'settings-tmdb',
+              icon: LucideIcons.film,
+              title: 'TMDB',
+              description: [
+                appStrings.pluginMetadataTmdbSummary,
+                widget.tmdbUsesPlatform?.call() == false
+                    ? appStrings.pluginCustomServiceTitle
+                    : appStrings.pluginPlatformPreset,
+              ].join(' · '),
+              chevron: true,
+              onTap: () async {
+                await widget.openEditor!(context, 'metadata.tmdb');
+                _changed();
+              },
+            ),
+          for (final provider in OfficialProvider.values.where(
+            scope.includesProvider,
+          ))
+            if (registry.get(provider.id) case final service?)
+              _externalRow(context, service, wide)
+            else
               SettingsRow(
-                key: const ValueKey('settings-tmdb'),
-                snapshotPage: 'settings-tmdb',
-                icon: AppIcons.movie,
-                title: 'TMDB',
-                titlePrefix: _tmdbBadge(),
-                description: appStrings.catTmdbSummary,
+                key: ValueKey('plugin-provider-${provider.name}'),
+                icon: provider == OfficialProvider.tvmaze
+                    ? LucideIcons.tv
+                    : LucideIcons.film,
+                title: provider.label,
+                description: _metadataProviderSummary(provider),
                 chevron: true,
-                onTap: () async {
-                  await widget.openEditor!(context, 'metadata.tmdb');
-                  _changed();
-                },
+                onTap: () => _configureExternal(context, provider: provider),
               ),
+        ],
+      ),
+      if (nfo != null)
+        SettingsSection.cards(
+          title: appStrings.pluginMetadataLocal,
+          footer: appStrings.pluginMetadataFooter,
+          children: [
+            SettingsRow(
+              key: const ValueKey('plugin-row-metadata.nfo'),
+              snapshotPage: wide ? null : 'plugin-detail-metadata-nfo',
+              icon: AppIcons.folder,
+              title: 'NFO',
+              description:
+                  '${appStrings.pluginMetadataNfoSummary} · ${appStrings.plgGroupBuiltIn}',
+              chevron: true,
+              accent: wide && _selected == nfo.id,
+              onTap: () => _open(context, nfo, wide),
+            ),
+          ],
+        ),
+    ];
+  }
+
+  List<Widget> _mcp(BuildContext context, bool wide) {
+    final services = _setup.registry.services
+        .where(ExternalServiceScope.mcp.includesService)
+        .toList();
+    final theme = ShadTheme.of(context);
+    return [
+      if (services.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Material(
+            color: Color.alphaBlend(
+              theme.colorScheme.primary.withValues(alpha: 0.12),
+              theme.colorScheme.background,
+            ),
+            borderRadius: AppMetrics.panelRadius,
+            child: SettingsRow(
+              title: appStrings.pluginMcpEmptyTitle,
+              description: appStrings.pluginMcpEmptySummary,
+            ),
+          ),
+        )
+      else
+        SettingsSection(
+          title: appStrings.pluginMcpServicesTitle,
+          children: [
             for (final service in services)
               _externalRow(context, service, wide),
-            for (final provider in OfficialProvider.values)
-              if (scope.includesProvider(provider) &&
-                  registry.get(provider.id) == null)
-                SettingsRow(
-                  key: ValueKey('plugin-provider-${provider.name}'),
-                  title: provider.label,
-                  description: switch (provider) {
-                    OfficialProvider.tvmaze => appStrings.extOfficialTvmaze,
-                    OfficialProvider.anilist => appStrings.extOfficialAnilist,
-                    OfficialProvider.tavily => appStrings.extOfficialTavily,
-                  },
-                  chevron: true,
-                  onTap: () => _configureExternal(context, provider: provider),
-                ),
           ],
+        ),
+      _externalConfigLink(
+        context,
+        ShadButton(
+          key: ValueKey(
+            services.isEmpty
+                ? 'external-configure-empty'
+                : 'external-configure',
+          ),
+          height: 48,
+          onPressed: () => _configureExternal(context),
+          child: Text(appStrings.pluginConnectMcp),
+        ),
+      ),
+      if (services.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Text(
+            appStrings.pluginMcpTrustFooter,
+            style: theme.textTheme.muted.copyWith(fontSize: 12),
+          ),
         ),
     ];
   }
@@ -433,26 +558,41 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     return [
       if (manager.snapshots.isEmpty)
         const Center(child: CircularProgressIndicator()),
-      if (_group == PluginGroup.mediaProcessing && visible.isNotEmpty)
+      if (_group == PluginGroup.mediaProcessing && visible.isNotEmpty) ...[
+        SettingsSection.cards(
+          children: [
+            SettingsRow(
+              title: appStrings.pluginMediaProcessingSummary,
+              description: visible.first.platformSupported
+                  ? appStrings.pluginMediaProcessingAvailability
+                  : unavailableReason(visible.first),
+            ),
+          ],
+        ),
         SettingsSection(
+          title: appStrings.pluginSupportedCapabilities,
           children: [
             for (final plugin in visible)
               for (final capability in plugin.definition.capabilities)
                 SettingsRow(
                   key: ValueKey('plugin-capability-${capability.id}'),
                   title: capability.label,
-                  titlePrefix: pluginAiMethodsPrefix(
-                    title: capability.label,
-                    names: capability.aiToolNames,
-                    registry: widget.toolRegistry,
-                    origin: plugin.platformSupported
-                        ? const PluginOriginBadge.local()
-                        : null,
-                  ),
                   description: capability.description,
                 ),
           ],
         ),
+        SettingsSection.cards(
+          children: [
+            SettingsRow(
+              title: appStrings.pluginAdvancedInfo,
+              description: appStrings.aiTools,
+              icon: Icons.settings_outlined,
+              chevron: true,
+              onTap: () => _openAdvanced(context, visible.first.id),
+            ),
+          ],
+        ),
+      ],
       if (_group != PluginGroup.mediaProcessing && visible.isNotEmpty)
         SettingsSection(
           children: [for (final plugin in visible) _row(context, plugin, wide)],
@@ -495,11 +635,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       key: const ValueKey('external-configure-empty'),
       onPressed: () => _configureExternal(context),
       leading: const Icon(AppIcons.add),
-      child: Text(
-        _group == PluginGroup.mcp
-            ? appStrings.pluginConnectMcp
-            : appStrings.extConfigureTitle,
-      ),
+      child: Text(appStrings.extConfigureTitle),
     ),
   );
 
@@ -602,23 +738,25 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       ),
   ];
 
-  Widget _modelSettings() {
+  Widget _modelSettings(BuildContext context) {
     final store = widget.assistantStore;
     if (store == null) {
       return SettingsSection(
         children: [SettingsRow(title: appStrings.plgNoAssistant)],
       );
     }
-    if (_group == PluginGroup.whisper) {
+    if (_group == PluginGroup.whisper || _group == PluginGroup.customVoice) {
       return VoiceSettingsSection(
         key: const ValueKey('plugin-whisper-settings'),
         settings: VoiceSettings(store.configuration),
+        startOnCustom: _group == PluginGroup.customVoice,
       );
     }
     return AssistantModelSettings(
       key: const ValueKey('plugin-model-settings'),
       store: store,
       onSaved: manager.refresh,
+      startOnCustom: _group == PluginGroup.customModel,
     );
   }
 
@@ -627,18 +765,20 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       ? _emptyExternal(context)
       : SettingsListView(
           children: switch (_group) {
-            PluginGroup.model || PluginGroup.whisper => [_modelSettings()],
+            PluginGroup.model ||
+            PluginGroup.whisper ||
+            PluginGroup.customModel ||
+            PluginGroup.customVoice => [_modelSettings(context)],
             PluginGroup.external => _external(context, wide),
             PluginGroup.builtIn => _builtIn(context, wide),
             PluginGroup.web => [
-              WebSearchSettings(
+              WebSearchOverview(
                 setup: _setup,
                 externalTools: widget.externalTools,
-                toolRegistry: widget.toolRegistry,
               ),
             ],
-            PluginGroup.metadataLookup ||
-            PluginGroup.mcp => _scopedExternal(context, wide),
+            PluginGroup.metadataLookup => _metadata(context, wide),
+            PluginGroup.mcp => _mcp(context, wide),
             PluginGroup.metadataExtraction ||
             PluginGroup.sources ||
             PluginGroup.mediaProcessing => _scopedBuiltIn(context, wide),
@@ -656,6 +796,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
         key: ValueKey('external-detail-${external.id}'),
         setup: _setup,
         serviceId: external.id,
+        externalTools: widget.externalTools,
         onRemoved: () => setState(() => _selected = null),
       );
     }
@@ -685,13 +826,11 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
       final title = Text(_group.label);
       final trailing = [
-        if (_group == PluginGroup.external || _group == PluginGroup.mcp)
-          _configureExternalButton(context),
+        if (_group == PluginGroup.external) _configureExternalButton(context),
       ];
       // Forms and the media capability list open their own pages.
       if (!wide ||
-          _group == PluginGroup.model ||
-          _group == PluginGroup.whisper ||
+          _group.isAssistantEditor ||
           _group == PluginGroup.web ||
           _group == PluginGroup.mediaProcessing) {
         return AppPage(
@@ -722,6 +861,121 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       );
     },
   );
+}
+
+class _McpConnectionMethodPage extends StatelessWidget {
+  const _McpConnectionMethodPage({required this.setup});
+
+  final ExternalServiceSetup setup;
+
+  void _openConnectors(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AppPage(
+        pageContext: const PageContextData(pageType: 'plugin_mcp_connectors'),
+        title: Text(appStrings.pluginMcpConnectorTitle),
+        body: StreamBuilder<void>(
+          stream: setup.registry.changes.stream,
+          builder: (context, _) {
+            final services = setup.registry.services
+                .where((s) => ConnectorMcpServices.owns(s.id))
+                .toList();
+            return SettingsListView(
+              children: [
+                SettingsSection(
+                  title: appStrings.pluginMcpPublishedServices,
+                  children: [
+                    if (services.isEmpty)
+                      SettingsRow(
+                        title: appStrings.pluginMcpEmptyTitle,
+                        description: appStrings.pluginMcpConnectorEmpty,
+                      ),
+                    for (final s in services)
+                      SettingsRow(
+                        key: ValueKey('mcp-connector-${s.id}'),
+                        icon: AppIcons.server,
+                        title: s.displayName,
+                        description: [
+                          ConnectorMcpServices.current
+                              ?.entryFor(s.id)
+                              ?.connectorName,
+                          externalServiceStatusLabel(s.status),
+                        ].nonNulls.where((text) => text.isNotEmpty).join(' · '),
+                        chevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AppPage(
+                              pageContext: PageContextData(
+                                pageType: 'external_service',
+                                entity: {'service_id': s.id},
+                              ),
+                              title: Text(s.displayName),
+                              body: ExternalServiceDetailView(
+                                setup: setup,
+                                serviceId: s.id,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppPage(
+      pageContext: const PageContextData(
+        pageType: 'plugin_mcp_connection_method',
+      ),
+      title: Text(l.pluginConnectMcp),
+      showAssistant: false,
+      body: SettingsListView(
+        children: [
+          SettingsSection(
+            title: l.pluginMcpConnectionMethod,
+            footer: l.pluginMcpConnectionFooter,
+            children: [
+              SettingsRow(
+                key: const ValueKey('mcp-connect-manual'),
+                icon: AppIcons.server,
+                title: l.pluginMcpManualTitle,
+                description: l.pluginMcpManualSummary,
+                chevron: true,
+                onTap: () async {
+                  final saved = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => ExternalServiceConfigPage(
+                        setup: setup,
+                        scope: ExternalServiceScope.mcp,
+                      ),
+                    ),
+                  );
+                  if (saved == true && context.mounted) {
+                    Navigator.of(context).pop(true);
+                  }
+                },
+              ),
+              SettingsRow(
+                key: const ValueKey('mcp-connect-connector'),
+                icon: LucideIcons.link,
+                title: l.pluginMcpConnectorTitle,
+                description: l.pluginMcpConnectorSummary,
+                chevron: true,
+                onTap: () => _openConnectors(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Whether one instance can run now.

@@ -85,7 +85,7 @@ abstract final class ConfigurationDatabase {
   }
 
   static const fileName = 'configuration.sqlite3';
-  static const version = 6;
+  static const version = 7;
 
   static bool hasSeenWelcome(Database db) =>
       readSetting(db, 'app', 'welcome_completed') == true;
@@ -155,7 +155,8 @@ abstract final class ConfigurationDatabase {
       tool_defs_json TEXT NOT NULL DEFAULT '[]',
       available INTEGER NOT NULL DEFAULT 0,
       checked_at TEXT,
-      created INTEGER NOT NULL, token TEXT, last_error_code TEXT)''');
+      created INTEGER NOT NULL, token TEXT, last_error_code TEXT,
+      ai_enabled INTEGER NOT NULL DEFAULT 1)''');
     // File sources: one connection (a media source instance) plus the folder
     // chosen on it, with a display name and a switch. Their scan state and
     // results live in library.sqlite3, keyed by this id.
@@ -185,17 +186,24 @@ abstract final class ConfigurationDatabase {
         rethrow;
       }
     }
-    if (!db
-        .select('PRAGMA table_info(external_services)')
-        .any((c) => c['name'] == 'last_error_code')) {
+    const externalColumns = {
+      'last_error_code': 'TEXT',
+      'ai_enabled': 'INTEGER NOT NULL DEFAULT 1',
+    };
+    Set<Object?> serviceColumns() => {
+      for (final col in db.select('PRAGMA table_info(external_services)'))
+        col['name'],
+    };
+    if (!serviceColumns().containsAll(externalColumns.keys)) {
       db.execute('BEGIN IMMEDIATE');
       try {
-        if (!db
-            .select('PRAGMA table_info(external_services)')
-            .any((c) => c['name'] == 'last_error_code')) {
-          db.execute(
-            'ALTER TABLE external_services ADD COLUMN last_error_code TEXT',
-          );
+        final columns = serviceColumns();
+        for (final entry in externalColumns.entries) {
+          if (!columns.contains(entry.key)) {
+            db.execute(
+              'ALTER TABLE external_services ADD COLUMN ${entry.key} ${entry.value}',
+            );
+          }
         }
         db.execute('COMMIT');
       } catch (_) {

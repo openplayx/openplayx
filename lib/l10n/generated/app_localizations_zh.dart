@@ -37,16 +37,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginSubtitleRecognition => '字幕识别';
 
   @override
-  String get pluginMetadataLookup => '影视资料查询';
+  String get pluginMetadataLookup => '刮削与媒体信息';
 
   @override
   String get pluginMetadataExtraction => '影视资料提取';
 
   @override
-  String get pluginWebExploration => '互联网探索';
+  String get pluginWebExploration => '网络搜索';
 
   @override
-  String get pluginMediaProcessing => '影音处理';
+  String get pluginMediaProcessing => '媒体处理';
 
   @override
   String get pluginAskModel => '问问对话模型';
@@ -55,13 +55,234 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginAskVoiceInput => '问问语音输入转写';
 
   @override
-  String get pluginCustomPlugins => '自定义插件';
+  String get pluginCustomPlugins => 'MCP 扩展';
 
   @override
   String get pluginCustomPluginsHint => '使用 MCP 协议连接自定义服务，接入后可查看服务提供的 AI 工具。';
 
   @override
-  String get pluginConnectMcp => '连接 MCP 服务';
+  String get pluginConnectMcp => '添加 MCP 服务';
+
+  @override
+  String get pluginAiAndVoiceSection => 'AI 与语音';
+
+  @override
+  String get pluginAiAndVoiceTitle => 'AI 对话与语音输入';
+
+  @override
+  String get pluginAiAndVoiceSummary => '语言模型、语音输入';
+
+  @override
+  String get pluginRecognitionSummary => '影片语音转换为字幕';
+
+  @override
+  String get pluginMetadataSection => '媒体信息';
+
+  @override
+  String get pluginMetadataOnline => '在线刮削';
+
+  @override
+  String get pluginMetadataLocal => '本地信息';
+
+  @override
+  String get pluginMetadataFooter => '不同服务适用于不同类型的媒体。';
+
+  @override
+  String get pluginMetadataTmdbSummary => '电影与剧集';
+
+  @override
+  String get pluginMetadataNfoSummary => '读取媒体旁的 NFO 文件';
+
+  @override
+  String get pluginNetworkSection => '网络与扩展';
+
+  @override
+  String get pluginWebSummary => 'AI 网页搜索';
+
+  @override
+  String get pluginWebServiceSection => '搜索服务';
+
+  @override
+  String get pluginWebCustomTitle => '自定义 Tavily';
+
+  @override
+  String get pluginWebCustomSummary => '填写 Tavily API Key';
+
+  @override
+  String get pluginMcpEmptyTitle => '暂无连接';
+
+  @override
+  String get pluginMcpEmptySummary => '将外部工具与服务连接至 AI 助手。';
+
+  @override
+  String get pluginMcpTrustFooter => '仅连接你信任的服务；工具与访问权限可在连接后管理。';
+
+  @override
+  String get pluginMcpServicesTitle => '已连接服务';
+
+  @override
+  String pluginMcpServiceCount(int count) {
+    return '已连接 $count 个服务';
+  }
+
+  @override
+  String get pluginMediaSources => '媒体来源';
+
+  @override
+  String get pluginSourcesSummary => '管理现有媒体来源';
+
+  @override
+  String get pluginMediaProcessingSummary => 'FFmpeg · 本机能力';
+
+  @override
+  String get pluginLanguageModelSection => '语言模型';
+
+  @override
+  String get pluginVoiceInputSection => '语音输入';
+
+  @override
+  String get pluginCurrentSelection => '当前选择';
+
+  @override
+  String get pluginModelPlatformSummary => '由 OpenPlayX 提供，无需配置。';
+
+  @override
+  String get pluginVoicePlatformSummary => '无需配置。录音会上传至云端转成文字。';
+
+  @override
+  String get pluginCustomServiceTitle => '自定义服务';
+
+  @override
+  String get pluginCustomVoiceTitle => '自定义语音服务';
+
+  @override
+  String get pluginModelCustomSummary => '自备 API Key 与模型';
+
+  @override
+  String get pluginVoiceCustomSummary => '独立设置地址、模型与密钥';
+
+  @override
+  String get pluginAsrDefaultSection => '默认识别服务';
+
+  @override
+  String get pluginAsrLocalSummary => '音频在本机处理，无需上传。';
+
+  @override
+  String get pluginAdvancedInfo => '高级信息';
+
+  @override
+  String get pluginAsrLocalTitle => '本机识别';
+
+  @override
+  String get pluginAsrModelsTitle => 'Whisper 模型';
+
+  @override
+  String get pluginAsrCustomTitle => '自定义识别';
+
+  @override
+  String get pluginSourcesPermissions => '在来源管理中逐个配置连接和写入权限。';
+
+  @override
+  String get pluginSourcesOpen => '打开来源管理';
+
+  @override
+  String get pluginMediaProcessingAvailability => '实际可用能力取决于当前设备。';
+
+  @override
+  String get pluginSupportedCapabilities => '支持能力';
+
+  @override
+  String get pluginMcpConnectionMethod => '连接方式';
+
+  @override
+  String get pluginMcpManualTitle => '自定义 HTTP / MCP';
+
+  @override
+  String get pluginMcpManualSummary => '手动输入服务地址';
+
+  @override
+  String get pluginMcpConnectorTitle => '家庭连接器';
+
+  @override
+  String get pluginMcpConnectorSummary => '选择已发布的 MCP 服务';
+
+  @override
+  String get pluginMcpConnectionFooter => '所选服务必须能从当前设备访问。';
+
+  @override
+  String get pluginMcpPublishedServices => '已发布的 MCP 服务';
+
+  @override
+  String get pluginMcpConnectorEmpty => '请在远程访问中发布 MCP 服务。';
+
+  @override
+  String get pluginMcpManualPage => '连接 MCP 服务';
+
+  @override
+  String get pluginMcpDetect => '检测服务';
+
+  @override
+  String get pluginMcpConfirm => '确认连接';
+
+  @override
+  String get pluginMcpEditDetails => '返回修改';
+
+  @override
+  String get pluginMcpAllowAi => '允许 AI 调用';
+
+  @override
+  String get pluginMcpAllowAiLater => '连接后可在服务详情中管理 AI 调用。';
+
+  @override
+  String get pluginMcpUpdateToken => '更新访问令牌';
+
+  @override
+  String get pluginMcpTokenOptional => '访问令牌（可选）';
+
+  @override
+  String get pluginVerifyAndSave => '验证并保存';
+
+  @override
+  String get pluginUsePlatform => '改用平台服务';
+
+  @override
+  String get pluginPlatformService => '平台服务';
+
+  @override
+  String get pluginServiceMode => '服务方式';
+
+  @override
+  String get pluginPlatformPreset => '平台预设';
+
+  @override
+  String get pluginPublicService => '公共服务';
+
+  @override
+  String get pluginVoiceUploadNotice => '录音会上传到你配置的服务，密钥仅保存在本机。';
+
+  @override
+  String get pluginNfoContents => '读取媒体文件旁的 NFO，提取标题、简介等影视资料。';
+
+  @override
+  String get pluginTmdbCustomKey => '自定义 API Key';
+
+  @override
+  String get pluginSetAsDefault => '设为默认';
+
+  @override
+  String get pluginWhisperAvailable => '可下载';
+
+  @override
+  String get pluginWhisperTiny => '速度快，设备资源需求低';
+
+  @override
+  String get pluginWhisperBase => '兼顾速度与识别质量';
+
+  @override
+  String get pluginWhisperSmall => '识别质量更高，占用更多设备资源';
+
+  @override
+  String get pluginWhisperRecommended => '推荐起点';
 
   @override
   String get aiTools => 'AI 工具';
@@ -74,6 +295,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiToolsLibrary => '媒体库与播放';
+
+  @override
+  String get aiToolsWebSummary => '搜索网页或读取指定链接的内容。';
 
   @override
   String get aiToolsOpen => '打开工具';
@@ -2713,6 +2937,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extRecheck => '刷新工具列表';
 
   @override
+  String get extCheckAccess => '请求访问检测';
+
+  @override
   String get extConnecting => '正在连接并识别…';
 
   @override
@@ -2749,7 +2976,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extOfficialKeyNotice =>
-      '退出 App 后会清除内存中的密钥。验证会在 Tavily 搜索一次，可能消耗额度。';
+      'OpenPlayX 仅在本次运行期间保留 API Key。完全退出 App 后，如需再次使用自定义 Tavily，请重新输入。验证会发起一次 Tavily 搜索，可能消耗账户额度。';
+
+  @override
+  String get tavilyGetKeyStep => '1. 获取 Tavily API Key';
+
+  @override
+  String get tavilyGetKeyStepHint => '在浏览器登录 Tavily 控制台，复制你的 API Key。';
+
+  @override
+  String get tavilyConnectStep => '2. 粘贴密钥并连接';
+
+  @override
+  String get tavilyConnectStepHint => '将 API Key 粘贴到上方输入框，再点击「验证并连接」。';
 
   @override
   String get extOfficialVerify => '验证并连接';
@@ -3940,6 +4179,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiToolMediaGet => '查看媒体详情';
 
   @override
+  String get aiToolNfoRead => '读取 NFO 元数据';
+
+  @override
   String get aiToolSearchMedia => '搜索媒体';
 
   @override
@@ -4597,12 +4839,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteSwitch => '切换';
 
   @override
-  String get tmdbCloudHint =>
-      '通过 OpenPlayX 云端代理请求 TMDB，无需自行配置令牌。仅发送片名、年份、ID 和语言，不上传视频文件或本地路径。';
+  String get tmdbCloudHint => '由 OpenPlayX 代理查询 TMDB，无需配置。仅发送片名、年份、ID 和语言。';
 
   @override
-  String get tmdbLocalHint =>
-      '使用你自己的 TMDB 令牌由本机直连 TMDB 服务器（需联网，非离线刮削）。片名、年份、ID 和语言直接发往 TMDB，令牌仅保存在本机。';
+  String get tmdbLocalHint => '用自己的 API Key 直连 TMDB。密钥仅保存在本机。';
 
   @override
   String get voiceCloudHint => '录音经 OpenPlayX 发送至 OpenAI 转写，无需密钥。';
@@ -4716,10 +4956,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '清除本机的登录信息和文件夹设置，并隐藏此来源。Connector 仍会共享此服务。恢复显示后可重新设置。';
 
   @override
-  String get asrPlatform => '在线识别（免费，默认）';
+  String get asrPlatform => '内置云端识别';
 
   @override
-  String get asrPlatformHint => '无需配置，音频上传至云端识别，高峰期可能限流。';
+  String get asrPlatformHint => '无需配置，即可使用。音频会上传至云端。';
 
   @override
   String get asrLocal => '本地模型';
@@ -4731,7 +4971,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '使用兼容 OpenAI 的接口，或连接自己的语音识别服务。';
+  String get asrCustomHint => '连接你自己的语音识别服务，支持兼容 OpenAI 的接口。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -5289,7 +5529,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '请在已同步密码的设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描此二维码并批准。';
+      '请在已同步密码的设备打开「共享与同步 → 设备管理 → 添加设备」，扫描此二维码并批准。';
 
   @override
   String get syncSpaceKeyMissing => '本设备还未同步密码';
@@ -5461,7 +5701,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
 
   @override
-  String get syncCurrentDeviceRole => '当前设备角色';
+  String get syncCurrentAccountRole => '当前账号角色';
 
   @override
   String get syncDeviceRoleAdmin => '管理员';
@@ -5629,7 +5869,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceViewingGroups => '观看组';
 
   @override
-  String get spaceDevicesTitle => '设备与观看记录';
+  String get spaceDevicesTitle => '设备管理';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -5650,7 +5890,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceSyncPreferences => '同步详情';
 
   @override
-  String get spaceAccountRecovery => '账号与空间密码';
+  String get spaceAccountRecovery => '账号管理';
 
   @override
   String get spaceThisViewingGroup => '本设备所在观看组';
@@ -6337,7 +6577,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceHomeManage => '管理空间';
 
   @override
-  String get spaceHomeDevicesHint => '添加手机、电视，分开记录观看进度';
+  String get spaceHomeDevicesHint => '查看已加入空间的设备';
 
   @override
   String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
@@ -6346,7 +6586,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceHomeRemoteHint => '管理家中 Connector、已发布服务和中继用量';
 
   @override
-  String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
+  String get spaceHomeAccountHint => '管理邮箱和登录';
 
   @override
   String get spaceRemotePurpose => '在外也能访问家中服务';
@@ -6481,7 +6721,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get spaceRemoteServiceAccessHint =>
-      '在「设置 → 插件 → 自定义插件」中查看已发布的 MCP 服务并检查连接。';
+      '在「设置 → 插件 → MCP 扩展」中查看已发布的 MCP 服务并检查连接。';
 
   @override
   String get spaceRemoteOtherServices => '其他已发布服务';
@@ -6775,32 +7015,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncContinueLocal => '继续使用本地/缓存媒体';
 
   @override
-  String get spaceNotJoinedTitle => '共享与同步（未加入空间）';
-
-  @override
   String get spaceNotJoinedStatus => '未加入空间';
-
-  @override
-  String get spaceHowItWorksTitle => '先了解空间与账号的区别';
-
-  @override
-  String get spaceExplainSharedMediaTitle => '共享媒体库';
-
-  @override
-  String get spaceExplainSharedMediaBody => '加入同一空间的设备可共享媒体来源与影片目录。';
-
-  @override
-  String get spaceExplainWatchHistoryTitle => '观看记录按观看组同步';
-
-  @override
-  String get spaceExplainWatchHistoryBody => '观看进度只在同一观看组内同步，不同成员的进度不会互相覆盖。';
-
-  @override
-  String get spaceExplainAccountVsSpaceTitle => '加入空间不等于登录账号';
-
-  @override
-  String get spaceExplainAccountVsSpaceBody =>
-      '本机可通过扫码或配对码直接加入空间，无需登录账号；邮箱或第三方账号仅用于创建空间、跨设备找回或管理订阅。';
 
   @override
   String get pairingApproveAdminRequired =>
@@ -7224,31 +7439,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrModeNeedConfig => '需配置服务';
 
   @override
-  String get tmdbGoogleSignIn => '用 Google 登录 TMDB';
+  String get pluginSetupSteps => '配置步骤';
 
   @override
-  String get tmdbGoogleSignInHint => '在浏览器完成登录后，返回这里申请令牌。';
+  String get tmdbGoogleSignIn => '1. 用 Google 登录 TMDB';
 
   @override
-  String get tmdbRequestToken => '申请 TMDB 令牌';
+  String get tmdbGoogleSignInHint => '在浏览器登录后返回本页。已登录可跳过此步。';
+
+  @override
+  String get tmdbRequestToken => '2. 申请并复制令牌';
 
   @override
   String get tmdbRequestTokenHint =>
-      '打开 TMDB 的 API 设置。申请后复制 API Read Access Token，再粘贴到下方。';
+      '打开 TMDB 的 API 设置，申请后复制 API Read Access Token。';
+
+  @override
+  String get tmdbPasteToken => '3. 粘贴并验证令牌';
+
+  @override
+  String get tmdbPasteTokenHint => '粘贴到上方「TMDB 读取访问令牌」输入框，再点击「验证并保存」。';
 
   @override
   String get tmdbTabCustomToken => '自定义令牌（直连）';
 
   @override
   String get tmdbEnableCustomToken => '启用自定义令牌';
-
-  @override
-  String settingsAppearanceSummary(String theme, String language) {
-    return '主题、语言：$theme · $language';
-  }
-
-  @override
-  String get settingsAppearanceHint => '主题、语言';
 
   @override
   String get followSystemOrientationDescription =>
@@ -7428,10 +7644,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extStatusUnknown => '状态未知';
 
   @override
-  String get extShowRawTools => '展开查看原始工具名称与说明';
+  String get aiToolsExpandDetails => '展开查看 AI 工具高级信息说明';
 
   @override
-  String get extHideRawTools => '收起原始工具列表';
+  String get aiToolsCollapseDetails => '收起 AI 工具高级信息说明';
 
   @override
   String detailViewAllSeasonEpisodes(String season, int count) {
@@ -7494,16 +7710,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get pluginSubtitleRecognition => '字幕识别';
 
   @override
-  String get pluginMetadataLookup => '影视资料查询';
+  String get pluginMetadataLookup => '刮削与媒体信息';
 
   @override
   String get pluginMetadataExtraction => '影视资料提取';
 
   @override
-  String get pluginWebExploration => '互联网探索';
+  String get pluginWebExploration => '网络搜索';
 
   @override
-  String get pluginMediaProcessing => '影音处理';
+  String get pluginMediaProcessing => '媒体处理';
 
   @override
   String get pluginAskModel => '问问对话模型';
@@ -7512,13 +7728,234 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get pluginAskVoiceInput => '问问语音输入转写';
 
   @override
-  String get pluginCustomPlugins => '自定义插件';
+  String get pluginCustomPlugins => 'MCP 扩展';
 
   @override
   String get pluginCustomPluginsHint => '使用 MCP 协议连接自定义服务，接入后可查看服务提供的 AI 工具。';
 
   @override
-  String get pluginConnectMcp => '连接 MCP 服务';
+  String get pluginConnectMcp => '添加 MCP 服务';
+
+  @override
+  String get pluginAiAndVoiceSection => 'AI 与语音';
+
+  @override
+  String get pluginAiAndVoiceTitle => 'AI 对话与语音输入';
+
+  @override
+  String get pluginAiAndVoiceSummary => '语言模型、语音输入';
+
+  @override
+  String get pluginRecognitionSummary => '影片语音转换为字幕';
+
+  @override
+  String get pluginMetadataSection => '媒体信息';
+
+  @override
+  String get pluginMetadataOnline => '在线刮削';
+
+  @override
+  String get pluginMetadataLocal => '本地信息';
+
+  @override
+  String get pluginMetadataFooter => '不同服务适用于不同类型的媒体。';
+
+  @override
+  String get pluginMetadataTmdbSummary => '电影与剧集';
+
+  @override
+  String get pluginMetadataNfoSummary => '读取媒体旁的 NFO 文件';
+
+  @override
+  String get pluginNetworkSection => '网络与扩展';
+
+  @override
+  String get pluginWebSummary => 'AI 网页搜索';
+
+  @override
+  String get pluginWebServiceSection => '搜索服务';
+
+  @override
+  String get pluginWebCustomTitle => '自定义 Tavily';
+
+  @override
+  String get pluginWebCustomSummary => '填写 Tavily API Key';
+
+  @override
+  String get pluginMcpEmptyTitle => '暂无连接';
+
+  @override
+  String get pluginMcpEmptySummary => '将外部工具与服务连接至 AI 助手。';
+
+  @override
+  String get pluginMcpTrustFooter => '仅连接你信任的服务；工具与访问权限可在连接后管理。';
+
+  @override
+  String get pluginMcpServicesTitle => '已连接服务';
+
+  @override
+  String pluginMcpServiceCount(int count) {
+    return '已连接 $count 个服务';
+  }
+
+  @override
+  String get pluginMediaSources => '媒体来源';
+
+  @override
+  String get pluginSourcesSummary => '管理现有媒体来源';
+
+  @override
+  String get pluginMediaProcessingSummary => 'FFmpeg · 本机能力';
+
+  @override
+  String get pluginLanguageModelSection => '语言模型';
+
+  @override
+  String get pluginVoiceInputSection => '语音输入';
+
+  @override
+  String get pluginCurrentSelection => '当前选择';
+
+  @override
+  String get pluginModelPlatformSummary => '由 OpenPlayX 提供，无需配置。';
+
+  @override
+  String get pluginVoicePlatformSummary => '无需配置。录音会上传至云端转成文字。';
+
+  @override
+  String get pluginCustomServiceTitle => '自定义服务';
+
+  @override
+  String get pluginCustomVoiceTitle => '自定义语音服务';
+
+  @override
+  String get pluginModelCustomSummary => '自备 API Key 与模型';
+
+  @override
+  String get pluginVoiceCustomSummary => '独立设置地址、模型与密钥';
+
+  @override
+  String get pluginAsrDefaultSection => '默认识别服务';
+
+  @override
+  String get pluginAsrLocalSummary => '音频在本机处理，无需上传。';
+
+  @override
+  String get pluginAdvancedInfo => '高级信息';
+
+  @override
+  String get pluginAsrLocalTitle => '本机识别';
+
+  @override
+  String get pluginAsrModelsTitle => 'Whisper 模型';
+
+  @override
+  String get pluginAsrCustomTitle => '自定义识别';
+
+  @override
+  String get pluginSourcesPermissions => '在来源管理中逐个配置连接和写入权限。';
+
+  @override
+  String get pluginSourcesOpen => '打开来源管理';
+
+  @override
+  String get pluginMediaProcessingAvailability => '实际可用能力取决于当前设备。';
+
+  @override
+  String get pluginSupportedCapabilities => '支持能力';
+
+  @override
+  String get pluginMcpConnectionMethod => '连接方式';
+
+  @override
+  String get pluginMcpManualTitle => '自定义 HTTP / MCP';
+
+  @override
+  String get pluginMcpManualSummary => '手动输入服务地址';
+
+  @override
+  String get pluginMcpConnectorTitle => '家庭连接器';
+
+  @override
+  String get pluginMcpConnectorSummary => '选择已发布的 MCP 服务';
+
+  @override
+  String get pluginMcpConnectionFooter => '所选服务必须能从当前设备访问。';
+
+  @override
+  String get pluginMcpPublishedServices => '已发布的 MCP 服务';
+
+  @override
+  String get pluginMcpConnectorEmpty => '请在远程访问中发布 MCP 服务。';
+
+  @override
+  String get pluginMcpManualPage => '连接 MCP 服务';
+
+  @override
+  String get pluginMcpDetect => '检测服务';
+
+  @override
+  String get pluginMcpConfirm => '确认连接';
+
+  @override
+  String get pluginMcpEditDetails => '返回修改';
+
+  @override
+  String get pluginMcpAllowAi => '允许 AI 调用';
+
+  @override
+  String get pluginMcpAllowAiLater => '连接后可在服务详情中管理 AI 调用。';
+
+  @override
+  String get pluginMcpUpdateToken => '更新访问令牌';
+
+  @override
+  String get pluginMcpTokenOptional => '访问令牌（可选）';
+
+  @override
+  String get pluginVerifyAndSave => '验证并保存';
+
+  @override
+  String get pluginUsePlatform => '改用平台服务';
+
+  @override
+  String get pluginPlatformService => '平台服务';
+
+  @override
+  String get pluginServiceMode => '服务方式';
+
+  @override
+  String get pluginPlatformPreset => '平台预设';
+
+  @override
+  String get pluginPublicService => '公共服务';
+
+  @override
+  String get pluginVoiceUploadNotice => '录音会上传到你配置的服务，密钥仅保存在本机。';
+
+  @override
+  String get pluginNfoContents => '读取媒体文件旁的 NFO，提取标题、简介等影视资料。';
+
+  @override
+  String get pluginTmdbCustomKey => '自定义 API Key';
+
+  @override
+  String get pluginSetAsDefault => '设为默认';
+
+  @override
+  String get pluginWhisperAvailable => '可下载';
+
+  @override
+  String get pluginWhisperTiny => '速度快，设备资源需求低';
+
+  @override
+  String get pluginWhisperBase => '兼顾速度与识别质量';
+
+  @override
+  String get pluginWhisperSmall => '识别质量更高，占用更多设备资源';
+
+  @override
+  String get pluginWhisperRecommended => '推荐起点';
 
   @override
   String get aiTools => 'AI 工具';
@@ -7531,6 +7968,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get aiToolsLibrary => '媒体库与播放';
+
+  @override
+  String get aiToolsWebSummary => '搜索网页或读取指定链接的内容。';
 
   @override
   String get aiToolsOpen => '打开工具';
@@ -10170,6 +10610,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get extRecheck => '刷新工具列表';
 
   @override
+  String get extCheckAccess => '请求访问检测';
+
+  @override
   String get extConnecting => '正在连接并识别…';
 
   @override
@@ -10206,7 +10649,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get extOfficialKeyNotice =>
-      '退出 App 后会清除内存中的密钥。验证会在 Tavily 搜索一次，可能消耗额度。';
+      'OpenPlayX 仅在本次运行期间保留 API Key。完全退出 App 后，如需再次使用自定义 Tavily，请重新输入。验证会发起一次 Tavily 搜索，可能消耗账户额度。';
+
+  @override
+  String get tavilyGetKeyStep => '1. 获取 Tavily API Key';
+
+  @override
+  String get tavilyGetKeyStepHint => '在浏览器登录 Tavily 控制台，复制你的 API Key。';
+
+  @override
+  String get tavilyConnectStep => '2. 粘贴密钥并连接';
+
+  @override
+  String get tavilyConnectStepHint => '将 API Key 粘贴到上方输入框，再点击「验证并连接」。';
 
   @override
   String get extOfficialVerify => '验证并连接';
@@ -11397,6 +11852,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiToolMediaGet => '查看媒体详情';
 
   @override
+  String get aiToolNfoRead => '读取 NFO 元数据';
+
+  @override
   String get aiToolSearchMedia => '搜索媒体';
 
   @override
@@ -12054,12 +12512,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remoteSwitch => '切换';
 
   @override
-  String get tmdbCloudHint =>
-      '通过 OpenPlayX 云端代理请求 TMDB，无需自行配置令牌。仅发送片名、年份、ID 和语言，不上传视频文件或本地路径。';
+  String get tmdbCloudHint => '由 OpenPlayX 代理查询 TMDB，无需配置。仅发送片名、年份、ID 和语言。';
 
   @override
-  String get tmdbLocalHint =>
-      '使用你自己的 TMDB 令牌由本机直连 TMDB 服务器（需联网，非离线刮削）。片名、年份、ID 和语言直接发往 TMDB，令牌仅保存在本机。';
+  String get tmdbLocalHint => '用自己的 API Key 直连 TMDB。密钥仅保存在本机。';
 
   @override
   String get voiceCloudHint => '录音经 OpenPlayX 发送至 OpenAI 转写，无需密钥。';
@@ -12173,10 +12629,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '清除本机的登录信息和文件夹设置，并隐藏此来源。Connector 仍会共享此服务。恢复显示后可重新设置。';
 
   @override
-  String get asrPlatform => '在线识别（免费，默认）';
+  String get asrPlatform => '内置云端识别';
 
   @override
-  String get asrPlatformHint => '无需配置，音频上传至云端识别，高峰期可能限流。';
+  String get asrPlatformHint => '无需配置，即可使用。音频会上传至云端。';
 
   @override
   String get asrLocal => '本地模型';
@@ -12188,7 +12644,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrCustom => '自定义 API';
 
   @override
-  String get asrCustomHint => '使用兼容 OpenAI 的接口，或连接自己的语音识别服务。';
+  String get asrCustomHint => '连接你自己的语音识别服务，支持兼容 OpenAI 的接口。';
 
   @override
   String get asrProtocol => 'API 协议';
@@ -12746,7 +13202,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '请在已同步密码的设备打开「共享与同步 → 设备与观看记录 → 添加设备」，扫描此二维码并批准。';
+      '请在已同步密码的设备打开「共享与同步 → 设备管理 → 添加设备」，扫描此二维码并批准。';
 
   @override
   String get syncSpaceKeyMissing => '本设备还未同步密码';
@@ -12918,7 +13374,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
 
   @override
-  String get syncCurrentDeviceRole => '当前设备角色';
+  String get syncCurrentAccountRole => '当前账号角色';
 
   @override
   String get syncDeviceRoleAdmin => '管理员';
@@ -13086,7 +13542,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceViewingGroups => '观看组';
 
   @override
-  String get spaceDevicesTitle => '设备与观看记录';
+  String get spaceDevicesTitle => '设备管理';
 
   @override
   String get spaceMediaConnections => '媒体与连接';
@@ -13107,7 +13563,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceSyncPreferences => '同步详情';
 
   @override
-  String get spaceAccountRecovery => '账号与空间密码';
+  String get spaceAccountRecovery => '账号管理';
 
   @override
   String get spaceThisViewingGroup => '本设备所在观看组';
@@ -13794,7 +14250,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceHomeManage => '管理空间';
 
   @override
-  String get spaceHomeDevicesHint => '添加手机、电视，分开记录观看进度';
+  String get spaceHomeDevicesHint => '查看已加入空间的设备';
 
   @override
   String get spaceHomeMediaHint => '选择要共享的媒体源，查看共享媒体';
@@ -13803,7 +14259,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceHomeRemoteHint => '管理家中 Connector、已发布服务和中继用量';
 
   @override
-  String get spaceHomeAccountHint => '管理邮箱、空间密码和找回方式';
+  String get spaceHomeAccountHint => '管理邮箱和登录';
 
   @override
   String get spaceRemotePurpose => '在外也能访问家中服务';
@@ -13938,7 +14394,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get spaceRemoteServiceAccessHint =>
-      '在「设置 → 插件 → 自定义插件」中查看已发布的 MCP 服务并检查连接。';
+      '在「设置 → 插件 → MCP 扩展」中查看已发布的 MCP 服务并检查连接。';
 
   @override
   String get spaceRemoteOtherServices => '其他已发布服务';
@@ -14232,32 +14688,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get syncContinueLocal => '继续使用本地/缓存媒体';
 
   @override
-  String get spaceNotJoinedTitle => '共享与同步（未加入空间）';
-
-  @override
   String get spaceNotJoinedStatus => '未加入空间';
-
-  @override
-  String get spaceHowItWorksTitle => '先了解空间与账号的区别';
-
-  @override
-  String get spaceExplainSharedMediaTitle => '共享媒体库';
-
-  @override
-  String get spaceExplainSharedMediaBody => '加入同一空间的设备可共享媒体来源与影片目录。';
-
-  @override
-  String get spaceExplainWatchHistoryTitle => '观看记录按观看组同步';
-
-  @override
-  String get spaceExplainWatchHistoryBody => '观看进度只在同一观看组内同步，不同成员的进度不会互相覆盖。';
-
-  @override
-  String get spaceExplainAccountVsSpaceTitle => '加入空间不等于登录账号';
-
-  @override
-  String get spaceExplainAccountVsSpaceBody =>
-      '本机可通过扫码或配对码直接加入空间，无需登录账号；邮箱或第三方账号仅用于创建空间、跨设备找回或管理订阅。';
 
   @override
   String get pairingApproveAdminRequired =>
@@ -14681,31 +15112,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrModeNeedConfig => '需配置服务';
 
   @override
-  String get tmdbGoogleSignIn => '用 Google 登录 TMDB';
+  String get pluginSetupSteps => '配置步骤';
 
   @override
-  String get tmdbGoogleSignInHint => '在浏览器完成登录后，返回这里申请令牌。';
+  String get tmdbGoogleSignIn => '1. 用 Google 登录 TMDB';
 
   @override
-  String get tmdbRequestToken => '申请 TMDB 令牌';
+  String get tmdbGoogleSignInHint => '在浏览器登录后返回本页。已登录可跳过此步。';
+
+  @override
+  String get tmdbRequestToken => '2. 申请并复制令牌';
 
   @override
   String get tmdbRequestTokenHint =>
-      '打开 TMDB 的 API 设置。申请后复制 API Read Access Token，再粘贴到下方。';
+      '打开 TMDB 的 API 设置，申请后复制 API Read Access Token。';
+
+  @override
+  String get tmdbPasteToken => '3. 粘贴并验证令牌';
+
+  @override
+  String get tmdbPasteTokenHint => '粘贴到上方「TMDB 读取访问令牌」输入框，再点击「验证并保存」。';
 
   @override
   String get tmdbTabCustomToken => '自定义令牌（直连）';
 
   @override
   String get tmdbEnableCustomToken => '启用自定义令牌';
-
-  @override
-  String settingsAppearanceSummary(String theme, String language) {
-    return '主题、语言：$theme · $language';
-  }
-
-  @override
-  String get settingsAppearanceHint => '主题、语言';
 
   @override
   String get followSystemOrientationDescription =>
@@ -14885,10 +15317,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get extStatusUnknown => '状态未知';
 
   @override
-  String get extShowRawTools => '展开查看原始工具名称与说明';
+  String get aiToolsExpandDetails => '展开查看 AI 工具高级信息说明';
 
   @override
-  String get extHideRawTools => '收起原始工具列表';
+  String get aiToolsCollapseDetails => '收起 AI 工具高级信息说明';
 
   @override
   String detailViewAllSeasonEpisodes(String season, int count) {
@@ -14951,16 +15383,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pluginSubtitleRecognition => '字幕辨識';
 
   @override
-  String get pluginMetadataLookup => '影視資料查詢';
+  String get pluginMetadataLookup => '刮削與媒體資訊';
 
   @override
   String get pluginMetadataExtraction => '影視資料擷取';
 
   @override
-  String get pluginWebExploration => '網際網路探索';
+  String get pluginWebExploration => '網路搜尋';
 
   @override
-  String get pluginMediaProcessing => '影音處理';
+  String get pluginMediaProcessing => '媒體處理';
 
   @override
   String get pluginAskModel => '問問對話模型';
@@ -14969,13 +15401,234 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pluginAskVoiceInput => '問問語音輸入轉錄';
 
   @override
-  String get pluginCustomPlugins => '自訂外掛';
+  String get pluginCustomPlugins => 'MCP 擴充';
 
   @override
   String get pluginCustomPluginsHint => '透過 MCP 協定連接自訂服務，連接後即可查看服務提供的 AI 工具。';
 
   @override
-  String get pluginConnectMcp => '連接 MCP 服務';
+  String get pluginConnectMcp => '新增 MCP 服務';
+
+  @override
+  String get pluginAiAndVoiceSection => 'AI 與語音';
+
+  @override
+  String get pluginAiAndVoiceTitle => 'AI 對話與語音輸入';
+
+  @override
+  String get pluginAiAndVoiceSummary => '語言模型、語音輸入';
+
+  @override
+  String get pluginRecognitionSummary => '影片語音轉換為字幕';
+
+  @override
+  String get pluginMetadataSection => '媒體資訊';
+
+  @override
+  String get pluginMetadataOnline => '線上刮削';
+
+  @override
+  String get pluginMetadataLocal => '本機資訊';
+
+  @override
+  String get pluginMetadataFooter => '不同服務適用於不同類型的媒體。';
+
+  @override
+  String get pluginMetadataTmdbSummary => '電影與影集';
+
+  @override
+  String get pluginMetadataNfoSummary => '讀取媒體旁的 NFO 檔案';
+
+  @override
+  String get pluginNetworkSection => '網路與擴充';
+
+  @override
+  String get pluginWebSummary => 'AI 網頁搜尋';
+
+  @override
+  String get pluginWebServiceSection => '搜尋服務';
+
+  @override
+  String get pluginWebCustomTitle => '自訂 Tavily';
+
+  @override
+  String get pluginWebCustomSummary => '填寫 Tavily API Key';
+
+  @override
+  String get pluginMcpEmptyTitle => '尚無連線';
+
+  @override
+  String get pluginMcpEmptySummary => '將外部工具與服務連接至 AI 助理。';
+
+  @override
+  String get pluginMcpTrustFooter => '僅連接你信任的服務，工具與存取權限可在連接後管理。';
+
+  @override
+  String get pluginMcpServicesTitle => '已連線服務';
+
+  @override
+  String pluginMcpServiceCount(int count) {
+    return '已連線 $count 個服務';
+  }
+
+  @override
+  String get pluginMediaSources => '媒體來源';
+
+  @override
+  String get pluginSourcesSummary => '管理現有媒體來源';
+
+  @override
+  String get pluginMediaProcessingSummary => 'FFmpeg · 本機功能';
+
+  @override
+  String get pluginLanguageModelSection => '語言模型';
+
+  @override
+  String get pluginVoiceInputSection => '語音輸入';
+
+  @override
+  String get pluginCurrentSelection => '目前選擇';
+
+  @override
+  String get pluginModelPlatformSummary => '由 OpenPlayX 提供，無需設定。';
+
+  @override
+  String get pluginVoicePlatformSummary => '無需設定。錄音會上傳至雲端轉成文字。';
+
+  @override
+  String get pluginCustomServiceTitle => '自訂服務';
+
+  @override
+  String get pluginCustomVoiceTitle => '自訂語音服務';
+
+  @override
+  String get pluginModelCustomSummary => '自備 API Key 與模型';
+
+  @override
+  String get pluginVoiceCustomSummary => '獨立設定地址、模型與金鑰';
+
+  @override
+  String get pluginAsrDefaultSection => '預設辨識服務';
+
+  @override
+  String get pluginAsrLocalSummary => '音訊在本機處理，無需上傳。';
+
+  @override
+  String get pluginAdvancedInfo => '進階資訊';
+
+  @override
+  String get pluginAsrLocalTitle => '本機辨識';
+
+  @override
+  String get pluginAsrModelsTitle => 'Whisper 模型';
+
+  @override
+  String get pluginAsrCustomTitle => '自訂辨識';
+
+  @override
+  String get pluginSourcesPermissions => '在來源管理中逐一設定連線和寫入權限。';
+
+  @override
+  String get pluginSourcesOpen => '開啟來源管理';
+
+  @override
+  String get pluginMediaProcessingAvailability => '實際可用功能取決於目前裝置。';
+
+  @override
+  String get pluginSupportedCapabilities => '支援功能';
+
+  @override
+  String get pluginMcpConnectionMethod => '連線方式';
+
+  @override
+  String get pluginMcpManualTitle => '自訂 HTTP / MCP';
+
+  @override
+  String get pluginMcpManualSummary => '手動輸入服務位址';
+
+  @override
+  String get pluginMcpConnectorTitle => '家庭連接器';
+
+  @override
+  String get pluginMcpConnectorSummary => '選擇已發布的 MCP 服務';
+
+  @override
+  String get pluginMcpConnectionFooter => '所選服務必須能從目前裝置存取。';
+
+  @override
+  String get pluginMcpPublishedServices => '已發布的 MCP 服務';
+
+  @override
+  String get pluginMcpConnectorEmpty => '請在遠端存取中發布 MCP 服務。';
+
+  @override
+  String get pluginMcpManualPage => '連線 MCP 服務';
+
+  @override
+  String get pluginMcpDetect => '偵測服務';
+
+  @override
+  String get pluginMcpConfirm => '確認連線';
+
+  @override
+  String get pluginMcpEditDetails => '返回修改';
+
+  @override
+  String get pluginMcpAllowAi => '允許 AI 呼叫';
+
+  @override
+  String get pluginMcpAllowAiLater => '連線後可在服務詳細資訊中管理 AI 呼叫。';
+
+  @override
+  String get pluginMcpUpdateToken => '更新存取權杖';
+
+  @override
+  String get pluginMcpTokenOptional => '存取權杖（選填）';
+
+  @override
+  String get pluginVerifyAndSave => '驗證並儲存';
+
+  @override
+  String get pluginUsePlatform => '改用平台服務';
+
+  @override
+  String get pluginPlatformService => '平台服務';
+
+  @override
+  String get pluginServiceMode => '服務方式';
+
+  @override
+  String get pluginPlatformPreset => '平台預設';
+
+  @override
+  String get pluginPublicService => '公共服務';
+
+  @override
+  String get pluginVoiceUploadNotice => '錄音會上傳至你設定的服務，金鑰僅儲存在本機。';
+
+  @override
+  String get pluginNfoContents => '讀取媒體檔案旁的 NFO，擷取標題、簡介等影視資料。';
+
+  @override
+  String get pluginTmdbCustomKey => '自訂 API Key';
+
+  @override
+  String get pluginSetAsDefault => '設為預設';
+
+  @override
+  String get pluginWhisperAvailable => '可下載';
+
+  @override
+  String get pluginWhisperTiny => '速度快，裝置資源需求低';
+
+  @override
+  String get pluginWhisperBase => '兼顧速度與辨識品質';
+
+  @override
+  String get pluginWhisperSmall => '辨識品質更高，占用較多裝置資源';
+
+  @override
+  String get pluginWhisperRecommended => '推薦起點';
 
   @override
   String get aiTools => 'AI 工具';
@@ -14988,6 +15641,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiToolsLibrary => '媒體庫與播放';
+
+  @override
+  String get aiToolsWebSummary => '搜尋網頁或讀取指定連結的內容。';
 
   @override
   String get aiToolsOpen => '開啟工具';
@@ -17628,6 +18284,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get extRecheck => '重新整理工具';
 
   @override
+  String get extCheckAccess => '請求存取檢測';
+
+  @override
   String get extConnecting => '正在連線並識別…';
 
   @override
@@ -17664,7 +18323,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get extOfficialKeyNotice =>
-      '結束 App 後會清除記憶體中的金鑰。驗證會在 Tavily 搜尋一次，可能用掉額度。';
+      'OpenPlayX 僅在本次執行期間保留 API Key。完全結束 App 後，如需再次使用自訂 Tavily，請重新輸入。驗證會發起一次 Tavily 搜尋，可能使用帳戶額度。';
+
+  @override
+  String get tavilyGetKeyStep => '1. 取得 Tavily API Key';
+
+  @override
+  String get tavilyGetKeyStepHint => '在瀏覽器登入 Tavily 控制台，複製你的 API Key。';
+
+  @override
+  String get tavilyConnectStep => '2. 貼上金鑰並連線';
+
+  @override
+  String get tavilyConnectStepHint => '將 API Key 貼到上方輸入欄，再點選「驗證並連線」。';
 
   @override
   String get extOfficialVerify => '驗證並連線';
@@ -18855,6 +19526,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiToolMediaGet => '檢視媒體詳細資訊';
 
   @override
+  String get aiToolNfoRead => '讀取 NFO 中繼資料';
+
+  @override
   String get aiToolSearchMedia => '搜尋媒體';
 
   @override
@@ -19512,12 +20186,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remoteSwitch => '切換';
 
   @override
-  String get tmdbCloudHint =>
-      '透過 OpenPlayX 雲端代理請求 TMDB，無需自行設定權杖。僅傳送片名、年份、ID 和語言，不上傳影片檔案或本機路徑。';
+  String get tmdbCloudHint => '由 OpenPlayX 代理查詢 TMDB，無需設定。僅傳送片名、年份、ID 和語言。';
 
   @override
-  String get tmdbLocalHint =>
-      '使用你自己的 TMDB 權杖由本機直連 TMDB 伺服器（需連網，非離線刮削）。片名、年份、ID 和語言直接發往 TMDB，權杖僅儲存在本機。';
+  String get tmdbLocalHint => '用自己的 API Key 直連 TMDB。金鑰僅儲存在本機。';
 
   @override
   String get voiceCloudHint => '錄音經 OpenPlayX 傳送至 OpenAI 轉寫，無需金鑰。';
@@ -19631,10 +20303,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '清除此裝置的登入資訊和資料夾設定，並隱藏此來源。Connector 仍會共享此服務。恢復顯示後可重新設定。';
 
   @override
-  String get asrPlatform => '線上辨識（免費，預設）';
+  String get asrPlatform => '內建雲端辨識';
 
   @override
-  String get asrPlatformHint => '無需設定，音訊上傳至雲端辨識，尖峰時段可能限流。';
+  String get asrPlatformHint => '無需設定，即可使用。音訊會上傳至雲端。';
 
   @override
   String get asrLocal => '本機模型';
@@ -19646,7 +20318,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrCustom => '自訂 API';
 
   @override
-  String get asrCustomHint => '使用與 OpenAI 相容的介面，或連接自己的語音辨識服務。';
+  String get asrCustomHint => '連接你自己的語音辨識服務，支援與 OpenAI 相容的介面。';
 
   @override
   String get asrProtocol => 'API 協定';
@@ -20204,7 +20876,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceKeyWaiting =>
-      '請在已同步密碼的裝置開啟「共享與同步 → 裝置與觀看群組 → 加入裝置」，掃描此 QR 碼並核准。';
+      '請在已同步密碼的裝置開啟「共享與同步 → 裝置管理 → 加入裝置」，掃描此 QR 碼並核准。';
 
   @override
   String get syncSpaceKeyMissing => '本裝置尚未同步密碼';
@@ -20376,7 +21048,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorKeyMissing => '請先在本機解鎖空間，再試一次。';
 
   @override
-  String get syncCurrentDeviceRole => '目前裝置角色';
+  String get syncCurrentAccountRole => '目前帳號角色';
 
   @override
   String get syncDeviceRoleAdmin => '管理員';
@@ -20544,7 +21216,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceViewingGroups => '觀看組';
 
   @override
-  String get spaceDevicesTitle => '裝置與觀看群組';
+  String get spaceDevicesTitle => '裝置管理';
 
   @override
   String get spaceMediaConnections => '媒體與連線';
@@ -20565,7 +21237,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceSyncPreferences => '同步詳情';
 
   @override
-  String get spaceAccountRecovery => '帳號與復原';
+  String get spaceAccountRecovery => '帳號管理';
 
   @override
   String get spaceThisViewingGroup => '此裝置所在觀看組';
@@ -21252,7 +21924,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceHomeManage => '管理空間';
 
   @override
-  String get spaceHomeDevicesHint => '加入手機和電視，分開記錄觀看進度';
+  String get spaceHomeDevicesHint => '查看已加入空間的裝置';
 
   @override
   String get spaceHomeMediaHint => '選擇媒體來源並瀏覽共享媒體';
@@ -21261,7 +21933,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceHomeRemoteHint => '管理家中 Connector、已發佈服務和中繼用量';
 
   @override
-  String get spaceHomeAccountHint => '管理電子郵件、空間密碼和找回方式';
+  String get spaceHomeAccountHint => '管理電子郵件和登入';
 
   @override
   String get spaceRemotePurpose => '外出時也能存取家中的服務';
@@ -21397,7 +22069,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get spaceRemoteServiceAccessHint =>
-      '在「設定 → 外掛 → 自訂外掛」中查看已發佈的 MCP 服務並檢查連線。';
+      '在「設定 → 外掛 → MCP 擴充」中查看已發佈的 MCP 服務並檢查連線。';
 
   @override
   String get spaceRemoteOtherServices => '其他已發佈服務';
@@ -21691,32 +22363,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get syncContinueLocal => '繼續使用本機/快取媒體';
 
   @override
-  String get spaceNotJoinedTitle => '共享與同步（未加入空間）';
-
-  @override
   String get spaceNotJoinedStatus => '未加入空間';
-
-  @override
-  String get spaceHowItWorksTitle => '先了解空間與帳號的區別';
-
-  @override
-  String get spaceExplainSharedMediaTitle => '共享媒體庫';
-
-  @override
-  String get spaceExplainSharedMediaBody => '加入同一空間的裝置可共享媒體來源與影片目錄。';
-
-  @override
-  String get spaceExplainWatchHistoryTitle => '觀看紀錄按觀看群組同步';
-
-  @override
-  String get spaceExplainWatchHistoryBody => '觀看進度只在同一觀看群組內同步，不同成員的進度不會互相覆蓋。';
-
-  @override
-  String get spaceExplainAccountVsSpaceTitle => '加入空間不等於登入帳號';
-
-  @override
-  String get spaceExplainAccountVsSpaceBody =>
-      '本機可透過掃碼或配對碼直接加入空間，無需登入帳號；電子郵件或第三方帳號僅用於建立空間、跨裝置找回或管理訂閱。';
 
   @override
   String get pairingApproveAdminRequired =>
@@ -22140,31 +22787,32 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrModeNeedConfig => '需設定服務';
 
   @override
-  String get tmdbGoogleSignIn => '使用 Google 登入 TMDB';
+  String get pluginSetupSteps => '設定步驟';
 
   @override
-  String get tmdbGoogleSignInHint => '在瀏覽器完成登入後，回到這裡申請權杖。';
+  String get tmdbGoogleSignIn => '1. 使用 Google 登入 TMDB';
 
   @override
-  String get tmdbRequestToken => '申請 TMDB 權杖';
+  String get tmdbGoogleSignInHint => '在瀏覽器登入後返回本頁。已登入可略過此步。';
+
+  @override
+  String get tmdbRequestToken => '2. 申請並複製權杖';
 
   @override
   String get tmdbRequestTokenHint =>
-      '開啟 TMDB 的 API 設定。申請後複製 API Read Access Token，再貼到下方。';
+      '開啟 TMDB 的 API 設定，申請後複製 API Read Access Token。';
+
+  @override
+  String get tmdbPasteToken => '3. 貼上並驗證權杖';
+
+  @override
+  String get tmdbPasteTokenHint => '貼到上方「TMDB 讀取存取權杖」輸入欄，再點選「驗證並儲存」。';
 
   @override
   String get tmdbTabCustomToken => '自訂權杖（直連）';
 
   @override
   String get tmdbEnableCustomToken => '啟用自訂權杖';
-
-  @override
-  String settingsAppearanceSummary(String theme, String language) {
-    return '主題、語言：$theme · $language';
-  }
-
-  @override
-  String get settingsAppearanceHint => '主題、語言';
 
   @override
   String get followSystemOrientationDescription =>
@@ -22344,10 +22992,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get extStatusUnknown => '狀態未知';
 
   @override
-  String get extShowRawTools => '展開檢視原始工具名稱與說明';
+  String get aiToolsExpandDetails => '展開查看 AI 工具進階資訊說明';
 
   @override
-  String get extHideRawTools => '收合原始工具清單';
+  String get aiToolsCollapseDetails => '收合 AI 工具進階資訊說明';
 
   @override
   String detailViewAllSeasonEpisodes(String season, int count) {

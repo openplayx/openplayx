@@ -11,6 +11,7 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';
@@ -49,12 +50,23 @@ void main() {
       ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
-      expect(find.text('不使用邮箱'), findsOneWidget);
-      // The coverage table is one tap away, without asking for consent.
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('sync-coverage-entry')),
+      final createButton = find.byKey(const ValueKey('sync-space-create'));
+      expect(tester.widget(createButton), isA<OutlinedButton>());
+      final createRow = find.ancestor(
+        of: createButton,
+        matching: find.byType(SettingsRow),
       );
-      await tester.tap(find.byKey(const ValueKey('sync-coverage-entry')));
+      expect(tester.widget<SettingsRow>(createRow).accent, isFalse);
+      expect(find.text('不使用邮箱'), findsOneWidget);
+      final coverageEntry = find.byKey(const ValueKey('sync-coverage-entry'));
+      expect(coverageEntry, findsNothing);
+      final learnMore = find.text('了解更多');
+      await tester.ensureVisible(learnMore);
+      await tester.tap(learnMore);
+      await tester.pumpAndSettle();
+      expect(coverageEntry, findsOneWidget);
+      await tester.ensureVisible(coverageEntry);
+      await tester.tap(coverageEntry);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('sync-coverage-summary')), findsOneWidget);
       expect(find.byKey(const ValueKey('sync-coverage-table')), findsNothing);
@@ -67,20 +79,28 @@ void main() {
       expect(find.text('Jellyfin、Emby、Plex'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
       expect(find.byKey(const ValueKey('sync-coverage-accept')), findsNothing);
-      await tester
-          .state<NavigatorState>(find.byType(Navigator).first)
-          .maybePop();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.pop();
       await tester.pumpAndSettle();
-      // Every way in shows the coverage page and asks for consent first;
-      // cancelling creates nothing.
+      final register = find.byKey(const ValueKey('sync-space-email-register'));
+      await tester.ensureVisible(register);
+      await tester.tap(register);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('relay-registration-submit')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('sync-coverage-summary')), findsNothing);
+      navigator.pop();
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('sync-space-create')),
       );
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sync-coverage-summary')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sync-coverage-table')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('sync-coverage-cancel')));
+      expect(find.byKey(const ValueKey('space-password-submit')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sync-coverage-summary')), findsNothing);
+      navigator.pop();
       await tester.pumpAndSettle();
       expect(library.space.accountId, isNull);
       expect(library.space.enabled, isFalse);

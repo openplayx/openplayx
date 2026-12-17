@@ -17,6 +17,7 @@ class AiToolsPage extends StatelessWidget {
     required this.catalog,
     required this.external,
     required this.openPlugin,
+    required this.openSubtitleSettings,
     required this.openLibrarySearch,
     required this.openSources,
   });
@@ -24,6 +25,7 @@ class AiToolsPage extends StatelessWidget {
   final PluginCatalog catalog;
   final ExternalTools external;
   final Widget Function(PluginGroup) openPlugin;
+  final WidgetBuilder openSubtitleSettings;
   final ValueChanged<BuildContext> openLibrarySearch;
   final ValueChanged<BuildContext> openSources;
 
@@ -39,6 +41,8 @@ class AiToolsPage extends StatelessWidget {
         builder: (context, _) {
           final registry = external.services;
           final search = registry.get(registry.webSearchMode.serviceId);
+          final webTools = external.availableWebTools();
+          final hasWebFetch = webTools.any((tool) => tool.name == 'web_fetch');
           final customPlugins = registry.services.where(
             (service) =>
                 service.id != WebSearchMode.cloudServiceId &&
@@ -46,6 +50,8 @@ class AiToolsPage extends StatelessWidget {
           );
           final mediaCapabilities =
               catalog['media.ffmpeg']?.capabilities ?? const [];
+          final nfoTools = _registeredPluginTools('metadata.nfo');
+          final subtitleTools = _registeredPluginTools('asr.whisper');
           return SettingsListView(
             children: [
               SettingsSection(
@@ -56,7 +62,7 @@ class AiToolsPage extends StatelessWidget {
                     title: l.aiToolsTvLookup,
                     description: l.extOfficialTvmaze,
                     names: external.registeredNames(OfficialProvider.tvmaze.id),
-                    settings: PluginGroup.metadataLookup,
+                    settings: _groupSettings(PluginGroup.metadataLookup),
                   ),
                   _row(
                     context,
@@ -65,30 +71,33 @@ class AiToolsPage extends StatelessWidget {
                     names: external.registeredNames(
                       OfficialProvider.anilist.id,
                     ),
-                    settings: PluginGroup.metadataLookup,
+                    settings: _groupSettings(PluginGroup.metadataLookup),
                   ),
+                  if (nfoTools.isNotEmpty)
+                    _row(
+                      context,
+                      title: l.aiToolNfoRead,
+                      description: l.pluginNfoContents,
+                      names: nfoTools,
+                      settings: _groupSettings(PluginGroup.metadataLookup),
+                    ),
                 ],
               ),
               SettingsSection(
-                title: l.pluginWebExploration,
                 children: [
                   _row(
                     context,
-                    title: l.webSearchPresetName,
-                    description: search?.displayName == l.webSearchPresetName
-                        ? null
-                        : search?.displayName,
-                    names: search == null
-                        ? const []
-                        : external.registeredNames(search.id),
-                    settings: PluginGroup.web,
+                    title: l.pluginWebExploration,
+                    description: [
+                      if (search != null)
+                        registry.webSearchMode == WebSearchMode.cloud
+                            ? l.pluginPlatformService
+                            : l.pluginWebCustomTitle,
+                      hasWebFetch ? l.aiToolsWebSummary : l.pluginWebSummary,
+                    ].join(' · '),
+                    names: webTools.map((tool) => tool.name),
+                    settings: _groupSettings(PluginGroup.web),
                   ),
-                  if (external.registry['web_fetch'] != null)
-                    _row(
-                      context,
-                      title: l.aiToolWebFetch,
-                      names: const ['web_fetch'],
-                    ),
                 ],
               ),
               if (mediaCapabilities.isNotEmpty)
@@ -101,8 +110,20 @@ class AiToolsPage extends StatelessWidget {
                         title: capability.label,
                         description: capability.description,
                         names: capability.aiToolNames,
-                        settings: PluginGroup.mediaProcessing,
+                        settings: _groupSettings(PluginGroup.mediaProcessing),
                       ),
+                  ],
+                ),
+              if (subtitleTools.isNotEmpty)
+                SettingsSection(
+                  children: [
+                    _row(
+                      context,
+                      title: l.pluginSubtitleRecognition,
+                      description: l.catAsrCapDesc,
+                      names: subtitleTools,
+                      settings: openSubtitleSettings,
+                    ),
                   ],
                 ),
               SettingsSection(
@@ -123,7 +144,6 @@ class AiToolsPage extends StatelessWidget {
                       'playback_open',
                     ],
                     open: openSources,
-                    settings: PluginGroup.sources,
                   ),
                   if (external.registry['playback_get'] != null)
                     _row(
@@ -154,7 +174,7 @@ class AiToolsPage extends StatelessWidget {
                             ? null
                             : service.label,
                         names: external.registeredNames(service.id),
-                        settings: PluginGroup.mcp,
+                        settings: _groupSettings(PluginGroup.mcp),
                       ),
                   ],
                 ),
@@ -165,12 +185,22 @@ class AiToolsPage extends StatelessWidget {
     );
   }
 
+  List<String> _registeredPluginTools(String id) => [
+    for (final capability
+        in catalog[id]?.capabilities ?? <PluginCapabilityInfo>[])
+      for (final name in capability.aiToolNames)
+        if (external.registry[name] != null) name,
+  ];
+
+  WidgetBuilder _groupSettings(PluginGroup group) =>
+      (_) => openPlugin(group);
+
   Widget _row(
     BuildContext context, {
     required String title,
     String? description,
     required Iterable<String> names,
-    PluginGroup? settings,
+    WidgetBuilder? settings,
     ValueChanged<BuildContext>? open,
   }) {
     final methods = [
@@ -191,7 +221,7 @@ class AiToolsPage extends StatelessWidget {
     String title,
     String? description,
     List<ModelTool> methods,
-    PluginGroup? settings,
+    WidgetBuilder? settings,
     ValueChanged<BuildContext>? open,
   ) async {
     final l = AppLocalizations.of(context);
@@ -230,16 +260,15 @@ class AiToolsPage extends StatelessWidget {
                       SettingsRow(
                         title: l.aiToolsSettings,
                         chevron: true,
-                        onTap: () =>
-                            Navigator.of(detailContext)
-                                .pushReplacement<void, String>(
-                                  MaterialPageRoute(
-                                    settings: const RouteSettings(
-                                      name: 'PluginGroupPage',
-                                    ),
-                                    builder: (_) => openPlugin(settings),
-                                  ),
+                        onTap: () => Navigator.of(detailContext)
+                            .pushReplacement<void, String>(
+                              MaterialPageRoute(
+                                settings: const RouteSettings(
+                                  name: 'PluginGroupPage',
                                 ),
+                                builder: settings,
+                              ),
+                            ),
                       ),
                   ],
                 ),

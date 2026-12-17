@@ -88,16 +88,18 @@ class ExternalDownloadTasksView extends StatelessWidget {
 
   void _openDetail(BuildContext context, Map<String, dynamic> task) {
     final taskId = task['task_id'] as String?;
-    showShadDialog<void>(
-      context: context,
-      builder: (_) => ShadDialog(
-        title: Text(_taskTitle(task, AppLocalizations.of(context))),
-        child: ExternalTransferDetailSheet(
-          task: task,
-          transfers: taskId == null ? null : transfers,
-          sources: sources,
-          onPlayMedia: onPlayMedia,
-          onAddToLibrary: onAddToLibrary,
+    unawaited(
+      showShadDialog<void>(
+        context: context,
+        builder: (_) => ShadDialog(
+          title: Text(_taskTitle(task, AppLocalizations.of(context))),
+          child: ExternalTransferDetailSheet(
+            task: task,
+            transfers: taskId == null ? null : transfers,
+            sources: sources,
+            onPlayMedia: onPlayMedia,
+            onAddToLibrary: onAddToLibrary,
+          ),
         ),
       ),
     );

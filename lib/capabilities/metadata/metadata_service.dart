@@ -742,26 +742,6 @@ class MetadataService {
     repository.stage(id, 'completed');
   }
 
-  Future<List<SourceEntry>> _directory(ResourceRef parent) async {
-    final entries = <SourceEntry>[];
-    int? offset = 0;
-    do {
-      final page = await sources.browse(
-        parent.instanceId,
-        BrowseRequest(node: parent, offset: offset!, limit: 200),
-      );
-      entries.addAll(page.entries);
-      if (entries.length > 10000) {
-        throw PluginException('quotaExceeded', appStrings.errCatalogTooLarge);
-      }
-      if (page.nextOffset != null && page.nextOffset! <= offset) {
-        throw PluginException('invalidMetadata', appStrings.errCursorStuck);
-      }
-      offset = page.nextOffset;
-    } while (offset != null);
-    return entries;
-  }
-
   MetadataRecord _adjacentArtwork(
     MetadataRecord record,
     List<SourceEntry> entries,
@@ -844,7 +824,7 @@ class MetadataService {
       if (!config.kind.oauth && path != root && !path.startsWith('$root/')) {
         break;
       }
-      final entries = await _directory(
+      final entries = await sources.browseDirectory(
         ResourceRef(
           directory.instanceId,
           config.kind.oauth
@@ -1002,51 +982,27 @@ class MetadataService {
       });
       await _run(id, () async {
         await _stage(id, 'collecting');
-        final entries = await _directory(directory);
+        final entries = await sources.browseDirectory(directory);
+        final kind = evidence(media).kind;
         final stem = (resource['name'] as String).replaceFirst(
           RegExp(r'\.[^.]+$'),
           '',
         );
-        final exact = entries
-            .where(
-              (e) =>
-                  !e.isFolder &&
-                  e.name.toLowerCase() == '${stem.toLowerCase()}.nfo',
-            )
-            .firstOrNull;
-        final single =
-            entries
-                .where(
-                  (e) =>
-                      !e.isFolder &&
-                      RegExp(
-                        r'\.(mkv|mp4|avi|mov|m4v|ts|m2ts|webm|wmv)$',
-                        caseSensitive: false,
-                      ).hasMatch(e.name),
-                )
-                .length ==
-            1;
-        final generic = single && evidence(media).kind == MediaKind.movie
-            ? entries
-                  .where(
-                    (e) => !e.isFolder && e.name.toLowerCase() == 'movie.nfo',
-                  )
-                  .firstOrNull
-            : null;
-        final nfo = exact ?? generic;
+        final single = NfoMetadataPlugin.hasSingleVideo(entries);
         final keys = <String>[];
         final records = <MetadataRecord>[];
         PluginException? parseFailure;
-        for (final file in {
-          ?nfo,
-          if (exact != null && generic != null) generic,
-        }) {
+        for (final file in NfoMetadataPlugin.sidecars(
+          entries,
+          stem,
+          includeGeneric: single && kind == MediaKind.movie,
+        )) {
           try {
             final result = await registry.lookup(
               'nfo',
               MetadataRequest(
                 action: MetadataAction.details,
-                kind: evidence(media).kind,
+                kind: kind,
                 attachment: file.ref,
               ),
             );

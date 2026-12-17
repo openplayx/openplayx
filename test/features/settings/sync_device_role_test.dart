@@ -65,6 +65,14 @@ void main() {
           await settle(tester);
           final row = find.byKey(const ValueKey('sync-current-device-role'));
           expect(row, findsOneWidget);
+          expect(
+            find.descendant(of: row, matching: find.text('当前账号角色')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: row, matching: find.text('我的空间')),
+            findsNothing,
+          );
           final label = switch (role) {
             'admin' => '管理员',
             'member' => '家庭成员',

@@ -16,8 +16,10 @@ class VoiceSettingsSection extends StatefulWidget {
     super.key,
     required this.settings,
     this.testConnection,
+    this.startOnCustom = false,
   });
   final VoiceSettings settings;
+  final bool startOnCustom;
   final Future<void> Function(VoiceConfig config, String key)? testConnection;
   @override
   State<VoiceSettingsSection> createState() => _VoiceSettingsSectionState();
@@ -39,7 +41,8 @@ class _VoiceSettingsSectionState extends State<VoiceSettingsSection> {
   void initState() {
     super.initState();
     final config = widget.settings.load();
-    _cloudTab = _activeCloud = config.usePlatform;
+    _activeCloud = config.usePlatform;
+    _cloudTab = !widget.startOnCustom && _activeCloud;
     _endpoint.text = config.endpoint;
     _model.text = config.model;
     unawaited(_key.loadStored(widget.settings.key));
@@ -58,7 +61,7 @@ class _VoiceSettingsSectionState extends State<VoiceSettingsSection> {
     model: _model.text.trim(),
   );
 
-  Future<void> _test() async {
+  Future<void> _test({bool save = false}) async {
     if (_busy) return;
     final l = AppLocalizations.of(context);
     setState(() {
@@ -68,17 +71,25 @@ class _VoiceSettingsSectionState extends State<VoiceSettingsSection> {
     });
     try {
       final config = _draft..validate();
-      final key = _cloudTab
+      final edited = _key.edited;
+      final key = config.usePlatform
           ? 'platform'
-          : _key.text.trim().isNotEmpty
-          ? _key.text.trim()
+          : edited.isNotEmpty
+          ? edited
           : await widget.settings.key();
       if (!config.usePlatform && key.isEmpty) {
         throw const VoiceFailure('missingKey');
       }
       await (widget.testConnection ?? _probe.testConnection)(config, key);
       if (!mounted) return;
-      _result = l.voiceConnectionOk;
+      if (save) {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+        await widget.settings.save(config, edited);
+        if (!mounted) return;
+        _key.markSaved();
+        _activeCloud = config.usePlatform;
+      }
+      _result = save ? l.aiSettingsSaved : l.voiceConnectionOk;
       _failed = false;
     } on FormatException {
       if (!mounted) return;
@@ -139,76 +150,86 @@ class _VoiceSettingsSectionState extends State<VoiceSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final section = widget.startOnCustom
+        ? SettingsSection.form
+        : SettingsSection.new;
+    Widget field(String title, Widget input) => widget.startOnCustom
+        ? SettingsFieldRow.form(title: title, field: input)
+        : SettingsRow(title: title, stacked: true, control: input);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ShadTabs<bool>(
-          key: const ValueKey('voice-mode-tabs'),
-          value: _cloudTab,
-          onChanged: (cloud) {
-            if (_busy) return;
-            setState(() {
-              _cloudTab = cloud;
-              _result = null;
-            });
-          },
-          tabs: [
-            for (final cloud in [true, false])
-              ShadTab(
-                enabled: !_busy,
-                key: ValueKey(cloud ? 'voice-tab-cloud' : 'voice-tab-local'),
-                value: cloud,
-                trailing: _activeCloud == cloud
-                    ? const Icon(Icons.check, size: 14)
-                    : null,
-                child: Text(cloud ? l.remoteTabCloud : l.remoteTabLocal),
-              ),
-          ],
-        ),
-        SettingsSection(
-          title: l.voiceSettings,
-          footer: _cloudTab ? l.voiceCloudHint : null,
-          children: [
-            SettingsRow(
-              title: _activeCloud == _cloudTab
-                  ? l.remoteModeActive
-                  : l.remoteModeInactive,
-              control: Icon(
-                _activeCloud == _cloudTab
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-                size: 20,
-              ),
-            ),
-          ],
-        ),
-        if (!_cloudTab)
+        if (!widget.startOnCustom)
+          ShadTabs<bool>(
+            key: const ValueKey('voice-mode-tabs'),
+            value: _cloudTab,
+            onChanged: (cloud) {
+              if (_busy) return;
+              setState(() {
+                _cloudTab = cloud;
+                _result = null;
+              });
+            },
+            tabs: [
+              for (final cloud in [true, false])
+                ShadTab(
+                  enabled: !_busy,
+                  key: ValueKey(cloud ? 'voice-tab-cloud' : 'voice-tab-local'),
+                  value: cloud,
+                  trailing: _activeCloud == cloud
+                      ? const Icon(Icons.check, size: 14)
+                      : null,
+                  child: Text(
+                    cloud ? l.remoteTabCloud : l.pluginCustomVoiceTitle,
+                  ),
+                ),
+            ],
+          ),
+        if (!widget.startOnCustom)
           SettingsSection(
-            footer: l.voiceSettingsHint,
+            title: l.voiceSettings,
+            footer: _cloudTab ? l.voiceCloudHint : null,
             children: [
               SettingsRow(
-                title: l.aiEndpoint,
-                stacked: true,
-                control: SettingsTextInput(
+                title: _activeCloud == _cloudTab
+                    ? l.remoteModeActive
+                    : l.remoteModeInactive,
+                control: Icon(
+                  _activeCloud == _cloudTab
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        if (!_cloudTab)
+          section(
+            title: widget.startOnCustom ? l.pluginVoiceInputSection : null,
+            footer: widget.startOnCustom
+                ? l.pluginVoiceUploadNotice
+                : l.voiceSettingsHint,
+            children: [
+              field(
+                l.aiEndpoint,
+                SettingsTextInput(
                   key: const ValueKey('voice-settings-endpoint'),
                   controller: _endpoint,
                   enabled: !_busy,
                   keyboardType: TextInputType.url,
                 ),
               ),
-              SettingsRow(
-                title: l.aiModel,
-                stacked: true,
-                control: SettingsTextInput(
+              field(
+                l.aiModel,
+                SettingsTextInput(
                   key: const ValueKey('voice-settings-model'),
                   controller: _model,
                   enabled: !_busy,
                 ),
               ),
-              SettingsRow(
-                title: l.aiApiKey,
-                stacked: true,
-                control: SecretInput(
+              field(
+                l.aiApiKey,
+                SecretInput(
                   key: const ValueKey('voice-settings-key'),
                   controller: _key,
                   enabled: !_busy,
@@ -230,18 +251,25 @@ class _VoiceSettingsSectionState extends State<VoiceSettingsSection> {
               ? FormStatus.idle
               : FormStatus.result(_result!, failed: _failed),
           [
-            FormAction(
-              l.aiTestConnection,
-              _busy ? null : _test,
-              key: const ValueKey('voice-settings-test'),
-            ),
+            if (!widget.startOnCustom)
+              FormAction(
+                l.aiTestConnection,
+                _busy ? null : _test,
+                key: const ValueKey('voice-settings-test'),
+              ),
             FormAction.primary(
-              _activeCloud == _cloudTab
+              widget.startOnCustom
+                  ? l.pluginVerifyAndSave
+                  : _activeCloud == _cloudTab
                   ? l.save
                   : _cloudTab
                   ? l.remoteEnableCloud
-                  : l.remoteEnableLocal,
-              _busy ? null : _save,
+                  : l.pluginCustomVoiceTitle,
+              _busy
+                  ? null
+                  : widget.startOnCustom
+                  ? () => _test(save: true)
+                  : _save,
               key: const ValueKey('voice-settings-save'),
             ),
           ],

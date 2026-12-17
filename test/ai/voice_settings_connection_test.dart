@@ -135,4 +135,58 @@ void main() {
       db.close();
     },
   );
+  testWidgets('custom voice saves only after validating the draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    ConfigurationDatabase.initialize(db);
+    final settings = VoiceSettings(db);
+    var approved = false;
+    await tester.pumpWidget(
+      TestApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: VoiceSettingsSection(
+              settings: settings,
+              startOnCustom: true,
+              testConnection: (config, secret) async {
+                expect(config.model, 'custom-whisper');
+                expect(secret, 'new-token');
+                if (!approved) throw const VoiceFailure('authentication');
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    Finder input(String key) => find.descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.byType(EditableText),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(input('voice-settings-model'), 'custom-whisper');
+    await tester.enterText(input('voice-settings-key'), 'new-token');
+    final save = find.byKey(const ValueKey('voice-settings-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(settings.load().usePlatform, isTrue);
+    expect(await settings.key(), isEmpty);
+    expect(
+      tester.widget<EditableText>(input('voice-settings-key')).controller.text,
+      'new-token',
+    );
+    expect(find.byKey(const ValueKey('form-status')), findsOneWidget);
+
+    approved = true;
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(settings.load().usePlatform, isFalse);
+    expect(settings.load().model, 'custom-whisper');
+    expect(await settings.key(), 'new-token');
+  });
 }

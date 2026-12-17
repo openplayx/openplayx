@@ -25,6 +25,39 @@ class NfoMetadataPlugin implements Plugin, MetadataCapability {
   );
   @override
   Set<MetadataAction> get actions => {MetadataAction.details};
+
+  static final _videoExtension = RegExp(
+    r'\.(mkv|mp4|avi|mov|m4v|ts|m2ts|webm|wmv)$',
+    caseSensitive: false,
+  );
+
+  static bool hasSingleVideo(Iterable<SourceEntry> entries) =>
+      entries
+          .where(
+            (entry) => !entry.isFolder && _videoExtension.hasMatch(entry.name),
+          )
+          .take(2)
+          .length ==
+      1;
+
+  static Iterable<SourceEntry> sidecars(
+    List<SourceEntry> entries,
+    String stem, {
+    required bool includeGeneric,
+  }) sync* {
+    final name = '${stem.toLowerCase()}.nfo';
+    final files = entries.where((entry) => !entry.isFolder);
+    final exact = files
+        .where((entry) => entry.name.toLowerCase() == name)
+        .firstOrNull;
+    if (exact != null) yield exact;
+    if (!includeGeneric) return;
+    final generic = files
+        .where((entry) => entry.name.toLowerCase() == 'movie.nfo')
+        .firstOrNull;
+    if (generic != null && generic != exact) yield generic;
+  }
+
   @override
   Future<MetadataResult> lookup(
     MetadataRequest request,

@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
-import 'package:openplayx/presentation/assistant/plugins/plugin_management_page.dart'
-    show PluginOriginBadge;
+import 'package:openplayx/core/capabilities/speech_recognition_capability.dart';
 import 'package:openplayx/presentation/settings/asr_http_service_settings_page.dart';
 import 'package:openplayx/presentation/settings/asr_settings_section.dart';
 import 'package:openplayx/presentation/settings/settings_page.dart';
+import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -61,44 +61,64 @@ void main() {
       final subtitleEntry = find.byKey(
         const ValueKey('plugin-group-subtitleRecognition'),
       );
-      Finder overviewBadge(String text) =>
-          find.descendant(of: subtitleEntry, matching: find.text(text));
-      expect(overviewBadge('预置'), findsOneWidget);
       expect(find.byType(AsrSettingsSection), findsNothing);
       await tester.tap(subtitleEntry);
       await tester.pumpAndSettle();
-      expect(registry.defaultBackendId, 'platform');
-      for (final mode in ['platform', 'embedded', 'http']) {
-        final row = find.byKey(ValueKey('asr-mode-$mode'));
-        expect(row, findsOneWidget);
-        expect(
-          find.descendant(of: row, matching: find.byType(PluginOriginBadge)),
-          mode == 'http' ? findsNothing : findsOneWidget,
+      final platform = find.byKey(const ValueKey('asr-mode-platform'));
+      final custom = find.byKey(const ValueKey('asr-mode-http'));
+      final local = find.byKey(const ValueKey('asr-mode-embedded'));
+      void expectDefault(Finder active) {
+        final section = find.ancestor(
+          of: platform,
+          matching: find.byType(SettingsSection),
         );
-        if (mode != 'http') {
+        expect(section, findsOneWidget);
+        expect(tester.widget<SettingsSection>(section).children, hasLength(3));
+        expect(
+          find.descendant(of: section, matching: find.byType(Divider)),
+          findsNWidgets(2),
+        );
+        expect(find.text('本地模型'), findsNothing);
+        final localRow = tester.widget<SettingsRow>(local);
+        final customRow = tester.widget<SettingsRow>(custom);
+        expect(localRow.title, '本机识别');
+        expect(localRow.description, '音频在本机处理，无需上传。');
+        expect(customRow.title, '自定义识别');
+        expect(
+          customRow.description,
+          contains('连接你自己的语音识别服务，支持兼容 OpenAI 的接口。'),
+        );
+        for (final option in [platform, custom, local]) {
           expect(
-            find.descendant(
-              of: row,
-              matching: find.text(mode == 'platform' ? '预置' : '本地'),
-            ),
+            find.descendant(of: section, matching: option),
             findsOneWidget,
+          );
+          expect(
+            tester.widget<SettingsRow>(option).radioSelected,
+            option == active,
+          );
+          expect(
+            find.descendant(of: option, matching: find.textContaining('当前选择')),
+            option == active && option != local ? findsOneWidget : findsNothing,
           );
         }
       }
-      await tester.tap(find.byKey(const ValueKey('asr-mode-embedded')));
+
+      expectDefault(platform);
+      expect(registry.defaultBackendId, 'platform');
+      await tester.tap(local);
       await tester.pumpAndSettle();
-      // Local model is not downloaded yet: tapping only expands the download
-      // section without switching away from the active platform backend.
       expect(registry.defaultBackendId, 'platform');
       expect(find.byKey(const ValueKey('asr-models')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('asr-mode-platform')));
+      expect(platform, findsNothing);
+      await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
-      expect(registry.defaultBackendId, 'platform');
+      expectDefault(platform);
       expect(find.byKey(const ValueKey('asr-models')), findsNothing);
-      final add = find.byKey(const ValueKey('asr-add-service'));
-      await tester.ensureVisible(add);
-      await tester.tap(add);
+      await tester.tap(custom);
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('asr-add-service')), findsNothing);
+      expect(find.byKey(const ValueKey('asr-protocol-select')), findsNothing);
       expect(find.byType(AsrHttpServiceSettingsPage), findsOneWidget);
       expect(find.byType(ShadDialog), findsNothing);
       final l = AppLocalizations.of(
@@ -110,46 +130,108 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l.asrServiceUrlInvalid), findsOneWidget);
       expect(registry.list().where((c) => c.kind == 'http'), isEmpty);
-      final url = find.descendant(
-        of: find.byKey(const ValueKey('asr-service-url')),
-        matching: find.byType(EditableText),
-      );
-      await tester.ensureVisible(url);
-      await tester.enterText(url, 'https://asr.example.com');
-      await tester.ensureVisible(save);
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(find.byType(AsrHttpServiceSettingsPage), findsNothing);
-      expect(
-        registry.list().where((c) => c.kind == 'http').single.url,
-        'https://asr.example.com',
-      );
-      expect(
-        registry.defaultBackendId,
-        registry.list().where((c) => c.kind == 'http').single.id,
-      );
-      expect(registry.get(registry.defaultBackendId)!.protocol, 'openai');
-      expect(find.text('asr.example.com'), findsOneWidget);
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
-      expect(overviewBadge('自定义'), findsOneWidget);
+      expect(registry.defaultBackendId, 'platform');
+      expectDefault(platform);
 
-      await tester.tap(subtitleEntry);
+      registry.saveAsDefault(
+        AsrBackendConfig(
+          id: 'custom-service',
+          kind: 'http',
+          name: 'Example ASR',
+          url: 'https://asr.example.com',
+          modelId: 'whisper-1',
+          protocol: 'openai',
+        ),
+      );
+      // Returning from a service editor reloads the effective default.
+      await tester.tap(custom);
       await tester.pumpAndSettle();
-      // Simulate a previously downloaded model becoming the saved default.
+      expect(find.byType(AsrHttpServiceSettingsPage), findsOneWidget);
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      expectDefault(custom);
+      expect(
+        find.descendant(
+          of: custom,
+          matching: find.textContaining('Example ASR'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(local);
+      await tester.pumpAndSettle();
       registry.selectDefault('embedded');
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
-      expect(overviewBadge('本地'), findsOneWidget);
+      expectDefault(local);
 
-      await tester.tap(subtitleEntry);
+      await tester.tap(platform);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('asr-mode-platform')));
+      expect(registry.defaultBackendId, 'embedded');
+      await tester.tap(find.text(l.pluginSetAsDefault));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('返回'));
-      await tester.pumpAndSettle();
-      expect(overviewBadge('预置'), findsOneWidget);
+      expect(registry.defaultBackendId, 'platform');
+      expectDefault(platform);
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('custom subtitle service verifies before replacing the default', (
+    tester,
+  ) async {
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final registry = AsrBackendRegistry(
+      db: db,
+      models: AsrModelStore(Future.value(null)),
+    );
+    var approved = false;
+    await tester.pumpWidget(
+      TestApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              child: const Text('Open'),
+              onPressed: () => Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => AsrHttpServiceSettingsPage(
+                    registry: registry,
+                    verifyBeforeSave: true,
+                    testConnection: (config, token) async => AsrBackendStatus(
+                      available: approved,
+                      reason: approved ? null : 'backend_unauthorized',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final input = find.descendant(
+      of: find.byKey(const ValueKey('asr-service-url')),
+      matching: find.byType(EditableText),
+    );
+    const address = 'https://asr.example.com/v1';
+    final save = find.byKey(const ValueKey('asr-service-save'));
+    await tester.enterText(input, address);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(registry.defaultBackendId, 'platform');
+    expect(registry.list().where((c) => c.kind == 'http'), isEmpty);
+    expect(tester.widget<EditableText>(input).controller.text, address);
+    expect(find.text('认证失败，请检查访问令牌。'), findsOneWidget);
+
+    approved = true;
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(registry.get(registry.defaultBackendId)?.url, address);
+    expect(find.byType(AsrHttpServiceSettingsPage), findsNothing);
+  });
 }

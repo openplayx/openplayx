@@ -547,18 +547,20 @@ void main() {
       await tester.ensureVisible(plugins);
       await tester.tap(plugins);
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('plugin-group-mcp')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('plugin-group-assistant')));
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('plugin-group-whisper')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('plugin-group-mcp')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('plugin-group-model')));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('plugin-group-page-model')),
+        find.byKey(const ValueKey('plugin-group-page-customModel')),
         findsOneWidget,
       );
-      for (var i = 0; i < 2; i++) {
+      for (var i = 0; i < 3; i++) {
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
       }
@@ -571,6 +573,32 @@ void main() {
       expect(find.text('模型设置'), findsOneWidget);
       expect(find.text('外部能力'), findsNothing);
       expect(find.text('内置能力'), findsNothing);
+      await tester.tap(find.text('模型设置'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI 对话与语音输入'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('plugin-platform-model')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('plugin-platform-whisper')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ai-mode-tabs')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('plugin-group-model')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('plugin-group-page-customModel')),
+        findsOneWidget,
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const ValueKey('nav-plugins')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('AI 工具'));
       await tester.pumpAndSettle();
       final toolPage = find.byType(AiToolsPage);

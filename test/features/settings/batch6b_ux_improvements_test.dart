@@ -103,23 +103,28 @@ void main() {
     await Sentry.close();
   });
 
-  testWidgets('[10A-01.2] settings home appearance row shows theme and language summary', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    '[10A-01.2] settings home appearance and plugins show titles only',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(TestApp(home: const SettingsPage()));
-    await tester.pumpAndSettle();
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
+      await tester.pumpWidget(TestApp(home: SettingsPage(library: library)));
+      await tester.pumpAndSettle();
 
-    final appearanceRow = tester.widget<SettingsRow>(
-      find.byKey(const ValueKey('settings-appearance')),
-    );
-    expect(appearanceRow.description, contains('主题、语言'));
-    expect(appearanceRow.description, contains('深色'));
-    expect(appearanceRow.description, contains('简体中文'));
-  });
+      for (final (id, title) in [
+        ('settings-appearance', '外观'),
+        ('settings-plugins', '插件'),
+      ]) {
+        final row = tester.widget<SettingsRow>(find.byKey(ValueKey(id)));
+        expect(row.title, title);
+        expect(row.description, isNull);
+      }
+    },
+  );
 
   testWidgets('[10A-03.1] player settings followSystemOrientation has behavior description', (
     tester,

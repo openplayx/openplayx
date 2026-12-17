@@ -157,7 +157,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginMetadataLookup.
   ///
   /// In en, this message translates to:
-  /// **'Look up film and TV information'**
+  /// **'Scraping and media information'**
   String get pluginMetadataLookup;
 
   /// No description provided for @pluginMetadataExtraction.
@@ -169,7 +169,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginWebExploration.
   ///
   /// In en, this message translates to:
-  /// **'Explore the web'**
+  /// **'Web search'**
   String get pluginWebExploration;
 
   /// No description provided for @pluginMediaProcessing.
@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginCustomPlugins.
   ///
   /// In en, this message translates to:
-  /// **'Custom plugins'**
+  /// **'MCP extensions'**
   String get pluginCustomPlugins;
 
   /// No description provided for @pluginCustomPluginsHint.
@@ -205,8 +205,446 @@ abstract class AppLocalizations {
   /// No description provided for @pluginConnectMcp.
   ///
   /// In en, this message translates to:
-  /// **'Connect MCP service'**
+  /// **'Add MCP service'**
   String get pluginConnectMcp;
+
+  /// No description provided for @pluginAiAndVoiceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'AI and voice'**
+  String get pluginAiAndVoiceSection;
+
+  /// No description provided for @pluginAiAndVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI chat and voice input'**
+  String get pluginAiAndVoiceTitle;
+
+  /// No description provided for @pluginAiAndVoiceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Language model and voice input'**
+  String get pluginAiAndVoiceSummary;
+
+  /// No description provided for @pluginRecognitionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert video speech to subtitles'**
+  String get pluginRecognitionSummary;
+
+  /// No description provided for @pluginMetadataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Media information'**
+  String get pluginMetadataSection;
+
+  /// No description provided for @pluginMetadataOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online metadata'**
+  String get pluginMetadataOnline;
+
+  /// No description provided for @pluginMetadataLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local metadata'**
+  String get pluginMetadataLocal;
+
+  /// No description provided for @pluginMetadataFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers cover different types of media.'**
+  String get pluginMetadataFooter;
+
+  /// No description provided for @pluginMetadataTmdbSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies and series'**
+  String get pluginMetadataTmdbSummary;
+
+  /// No description provided for @pluginMetadataNfoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Read NFO files next to your media'**
+  String get pluginMetadataNfoSummary;
+
+  /// No description provided for @pluginNetworkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Network and extensions'**
+  String get pluginNetworkSection;
+
+  /// No description provided for @pluginWebSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search for AI'**
+  String get pluginWebSummary;
+
+  /// No description provided for @pluginWebServiceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Search service'**
+  String get pluginWebServiceSection;
+
+  /// No description provided for @pluginWebCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Tavily'**
+  String get pluginWebCustomTitle;
+
+  /// No description provided for @pluginWebCustomSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a Tavily API key'**
+  String get pluginWebCustomSummary;
+
+  /// No description provided for @pluginMcpEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No connections yet'**
+  String get pluginMcpEmptyTitle;
+
+  /// No description provided for @pluginMcpEmptySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect external tools and services to the AI assistant.'**
+  String get pluginMcpEmptySummary;
+
+  /// No description provided for @pluginMcpTrustFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Only connect to services you trust. Manage tools and access after connecting.'**
+  String get pluginMcpTrustFooter;
+
+  /// No description provided for @pluginMcpServicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected services'**
+  String get pluginMcpServicesTitle;
+
+  /// No description provided for @pluginMcpServiceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 connected service} other{{count} connected services}}'**
+  String pluginMcpServiceCount(int count);
+
+  /// No description provided for @pluginMediaSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Media sources'**
+  String get pluginMediaSources;
+
+  /// No description provided for @pluginSourcesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage existing media sources'**
+  String get pluginSourcesSummary;
+
+  /// No description provided for @pluginMediaProcessingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'FFmpeg · On-device'**
+  String get pluginMediaProcessingSummary;
+
+  /// No description provided for @pluginLanguageModelSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Language model'**
+  String get pluginLanguageModelSection;
+
+  /// No description provided for @pluginVoiceInputSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get pluginVoiceInputSection;
+
+  /// No description provided for @pluginCurrentSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Current selection'**
+  String get pluginCurrentSelection;
+
+  /// No description provided for @pluginModelPlatformSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'No setup needed. Provided by OpenPlayX.'**
+  String get pluginModelPlatformSummary;
+
+  /// No description provided for @pluginVoicePlatformSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'No setup needed. Voice recordings are uploaded for transcription.'**
+  String get pluginVoicePlatformSummary;
+
+  /// No description provided for @pluginCustomServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom service'**
+  String get pluginCustomServiceTitle;
+
+  /// No description provided for @pluginCustomVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom voice service'**
+  String get pluginCustomVoiceTitle;
+
+  /// No description provided for @pluginModelCustomSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your own API key and model'**
+  String get pluginModelCustomSummary;
+
+  /// No description provided for @pluginVoiceCustomSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the address, model and API key'**
+  String get pluginVoiceCustomSummary;
+
+  /// No description provided for @pluginAsrDefaultSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Default recognition service'**
+  String get pluginAsrDefaultSection;
+
+  /// No description provided for @pluginAsrLocalSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio is processed on this device without uploading it.'**
+  String get pluginAsrLocalSummary;
+
+  /// No description provided for @pluginAdvancedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced information'**
+  String get pluginAdvancedInfo;
+
+  /// No description provided for @pluginAsrLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device recognition'**
+  String get pluginAsrLocalTitle;
+
+  /// No description provided for @pluginAsrModelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper models'**
+  String get pluginAsrModelsTitle;
+
+  /// No description provided for @pluginAsrCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom recognition'**
+  String get pluginAsrCustomTitle;
+
+  /// No description provided for @pluginSourcesPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage connections and write permissions per source.'**
+  String get pluginSourcesPermissions;
+
+  /// No description provided for @pluginSourcesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source management'**
+  String get pluginSourcesOpen;
+
+  /// No description provided for @pluginMediaProcessingAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability depends on this device.'**
+  String get pluginMediaProcessingAvailability;
+
+  /// No description provided for @pluginSupportedCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported capabilities'**
+  String get pluginSupportedCapabilities;
+
+  /// No description provided for @pluginMcpConnectionMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection method'**
+  String get pluginMcpConnectionMethod;
+
+  /// No description provided for @pluginMcpManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom HTTP / MCP'**
+  String get pluginMcpManualTitle;
+
+  /// No description provided for @pluginMcpManualSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the service address'**
+  String get pluginMcpManualSummary;
+
+  /// No description provided for @pluginMcpConnectorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home Connector'**
+  String get pluginMcpConnectorTitle;
+
+  /// No description provided for @pluginMcpConnectorSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a published MCP service'**
+  String get pluginMcpConnectorSummary;
+
+  /// No description provided for @pluginMcpConnectionFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'The service must be reachable from this device.'**
+  String get pluginMcpConnectionFooter;
+
+  /// No description provided for @pluginMcpPublishedServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Published MCP services'**
+  String get pluginMcpPublishedServices;
+
+  /// No description provided for @pluginMcpConnectorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish an MCP service in Remote Access to use it here.'**
+  String get pluginMcpConnectorEmpty;
+
+  /// No description provided for @pluginMcpManualPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect MCP service'**
+  String get pluginMcpManualPage;
+
+  /// No description provided for @pluginMcpDetect.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect service'**
+  String get pluginMcpDetect;
+
+  /// No description provided for @pluginMcpConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm connection'**
+  String get pluginMcpConfirm;
+
+  /// No description provided for @pluginMcpEditDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit connection details'**
+  String get pluginMcpEditDetails;
+
+  /// No description provided for @pluginMcpAllowAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow AI access'**
+  String get pluginMcpAllowAi;
+
+  /// No description provided for @pluginMcpAllowAiLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage AI access in the service details after connecting.'**
+  String get pluginMcpAllowAiLater;
+
+  /// No description provided for @pluginMcpUpdateToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Update access token'**
+  String get pluginMcpUpdateToken;
+
+  /// No description provided for @pluginMcpTokenOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token (optional)'**
+  String get pluginMcpTokenOptional;
+
+  /// No description provided for @pluginVerifyAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and save'**
+  String get pluginVerifyAndSave;
+
+  /// No description provided for @pluginUsePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Use platform service'**
+  String get pluginUsePlatform;
+
+  /// No description provided for @pluginPlatformService.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform service'**
+  String get pluginPlatformService;
+
+  /// No description provided for @pluginServiceMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Service mode'**
+  String get pluginServiceMode;
+
+  /// No description provided for @pluginPlatformPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform preset'**
+  String get pluginPlatformPreset;
+
+  /// No description provided for @pluginPublicService.
+  ///
+  /// In en, this message translates to:
+  /// **'Public service'**
+  String get pluginPublicService;
+
+  /// No description provided for @pluginVoiceUploadNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording audio is sent to your configured service. The API key is stored on this device.'**
+  String get pluginVoiceUploadNotice;
+
+  /// No description provided for @pluginNfoContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Read titles, summaries, and other details from NFO files next to your media.'**
+  String get pluginNfoContents;
+
+  /// No description provided for @pluginTmdbCustomKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom API key'**
+  String get pluginTmdbCustomKey;
+
+  /// No description provided for @pluginSetAsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get pluginSetAsDefault;
+
+  /// No description provided for @pluginWhisperAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to download'**
+  String get pluginWhisperAvailable;
+
+  /// No description provided for @pluginWhisperTiny.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest, uses the least resources'**
+  String get pluginWhisperTiny;
+
+  /// No description provided for @pluginWhisperBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances speed and recognition quality'**
+  String get pluginWhisperBase;
+
+  /// No description provided for @pluginWhisperSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher recognition quality, uses more resources'**
+  String get pluginWhisperSmall;
+
+  /// No description provided for @pluginWhisperRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended starting point'**
+  String get pluginWhisperRecommended;
 
   /// No description provided for @aiTools.
   ///
@@ -231,6 +669,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Library and playback'**
   String get aiToolsLibrary;
+
+  /// No description provided for @aiToolsWebSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the web or read the content of a specific page.'**
+  String get aiToolsWebSummary;
 
   /// No description provided for @aiToolsOpen.
   ///
@@ -5169,6 +5613,12 @@ abstract class AppLocalizations {
   /// **'Refresh tools'**
   String get extRecheck;
 
+  /// No description provided for @extCheckAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Check service access'**
+  String get extCheckAccess;
+
   /// No description provided for @extConnecting.
   ///
   /// In en, this message translates to:
@@ -5238,8 +5688,32 @@ abstract class AppLocalizations {
   /// No description provided for @extOfficialKeyNotice.
   ///
   /// In en, this message translates to:
-  /// **'The key stays in memory until you quit. The test runs one Tavily search and may use your quota.'**
+  /// **'OpenPlayX keeps the API key only for the current app session. Enter it again after quitting the app. Verification runs one Tavily search and may use your account credits.'**
   String get extOfficialKeyNotice;
+
+  /// No description provided for @tavilyGetKeyStep.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Get a Tavily API key'**
+  String get tavilyGetKeyStep;
+
+  /// No description provided for @tavilyGetKeyStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to the Tavily dashboard and copy your API key.'**
+  String get tavilyGetKeyStepHint;
+
+  /// No description provided for @tavilyConnectStep.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Paste the key and connect'**
+  String get tavilyConnectStep;
+
+  /// No description provided for @tavilyConnectStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the key into the field above, then select Verify and connect.'**
+  String get tavilyConnectStepHint;
 
   /// No description provided for @extOfficialVerify.
   ///
@@ -7551,6 +8025,12 @@ abstract class AppLocalizations {
   /// **'View media details'**
   String get aiToolMediaGet;
 
+  /// No description provided for @aiToolNfoRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read NFO metadata'**
+  String get aiToolNfoRead;
+
   /// No description provided for @aiToolSearchMedia.
   ///
   /// In en, this message translates to:
@@ -8784,13 +9264,13 @@ abstract class AppLocalizations {
   /// No description provided for @tmdbCloudHint.
   ///
   /// In en, this message translates to:
-  /// **'OpenPlayX Cloud proxy: no TMDB token needed. Media titles, years, IDs, and language are sent to TMDB through OpenPlayX Cloud. Videos and local paths are never uploaded.'**
+  /// **'OpenPlayX looks up TMDB for you without an API key. Only titles, years, IDs, and language are sent.'**
   String get tmdbCloudHint;
 
   /// No description provided for @tmdbLocalHint.
   ///
   /// In en, this message translates to:
-  /// **'Direct connection to TMDB: requires your own TMDB token (stored on this device). Media titles, years, IDs, and language are sent directly from this device to TMDB servers (internet required).'**
+  /// **'Connect directly to TMDB using your own API key. The key stays on this device.'**
   String get tmdbLocalHint;
 
   /// No description provided for @voiceCloudHint.
@@ -9012,13 +9492,13 @@ abstract class AppLocalizations {
   /// No description provided for @asrPlatform.
   ///
   /// In en, this message translates to:
-  /// **'Online (free, default)'**
+  /// **'Built-in cloud recognition'**
   String get asrPlatform;
 
   /// No description provided for @asrPlatformHint.
   ///
   /// In en, this message translates to:
-  /// **'No setup needed. Audio is transcribed in the cloud and may be rate-limited at peak times.'**
+  /// **'No setup needed. Audio is uploaded to the cloud.'**
   String get asrPlatformHint;
 
   /// No description provided for @asrLocal.
@@ -9042,7 +9522,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrCustomHint.
   ///
   /// In en, this message translates to:
-  /// **'Use an OpenAI-compatible API or your own speech service.'**
+  /// **'Connect your own speech recognition service using an OpenAI-compatible API.'**
   String get asrCustomHint;
 
   /// No description provided for @asrProtocol.
@@ -10128,7 +10608,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceKeyWaiting.
   ///
   /// In en, this message translates to:
-  /// **'On a device that already syncs passwords, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code and approve.'**
+  /// **'On a device that already syncs passwords, open Sharing & Sync → Device management → Add a device. Scan this QR code and approve.'**
   String get syncSpaceKeyWaiting;
 
   /// No description provided for @syncSpaceKeyMissing.
@@ -10455,11 +10935,11 @@ abstract class AppLocalizations {
   /// **'Unlock the Space on this device, then try again.'**
   String get connectorKeyMissing;
 
-  /// No description provided for @syncCurrentDeviceRole.
+  /// No description provided for @syncCurrentAccountRole.
   ///
   /// In en, this message translates to:
-  /// **'This device’s role'**
-  String get syncCurrentDeviceRole;
+  /// **'Current account role'**
+  String get syncCurrentAccountRole;
 
   /// No description provided for @syncDeviceRoleAdmin.
   ///
@@ -10776,7 +11256,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceDevicesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Devices & watch progress'**
+  /// **'Device management'**
   String get spaceDevicesTitle;
 
   /// No description provided for @spaceMediaConnections.
@@ -10818,7 +11298,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceAccountRecovery.
   ///
   /// In en, this message translates to:
-  /// **'Account & space password'**
+  /// **'Account management'**
   String get spaceAccountRecovery;
 
   /// No description provided for @spaceThisViewingGroup.
@@ -12102,7 +12582,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceHomeDevicesHint.
   ///
   /// In en, this message translates to:
-  /// **'Add phones and TVs, and keep watch progress separate'**
+  /// **'View devices in this space'**
   String get spaceHomeDevicesHint;
 
   /// No description provided for @spaceHomeMediaHint.
@@ -12120,7 +12600,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceHomeAccountHint.
   ///
   /// In en, this message translates to:
-  /// **'Manage email, space password and recovery'**
+  /// **'Manage email and sign-in'**
   String get spaceHomeAccountHint;
 
   /// No description provided for @spaceRemotePurpose.
@@ -12384,7 +12864,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceRemoteServiceAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'Open a published MCP service in Settings → Plugins → Custom plugins to check its connection.'**
+  /// **'Open a published MCP service in Settings → Plugins → MCP extensions to check its connection.'**
   String get spaceRemoteServiceAccessHint;
 
   /// No description provided for @spaceRemoteOtherServices.
@@ -12927,59 +13407,11 @@ abstract class AppLocalizations {
   /// **'Continue with local / cached media'**
   String get syncContinueLocal;
 
-  /// No description provided for @spaceNotJoinedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sharing & Sync (Not in a Space)'**
-  String get spaceNotJoinedTitle;
-
   /// No description provided for @spaceNotJoinedStatus.
   ///
   /// In en, this message translates to:
   /// **'Not in a Space'**
   String get spaceNotJoinedStatus;
-
-  /// No description provided for @spaceHowItWorksTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How Spaces and accounts differ'**
-  String get spaceHowItWorksTitle;
-
-  /// No description provided for @spaceExplainSharedMediaTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared media library'**
-  String get spaceExplainSharedMediaTitle;
-
-  /// No description provided for @spaceExplainSharedMediaBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Devices in the same Space share the same media sources and library catalog.'**
-  String get spaceExplainSharedMediaBody;
-
-  /// No description provided for @spaceExplainWatchHistoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Watch history follows viewing groups'**
-  String get spaceExplainWatchHistoryTitle;
-
-  /// No description provided for @spaceExplainWatchHistoryBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback progress only syncs within the same viewing group, so family members do not overwrite each other\'s progress.'**
-  String get spaceExplainWatchHistoryBody;
-
-  /// No description provided for @spaceExplainAccountVsSpaceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Joining a Space is not signing in'**
-  String get spaceExplainAccountVsSpaceTitle;
-
-  /// No description provided for @spaceExplainAccountVsSpaceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This device can join a Space with a QR or pairing code without an account. Email or social sign-in is only needed to create, recover, or manage a Space.'**
-  String get spaceExplainAccountVsSpaceBody;
 
   /// No description provided for @pairingApproveAdminRequired.
   ///
@@ -13749,29 +14181,47 @@ abstract class AppLocalizations {
   /// **'Service setup required'**
   String get asrModeNeedConfig;
 
+  /// No description provided for @pluginSetupSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup steps'**
+  String get pluginSetupSteps;
+
   /// No description provided for @tmdbGoogleSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to TMDB with Google'**
+  /// **'1. Sign in to TMDB with Google'**
   String get tmdbGoogleSignIn;
 
   /// No description provided for @tmdbGoogleSignInHint.
   ///
   /// In en, this message translates to:
-  /// **'Finish signing in in your browser, then return here to request a token.'**
+  /// **'Sign in in your browser, then return here. Skip this step if you’re already signed in.'**
   String get tmdbGoogleSignInHint;
 
   /// No description provided for @tmdbRequestToken.
   ///
   /// In en, this message translates to:
-  /// **'Request a TMDB token'**
+  /// **'2. Request and copy the token'**
   String get tmdbRequestToken;
 
   /// No description provided for @tmdbRequestTokenHint.
   ///
   /// In en, this message translates to:
-  /// **'Open TMDB API Settings. After applying, copy the API Read Access Token and paste it below.'**
+  /// **'Open TMDB API Settings and copy your API Read Access Token once it’s available.'**
   String get tmdbRequestTokenHint;
+
+  /// No description provided for @tmdbPasteToken.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Paste and verify the token'**
+  String get tmdbPasteToken;
+
+  /// No description provided for @tmdbPasteTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it into the TMDB Read Access Token field above, then select Verify and save.'**
+  String get tmdbPasteTokenHint;
 
   /// No description provided for @tmdbTabCustomToken.
   ///
@@ -13784,18 +14234,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable custom token'**
   String get tmdbEnableCustomToken;
-
-  /// No description provided for @settingsAppearanceSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme & language: {theme} · {language}'**
-  String settingsAppearanceSummary(String theme, String language);
-
-  /// No description provided for @settingsAppearanceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme & language'**
-  String get settingsAppearanceHint;
 
   /// No description provided for @followSystemOrientationDescription.
   ///
@@ -14103,17 +14541,17 @@ abstract class AppLocalizations {
   /// **'Status unknown'**
   String get extStatusUnknown;
 
-  /// No description provided for @extShowRawTools.
+  /// No description provided for @aiToolsExpandDetails.
   ///
   /// In en, this message translates to:
-  /// **'Show raw tool names and descriptions'**
-  String get extShowRawTools;
+  /// **'Show advanced AI tool details'**
+  String get aiToolsExpandDetails;
 
-  /// No description provided for @extHideRawTools.
+  /// No description provided for @aiToolsCollapseDetails.
   ///
   /// In en, this message translates to:
-  /// **'Hide raw tool list'**
-  String get extHideRawTools;
+  /// **'Hide advanced AI tool details'**
+  String get aiToolsCollapseDetails;
 
   /// No description provided for @detailViewAllSeasonEpisodes.
   ///

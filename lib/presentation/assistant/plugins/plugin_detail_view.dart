@@ -29,6 +29,7 @@ class PluginDetailView extends StatefulWidget {
     this.sources,
     this.openEditor,
     this.onManageSources,
+    this.advancedOnly = false,
   });
   final PluginManager manager;
   final String pluginId;
@@ -36,6 +37,7 @@ class PluginDetailView extends StatefulWidget {
   final SourceManager? sources;
   final PluginEditorOpener? openEditor;
   final PluginSourcesOpener? onManageSources;
+  final bool advancedOnly;
 
   @override
   State<PluginDetailView> createState() => _PluginDetailViewState();
@@ -44,6 +46,9 @@ class PluginDetailView extends StatefulWidget {
 class _PluginDetailViewState extends State<PluginDetailView> {
   bool _busy = false;
   PluginManager get manager => widget.manager;
+  bool get _showsAiTools =>
+      widget.advancedOnly &&
+      (widget.pluginId == 'asr.whisper' || widget.pluginId == 'media.ffmpeg');
 
   @override
   void initState() {
@@ -98,6 +103,7 @@ class _PluginDetailViewState extends State<PluginDetailView> {
 
   Widget _overview(PluginSnapshot s) {
     final d = s.definition;
+    final showPluginDetails = !_showsAiTools;
     return SettingsSection(
       key: const ValueKey('plugin-overview'),
       title: appStrings.detailOverview,
@@ -106,7 +112,7 @@ class _PluginDetailViewState extends State<PluginDetailView> {
           leading: PluginLeadingIcon(d, size: 36),
           title: d.name,
           description: d.summary,
-          control: PluginStatusBadges(snapshot: s),
+          control: showPluginDetails ? PluginStatusBadges(snapshot: s) : null,
         ),
         if (!s.available)
           SettingsRow(
@@ -115,16 +121,17 @@ class _PluginDetailViewState extends State<PluginDetailView> {
           ),
         if (d.toggleNote != null)
           SettingsRow(title: appStrings.plgSwitch, description: d.toggleNote),
-        SettingsRow(
-          title: appStrings.plgLocation,
-          description: switch (d.location) {
-            ExecutionLocation.device => appStrings.plgLocationDevice,
-            ExecutionLocation.network => appStrings.plgLocationNetwork,
-            ExecutionLocation.selfHosted => appStrings.plgLocationSelfHosted,
-            ExecutionLocation.cloudApi => appStrings.plgLocationCloudApi,
-          },
-        ),
-        if (d.dependsOn.isNotEmpty)
+        if (showPluginDetails)
+          SettingsRow(
+            title: appStrings.plgLocation,
+            description: switch (d.location) {
+              ExecutionLocation.device => appStrings.plgLocationDevice,
+              ExecutionLocation.network => appStrings.plgLocationNetwork,
+              ExecutionLocation.selfHosted => appStrings.plgLocationSelfHosted,
+              ExecutionLocation.cloudApi => appStrings.plgLocationCloudApi,
+            },
+          ),
+        if (showPluginDetails && d.dependsOn.isNotEmpty)
           SettingsRow(
             title: appStrings.plgDependencies,
             description: [
@@ -166,6 +173,23 @@ class _PluginDetailViewState extends State<PluginDetailView> {
             ].join(' · '),
           ),
       ],
+    );
+  }
+
+  Widget _aiToolsSection(PluginSnapshot s, {bool collapsible = false}) {
+    final names = s.definition.capabilities
+        .expand((capability) => capability.aiToolNames)
+        .toSet();
+    final methods =
+        widget.toolRegistry?.available
+            .where((tool) => names.contains(tool.name))
+            .toList() ??
+        [];
+    return AiToolMethodsSection(
+      key: ValueKey(s.id),
+      title: appStrings.aiTools,
+      methods: methods,
+      collapsible: collapsible,
     );
   }
 
@@ -322,13 +346,32 @@ class _PluginDetailViewState extends State<PluginDetailView> {
     if (s == null) {
       return const Center(child: CircularProgressIndicator());
     }
+    if (s.id == 'metadata.nfo' && !widget.advancedOnly) {
+      return SettingsListView(
+        children: [
+          SettingsSection(
+            title: appStrings.pluginSupportedCapabilities,
+            children: [
+              SettingsRow(
+                title: appStrings.pluginMetadataExtraction,
+                description: appStrings.pluginNfoContents,
+              ),
+            ],
+          ),
+          _aiToolsSection(s, collapsible: true),
+        ],
+      );
+    }
     return SettingsListView(
       children: [
         _overview(s),
-        _capabilitiesSection(s),
-        _instancesSection(s),
-        if (s.definition.capability('source.write') != null) _writeSection(s),
-        _runtimeSection(s),
+        if (_showsAiTools) _aiToolsSection(s),
+        if (!widget.advancedOnly) ...[
+          _capabilitiesSection(s),
+          _instancesSection(s),
+          if (s.definition.capability('source.write') != null) _writeSection(s),
+        ],
+        if (!_showsAiTools) _runtimeSection(s),
       ],
     );
   }

@@ -12,6 +12,7 @@ import 'pairing_scan_page.dart';
 import 'platform_login_page.dart';
 import 'pairing_setup_content.dart';
 import 'space_device_review_page.dart';
+import 'sync_coverage_page.dart';
 
 import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/social_sign_in.dart';
@@ -195,8 +196,7 @@ class _SyncSpaceSetupPageState extends State<SyncSpaceSetupPage> {
 
 /// The ways into a space, easiest first: create one, join one this person
 /// already has (another device approves, or the recovery key), or use an
-/// email account. [confirm] runs once before the first action so the user
-/// agrees to what syncing uploads.
+/// email account.
 class SyncSpaceSetupOptions extends StatefulWidget {
   const SyncSpaceSetupOptions({
     super.key,
@@ -205,14 +205,12 @@ class SyncSpaceSetupOptions extends StatefulWidget {
     required this.onConnected,
     this.registerWithEmail,
     this.socialLogin,
-    this.confirm,
     this.onActiveChanged,
   });
   final SpaceModel space;
   final Future<bool> Function() loginWithEmail;
   final Future<bool> Function()? registerWithEmail;
   final Future<bool> Function(SocialProvider)? socialLogin;
-  final Future<bool> Function()? confirm;
 
   /// True while an action runs. A host that swaps this widget out once the
   /// space exists must keep it until false, so the recovery key still shows.
@@ -223,22 +221,13 @@ class SyncSpaceSetupOptions extends StatefulWidget {
 }
 
 class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
-  bool _busy = false, _confirmed = false;
+  bool _busy = false;
   String? _stage, _createdKey, _error;
   Future<void> _run(
     Future<bool> Function() action, {
     bool social = false,
   }) async {
     if (_busy) return;
-    if (!_confirmed && widget.confirm != null) {
-      setState(() => _busy = true);
-      try {
-        _confirmed = await widget.confirm!();
-      } finally {
-        if (mounted) setState(() => _busy = false);
-      }
-      if (!_confirmed || !mounted) return;
-    }
     setState(() {
       _busy = true;
       _error = null;
@@ -319,7 +308,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
     final links = <String, VoidCallback?>{
       'space-email-login': widget.loginWithEmail,
       'space-email-register': widget.registerWithEmail,
-      'space-enable-consent': widget.confirm,
       'space-create-password': () => collectSpacePassword(context),
       'space-join': () => _join(snapshotPreview: true),
       'space-recover': _recover,
@@ -414,8 +402,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             SettingsRow(
               title: l.syncSpaceCreate,
               icon: Icons.auto_awesome_outlined,
-              accent: true,
-              control: FilledButton(
+              control: OutlinedButton(
                 key: const ValueKey('sync-space-create'),
                 onPressed: _busy ? null : () => _run(_create),
                 child: Text(l.syncSpaceCreateAction),
@@ -427,11 +414,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
           snapshotId: 'space-setup-details',
           tilePadding: EdgeInsets.zero,
           title: Text(l.flowDetails),
-          children: [
-            Text(l.syncSpaceCreateHint),
-            const SizedBox(height: 12),
-            Text(l.syncSpaceJoinHint),
-          ],
+          children: const [SyncCoverageEntry()],
         ),
       ],
     );

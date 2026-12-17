@@ -97,9 +97,7 @@ class AsrBackendRegistry {
           'id': 'embedded',
           'kind': 'embedded',
           'name': 'On device',
-          'model_id': Platform.operatingSystem == 'tvos'
-              ? 'whisper-tiny-multilingual'
-              : 'whisper-base-multilingual',
+          'model_id': recommendedLocalModelId,
           'language': 'auto',
           'allow_insecure_http': false,
           'created': DateTime.now().millisecondsSinceEpoch,
@@ -108,6 +106,11 @@ class AsrBackendRegistry {
       ]);
     }
   }
+
+  static String get recommendedLocalModelId =>
+      Platform.operatingSystem == 'tvos'
+      ? 'whisper-tiny-multilingual'
+      : 'whisper-base-multilingual';
 
   static AsrBackendConfig get platform => AsrBackendConfig(
     id: 'platform',
@@ -252,6 +255,20 @@ class AsrBackendRegistry {
     return get(c.id)!;
   }
 
+  /// Commits the verified service, credential and default in one transaction.
+  void saveAsDefault(AsrBackendConfig config, {String token = ''}) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      final saved = save(config);
+      if (token.trim().isNotEmpty) setToken(saved.id, token);
+      selectDefault(saved.id);
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
   /// The access token saved on backend [id].
   String? token(String id) =>
       _documents().where((d) => d['id'] == id).firstOrNull?['token'] as String?;
@@ -293,23 +310,43 @@ class AsrBackendRegistry {
   SpeechRecognitionModelCapability backend(String id) {
     final c = get(id);
     if (c == null) throw const AsrBackendException('backend_not_configured');
-    if (backendFactory != null) return backendFactory!(c);
-    if (c.kind == 'platform' || c.protocol == 'openai') {
+    return _backend(
+      c,
+      modelId: () => get(id)?.modelId ?? c.modelId,
+      token: () => credential(get(id) ?? c),
+    );
+  }
+
+  /// Captures the service, model and credential for a running task.
+  SpeechRecognitionModelCapability backendForRun(AsrBackendConfig config) {
+    final token = config.kind == 'http' ? credential(config) : null;
+    return _backend(
+      config,
+      modelId: () => config.modelId,
+      token: () async => await token,
+    );
+  }
+
+  SpeechRecognitionModelCapability _backend(
+    AsrBackendConfig config, {
+    required String Function() modelId,
+    required Future<String?> Function() token,
+  }) {
+    if (backendFactory case final factory?) return factory(config);
+    if (config.kind == 'platform' || config.protocol == 'openai') {
       return OpenAiAsrBackend(
-        config: c,
-        token: () => c.kind == 'platform'
-            ? Future.value(null)
-            : credential(get(id) ?? c),
+        config: config,
+        token: config.kind == 'platform' ? () async => null : token,
       );
     }
-    return switch (c.kind) {
+    return switch (config.kind) {
       'embedded' => EmbeddedWhisperBackend(
         store: models,
         engine: embeddedEngine,
-        modelId: () => get(id)?.modelId ?? c.modelId,
-        instanceId: id,
+        modelId: modelId,
+        instanceId: config.id,
       ),
-      _ => HttpAsrBackend(config: c, token: () => credential(get(id) ?? c)),
+      _ => HttpAsrBackend(config: config, token: token),
     };
   }
 }

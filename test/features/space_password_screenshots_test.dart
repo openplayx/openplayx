@@ -567,9 +567,9 @@ void main() {
       await tapKey('space-password-skip');
       expect(model.backup, isFalse);
       await shot('13-skipped-home');
-      await mount(home(SpaceSettingsSection.account), push: false);
+      await mount(home(), push: false);
       expect(find.text('未开启密码同步'), findsOneWidget);
-      await shot('14-account-password-status');
+      await shot('14-space-password-status');
       await tapText('空间密码');
       await shot('15-set-password-later');
 
@@ -631,9 +631,9 @@ void main() {
       await enter('space-password-confirm', 'ChangedSpacePass2026');
       await tapKey('space-password-submit');
       await shot('27-change-completed', dismissToast: false);
-      await mount(home(SpaceSettingsSection.account), push: false);
+      await mount(home(), push: false);
       expect(find.text('已开启密码同步'), findsOneWidget);
-      await shot('28-account-sync-enabled');
+      await shot('28-space-password-sync-enabled');
 
       model.joined = false;
       model.linked = false;
@@ -747,7 +747,7 @@ void main() {
           serviceId: external.id,
         ),
       );
-      await tapKey('external-recheck');
+      await tapKey('external-check-access');
       await shot('35-service-needs-local-token');
       await tapKey('external-local-token');
       await shot('36-enter-local-token');

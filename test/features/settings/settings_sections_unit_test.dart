@@ -64,12 +64,9 @@ void main() {
     final library = LibraryService(sqlite3.openInMemory());
     addTearDown(library.close);
 
-    await tester.pumpWidget(_host(TmdbSettingsSection(library: library)));
+    await tester.pumpWidget(_host(TmdbSettingsSection(library: library, verifyToken: (_) async {})));
     await tester.pumpAndSettle();
 
-    // Switch to local TMDB tab, configure token, enable local mode, forget token, switch back to cloud.
-    await tester.tap(find.byKey(const ValueKey('tmdb-tab-local')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
     await tester.pumpAndSettle();
     final input = find.byKey(const ValueKey('tmdb-token'));
@@ -78,26 +75,21 @@ void main() {
       'test-tmdb-token',
     );
     await tester.pump();
-    final save = find.text('Save');
-    await tester.tap(save.last);
+    await tester.tap(find.byKey(const ValueKey('tmdb-save')));
+    await tester.pumpAndSettle();
+    expect(library.metadata.setting('tmdbMode'), 'local');
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('tmdb-enable-mode')));
-    await tester.pumpAndSettle();
-
-    // Re-open configure and forget token
     await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
     await tester.pumpAndSettle();
     final forget = find.byKey(const ValueKey('tmdb-forget'));
-    if (forget.evaluate().isNotEmpty) {
-      await tester.tap(forget);
-      await tester.pumpAndSettle();
-    }
+    await tester.ensureVisible(forget);
+    await tester.tap(forget);
+    await tester.pumpAndSettle();
+    expect(library.metadata.setting('tmdbToken'), isEmpty);
+    expect(library.metadata.setting('tmdbMode'), 'cloud');
 
-    await tester.tap(find.byKey(const ValueKey('tmdb-tab-cloud')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tmdb-enable-mode')));
-    await tester.pumpAndSettle();
   });
 
   testWidgets('AsrSettingsSection renders models, selection and removal', (

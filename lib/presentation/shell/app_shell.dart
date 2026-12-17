@@ -384,7 +384,23 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// Open model configuration in the Settings branch, including from chat.
   Future<void> _modelSettings() async {
     if (_assistantStore == null || (_assistant?.busy ?? false)) return;
-    await _openPluginGroup(PluginGroup.model);
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    final settings = AppDestination.settings.index;
+    _select(settings);
+    final navigator = _branches[settings].currentState!;
+    navigator.popUntil((r) => r.isFirst);
+    await navigator.push<void>(
+      assistantServiceSettingsRoute(
+        library: _library,
+        plugins: _plugins,
+        onOpenGroup: (group) => navigator.push<void>(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'PluginGroupPage'),
+            builder: (_) => _pluginGroupPage(group),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openSourcesTab() async {
@@ -394,25 +410,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _branches[sourcesIndex].currentState?.popUntil((r) => r.isFirst);
   }
 
-  Future<void> _openPluginGroup(PluginGroup group) async {
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    final settings = AppDestination.settings.index;
-    _select(settings);
-    final navigator = _branches[settings].currentState!;
-    navigator.popUntil((r) => r.isFirst);
-    await navigator.push<void>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'PluginGroupPage'),
-        builder: (_) => _pluginGroupPage(group),
-      ),
-    );
-  }
-
   Future<void> _openAiTools(BuildContext chatContext) async {
     final module = _assistantModule;
     final chat = _chat;
-    final catalog = _plugins?.catalog;
-    if (module == null || chat == null || catalog == null) return;
+    final plugins = _plugins;
+    final library = _library;
+    if (module == null || chat == null || plugins == null || library == null) {
+      return;
+    }
     final navigator = Navigator.of(chatContext);
     final chatRoute = ModalRoute.of(chatContext);
 
@@ -429,9 +434,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       MaterialPageRoute(
         settings: const RouteSettings(name: 'AiToolsPage'),
         builder: (_) => AiToolsPage(
-          catalog: catalog,
+          catalog: plugins.catalog,
           external: module.externalTools,
           openPlugin: _pluginGroupPage,
+          openSubtitleSettings: (_) => SubtitleRecognitionSettingsPage(
+            library: library,
+            plugins: plugins,
+            toolRegistry: module.externalTools.registry,
+          ),
           openLibrarySearch: (context) => _openLibrarySearch(
             navigator: Navigator.of(context),
             onPlay: playFromTool,
@@ -1008,6 +1018,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     plugins: _plugins,
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
+    openMediaSources: _openSourcesTab,
     toolRegistry: _assistant?.gateway.registry,
     externalServices: _assistantModule?.externalTools.services,
     externalServiceDestination: (item) {
@@ -1021,6 +1032,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           body: ExternalServiceDetailView(
             setup: setup,
             serviceId: serviceId,
+            externalTools: _assistantModule?.externalTools,
             onRemoved: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();

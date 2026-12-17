@@ -120,16 +120,9 @@ class ExternalServiceSetup {
 
   Future<ExternalServiceProbe> probe(String rawUrl, String token) async {
     final base = normalize(rawUrl);
-    final secret = token.trim();
-    if (secret.isEmpty) {
-      throw ExternalServiceException(
-        appStrings.errExtTokenRequired,
-        code: 'token_missing',
-      );
-    }
     return _probe(base, [
       for (final p in _paths) base.replace(path: p),
-    ], secret);
+    ], token.trim());
   }
 
   /// A Connector MCP server, through its Relay route.
@@ -266,6 +259,12 @@ class ExternalServiceSetup {
         client.close();
       }
     }
+    if (rejected && secret.isEmpty) {
+      throw ExternalServiceException(
+        appStrings.errExtTokenRequired,
+        code: 'token_missing',
+      );
+    }
     throw ExternalServiceException(
       rejected ? appStrings.errExtTokenInvalid : appStrings.errExtNoMcp,
       code: rejected ? 'unauthorized' : 'incompatible',
@@ -278,6 +277,7 @@ class ExternalServiceSetup {
     ExternalServiceProbe probe,
     String token, {
     String? name,
+    bool allowAiOnInsert = true,
   }) async {
     if (!registry.loaded) await registry.load();
     final existing = registry.byBaseUrl(probe.baseUrl);
@@ -300,6 +300,7 @@ class ExternalServiceSetup {
       available: true,
       checkedAt: DateTime.now(),
       lastErrorCode: null,
+      aiEnabled: existing?.aiEnabled ?? allowAiOnInsert,
     );
     await registry.save(service, token: token);
     return service;

@@ -9,7 +9,11 @@ import 'package:sqlite3/sqlite3.dart';
 
 /// A tiny MCP server: [path] answers JSON-RPC as [name]; every other path
 /// behaves like a WebUI that refuses unauthenticated requests.
-Future<HttpServer> fakeMcp(String path, String name) async {
+Future<HttpServer> fakeMcp(
+  String path,
+  String name, {
+  bool needsToken = true,
+}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((req) async {
     final res = req.response;
@@ -19,7 +23,7 @@ Future<HttpServer> fakeMcp(String path, String name) async {
       await res.close();
       return;
     }
-    if (req.headers.value('authorization') != 'Bearer good') {
+    if (needsToken && req.headers.value('authorization') != 'Bearer good') {
       res.statusCode = 401;
       await res.close();
       return;
@@ -68,11 +72,18 @@ void main() {
     expect(probe.endpoint, '$url/mcp');
     expect(probe.title, 'Fake openplayx-torrent-search');
     expect(probe.tools, ['search', 'get_details']);
-    final saved = await setup.save(probe, 'good', name: '家里搜索');
+    final saved = await setup.save(
+      probe,
+      'good',
+      name: '家里搜索',
+      allowAiOnInsert: false,
+    );
+    expect(registry.allowsAi(saved.id), isFalse);
     expect(registry.services.single.name, '家里搜索');
     expect(registry.services.single.available, isTrue);
     expect(await registry.token(saved.id), 'good');
-    // The same address again updates instead of duplicating.
+    registry.setAiEnabled(saved.id, true);
+    // Reconnecting preserves the existing service and its AI permission.
     await setup.save(probe, 'good');
     expect(registry.services, hasLength(1));
     expect(registry.services.single.name, '家里搜索');
@@ -80,6 +91,17 @@ void main() {
     final reloaded = ExternalServiceRegistry(db: db);
     await reloaded.load();
     expect(reloaded.services.single.tools, ['search', 'get_details']);
+    expect(reloaded.allowsAi(saved.id), isTrue);
+  });
+
+  test('detects and rechecks a service that needs no access token', () async {
+    final server = await fakeMcp('/mcp', 'public', needsToken: false);
+    addTearDown(() => server.close(force: true));
+    final probe = await setup.probe('http://127.0.0.1:${server.port}', '');
+    final saved = await setup.save(probe, '', allowAiOnInsert: false);
+    await setup.recheck(saved);
+    expect(registry.get(saved.id)?.available, isTrue);
+    expect(registry.allowsAi(saved.id), isFalse);
   });
 
   test('finds /api/mcp despite a WebUI refusing /mcp; unknown services are '

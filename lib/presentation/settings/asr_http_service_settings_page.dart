@@ -21,10 +21,14 @@ class AsrHttpServiceSettingsPage extends StatefulWidget {
     required this.registry,
     this.existing,
     this.testConnection,
+    this.verifyBeforeSave = false,
+    this.allowAddService = false,
   });
 
   final AsrBackendRegistry registry;
   final AsrBackendConfig? existing;
+  final bool verifyBeforeSave;
+  final bool allowAddService;
 
   /// Optional test hook overriding the real HTTP probe.
   final Future<AsrBackendStatus> Function(
@@ -55,6 +59,7 @@ class _AsrHttpServiceSettingsPageState
   late bool _insecure = widget.existing?.allowInsecureHttp ?? false;
   late String _protocol = widget.existing?.protocol ?? 'openai';
   bool _testing = false;
+  bool _showAdvanced = false;
   FormStatus? _status;
 
   @override
@@ -129,7 +134,7 @@ class _AsrHttpServiceSettingsPageState
         _ => l.asrServiceTestFailed,
       };
 
-  Future<void> _test() async {
+  Future<void> _test({bool save = false}) async {
     if (_testing) return;
     final l = AppLocalizations.of(context);
     final (draft, error) = _validateDraft(l);
@@ -143,15 +148,16 @@ class _AsrHttpServiceSettingsPageState
     });
     try {
       final existing = widget.existing;
-      final secret = _token.edited.isNotEmpty
-          ? _token.edited
+      final edited = _token.edited;
+      final secret = edited.isNotEmpty
+          ? edited
           : existing == null
           ? null
           : await widget.registry.credential(existing);
       final AsrBackendStatus result;
       if (widget.testConnection != null) {
         result = await widget.testConnection!(draft, secret);
-      } else if (_protocol == 'openplayx') {
+      } else if (draft.protocol == 'openplayx') {
         result = await HttpAsrBackend(
           config: draft,
           token: () async => secret,
@@ -163,6 +169,12 @@ class _AsrHttpServiceSettingsPageState
         ).probe();
       }
       if (!mounted) return;
+      if (save && result.available) {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+        widget.registry.saveAsDefault(draft, token: edited);
+        Navigator.of(context).pop(true);
+        return;
+      }
       setState(() {
         _status = result.available
             ? FormStatus.result(l.asrServiceTestOk, failed: false)
@@ -184,11 +196,7 @@ class _AsrHttpServiceSettingsPageState
       return;
     }
     try {
-      final saved = widget.registry.save(draft);
-      widget.registry.selectDefault(saved.id);
-      if (_token.edited.isNotEmpty) {
-        widget.registry.setToken(saved.id, _token.edited);
-      }
+      widget.registry.saveAsDefault(draft, token: _token.edited);
       Navigator.of(context).pop(true);
     } on FormatException catch (e) {
       setState(
@@ -208,16 +216,19 @@ class _AsrHttpServiceSettingsPageState
     if (mounted) Navigator.of(context).pop(true);
   }
 
-  Widget _field(String title, Widget input, {bool requiredField = false}) =>
-      SettingsRow(
-        title: requiredField ? '$title *' : title,
-        stacked: true,
-        control: input,
-      );
+  Widget _field(String title, Widget input, {bool requiredField = false}) {
+    final label = requiredField ? '$title *' : title;
+    return widget.verifyBeforeSave
+        ? SettingsFieldRow.form(title: label, field: input)
+        : SettingsRow(title: label, stacked: true, control: input);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final section = widget.verifyBeforeSave
+        ? SettingsSection.form
+        : SettingsSection.new;
     final isOpenAi = _protocol == 'openai';
     return AppPage(
       showAssistant: false,
@@ -225,56 +236,9 @@ class _AsrHttpServiceSettingsPageState
       title: Text(widget.existing == null ? l.asrAddService : l.asrEditService),
       body: SettingsListView(
         children: [
-          SettingsSection(
+          section(
             footer: l.asrServicePrivacy,
             children: [
-              SettingsRow(
-                title: l.asrProtocol,
-                description: isOpenAi
-                    ? l.asrProtocolOpenAiHint
-                    : l.asrProtocolOpenPlayXHint,
-                control: ListenableBuilder(
-                  listenable: _protocolMenu,
-                  builder: (_, child) => MenuBackScope(
-                    open: _protocolMenu.isOpen,
-                    onClose: _protocolMenu.hide,
-                    child: child!,
-                  ),
-                  child: ShadSelect<String>(
-                    key: const ValueKey('asr-protocol-select'),
-                    popoverController: _protocolMenu,
-                    initialValue: _protocol,
-                    enabled: !_testing,
-                    options: [
-                      ShadOption(
-                        value: 'openai',
-                        child: Text(l.asrOpenAiCompatible),
-                      ),
-                      const ShadOption(
-                        value: 'openplayx',
-                        child: Text('OpenPlayX ASR'),
-                      ),
-                    ],
-                    selectedOptionBuilder: (_, value) => Text(
-                      value == 'openai'
-                          ? l.asrOpenAiCompatible
-                          : 'OpenPlayX ASR',
-                    ),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _protocol = value;
-                          _status = null;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
-              _field(
-                l.asrServiceName,
-                SettingsTextInput(controller: _name, enabled: !_testing),
-              ),
               _field(
                 l.asrServiceUrl,
                 SettingsTextInput(
@@ -289,6 +253,15 @@ class _AsrHttpServiceSettingsPageState
                 requiredField: true,
               ),
               _field(
+                l.asrModel,
+                SettingsTextInput(
+                  key: const ValueKey('asr-service-model'),
+                  controller: _model,
+                  enabled: !_testing,
+                ),
+                requiredField: true,
+              ),
+              _field(
                 l.asrServiceToken,
                 SecretInput(
                   key: const ValueKey('asr-service-token'),
@@ -299,36 +272,91 @@ class _AsrHttpServiceSettingsPageState
                       : l.metadataTokenStatusSaved,
                 ),
               ),
-              _field(
-                l.asrModel,
-                SettingsTextInput(
-                  key: const ValueKey('asr-service-model'),
-                  controller: _model,
-                  enabled: !_testing,
+            ],
+          ),
+          SettingsSection(
+            children: [
+              if (widget.verifyBeforeSave)
+                SettingsRow(
+                  key: const ValueKey('asr-service-advanced'),
+                  title: l.pluginAdvancedInfo,
+                  control: Icon(
+                    _showAdvanced ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  onTap: _testing
+                      ? null
+                      : () => setState(() => _showAdvanced = !_showAdvanced),
                 ),
-                requiredField: true,
-              ),
-              _field(
-                l.asrLanguage,
-                SettingsTextInput(
-                  key: const ValueKey('asr-service-language'),
-                  controller: _language,
-                  enabled: !_testing,
+              if (_showAdvanced || !widget.verifyBeforeSave) ...[
+                SettingsRow(
+                  title: l.asrProtocol,
+                  description: isOpenAi
+                      ? l.asrProtocolOpenAiHint
+                      : l.asrProtocolOpenPlayXHint,
+                  control: ListenableBuilder(
+                    listenable: _protocolMenu,
+                    builder: (_, child) => MenuBackScope(
+                      open: _protocolMenu.isOpen,
+                      onClose: _protocolMenu.hide,
+                      child: child!,
+                    ),
+                    child: ShadSelect<String>(
+                      key: const ValueKey('asr-protocol-select'),
+                      popoverController: _protocolMenu,
+                      initialValue: _protocol,
+                      enabled: !_testing,
+                      options: [
+                        ShadOption(
+                          value: 'openai',
+                          child: Text(l.asrOpenAiCompatible),
+                        ),
+                        const ShadOption(
+                          value: 'openplayx',
+                          child: Text('OpenPlayX ASR'),
+                        ),
+                      ],
+                      selectedOptionBuilder: (_, value) => Text(
+                        value == 'openai'
+                            ? l.asrOpenAiCompatible
+                            : 'OpenPlayX ASR',
+                      ),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _protocol = value;
+                            _status = null;
+                          });
+                        }
+                      },
+                    ),
+                  ),
                 ),
-              ),
-              SettingsRow(
-                title: l.asrAllowHttp,
-                description: l.asrAllowHttpHint,
-                control: ShadSwitch(
-                  key: const ValueKey('asr-allow-http'),
-                  value: _insecure,
-                  enabled: !_testing,
-                  onChanged: (value) => setState(() {
-                    _insecure = value;
-                    _status = null;
-                  }),
+                _field(
+                  l.asrServiceName,
+                  SettingsTextInput(controller: _name, enabled: !_testing),
                 ),
-              ),
+                _field(
+                  l.asrLanguage,
+                  SettingsTextInput(
+                    key: const ValueKey('asr-service-language'),
+                    controller: _language,
+                    enabled: !_testing,
+                  ),
+                ),
+                SettingsRow(
+                  title: l.asrAllowHttp,
+                  description: l.asrAllowHttpHint,
+                  control: ShadSwitch(
+                    key: const ValueKey('asr-allow-http'),
+                    value: _insecure,
+                    enabled: !_testing,
+                    onChanged: (value) => setState(() {
+                      _insecure = value;
+                      _status = null;
+                    }),
+                  ),
+                ),
+              ],
             ],
           ),
           FormActions([
@@ -337,16 +365,45 @@ class _AsrHttpServiceSettingsPageState
                 l.asrRemoveService,
                 _testing ? null : _remove,
               ),
-            FormAction(
-              l.aiTestConnection,
-              _testing ? null : _test,
-              key: const ValueKey('asr-service-test'),
-            ),
+            if (!widget.verifyBeforeSave)
+              FormAction(
+                l.aiTestConnection,
+                _testing ? null : _test,
+                key: const ValueKey('asr-service-test'),
+              ),
             FormAction.primary(
-              l.save,
-              _testing ? null : _save,
+              widget.verifyBeforeSave ? l.pluginVerifyAndSave : l.save,
+              _testing
+                  ? null
+                  : widget.verifyBeforeSave
+                  ? () => _test(save: true)
+                  : _save,
               key: const ValueKey('asr-service-save'),
             ),
+            if (widget.allowAddService)
+              FormAction(
+                l.asrAddService,
+                _testing
+                    ? null
+                    : () async {
+                        final added = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => AsrHttpServiceSettingsPage(
+                              registry: widget.registry,
+                              verifyBeforeSave: true,
+                              testConnection: widget.testConnection,
+                            ),
+                          ),
+                        );
+                        if (added == true && context.mounted)
+                          Navigator.of(context).pop(true);
+                      },
+              ),
+            if (widget.verifyBeforeSave)
+              FormAction(
+                l.cancel,
+                _testing ? null : () => Navigator.of(context).pop(),
+              ),
           ], status: _status),
         ],
       ),

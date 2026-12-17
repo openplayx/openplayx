@@ -363,7 +363,7 @@ void main() {
       addTearDown(() => HttpOverrides.global = previousOverrides);
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
-      server.listen((request) {
+      server.listen((request) async {
         if (request.uri.path == '/drive/v3/about') {
           expect(
             request.uri.queryParameters['fields'],
@@ -379,8 +379,7 @@ void main() {
                   'emailAddress': 'alice@gmail.com',
                 },
               }),
-            )
-            ..close();
+            );
         } else if (request.uri.path == '/drive/v3/files/root') {
           request.response
             ..headers.contentType = ContentType.json
@@ -390,8 +389,7 @@ void main() {
                 'name': 'My Drive',
                 'mimeType': GoogleDriveSource.folderType,
               }),
-            )
-            ..close();
+            );
         } else if (request.uri.path == '/v1.0/me/drive') {
           request.response
             ..headers.contentType = ContentType.json
@@ -403,19 +401,17 @@ void main() {
                   'user': {'displayName': 'Bob Microsoft'},
                 },
               }),
-            )
-            ..close();
+            );
         } else if (request.uri.path == '/v1.0/drives/drive-1/root') {
           request.response
             ..headers.contentType = ContentType.json
-            ..write(jsonEncode({'id': 'root-od', 'name': 'root'}))
-            ..close();
+            ..write(jsonEncode({'id': 'root-od', 'name': 'root'}));
         } else if (request.uri.path == '/2/users/get_current_account') {
           request.response
             ..statusCode = 400
-            ..write('missing_scope')
-            ..close();
+            ..write('missing_scope');
         }
+        await request.response.close();
       });
 
       final base = Uri.parse('http://127.0.0.1:${server.port}');
@@ -639,12 +635,10 @@ void main() {
       var mode = 'username';
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
-      server.listen((request) {
+      server.listen((request) async {
         if (request.uri.path == '/api/v2/user') {
           if (mode == 'error') {
-            request.response
-              ..statusCode = 500
-              ..close();
+            request.response.statusCode = 500;
           } else {
             request.response
               ..headers.contentType = ContentType.json
@@ -654,9 +648,9 @@ void main() {
                       ? {'username': 'alice_plex', 'email': 'alice@plex.tv'}
                       : {'email': 'fallback@plex.tv'},
                 ),
-              )
-              ..close();
+              );
           }
+          await request.response.close();
         }
       });
 

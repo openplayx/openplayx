@@ -38,9 +38,14 @@ class ModelConfigResult {
 
 /// Platform defaults or a custom API, with connection testing and save.
 class ModelConfigController extends ChangeNotifier {
-  ModelConfigController({required this.store, this.onSaved, this.probe}) {
+  ModelConfigController({
+    required this.store,
+    this.onSaved,
+    this.probe,
+    bool startOnCustom = false,
+  }) {
     _saved = store.loadConfig();
-    _usePlatform = _saved.usePlatform;
+    _usePlatform = !startOnCustom && _saved.usePlatform;
     // Keep the user's custom configuration when switching service modes.
     endpoint.text = _saved.hasKey ? _saved.endpoint : '';
     model.text = _saved.hasKey ? _saved.model : '';
@@ -134,6 +139,7 @@ class ModelConfigController extends ChangeNotifier {
     ModelConfigTask task,
     Future<void> Function() action,
   ) async {
+    if (busy) return false;
     _task = task;
     _result = null;
     _notify();
@@ -157,20 +163,22 @@ class ModelConfigController extends ChangeNotifier {
     return false;
   }
 
-  /// A plain reply must work; tool calls are optional.
-  Future<void> test() => _run(ModelConfigTask.testing, () async {
-    final draft = _draft..validate();
+  Future<String> _draftSecret() async {
+    final candidate = key.text.trim();
     final secret = _usePlatform
         ? 'platform'
-        : key.text.trim().isNotEmpty
-        ? key.text.trim()
+        : candidate.isNotEmpty
+        ? candidate
         : await store.key(_saved);
     if (secret.isEmpty) throw const ModelFailure('missingKey');
+    return secret;
+  }
+
+  /// A plain reply must work. Tool support is recorded separately.
+  Future<void> _verify(AssistantConfig draft, String secret) async {
     if (probe != null) {
       final probed = await probe!(draft, secret);
-      if (!probed.replies) {
-        throw const ModelFailure('protocolMismatch');
-      }
+      if (!probed.replies) throw const ModelFailure('protocolMismatch');
       _tools = probed.tools;
     } else {
       final candidate = LangChainModel(
@@ -184,6 +192,11 @@ class ModelConfigController extends ChangeNotifier {
       }
       _tools = await ModelProbe.callsTools(candidate);
     }
+  }
+
+  Future<void> test() => _run(ModelConfigTask.testing, () async {
+    final draft = _draft..validate();
+    await _verify(draft, await _draftSecret());
     _result = ModelConfigResult(
       _tools
           ? ModelConfigOutcome.connectionOk
@@ -191,18 +204,34 @@ class ModelConfigController extends ChangeNotifier {
     );
   });
 
-  /// Saves the settings; true when saved (the view confirms it).
-  Future<bool> save() => _run(ModelConfigTask.saving, () async {
-    final draft = _draft..validate();
-    if (!_usePlatform && key.text.trim().isEmpty && !_saved.hasKey) {
-      throw const ModelFailure('missingKey');
-    }
-    await store.saveConfig(draft, key.text.trim());
-    key.markSaved();
+  Future<void> _persist(AssistantConfig config, String secret) async {
+    await store.saveConfig(config, secret);
+    if (!_disposed && secret.isNotEmpty) key.markSaved();
     _saved = store.loadConfig();
     _result = const ModelConfigResult(ModelConfigOutcome.saved);
     await onSaved?.call();
-  });
+  }
+
+  /// Validates a custom draft before replacing the active configuration.
+  Future<bool> save({bool verify = false, bool Function()? active}) =>
+      _run(verify ? ModelConfigTask.testing : ModelConfigTask.saving, () async {
+        final draft = _draft..validate();
+        final editedSecret = key.text.trim();
+        if (verify || !draft.usePlatform) {
+          final secret = await _draftSecret();
+          if (verify) await _verify(draft, secret);
+        }
+        if (_disposed || active?.call() == false) {
+          throw const ModelFailure('cancelled');
+        }
+        final checked = verify
+            ? AssistantConfig.fromJson({
+                ...draft.toJson(),
+                'toolsSupported': draft.usePlatform || _tools,
+              })
+            : draft;
+        await _persist(checked, editedSecret);
+      });
 
   @override
   void dispose() {

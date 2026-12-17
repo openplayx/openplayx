@@ -29,6 +29,7 @@ void main() {
   late MediaProcessingService media;
   late FakeAsrBackend fakeBackend;
   late AsrBackendRegistry registry;
+  late List<String> startedModels;
   late SubtitleGenerationService service;
 
   setUp(() {
@@ -43,10 +44,14 @@ void main() {
       processor: processor,
     );
     fakeBackend = FakeAsrBackend();
+    startedModels = [];
     registry = AsrBackendRegistry(
       db: library.configuration,
       models: AsrModelStore(Future.value(Directory('${tmp.path}/models'))),
-      backendFactory: (_) => fakeBackend,
+      backendFactory: (config) {
+        startedModels.add(config.modelId);
+        return fakeBackend;
+      },
     );
     service = SubtitleGenerationService(
       db: library.db,
@@ -182,6 +187,33 @@ void main() {
     expect(saved['partial'], isFalse);
     expect(saved['format'], 'vtt');
   });
+
+  test(
+    'changing the default model leaves an active chunked run pinned',
+    () async {
+      processor.probeResult = fakeMediaProbe(durationUs: 13 * 60 * 1000000);
+      final local = registry.get('embedded')!;
+      registry.selectDefault(local.id);
+      final request = SubtitleRequest(
+        resource: ResourceRef('@local', sampleFile.path),
+        resourceName: 'long_movie.mp4',
+        caller: SubtitleCaller.debug,
+        wholeMedia: true,
+      );
+      final original = service.start(request);
+      final next = asrModelCatalog.first.id;
+      registry.saveAsDefault(local.copyWith(modelId: next));
+
+      expect((await original.done).status, SubtitleRunStatus.succeeded);
+      expect(fakeBackend.calls, greaterThanOrEqualTo(2));
+      expect(startedModels, [local.modelId]);
+
+      final following = service.start(request);
+      expect(following.taskId, isNot(original.taskId));
+      expect((await following.done).status, SubtitleRunStatus.succeeded);
+      expect(startedModels, [local.modelId, next]);
+    },
+  );
 
   test(
     'DebugSubtitleSession enforces resource scope, cancel and discard',

@@ -42,6 +42,46 @@ void main() {
     },
   );
 
+  test('verification failure retains the active model and draft', () async {
+    final db = sqlite3.openInMemory(), configuration = sqlite3.openInMemory();
+    addTearDown(db.close);
+    addTearDown(configuration.close);
+    final store = AssistantStore(db, configuration: configuration);
+    var replies = false;
+    var checks = 0;
+    final controller = ModelConfigController(
+      store: store,
+      startOnCustom: true,
+      probe: (candidate, key) async {
+        checks++;
+        expect(candidate.model, 'custom-model');
+        expect(key, 'new-secret');
+        return (replies: replies, tools: false);
+      },
+    );
+    addTearDown(controller.dispose);
+    controller.endpoint.text = 'https://example.com/v1';
+    controller.model.text = 'custom-model';
+    controller.key.text = 'new-secret';
+    expect(await controller.save(verify: true), isFalse);
+    expect(store.loadConfig().usePlatform, isTrue);
+    expect(await store.key(), isEmpty);
+    expect(controller.model.text, 'custom-model');
+    expect(controller.key.text, 'new-secret');
+
+    replies = true;
+    expect(await controller.save(verify: true), isTrue);
+    expect(checks, 2);
+    expect(store.loadConfig().usePlatform, isFalse);
+    expect(store.loadConfig().toolsSupported, isFalse);
+    expect(await store.key(), 'new-secret');
+
+    controller.model.text = 'unsaved-model';
+    AssistantStore.selectPlatform(configuration);
+    expect(store.loadConfig().usePlatform, isTrue);
+    expect(store.loadConfig().model, 'custom-model');
+  });
+
   test('a pasted full URL is reduced to the API base', () {
     expect(
       ModelConfigController.normalizeEndpoint(

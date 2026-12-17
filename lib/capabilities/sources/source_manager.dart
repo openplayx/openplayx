@@ -936,6 +936,34 @@ class SourceManager {
         }
         return runtime.provider.browse(request, CallContext.forInstance(id));
       });
+
+  /// Reads the pages of an authorized directory with a bounded entry count.
+  Future<List<SourceEntry>> browseDirectory(
+    ResourceRef directory, {
+    bool Function()? active,
+  }) async {
+    final entries = <SourceEntry>[];
+    int? offset = 0;
+    do {
+      if (active?.call() == false) {
+        throw PluginException('cancelled', appStrings.errSourceConfigChanged);
+      }
+      final page = await browse(
+        directory.instanceId,
+        BrowseRequest(node: directory, offset: offset!, limit: 200),
+      );
+      entries.addAll(page.entries);
+      if (entries.length > 10000) {
+        throw PluginException('quotaExceeded', appStrings.errCatalogTooLarge);
+      }
+      if (page.nextOffset != null && page.nextOffset! <= offset) {
+        throw PluginException('invalidMetadata', appStrings.errCursorStuck);
+      }
+      offset = page.nextOffset;
+    } while (offset != null);
+    return entries;
+  }
+
   Future<BrowseResult> search(
     String id,
     String query, {

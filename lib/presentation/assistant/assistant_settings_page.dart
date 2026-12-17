@@ -22,8 +22,10 @@ class AssistantModelSettings extends StatefulWidget {
     required this.store,
     this.onSaved,
     this.probe,
+    this.startOnCustom = false,
   });
   final AssistantStore store;
+  final bool startOnCustom;
 
   /// Called after a successful save (e.g. to refresh plugin status).
   final Future<void> Function()? onSaved;
@@ -43,6 +45,7 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
     store: widget.store,
     onSaved: widget.onSaved,
     probe: widget.probe,
+    startOnCustom: widget.startOnCustom,
   )..addListener(_changed);
 
   bool _snapshotPreviewActive = false;
@@ -116,23 +119,77 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
     }) {
       // A changed provider or model must be tested again for tools.
       void changed(String _) => _c.edited();
-      return SettingsRow(
-        title: label,
-        stacked: true,
-        control: controller is SecretController
-            ? SecretInput(
-                controller: controller,
-                enabled: !_busy,
-                onChanged: changed,
-                placeholder: example,
-              )
-            : SettingsTextInput(
-                controller: controller,
-                enabled: !_busy,
-                keyboardType: keyboardType,
-                onChanged: changed,
-                example: example,
+      final input = controller is SecretController
+          ? SecretInput(
+              controller: controller,
+              enabled: !_busy,
+              onChanged: changed,
+              placeholder: example,
+            )
+          : SettingsTextInput(
+              controller: controller,
+              enabled: !_busy,
+              keyboardType: keyboardType,
+              onChanged: changed,
+              example: example,
+            );
+      return widget.startOnCustom
+          ? SettingsFieldRow.form(title: label, field: input)
+          : SettingsRow(title: label, stacked: true, control: input);
+    }
+
+    if (widget.startOnCustom) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsSection.form(
+            key: const ValueKey('ai-model-fields'),
+            title: l.pluginLanguageModelSection,
+            footer: l.aiCustomServiceHint,
+            children: [
+              field(
+                l.aiEndpoint,
+                _c.endpoint,
+                keyboardType: TextInputType.url,
+                example: AssistantConfig.exampleEndpoint,
               ),
+              field(l.aiModel, _c.model, example: AssistantConfig.exampleModel),
+              field(
+                l.aiApiKey,
+                _c.key,
+                example: _c.key.hasStored ? l.aiKeySaved : 'sk-…',
+              ),
+            ],
+          ),
+          FormActions(
+            status: _busy
+                ? FormStatus.busy(
+                    _c.task == ModelConfigTask.testing
+                        ? l.aiCheckingConnection
+                        : l.saving,
+                  )
+                : _c.result == null
+                ? FormStatus.idle
+                : FormStatus.result(
+                    _message(_c.result!, l),
+                    failed: !_c.result!.ok,
+                  ),
+            [
+              FormAction.primary(
+                l.pluginVerifyAndSave,
+                _busy
+                    ? null
+                    : () => _c.save(
+                        verify: true,
+                        active: () =>
+                            context.mounted &&
+                            (ModalRoute.of(context)?.isCurrent ?? true),
+                      ),
+                key: const ValueKey('ai-save'),
+              ),
+            ],
+          ),
+        ],
       );
     }
 
@@ -207,10 +264,7 @@ class _AssistantModelSettingsState extends State<AssistantModelSettings> {
         if (!_c.usePlatform)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text(
-              l.aiTestBeforeSaveHint,
-              style: theme.textTheme.muted,
-            ),
+            child: Text(l.aiTestBeforeSaveHint, style: theme.textTheme.muted),
           ),
         if (testedUnsaved)
           Padding(

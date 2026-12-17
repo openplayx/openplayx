@@ -767,6 +767,27 @@ class MetadataRepository {
     onChanged?.call();
   }
 
+  /// Writes one provider configuration and notifies readers after it commits.
+  void setSettings(Map<String, String> values) {
+    final configuration = _configuration;
+    configuration.execute('BEGIN IMMEDIATE');
+    try {
+      for (final entry in values.entries) {
+        ConfigurationDatabase.writeSetting(
+          configuration,
+          settingsNamespace,
+          entry.key,
+          entry.value,
+        );
+      }
+      configuration.execute('COMMIT');
+    } catch (_) {
+      configuration.execute('ROLLBACK');
+      rethrow;
+    }
+    onChanged?.call();
+  }
+
   String createJob(String media, Map<String, dynamic> input) {
     final id = '${DateTime.now().microsecondsSinceEpoch}-$media';
     db.execute(

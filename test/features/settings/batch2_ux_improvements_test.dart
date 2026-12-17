@@ -226,7 +226,7 @@ void main() {
   );
 
   testWidgets(
-    '[03-01.2] not-joined space page shows explicit title and distinguishes media, watch history, and account',
+    '[03-01.2] not-joined space page starts with setup options',
     (tester) async {
       final library = LibraryService(sqlite3.openInMemory());
       final config = SourceConfigurationService(sqlite3.openInMemory());
@@ -245,18 +245,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('共享与同步（未加入空间）'), findsOneWidget);
+      expect(find.text('共享与同步'), findsOneWidget);
+      expect(find.textContaining('未加入空间'), findsNothing);
+      expect(find.text('账号与空间的区别'), findsNothing);
       expect(
-        find.byKey(const ValueKey('space-not-joined-banner')),
+        find.byKey(const ValueKey('sync-space-onboarding')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('space-not-joined-explainer')),
-        findsOneWidget,
-      );
-      expect(find.text('共享媒体库'), findsOneWidget);
-      expect(find.text('观看记录按观看组同步'), findsOneWidget);
-      expect(find.text('加入空间不等于登录账号'), findsOneWidget);
     },
   );
 
@@ -386,7 +381,6 @@ void main() {
           home: AccountSyncPage(
             library: _FakeLibrary(h.sync),
             sources: sources,
-            section: SpaceSettingsSection.account,
           ),
         ),
       );

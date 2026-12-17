@@ -162,7 +162,12 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
   Future<void> _save() => _run(appStrings.saving, () async {
     final probe = _probe;
     if (probe == null) return;
-    final saved = await widget.setup.save(probe, _token.text, name: _name.text);
+    final saved = await widget.setup.save(
+      probe,
+      _token.text,
+      name: _name.text,
+      allowAiOnInsert: false,
+    );
     _added(saved);
   });
 
@@ -251,6 +256,8 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
     final l = AppLocalizations.of(context);
     final probe = _probe;
     final scope = widget.scope;
+    final mcp = scope == ExternalServiceScope.mcp;
+    final confirming = mcp && probe != null;
     final presets = scope.showsPresets && widget.provider == null
         ? ExternalPresets.missing(widget.setup.registry)
         : const <ExternalService>[];
@@ -268,7 +275,7 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
       title: Text(
         widget.provider?.label ??
             (scope == ExternalServiceScope.mcp
-                ? l.pluginConnectMcp
+                ? (confirming ? l.pluginMcpConfirm : l.pluginMcpManualPage)
                 : l.extConfigureTitle),
       ),
       body: SettingsListView(
@@ -303,14 +310,14 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                 key: const ValueKey('external-global-retry'),
                 size: ShadButtonSize.sm,
                 enabled: !_busy,
-                onPressed: () {
+                onPressed: () async {
                   final retry = _lastAction;
                   if (retry != null) {
-                    retry();
+                    await retry();
                   } else if (_probe == null) {
-                    _connect();
+                    await _connect();
                   } else {
-                    _save();
+                    await _save();
                   }
                 },
                 child: Text(l.retry),
@@ -331,16 +338,23 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                   ),
               ],
             ),
-          if (scope.acceptsAddress)
+          if (scope.acceptsAddress && !confirming)
             SettingsSection(
               footer: l.extConfigureFooter,
               children: [
                 _field(
                   context,
+                  'external-name',
+                  l.extNameOptional,
+                  _name,
+                  onChanged: _onNameEdited,
+                ),
+                _field(
+                  context,
                   'external-url',
                   l.extServiceAddress,
                   _url,
-                  placeholder: 'https://bt.example.com',
+                  placeholder: 'https://example.com/mcp',
                   keyboard: TextInputType.url,
                   errorText: _urlError,
                   errorKey: const ValueKey('external-url-error'),
@@ -349,22 +363,43 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                 _field(
                   context,
                   'external-token',
-                  l.extAccessToken,
+                  l.pluginMcpTokenOptional,
                   _token,
                   errorText: _tokenError,
                   errorKey: const ValueKey('external-token-error'),
                   onChanged: _onTokenEdited,
                 ),
-                _field(
-                  context,
-                  'external-name',
-                  l.extNameOptional,
-                  _name,
-                  onChanged: _onNameEdited,
+              ],
+            ),
+          if (mcp && probe != null) ...[
+            SettingsSection.cards(
+              title: l.extDetected,
+              children: [
+                SettingsRow(
+                  title: probe.title.isNotEmpty ? probe.title : probe.baseUrl,
+                  description: probe.endpoint,
                 ),
               ],
             ),
-          if (probe != null)
+            if (probe.tools.isNotEmpty)
+              SettingsSection.cards(
+                key: const ValueKey('external-detected'),
+                title: l.extTools,
+                children: [
+                  for (final tool in probe.tools)
+                    SettingsRow(
+                      title: tool,
+                      description:
+                          probe.toolDefs
+                                  .where(
+                                    (definition) => definition['name'] == tool,
+                                  )
+                                  .firstOrNull?['description']
+                              as String?,
+                    ),
+                ],
+              ),
+          ] else if (probe != null)
             SettingsSection(
               key: const ValueKey('external-detected'),
               title: l.extDetected,
@@ -383,6 +418,25 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                   ),
               ],
             ),
+          if (mcp && probe != null)
+            SettingsSection.cards(
+              children: [
+                SettingsRow(
+                  title: l.pluginMcpAllowAi,
+                  description: l.pluginMcpAllowAiLater,
+                  control: ShadSwitch(
+                    key: const ValueKey('mcp-confirm-ai-access'),
+                    value:
+                        widget.setup.registry
+                            .byBaseUrl(probe.baseUrl)
+                            ?.aiEnabled ??
+                        false,
+                    enabled: false,
+                    onChanged: null,
+                  ),
+                ),
+              ],
+            ),
           // Connecting is the commit until the service is identified; then
           // saving is.
           if (scope.acceptsAddress)
@@ -391,15 +445,32 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
               [
                 if (probe == null)
                   FormAction.primary(
-                    l.extConnect,
+                    mcp ? l.pluginMcpDetect : l.extConnect,
                     _busy ? null : _connect,
                     key: const ValueKey('external-connect'),
                   )
                 else
                   FormAction.primary(
-                    l.save,
+                    mcp ? l.pluginMcpConfirm : l.save,
                     _busy ? null : _save,
                     key: const ValueKey('external-save'),
+                  ),
+                if (mcp)
+                  FormAction(
+                    confirming ? l.pluginMcpEditDetails : l.cancel,
+                    _busy
+                        ? null
+                        : () {
+                            if (confirming) {
+                              setState(() {
+                                _probe = null;
+                                _globalError = null;
+                                _lastAction = null;
+                              });
+                            } else {
+                              Navigator.of(context).pop(false);
+                            }
+                          },
                   ),
               ],
             ),

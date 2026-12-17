@@ -35,22 +35,25 @@ import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
+import 'asr_http_service_settings_page.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
 import 'web_playback_settings_page.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../assistant/plugins/plugin_management_page.dart';
-import '../assistant/plugins/plugin_ai_methods.dart';
+import '../assistant/plugins/external_service_config_page.dart'
+    show ExternalServiceScope;
+import '../assistant/plugins/plugin_detail_view.dart';
 import '../../assistant/plugins/tools/tool_registry.dart';
 import '../../assistant/conversation/assistant_store.dart';
 import '../../assistant/plugins/plugin_manager.dart';
 import '../../assistant/voice/voice_settings.dart';
-import '../../data/configuration/configuration_database.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 
 part 'adaptations/settings_split_view.dart';
 part 'adaptations/settings_tv.dart';
+part 'plugin_settings_overview.dart';
 
 /// A navigation entry shared by compact and desktop settings layouts.
 class _Category {
@@ -58,7 +61,6 @@ class _Category {
     required this.id,
     required this.icon,
     required this.title,
-    this.description,
     this.sections = const [],
     this.onOpen,
     this.detailBuilder,
@@ -70,7 +72,6 @@ class _Category {
   final IconData icon;
   final Key? rowKey;
   final String title;
-  final String? description;
   final List<Widget> sections;
   final VoidCallback? onOpen;
   final WidgetBuilder? detailBuilder;
@@ -95,6 +96,7 @@ class SettingsPage extends StatelessWidget {
     this.externalServiceDestination,
     this.aiGroupBuilder,
     this.webPlayback,
+    this.openMediaSources,
     this.onSyncResume,
   });
 
@@ -109,6 +111,7 @@ class SettingsPage extends StatelessWidget {
   externalServiceDestination;
   final SourceManager? sources;
   final WebPlaybackService? webPlayback;
+  final Future<void> Function()? openMediaSources;
   final Future<void> Function(Map<String, dynamic>)? onSyncResume;
 
   List<_SettingsGroup> _groups(BuildContext context) {
@@ -119,13 +122,6 @@ class SettingsPage extends StatelessWidget {
         builder: (_) => aiGroupBuilder!(group),
       ),
     );
-    AsrBackendRegistry? fallbackAsrRegistry;
-    AsrBackendRegistry asrRegistry() =>
-        SubtitleGenerationService.current?.backends ??
-        (fallbackAsrRegistry ??= AsrBackendRegistry(
-          db: library!.configuration,
-          models: AsrModelStore(asrModelRoot()),
-        ));
     _Category settingsPageCategory({
       required String id,
       required IconData icon,
@@ -155,107 +151,32 @@ class SettingsPage extends StatelessWidget {
     Future<void> openSubtitleRecognition() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'SpeechRecognitionSettingsPage'),
-        builder: (_) => _SettingsSubPage(
-          title: l.pluginSubtitleRecognition,
-          sections: [
-            AsrSettingsSection(
-              key: const ValueKey('asr'),
-              registry: asrRegistry(),
-            ),
-          ],
-          showSectionHeaders: true,
+        builder: (_) => SubtitleRecognitionSettingsPage(
+          library: library!,
+          plugins: plugins,
+          toolRegistry: toolRegistry,
         ),
       ),
     );
 
-    SettingsRow pluginGroupRow(
-      BuildContext context,
-      StateSetter refresh,
-      PluginGroup group,
-    ) {
-      final mode = _assistantMode(library, group);
-      final searchMode = externalServices?.webSearchMode;
-      final configuredSearch =
-          searchMode != null &&
-          externalServices?.get(searchMode.serviceId) != null;
-      return SettingsRow(
-        key: ValueKey('plugin-group-${group.name}'),
-        snapshotPage: 'plugin-group-${group.name}',
-        icon: group.icon,
-        title: group.label,
-        titlePrefix: switch (group) {
-          PluginGroup.metadataExtraction => const PluginOriginBadge.local(),
-          PluginGroup.web when configuredSearch =>
-            searchMode == WebSearchMode.cloud
-                ? const PluginOriginBadge.preset()
-                : const PluginOriginBadge.custom(),
-          _ => switch (mode?.usePlatform) {
-            true => const PluginOriginBadge.preset(),
-            false => const PluginOriginBadge.custom(),
-            null => null,
-          },
-        },
-        description: _assistantModeDescription(mode, l),
-        chevron: true,
-        onTap: () async {
-          await openAi(group);
-          if (context.mounted) refresh(() {});
-        },
-      );
-    }
-
     Widget pluginsOverview(BuildContext context, {bool embedded = false}) =>
-        StatefulBuilder(
-          builder: (context, refresh) => _SettingsSubPage(
-            title: l.settingsPlugins,
-            embedded: embedded,
-            sections: [
-              SettingsSection(
-                children: [
-                  if (library != null)
-                    SettingsRow(
-                      key: const ValueKey('plugin-group-subtitleRecognition'),
-                      snapshotPage: 'settings-speech-recognition',
-                      icon: AppIcons.captions,
-                      title: l.pluginSubtitleRecognition,
-                      titlePrefix: pluginAiMethodsPrefix(
-                        title: l.pluginSubtitleRecognition,
-                        names:
-                            plugins?.catalog['asr.whisper']?.capabilities
-                                .expand(
-                                  (capability) => capability.aiToolNames,
-                                ) ??
-                            const [],
-                        registry: toolRegistry,
-                        origin: switch (asrRegistry().defaultBackendId) {
-                          'platform' => const PluginOriginBadge.preset(),
-                          'embedded' => const PluginOriginBadge.local(),
-                          _ => const PluginOriginBadge.custom(),
-                        },
+        _PluginSettingsOverview(
+          embedded: embedded,
+          onOpenGroup: aiGroupBuilder == null ? null : openAi,
+          onOpenRecognition: library == null ? null : openSubtitleRecognition,
+          onOpenSources:
+              openMediaSources ??
+              (sources == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            SourcePage(manager: sources!, library: library),
                       ),
-                      description: l.catAsrCapDesc,
-                      chevron: true,
-                      onTap: () async {
-                        await openSubtitleRecognition();
-                        if (context.mounted) refresh(() {});
-                      },
-                    ),
-                  if (aiGroupBuilder != null)
-                    for (final group in const [
-                      PluginGroup.metadataLookup,
-                      PluginGroup.metadataExtraction,
-                      PluginGroup.web,
-                      PluginGroup.mcp,
-                      PluginGroup.sources,
-                      PluginGroup.mediaProcessing,
-                      PluginGroup.model,
-                      PluginGroup.whisper,
-                    ])
-                      pluginGroupRow(context, refresh, group),
-                ],
-              ),
-            ],
-          ),
+                    )),
+          library: library,
+          services: externalServices,
+          plugins: plugins,
         );
 
     Widget advancedPage(BuildContext context, {bool includeExternal = false}) =>
@@ -360,7 +281,6 @@ class SettingsPage extends StatelessWidget {
           rowKey: const ValueKey('settings-appearance'),
           icon: AppIcons.theme,
           title: l.appearance,
-          description: _appearanceSummary(context, l),
           sections: [_AppearanceSection(key: const ValueKey('appearance'))],
         ),
         if (library != null || aiGroupBuilder != null)
@@ -512,7 +432,6 @@ class SettingsPage extends StatelessWidget {
                 snapshotPage: category.snapshotEnabled ? category.id : null,
                 icon: category.icon,
                 title: category.title,
-                description: category.description,
                 chevron: true,
                 onTap:
                     category.onOpen ??
@@ -545,14 +464,7 @@ class SettingsPage extends StatelessWidget {
   if (db == null) return null;
   switch (group) {
     case PluginGroup.model:
-      final doc = ConfigurationDatabase.readSetting(db, 'assistant', 'config');
-      final config = doc is Map
-          ? AssistantConfig.fromJson(Map<String, dynamic>.from(doc))
-          : const AssistantConfig(
-              usePlatform: true,
-              cloudAllowed: true,
-              toolsSupported: true,
-            );
+      final config = AssistantStore.readConfig(db);
       return (usePlatform: config.usePlatform, model: config.model);
     case PluginGroup.whisper:
       final config = VoiceSettings(db).load();
@@ -844,6 +756,7 @@ class _AboutSectionState extends State<_AboutSection> {
 /// plugin page links to them instead of keeping a copy.
 PluginEditorOpener pluginEditorOpener({
   LibraryService? library,
+  Future<void> Function(String)? verifyTmdbToken,
   SourceManager? sources,
   VoidCallback? onModelSettings,
 }) {
@@ -855,8 +768,15 @@ PluginEditorOpener pluginEditorOpener({
       );
   return (context, pluginId) async {
     final l = AppLocalizations.of(context);
-    Widget page(String title, Widget section) =>
-        _SettingsSubPage(title: title, sections: [section]);
+    Widget page(
+      String title,
+      Widget section, {
+      bool showSectionHeaders = false,
+    }) => _SettingsSubPage(
+      title: title,
+      sections: [section],
+      showSectionHeaders: showSectionHeaders,
+    );
     if (pluginId == 'model.llm') {
       onModelSettings?.call();
       return;
@@ -868,7 +788,11 @@ PluginEditorOpener pluginEditorOpener({
       ),
       'metadata.tmdb' when library != null => page(
         'TMDB',
-        TmdbSettingsSection(library: library),
+        TmdbSettingsSection(
+          library: library,
+          verifyToken: verifyTmdbToken,
+        ),
+        showSectionHeaders: true,
       ),
       'metadata.nfo' when library != null && sources != null => page(
         l.scrapeManagement,
@@ -1026,25 +950,4 @@ class _PlaybackSection extends StatelessWidget {
       ],
     );
   }
-}
-
-String _appearanceSummary(BuildContext context, AppLocalizations l) {
-  final appearance = AppAppearance.maybeOf(context);
-  if (appearance == null) return l.settingsAppearanceHint;
-  final themeLabel = switch (appearance.palette) {
-    AppPalette.dark => l.dark,
-    AppPalette.light => l.light,
-    AppPalette.appletv => l.themeAppleTv,
-    AppPalette.blueradiance => l.themeBlueRadiance,
-    AppPalette.purplehaze => l.themePurpleHaze,
-    AppPalette.wmc => l.themeWmc,
-    AppPalette.system => l.system,
-  };
-  final languageLabel = switch (appearance.language) {
-    'en' => 'English',
-    'zh-Hans' => '简体中文',
-    'zh-Hant' => '繁體中文',
-    _ => l.system,
-  };
-  return l.settingsAppearanceSummary(themeLabel, languageLabel);
 }

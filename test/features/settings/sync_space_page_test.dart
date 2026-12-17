@@ -203,8 +203,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('sync-coverage-accept')));
       await settle(tester);
       expect(sync.accountId, isNull);
       expect(find.text('已保存密钥'), findsNothing);
@@ -254,7 +252,7 @@ void main() {
       await tester.pumpAndSettle();
       await enterPassword(tester);
       expect(find.text('正在创建空间…'), findsOneWidget);
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
       created.complete(http.Response(jsonEncode(spaceSession()), 200));
       for (var i = 0; i < 3; i++) {
         await tester.runAsync(
@@ -263,7 +261,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('正在为此设备准备同步和远程访问权限…'), findsOneWidget);
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
       registered.complete(
         http.Response('{"error":{"code":"temporarily_unavailable"}}', 503),
       );

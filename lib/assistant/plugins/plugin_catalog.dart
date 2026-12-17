@@ -271,7 +271,12 @@ class PluginCatalog {
       toggleable: false,
       toggleNote: 'catNfoToggle',
       capabilities: [
-        PluginCapabilityInfo('metadata.local', 'catNfoCap', 'catNfoCapDesc'),
+        PluginCapabilityInfo(
+          'metadata.local',
+          'catNfoCap',
+          'catNfoCapDesc',
+          tools: ['nfo_read'],
+        ),
       ],
     ),
     const PluginDefinition(

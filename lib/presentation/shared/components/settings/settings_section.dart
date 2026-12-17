@@ -41,7 +41,28 @@ class SettingsSection extends StatelessWidget {
     this.title,
     this.footer,
     required this.children,
-  });
+  }) : _cards = false,
+       _form = false;
+
+  const SettingsSection.cards({
+    super.key,
+    this.title,
+    this.footer,
+    required this.children,
+  }) : _cards = true,
+       _form = false;
+
+  /// Standalone labeled fields without the surrounding settings card.
+  const SettingsSection.form({
+    super.key,
+    this.title,
+    this.footer,
+    required this.children,
+  }) : _cards = false,
+       _form = true;
+
+  final bool _cards;
+  final bool _form;
   final String? title;
 
   /// Small muted note under the block, for context that is not a setting.
@@ -52,6 +73,52 @@ class SettingsSection extends StatelessWidget {
     final theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
     final showHeader = title != null && !SettingsHeaderScope.hiddenOf(context);
+    if (_form) {
+      final caption = theme.textTheme.muted.copyWith(fontSize: 12);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Column(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showHeader) Text(title!, style: caption),
+            ...children,
+            if (footer != null) Text(footer!, style: caption),
+          ],
+        ),
+      );
+    }
+    if (_cards) {
+      final caption = theme.textTheme.muted.copyWith(fontSize: 12);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showHeader) Text(title!, style: caption),
+            if (showHeader) const SizedBox(height: AppSpacing.xs),
+            for (final (index, child) in children.indexed) ...[
+              if (index > 0) const SizedBox(height: AppSpacing.sm),
+              Material(
+                color: colors.muted,
+                borderRadius: AppMetrics.panelRadius,
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: child is SettingsRow && child.chevron ? 72 : 54,
+                  ),
+                  child: child,
+                ),
+              ),
+            ],
+            if (footer != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(footer!, style: caption),
+            ],
+          ],
+        ),
+      );
+    }
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       final child = children[i];
@@ -146,6 +213,7 @@ class SettingsRow extends StatelessWidget {
     this.stacked = false,
     this.destructive = false,
     this.accent = false,
+    this.radioSelected,
   });
   final String title;
   final Widget? titlePrefix;
@@ -161,6 +229,9 @@ class SettingsRow extends StatelessWidget {
 
   /// Colors the title as an action (primary color).
   final bool accent;
+
+  /// Shows this row's selection state in a mutually exclusive group.
+  final bool? radioSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -209,9 +280,18 @@ class SettingsRow extends StatelessWidget {
         ? Icon(AppIcons.next, size: 18, color: colors.mutedForeground)
         : null;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
-    final mark =
+    final mark = switch (radioSelected) {
+      final selected? => Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+        size: 20,
+        color: selected ? colors.primary : colors.mutedForeground,
+      ),
+      null =>
         this.leading ??
-        (icon == null ? null : Icon(icon, size: 20, color: colors.foreground));
+            (icon == null
+                ? null
+                : Icon(icon, size: 20, color: colors.foreground)),
+    };
     final leading = mark == null
         ? null
         : Padding(
@@ -269,7 +349,9 @@ class SettingsRow extends StatelessWidget {
     );
     if (onTap == null) return content;
     final button = Semantics(
-      button: true,
+      button: radioSelected == null ? true : null,
+      checked: radioSelected,
+      inMutuallyExclusiveGroup: radioSelected == null ? null : true,
       child: InkWell(onTap: onTap, child: content),
     );
     final pageId = snapshotPage;
@@ -287,7 +369,16 @@ class SettingsFieldRow extends StatelessWidget with SettingsRowContent {
     required this.title,
     required this.field,
     this.description,
-  });
+  }) : _form = false;
+
+  const SettingsFieldRow.form({
+    super.key,
+    required this.title,
+    required this.field,
+    this.description,
+  }) : _form = true;
+
+  final bool _form;
   final String title;
 
   /// Usually a [ShadInput] with [ShadDecoration.none].
@@ -306,6 +397,21 @@ class SettingsFieldRow extends StatelessWidget with SettingsRowContent {
         color: theme.colorScheme.foreground,
       ),
     );
+    if (_form) {
+      return Column(
+        spacing: AppSpacing.xs,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          label,
+          Semantics(label: title, child: field),
+          if (description != null)
+            Text(
+              description!,
+              style: theme.textTheme.muted.copyWith(fontSize: 12),
+            ),
+        ],
+      );
+    }
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),

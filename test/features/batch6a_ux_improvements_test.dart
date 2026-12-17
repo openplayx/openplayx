@@ -97,10 +97,12 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('settings-plugins')));
         await tester.pumpAndSettle();
 
-        expect(find.text('问问对话模型'), findsOneWidget);
-        expect(find.text('问问语音输入转写'), findsOneWidget);
-        expect(find.text('当前：自定义 API · gpt-4o-mini'), findsOneWidget);
-        expect(find.text('当前：云端服务'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('plugin-group-assistant')));
+        await tester.pumpAndSettle();
+        expect(find.text('语言模型'), findsOneWidget);
+        expect(find.text('语音输入'), findsOneWidget);
+        expect(find.textContaining('当前选择 · gpt-4o-mini'), findsOneWidget);
+        expect(find.textContaining('对话语音转文字 · 当前选择'), findsOneWidget);
       },
     );
   });
@@ -357,7 +359,7 @@ void main() {
           if (auth == 'Bearer valid-key') {
             req.response
               ..statusCode = 200
-              ..write(jsonEncode({'data': []}));
+              ..write(jsonEncode({'data': <Object?>[]}));
           } else {
             req.response.statusCode = 401;
           }
@@ -561,7 +563,7 @@ void main() {
 
   group('[补-10A-05] TMDB 设置', () {
     testWidgets(
-      'uses 自定义令牌（直连）labels and explains data sending for both modes',
+      'explains data sending for both TMDB service modes',
       (tester) async {
         final library = LibraryService(sqlite3.openInMemory());
         addTearDown(library.close);
@@ -577,14 +579,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('自定义令牌（直连）'), findsOneWidget);
+        expect(find.text('自定义 API Key'), findsOneWidget);
         expect(find.text('本地导入'), findsNothing);
         expect(find.textContaining('OpenPlayX 云端代理'), findsOneWidget);
 
-        await tester.tap(find.byKey(const ValueKey('tmdb-tab-local')));
+        await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
         await tester.pumpAndSettle();
 
-        expect(find.text('启用自定义令牌'), findsOneWidget);
+        expect(find.text('验证并保存'), findsOneWidget);
         expect(find.text('启用本地导入配置'), findsNothing);
         expect(find.textContaining('直连 TMDB 服务器'), findsOneWidget);
         expect(find.textContaining('非离线刮削'), findsOneWidget);

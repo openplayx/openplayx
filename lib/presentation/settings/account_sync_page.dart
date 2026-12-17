@@ -27,7 +27,7 @@ import 'billing_page.dart';
 import 'usage_page.dart';
 
 /// Permanent management destinations; action flows remain separate routes.
-enum SpaceSettingsSection { overview, devices, media, connections, account }
+enum SpaceSettingsSection { overview, devices, media, connections }
 
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({
@@ -110,7 +110,11 @@ class _AccountSyncPageState extends State<AccountSyncPage>
       await _run(() => sync.prepareDevice(owner));
     }
     if (owner != null && mounted) await _run(sync.loadSpaceOverview);
-    if (widget.section == SpaceSettingsSection.account && owner != null) {
+    if (mounted &&
+        widget.section == SpaceSettingsSection.overview &&
+        owner != null &&
+        owner == sync.accountId &&
+        sync.spaceAdmin) {
       await _loadPasswordStatus(owner);
     }
     if (mounted) setState(() {});
@@ -200,37 +204,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     return ensureSpacePassword(context, sync, allowSkip: true);
   }
 
-  Future<bool> _confirmConsent() async =>
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: 'sync_coverage'),
-          builder: (_) => const SyncCoveragePage(askConsent: true),
-        ),
-      ) ??
-      false;
-
-  Widget _coverageEntry(AppLocalizations l) => SettingsSection(
-    children: [
-      SettingsRow(
-        key: const ValueKey('sync-coverage-entry'),
-        snapshotPage: 'sync-coverage',
-        title: l.syncCoverageEntry,
-        description: l.syncCoverageEntryHint,
-        icon: Icons.table_chart_outlined,
-        chevron: true,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: 'sync_coverage'),
-            builder: (_) => const SyncCoveragePage(),
-          ),
-        ),
-      ),
-    ],
-  );
-
   Future<void> _enable() async {
-    final confirmed = await _confirmConsent();
-    if (!confirmed || !mounted) return;
     if (sync.accountId == null) {
       final connected = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
@@ -500,14 +474,10 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             l.syncWatchGroup;
 
   String _title(AppLocalizations l) => switch (widget.section) {
-    SpaceSettingsSection.overview =>
-      !_snapshotJoined && sync.accountId == null
-          ? l.spaceNotJoinedTitle
-          : l.spaceManagementTitle,
+    SpaceSettingsSection.overview => l.spaceManagementTitle,
     SpaceSettingsSection.devices => l.spaceDevicesTitle,
     SpaceSettingsSection.media => l.spaceSharedMedia,
     SpaceSettingsSection.connections => l.spaceConnections,
-    SpaceSettingsSection.account => l.spaceAccountRecovery,
   };
 
   Future<void> _open(SpaceSettingsSection section) async {
@@ -560,70 +530,61 @@ class _AccountSyncPageState extends State<AccountSyncPage>
   List<Widget> _home(AppLocalizations l) {
     if (!_snapshotJoined && (sync.accountId == null || _settingUp)) {
       return [
-        SettingsSection(
-          key: const ValueKey('space-not-joined-banner'),
-          children: [
-            SettingsRow(
-              icon: Icons.workspaces_outlined,
-              title: l.spaceNotJoinedStatus,
-              description: l.syncSpaceDescription,
-            ),
-          ],
-        ),
-        SettingsSection(
-          key: const ValueKey('space-not-joined-explainer'),
-          title: l.spaceHowItWorksTitle,
-          children: [
-            SettingsRow(
-              icon: Icons.video_library_outlined,
-              title: l.spaceExplainSharedMediaTitle,
-              description: l.spaceExplainSharedMediaBody,
-            ),
-            SettingsRow(
-              icon: Icons.history_outlined,
-              title: l.spaceExplainWatchHistoryTitle,
-              description: l.spaceExplainWatchHistoryBody,
-            ),
-            SettingsRow(
-              icon: Icons.badge_outlined,
-              title: l.spaceExplainAccountVsSpaceTitle,
-              description: l.spaceExplainAccountVsSpaceBody,
-            ),
-          ],
-        ),
         SyncSpaceSetupOptions(
           key: const ValueKey('sync-space-onboarding'),
           space: sync,
           loginWithEmail: () => _loginWithEmail(includeSocial: false),
           socialLogin: _socialLogin,
           registerWithEmail: _registerWithEmail,
-          confirm: _confirmConsent,
           onActiveChanged: (active) {
             if (mounted) setState(() => _settingUp = active);
           },
           onConnected: () async {
-            if (mounted && sync.accountId != null) {
-              await _run(sync.enable);
+            if (!mounted) return;
+            final owner = sync.accountId;
+            if (owner == null) return;
+            await _run(sync.enable);
+            if (mounted && owner == sync.accountId && sync.spaceAdmin) {
+              await _loadPasswordStatus(owner);
             }
           },
         ),
-        _coverageEntry(l),
       ];
     }
+    final showEmailAccount = sync.accountId != null && !sync.usesSpaceSession;
+    final canDeleteAccount =
+        showEmailAccount ||
+        (sync.usesSpaceSession && sync.hasLinkedAccount && sync.email != null);
     return [
-      SettingsSection(
-        children: [
-          SettingsRow(
-            key: const ValueKey('sync-current-device-role'),
-            title: l.spaceHomeIdentity,
-            description: sync.linkedEmail ?? sync.email ?? l.syncSpaceNoEmail,
-            control: Text(
-              _roleLabel(l, _snapshotJoined ? 'admin' : sync.deviceRole),
+      SelectionArea(
+        child: SettingsSection(
+          children: [
+            SettingsRow(
+              title: l.spaceHomeIdentity,
+              description: _snapshotJoined
+                  ? 'snapshot-space'
+                  : sync.spaceId ?? sync.spaceProfile['spaceId'] as String?,
             ),
-          ),
-          ..._syncControls(l).children,
-        ],
+            SettingsRow(
+              key: const ValueKey('sync-current-device-role'),
+              title: l.syncCurrentAccountRole,
+              control: Text(
+                _roleLabel(l, _snapshotJoined ? 'admin' : sync.deviceRole),
+              ),
+            ),
+            if (showEmailAccount)
+              SettingsRow(
+                title: sync.email ?? sync.linkedEmail ?? l.remotePlatformEmail,
+                control: TextButton(
+                  key: const ValueKey('space-email-logout'),
+                  onPressed: _busy ? null : () => _run(sync.logoutEmail),
+                  child: Text(l.remotePlatformLogout),
+                ),
+              ),
+          ],
+        ),
       ),
+      _syncSection(l),
       SettingsSection(
         title: l.spaceHomeDaily,
         children: [
@@ -634,27 +595,12 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             description: l.spaceHomeDevicesHint,
             icon: Icons.devices_outlined,
           ),
-          _entry(
-            'space-nav-media',
-            l.spaceSharedMedia,
-            SpaceSettingsSection.media,
-            description: l.spaceHomeMediaHint,
-            icon: Icons.video_library_outlined,
-          ),
         ],
       ),
-      SettingsSection(
-        title: l.spaceHomeManage,
-        children: [
-          SettingsRow(
-            key: const ValueKey('space-nav-billing'),
-            snapshotPage: 'settings-billing',
-            title: l.billingTitle,
-            icon: Icons.receipt_long_outlined,
-            chevron: true,
-            onTap: _openBilling,
-          ),
-          if (_canManage)
+      if (_canManage)
+        SettingsSection(
+          key: const ValueKey('space-remote-access-section'),
+          children: [
             _entry(
               'space-nav-connections',
               l.spaceConnections,
@@ -662,21 +608,93 @@ class _AccountSyncPageState extends State<AccountSyncPage>
               description: l.spaceHomeRemoteHint,
               icon: Icons.lan_outlined,
             ),
-          _entry(
-            'space-nav-account',
-            l.spaceAccountRecovery,
-            SpaceSettingsSection.account,
-            description: l.spaceHomeAccountHint,
-            icon: Icons.manage_accounts_outlined,
-          ),
-        ],
-      ),
+          ],
+        ),
+      if (_canManage && _usesSpaceSession)
+        SettingsSection(
+          title: l.spaceHomeManage,
+          children: [
+            SettingsRow(
+              title: sync.hasLinkedAccount
+                  ? l.syncSpaceAccountLinked
+                  : l.syncSpaceLinkAccount,
+              description: sync.hasLinkedAccount && sync.linkedEmail != null
+                  ? sync.linkedEmail
+                  : l.syncSpaceAccountDescription,
+              control: sync.hasLinkedAccount
+                  ? null
+                  : OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              if (!mounted) return;
+                              final connected = await _loginWithEmail();
+                              if (connected == true && mounted)
+                                await _run(sync.linkEmailAccount);
+                            },
+                      child: Text(l.syncSpaceLinkAccount),
+                    ),
+            ),
+          ],
+        ),
       SnapshotExpansionTile(
         key: const ValueKey('space-sync-details'),
         snapshotId: 'space-sync-details',
         title: Text(l.spaceSyncPreferences),
-        children: [_uploadSection(l), _coverageEntry(l)],
+        children: [
+          SettingsSection(
+            children: [
+              _entry(
+                'space-nav-media',
+                l.spaceSharedMedia,
+                SpaceSettingsSection.media,
+                description: l.spaceHomeMediaHint,
+                icon: Icons.video_library_outlined,
+              ),
+            ],
+          ),
+          _uploadSection(l),
+          const SyncCoverageEntry(),
+        ],
       ),
+      if (_canManage || _usesSpaceSession || canDeleteAccount)
+        SnapshotExpansionTile(
+          key: const ValueKey('space-home-advanced'),
+          snapshotId: 'space-home-advanced',
+          title: Text(l.advanced),
+          children: [
+            if (_canManage) _accountOverview(l, _resources.length),
+            if (_usesSpaceSession || canDeleteAccount)
+              SettingsSection(
+                children: [
+                  if (_usesSpaceSession)
+                    SettingsRow(
+                      key: const ValueKey('space-leave-action'),
+                      title: l.syncSpaceLeave,
+                      control: TextButton(
+                        onPressed: _busy ? null : () => _confirmLeaveSpace(l),
+                        child: Text(l.syncSpaceLeave),
+                      ),
+                    ),
+                  if (canDeleteAccount)
+                    SettingsRow(
+                      title: l.accountDeleteTitle,
+                      description: l.accountDeleteDescription,
+                      control: TextButton(
+                        key: const ValueKey('space-email-delete-account'),
+                        onPressed: _busy ? null : () => _confirmDeleteAccount(l),
+                        child: Text(
+                          l.accountDeleteTitle,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
     ];
   }
 
@@ -833,144 +851,20 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     });
   }
 
-  List<Widget> _account(AppLocalizations l) {
-    final owner = sync.accountId;
-    final displayId = _snapshotJoined
-        ? 'snapshot-space'
-        : (sync.spaceId ?? owner);
-    return [
-      if (displayId != null)
-        SettingsSection(
-          title: l.spacePasswordSpaceId,
-          children: [SelectableText(displayId)],
-        ),
-      if (_canManage)
-        SnapshotExpansionTile(
-          key: const ValueKey('space-account-advanced'),
-          snapshotId: 'space-account-advanced',
-          title: Text(l.advanced),
-          children: [_accountOverview(l, _resources.length)],
-        ),
-      if (owner != null && !sync.usesSpaceSession)
-        SettingsSection(
-          children: [
-            SettingsRow(
-              title: sync.email ?? l.remotePlatformEmail,
-              control: TextButton(
-                key: const ValueKey('space-email-logout'),
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                        await sync.logoutEmail();
-                      }),
-                child: Text(l.remotePlatformLogout),
-              ),
-            ),
-            SettingsRow(
-              title: l.accountDeleteTitle,
-              description: l.accountDeleteDescription,
-              control: TextButton(
-                key: const ValueKey('space-email-delete-account'),
-                onPressed: _busy ? null : () => _confirmDeleteAccount(l),
-                child: Text(
-                  l.accountDeleteTitle,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ),
-          ],
-        ),
-      if (sync.usesSpaceSession && sync.hasLinkedAccount && sync.email != null)
-        SettingsSection(
-          children: [
-            SettingsRow(
-              title: l.accountDeleteTitle,
-              description: l.accountDeleteDescription,
-              control: TextButton(
-                key: const ValueKey('space-email-delete-account'),
-                onPressed: _busy ? null : () => _confirmDeleteAccount(l),
-                child: Text(
-                  l.accountDeleteTitle,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ),
-          ],
-        ),
-      if (!sync.usesSpaceSession && sync.spaceAdmin)
-        SettingsSection(
-          children: [
-            SettingsRow(
-              title: l.spacePasswordTitle,
-              description: _passwordDescription(l),
-              chevron: true,
-              onTap: _editPassword,
-            ),
-          ],
-        ),
-      if (_usesSpaceSession)
-        SettingsSection(
-          title: l.syncSpaceTitle,
-          children: [
-            if (_canManage)
-              SettingsRow(
-                title: sync.hasLinkedAccount
-                    ? l.syncSpaceAccountLinked
-                    : l.syncSpaceLinkAccount,
-                description: sync.hasLinkedAccount && sync.linkedEmail != null
-                    ? sync.linkedEmail
-                    : l.syncSpaceAccountDescription,
-                control: sync.hasLinkedAccount
-                    ? null
-                    : OutlinedButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (!mounted) return;
-                                final connected = await _loginWithEmail();
-                                if (connected == true && mounted)
-                                  await _run(sync.linkEmailAccount);
-                              },
-                        child: Text(l.syncSpaceLinkAccount),
-                      ),
-              ),
-            if (sync.spaceAdmin)
-              SettingsRow(
-                title: l.spacePasswordTitle,
-                description: _passwordDescription(l),
-                control: OutlinedButton(
-                  onPressed: _busy ? null : _editPassword,
-                  child: Text(l.spacePasswordTitle),
-                ),
-              ),
-            SettingsRow(
-              title: l.syncSpaceLeave,
-              control: TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                        final confirmed = await showSettingsConfirm(
-                          context,
-                          title: l.syncSpaceLeave,
-                          message: l.syncSpaceLeaveWarning,
-                          confirmLabel: l.syncSpaceLeave,
-                          cancelLabel: l.cancel,
-                        );
-                        if (!confirmed) return;
-                        await sync.leaveSpace();
-                        if (mounted && Navigator.of(context).canPop())
-                          Navigator.pop(context);
-                      }),
-                child: Text(l.syncSpaceLeave),
-              ),
-            ),
-          ],
-        ),
-    ];
+  Future<void> _confirmLeaveSpace(AppLocalizations l) async {
+    final confirmed = await showSettingsConfirm(
+      context,
+      title: l.syncSpaceLeave,
+      message: l.syncSpaceLeaveWarning,
+      confirmLabel: l.syncSpaceLeave,
+      cancelLabel: l.cancel,
+    );
+    if (!confirmed || !mounted) return;
+    await _run(sync.leaveSpace);
   }
 
-  SettingsSection _syncControls(AppLocalizations l) => SettingsSection(
-    title: l.syncTitle,
+  SettingsSection _syncSection(AppLocalizations l) => SettingsSection(
+    title: l.plSync,
     children: [
       SettingsRow(
         key: const ValueKey('space-sync-status'),
@@ -982,6 +876,16 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             ? l.spaceSyncWaiting
             : l.spaceAutomaticSync,
       ),
+      if (sync.spaceAdmin)
+        SettingsRow(
+          key: const ValueKey('space-nav-password'),
+          snapshotPage: 'space-password',
+          title: l.spacePasswordTitle,
+          description: _passwordDescription(l),
+          icon: Icons.lock_outline,
+          chevron: true,
+          onTap: _busy ? null : _editPassword,
+        ),
       if (sync.pendingCount > 0)
         SettingsRow(
           key: const ValueKey('space-data-pending'),
@@ -1209,7 +1113,6 @@ class _AccountSyncPageState extends State<AccountSyncPage>
   List<Widget> _content(AppLocalizations l) => switch (widget.section) {
     SpaceSettingsSection.overview => _home(l),
     SpaceSettingsSection.devices => _devices(l),
-    SpaceSettingsSection.account => _account(l),
     SpaceSettingsSection.media => [
       if (_canManage) _sourcesSection(l),
       ..._resourceList(l),

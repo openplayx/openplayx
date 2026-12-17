@@ -37,13 +37,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginSubtitleRecognition => 'Subtitle recognition';
 
   @override
-  String get pluginMetadataLookup => 'Look up film and TV information';
+  String get pluginMetadataLookup => 'Scraping and media information';
 
   @override
   String get pluginMetadataExtraction => 'Extract film and TV information';
 
   @override
-  String get pluginWebExploration => 'Explore the web';
+  String get pluginWebExploration => 'Web search';
 
   @override
   String get pluginMediaProcessing => 'Media processing';
@@ -55,14 +55,255 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginAskVoiceInput => 'Ask voice input';
 
   @override
-  String get pluginCustomPlugins => 'Custom plugins';
+  String get pluginCustomPlugins => 'MCP extensions';
 
   @override
   String get pluginCustomPluginsHint =>
       'Connect custom services through the MCP protocol to see the AI tools they provide.';
 
   @override
-  String get pluginConnectMcp => 'Connect MCP service';
+  String get pluginConnectMcp => 'Add MCP service';
+
+  @override
+  String get pluginAiAndVoiceSection => 'AI and voice';
+
+  @override
+  String get pluginAiAndVoiceTitle => 'AI chat and voice input';
+
+  @override
+  String get pluginAiAndVoiceSummary => 'Language model and voice input';
+
+  @override
+  String get pluginRecognitionSummary => 'Convert video speech to subtitles';
+
+  @override
+  String get pluginMetadataSection => 'Media information';
+
+  @override
+  String get pluginMetadataOnline => 'Online metadata';
+
+  @override
+  String get pluginMetadataLocal => 'Local metadata';
+
+  @override
+  String get pluginMetadataFooter =>
+      'Providers cover different types of media.';
+
+  @override
+  String get pluginMetadataTmdbSummary => 'Movies and series';
+
+  @override
+  String get pluginMetadataNfoSummary => 'Read NFO files next to your media';
+
+  @override
+  String get pluginNetworkSection => 'Network and extensions';
+
+  @override
+  String get pluginWebSummary => 'Web search for AI';
+
+  @override
+  String get pluginWebServiceSection => 'Search service';
+
+  @override
+  String get pluginWebCustomTitle => 'Custom Tavily';
+
+  @override
+  String get pluginWebCustomSummary => 'Enter a Tavily API key';
+
+  @override
+  String get pluginMcpEmptyTitle => 'No connections yet';
+
+  @override
+  String get pluginMcpEmptySummary =>
+      'Connect external tools and services to the AI assistant.';
+
+  @override
+  String get pluginMcpTrustFooter =>
+      'Only connect to services you trust. Manage tools and access after connecting.';
+
+  @override
+  String get pluginMcpServicesTitle => 'Connected services';
+
+  @override
+  String pluginMcpServiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count connected services',
+      one: '1 connected service',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pluginMediaSources => 'Media sources';
+
+  @override
+  String get pluginSourcesSummary => 'Manage existing media sources';
+
+  @override
+  String get pluginMediaProcessingSummary => 'FFmpeg · On-device';
+
+  @override
+  String get pluginLanguageModelSection => 'Language model';
+
+  @override
+  String get pluginVoiceInputSection => 'Voice input';
+
+  @override
+  String get pluginCurrentSelection => 'Current selection';
+
+  @override
+  String get pluginModelPlatformSummary =>
+      'No setup needed. Provided by OpenPlayX.';
+
+  @override
+  String get pluginVoicePlatformSummary =>
+      'No setup needed. Voice recordings are uploaded for transcription.';
+
+  @override
+  String get pluginCustomServiceTitle => 'Custom service';
+
+  @override
+  String get pluginCustomVoiceTitle => 'Custom voice service';
+
+  @override
+  String get pluginModelCustomSummary => 'Bring your own API key and model';
+
+  @override
+  String get pluginVoiceCustomSummary => 'Set the address, model and API key';
+
+  @override
+  String get pluginAsrDefaultSection => 'Default recognition service';
+
+  @override
+  String get pluginAsrLocalSummary =>
+      'Audio is processed on this device without uploading it.';
+
+  @override
+  String get pluginAdvancedInfo => 'Advanced information';
+
+  @override
+  String get pluginAsrLocalTitle => 'On-device recognition';
+
+  @override
+  String get pluginAsrModelsTitle => 'Whisper models';
+
+  @override
+  String get pluginAsrCustomTitle => 'Custom recognition';
+
+  @override
+  String get pluginSourcesPermissions =>
+      'Manage connections and write permissions per source.';
+
+  @override
+  String get pluginSourcesOpen => 'Open source management';
+
+  @override
+  String get pluginMediaProcessingAvailability =>
+      'Availability depends on this device.';
+
+  @override
+  String get pluginSupportedCapabilities => 'Supported capabilities';
+
+  @override
+  String get pluginMcpConnectionMethod => 'Connection method';
+
+  @override
+  String get pluginMcpManualTitle => 'Custom HTTP / MCP';
+
+  @override
+  String get pluginMcpManualSummary => 'Enter the service address';
+
+  @override
+  String get pluginMcpConnectorTitle => 'Home Connector';
+
+  @override
+  String get pluginMcpConnectorSummary => 'Choose a published MCP service';
+
+  @override
+  String get pluginMcpConnectionFooter =>
+      'The service must be reachable from this device.';
+
+  @override
+  String get pluginMcpPublishedServices => 'Published MCP services';
+
+  @override
+  String get pluginMcpConnectorEmpty =>
+      'Publish an MCP service in Remote Access to use it here.';
+
+  @override
+  String get pluginMcpManualPage => 'Connect MCP service';
+
+  @override
+  String get pluginMcpDetect => 'Detect service';
+
+  @override
+  String get pluginMcpConfirm => 'Confirm connection';
+
+  @override
+  String get pluginMcpEditDetails => 'Edit connection details';
+
+  @override
+  String get pluginMcpAllowAi => 'Allow AI access';
+
+  @override
+  String get pluginMcpAllowAiLater =>
+      'Manage AI access in the service details after connecting.';
+
+  @override
+  String get pluginMcpUpdateToken => 'Update access token';
+
+  @override
+  String get pluginMcpTokenOptional => 'Access token (optional)';
+
+  @override
+  String get pluginVerifyAndSave => 'Verify and save';
+
+  @override
+  String get pluginUsePlatform => 'Use platform service';
+
+  @override
+  String get pluginPlatformService => 'Platform service';
+
+  @override
+  String get pluginServiceMode => 'Service mode';
+
+  @override
+  String get pluginPlatformPreset => 'Platform preset';
+
+  @override
+  String get pluginPublicService => 'Public service';
+
+  @override
+  String get pluginVoiceUploadNotice =>
+      'Recording audio is sent to your configured service. The API key is stored on this device.';
+
+  @override
+  String get pluginNfoContents =>
+      'Read titles, summaries, and other details from NFO files next to your media.';
+
+  @override
+  String get pluginTmdbCustomKey => 'Custom API key';
+
+  @override
+  String get pluginSetAsDefault => 'Set as default';
+
+  @override
+  String get pluginWhisperAvailable => 'Available to download';
+
+  @override
+  String get pluginWhisperTiny => 'Fastest, uses the least resources';
+
+  @override
+  String get pluginWhisperBase => 'Balances speed and recognition quality';
+
+  @override
+  String get pluginWhisperSmall =>
+      'Higher recognition quality, uses more resources';
+
+  @override
+  String get pluginWhisperRecommended => 'Recommended starting point';
 
   @override
   String get aiTools => 'AI tools';
@@ -75,6 +316,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiToolsLibrary => 'Library and playback';
+
+  @override
+  String get aiToolsWebSummary =>
+      'Search the web or read the content of a specific page.';
 
   @override
   String get aiToolsOpen => 'Open tool';
@@ -2854,6 +3099,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extRecheck => 'Refresh tools';
 
   @override
+  String get extCheckAccess => 'Check service access';
+
+  @override
   String get extConnecting => 'Connecting and detecting…';
 
   @override
@@ -2894,7 +3142,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extOfficialKeyNotice =>
-      'The key stays in memory until you quit. The test runs one Tavily search and may use your quota.';
+      'OpenPlayX keeps the API key only for the current app session. Enter it again after quitting the app. Verification runs one Tavily search and may use your account credits.';
+
+  @override
+  String get tavilyGetKeyStep => '1. Get a Tavily API key';
+
+  @override
+  String get tavilyGetKeyStepHint =>
+      'Sign in to the Tavily dashboard and copy your API key.';
+
+  @override
+  String get tavilyConnectStep => '2. Paste the key and connect';
+
+  @override
+  String get tavilyConnectStepHint =>
+      'Paste the key into the field above, then select Verify and connect.';
 
   @override
   String get extOfficialVerify => 'Verify and connect';
@@ -4220,6 +4482,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiToolMediaGet => 'View media details';
 
   @override
+  String get aiToolNfoRead => 'Read NFO metadata';
+
+  @override
   String get aiToolSearchMedia => 'Search media';
 
   @override
@@ -4929,11 +5194,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tmdbCloudHint =>
-      'OpenPlayX Cloud proxy: no TMDB token needed. Media titles, years, IDs, and language are sent to TMDB through OpenPlayX Cloud. Videos and local paths are never uploaded.';
+      'OpenPlayX looks up TMDB for you without an API key. Only titles, years, IDs, and language are sent.';
 
   @override
   String get tmdbLocalHint =>
-      'Direct connection to TMDB: requires your own TMDB token (stored on this device). Media titles, years, IDs, and language are sent directly from this device to TMDB servers (internet required).';
+      'Connect directly to TMDB using your own API key. The key stays on this device.';
 
   @override
   String get voiceCloudHint =>
@@ -5057,11 +5322,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Clear this device’s sign-in and folders, and hide the source. The Connector still shares the service. Restore the source to set it up again.';
 
   @override
-  String get asrPlatform => 'Online (free, default)';
+  String get asrPlatform => 'Built-in cloud recognition';
 
   @override
   String get asrPlatformHint =>
-      'No setup needed. Audio is transcribed in the cloud and may be rate-limited at peak times.';
+      'No setup needed. Audio is uploaded to the cloud.';
 
   @override
   String get asrLocal => 'On-device model';
@@ -5075,7 +5340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrCustomHint =>
-      'Use an OpenAI-compatible API or your own speech service.';
+      'Connect your own speech recognition service using an OpenAI-compatible API.';
 
   @override
   String get asrProtocol => 'API protocol';
@@ -5680,7 +5945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceKeyWaiting =>
-      'On a device that already syncs passwords, open Sharing & Sync → Devices & watch progress → Add a device. Scan this QR code and approve.';
+      'On a device that already syncs passwords, open Sharing & Sync → Device management → Add a device. Scan this QR code and approve.';
 
   @override
   String get syncSpaceKeyMissing =>
@@ -5872,7 +6137,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unlock the Space on this device, then try again.';
 
   @override
-  String get syncCurrentDeviceRole => 'This device’s role';
+  String get syncCurrentAccountRole => 'Current account role';
 
   @override
   String get syncDeviceRoleAdmin => 'Administrator';
@@ -6055,7 +6320,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceViewingGroups => 'Watch groups';
 
   @override
-  String get spaceDevicesTitle => 'Devices & watch progress';
+  String get spaceDevicesTitle => 'Device management';
 
   @override
   String get spaceMediaConnections => 'Media and connections';
@@ -6076,7 +6341,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSyncPreferences => 'Sync details';
 
   @override
-  String get spaceAccountRecovery => 'Account & space password';
+  String get spaceAccountRecovery => 'Account management';
 
   @override
   String get spaceThisViewingGroup => 'This device’s group';
@@ -6809,8 +7074,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceHomeManage => 'Manage your space';
 
   @override
-  String get spaceHomeDevicesHint =>
-      'Add phones and TVs, and keep watch progress separate';
+  String get spaceHomeDevicesHint => 'View devices in this space';
 
   @override
   String get spaceHomeMediaHint =>
@@ -6821,8 +7085,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manage home Connectors, shared services and Relay usage';
 
   @override
-  String get spaceHomeAccountHint =>
-      'Manage email, space password and recovery';
+  String get spaceHomeAccountHint => 'Manage email and sign-in';
 
   @override
   String get spaceRemotePurpose => 'Reach home services while away';
@@ -6970,7 +7233,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceRemoteServiceAccessHint =>
-      'Open a published MCP service in Settings → Plugins → Custom plugins to check its connection.';
+      'Open a published MCP service in Settings → Plugins → MCP extensions to check its connection.';
 
   @override
   String get spaceRemoteOtherServices => 'Other published services';
@@ -7294,36 +7557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncContinueLocal => 'Continue with local / cached media';
 
   @override
-  String get spaceNotJoinedTitle => 'Sharing & Sync (Not in a Space)';
-
-  @override
   String get spaceNotJoinedStatus => 'Not in a Space';
-
-  @override
-  String get spaceHowItWorksTitle => 'How Spaces and accounts differ';
-
-  @override
-  String get spaceExplainSharedMediaTitle => 'Shared media library';
-
-  @override
-  String get spaceExplainSharedMediaBody =>
-      'Devices in the same Space share the same media sources and library catalog.';
-
-  @override
-  String get spaceExplainWatchHistoryTitle =>
-      'Watch history follows viewing groups';
-
-  @override
-  String get spaceExplainWatchHistoryBody =>
-      'Playback progress only syncs within the same viewing group, so family members do not overwrite each other\'s progress.';
-
-  @override
-  String get spaceExplainAccountVsSpaceTitle =>
-      'Joining a Space is not signing in';
-
-  @override
-  String get spaceExplainAccountVsSpaceBody =>
-      'This device can join a Space with a QR or pairing code without an account. Email or social sign-in is only needed to create, recover, or manage a Space.';
 
   @override
   String get pairingApproveAdminRequired =>
@@ -7778,32 +8012,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrModeNeedConfig => 'Service setup required';
 
   @override
-  String get tmdbGoogleSignIn => 'Sign in to TMDB with Google';
+  String get pluginSetupSteps => 'Setup steps';
+
+  @override
+  String get tmdbGoogleSignIn => '1. Sign in to TMDB with Google';
 
   @override
   String get tmdbGoogleSignInHint =>
-      'Finish signing in in your browser, then return here to request a token.';
+      'Sign in in your browser, then return here. Skip this step if you’re already signed in.';
 
   @override
-  String get tmdbRequestToken => 'Request a TMDB token';
+  String get tmdbRequestToken => '2. Request and copy the token';
 
   @override
   String get tmdbRequestTokenHint =>
-      'Open TMDB API Settings. After applying, copy the API Read Access Token and paste it below.';
+      'Open TMDB API Settings and copy your API Read Access Token once it’s available.';
+
+  @override
+  String get tmdbPasteToken => '3. Paste and verify the token';
+
+  @override
+  String get tmdbPasteTokenHint =>
+      'Paste it into the TMDB Read Access Token field above, then select Verify and save.';
 
   @override
   String get tmdbTabCustomToken => 'Custom token (Direct)';
 
   @override
   String get tmdbEnableCustomToken => 'Enable custom token';
-
-  @override
-  String settingsAppearanceSummary(String theme, String language) {
-    return 'Theme & language: $theme · $language';
-  }
-
-  @override
-  String get settingsAppearanceHint => 'Theme & language';
 
   @override
   String get followSystemOrientationDescription =>
@@ -7993,10 +8229,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extStatusUnknown => 'Status unknown';
 
   @override
-  String get extShowRawTools => 'Show raw tool names and descriptions';
+  String get aiToolsExpandDetails => 'Show advanced AI tool details';
 
   @override
-  String get extHideRawTools => 'Hide raw tool list';
+  String get aiToolsCollapseDetails => 'Hide advanced AI tool details';
 
   @override
   String detailViewAllSeasonEpisodes(String season, int count) {

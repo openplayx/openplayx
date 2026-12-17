@@ -17,6 +17,7 @@ abstract final class AiToolLabels {
       'source_browse' => l.aiToolSourceBrowse,
       'library_query' => l.aiToolLibraryQuery,
       'media_get' => l.aiToolMediaGet,
+      'nfo_read' => l.aiToolNfoRead,
       'search_media' => l.aiToolSearchMedia,
       'progress_query' => l.aiToolProgressQuery,
       'playback_get' => l.aiToolPlaybackGet,

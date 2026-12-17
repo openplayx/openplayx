@@ -5,28 +5,31 @@ import '../../../assistant/plugins/tools/json_schema_lite.dart';
 import '../../../assistant/plugins/external/connector_mcp.dart';
 import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
+import '../../../assistant/plugins/external/external_tools.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/settings/settings_section.dart';
+import '../../shared/components/forms/form_actions.dart';
 import '../../shared/components/forms/secret_input.dart';
-import '../../shared/foundations/icons/app_icons.dart';
-import 'official_provider_dialog.dart';
+import '../../shared/foundations/tokens/app_spacing.dart';
+import 'plugin_ai_methods.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
 import 'plugin_management_page.dart';
 import '../../../l10n/l10n.dart';
 
 /// One custom external capability: what the service is, its tools, and
 /// re-check / remove. Re-adding a custom address from 配置 updates it.
-/// Connector services follow their directory; their local access token can
-/// be entered here without enabling shared credential recovery.
+/// Unavailable Connector services can be recovered here with a local token.
 class ExternalServiceDetailView extends StatefulWidget {
   const ExternalServiceDetailView({
     super.key,
     required this.setup,
     required this.serviceId,
+    this.externalTools,
     this.onRemoved,
   });
   final ExternalServiceSetup setup;
   final String serviceId;
+  final ExternalTools? externalTools;
   final VoidCallback? onRemoved;
 
   @override
@@ -38,6 +41,7 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
   bool _busy = false;
   bool _toolsExpanded = false;
   String? _error;
+  FormStatus? _accessStatus;
 
   ExternalServiceRegistry get registry => widget.setup.registry;
 
@@ -45,32 +49,43 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
   void didUpdateWidget(covariant ExternalServiceDetailView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.serviceId != widget.serviceId) {
+      _busy = false;
       _toolsExpanded = false;
       _error = null;
+      _accessStatus = null;
     }
   }
 
   Future<void> _configureToken(ExternalService service) async {
-    final stored = await registry.token(service.id);
-    if (!mounted) return;
+    final fromConnector = ConnectorMcpServices.owns(service.id);
     final token = await showDialog<String>(
       context: context,
-      builder: (_) => _ConnectorTokenDialog(initial: stored ?? ''),
+      builder: (_) => _ExternalTokenDialog(
+        title: fromConnector
+            ? appStrings.extLocalToken
+            : appStrings.pluginMcpUpdateToken,
+        hint: fromConnector ? appStrings.extLocalTokenHint : null,
+        allowEmpty: !fromConnector,
+      ),
     );
     if (token == null || !mounted) return;
     final current = registry.get(service.id);
     if (current == null) return;
-    await registry.save(current.copyWith(available: false), token: token);
-    if (mounted) await _recheck(registry.get(service.id)!);
-  }
-
-  Future<void> _recheck(ExternalService s) async {
+    if (fromConnector) {
+      await registry.save(current.copyWith(available: false), token: token);
+      if (registry.get(service.id) case final updated? when mounted) {
+        await _recheck(updated);
+      }
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await widget.setup.recheck(s);
+      final probe = await widget.setup.probe(current.endpoint, token);
+      if (registry.get(current.id) == null) return;
+      await widget.setup.save(probe, token);
       if (mounted) {
         showAppToast(
           context,
@@ -80,8 +95,43 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
       }
     } on ExternalServiceException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = appStrings.actionFailedRetry);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recheck(ExternalService s) async {
+    if (_busy) return;
+    final fromConnector = ConnectorMcpServices.owns(s.id);
+    setState(() {
+      _busy = true;
+      _error = null;
+      if (fromConnector) {
+        _accessStatus = FormStatus.busy(appStrings.aiCheckingConnection);
+      }
+    });
+    FormStatus result;
+    try {
+      await widget.setup.recheck(s);
+      result = FormStatus.success(appStrings.extConnectionOk);
+    } on ExternalServiceException catch (e) {
+      result = FormStatus.error(e.message);
+    } catch (_) {
+      result = FormStatus.error(appStrings.actionFailedRetry);
+    }
+    if (!mounted || widget.serviceId != s.id) return;
+    setState(() {
+      _busy = false;
+      if (fromConnector) {
+        _accessStatus = result;
+      } else if (result.kind == FormStatusKind.error) {
+        _error = result.message;
+      }
+    });
+    if (!fromConnector && result.kind == FormStatusKind.success) {
+      showAppToast(context, result.message, kind: FeedbackKind.success);
     }
   }
 
@@ -125,7 +175,8 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
     return [?text, if (!readOnly) appStrings.extToolNeedsConfirm].join(' · ');
   }
 
-  static String _aiSummary(ExternalService s) {
+  String _aiSummary(ExternalService s) {
+    if (!registry.allowsAi(s.id)) return appStrings.remoteModeInactive;
     if (!s.available) return appStrings.extAiServiceUnavailable;
     if (s.toolDefs.isEmpty && s.tools.isNotEmpty) {
       return appStrings.extAiNeedsRecheck;
@@ -139,6 +190,68 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
     return appStrings.extAiSummary(usable, s.tools.length);
   }
 
+  Widget _presetDetail(ExternalService s, OfficialProvider? provider) {
+    final canRemove = provider == OfficialProvider.tavily;
+    final (title, description) = switch (provider) {
+      OfficialProvider.tvmaze => (
+        appStrings.pluginPublicService,
+        appStrings.extOfficialTvmaze,
+      ),
+      OfficialProvider.anilist => (
+        appStrings.pluginPublicService,
+        appStrings.extOfficialAnilist,
+      ),
+      OfficialProvider.tavily => (
+        appStrings.pluginWebCustomTitle,
+        appStrings.pluginWebCustomSummary,
+      ),
+      null => (appStrings.pluginPlatformService, appStrings.webSearchCloudHint),
+    };
+    final tools = widget.externalTools;
+    final names = tools?.registeredNames(s.id).toSet() ?? const <String>{};
+    final methods = provider?.isPublic == true
+        ? tools?.registry.available
+              .where((tool) => names.contains(tool.name))
+              .toList()
+        : tools?.availableWebTools(serviceId: s.id);
+    return SettingsListView(
+      children: [
+        if (_error != null)
+          AppAlert.error(key: const ValueKey('external-error'), title: _error!),
+        SettingsSection(
+          title: appStrings.detailOverview,
+          children: [SettingsRow(title: title, description: description)],
+        ),
+        AiToolMethodsSection(
+          key: ValueKey(s.id),
+          title: appStrings.aiTools,
+          methods: methods ?? [],
+          emptyLabel: !s.available ? appStrings.extAiServiceUnavailable : null,
+          collapsible: provider?.isPublic == true,
+        ),
+        if (!s.available || canRemove)
+          SettingsSection(
+            children: [
+              if (!s.available)
+                SettingsRow(
+                  key: const ValueKey('external-recheck'),
+                  title: appStrings.plgRefreshStatus,
+                  accent: true,
+                  onTap: _busy ? null : () => _recheck(s),
+                ),
+              if (canRemove)
+                SettingsRow(
+                  key: const ValueKey('external-remove'),
+                  title: appStrings.remove,
+                  destructive: true,
+                  onTap: _busy ? null : () => _remove(s),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder<void>(
     stream: registry.changes.stream,
@@ -147,8 +260,10 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
       if (s == null) {
         return Center(child: Text(appStrings.extRemoved));
       }
-      final publicProvider =
-          OfficialProvider.forService(s.id)?.isPublic == true;
+      final provider = OfficialProvider.forService(s.id);
+      if (provider != null || s.id == WebSearchMode.cloudServiceId) {
+        return _presetDetail(s, provider);
+      }
       final fromConnector = ConnectorMcpServices.owns(s.id);
       final connectorName = fromConnector
           ? ConnectorMcpServices.current?.entryFor(s.id)?.connectorName ?? ''
@@ -170,7 +285,7 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                   if (s.label.isNotEmpty) s.label,
                   if (s.version.isNotEmpty) appStrings.extVersion(s.version),
                 ].join(' · '),
-                control: publicProvider
+                control: fromConnector
                     ? null
                     : Row(
                         mainAxisSize: MainAxisSize.min,
@@ -200,11 +315,27 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                 SettingsRow(title: appStrings.address, description: s.endpoint),
               SettingsRow(
                 key: const ValueKey('external-ai'),
-                title: appStrings.extAiCalls,
+                title: appStrings.pluginMcpAllowAi,
                 description: _aiSummary(s),
+                control: ShadSwitch(
+                  key: const ValueKey('external-ai-switch'),
+                  value: registry.allowsAi(s.id),
+                  onChanged: (value) => registry.setAiEnabled(s.id, value),
+                ),
               ),
             ],
           ),
+          if (fromConnector)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              child: FormActions(status: _accessStatus, [
+                FormAction(
+                  appStrings.extCheckAccess,
+                  _busy ? null : () => _recheck(s),
+                  key: const ValueKey('external-check-access'),
+                ),
+              ]),
+            ),
           SettingsSection(
             key: const ValueKey('external-tools'),
             title: appStrings.extToolsTitle(s.tools.length),
@@ -212,15 +343,10 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
               if (s.tools.isEmpty)
                 SettingsRow(title: appStrings.extNoTools)
               else ...[
-                SettingsRow(
+                aiToolDetailsToggle(
+                  context,
                   key: const ValueKey('external-tools-toggle'),
-                  title: _toolsExpanded
-                      ? appStrings.extHideRawTools
-                      : appStrings.extShowRawTools,
-                  accent: true,
-                  control: Icon(
-                    _toolsExpanded ? AppIcons.collapse : AppIcons.expand,
-                  ),
+                  expanded: _toolsExpanded,
                   onTap: () => setState(() => _toolsExpanded = !_toolsExpanded),
                 ),
                 if (_toolsExpanded)
@@ -229,53 +355,56 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
               ],
             ],
           ),
-          SettingsSection(
-            children: [
-              if (s.id == OfficialProvider.tavily.id)
-                SettingsRow(
-                  title: appStrings.extOfficialUpdateKey,
-                  description: appStrings.extOfficialKeyNotice,
-                  onTap: _busy
-                      ? null
-                      : () => showTavilyKeyDialog(context, widget.setup),
-                ),
-              if (fromConnector)
+          if (!fromConnector || !s.available)
+            SettingsSection(
+              children: [
                 SettingsRow(
                   key: const ValueKey('external-local-token'),
-                  title: appStrings.extLocalToken,
-                  description: appStrings.extLocalTokenHint,
+                  title: fromConnector
+                      ? appStrings.extLocalToken
+                      : appStrings.pluginMcpUpdateToken,
+                  description: fromConnector
+                      ? appStrings.extLocalTokenHint
+                      : null,
                   onTap: _busy ? null : () => _configureToken(s),
                 ),
-              SettingsRow(
-                key: const ValueKey('external-recheck'),
-                title: appStrings.extRecheck,
-                accent: true,
-                onTap: _busy ? null : () => _recheck(s),
-              ),
-              if (!fromConnector)
-                SettingsRow(
-                  key: const ValueKey('external-remove'),
-                  title: appStrings.remove,
-                  destructive: true,
-                  onTap: _busy ? null : () => _remove(s),
-                ),
-            ],
-          ),
+                if (!fromConnector) ...[
+                  SettingsRow(
+                    key: const ValueKey('external-recheck'),
+                    title: appStrings.extRecheck,
+                    accent: true,
+                    onTap: _busy ? null : () => _recheck(s),
+                  ),
+                  SettingsRow(
+                    key: const ValueKey('external-remove'),
+                    title: appStrings.remove,
+                    destructive: true,
+                    onTap: _busy ? null : () => _remove(s),
+                  ),
+                ],
+              ],
+            ),
         ],
       );
     },
   );
 }
 
-class _ConnectorTokenDialog extends StatefulWidget {
-  const _ConnectorTokenDialog({required this.initial});
-  final String initial;
+class _ExternalTokenDialog extends StatefulWidget {
+  const _ExternalTokenDialog({
+    required this.title,
+    this.hint,
+    required this.allowEmpty,
+  });
+  final String title;
+  final String? hint;
+  final bool allowEmpty;
   @override
-  State<_ConnectorTokenDialog> createState() => _ConnectorTokenDialogState();
+  State<_ExternalTokenDialog> createState() => _ExternalTokenDialogState();
 }
 
-class _ConnectorTokenDialogState extends State<_ConnectorTokenDialog> {
-  late final _token = TextEditingController(text: widget.initial);
+class _ExternalTokenDialogState extends State<_ExternalTokenDialog> {
+  final _token = TextEditingController();
   @override
   void dispose() {
     _token.dispose();
@@ -284,11 +413,11 @@ class _ConnectorTokenDialogState extends State<_ConnectorTokenDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(appStrings.extLocalToken),
+    title: Text(widget.title),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(appStrings.extLocalTokenHint),
+        if (widget.hint case final hint?) Text(hint),
         SecretInput(
           key: const ValueKey('external-local-token-input'),
           controller: _token,
@@ -303,7 +432,7 @@ class _ConnectorTokenDialogState extends State<_ConnectorTokenDialog> {
         child: Text(appStrings.cancel),
       ),
       FilledButton(
-        onPressed: _token.text.trim().isEmpty
+        onPressed: !widget.allowEmpty && _token.text.trim().isEmpty
             ? null
             : () => Navigator.pop(context, _token.text.trim()),
         child: Text(appStrings.save),

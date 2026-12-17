@@ -74,7 +74,7 @@ void main() {
       final second = find.byKey(ValueKey('asr-model-${asrModelCatalog[1].id}'));
       await tester.ensureVisible(second);
       await tester.tap(
-        find.descendant(of: second, matching: find.text(l.asrModelUse)),
+        find.descendant(of: second, matching: find.text(l.pluginSetAsDefault)),
       );
       await tester.pumpAndSettle();
       expect(registry.get('embedded')!.modelId, asrModelCatalog[1].id);
@@ -94,7 +94,8 @@ void main() {
             .then<void>((_) {}, onError: (Object _) {});
       });
       await tester.pumpAndSettle();
-      expect(find.text(l.asrModelDownloadFailed), findsOneWidget);
+      expect(find.textContaining(l.asrModelDownloadFailed), findsOneWidget);
+      expect(find.text(l.retry), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

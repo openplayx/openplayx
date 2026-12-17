@@ -6,6 +6,7 @@ import '../../../core/models/text_model.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptive/app_page.dart';
 import '../../shared/components/settings/settings_section.dart';
+import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
 import '../state/ai_tool_labels.dart';
 
@@ -66,34 +67,71 @@ class _AiMethodsBadge extends StatelessWidget {
   }
 }
 
+SettingsRow aiToolDetailsToggle(
+  BuildContext context, {
+  required Key key,
+  required bool expanded,
+  required VoidCallback onTap,
+}) {
+  final l = AppLocalizations.of(context);
+  return SettingsRow(
+    key: key,
+    title: expanded ? l.aiToolsCollapseDetails : l.aiToolsExpandDetails,
+    accent: true,
+    control: Icon(expanded ? AppIcons.collapse : AppIcons.expand),
+    onTap: onTap,
+  );
+}
+
 /// Read-only method details shared by the settings badges and Ask's tools.
-class AiToolMethodsSection extends StatelessWidget {
+class AiToolMethodsSection extends StatefulWidget {
   const AiToolMethodsSection({
     super.key,
     required this.title,
     required this.methods,
+    this.emptyLabel,
+    this.collapsible = false,
   });
 
   final String title;
   final List<ModelTool> methods;
+  final String? emptyLabel;
+  final bool collapsible;
+
+  @override
+  State<AiToolMethodsSection> createState() => _AiToolMethodsSectionState();
+}
+
+class _AiToolMethodsSectionState extends State<AiToolMethodsSection> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SettingsSection(
-      title: title,
+      title: widget.title,
       children: [
-        for (final method in methods)
-          SettingsRow(
-            title: AiToolLabels.tool(context, method.name),
-            description: [
-              method.name,
-              if (method.description.isNotEmpty) method.description,
-              if (method.schema['properties'] case final Map fields
-                  when fields.isNotEmpty)
-                '${l.aiToolInput} · ${fields.keys.join(l.listSeparator)}',
-            ].join('\n'),
+        if (widget.methods.isEmpty)
+          SettingsRow(title: widget.emptyLabel ?? l.extNoTools)
+        else if (widget.collapsible)
+          aiToolDetailsToggle(
+            context,
+            key: const ValueKey('ai-tools-details-toggle'),
+            expanded: _expanded,
+            onTap: () => setState(() => _expanded = !_expanded),
           ),
+        if (!widget.collapsible || _expanded)
+          for (final method in widget.methods)
+            SettingsRow(
+              title: AiToolLabels.tool(context, method.name),
+              description: [
+                method.name,
+                if (method.description.isNotEmpty) method.description,
+                if (method.schema['properties'] case final Map<Object?, Object?> fields
+                    when fields.isNotEmpty)
+                  '${l.aiToolInput} · ${fields.keys.join(l.listSeparator)}',
+              ].join('\n'),
+            ),
       ],
     );
   }

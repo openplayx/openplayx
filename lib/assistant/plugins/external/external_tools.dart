@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../../core/models/text_model.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'external_service_setup.dart';
@@ -103,6 +104,16 @@ class ExternalTools {
     for (final entry in _aliases.entries) {
       if (entry.value.$1 == serviceId) yield entry.key;
     }
+  }
+
+  /// The active search service and the built-in reader for public web pages.
+  List<ModelTool> availableWebTools({String? serviceId}) {
+    final searchId = serviceId ?? services.webSearchMode.serviceId;
+    final available = {for (final tool in registry.available) tool.name: tool};
+    return [
+      for (final name in [...registeredNames(searchId), 'web_fetch'])
+        if (available[name] case final tool?) tool,
+    ];
   }
 
   /// The service a registered alias belongs to (for confirmation cards).
@@ -223,29 +234,27 @@ class ExternalTools {
   }
 
   Future<McpClient> _client(ExternalService s) async {
+    final token = await services.token(s.id) ?? '';
     final existing = _clients[s.id];
-    if (existing != null && existing.$1 == s.endpoint) {
+    if (existing != null &&
+        existing.$1 == s.endpoint &&
+        existing.$2.token == token) {
       _touch(s.id);
       return existing.$2;
     }
     existing?.$2.close();
-    final token = await services.token(s.id);
     final McpClient client;
     if (ConnectorMcpServices.owns(s.id)) {
-      // A Connector service's token may be empty (no authentication).
       final bridge = ConnectorMcpServices.current;
       if (bridge == null) throw const ToolFailure('external_service_removed');
       final route = await bridge.open(s.id);
       client = McpClient(
         endpoint: Uri.parse(s.endpoint),
-        token: token ?? '',
+        token: token,
         http: route.client(),
         onClose: route.close,
       );
     } else {
-      if (token == null || token.isEmpty) {
-        throw const ToolFailure('external_token_missing');
-      }
       client = _newClient(Uri.parse(s.endpoint), token);
     }
     _clients[s.id] = (s.endpoint, client);

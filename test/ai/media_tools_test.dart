@@ -53,7 +53,113 @@ class SearchSources extends SourceManager {
   }
 }
 
+class NfoSources extends SourceManager {
+  static const video = SourceEntry(
+    ResourceRef('movies', '/private/Film.mp4'),
+    'Film.mp4',
+    isFolder: false,
+  );
+  static const sidecar = SourceEntry(
+    ResourceRef('movies', '/private/Film.nfo'),
+    'Film.nfo',
+    isFolder: false,
+  );
+  static const generic = SourceEntry(
+    ResourceRef('movies', '/private/movie.nfo'),
+    'movie.nfo',
+    isFolder: false,
+  );
+  bool enabled = true;
+  final reads = <String>[];
+  final entries = [video, generic, sidecar];
+
+  @override
+  List<SourceConfig> get configs => [
+    SourceConfig(
+      id: 'movies',
+      kind: SourceKind.local,
+      name: 'Movies',
+      address: '/private',
+      enabled: enabled,
+    ),
+  ];
+
+  @override
+  Future<void> load() async {}
+
+  @override
+  Future<ResourceRef?> parent(ResourceRef ref) async =>
+      const ResourceRef('movies', '/private');
+
+  @override
+  Future<BrowseResult> browse(String id, BrowseRequest request) async =>
+      BrowseResult(
+        request.offset == 0
+            ? entries.take(2).toList()
+            : entries.skip(2).toList(),
+        nextOffset: request.offset == 0 ? 2 : null,
+      );
+
+  @override
+  Future<List<int>> readAttachment(ResourceRef ref, {int maxBytes = 0}) async {
+    expect(maxBytes, 1024 * 1024);
+    reads.add(ref.id);
+    return utf8.encode(
+      ref.id == sidecar.ref.id
+          ? '<movie><title>Film title</title><plot>Film summary</plot>'
+                '<year>2025</year><thumb>poster.jpg</thumb></movie>'
+          : '<movie><title>Fallback title</title></movie>',
+    );
+  }
+}
+
 void main() {
+  test('nfo_read uses authorized refs and reads the matching sidecar without importing', () async {
+    final library = LibraryService(sqlite3.openInMemory());
+    addTearDown(library.close);
+    final sources = NfoSources();
+    final mediaId = library.register(NfoSources.video);
+    final resourceId = library.resources(mediaId).single['id'];
+    final tools = MediaTools(
+      library: library,
+      sources: sources,
+      context: () => {},
+    );
+    final gateway = ToolGateway(tools.registry);
+    Future<ToolResult> read(Object? ref) => gateway.invoke(
+      turn: 'nfo',
+      call: ModelToolCall(
+        'call',
+        'nfo_read',
+        jsonEncode({'resource_ref': ref}),
+      ),
+      allowed: {'nfo_read'},
+      active: () => true,
+      confirm: (_, _) async => fail('Reading must not require confirmation'),
+    );
+
+    final result = await read(resourceId);
+    expect(result.status, 'success', reason: result.error);
+    expect(result.data, {
+      'kind': 'movie',
+      'title': 'Film title',
+      'overview': 'Film summary',
+      'year': 2025,
+    });
+    expect(sources.reads, [NfoSources.sidecar.ref.id]);
+    expect(library.metadata.fields(mediaId)['overview'], isNull);
+    expect((await read('/private/Film.nfo')).error, 'staleReference');
+    expect(sources.reads, hasLength(1));
+
+    final direct = tools.issueReference(NfoSources.sidecar)['ref'];
+    expect((await read(direct)).data['title'], 'Film title');
+    sources.entries.remove(NfoSources.sidecar);
+    expect((await read(resourceId)).data['title'], 'Fallback title');
+    sources.enabled = false;
+    expect((await read(direct)).error, 'permissionDenied');
+    expect(sources.reads, hasLength(3));
+  });
+
   test('multi-provider search has bounded concurrency, per-source errors, opaque refs and live availability', () async {
     final library = LibraryService(sqlite3.openInMemory());
     addTearDown(library.close);

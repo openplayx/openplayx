@@ -175,7 +175,7 @@ class AssistantStore implements ToolJournal {
 
   /// The `assistant / config` settings document: [AssistantConfig.toJson]
   /// plus the API key under `apiKey`.
-  Map<String, dynamic>? _document() {
+  static Map<String, dynamic>? _document(Database configuration) {
     final value = ConfigurationDatabase.readSetting(
       configuration,
       _settingsNamespace,
@@ -184,8 +184,12 @@ class AssistantStore implements ToolJournal {
     return value is Map ? Map<String, dynamic>.from(value) : null;
   }
 
-  AssistantConfig loadConfig() {
-    final document = _document();
+  AssistantConfig loadConfig() => readConfig(configuration);
+
+  static AssistantConfig readConfig(Database configuration) =>
+      _configFromDocument(_document(configuration));
+
+  static AssistantConfig _configFromDocument(Map<String, dynamic>? document) {
     return document == null
         ? const AssistantConfig(
             usePlatform: true,
@@ -197,7 +201,23 @@ class AssistantStore implements ToolJournal {
 
   /// The saved API key; empty when none is saved.
   Future<String> key([AssistantConfig? _]) async =>
-      _document()?['apiKey'] as String? ?? '';
+      _document(configuration)?['apiKey'] as String? ?? '';
+
+  static void selectPlatform(Database configuration) {
+    final document = _document(configuration);
+    writeConfig(
+      configuration,
+      AssistantConfig.fromJson({
+        ..._configFromDocument(document).toJson(),
+        'usePlatform': true,
+        'cloudAllowed': true,
+        'toolsSupported': true,
+        'textVerified': true,
+        'streamVerified': true,
+      }),
+      document?['apiKey'] as String? ?? '',
+    );
+  }
 
   /// Saves [config]; a non-empty [secret] replaces the API key, an empty
   /// one keeps the saved key.

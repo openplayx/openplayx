@@ -6,16 +6,19 @@ import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
 import '../../app_test_host.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/presentation/assistant/plugins/plugin_management_page.dart';
+import 'package:openplayx/presentation/assistant/plugins/plugin_ai_methods.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart'
-    show SettingsSection;
+    show SettingsRow, SettingsSection;
 import 'package:openplayx/presentation/settings/settings_page.dart';
 import 'package:openplayx/assistant/plugins/external/external_tools.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
 import 'package:openplayx/assistant/plugins/external/official_provider.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
+import 'package:openplayx/assistant/voice/voice_settings.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/metadata/tmdb_credentials.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
@@ -69,7 +72,7 @@ void main() {
                 ..loaded = true),
         );
     final db = sqlite3.openInMemory();
-    final library = LibraryService(db);
+    final library = LibraryService(db, configuration: assistant?.configuration);
     addTearDown(db.close);
     Widget groupPage(PluginGroup group) => PluginGroupPage(
       key: ValueKey('plugin-group-page-${group.name}'),
@@ -82,7 +85,10 @@ void main() {
       assistantStore: assistant,
       tmdbUsesPlatform: () =>
           TmdbConfig.fromSettings(library.metadata.setting).usePlatform,
-      openEditor: pluginEditorOpener(library: library),
+      openEditor: pluginEditorOpener(
+        library: library,
+        verifyTmdbToken: (_) async {},
+      ),
     );
     final home = directGroup == null
         ? SettingsPage(
@@ -106,7 +112,9 @@ void main() {
   }
 
   Future<void> openGroup(WidgetTester tester, String name) async {
-    await tester.tap(find.byKey(ValueKey('plugin-group-$name')));
+    final entry = find.byKey(ValueKey('plugin-group-$name'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
     await tester.pumpAndSettle();
   }
 
@@ -116,6 +124,66 @@ void main() {
     await tester.tap(entry);
     await tester.pumpAndSettle();
   }
+
+  Future<void> verifyToolDisclosure(WidgetTester tester, String name) async {
+    final toggle = find.byKey(const ValueKey('ai-tools-details-toggle'));
+    final details = find.textContaining(name);
+    expect(find.text('展开查看 AI 工具高级信息说明'), findsOneWidget);
+    expect(details, findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('收起 AI 工具高级信息说明'), findsOneWidget);
+    expect(details, findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(details, findsNothing);
+  }
+
+  testWidgets('subtitle advanced information lists available AI tools', (
+    tester,
+  ) async {
+    final registry = ToolRegistry();
+    const available = [
+      'speech_recognition_status',
+      'subtitle_generate',
+      'transcript_generate',
+      'subtitle_task_get',
+      'subtitle_save',
+    ];
+    for (final name in [...available, 'subtitle_task_cancel', 'media_probe']) {
+      registry.register(
+        RegisteredTool(
+          name,
+          '',
+          const {},
+          (_) async => {},
+          available: () => name != 'subtitle_task_cancel',
+        ),
+      );
+    }
+
+    await pump(tester, toolRegistry: registry);
+    await openPlugins(tester);
+    await openGroup(tester, 'subtitleRecognition');
+    final advanced = find.text('高级信息');
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+
+    final tools = tester.widget<AiToolMethodsSection>(
+      find.byType(AiToolMethodsSection),
+    );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(AiToolMethodsSection)),
+    );
+    expect(find.text(l.plgLocation), findsNothing);
+    expect(find.text(l.plgDependencies), findsNothing);
+    expect(find.byType(PluginStatusBadges), findsNothing);
+    expect(find.text(l.catAsrSummary), findsOneWidget);
+    expect(tools.title, 'AI 工具');
+    expect(tools.methods.map((tool) => tool.name), available);
+    expect(find.byKey(const ValueKey('plugin-runtime')), findsNothing);
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -167,203 +235,285 @@ void main() {
     );
   }
 
-  testWidgets('Settings puts all nine categories behind Plugins', (
-    tester,
-  ) async {
-    final db = sqlite3.openInMemory();
-    final setup = ExternalServiceSetup(
-      registry: ExternalServiceRegistry(db: db),
-    );
-    final registry = ToolRegistry();
-    final externalTools = ExternalTools(registry: registry, setup: setup);
-    addTearDown(db.close);
-    addTearDown(externalTools.dispose);
-    await externalTools.start(recheck: false);
-    await pump(
-      tester,
-      externalSetup: setup,
-      externalTools: externalTools,
-      toolRegistry: registry,
-    );
-    expect(find.byKey(const ValueKey('settings-tmdb')), findsNothing);
-    expect(find.byKey(const ValueKey('plugin-group-external')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('assistant-advanced-settings')),
-      findsNothing,
-    );
-    await openPlugins(tester);
-    final order = [
-      for (final group in [
-        'subtitleRecognition',
-        'metadataLookup',
-        'metadataExtraction',
-        'web',
-        'mcp',
-        'sources',
-        'mediaProcessing',
-        'model',
-        'whisper',
-      ])
-        tester.getCenter(find.byKey(ValueKey('plugin-group-$group'))).dy,
-    ];
-    expect(order, List.of(order)..sort());
-    await openGroup(tester, 'metadataLookup');
-    for (final provider in [
-      OfficialProvider.tvmaze,
-      OfficialProvider.anilist,
-    ]) {
-      final row = find.byKey(ValueKey('external-service-${provider.id}'));
-      expect(row, findsOneWidget);
-      final ai = find.descendant(of: row, matching: find.text('AI'));
-      expect(ai, findsOneWidget);
-      expect(
-        find.byKey(ValueKey('external-status-${provider.id}')),
-        findsNothing,
-      );
-      expect(
-        find.descendant(of: row, matching: find.text('已配置')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(ValueKey('plugin-provider-${provider.name}')),
-        findsNothing,
-      );
-    }
-    expect(find.byKey(const ValueKey('plugin-provider-tavily')), findsNothing);
-    final tmdb = find.byKey(const ValueKey('settings-tmdb'));
-    final metadataList = find.ancestor(
-      of: tmdb,
-      matching: find.byType(SettingsSection),
-    );
-    expect(metadataList, findsOneWidget);
-    expect(tester.widget<SettingsSection>(metadataList).children, hasLength(3));
-    for (final provider in [
-      OfficialProvider.tvmaze,
-      OfficialProvider.anilist,
-    ]) {
-      expect(
-        find.descendant(
-          of: metadataList,
-          matching: find.byKey(ValueKey('external-service-${provider.id}')),
-        ),
-        findsOneWidget,
-      );
-    }
-    final badge = find.descendant(
-      of: tmdb,
-      matching: find.byType(PluginOriginBadge),
-    );
-    expect(badge, findsOneWidget);
-    expect(
-      find.descendant(of: badge, matching: find.text('预置')),
-      findsOneWidget,
-    );
-    expect(
-      tester.getCenter(badge).dx,
-      lessThan(tester.getCenter(find.text('TMDB')).dx),
-    );
-    await tester.tap(tmdb);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tmdb-mode-tabs')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('tmdb-tab-local')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey('tmdb-token')),
-        matching: find.byType(EditableText),
-      ),
-      'test-tmdb-token',
-    );
-    await tester.tap(find.byKey(const ValueKey('tmdb-save')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tmdb-enable-mode')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: tmdb, matching: find.text('自定义')),
-      findsOneWidget,
-    );
-
-    await tester.tap(tmdb);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tmdb-tab-cloud')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tmdb-enable-mode')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: tmdb, matching: find.text('预置')),
-      findsOneWidget,
-    );
-  });
-
   testWidgets(
-    'AI badge opens only the selected capability’s registered methods',
+    'Plugins groups adjacent entries and shows built-in capabilities by default',
     (tester) async {
-      var calls = 0;
+      final db = sqlite3.openInMemory();
+      final setup = ExternalServiceSetup(
+        registry: ExternalServiceRegistry(db: db),
+      );
       final registry = ToolRegistry();
-      for (final name in [
-        'media_extract_subtitle',
-        'media_read_subtitle',
-        'media_probe',
-        'source_browse',
+      registry.register(
+        RegisteredTool('nfo_read', 'Read NFO metadata', const {
+          'resource_ref': ToolField('string', required: true),
+        }, (_) async => {}),
+      );
+      final externalTools = ExternalTools(registry: registry, setup: setup);
+      addTearDown(db.close);
+      addTearDown(externalTools.dispose);
+      await externalTools.start(recheck: false);
+      await pump(
+        tester,
+        externalSetup: setup,
+        externalTools: externalTools,
+        toolRegistry: registry,
+      );
+      expect(find.byKey(const ValueKey('settings-tmdb')), findsNothing);
+      expect(find.byKey(const ValueKey('plugin-group-external')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('assistant-advanced-settings')),
+        findsNothing,
+      );
+      await openPlugins(tester);
+      final order = [
+        for (final group in [
+          'assistant',
+          'subtitleRecognition',
+          'metadataLookup',
+          'web',
+          'mcp',
+          'sources',
+          'mediaProcessing',
+        ])
+          tester.getCenter(find.byKey(ValueKey('plugin-group-$group'))).dy,
+      ];
+      expect(order, List.of(order)..sort());
+      expect(
+        find.byKey(const ValueKey('plugins-built-in-expand')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('plugins-built-in-collapse')),
+        findsNothing,
+      );
+      for (final (first, second) in [
+        ('assistant', 'subtitleRecognition'),
+        ('web', 'mcp'),
+        ('sources', 'mediaProcessing'),
       ]) {
-        registry.register(
-          RegisteredTool(
-            name,
-            'Description for $name',
-            const {'resource_ref': ToolField('string', required: true)},
-            (_) async {
-              calls++;
-              return {};
-            },
+        final section = find.ancestor(
+          of: find.byKey(ValueKey('plugin-group-$first')),
+          matching: find.byType(SettingsSection),
+        );
+        expect(
+          find.descendant(
+            of: section,
+            matching: find.byKey(ValueKey('plugin-group-$second')),
           ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: section, matching: find.byType(Divider)),
+          findsOneWidget,
         );
       }
-
-      await pump(tester, toolRegistry: registry);
-      await openPlugins(tester);
-      await openGroup(tester, 'mediaProcessing');
-      final extract = find.byKey(
-        const ValueKey('plugin-capability-media.extract_subtitle'),
-      );
-      final badge = find.descendant(of: extract, matching: find.text('AI'));
-      expect(badge, findsOneWidget);
+      await openGroup(tester, 'metadataLookup');
+      for (final provider in [
+        OfficialProvider.tvmaze,
+        OfficialProvider.anilist,
+      ]) {
+        final row = find.byKey(ValueKey('external-service-${provider.id}'));
+        expect(row, findsOneWidget);
+        final ai = find.descendant(of: row, matching: find.text('AI'));
+        expect(ai, findsNothing);
+        expect(
+          find.descendant(of: row, matching: find.textContaining('公共服务')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(ValueKey('external-status-${provider.id}')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: row, matching: find.text('已配置')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(ValueKey('plugin-provider-${provider.name}')),
+          findsNothing,
+        );
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        final methods = tester.widget<AiToolMethodsSection>(
+          find.byType(AiToolMethodsSection),
+        );
+        expect(methods.title, 'AI 工具');
+        final name = 'official_${provider.name}_${provider.tool}';
+        expect(methods.methods.map((method) => method.name), [name]);
+        await verifyToolDisclosure(tester, name);
+        expect(
+          find.byKey(const ValueKey('external-tools-toggle')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('external-recheck')), findsNothing);
+        expect(find.byKey(const ValueKey('external-remove')), findsNothing);
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+      }
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('plugin-capability-media.snapshot')),
-          matching: find.text('AI'),
-        ),
+        find.byKey(const ValueKey('plugin-provider-tavily')),
         findsNothing,
       );
-      await tester.tap(badge);
+      final tmdb = find.byKey(const ValueKey('settings-tmdb'));
+      final metadataList = find.ancestor(
+        of: tmdb,
+        matching: find.byType(SettingsSection),
+      );
+      expect(metadataList, findsOneWidget);
+      expect(
+        find.descendant(of: metadataList, matching: find.byType(Divider)),
+        findsNWidgets(2),
+      );
+      expect(
+        tester.widget<SettingsSection>(metadataList).children,
+        hasLength(3),
+      );
+      for (final provider in [
+        OfficialProvider.tvmaze,
+        OfficialProvider.anilist,
+      ]) {
+        expect(
+          find.descendant(
+            of: metadataList,
+            matching: find.byKey(ValueKey('external-service-${provider.id}')),
+          ),
+          findsOneWidget,
+        );
+      }
+      final nfo = find.byKey(const ValueKey('plugin-row-metadata.nfo'));
+      expect(nfo, findsOneWidget);
+      expect(find.descendant(of: metadataList, matching: nfo), findsNothing);
+      expect(
+        find.descendant(of: tmdb, matching: find.textContaining('平台预设')),
+        findsOneWidget,
+      );
+      await tester.tap(nfo);
       await tester.pumpAndSettle();
-      expect(find.text('AI 调用方法'), findsOneWidget);
-      expect(
-        find.textContaining('Description for media_extract_subtitle'),
-        findsOneWidget,
+      expect(find.textContaining('读取媒体文件旁的 NFO'), findsOneWidget);
+      expect(find.byKey(const ValueKey('plugin-overview')), findsNothing);
+      final nfoMethods = tester.widget<AiToolMethodsSection>(
+        find.byType(AiToolMethodsSection),
       );
-      expect(
-        find.textContaining('Description for media_read_subtitle'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('media_probe'), findsNothing);
-      expect(find.textContaining('source_browse'), findsNothing);
-      expect(calls, 0);
+      expect(nfoMethods.title, 'AI 工具');
+      expect(nfoMethods.methods.map((tool) => tool.name), ['nfo_read']);
+      await verifyToolDisclosure(tester, 'nfo_read');
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
-      expect(extract, findsOneWidget);
 
+      await tester.tap(tmdb);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tmdb-mode-tabs')), findsNothing);
+      expect(find.text('高级信息'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('tmdb-token')),
+          matching: find.byType(EditableText),
+        ),
+        'test-tmdb-token',
+      );
+      await tester.tap(find.byKey(const ValueKey('tmdb-save')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('plugin-row-media.ffmpeg')),
-        findsNothing,
+        find.descendant(of: tmdb, matching: find.textContaining('自定义服务')),
+        findsOneWidget,
+      );
+
+      await tester.tap(tmdb);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tmdb-platform')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tmdb-set-platform')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: tmdb, matching: find.textContaining('平台预设')),
+        findsOneWidget,
       );
     },
   );
+
+  testWidgets('Media processing lists AI methods in advanced information', (
+    tester,
+  ) async {
+    var calls = 0;
+    final registry = ToolRegistry();
+    for (final name in [
+      'media_extract_subtitle',
+      'media_read_subtitle',
+      'media_probe',
+      'media_snapshot',
+      'source_browse',
+    ]) {
+      registry.register(
+        RegisteredTool(
+          name,
+          'Description for $name',
+          const {'resource_ref': ToolField('string', required: true)},
+          (_) async {
+            calls++;
+            return {};
+          },
+          available: () => name != 'media_snapshot',
+        ),
+      );
+    }
+
+    await pump(tester, toolRegistry: registry);
+    await openPlugins(tester);
+    await openGroup(tester, 'mediaProcessing');
+    final extract = find.byKey(
+      const ValueKey('plugin-capability-media.extract_subtitle'),
+    );
+    expect(extract, findsOneWidget);
+    expect(find.text('AI'), findsNothing);
+    final capabilities = find.ancestor(
+      of: extract,
+      matching: find.byType(SettingsSection),
+    );
+    expect(tester.widget<SettingsSection>(capabilities).children, hasLength(6));
+    expect(
+      find.descendant(of: capabilities, matching: find.byType(Divider)),
+      findsNWidgets(5),
+    );
+    final advanced = find.text('高级信息');
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    final tools = tester.widget<AiToolMethodsSection>(
+      find.byType(AiToolMethodsSection),
+    );
+    expect(tools.title, 'AI 工具');
+    expect(tools.methods.map((tool) => tool.name), [
+      'media_extract_subtitle',
+      'media_read_subtitle',
+      'media_probe',
+    ]);
+    expect(find.byKey(const ValueKey('plugin-capabilities')), findsNothing);
+    expect(find.byKey(const ValueKey('plugin-runtime')), findsNothing);
+    expect(find.byType(PluginStatusBadges), findsNothing);
+    expect(
+      find.textContaining('Description for media_extract_subtitle'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Description for media_read_subtitle'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('resource_ref'), findsNWidgets(3));
+    expect(calls, 0);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(extract, findsOneWidget);
+
+    expect(find.byKey(const ValueKey('plugin-row-media.ffmpeg')), findsNothing);
+  });
 
   testWidgets('wide media processing shows the six capabilities in one pane', (
     tester,
@@ -386,26 +536,50 @@ void main() {
   testWidgets('configured external services are listed with their tools', (
     tester,
   ) async {
-    final registry = ExternalServiceRegistry(db: sqlite3.openInMemory())
-      ..loaded = true
-      ..services = const [
-        ExternalService(
-          id: 'ext-1',
-          name: '家里下载',
-          baseUrl: 'https://bt.example.test',
-          endpoint: 'https://bt.example.test/api/mcp',
-          serverName: 'openplayx-bittorrent',
-          serverTitle: 'OpenPlayX BitTorrent',
-          tools: ['create_plan', 'start_download'],
-          available: true,
-        ),
-      ];
-    await pump(tester, size: const Size(1400, 1000), external: registry);
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final registry = ExternalServiceRegistry(db: db);
+    await registry.save(
+      const ExternalService(
+        id: 'ext-1',
+        name: '家里下载',
+        baseUrl: 'https://bt.example.test',
+        endpoint: 'https://bt.example.test/api/mcp',
+        serverName: 'openplayx-bittorrent',
+        serverTitle: 'OpenPlayX BitTorrent',
+        tools: ['create_plan', 'start_download'],
+        toolDefs: [
+          {
+            'name': 'create_plan',
+            'inputSchema': {'type': 'object'},
+          },
+          {
+            'name': 'start_download',
+            'inputSchema': {'type': 'object'},
+          },
+        ],
+        available: true,
+      ),
+    );
+    final toolRegistry = ToolRegistry();
+    final setup = ExternalServiceSetup(registry: registry);
+    final externalTools = ExternalTools(setup: setup, registry: toolRegistry);
+    externalTools.sync();
+    addTearDown(externalTools.dispose);
+    expect(externalTools.registeredNames('ext-1'), hasLength(2));
+    await pump(
+      tester,
+      size: const Size(1400, 1000),
+      externalSetup: setup,
+      externalTools: externalTools,
+      toolRegistry: toolRegistry,
+    );
     await openPlugins(tester);
-    expect(find.text('自定义插件'), findsOneWidget);
+    expect(find.text('MCP 扩展'), findsOneWidget);
     await openGroup(tester, 'mcp');
-    expect(find.text('自定义插件'), findsOneWidget);
-    expect(find.textContaining('MCP 协议'), findsOneWidget);
+    expect(find.text('MCP 扩展'), findsOneWidget);
+    expect(find.text('已连接服务'), findsOneWidget);
+    expect(find.text('AI'), findsNothing);
     expect(
       find.byKey(const ValueKey('external-service-ext-1')),
       findsOneWidget,
@@ -413,8 +587,17 @@ void main() {
     expect(find.textContaining('2 个工具'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('external-service-ext-1')));
     await tester.pump();
+    final aiSwitch = find.byKey(const ValueKey('external-ai-switch'));
+    expect(registry.allowsAi('ext-1'), isTrue);
+    await tester.tap(aiSwitch);
+    await tester.pumpAndSettle();
+    expect(registry.allowsAi('ext-1'), isFalse);
+    await tester.tap(aiSwitch);
+    await tester.pumpAndSettle();
+    expect(registry.allowsAi('ext-1'), isTrue);
     expect(find.text('工具（2 个）'), findsOneWidget);
     expect(find.text('start_download'), findsNothing);
+    expect(find.text('展开查看 AI 工具高级信息说明'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('external-tools-toggle')));
     await tester.pump();
     expect(find.text('start_download'), findsOneWidget);
@@ -428,6 +611,25 @@ void main() {
       find.byKey(const ValueKey('external-configure-empty')),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const ValueKey('external-configure-empty')));
+    await tester.pumpAndSettle();
+    final connector = find.byKey(const ValueKey('mcp-connect-connector'));
+    final manual = find.byKey(const ValueKey('mcp-connect-manual'));
+    final methodsSection = find.ancestor(
+      of: connector,
+      matching: find.byType(SettingsSection),
+    );
+    expect(
+      find.descendant(of: methodsSection, matching: manual),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: methodsSection, matching: find.byType(Divider)),
+      findsOneWidget,
+    );
+    await tester.tap(manual);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('external-url')), findsOneWidget);
   });
 
   Future<void> showUnconfigured(WidgetTester tester) async {
@@ -443,85 +645,130 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('web search combines cloud and Tavily with explicit activation', (
+  testWidgets('Tavily shows setup steps and connects for the current session', (
     tester,
   ) async {
-    final registry = ExternalServiceRegistry(db: sqlite3.openInMemory())
-      ..loaded = true;
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final registry = ExternalServiceRegistry(db: db)..loaded = true;
     final setup = _WebSearchSetup(registry: registry);
-    await pump(tester, externalSetup: setup);
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final launched = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'launch');
+      launched.add(call.arguments['url'] as String);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final toolRegistry = ToolRegistry();
+    toolRegistry.register(
+      RegisteredTool('web_fetch', '', const {}, (_) async => {}),
+    );
+    final externalTools = ExternalTools(setup: setup, registry: toolRegistry);
+    await externalTools.start(recheck: false);
+    addTearDown(externalTools.dispose);
+    await pump(
+      tester,
+      externalSetup: setup,
+      externalTools: externalTools,
+      toolRegistry: toolRegistry,
+    );
     await openPlugins(tester);
     await openGroup(tester, 'web');
-
+    final openCloud = find.byKey(const ValueKey('web-search-open-cloud'));
+    final openCustom = find.byKey(const ValueKey('web-search-open-custom'));
     final save = find.byKey(const ValueKey('web-search-save'));
-    final cloud = find.byKey(const ValueKey('web-search-cloud'));
-    final custom = find.byKey(const ValueKey('web-search-custom'));
-    final status = find.byKey(const ValueKey('web-search-active-mode'));
-    expect(cloud, findsOneWidget);
-    expect(custom, findsOneWidget);
+
+    await tester.tap(find.text('高级信息'));
+    await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('external-service-preset-tavily')),
-      findsNothing,
+      tester
+          .widget<AiToolMethodsSection>(find.byType(AiToolMethodsSection))
+          .methods
+          .map((method) => method.name),
+      ['web_fetch'],
     );
-    expect(find.byKey(const ValueKey('plugin-provider-tavily')), findsNothing);
-    expect(registry.get(WebSearchMode.cloud.serviceId), isNull);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    await tester.tap(openCloud);
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(registry.get(WebSearchMode.cloud.serviceId), isNotNull);
-    expect(
-      find.descendant(of: status, matching: find.text('生效中')),
-      findsOneWidget,
-    );
-
-    await tester.tap(custom);
+    expect(tester.widget<SettingsRow>(openCloud).radioSelected, isTrue);
+    await tester.tap(openCustom);
     await tester.pumpAndSettle();
+    final input = find.descendant(
+      of: find.byKey(const ValueKey('web-search-tavily-key')),
+      matching: find.byType(EditableText),
+    );
+    expect(find.byKey(const ValueKey('web-search-test')), findsNothing);
+    expect(find.text('改用平台服务'), findsNothing);
+    expect(find.text('配置步骤'), findsOneWidget);
+    expect(find.text('验证并连接'), findsOneWidget);
+    expect(find.textContaining('完全退出 App 后'), findsOneWidget);
+    final getKey = find.byKey(const ValueKey('web-search-get-key'));
+    expect(
+      tester.getTopLeft(getKey).dy,
+      greaterThan(tester.getBottomLeft(save).dy),
+    );
+    await tester.ensureVisible(getKey);
+    await tester.tap(getKey);
+    await tester.pumpAndSettle();
+    expect(launched, [OfficialProvider.tavilyKeyPage.toString()]);
+    expect(setup.checks, 0);
+    await tester.ensureVisible(input);
+    await tester.enterText(input, 'invalid');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid key'), findsOneWidget);
+    expect(tester.widget<EditableText>(input).controller.text, 'invalid');
     expect(registry.webSearchMode, WebSearchMode.cloud);
-    expect(
-      find.descendant(of: status, matching: find.text('未生效')),
-      findsOneWidget,
-    );
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey('web-search-tavily-key')),
-        matching: find.byType(EditableText),
-      ),
-      'test-key',
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('web-search-test')));
-    await tester.pumpAndSettle();
-    expect(setup.checks, 1);
     expect(registry.get(WebSearchMode.custom.serviceId), isNull);
-    expect(registry.webSearchMode, WebSearchMode.cloud);
+
+    await tester.enterText(input, 'test-key');
     await tester.tap(save);
     await tester.pumpAndSettle();
+    expect(setup.checks, 2);
     expect(registry.webSearchMode, WebSearchMode.custom);
+    final restarted = ExternalServiceRegistry(db: db);
+    await restarted.load();
+    expect(restarted.webSearchMode, WebSearchMode.cloud);
+    expect(await restarted.token(WebSearchMode.custom.serviceId), isNull);
+    expect(tester.widget<SettingsRow>(openCustom).radioSelected, isTrue);
+    expect(tester.widget<SettingsRow>(openCloud).radioSelected, isFalse);
     expect(
-      find.descendant(of: status, matching: find.text('生效中')),
+      find.descendant(of: openCustom, matching: find.textContaining('当前选择')),
       findsOneWidget,
     );
-
-    await tester.tap(cloud);
+    await tester.tap(find.text('高级信息'));
     await tester.pumpAndSettle();
-    expect(registry.webSearchMode, WebSearchMode.custom);
-    await tester.tap(save);
+    final methods = tester.widget<AiToolMethodsSection>(
+      find.byType(AiToolMethodsSection),
+    );
+    expect(methods.methods.map((method) => method.name), [
+      'official_tavily_web_search',
+      'web_fetch',
+    ]);
+    expect(find.byKey(const ValueKey('external-recheck')), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    expect(registry.webSearchMode, WebSearchMode.cloud);
-    await tester.tap(custom);
-    await tester.pumpAndSettle();
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(registry.webSearchMode, WebSearchMode.custom);
-    expect(setup.checks, 2, reason: 'Switching back reuses the session key');
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('plugin-group-web')),
-        matching: find.text('自定义'),
-      ),
-      findsOneWidget,
-    );
+
+    await tester.tap(openCloud);
+    await tester.pumpAndSettle();
+    expect(registry.webSearchMode, WebSearchMode.custom);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(registry.webSearchMode, WebSearchMode.cloud);
+    expect(await registry.token(WebSearchMode.custom.serviceId), 'test-key');
+    await tester.tap(find.text('高级信息'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('external-remove')), findsNothing);
+    expect(find.textContaining('mcp_tavily_web_search'), findsOneWidget);
+    expect(find.textContaining('web_fetch'), findsOneWidget);
   });
 
   testWidgets('内部能力 page is read-only and opens the detail', (tester) async {
@@ -664,6 +911,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('plugin-model-settings')), findsNothing);
     await openPlugins(tester);
+    await openGroup(tester, 'assistant');
     await openGroup(tester, 'model');
     expect(find.byKey(const ValueKey('plugin-model-settings')), findsOneWidget);
     expect(
@@ -671,23 +919,15 @@ void main() {
         of: find.byKey(const ValueKey('ai-model-fields')),
         matching: find.byType(EditableText),
       ),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('ai-test')), findsOneWidget);
-    expect(find.byKey(const ValueKey('ai-save')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('ai-tab-local')));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('ai-model-fields')),
-        matching: find.byType(EditableText),
-      ),
       findsNWidgets(3),
     );
+    expect(find.byKey(const ValueKey('ai-test')), findsNothing);
+    expect(find.byKey(const ValueKey('ai-mode-tabs')), findsNothing);
+    expect(find.byKey(const ValueKey('ai-save')), findsOneWidget);
   });
   for (final width in [390.0, 1400.0]) {
     testWidgets(
-      'LLM and Whisper have separate entries under Plugins at width $width',
+      'AI chat and voice share an overview with separate editors at width $width',
       (tester) async {
         final db = sqlite3.openInMemory();
         final configuration = sqlite3.openInMemory();
@@ -697,25 +937,58 @@ void main() {
         await pump(tester, size: Size(width, 1000), assistant: store);
         expect(find.text('问问对话模型'), findsNothing);
         await openPlugins(tester);
-        expect(find.text('问问对话模型'), findsOneWidget);
-        expect(find.text('问问语音输入转写'), findsOneWidget);
+        expect(find.text('AI 对话与语音输入'), findsOneWidget);
+        expect(find.byKey(const ValueKey('plugin-group-model')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('plugin-group-whisper')),
+          findsNothing,
+        );
+        await openGroup(tester, 'assistant');
+        expect(find.text('语言模型'), findsOneWidget);
+        expect(find.text('语音输入'), findsOneWidget);
+        Finder platformRow(String group) =>
+            find.byKey(ValueKey('plugin-platform-$group'));
+        void expectModes(String group, {required bool platform}) {
+          final builtIn = platformRow(group);
+          final custom = find.byKey(ValueKey('plugin-group-$group'));
+          final section = find.ancestor(
+            of: builtIn,
+            matching: find.byType(SettingsSection),
+          );
+          expect(
+            find.descendant(of: section, matching: custom),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: section, matching: find.byType(Divider)),
+            findsOneWidget,
+          );
+          expect(tester.widget<SettingsRow>(builtIn).radioSelected, platform);
+          expect(tester.widget<SettingsRow>(custom).radioSelected, !platform);
+        }
+
+        expectModes('model', platform: true);
+        expectModes('whisper', platform: true);
         await openGroup(tester, 'model');
         expect(
           find.byKey(const ValueKey('plugin-model-settings')),
           findsOneWidget,
         );
-        expect(find.byKey(const ValueKey('ai-mode-tabs')), findsOneWidget);
+        expect(find.byKey(const ValueKey('ai-mode-tabs')), findsNothing);
         expect(find.byKey(const ValueKey('voice-mode-tabs')), findsNothing);
         expect(find.byKey(const ValueKey('voice-settings-save')), findsNothing);
+        expect(find.byKey(const ValueKey('ai-save')), findsOneWidget);
+        expect(find.text('改用平台服务'), findsNothing);
+        expect(find.text('高级信息'), findsNothing);
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
         await openGroup(tester, 'whisper');
-        expect(find.text('问问语音输入转写'), findsOneWidget);
+        expect(find.text('自定义语音服务'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('plugin-whisper-settings')),
           findsOneWidget,
         );
-        expect(find.byKey(const ValueKey('voice-mode-tabs')), findsOneWidget);
+        expect(find.byKey(const ValueKey('voice-mode-tabs')), findsNothing);
         expect(
           find.byKey(const ValueKey('voice-settings-save')),
           findsOneWidget,
@@ -723,12 +996,49 @@ void main() {
         expect(find.byKey(const ValueKey('ai-mode-tabs')), findsNothing);
         expect(find.byKey(const ValueKey('ai-save')), findsNothing);
         expect(find.byKey(const ValueKey('plugin-detail-empty')), findsNothing);
+        expect(find.text('改用平台服务'), findsNothing);
         expect(
           configuration.select(
             "SELECT * FROM settings WHERE namespace='assistant'",
           ),
           isEmpty,
         );
+        final voice = VoiceSettings(configuration);
+        await store.saveConfig(
+          const AssistantConfig(model: 'custom-chat'),
+          'chat-key',
+        );
+        await voice.save(const VoiceConfig(model: 'custom-voice'), 'voice-key');
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byTooltip('返回'));
+          await tester.pumpAndSettle();
+        }
+        await openGroup(tester, 'assistant');
+        expectModes('model', platform: false);
+        expectModes('whisper', platform: false);
+
+        for (final group in ['model', 'whisper']) {
+          final row = platformRow(group);
+          await tester.ensureVisible(row);
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(
+            group == 'model'
+                ? store.loadConfig().usePlatform
+                : voice.load().usePlatform,
+            isFalse,
+          );
+          await tester.tap(find.text('设为默认'));
+          await tester.pumpAndSettle();
+          expectModes(group, platform: true);
+          expectModes('whisper', platform: group == 'whisper');
+        }
+        expect(store.loadConfig().usePlatform, isTrue);
+        expect(voice.load().usePlatform, isTrue);
+        expect(store.loadConfig().model, 'custom-chat');
+        expect(voice.load().model, 'custom-voice');
+        expect(await store.key(), 'chat-key');
+        expect(await voice.key(), 'voice-key');
         await tester.pumpWidget(const SizedBox());
         await tester.pumpAndSettle();
       },

@@ -25,6 +25,7 @@ class ExternalService {
     this.available = false,
     this.checkedAt,
     this.lastErrorCode,
+    this.aiEnabled = true,
   });
 
   final String id;
@@ -55,6 +56,7 @@ class ExternalService {
   /// Machine-readable error code from the last failed check, or null when
   /// available / never checked.
   final String? lastErrorCode;
+  final bool aiEnabled;
 
   /// Derived status for UI badges and health mapping.
   ExternalServiceStatus get status {
@@ -108,6 +110,7 @@ class ExternalService {
     toolDefs: toolDefs ?? this.toolDefs,
     available: available ?? this.available,
     checkedAt: checkedAt ?? this.checkedAt,
+    aiEnabled: aiEnabled,
     lastErrorCode: clearError ? null : (lastErrorCode ?? this.lastErrorCode),
   );
 
@@ -124,6 +127,7 @@ class ExternalService {
     'available': available,
     'checked_at': checkedAt?.toUtc().toIso8601String(),
     'last_error_code': lastErrorCode,
+    'ai_enabled': aiEnabled,
   };
 
   factory ExternalService.fromJson(Map<String, dynamic> j) => ExternalService(
@@ -142,6 +146,7 @@ class ExternalService {
     available: j['available'] as bool? ?? false,
     checkedAt: DateTime.tryParse(j['checked_at'] as String? ?? ''),
     lastErrorCode: j['last_error_code'] as String?,
+    aiEnabled: j['ai_enabled'] as bool? ?? true,
   );
 }
 
@@ -191,7 +196,7 @@ class ExternalServiceRegistry {
   bool allowsAi(String serviceId) => switch (serviceId) {
     WebSearchMode.cloudServiceId ||
     WebSearchMode.customServiceId => serviceId == webSearchMode.serviceId,
-    _ => true,
+    _ => get(serviceId)?.aiEnabled ?? false,
   };
 
   void selectWebSearchMode(WebSearchMode mode) {
@@ -239,13 +244,14 @@ class ExternalServiceRegistry {
     available: r['available'] == 1,
     checkedAt: DateTime.tryParse(r['checked_at'] as String? ?? ''),
     lastErrorCode: r['last_error_code'] as String?,
+    aiEnabled: r['ai_enabled'] == 1,
   );
 
   /// Inserts or updates by id; an update keeps the row's position.
   void _upsert(ExternalService s, {required int created}) => db.execute(
     '''INSERT INTO external_services (id,name,base_url,endpoint,server_name,
        server_title,version,tools_json,tool_defs_json,available,checked_at,
-       last_error_code,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+       last_error_code,created,ai_enabled) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(id) DO UPDATE SET name=excluded.name,
        base_url=excluded.base_url,endpoint=excluded.endpoint,
        server_name=excluded.server_name,server_title=excluded.server_title,
@@ -267,6 +273,7 @@ class ExternalServiceRegistry {
       s.checkedAt?.toUtc().toIso8601String(),
       s.lastErrorCode,
       created,
+      s.aiEnabled ? 1 : 0,
     ],
   );
 
@@ -287,6 +294,15 @@ class ExternalServiceRegistry {
         service.id,
       ]);
     }
+    _reload();
+    changes.add(null);
+  }
+
+  void setAiEnabled(String id, bool enabled) {
+    db.execute('UPDATE external_services SET ai_enabled=? WHERE id=?', [
+      enabled ? 1 : 0,
+      id,
+    ]);
     _reload();
     changes.add(null);
   }

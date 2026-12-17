@@ -560,31 +560,42 @@ void main() {
           home: AccountSyncPage(
             library: _Library(h.sync),
             sources: sources,
-            section: SpaceSettingsSection.account,
           ),
         ),
       );
       await _settle(tester);
+      final homeAdvanced = find.byKey(const ValueKey('space-home-advanced'));
+      final logout = find.byKey(const ValueKey('space-email-logout'));
+      final deleteAccount = find.byKey(
+        const ValueKey('space-email-delete-account'),
+      );
+      expect(logout, findsOneWidget);
+      expect(find.text('owner@example.test'), findsOneWidget);
+      expect(deleteAccount, findsNothing);
       expect(find.byKey(const ValueKey('sync-space-overview')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('space-account-advanced')));
+      await tester.tap(homeAdvanced);
+      await _settle(tester);
+      expect(
+        find.descendant(of: homeAdvanced, matching: deleteAccount),
+        findsOneWidget,
+      );
+      await tester.tap(deleteAccount);
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('space-email-delete-account-confirm')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('取消'));
       await _settle(tester);
       expect(find.byKey(const ValueKey('sync-space-overview')), findsOneWidget);
-      expect(find.text('owner@example.test'), findsOneWidget);
+      expect(find.text('owner@example.test'), findsWidgets);
       expect(find.text('space_1'), findsWidgets);
       expect(find.text('管理员 1 · 成员 1'), findsOneWidget);
       expect(h.sync.spaceAdmin, isTrue);
       expect(find.text('已建立 · 可用恢复密钥找回'), findsOneWidget);
       expect(find.text('Home NAS'), findsNothing);
       expect(find.byKey(const ValueKey('sync-progress-uploads')), findsNothing);
-      await tester.pumpWidget(
-        TestApp(
-          home: AccountSyncPage(
-            library: _Library(h.sync),
-            sources: sources,
-            section: SpaceSettingsSection.connections,
-          ),
-        ),
-      );
+      await tester.tap(find.byKey(const ValueKey('space-nav-connections')));
       await _settle(tester);
       expect(find.text('Home NAS'), findsOneWidget);
       expect(find.text('2 个服务'), findsOneWidget);

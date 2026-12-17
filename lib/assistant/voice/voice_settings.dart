@@ -51,6 +51,18 @@ class VoiceSettings {
           as String? ??
       '';
 
+  Future<void> selectPlatform() {
+    final saved = load();
+    return save(
+      VoiceConfig(
+        usePlatform: true,
+        endpoint: saved.endpoint,
+        model: saved.model,
+      ),
+      '',
+    );
+  }
+
   Future<void> save(VoiceConfig config, String key) async {
     config.validate();
     final savedKey = key.trim().isNotEmpty ? key.trim() : await this.key();

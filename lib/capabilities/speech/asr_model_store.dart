@@ -88,10 +88,12 @@ class AsrModelDownload {
   final _progress = StreamController<int>.broadcast();
   final _done = Completer<void>();
   bool _cancelled = false;
+  int _bytesReceived = 0;
   HttpClientRequest? _request;
 
   /// Bytes received so far (total is [AsrModelSpec.bytes]).
   Stream<int> get progress => _progress.stream;
+  int get bytesReceived => _bytesReceived;
   Future<void> get done => _done.future;
 
   void cancel() {
@@ -188,6 +190,7 @@ class AsrModelStore {
             sink.add(chunk);
             received += chunk.length;
             if (received > spec.bytes) throw const FormatException('size');
+            d._bytesReceived = received;
             d._progress.add(received);
           }
         } finally {

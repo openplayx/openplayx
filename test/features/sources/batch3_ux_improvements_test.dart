@@ -428,8 +428,8 @@ void main() {
           TestApp(
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () {
-                  showScanProgressDialog(
+                onPressed: () async {
+                  await showScanProgressDialog(
                     context,
                     library: library,
                     sources: sources,

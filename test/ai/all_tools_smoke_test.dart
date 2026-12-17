@@ -17,9 +17,9 @@ class FakeSources extends SourceManager {
   List<SourceConfig> get configs => [
     SourceConfig(
       id: 's1',
-      name: 'Jelly',
-      kind: SourceKind.jellyfin,
-      address: 'https://private.test/',
+      name: 'Movies',
+      kind: SourceKind.local,
+      address: '/dir',
     ),
   ];
   @override
@@ -44,6 +44,10 @@ class FakeSources extends SourceManager {
     int offset = 0,
     int limit = 20,
   }) async => BrowseResult([file]);
+
+  @override
+  Future<List<int>> readAttachment(ResourceRef ref, {int maxBytes = 0}) async =>
+      utf8.encode('<movie><title>Film</title></movie>');
 }
 
 void main() {
@@ -108,6 +112,14 @@ void main() {
     final fileRef = (inner.data['entries'] as List).single['ref'];
     await call('library_query', {'query': 'Film'});
     await call('media_get', {'media_id': media});
+    final nfoRef = tools.issueReference(
+      const SourceEntry(
+        ResourceRef('s1', '/dir/film.nfo'),
+        'film.nfo',
+        isFolder: false,
+      ),
+    )['ref'];
+    await call('nfo_read', {'resource_ref': nfoRef});
     await call('search_media', {'query': 'Film'});
     await call('progress_query', {});
     await call('playback_get', {});

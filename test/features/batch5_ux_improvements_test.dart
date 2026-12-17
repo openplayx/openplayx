@@ -204,7 +204,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap "View all" to open the episode list.
-        final viewAll = find.text('View all');
+        final viewAll = find.byKey(const ValueKey('detail-view-all-episodes'));
         await tester.ensureVisible(viewAll);
         await tester.tap(viewAll);
         await tester.pumpAndSettle();

@@ -385,35 +385,49 @@ class SubtitleGenerationService {
   /// Request keys of [_runs], known before their rows are written.
   final _requestKeys = <String, String>{};
 
-  SubtitleRun start(SubtitleRequest r) {
+  SubtitleRun start(SubtitleRequest r) => _start(r);
+
+  SubtitleRun _start(
+    SubtitleRequest r, {
+    AsrBackendConfig? pinnedConfig,
+    SpeechRecognitionModelCapability? pinnedBackend,
+  }) {
     if (r.startMs < 0 ||
         (!r.wholeMedia && (r.endMs == null || r.endMs! <= r.startMs))) {
       throw const SubtitleException('invalid_range');
     }
-    if (r.transcribe) {
-      final config = backends.get(r.backendId ?? backends.defaultBackendId);
-      if (config == null) {
-        throw const SubtitleException('backend_not_configured');
-      }
-      if (!(switches?.enabled(config.providerId) ?? true)) {
-        throw const SubtitleException('backend_disabled');
-      }
+    final config = r.transcribe
+        ? pinnedConfig ?? backends.get(r.backendId ?? backends.defaultBackendId)
+        : null;
+    if (r.transcribe && config == null) {
+      throw const SubtitleException('backend_not_configured');
+    }
+    if (config != null &&
+        pinnedBackend == null &&
+        !(switches?.enabled(config.providerId) ?? true)) {
+      throw const SubtitleException('backend_disabled');
     }
     final key = [
       r.resource.instanceId,
       r.resource.id,
       r.trackRef,
       r.wholeMedia ? 'whole' : '${r.startMs}-${r.endMs}',
-      r.transcribe
-          ? '${r.backendId ?? backends.defaultBackendId}|${r.language}'
-          : 'audio',
+      if (config == null)
+        'audio'
+      else ...[
+        config.id,
+        config.modelId,
+        config.protocol,
+        config.url,
+        r.language ?? config.language,
+      ],
     ].join('|');
     final active = _activeFor(key);
     if (active != null) return active;
     final id = _id('subtitle');
-    final config = r.transcribe
-        ? backends.get(r.backendId ?? backends.defaultBackendId)
-        : null;
+    final backend = config == null
+        ? null
+        : pinnedBackend ?? backends.backendForRun(config);
     _requestKeys[id] = key;
     final inserted = _write(
       '''INSERT INTO transcription_tasks (id,caller,transcribe,resource_source,
@@ -446,7 +460,7 @@ class SubtitleGenerationService {
       id,
       SubtitleRunState(taskId: id, status: SubtitleRunStatus.running),
     );
-    unawaited(_execute(run, r, config, inserted));
+    unawaited(_execute(run, r, config, backend, inserted));
     return run;
   }
 
@@ -454,6 +468,7 @@ class SubtitleGenerationService {
     SubtitleRun run,
     SubtitleRequest r,
     AsrBackendConfig? config,
+    SpeechRecognitionModelCapability? backend,
     Future<void> inserted,
   ) async {
     final id = run.taskId;
@@ -527,6 +542,7 @@ class SubtitleGenerationService {
           run,
           r,
           config!,
+          backend!,
           info,
           track,
           start,
@@ -578,22 +594,23 @@ class SubtitleGenerationService {
       if (path == null) throw const SubtitleException('audio_unavailable');
       final sha = (await sha256.bind(File(path).openRead()).first).toString();
       await _update(id, {'audio_sha256': sha});
-      final backend = backends.backend(config!.id);
-      final status = await backend.status();
+      final recognition = backend!;
+      final status = await recognition.status();
       check();
       if (!status.available) {
         throw SubtitleException(status.reason ?? 'backend_unavailable');
       }
-      final language = r.language ?? config.language;
+      final runConfig = config!;
+      final language = r.language ?? runConfig.language;
       final cacheKey = sha256
           .convert(
             utf8.encode(
               [
                 sha,
-                config.kind,
-                config.id,
-                config.url,
-                config.protocol,
+                runConfig.kind,
+                runConfig.id,
+                runConfig.url,
+                runConfig.protocol,
                 status.modelId,
                 status.modelRevision,
                 language,
@@ -605,7 +622,7 @@ class SubtitleGenerationService {
       TranscriptResult? result;
       Transcript? cached = _cachedTranscript(cacheKey);
       if (cached == null) {
-        result = await backend.transcribe(
+        result = await recognition.transcribe(
           TranscriptionRequest(
             audioPath: path,
             audioMs: audio.durationMs,
@@ -687,8 +704,8 @@ class SubtitleGenerationService {
       _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
       // The app keeps the result; remote input/output are removed now.
       final remote = result?.remoteJobId;
-      if (remote != null && backend is HttpAsrBackend) {
-        final deleted = await backend.deleteRemote(remote);
+      if (remote != null && recognition is HttpAsrBackend) {
+        final deleted = await recognition.deleteRemote(remote);
         await _update(id, {'remote_cleanup': deleted ? 'done' : 'pending'});
       }
     } catch (e) {
@@ -715,7 +732,9 @@ class SubtitleGenerationService {
               ).first['remote_job_id']
               as String?;
       if (remote != null && config != null) {
-        unawaited(_cleanupRemote(id, config.id, remote));
+        unawaited(
+          _cleanupRemote(id, config.id, remote, pinnedBackend: backend),
+        );
       }
     }
   }
@@ -727,6 +746,7 @@ class SubtitleGenerationService {
     SubtitleRun run,
     SubtitleRequest request,
     AsrBackendConfig config,
+    SpeechRecognitionModelCapability backend,
     ResourceAudioInfo info,
     AudioTrackChoice track,
     int start,
@@ -739,7 +759,7 @@ class SubtitleGenerationService {
     );
     final windows = <Map<String, Object?>>[];
     Transcript? last;
-    final status = await backends.backend(config.id).status();
+    final status = await backend.status();
     if (!status.available) {
       throw SubtitleException(status.reason ?? 'backend_unavailable');
     }
@@ -789,7 +809,7 @@ class SubtitleGenerationService {
       }
       report(AsrStage.transcribing, ownedStart - start, end - start);
       if (chunk == null) {
-        final child = this.start(
+        final child = _start(
           SubtitleRequest(
             resource: request.resource,
             resourceName: request.resourceName,
@@ -800,6 +820,8 @@ class SubtitleGenerationService {
             backendId: config.id,
             language: request.language,
           ),
+          pinnedConfig: config,
+          pinnedBackend: backend,
         );
         run.cancelToken.onCancel(child.cancel);
         final sub = child.updates.listen((state) {
@@ -958,10 +980,11 @@ class SubtitleGenerationService {
   Future<void> _cleanupRemote(
     String taskId,
     String backendId,
-    String remote,
-  ) async {
+    String remote, {
+    SpeechRecognitionModelCapability? pinnedBackend,
+  }) async {
     try {
-      final backend = backends.backend(backendId);
+      final backend = pinnedBackend ?? backends.backend(backendId);
       if (backend is! HttpAsrBackend) return;
       await backend.cancelRemote(remote).catchError((_) => false);
       // Deletion only succeeds once the job is terminal; retry briefly.

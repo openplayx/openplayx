@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../assistant/plugins/external/external_presets.dart';
@@ -9,24 +8,142 @@ import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../../assistant/plugins/external/external_tools.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
-import '../../../assistant/plugins/tools/tool_registry.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/adaptive/app_page.dart';
+import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/forms/form_actions.dart';
 import '../../shared/components/forms/secret_input.dart';
 import '../../shared/components/settings/settings_section.dart';
+import 'external_service_detail_view.dart';
 import 'plugin_ai_methods.dart';
+
+class WebSearchOverview extends StatelessWidget {
+  const WebSearchOverview({super.key, required this.setup, this.externalTools});
+
+  final ExternalServiceSetup setup;
+  final ExternalTools? externalTools;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final registry = setup.registry;
+    void openEditor(WebSearchMode mode) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'WebSearchSettings'),
+        builder: (_) => AppPage(
+          pageContext: const PageContextData(
+            pageType: 'plugin_web_search_service',
+          ),
+          title: Text(
+            mode == WebSearchMode.custom
+                ? l.pluginWebCustomTitle
+                : l.pluginPlatformService,
+          ),
+          body: SettingsListView(
+            children: [WebSearchSettings(setup: setup, initialMode: mode)],
+          ),
+        ),
+      ),
+    );
+
+    return StreamBuilder<void>(
+      stream: registry.changes.stream,
+      builder: (context, _) {
+        final activeMode = registry.webSearchMode;
+        final service = registry.get(activeMode.serviceId);
+        final webTools = externalTools?.availableWebTools() ?? [];
+        final platformActive =
+            service != null && activeMode == WebSearchMode.cloud;
+        final customActive =
+            service != null && activeMode == WebSearchMode.custom;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsSection(
+              title: l.pluginWebServiceSection,
+              children: [
+                SettingsRow(
+                  key: const ValueKey('web-search-open-cloud'),
+                  radioSelected: platformActive,
+                  title: l.pluginPlatformService,
+                  description: [
+                    if (platformActive) l.pluginCurrentSelection,
+                    l.webSearchCloudHint,
+                  ].join(' · '),
+                  chevron: true,
+                  onTap: () => openEditor(WebSearchMode.cloud),
+                ),
+                SettingsRow(
+                  key: const ValueKey('web-search-open-custom'),
+                  radioSelected: customActive,
+                  title: l.pluginWebCustomTitle,
+                  description: [
+                    if (customActive) l.pluginCurrentSelection,
+                    l.pluginWebCustomSummary,
+                  ].join(' · '),
+                  chevron: true,
+                  onTap: () => openEditor(WebSearchMode.custom),
+                ),
+              ],
+            ),
+            if (service != null || webTools.isNotEmpty)
+              SettingsSection.cards(
+                children: [
+                  SettingsRow(
+                    title: l.pluginAdvancedInfo,
+                    description: l.aiTools,
+                    icon: Icons.settings_outlined,
+                    chevron: true,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (pageContext) => AppPage(
+                          pageContext: const PageContextData(
+                            pageType: 'plugin_diagnostics',
+                          ),
+                          title: Text(l.pluginAdvancedInfo),
+                          body: service == null
+                              ? SettingsListView(
+                                  children: [
+                                    AiToolMethodsSection(
+                                      title: l.aiTools,
+                                      methods: webTools,
+                                    ),
+                                  ],
+                                )
+                              : ExternalServiceDetailView(
+                                  setup: setup,
+                                  serviceId: service.id,
+                                  externalTools: externalTools,
+                                  onRemoved: () {
+                                    if (pageContext.mounted &&
+                                        ModalRoute.of(pageContext)?.isCurrent ==
+                                            true) {
+                                      Navigator.of(pageContext).pop();
+                                    }
+                                  },
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
 
 class WebSearchSettings extends StatefulWidget {
   const WebSearchSettings({
     super.key,
     required this.setup,
-    this.externalTools,
-    this.toolRegistry,
+    required this.initialMode,
   });
 
   final ExternalServiceSetup setup;
-  final ExternalTools? externalTools;
-  final ToolRegistry? toolRegistry;
+  final WebSearchMode initialMode;
 
   @override
   State<WebSearchSettings> createState() => _WebSearchSettingsState();
@@ -34,7 +151,6 @@ class WebSearchSettings extends StatefulWidget {
 
 class _WebSearchSettingsState extends State<WebSearchSettings> {
   ExternalServiceRegistry get _registry => widget.setup.registry;
-  late WebSearchMode _mode = _registry.webSearchMode;
   final _key = SecretController();
   FormStatus _status = FormStatus.idle;
   bool _busy = false;
@@ -53,36 +169,45 @@ class _WebSearchSettingsState extends State<WebSearchSettings> {
     super.dispose();
   }
 
-  void _choose(WebSearchMode mode) => setState(() {
-    _mode = mode;
-    _status = FormStatus.idle;
-  });
-
-  Future<void> _run({required bool testing}) async {
+  Future<void> _save() async {
     if (_busy) return;
+    final mode = widget.initialMode;
     final l = AppLocalizations.of(context);
     setState(() {
       _busy = true;
-      _status = FormStatus.busy(testing ? l.aiCheckingConnection : l.saving);
+      _status = FormStatus.busy(
+        mode == WebSearchMode.custom ? l.aiCheckingConnection : l.saving,
+      );
     });
     try {
-      if (testing) {
-        await _test();
-      } else {
-        await _save();
-      }
-      if (!mounted) return;
-      setState(() {
-        _status = FormStatus.success(
-          testing ? l.extConnectionOk : l.aiSettingsSaved,
+      if (mode == WebSearchMode.custom) {
+        final key = _key.edited.isNotEmpty
+            ? _key.edited
+            : await _registry.token(mode.serviceId) ?? '';
+        await widget.setup.connectOfficial(
+          OfficialProvider.tavily,
+          key: key,
+          active: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
         );
-      });
+      } else {
+        if (_registry.get(mode.serviceId) == null) {
+          await ExternalPresets.restore(_registry, ExternalPresets.tavily);
+        }
+        if (mounted) _registry.selectWebSearchMode(mode);
+      }
+      if (mounted) {
+        showAppToast(
+          context,
+          mode == WebSearchMode.custom ? l.extConnectionOk : l.aiSettingsSaved,
+          kind: FeedbackKind.success,
+        );
+        Navigator.of(context).pop();
+      }
     } on ExternalServiceException catch (error) {
       if (mounted) setState(() => _status = FormStatus.error(error.message));
     } catch (_) {
-      if (mounted) {
+      if (mounted)
         setState(() => _status = FormStatus.error(l.actionFailedRetry));
-      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -93,11 +218,10 @@ class _WebSearchSettingsState extends State<WebSearchSettings> {
       if (await launchUrl(
         OfficialProvider.tavilyKeyPage,
         mode: LaunchMode.externalApplication,
-      )) {
+      ))
         return;
-      }
     } catch (_) {
-      // Use the same feedback slot as the other form actions.
+      // Report browser failures in the same action area.
     }
     if (mounted) {
       setState(
@@ -108,142 +232,67 @@ class _WebSearchSettingsState extends State<WebSearchSettings> {
     }
   }
 
-  Future<void> _test() async {
-    if (_mode == WebSearchMode.custom) {
-      final key = _key.edited.isNotEmpty
-          ? _key.edited
-          : await _registry.token(_mode.serviceId) ?? '';
-      await widget.setup.verifyOfficial(OfficialProvider.tavily, key);
-      return;
-    }
-    final service = _registry.get(_mode.serviceId);
-    if (service != null) {
-      await widget.setup.recheck(service);
-    } else {
-      await widget.setup.probe(
-        ExternalPresets.tavily.baseUrl,
-        InstallId(_registry.db).value,
-      );
-    }
-  }
-
-  Future<void> _save() async {
-    if (_mode == WebSearchMode.custom && _key.edited.isNotEmpty) {
-      await widget.setup.connectOfficial(
-        OfficialProvider.tavily,
-        key: _key.edited,
-        active: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
-      );
-      if (mounted) _key.markSaved();
-      return;
-    }
-    if (_mode == WebSearchMode.cloud &&
-        _registry.get(_mode.serviceId) == null) {
-      await ExternalPresets.restore(_registry, ExternalPresets.tavily);
-    }
-    if (mounted) _registry.selectWebSearchMode(_mode);
-  }
-
   @override
-  Widget build(BuildContext context) => StreamBuilder<void>(
-    stream: _registry.changes.stream,
-    builder: (context, _) {
-      final l = AppLocalizations.of(context);
-      final cloud = _mode == WebSearchMode.cloud;
-      final activeMode = _registry.webSearchMode;
-      final active =
-          _mode == activeMode && _registry.get(_mode.serviceId) != null;
-      final canUseSelected =
-          cloud ||
-          _key.edited.isNotEmpty ||
-          _registry.get(WebSearchMode.custom.serviceId) != null;
-      final title = active ? l.remoteModeActive : l.remoteModeInactive;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ShadTabs<WebSearchMode>(
-            key: const ValueKey('web-search-mode-tabs'),
-            value: _mode,
-            onChanged: _busy ? null : _choose,
-            tabs: [
-              for (final mode in WebSearchMode.values)
-                ShadTab(
-                  key: ValueKey('web-search-${mode.name}'),
-                  value: mode,
-                  enabled: !_busy,
-                  trailing:
-                      mode == activeMode &&
-                          _registry.get(mode.serviceId) != null
-                      ? const Icon(Icons.check, size: 14)
-                      : null,
-                  child: Text(
-                    mode == WebSearchMode.cloud
-                        ? l.remoteTabCloud
-                        : l.aiTabCustomApi,
-                  ),
-                ),
-            ],
-          ),
-          SettingsSection(
-            footer: cloud ? l.webSearchCloudHint : l.extOfficialTavily,
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final custom = widget.initialMode == WebSearchMode.custom;
+    final platformActive =
+        _registry.webSearchMode == WebSearchMode.cloud &&
+        _registry.get(WebSearchMode.cloud.serviceId) != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (custom)
+          SettingsSection.form(
+            title: l.pluginWebCustomTitle,
+            footer: l.extOfficialKeyNotice,
             children: [
-              SettingsRow(
-                key: const ValueKey('web-search-active-mode'),
-                title: title,
-                titlePrefix: active
-                    ? pluginAiMethodsPrefix(
-                        title: l.webSearchPresetName,
-                        names:
-                            widget.externalTools?.registeredNames(
-                              _mode.serviceId,
-                            ) ??
-                            const [],
-                        registry: widget.toolRegistry,
-                      )
-                    : null,
-                control: Icon(
-                  active ? Icons.check_circle : Icons.radio_button_unchecked,
-                  size: 20,
+              SettingsFieldRow.form(
+                title: l.extOfficialKey,
+                field: SecretInput(
+                  key: const ValueKey('web-search-tavily-key'),
+                  controller: _key,
+                  enabled: !_busy,
+                  onChanged: (_) => setState(() => _status = FormStatus.idle),
                 ),
               ),
             ],
+          )
+        else
+          SettingsSection.cards(
+            children: [
+              SettingsRow(
+                title: l.pluginPlatformService,
+                description: l.webSearchCloudHint,
+              ),
+            ],
           ),
-          if (!cloud)
-            SettingsSection(
-              footer: l.extOfficialKeyNotice,
-              children: [
-                SettingsRow(
-                  title: l.extOfficialKey,
-                  stacked: true,
-                  control: SecretInput(
-                    key: const ValueKey('web-search-tavily-key'),
-                    controller: _key,
-                    enabled: !_busy,
-                    onChanged: (_) => setState(() => _status = FormStatus.idle),
-                  ),
-                ),
-                SettingsRow(
-                  title: l.extOfficialGetKey,
-                  accent: true,
-                  onTap: _busy ? null : _getKey,
-                  chevron: true,
-                ),
-              ],
-            ),
-          FormActions(secondaryFirstOnCompact: true, status: _status, [
-            FormAction(
-              l.aiTestConnection,
-              !_busy && canUseSelected ? () => _run(testing: true) : null,
-              key: const ValueKey('web-search-test'),
-            ),
+        if (custom || !platformActive)
+          FormActions(status: _status, [
             FormAction.primary(
-              l.save,
-              !_busy && canUseSelected ? () => _run(testing: false) : null,
+              custom ? l.extOfficialVerify : l.pluginSetAsDefault,
+              _busy ? null : _save,
               key: const ValueKey('web-search-save'),
             ),
           ]),
-        ],
-      );
-    },
-  );
+        if (custom)
+          SettingsSection(
+            title: l.pluginSetupSteps,
+            children: [
+              SettingsRow(
+                key: const ValueKey('web-search-get-key'),
+                title: l.tavilyGetKeyStep,
+                description: l.tavilyGetKeyStepHint,
+                chevron: true,
+                onTap: _busy ? null : _getKey,
+              ),
+              SettingsRow(
+                title: l.tavilyConnectStep,
+                description: l.tavilyConnectStepHint,
+              ),
+            ],
+          ),
+      ],
+    );
+  }
 }
