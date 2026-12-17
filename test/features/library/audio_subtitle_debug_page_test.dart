@@ -305,10 +305,14 @@ void main() {
 
       // The install entry opens the model settings inside the debug flow.
       await tester.tap(find.byKey(const ValueKey('asr-install-model')));
-      await until(
-        find.byKey(const ValueKey('asr-model-whisper-tiny-multilingual')),
+      final modelRow = find.byKey(
+        const ValueKey('asr-model-whisper-tiny-multilingual'),
       );
-      expect(find.text('Not installed'), findsWidgets);
+      await until(modelRow);
+      expect(
+        find.descendant(of: modelRow, matching: find.text('Download')),
+        findsOneWidget,
+      );
       await tester.pageBack();
       await tester.pumpAndSettle();
       // Returning rechecks automatically (still not installed here).
@@ -400,7 +404,7 @@ void main() {
         ),
       );
       await until(find.byKey(const ValueKey('asr-end')));
-      expect(find.text('Online (free, default)'), findsOneWidget);
+      expect(find.text('Built-in cloud recognition'), findsOneWidget);
       expect(backend.calls, 0);
       final generate = find.byKey(const ValueKey('asr-generate-whole'));
       await tester.ensureVisible(generate);

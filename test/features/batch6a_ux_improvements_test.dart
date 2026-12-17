@@ -102,7 +102,7 @@ void main() {
         expect(find.text('语言模型'), findsOneWidget);
         expect(find.text('语音输入'), findsOneWidget);
         expect(find.textContaining('当前选择 · gpt-4o-mini'), findsOneWidget);
-        expect(find.textContaining('对话语音转文字 · 当前选择'), findsOneWidget);
+        expect(find.text('当前选择 · 无需配置。录音会上传至云端转成文字。'), findsOneWidget);
       },
     );
   });
@@ -581,15 +581,16 @@ void main() {
 
         expect(find.text('自定义 API Key'), findsOneWidget);
         expect(find.text('本地导入'), findsNothing);
-        expect(find.textContaining('OpenPlayX 云端代理'), findsOneWidget);
+        expect(find.textContaining('由 OpenPlayX 代理查询 TMDB'), findsOneWidget);
+        expect(find.textContaining('仅发送片名、年份、ID 和语言'), findsOneWidget);
 
         await tester.tap(find.byKey(const ValueKey('tmdb-configure')));
         await tester.pumpAndSettle();
 
         expect(find.text('验证并保存'), findsOneWidget);
         expect(find.text('启用本地导入配置'), findsNothing);
-        expect(find.textContaining('直连 TMDB 服务器'), findsOneWidget);
-        expect(find.textContaining('非离线刮削'), findsOneWidget);
+        expect(find.textContaining('用自己的 API Key 直连 TMDB'), findsOneWidget);
+        expect(find.textContaining('密钥仅保存在本机'), findsOneWidget);
       },
     );
   });

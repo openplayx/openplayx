@@ -63,10 +63,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('模型设置').last);
       await tester.pumpAndSettle();
-      // Model settings live on the AI page's 模型 page.
+      // The model settings first show the available service modes.
+      final customModel = find.byKey(const ValueKey('plugin-group-model'));
+      expect(customModel, findsOneWidget);
+      await tester.tap(customModel);
+      await tester.pumpAndSettle();
       expect(find.byType(AssistantModelSettings), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('plugin-group-page-model')),
+        find.byKey(const ValueKey('plugin-group-page-customModel')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
