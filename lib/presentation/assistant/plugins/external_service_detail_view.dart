@@ -147,6 +147,8 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
       if (s == null) {
         return Center(child: Text(appStrings.extRemoved));
       }
+      final publicProvider =
+          OfficialProvider.forService(s.id)?.isPublic == true;
       final fromConnector = ConnectorMcpServices.owns(s.id);
       final connectorName = fromConnector
           ? ConnectorMcpServices.current?.entryFor(s.id)?.connectorName ?? ''
@@ -168,20 +170,22 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                   if (s.label.isNotEmpty) s.label,
                   if (s.version.isNotEmpty) appStrings.extVersion(s.version),
                 ].join(' · '),
-                control: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    StatusBadge(
-                      label: appStrings.statusConfigured,
-                      positive: true,
-                    ),
-                    const SizedBox(width: 4),
-                    ExternalServiceStatusBadge(
-                      key: ValueKey('external-detail-status-${s.id}'),
-                      status: s.status,
-                    ),
-                  ],
-                ),
+                control: publicProvider
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusBadge(
+                            label: appStrings.statusConfigured,
+                            positive: true,
+                          ),
+                          const SizedBox(width: 4),
+                          ExternalServiceStatusBadge(
+                            key: ValueKey('external-detail-status-${s.id}'),
+                            status: s.status,
+                          ),
+                        ],
+                      ),
               ),
               if (fromConnector)
                 SettingsRow(
@@ -217,8 +221,7 @@ class _ExternalServiceDetailViewState extends State<ExternalServiceDetailView> {
                   control: Icon(
                     _toolsExpanded ? AppIcons.collapse : AppIcons.expand,
                   ),
-                  onTap: () =>
-                      setState(() => _toolsExpanded = !_toolsExpanded),
+                  onTap: () => setState(() => _toolsExpanded = !_toolsExpanded),
                 ),
                 if (_toolsExpanded)
                   for (final t in s.tools)

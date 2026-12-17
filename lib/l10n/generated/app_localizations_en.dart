@@ -22,6 +22,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plugins => 'Ask';
 
   @override
+  String get settingsPlugins => 'Plugins';
+
+  @override
+  String get pluginPresetBadge => 'Preset';
+
+  @override
+  String get pluginLocalBadge => 'Local';
+
+  @override
+  String get pluginCustomBadge => 'Custom';
+
+  @override
+  String get pluginSubtitleRecognition => 'Subtitle recognition';
+
+  @override
+  String get pluginMetadataLookup => 'Look up film and TV information';
+
+  @override
+  String get pluginMetadataExtraction => 'Extract film and TV information';
+
+  @override
+  String get pluginWebExploration => 'Explore the web';
+
+  @override
+  String get pluginMediaProcessing => 'Media processing';
+
+  @override
+  String get pluginAskModel => 'Ask chat model';
+
+  @override
+  String get pluginAskVoiceInput => 'Ask voice input';
+
+  @override
+  String get pluginCustomPlugins => 'Custom plugins';
+
+  @override
+  String get pluginCustomPluginsHint =>
+      'Connect custom services through the MCP protocol to see the AI tools they provide.';
+
+  @override
+  String get pluginConnectMcp => 'Connect MCP service';
+
+  @override
+  String get aiTools => 'AI tools';
+
+  @override
+  String get aiToolsTvLookup => 'Look up TV shows and air dates';
+
+  @override
+  String get aiToolsAnimeLookup => 'Look up anime';
+
+  @override
+  String get aiToolsLibrary => 'Library and playback';
+
+  @override
+  String get aiToolsOpen => 'Open tool';
+
+  @override
+  String get aiToolsSettings => 'Go to settings';
+
+  @override
+  String get aiToolsUse => 'Use in Ask';
+
+  @override
+  String aiToolsDraft(String tool) {
+    return 'Please use $tool to help me: ';
+  }
+
+  @override
+  String get pluginAiMethods => 'AI callable methods';
+
+  @override
   String get settings => 'Settings';
 
   @override
@@ -4013,6 +4085,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webSearchPresetName => 'Web search';
 
   @override
+  String get webSearchCloudHint =>
+      'Use OpenPlayX web search without an API key. Platform usage limits apply.';
+
+  @override
   String get errAssistantConfig =>
       'Enter a valid HTTPS API base URL (http only for a server on this device, such as http://localhost:11434/v1), model and output limit (128–16384)';
 
@@ -6894,7 +6970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceRemoteServiceAccessHint =>
-      'Open a published MCP service from External Capabilities and check its connection there.';
+      'Open a published MCP service in Settings → Plugins → Custom plugins to check its connection.';
 
   @override
   String get spaceRemoteOtherServices => 'Other published services';
@@ -7700,6 +7776,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrModeNeedConfig => 'Service setup required';
+
+  @override
+  String get tmdbGoogleSignIn => 'Sign in to TMDB with Google';
+
+  @override
+  String get tmdbGoogleSignInHint =>
+      'Finish signing in in your browser, then return here to request a token.';
+
+  @override
+  String get tmdbRequestToken => 'Request a TMDB token';
+
+  @override
+  String get tmdbRequestTokenHint =>
+      'Open TMDB API Settings. After applying, copy the API Read Access Token and paste it below.';
 
   @override
   String get tmdbTabCustomToken => 'Custom token (Direct)';

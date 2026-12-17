@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/metadata/tmdb_credentials.dart';
@@ -78,6 +79,55 @@ void main() {
       },
     );
   }
+
+  testWidgets('custom token mode opens Google sign-in then TMDB API settings', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory());
+    addTearDown(library.close);
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final launched = <Map<Object?, Object?>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'launch');
+      launched.add(call.arguments as Map<Object?, Object?>);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(
+      TestApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TmdbSettingsSection(library: library),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final login = find.byKey(const ValueKey('tmdb-google-sign-in'));
+    final apply = find.byKey(const ValueKey('tmdb-request-token'));
+    expect(login, findsNothing);
+    expect(apply, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('tmdb-tab-local')));
+    await tester.pumpAndSettle();
+    await tester.tap(login);
+    await tester.pumpAndSettle();
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+
+    expect(launched.map((call) => call['url']), [
+      'https://www.themoviedb.org/login/google/start',
+      'https://www.themoviedb.org/settings/api',
+    ]);
+    expect(launched.every((call) => call['useWebView'] == false), isTrue);
+    expect(library.metadata.setting(tmdbTokenKey), isEmpty);
+    expect(
+      TmdbConfig.fromSettings(library.metadata.setting).usePlatform,
+      isTrue,
+    );
+  });
 
   testWidgets('cannot enable local mode without a token', (tester) async {
     final library = LibraryService(sqlite3.openInMemory());

@@ -22,6 +22,77 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plugins => '问问';
 
   @override
+  String get settingsPlugins => '插件';
+
+  @override
+  String get pluginPresetBadge => '预置';
+
+  @override
+  String get pluginLocalBadge => '本地';
+
+  @override
+  String get pluginCustomBadge => '自定义';
+
+  @override
+  String get pluginSubtitleRecognition => '字幕识别';
+
+  @override
+  String get pluginMetadataLookup => '影视资料查询';
+
+  @override
+  String get pluginMetadataExtraction => '影视资料提取';
+
+  @override
+  String get pluginWebExploration => '互联网探索';
+
+  @override
+  String get pluginMediaProcessing => '影音处理';
+
+  @override
+  String get pluginAskModel => '问问对话模型';
+
+  @override
+  String get pluginAskVoiceInput => '问问语音输入转写';
+
+  @override
+  String get pluginCustomPlugins => '自定义插件';
+
+  @override
+  String get pluginCustomPluginsHint => '使用 MCP 协议连接自定义服务，接入后可查看服务提供的 AI 工具。';
+
+  @override
+  String get pluginConnectMcp => '连接 MCP 服务';
+
+  @override
+  String get aiTools => 'AI 工具';
+
+  @override
+  String get aiToolsTvLookup => '查剧集和播出时间';
+
+  @override
+  String get aiToolsAnimeLookup => '查动漫资料';
+
+  @override
+  String get aiToolsLibrary => '媒体库与播放';
+
+  @override
+  String get aiToolsOpen => '打开工具';
+
+  @override
+  String get aiToolsSettings => '去设置';
+
+  @override
+  String get aiToolsUse => '在问问中使用';
+
+  @override
+  String aiToolsDraft(String tool) {
+    return '请用「$tool」帮我：';
+  }
+
+  @override
+  String get pluginAiMethods => 'AI 调用方法';
+
+  @override
   String get settings => '设置';
 
   @override
@@ -3739,6 +3810,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webSearchPresetName => '联网搜索';
 
   @override
+  String get webSearchCloudHint =>
+      '使用 OpenPlayX 提供的联网搜索，无需填写 API Key，使用量受平台额度限制。';
+
+  @override
   String get errAssistantConfig =>
       '请填写有效的 HTTPS API 基址（本机服务可用 http，例如 http://localhost:11434/v1）、模型和输出上限（128–16384）';
 
@@ -6405,7 +6480,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceRemoteServiceAccess => 'API / MCP 服务';
 
   @override
-  String get spaceRemoteServiceAccessHint => '在「外部能力」中添加已发布的 MCP 服务，并在那里检查连接。';
+  String get spaceRemoteServiceAccessHint =>
+      '在「设置 → 插件 → 自定义插件」中查看已发布的 MCP 服务并检查连接。';
 
   @override
   String get spaceRemoteOtherServices => '其他已发布服务';
@@ -7146,6 +7222,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get asrModeNeedConfig => '需配置服务';
+
+  @override
+  String get tmdbGoogleSignIn => '用 Google 登录 TMDB';
+
+  @override
+  String get tmdbGoogleSignInHint => '在浏览器完成登录后，返回这里申请令牌。';
+
+  @override
+  String get tmdbRequestToken => '申请 TMDB 令牌';
+
+  @override
+  String get tmdbRequestTokenHint =>
+      '打开 TMDB 的 API 设置。申请后复制 API Read Access Token，再粘贴到下方。';
 
   @override
   String get tmdbTabCustomToken => '自定义令牌（直连）';
@@ -7390,6 +7479,77 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plugins => '问问';
 
   @override
+  String get settingsPlugins => '插件';
+
+  @override
+  String get pluginPresetBadge => '预置';
+
+  @override
+  String get pluginLocalBadge => '本地';
+
+  @override
+  String get pluginCustomBadge => '自定义';
+
+  @override
+  String get pluginSubtitleRecognition => '字幕识别';
+
+  @override
+  String get pluginMetadataLookup => '影视资料查询';
+
+  @override
+  String get pluginMetadataExtraction => '影视资料提取';
+
+  @override
+  String get pluginWebExploration => '互联网探索';
+
+  @override
+  String get pluginMediaProcessing => '影音处理';
+
+  @override
+  String get pluginAskModel => '问问对话模型';
+
+  @override
+  String get pluginAskVoiceInput => '问问语音输入转写';
+
+  @override
+  String get pluginCustomPlugins => '自定义插件';
+
+  @override
+  String get pluginCustomPluginsHint => '使用 MCP 协议连接自定义服务，接入后可查看服务提供的 AI 工具。';
+
+  @override
+  String get pluginConnectMcp => '连接 MCP 服务';
+
+  @override
+  String get aiTools => 'AI 工具';
+
+  @override
+  String get aiToolsTvLookup => '查剧集和播出时间';
+
+  @override
+  String get aiToolsAnimeLookup => '查动漫资料';
+
+  @override
+  String get aiToolsLibrary => '媒体库与播放';
+
+  @override
+  String get aiToolsOpen => '打开工具';
+
+  @override
+  String get aiToolsSettings => '去设置';
+
+  @override
+  String get aiToolsUse => '在问问中使用';
+
+  @override
+  String aiToolsDraft(String tool) {
+    return '请用「$tool」帮我：';
+  }
+
+  @override
+  String get pluginAiMethods => 'AI 调用方法';
+
+  @override
   String get settings => '设置';
 
   @override
@@ -11107,6 +11267,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get webSearchPresetName => '联网搜索';
 
   @override
+  String get webSearchCloudHint =>
+      '使用 OpenPlayX 提供的联网搜索，无需填写 API Key，使用量受平台额度限制。';
+
+  @override
   String get errAssistantConfig =>
       '请填写有效的 HTTPS API 基址（本机服务可用 http，例如 http://localhost:11434/v1）、模型和输出上限（128–16384）';
 
@@ -13773,7 +13937,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get spaceRemoteServiceAccess => 'API / MCP 服务';
 
   @override
-  String get spaceRemoteServiceAccessHint => '在「外部能力」中添加已发布的 MCP 服务，并在那里检查连接。';
+  String get spaceRemoteServiceAccessHint =>
+      '在「设置 → 插件 → 自定义插件」中查看已发布的 MCP 服务并检查连接。';
 
   @override
   String get spaceRemoteOtherServices => '其他已发布服务';
@@ -14516,6 +14681,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrModeNeedConfig => '需配置服务';
 
   @override
+  String get tmdbGoogleSignIn => '用 Google 登录 TMDB';
+
+  @override
+  String get tmdbGoogleSignInHint => '在浏览器完成登录后，返回这里申请令牌。';
+
+  @override
+  String get tmdbRequestToken => '申请 TMDB 令牌';
+
+  @override
+  String get tmdbRequestTokenHint =>
+      '打开 TMDB 的 API 设置。申请后复制 API Read Access Token，再粘贴到下方。';
+
+  @override
   String get tmdbTabCustomToken => '自定义令牌（直连）';
 
   @override
@@ -14756,6 +14934,77 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plugins => '問問';
+
+  @override
+  String get settingsPlugins => '外掛';
+
+  @override
+  String get pluginPresetBadge => '預置';
+
+  @override
+  String get pluginLocalBadge => '本機';
+
+  @override
+  String get pluginCustomBadge => '自訂';
+
+  @override
+  String get pluginSubtitleRecognition => '字幕辨識';
+
+  @override
+  String get pluginMetadataLookup => '影視資料查詢';
+
+  @override
+  String get pluginMetadataExtraction => '影視資料擷取';
+
+  @override
+  String get pluginWebExploration => '網際網路探索';
+
+  @override
+  String get pluginMediaProcessing => '影音處理';
+
+  @override
+  String get pluginAskModel => '問問對話模型';
+
+  @override
+  String get pluginAskVoiceInput => '問問語音輸入轉錄';
+
+  @override
+  String get pluginCustomPlugins => '自訂外掛';
+
+  @override
+  String get pluginCustomPluginsHint => '透過 MCP 協定連接自訂服務，連接後即可查看服務提供的 AI 工具。';
+
+  @override
+  String get pluginConnectMcp => '連接 MCP 服務';
+
+  @override
+  String get aiTools => 'AI 工具';
+
+  @override
+  String get aiToolsTvLookup => '查詢影集與播出時間';
+
+  @override
+  String get aiToolsAnimeLookup => '查詢動漫資料';
+
+  @override
+  String get aiToolsLibrary => '媒體庫與播放';
+
+  @override
+  String get aiToolsOpen => '開啟工具';
+
+  @override
+  String get aiToolsSettings => '前往設定';
+
+  @override
+  String get aiToolsUse => '在問問中使用';
+
+  @override
+  String aiToolsDraft(String tool) {
+    return '請用「$tool」幫我：';
+  }
+
+  @override
+  String get pluginAiMethods => 'AI 呼叫方法';
 
   @override
   String get settings => '設定';
@@ -18476,6 +18725,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webSearchPresetName => '聯網搜尋';
 
   @override
+  String get webSearchCloudHint =>
+      '使用 OpenPlayX 提供的聯網搜尋，無須填寫 API Key，用量受平台額度限制。';
+
+  @override
   String get errAssistantConfig =>
       '請填寫有效的 HTTPS API 基礎位址（本機服務可用 http，例如 http://localhost:11434/v1）、模型和輸出上限（128–16384）';
 
@@ -21143,7 +21396,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get spaceRemoteServiceAccess => 'API / MCP 服務';
 
   @override
-  String get spaceRemoteServiceAccessHint => '在「外部能力」中新增已發佈的 MCP 服務，並在該處檢查連線。';
+  String get spaceRemoteServiceAccessHint =>
+      '在「設定 → 外掛 → 自訂外掛」中查看已發佈的 MCP 服務並檢查連線。';
 
   @override
   String get spaceRemoteOtherServices => '其他已發佈服務';
@@ -21884,6 +22138,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get asrModeNeedConfig => '需設定服務';
+
+  @override
+  String get tmdbGoogleSignIn => '使用 Google 登入 TMDB';
+
+  @override
+  String get tmdbGoogleSignInHint => '在瀏覽器完成登入後，回到這裡申請權杖。';
+
+  @override
+  String get tmdbRequestToken => '申請 TMDB 權杖';
+
+  @override
+  String get tmdbRequestTokenHint =>
+      '開啟 TMDB 的 API 設定。申請後複製 API Read Access Token，再貼到下方。';
 
   @override
   String get tmdbTabCustomToken => '自訂權杖（直連）';

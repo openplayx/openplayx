@@ -124,6 +124,144 @@ abstract class AppLocalizations {
   /// **'Ask'**
   String get plugins;
 
+  /// No description provided for @settingsPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get settingsPlugins;
+
+  /// No description provided for @pluginPresetBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get pluginPresetBadge;
+
+  /// No description provided for @pluginLocalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Local'**
+  String get pluginLocalBadge;
+
+  /// No description provided for @pluginCustomBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get pluginCustomBadge;
+
+  /// No description provided for @pluginSubtitleRecognition.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle recognition'**
+  String get pluginSubtitleRecognition;
+
+  /// No description provided for @pluginMetadataLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up film and TV information'**
+  String get pluginMetadataLookup;
+
+  /// No description provided for @pluginMetadataExtraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract film and TV information'**
+  String get pluginMetadataExtraction;
+
+  /// No description provided for @pluginWebExploration.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore the web'**
+  String get pluginWebExploration;
+
+  /// No description provided for @pluginMediaProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Media processing'**
+  String get pluginMediaProcessing;
+
+  /// No description provided for @pluginAskModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask chat model'**
+  String get pluginAskModel;
+
+  /// No description provided for @pluginAskVoiceInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask voice input'**
+  String get pluginAskVoiceInput;
+
+  /// No description provided for @pluginCustomPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom plugins'**
+  String get pluginCustomPlugins;
+
+  /// No description provided for @pluginCustomPluginsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect custom services through the MCP protocol to see the AI tools they provide.'**
+  String get pluginCustomPluginsHint;
+
+  /// No description provided for @pluginConnectMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect MCP service'**
+  String get pluginConnectMcp;
+
+  /// No description provided for @aiTools.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tools'**
+  String get aiTools;
+
+  /// No description provided for @aiToolsTvLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up TV shows and air dates'**
+  String get aiToolsTvLookup;
+
+  /// No description provided for @aiToolsAnimeLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up anime'**
+  String get aiToolsAnimeLookup;
+
+  /// No description provided for @aiToolsLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library and playback'**
+  String get aiToolsLibrary;
+
+  /// No description provided for @aiToolsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tool'**
+  String get aiToolsOpen;
+
+  /// No description provided for @aiToolsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to settings'**
+  String get aiToolsSettings;
+
+  /// No description provided for @aiToolsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use in Ask'**
+  String get aiToolsUse;
+
+  /// No description provided for @aiToolsDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Please use {tool} to help me: '**
+  String aiToolsDraft(String tool);
+
+  /// No description provided for @pluginAiMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'AI callable methods'**
+  String get pluginAiMethods;
+
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -7167,6 +7305,12 @@ abstract class AppLocalizations {
   /// **'Web search'**
   String get webSearchPresetName;
 
+  /// No description provided for @webSearchCloudHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use OpenPlayX web search without an API key. Platform usage limits apply.'**
+  String get webSearchCloudHint;
+
   /// No description provided for @errAssistantConfig.
   ///
   /// In en, this message translates to:
@@ -12240,7 +12384,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceRemoteServiceAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'Open a published MCP service from External Capabilities and check its connection there.'**
+  /// **'Open a published MCP service in Settings → Plugins → Custom plugins to check its connection.'**
   String get spaceRemoteServiceAccessHint;
 
   /// No description provided for @spaceRemoteOtherServices.
@@ -13604,6 +13748,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service setup required'**
   String get asrModeNeedConfig;
+
+  /// No description provided for @tmdbGoogleSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to TMDB with Google'**
+  String get tmdbGoogleSignIn;
+
+  /// No description provided for @tmdbGoogleSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser, then return here to request a token.'**
+  String get tmdbGoogleSignInHint;
+
+  /// No description provided for @tmdbRequestToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a TMDB token'**
+  String get tmdbRequestToken;
+
+  /// No description provided for @tmdbRequestTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open TMDB API Settings. After applying, copy the API Read Access Token and paste it below.'**
+  String get tmdbRequestTokenHint;
 
   /// No description provided for @tmdbTabCustomToken.
   ///

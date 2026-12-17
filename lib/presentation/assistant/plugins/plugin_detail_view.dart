@@ -10,8 +10,10 @@ import '../../../capabilities/sources/source_manager.dart';
 import '../../../data/sources/source_config.dart';
 import '../../../assistant/plugins/plugin_catalog.dart';
 import '../../../assistant/plugins/plugin_manager.dart';
+import '../../../assistant/plugins/tools/tool_registry.dart';
 import '../../shared/components/settings/settings_section.dart';
 import 'plugin_management_page.dart';
+import 'plugin_ai_methods.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../../l10n/l10n.dart';
 
@@ -23,12 +25,14 @@ class PluginDetailView extends StatefulWidget {
     super.key,
     required this.manager,
     required this.pluginId,
+    this.toolRegistry,
     this.sources,
     this.openEditor,
     this.onManageSources,
   });
   final PluginManager manager;
   final String pluginId;
+  final ToolRegistry? toolRegistry;
   final SourceManager? sources;
   final PluginEditorOpener? openEditor;
   final PluginSourcesOpener? onManageSources;
@@ -147,6 +151,11 @@ class _PluginDetailViewState extends State<PluginDetailView> {
         for (final c in s.definition.capabilities)
           SettingsRow(
             title: c.label,
+            titlePrefix: pluginAiMethodsPrefix(
+              title: c.label,
+              names: c.aiToolNames,
+              registry: widget.toolRegistry,
+            ),
             description: [
               c.description,
               if (developer) c.id,

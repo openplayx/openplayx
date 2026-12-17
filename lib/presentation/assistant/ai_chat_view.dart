@@ -33,8 +33,7 @@ class AiChatView extends StatefulWidget {
     required this.coordinator,
     required this.toolsEnabled,
     required this.onSettings,
-    this.onExternalCapabilities,
-    this.onBuiltInCapabilities,
+    this.onOpenTools,
     this.controller,
     this.onShowContent,
     this.onExpand,
@@ -47,7 +46,7 @@ class AiChatView extends StatefulWidget {
   final AiChatController? controller;
   final bool Function() toolsEnabled;
   final VoidCallback onSettings;
-  final VoidCallback? onExternalCapabilities, onBuiltInCapabilities;
+  final ValueChanged<BuildContext>? onOpenTools;
   final VoidCallback? onShowContent, onExpand;
   final OpenChatMedia? onOpenMedia;
 
@@ -290,10 +289,10 @@ class _AiChatViewState extends State<AiChatView> {
       actions: [
         if (!c.busy) SettingsSheetAction(l.aiChatHistory, _history),
         if (!c.busy) SettingsSheetAction(l.aiModelSettings, widget.onSettings),
-        if (widget.onExternalCapabilities case final open?)
-          SettingsSheetAction(l.plgGroupExternal, open),
-        if (widget.onBuiltInCapabilities case final open?)
-          SettingsSheetAction(l.plgGroupBuiltIn, open),
+        if (widget.onOpenTools case final open?)
+          SettingsSheetAction(l.aiTools, () {
+            if (mounted) open(context);
+          }),
         if (widget.onShowContent != null)
           SettingsSheetAction(l.aiShowMedia, widget.onShowContent!),
         if (widget.onExpand != null)

@@ -117,10 +117,18 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('settings-group-library')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('settings-scrape')), findsOneWidget);
-      expect(find.byKey(const ValueKey('settings-tmdb')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('settings-tmdb')));
+      expect(find.byKey(const ValueKey('settings-tmdb')), findsNothing);
+      Navigator.of(
+        tester.element(find.byKey(const ValueKey('settings-scrape'))),
+      ).pop();
       await tester.pumpAndSettle();
-      expect(find.byType(SettingsRow), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('settings-plugins')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('plugin-group-subtitleRecognition')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('asr-mode-platform')), findsOneWidget);
       expect(find.byKey(const ValueKey('tv-settings-symbol')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

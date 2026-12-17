@@ -71,6 +71,8 @@ class PluginCapabilityInfo {
   /// Changes state outside the App (downloads, deletions on a server).
   final bool writes;
 
+  Iterable<String> get aiToolNames => [...tools, ...routedTools, ...taskTools];
+
   bool get hasAiTools =>
       tools.isNotEmpty || routedTools.isNotEmpty || taskTools.isNotEmpty;
 }

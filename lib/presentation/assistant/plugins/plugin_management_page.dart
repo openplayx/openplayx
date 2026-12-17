@@ -17,7 +17,11 @@ import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
 import '../../../assistant/plugins/external/connector_mcp.dart';
+import '../../../assistant/plugins/external/external_tools.dart';
+import '../../../assistant/plugins/tools/tool_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
+import '../../../assistant/plugins/external/external_presets.dart';
+import '../../../assistant/plugins/external/official_provider.dart';
 import '../assistant_settings_page.dart';
 import '../voice_settings_section.dart';
 import '../../../assistant/voice/voice_settings.dart';
@@ -25,6 +29,8 @@ import '../../../assistant/plugins/external/external_service_registry.dart';
 import 'external_service_config_page.dart';
 import 'external_service_detail_view.dart';
 import 'plugin_detail_view.dart';
+import 'plugin_ai_methods.dart';
+import 'web_search_settings.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../../l10n/l10n.dart';
 
@@ -41,32 +47,50 @@ typedef PluginSourcesOpener = Future<void> Function(
   SourceKind kind,
 );
 
-/// AI configuration groups, each opening its own [PluginGroupPage]: external
-/// and built-in capabilities are rows on the Settings root; LLM and Whisper are
-/// managed forms reached from the sibling 高级设置 row.
+/// Plugin settings by purpose, with aggregate views for in-chat shortcuts.
 enum PluginGroup {
   model,
   whisper,
   external,
-  builtIn;
+  builtIn,
+  metadataLookup,
+  metadataExtraction,
+  web,
+  mcp,
+  sources,
+  mediaProcessing;
 
   String get label => switch (this) {
-    model => appStrings.llmModelSettings,
-    whisper => appStrings.whisperModelSettings,
+    model => appStrings.pluginAskModel,
+    whisper => appStrings.pluginAskVoiceInput,
     external => appStrings.plgGroupExternal,
     builtIn => appStrings.plgGroupBuiltIn,
+    metadataLookup => appStrings.pluginMetadataLookup,
+    metadataExtraction => appStrings.pluginMetadataExtraction,
+    web => appStrings.pluginWebExploration,
+    mcp => appStrings.pluginCustomPlugins,
+    sources => appStrings.sources,
+    mediaProcessing => appStrings.pluginMediaProcessing,
   };
 
   IconData get icon => switch (this) {
     model => AppIcons.assistant,
     whisper => AppIcons.mic,
     external => AppIcons.server,
-    builtIn => AppIcons.tool,
+    builtIn || mediaProcessing => AppIcons.tool,
+    metadataLookup => AppIcons.movie,
+    metadataExtraction => AppIcons.scan,
+    web => AppIcons.search,
+    mcp => AppIcons.server,
+    sources => AppIcons.folder,
   };
 
-  /// Rows on the Settings root; LLM and Whisper sit under the sibling
-  /// 高级设置 row instead.
-  static const root = [external, builtIn];
+  ExternalServiceScope? get externalScope => switch (this) {
+    external => ExternalServiceScope.all,
+    metadataLookup => ExternalServiceScope.metadata,
+    mcp => ExternalServiceScope.mcp,
+    _ => null,
+  };
 
   /// Groups reached from 高级设置.
   static const advanced = [model, whisper];
@@ -97,6 +121,9 @@ class PluginGroupPage extends StatefulWidget {
     required this.setup,
     this.sources,
     this.openEditor,
+    this.tmdbUsesPlatform,
+    this.toolRegistry,
+    this.externalTools,
     this.onManageSources,
     this.assistantStore,
     this.initialSelected,
@@ -106,6 +133,9 @@ class PluginGroupPage extends StatefulWidget {
   final ExternalServiceSetup setup;
   final SourceManager? sources;
   final PluginEditorOpener? openEditor;
+  final bool Function()? tmdbUsesPlatform;
+  final ToolRegistry? toolRegistry;
+  final ExternalTools? externalTools;
   final PluginSourcesOpener? onManageSources;
   final AssistantStore? assistantStore;
   final String? initialSelected;
@@ -135,7 +165,8 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     // Connector services that were unavailable get another try each time
     // the list opens; the registry stream redraws the rows.
     final refresh = ConnectorMcpServices.current?.refresh;
-    if (_group == PluginGroup.external && refresh != null) {
+    if ((_group == PluginGroup.external || _group == PluginGroup.mcp) &&
+        refresh != null) {
       unawaited(refresh().catchError((_) {}));
     }
   }
@@ -152,8 +183,17 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
   }
 
   // Deprecated plugins are not shown at all.
-  bool _matches(PluginSnapshot s) =>
-      !s.definition.deprecated && PluginGroup.of(s.definition) == _group;
+  bool _matches(PluginSnapshot s) {
+    final definition = s.definition;
+    if (definition.deprecated) return false;
+    return switch (_group) {
+      PluginGroup.metadataExtraction => definition.id == 'metadata.nfo',
+      PluginGroup.sources => definition.sourceKind != null,
+      PluginGroup.mediaProcessing =>
+        definition.category == PluginCategory.mediaProcessing,
+      _ => PluginGroup.of(definition) == _group,
+    };
+  }
 
   Future<void> _open(BuildContext context, PluginSnapshot s, bool wide) async {
     if (wide) {
@@ -172,6 +212,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
           body: PluginDetailView(
             manager: manager,
             pluginId: s.id,
+            toolRegistry: widget.toolRegistry,
             sources: widget.sources,
             openEditor: widget.openEditor,
             onManageSources: widget.onManageSources,
@@ -181,11 +222,18 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     );
   }
 
-  Future<void> _configureExternal(BuildContext context) async {
+  Future<void> _configureExternal(
+    BuildContext context, {
+    OfficialProvider? provider,
+  }) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'ExternalServiceConfigPage'),
-        builder: (_) => ExternalServiceConfigPage(setup: _setup),
+        builder: (_) => ExternalServiceConfigPage(
+          setup: _setup,
+          scope: _group.externalScope!,
+          provider: provider,
+        ),
       ),
     );
     _changed();
@@ -219,33 +267,56 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     );
   }
 
-  Widget _externalRow(BuildContext context, ExternalService s, bool wide) =>
-      SettingsRow(
-        key: ValueKey('external-service-${s.id}'),
-        snapshotPage: wide ? null : 'external-service-detail',
+  Widget _externalRow(BuildContext context, ExternalService s, bool wide) {
+    final provider = OfficialProvider.forService(s.id);
+    return SettingsRow(
+      key: ValueKey('external-service-${s.id}'),
+      snapshotPage: wide ? null : 'external-service-detail',
+      title: s.displayName,
+      titlePrefix: pluginAiMethodsPrefix(
         title: s.displayName,
-        description: [
+        names: widget.externalTools?.registeredNames(s.id) ?? const [],
+        registry: widget.toolRegistry,
+        origin: s.id == ExternalPresets.tavilyId
+            ? const PluginOriginBadge.preset()
+            : null,
+      ),
+      description: switch (provider) {
+        OfficialProvider.tvmaze => appStrings.extOfficialTvmaze,
+        OfficialProvider.anilist => appStrings.extOfficialAnilist,
+        _ => [
           if (s.label.isNotEmpty && s.label != s.displayName) s.label,
           appStrings.extToolCount(s.tools.length),
         ].join(' · '),
-        accent: wide && _selected == '$_ext${s.id}',
-        chevron: !wide,
-        onTap: () => _openExternal(context, s, wide),
-        control: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StatusBadge(label: appStrings.statusConfigured, positive: true),
-            const SizedBox(width: AppSpacing.xs),
-            ExternalServiceStatusBadge(
-              key: ValueKey('external-status-${s.id}'),
-              status: s.status,
+      },
+      accent: wide && _selected == '$_ext${s.id}',
+      chevron: !wide,
+      onTap: () => _openExternal(context, s, wide),
+      control: provider?.isPublic == true
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StatusBadge(label: appStrings.statusConfigured, positive: true),
+                const SizedBox(width: AppSpacing.xs),
+                ExternalServiceStatusBadge(
+                  key: ValueKey('external-status-${s.id}'),
+                  status: s.status,
+                ),
+              ],
             ),
-          ],
-        ),
-      );
+    );
+  }
 
   Widget _row(BuildContext context, PluginSnapshot s, bool wide) {
     final d = s.definition;
+    final originBadge = switch (d.id) {
+      'metadata.tmdb' when s.platformSupported => _tmdbBadge(),
+      'source.local' || 'metadata.nfo' || 'media.ffmpeg'
+          when s.platformSupported =>
+        const PluginOriginBadge.local(),
+      _ => null,
+    };
     final instances = d.multiInstance
         ? appStrings.plgInstanceCount(s.instances.length)
         : null;
@@ -254,6 +325,12 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       snapshotPage: wide ? null : 'plugin-detail-${s.id.replaceAll('.', '-')}',
       leading: PluginLeadingIcon(d),
       title: d.name,
+      titlePrefix: pluginAiMethodsPrefix(
+        title: d.name,
+        names: d.capabilities.expand((capability) => capability.aiToolNames),
+        registry: widget.toolRegistry,
+        origin: originBadge,
+      ),
       description: [
         d.summary,
         ?instances,
@@ -262,7 +339,10 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       accent: wide && _selected == s.id,
       chevron: !wide,
       onTap: () => _open(context, s, wide),
-      control: PluginStatusBadges(snapshot: s),
+      control: PluginStatusBadges(
+        snapshot: s,
+        showBuiltInSupport: originBadge == null,
+      ),
     );
   }
 
@@ -296,6 +376,90 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     ),
   ];
 
+  PluginOriginBadge _tmdbBadge() => widget.tmdbUsesPlatform?.call() == false
+      ? const PluginOriginBadge.custom()
+      : const PluginOriginBadge.preset();
+
+  List<Widget> _scopedExternal(BuildContext context, bool wide) {
+    final scope = _group.externalScope!;
+    final registry = _setup.registry;
+    final services = registry.services.where(scope.includesService);
+    return [
+      if (scope == ExternalServiceScope.mcp)
+        _hint(context, appStrings.pluginCustomPluginsHint),
+      if (scope == ExternalServiceScope.mcp && services.isEmpty)
+        _emptyExternalButton(context),
+      if (services.isNotEmpty || scope == ExternalServiceScope.metadata)
+        SettingsSection(
+          children: [
+            if (_group == PluginGroup.metadataLookup &&
+                widget.openEditor != null)
+              SettingsRow(
+                key: const ValueKey('settings-tmdb'),
+                snapshotPage: 'settings-tmdb',
+                icon: AppIcons.movie,
+                title: 'TMDB',
+                titlePrefix: _tmdbBadge(),
+                description: appStrings.catTmdbSummary,
+                chevron: true,
+                onTap: () async {
+                  await widget.openEditor!(context, 'metadata.tmdb');
+                  _changed();
+                },
+              ),
+            for (final service in services)
+              _externalRow(context, service, wide),
+            for (final provider in OfficialProvider.values)
+              if (scope.includesProvider(provider) &&
+                  registry.get(provider.id) == null)
+                SettingsRow(
+                  key: ValueKey('plugin-provider-${provider.name}'),
+                  title: provider.label,
+                  description: switch (provider) {
+                    OfficialProvider.tvmaze => appStrings.extOfficialTvmaze,
+                    OfficialProvider.anilist => appStrings.extOfficialAnilist,
+                    OfficialProvider.tavily => appStrings.extOfficialTavily,
+                  },
+                  chevron: true,
+                  onTap: () => _configureExternal(context, provider: provider),
+                ),
+          ],
+        ),
+    ];
+  }
+
+  List<Widget> _scopedBuiltIn(BuildContext context, bool wide) {
+    final visible = manager.snapshots.where(_matches).toList();
+    return [
+      if (manager.snapshots.isEmpty)
+        const Center(child: CircularProgressIndicator()),
+      if (_group == PluginGroup.mediaProcessing && visible.isNotEmpty)
+        SettingsSection(
+          children: [
+            for (final plugin in visible)
+              for (final capability in plugin.definition.capabilities)
+                SettingsRow(
+                  key: ValueKey('plugin-capability-${capability.id}'),
+                  title: capability.label,
+                  titlePrefix: pluginAiMethodsPrefix(
+                    title: capability.label,
+                    names: capability.aiToolNames,
+                    registry: widget.toolRegistry,
+                    origin: plugin.platformSupported
+                        ? const PluginOriginBadge.local()
+                        : null,
+                  ),
+                  description: capability.description,
+                ),
+          ],
+        ),
+      if (_group != PluginGroup.mediaProcessing && visible.isNotEmpty)
+        SettingsSection(
+          children: [for (final plugin in visible) _row(context, plugin, wide)],
+        ),
+    ];
+  }
+
   /// Header button (top right, next to the assistant), same look as the
   /// 来源 page's add button.
   Widget _externalConfigLink(BuildContext context, Widget child) =>
@@ -325,22 +489,26 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     ),
   );
 
+  Widget _emptyExternalButton(BuildContext context) => _externalConfigLink(
+    context,
+    ShadButton(
+      key: const ValueKey('external-configure-empty'),
+      onPressed: () => _configureExternal(context),
+      leading: const Icon(AppIcons.add),
+      child: Text(
+        _group == PluginGroup.mcp
+            ? appStrings.pluginConnectMcp
+            : appStrings.extConfigureTitle,
+      ),
+    ),
+  );
+
   Widget _emptyExternal(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          _externalConfigLink(
-            context,
-            ShadButton(
-              key: const ValueKey('external-configure-empty'),
-              onPressed: () => _configureExternal(context),
-              leading: const Icon(AppIcons.add),
-              child: Text(appStrings.extConfigureTitle),
-            ),
-          ),
-        ],
+        children: [_emptyExternalButton(context)],
       ),
     ),
   );
@@ -462,6 +630,18 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
             PluginGroup.model || PluginGroup.whisper => [_modelSettings()],
             PluginGroup.external => _external(context, wide),
             PluginGroup.builtIn => _builtIn(context, wide),
+            PluginGroup.web => [
+              WebSearchSettings(
+                setup: _setup,
+                externalTools: widget.externalTools,
+                toolRegistry: widget.toolRegistry,
+              ),
+            ],
+            PluginGroup.metadataLookup ||
+            PluginGroup.mcp => _scopedExternal(context, wide),
+            PluginGroup.metadataExtraction ||
+            PluginGroup.sources ||
+            PluginGroup.mediaProcessing => _scopedBuiltIn(context, wide),
           },
         );
 
@@ -470,7 +650,8 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     final external = _selected?.startsWith(_ext) == true
         ? _setup.registry.get(_selected!.substring(_ext.length))
         : null;
-    if (external != null && _group == PluginGroup.external) {
+    if (external != null &&
+        (_group.externalScope?.includesService(external) ?? false)) {
       return ExternalServiceDetailView(
         key: ValueKey('external-detail-${external.id}'),
         setup: _setup,
@@ -478,7 +659,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
         onRemoved: () => setState(() => _selected = null),
       );
     }
-    if (selected == null || PluginGroup.of(selected.definition) != _group) {
+    if (selected == null || !_matches(selected)) {
       return Center(
         key: const ValueKey('plugin-detail-empty'),
         child: Text(
@@ -491,6 +672,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       key: ValueKey('plugin-detail-${selected.id}'),
       manager: manager,
       pluginId: selected.id,
+      toolRegistry: widget.toolRegistry,
       sources: widget.sources,
       openEditor: widget.openEditor,
       onManageSources: widget.onManageSources,
@@ -503,12 +685,15 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
       final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
       final title = Text(_group.label);
       final trailing = [
-        if (_group == PluginGroup.external) _configureExternalButton(context),
+        if (_group == PluginGroup.external || _group == PluginGroup.mcp)
+          _configureExternalButton(context),
       ];
-      // Model configuration forms need no detail pane.
+      // Forms and the media capability list open their own pages.
       if (!wide ||
           _group == PluginGroup.model ||
-          _group == PluginGroup.whisper) {
+          _group == PluginGroup.whisper ||
+          _group == PluginGroup.web ||
+          _group == PluginGroup.mediaProcessing) {
         return AppPage(
           pageContext: PageContextData(
             pageType: 'plugin_group',
@@ -561,8 +746,13 @@ String unavailableReason(PluginSnapshot s) {
 /// readiness, and current availability. Text carries the state so it never
 /// relies on color alone.
 class PluginStatusBadges extends StatelessWidget {
-  const PluginStatusBadges({super.key, required this.snapshot});
+  const PluginStatusBadges({
+    super.key,
+    required this.snapshot,
+    this.showBuiltInSupport = true,
+  });
   final PluginSnapshot snapshot;
+  final bool showBuiltInSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -582,7 +772,7 @@ class PluginStatusBadges extends StatelessWidget {
       spacing: AppSpacing.xs,
       runSpacing: AppSpacing.xs,
       children: [
-        if (builtIn && s.platformSupported)
+        if (showBuiltInSupport && builtIn && s.platformSupported)
           StatusBadge(
             key: ValueKey('plugin-builtin-${s.id}'),
             label: appStrings.statusBuiltInSupported,
@@ -609,22 +799,57 @@ class PluginStatusBadges extends StatelessWidget {
   }
 }
 
+enum _PluginOrigin { preset, local, custom }
+
+/// Shows the origin of a capability or its currently selected mode.
+class PluginOriginBadge extends StatelessWidget {
+  const PluginOriginBadge.preset({super.key}) : _origin = _PluginOrigin.preset;
+  const PluginOriginBadge.local({super.key}) : _origin = _PluginOrigin.local;
+  const PluginOriginBadge.custom({super.key}) : _origin = _PluginOrigin.custom;
+
+  final _PluginOrigin _origin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return StatusBadge._origin(
+      label: switch (_origin) {
+        _PluginOrigin.preset => l.pluginPresetBadge,
+        _PluginOrigin.local => l.pluginLocalBadge,
+        _PluginOrigin.custom => l.pluginCustomBadge,
+      },
+    );
+  }
+}
+
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
     required this.label,
     required this.positive,
     this.warning = false,
-  });
+  }) : _isOrigin = false;
+
+  const StatusBadge._origin({required this.label})
+    : positive = false,
+      warning = false,
+      _isOrigin = true;
+
   final String label;
   final bool positive;
   final bool warning;
+  final bool _isOrigin;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final semantic = AppSemanticColors.of(context);
-    final (fg, bg) = warning
+    final (fg, bg) = _isOrigin
+        ? (
+            colors.cardForeground,
+            Color.lerp(colors.card, colors.cardForeground, .12)!,
+          )
+        : warning
         ? (semantic.warning, semantic.warningSurface)
         : positive
         ? (semantic.success, semantic.successSurface)
@@ -633,12 +858,18 @@ class StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
+        border: _isOrigin
+            ? Border.all(color: Color.lerp(colors.card, fg, .5)!)
+            : null,
         borderRadius: const BorderRadius.all(Radius.circular(999)),
       ),
       child: Text(
         label,
-        style: ShadTheme.of(context).textTheme.small
-            .copyWith(color: fg, fontSize: 12),
+        style: ShadTheme.of(context).textTheme.small.copyWith(
+          color: fg,
+          fontSize: 12,
+          fontWeight: _isOrigin ? FontWeight.w600 : null,
+        ),
       ),
     );
   }
@@ -686,10 +917,8 @@ class ExternalServiceStatusBadge extends StatelessWidget {
       ),
       child: Text(
         externalServiceStatusLabel(status),
-        style: ShadTheme.of(context).textTheme.small.copyWith(
-          color: fg,
-          fontSize: 12,
-        ),
+        style: ShadTheme.of(context).textTheme.small
+            .copyWith(color: fg, fontSize: 12),
       ),
     );
   }

@@ -33,10 +33,8 @@ class _EmbeddedStatusBackend extends FakeAsrBackend {
   final String? reason;
 
   @override
-  Future<AsrBackendStatus> status() async => AsrBackendStatus(
-    available: available,
-    reason: available ? null : reason,
-  );
+  Future<AsrBackendStatus> status() async =>
+      AsrBackendStatus(available: available, reason: available ? null : reason);
 }
 
 void main() {
@@ -96,16 +94,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(
-          find.byKey(const ValueKey('assistant-advanced-settings')),
-        );
+        await tester.tap(find.byKey(const ValueKey('settings-plugins')));
         await tester.pumpAndSettle();
 
-        expect(find.text('对话模型（LLM）'), findsOneWidget);
-        expect(find.text('Whisper 模型'), findsOneWidget);
+        expect(find.text('问问对话模型'), findsOneWidget);
+        expect(find.text('问问语音输入转写'), findsOneWidget);
         expect(find.text('当前：自定义 API · gpt-4o-mini'), findsOneWidget);
         expect(find.text('当前：云端服务'), findsOneWidget);
-        expect(find.textContaining('分别独立配置'), findsOneWidget);
       },
     );
   });

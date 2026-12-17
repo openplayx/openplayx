@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/assistant/plugins/external/external_presets.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
 import 'package:openplayx/assistant/plugins/external/external_tools.dart';
@@ -127,47 +128,81 @@ void main() {
     db.close();
   });
 
-  test('public provider requires approval to connect and can then run in the same turn', () async {
-    final gateway = ToolGateway(registry);
-    Future<ToolResult> invoke(
-      String id,
-      String name,
-      String args,
-      bool approve,
-    ) => gateway.invoke(
-      turn: id,
-      call: ModelToolCall(id, name, args),
-      allowed: registry.available.map((tool) => tool.name).toSet(),
-      active: () => true,
-      confirm: (_, _) async => approve,
-    );
-    const enable = 'official_enable_tvmaze';
-    const search = 'official_tvmaze_show_search';
-    expect(
-      registry.available.map((tool) => tool.name),
-      isNot(contains(search)),
-    );
-    expect((await invoke('declined', enable, '{}', false)).status, 'cancelled');
-    expect(urls, isEmpty);
-    expect(services.get(OfficialProvider.tvmaze.id), isNull);
-    expect((await invoke('active', enable, '{}', true)).status, 'success');
-    final result = await invoke(
-      'active',
-      search,
-      '{"query":"Doctor Who"}',
-      false,
-    );
-    expect(result.status, 'success');
-    expect(
-      (result.data['results'] as List).first['next_episode']['episode'],
-      7,
-    );
-    expect(urls.every((url) => url.host == 'api.tvmaze.com'), isTrue);
-    expect(headers, everyElement(isNull));
-    final restored = ExternalServiceRegistry(db: db);
-    await restored.load();
-    expect(restored.get(OfficialProvider.tvmaze.id)?.available, isTrue);
-  });
+  test(
+    'public lookup tools are ready without a setup request or credentials',
+    () async {
+      await tools.start();
+      const tvmaze = 'official_tvmaze_show_search';
+      const anilist = 'official_anilist_anime_search';
+      expect(
+        registry.available.map((tool) => tool.name),
+        containsAll([tvmaze, anilist]),
+      );
+      expect(urls, isEmpty);
+      expect(await services.token(OfficialProvider.tvmaze.id), isNull);
+      expect(await services.token(OfficialProvider.anilist.id), isNull);
+
+      final result = await ToolGateway(registry).invoke(
+        turn: 'lookup',
+        call: const ModelToolCall('lookup', tvmaze, '{"query":"Doctor Who"}'),
+        allowed: {tvmaze},
+        active: () => true,
+        confirm: (_, _) async => false,
+      );
+      expect(result.status, 'success');
+      expect(headers, everyElement(isNull));
+    },
+  );
+
+  test(
+    'a removed public provider stays off until explicitly re-enabled',
+    () async {
+      await services.remove(OfficialProvider.tvmaze.id);
+      await tools.start(recheck: false);
+      final gateway = ToolGateway(registry);
+      Future<ToolResult> invoke(
+        String id,
+        String name,
+        String args,
+        bool approve,
+      ) => gateway.invoke(
+        turn: id,
+        call: ModelToolCall(id, name, args),
+        allowed: registry.available.map((tool) => tool.name).toSet(),
+        active: () => true,
+        confirm: (_, _) async => approve,
+      );
+      const enable = 'official_enable_tvmaze';
+      const search = 'official_tvmaze_show_search';
+      expect(
+        registry.available.map((tool) => tool.name),
+        isNot(contains(search)),
+      );
+      expect(
+        (await invoke('declined', enable, '{}', false)).status,
+        'cancelled',
+      );
+      expect(urls, isEmpty);
+      expect(services.get(OfficialProvider.tvmaze.id), isNull);
+      expect((await invoke('active', enable, '{}', true)).status, 'success');
+      final result = await invoke(
+        'active',
+        search,
+        '{"query":"Doctor Who"}',
+        false,
+      );
+      expect(result.status, 'success');
+      expect(
+        (result.data['results'] as List).first['next_episode']['episode'],
+        7,
+      );
+      expect(urls.every((url) => url.host == 'api.tvmaze.com'), isTrue);
+      expect(headers, everyElement(isNull));
+      final restored = ExternalServiceRegistry(db: db);
+      await restored.load();
+      expect(restored.get(OfficialProvider.tvmaze.id)?.available, isTrue);
+    },
+  );
 
   test(
     'AniList uses its public GraphQL endpoint with no credentials',
@@ -186,6 +221,37 @@ void main() {
       expect(headers, everyElement(isNull));
     },
   );
+
+  test('only the selected web search reaches Ask; custom selection is session-only', () async {
+    await ExternalPresets.restore(services, ExternalPresets.tavily);
+    final cloud = ExternalTools.alias(ExternalPresets.tavily, 'web_search');
+    final provider = OfficialProvider.tavily;
+    final custom = ExternalTools.alias(provider.connection(), provider.tool);
+    Set<String> enabledSearch() => registry.available
+        .map((tool) => tool.name)
+        .where((name) => name == cloud || name == custom)
+        .toSet();
+    expect(enabledSearch(), {cloud});
+
+    await setup.connectOfficial(provider, key: 'preview-key');
+    expect(services.webSearchMode, WebSearchMode.custom);
+    expect(enabledSearch(), {custom});
+    final before = urls.length;
+    await expectLater(
+      registry[cloud]!.execute({'query': 'stale request'}),
+      throwsA(isA<ToolFailure>()),
+    );
+    expect(urls, hasLength(before));
+
+    services.selectWebSearchMode(WebSearchMode.cloud);
+    expect(enabledSearch(), {cloud});
+    expect(await services.token(provider.id), 'preview-key');
+    services.selectWebSearchMode(WebSearchMode.custom);
+    final reopened = ExternalServiceRegistry(db: db);
+    await reopened.load();
+    expect(reopened.webSearchMode, WebSearchMode.cloud);
+    expect(await reopened.token(provider.id), isNull);
+  });
 
   test('Tavily sends the key to its API and keeps it out of SQLite', () async {
     await expectLater(

@@ -15,13 +15,42 @@ import '../../shared/components/settings/settings_section.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../../l10n/l10n.dart';
 
+enum ExternalServiceScope {
+  all,
+  metadata,
+  mcp;
+
+  bool get acceptsAddress => this == all || this == mcp;
+  bool get showsPresets => this == all;
+
+  bool includesProvider(OfficialProvider provider) => switch (this) {
+    all => true,
+    metadata => provider != OfficialProvider.tavily,
+    mcp => false,
+  };
+
+  bool includesService(ExternalService service) {
+    if (this == all) return true;
+    if (service.id == ExternalPresets.tavilyId) return showsPresets;
+    final provider = OfficialProvider.forService(service.id);
+    return provider == null ? this == mcp : includesProvider(provider);
+  }
+}
+
 /// 外部能力 → 配置: one address and token. The App connects over MCP, reads
 /// what the service is and which tools it offers, and saves it as a custom
 /// external capability. Presets the user removed are listed first and come
 /// back with one tap.
 class ExternalServiceConfigPage extends StatefulWidget {
-  const ExternalServiceConfigPage({super.key, required this.setup});
+  const ExternalServiceConfigPage({
+    super.key,
+    required this.setup,
+    this.scope = ExternalServiceScope.all,
+    this.provider,
+  });
   final ExternalServiceSetup setup;
+  final ExternalServiceScope scope;
+  final OfficialProvider? provider;
 
   @override
   State<ExternalServiceConfigPage> createState() =>
@@ -221,16 +250,27 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final probe = _probe;
-    final presets = ExternalPresets.missing(widget.setup.registry);
+    final scope = widget.scope;
+    final presets = scope.showsPresets && widget.provider == null
+        ? ExternalPresets.missing(widget.setup.registry)
+        : const <ExternalService>[];
     final providers = OfficialProvider.values.where(
-      (provider) => widget.setup.registry.get(provider.id) == null,
+      (provider) =>
+          scope.includesProvider(provider) &&
+          (widget.provider == null || provider == widget.provider) &&
+          widget.setup.registry.get(provider.id) == null,
     );
     return AppPage(
       showAssistant: false,
       pageContext: const PageContextData(
         pageType: 'external_service_configuration',
       ),
-      title: Text(l.extConfigureTitle),
+      title: Text(
+        widget.provider?.label ??
+            (scope == ExternalServiceScope.mcp
+                ? l.pluginConnectMcp
+                : l.extConfigureTitle),
+      ),
       body: SettingsListView(
         children: [
           if (providers.isNotEmpty)
@@ -291,38 +331,39 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
                   ),
               ],
             ),
-          SettingsSection(
-            footer: l.extConfigureFooter,
-            children: [
-              _field(
-                context,
-                'external-url',
-                l.extServiceAddress,
-                _url,
-                placeholder: 'https://bt.example.com',
-                keyboard: TextInputType.url,
-                errorText: _urlError,
-                errorKey: const ValueKey('external-url-error'),
-                onChanged: _onUrlEdited,
-              ),
-              _field(
-                context,
-                'external-token',
-                l.extAccessToken,
-                _token,
-                errorText: _tokenError,
-                errorKey: const ValueKey('external-token-error'),
-                onChanged: _onTokenEdited,
-              ),
-              _field(
-                context,
-                'external-name',
-                l.extNameOptional,
-                _name,
-                onChanged: _onNameEdited,
-              ),
-            ],
-          ),
+          if (scope.acceptsAddress)
+            SettingsSection(
+              footer: l.extConfigureFooter,
+              children: [
+                _field(
+                  context,
+                  'external-url',
+                  l.extServiceAddress,
+                  _url,
+                  placeholder: 'https://bt.example.com',
+                  keyboard: TextInputType.url,
+                  errorText: _urlError,
+                  errorKey: const ValueKey('external-url-error'),
+                  onChanged: _onUrlEdited,
+                ),
+                _field(
+                  context,
+                  'external-token',
+                  l.extAccessToken,
+                  _token,
+                  errorText: _tokenError,
+                  errorKey: const ValueKey('external-token-error'),
+                  onChanged: _onTokenEdited,
+                ),
+                _field(
+                  context,
+                  'external-name',
+                  l.extNameOptional,
+                  _name,
+                  onChanged: _onNameEdited,
+                ),
+              ],
+            ),
           if (probe != null)
             SettingsSection(
               key: const ValueKey('external-detected'),
@@ -344,23 +385,24 @@ class _ExternalServiceConfigPageState extends State<ExternalServiceConfigPage> {
             ),
           // Connecting is the commit until the service is identified; then
           // saving is.
-          FormActions(
-            status: _busy ? FormStatus.busy(_busyLabel!) : FormStatus.idle,
-            [
-              if (probe == null)
-                FormAction.primary(
-                  l.extConnect,
-                  _busy ? null : _connect,
-                  key: const ValueKey('external-connect'),
-                )
-              else
-                FormAction.primary(
-                  l.save,
-                  _busy ? null : _save,
-                  key: const ValueKey('external-save'),
-                ),
-            ],
-          ),
+          if (scope.acceptsAddress)
+            FormActions(
+              status: _busy ? FormStatus.busy(_busyLabel!) : FormStatus.idle,
+              [
+                if (probe == null)
+                  FormAction.primary(
+                    l.extConnect,
+                    _busy ? null : _connect,
+                    key: const ValueKey('external-connect'),
+                  )
+                else
+                  FormAction.primary(
+                    l.save,
+                    _busy ? null : _save,
+                    key: const ValueKey('external-save'),
+                  ),
+              ],
+            ),
         ],
       ),
     );

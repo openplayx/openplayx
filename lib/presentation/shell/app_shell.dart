@@ -54,6 +54,7 @@ import '../settings/app_theme_controller.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../../capabilities/web_playback/web_playback_catalog.dart';
 import '../assistant/plugins/external_service_detail_view.dart';
+import '../assistant/ai_tools_page.dart';
 import '../assistant/plugins/plugin_management_page.dart';
 import '../../app/player_window.dart';
 import '../shared/foundations/tokens/app_motion.dart';
@@ -407,6 +408,53 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openAiTools(BuildContext chatContext) async {
+    final module = _assistantModule;
+    final chat = _chat;
+    final catalog = _plugins?.catalog;
+    if (module == null || chat == null || catalog == null) return;
+    final navigator = Navigator.of(chatContext);
+    final chatRoute = ModalRoute.of(chatContext);
+
+    void playFromTool(SourceSelection selection) {
+      if (!mounted) return;
+      if (chatRoute != null) {
+        navigator.popUntil((route) => identical(route, chatRoute));
+      }
+      _closeAssistant();
+      unawaited(_play(selection));
+    }
+
+    final draft = await navigator.push<String>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'AiToolsPage'),
+        builder: (_) => AiToolsPage(
+          catalog: catalog,
+          external: module.externalTools,
+          openPlugin: _pluginGroupPage,
+          openLibrarySearch: (context) => _openLibrarySearch(
+            navigator: Navigator.of(context),
+            onPlay: playFromTool,
+          ),
+          openSources: (context) => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'SourcePage'),
+              builder: (_) => SourcePage(
+                manager: _sources,
+                library: _library,
+                onPlay: playFromTool,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || draft == null || _chat != chat) return;
+    final existing = chat.draft.text;
+    chat.suggest(existing.isEmpty ? draft : '$existing\n$draft');
+    chat.showChat();
+  }
+
   Widget _assistantView({VoidCallback? onBack}) => AssistantView(
     showGreetingIcon: onBack != null,
     onBack: onBack,
@@ -417,8 +465,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // The registry and gateway still enforce per-plugin AI permissions.
     toolsEnabled: () => _assistant!.configured,
     onSettings: _modelSettings,
-    onExternalCapabilities: () => _openPluginGroup(PluginGroup.external),
-    onBuiltInCapabilities: () => _openPluginGroup(PluginGroup.builtIn),
+    onOpenTools: _openAiTools,
     onOpenMedia: _openChatMedia,
   );
 
@@ -834,20 +881,24 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   String? _desktopContentType;
 
-  void _openLibrarySearch({String? contentType}) {
+  void _openLibrarySearch({
+    String? contentType,
+    NavigatorState? navigator,
+    ValueChanged<SourceSelection>? onPlay,
+  }) {
     final library = _library;
     if (library == null) return;
     if (contentType != null) {
       _select(AppDestination.home.index);
       setState(() => _desktopContentType = contentType);
     }
-    final navigator = _branches[_destination].currentState;
-    if (navigator == null) return;
+    final target = navigator ?? _branches[_destination].currentState;
+    if (target == null) return;
     Widget page(BuildContext context) => MediaCanvas(
       child: LibrarySearchPage(
         service: library,
         sources: _sources,
-        onPlay: _play,
+        onPlay: onPlay ?? _play,
         contentType: contentType,
         showBackButton: contentType == null,
         externalServices: ExternalServiceRegistry.forDb(library.configuration),
@@ -858,9 +909,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     const settings = RouteSettings(name: 'LibrarySearchPage');
     if (contentType != null) {
       // Sidebar categories are destinations, so switching them is immediate.
-      navigator.popUntil((route) => route.isFirst);
+      target.popUntil((route) => route.isFirst);
       unawaited(
-        navigator
+        target
             .push<void>(
               PageRouteBuilder<void>(
                 settings: settings,
@@ -873,14 +924,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             .then((_) {
               if (mounted &&
                   _desktopContentType == contentType &&
-                  !navigator.canPop()) {
+                  !target.canPop()) {
                 setState(() => _desktopContentType = null);
               }
             }),
       );
     } else {
       unawaited(
-        navigator.push<void>(
+        target.push<void>(
           MaterialPageRoute<void>(settings: settings, builder: page),
         ),
       );
@@ -957,6 +1008,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     plugins: _plugins,
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
+    toolRegistry: _assistant?.gateway.registry,
+    externalServices: _assistantModule?.externalTools.services,
     externalServiceDestination: (item) {
       if (item.serviceId case final serviceId? when _library != null) {
         final setup = _externalSetup ??= ExternalServiceSetup(
@@ -1017,12 +1070,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           key: ValueKey('plugin-group-page-${group.name}'),
           group: group,
           manager: _plugins!,
+          toolRegistry: _assistant?.gateway.registry,
+          externalTools: _assistantModule?.externalTools,
           setup: _externalSetup ??= ExternalServiceSetup(
             registry: ExternalServiceRegistry.forDb(_library!.configuration),
           ),
           sources: _sources,
           assistantStore: _assistantStore,
           onManageSources: (_, _) => _openSourcesTab(),
+          tmdbUsesPlatform: () =>
+              TmdbConfig.fromSettings(_library!.metadata.setting).usePlatform,
           openEditor: pluginEditorOpener(
             library: _library,
             sources: _sources,

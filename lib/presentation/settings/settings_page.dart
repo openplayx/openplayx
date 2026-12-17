@@ -22,6 +22,7 @@ import 'connector_connection_details.dart';
 import '../sources/source_page.dart';
 import '../../capabilities/diagnostics/system_health.dart';
 import '../../assistant/plugins/external_health.dart';
+import '../../assistant/plugins/external/external_service_registry.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -38,6 +39,8 @@ import '../../capabilities/playback/models/subtitle_state.dart';
 import 'web_playback_settings_page.dart';
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../assistant/plugins/plugin_management_page.dart';
+import '../assistant/plugins/plugin_ai_methods.dart';
+import '../../assistant/plugins/tools/tool_registry.dart';
 import '../../assistant/conversation/assistant_store.dart';
 import '../../assistant/plugins/plugin_manager.dart';
 import '../../assistant/voice/voice_settings.dart';
@@ -86,6 +89,8 @@ class SettingsPage extends StatelessWidget {
     this.library,
     this.sources,
     this.plugins,
+    this.toolRegistry,
+    this.externalServices,
     this.probeDiagnosticsExternal,
     this.externalServiceDestination,
     this.aiGroupBuilder,
@@ -93,10 +98,12 @@ class SettingsPage extends StatelessWidget {
     this.onSyncResume,
   });
 
-  /// Builds one AI settings page (LLM / Whisper / external / built-in); null hides AI.
+  /// Builds the plugin pages that use the assistant and capability registries.
   final Widget Function(PluginGroup group)? aiGroupBuilder;
   final LibraryService? library;
   final PluginManager? plugins;
+  final ToolRegistry? toolRegistry;
+  final ExternalServiceRegistry? externalServices;
   final Future<HealthReading> Function()? probeDiagnosticsExternal;
   final WidgetBuilder? Function(ExternalServiceHealthItem)?
   externalServiceDestination;
@@ -112,12 +119,13 @@ class SettingsPage extends StatelessWidget {
         builder: (_) => aiGroupBuilder!(group),
       ),
     );
+    AsrBackendRegistry? fallbackAsrRegistry;
     AsrBackendRegistry asrRegistry() =>
         SubtitleGenerationService.current?.backends ??
-        AsrBackendRegistry(
+        (fallbackAsrRegistry ??= AsrBackendRegistry(
           db: library!.configuration,
           models: AsrModelStore(asrModelRoot()),
-        );
+        ));
     _Category settingsPageCategory({
       required String id,
       required IconData icon,
@@ -143,6 +151,112 @@ class SettingsPage extends StatelessWidget {
         sections: sections,
       );
     }
+
+    Future<void> openSubtitleRecognition() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'SpeechRecognitionSettingsPage'),
+        builder: (_) => _SettingsSubPage(
+          title: l.pluginSubtitleRecognition,
+          sections: [
+            AsrSettingsSection(
+              key: const ValueKey('asr'),
+              registry: asrRegistry(),
+            ),
+          ],
+          showSectionHeaders: true,
+        ),
+      ),
+    );
+
+    SettingsRow pluginGroupRow(
+      BuildContext context,
+      StateSetter refresh,
+      PluginGroup group,
+    ) {
+      final mode = _assistantMode(library, group);
+      final searchMode = externalServices?.webSearchMode;
+      final configuredSearch =
+          searchMode != null &&
+          externalServices?.get(searchMode.serviceId) != null;
+      return SettingsRow(
+        key: ValueKey('plugin-group-${group.name}'),
+        snapshotPage: 'plugin-group-${group.name}',
+        icon: group.icon,
+        title: group.label,
+        titlePrefix: switch (group) {
+          PluginGroup.metadataExtraction => const PluginOriginBadge.local(),
+          PluginGroup.web when configuredSearch =>
+            searchMode == WebSearchMode.cloud
+                ? const PluginOriginBadge.preset()
+                : const PluginOriginBadge.custom(),
+          _ => switch (mode?.usePlatform) {
+            true => const PluginOriginBadge.preset(),
+            false => const PluginOriginBadge.custom(),
+            null => null,
+          },
+        },
+        description: _assistantModeDescription(mode, l),
+        chevron: true,
+        onTap: () async {
+          await openAi(group);
+          if (context.mounted) refresh(() {});
+        },
+      );
+    }
+
+    Widget pluginsOverview(BuildContext context, {bool embedded = false}) =>
+        StatefulBuilder(
+          builder: (context, refresh) => _SettingsSubPage(
+            title: l.settingsPlugins,
+            embedded: embedded,
+            sections: [
+              SettingsSection(
+                children: [
+                  if (library != null)
+                    SettingsRow(
+                      key: const ValueKey('plugin-group-subtitleRecognition'),
+                      snapshotPage: 'settings-speech-recognition',
+                      icon: AppIcons.captions,
+                      title: l.pluginSubtitleRecognition,
+                      titlePrefix: pluginAiMethodsPrefix(
+                        title: l.pluginSubtitleRecognition,
+                        names:
+                            plugins?.catalog['asr.whisper']?.capabilities
+                                .expand(
+                                  (capability) => capability.aiToolNames,
+                                ) ??
+                            const [],
+                        registry: toolRegistry,
+                        origin: switch (asrRegistry().defaultBackendId) {
+                          'platform' => const PluginOriginBadge.preset(),
+                          'embedded' => const PluginOriginBadge.local(),
+                          _ => const PluginOriginBadge.custom(),
+                        },
+                      ),
+                      description: l.catAsrCapDesc,
+                      chevron: true,
+                      onTap: () async {
+                        await openSubtitleRecognition();
+                        if (context.mounted) refresh(() {});
+                      },
+                    ),
+                  if (aiGroupBuilder != null)
+                    for (final group in const [
+                      PluginGroup.metadataLookup,
+                      PluginGroup.metadataExtraction,
+                      PluginGroup.web,
+                      PluginGroup.mcp,
+                      PluginGroup.sources,
+                      PluginGroup.mediaProcessing,
+                      PluginGroup.model,
+                      PluginGroup.whisper,
+                    ])
+                      pluginGroupRow(context, refresh, group),
+                ],
+              ),
+            ],
+          ),
+        );
 
     Widget advancedPage(BuildContext context, {bool includeExternal = false}) =>
         _AssistantAdvancedPage(
@@ -249,6 +363,21 @@ class SettingsPage extends StatelessWidget {
           description: _appearanceSummary(context, l),
           sections: [_AppearanceSection(key: const ValueKey('appearance'))],
         ),
+        if (library != null || aiGroupBuilder != null)
+          _Category(
+            id: 'settings-plugins',
+            rowKey: const ValueKey('settings-plugins'),
+            icon: AppIcons.tool,
+            title: l.settingsPlugins,
+            detailBuilder: (context) =>
+                pluginsOverview(context, embedded: true),
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'settings_plugins'),
+                builder: pluginsOverview,
+              ),
+            ),
+          ),
       ]),
       _SettingsGroup('playback', l.plMenuPlayback, [
         if (sources != null)
@@ -269,36 +398,9 @@ class SettingsPage extends StatelessWidget {
             id: 'subtitles',
             icon: AppIcons.captions,
             title: l.settingsSubtitles,
-            sections: [
+            sections: const [
               SettingsSection(
-                children: [
-                  const _SubtitleLanguageRow(),
-                  const _SubtitleSizeRow(),
-                  SettingsRow(
-                    key: const ValueKey('settings-speech-recognition'),
-                    snapshotPage: 'settings-speech-recognition',
-                    icon: AppIcons.mic,
-                    title: l.asrSettingsTitle,
-                    chevron: true,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        settings: const RouteSettings(
-                          name: 'SpeechRecognitionSettingsPage',
-                        ),
-                        builder: (_) => _SettingsSubPage(
-                          title: l.asrSettingsTitle,
-                          sections: [
-                            AsrSettingsSection(
-                              key: const ValueKey('asr'),
-                              registry: asrRegistry(),
-                            ),
-                          ],
-                          showSectionHeaders: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                children: [_SubtitleLanguageRow(), _SubtitleSizeRow()],
               ),
             ],
           ),
@@ -344,47 +446,6 @@ class SettingsPage extends StatelessWidget {
                 sources: sources!,
               ),
             ],
-          ),
-        if (library != null)
-          settingsPageCategory(
-            id: 'tmdb',
-            icon: AppIcons.movie,
-            title: 'TMDB',
-            sections: [
-              TmdbSettingsSection(
-                key: const ValueKey('tmdb'),
-                library: library!,
-              ),
-            ],
-          ),
-      ]),
-      _SettingsGroup('plugins', l.plugins, [
-        if (aiGroupBuilder != null)
-          for (final group in PluginGroup.root)
-            _Category(
-              id: 'plugin-group-${group.name}',
-              rowKey: ValueKey('plugin-group-${group.name}'),
-              icon: group.icon,
-              title: group.label,
-              detailBuilder: (_) => aiGroupBuilder!(group),
-              onOpen: () => openAi(group),
-            ),
-        // LLM / Whisper sit one level down, beside 外部能力 and 内部能力.
-        if (aiGroupBuilder != null)
-          _Category(
-            id: 'assistant-advanced-settings',
-            rowKey: const ValueKey('assistant-advanced-settings'),
-            icon: AppIcons.preferences,
-            title: l.assistantAdvancedSettings,
-            detailBuilder: advancedPage,
-            onOpen: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(
-                  name: 'AssistantAdvancedSettingsPage',
-                ),
-                builder: advancedPage,
-              ),
-            ),
           ),
       ]),
       _SettingsGroup('application', l.settingsApplication, [
@@ -476,6 +537,40 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+({bool usePlatform, String model})? _assistantMode(
+  LibraryService? library,
+  PluginGroup group,
+) {
+  final db = library?.configuration;
+  if (db == null) return null;
+  switch (group) {
+    case PluginGroup.model:
+      final doc = ConfigurationDatabase.readSetting(db, 'assistant', 'config');
+      final config = doc is Map
+          ? AssistantConfig.fromJson(Map<String, dynamic>.from(doc))
+          : const AssistantConfig(
+              usePlatform: true,
+              cloudAllowed: true,
+              toolsSupported: true,
+            );
+      return (usePlatform: config.usePlatform, model: config.model);
+    case PluginGroup.whisper:
+      final config = VoiceSettings(db).load();
+      return (usePlatform: config.usePlatform, model: config.model);
+    default:
+      return null;
+  }
+}
+
+String? _assistantModeDescription(
+  ({bool usePlatform, String model})? mode,
+  AppLocalizations l,
+) => switch (mode) {
+  null => null,
+  (usePlatform: true, model: _) => l.advancedModeCloud,
+  (usePlatform: false, :final model) => l.advancedModeCustom(model),
+};
+
 class _AssistantAdvancedPage extends StatefulWidget {
   const _AssistantAdvancedPage({
     required this.includeExternal,
@@ -492,33 +587,6 @@ class _AssistantAdvancedPage extends StatefulWidget {
 }
 
 class _AssistantAdvancedPageState extends State<_AssistantAdvancedPage> {
-  String? _modeDescription(PluginGroup group, AppLocalizations l) {
-    final db = widget.library?.configuration;
-    if (db == null) return null;
-    switch (group) {
-      case PluginGroup.model:
-        final doc = ConfigurationDatabase.readSetting(db, 'assistant', 'config');
-        final config = doc is Map
-            ? AssistantConfig.fromJson(Map<String, dynamic>.from(doc))
-            : const AssistantConfig(
-                usePlatform: true,
-                cloudAllowed: true,
-                toolsSupported: true,
-              );
-        return config.usePlatform
-            ? l.advancedModeCloud
-            : l.advancedModeCustom(config.model);
-      case PluginGroup.whisper:
-        final config = VoiceSettings(db).load();
-        return config.usePlatform
-            ? l.advancedModeCloud
-            : l.advancedModeCustom(config.model);
-      case PluginGroup.external:
-      case PluginGroup.builtIn:
-        return null;
-    }
-  }
-
   Future<void> _open(PluginGroup group) async {
     await widget.onOpenGroup(group);
     if (mounted) setState(() {});
@@ -548,7 +616,10 @@ class _AssistantAdvancedPageState extends State<_AssistantAdvancedPage> {
                   snapshotPage: 'plugin-group-${group.name}',
                   icon: group.icon,
                   title: group.label,
-                  description: _modeDescription(group, l),
+                  description: _assistantModeDescription(
+                    _assistantMode(widget.library, group),
+                    l,
+                  ),
                   chevron: true,
                   onTap: () => _open(group),
                 ),

@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/assistant/ai_chat_view.dart';
+import 'package:openplayx/presentation/assistant/ai_tools_page.dart';
 import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -542,26 +543,15 @@ void main() {
       expect(find.byType(AppBottomBar), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-settings')));
       await tester.pumpAndSettle();
-      // AI groups are rows on the Settings root, one tap from their pages.
-      expect(find.byKey(const ValueKey('settings-AI')), findsNothing);
-      for (final group in ['external', 'builtIn']) {
-        expect(find.byKey(ValueKey('plugin-group-$group')), findsOneWidget);
-      }
-      // LLM / Whisper live under 高级设置, beside 外部能力 / 内置能力.
-      for (final group in ['model', 'whisper']) {
-        expect(find.byKey(ValueKey('plugin-group-$group')), findsNothing);
-      }
-      final advanced = find.byKey(
-        const ValueKey('assistant-advanced-settings'),
-      );
-      await tester.ensureVisible(advanced);
-      await tester.pumpAndSettle();
-      await tester.tap(advanced);
+      final plugins = find.byKey(const ValueKey('settings-plugins'));
+      await tester.ensureVisible(plugins);
+      await tester.tap(plugins);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('plugin-group-whisper')),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('plugin-group-mcp')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('plugin-group-model')));
       await tester.pumpAndSettle();
       expect(
@@ -572,34 +562,50 @@ void main() {
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
       }
-      expect(
-        find.byKey(const ValueKey('plugin-group-builtIn')),
-        findsOneWidget,
-      );
+      expect(plugins, findsOneWidget);
 
-      // Chat's More menu opens the existing configuration pages.
-      for (final (label, group) in [
-        ('模型设置', 'model'),
-        ('外部能力', 'external'),
-        ('内置能力', 'builtIn'),
-      ]) {
-        await tester.tap(find.byKey(const ValueKey('nav-plugins')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('更多'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label).last);
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(ValueKey('plugin-group-page-$group')),
-          findsOneWidget,
-        );
-        await tester.tap(find.byTooltip('返回'));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.byKey(const ValueKey('nav-plugins')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      expect(find.text('模型设置'), findsOneWidget);
+      expect(find.text('外部能力'), findsNothing);
+      expect(find.text('内置能力'), findsNothing);
+      await tester.tap(find.text('AI 工具'));
+      await tester.pumpAndSettle();
+      final toolPage = find.byType(AiToolsPage);
+      expect(toolPage, findsOneWidget);
+
+      await tester.tap(find.text('查剧集和播出时间'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI 调用方法'), findsOneWidget);
+      await tester.tap(find.text('去设置'));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('plugin-group-builtIn')),
+        find.byKey(const ValueKey('plugin-group-page-metadataLookup')),
         findsOneWidget,
       );
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      expect(toolPage, findsOneWidget);
+
+      await tester.ensureVisible(find.text('搜索媒体'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('搜索媒体'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('打开工具'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibrarySearchPage), findsOneWidget);
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('在问问中使用'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AiToolsPage), findsNothing);
+      expect(find.textContaining('请用「搜索媒体」帮我'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('nav-settings')));
+      await tester.pumpAndSettle();
+      expect(plugins, findsOneWidget);
       // Phone settings is a category menu; categories open sub-pages.
       expect(find.text('扫描的文件后缀'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('settings-来源')));

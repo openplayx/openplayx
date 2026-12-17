@@ -42,7 +42,7 @@ abstract final class ExternalPresets {
   /// Cloudflare Worker; the search provider's key stays on the server.
   /// The id ends in `tavily`, so its tools are offered as
   /// `mcp_tavily_<tool>` (see ExternalTools.alias).
-  static const tavilyId = 'preset-tavily';
+  static const tavilyId = WebSearchMode.cloudServiceId;
 
   // A getter so a fresh seed is named in the App's current language.
   static ExternalService get tavily => ExternalService(

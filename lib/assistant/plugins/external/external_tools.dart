@@ -50,11 +50,11 @@ class ExternalTools {
 
   static const _resultLimit = 20000;
 
-  /// Loads services, registers their tools and keeps them in sync. Every
-  /// service is re-checked in the background so tools and status are fresh.
+  /// Registers the available services and refreshes remote tool lists.
+  /// Public providers have fixed tools and are contacted on demand.
   Future<void> start({bool recheck = true}) async {
-    if (!services.loaded) await services.load();
-    for (final provider in OfficialProvider.values.where((p) => !p.needsKey)) {
+    await setup.ensurePublicProviders();
+    for (final provider in OfficialProvider.values.where((p) => p.isPublic)) {
       if (registry[provider.enableTool] == null &&
           registry.names.length < ToolRegistry.maxTools) {
         _registerEnable(provider);
@@ -64,6 +64,7 @@ class ExternalTools {
     _changes ??= services.changes.stream.listen((_) => sync());
     if (recheck) {
       for (final s in services.services) {
+        if (OfficialProvider.forService(s.id)?.isPublic == true) continue;
         unawaited(setup.recheck(s).then((_) {}, onError: (_) {}));
       }
     }
@@ -71,7 +72,7 @@ class ExternalTools {
 
   void dispose() {
     unawaited(_changes?.cancel());
-    for (final provider in OfficialProvider.values.where((p) => !p.needsKey)) {
+    for (final provider in OfficialProvider.values.where((p) => p.isPublic)) {
       registry.unregister(provider.enableTool);
     }
     for (final t in _idle.values) {
@@ -95,6 +96,13 @@ class ExternalTools {
     if (provider != null) return 'official_${provider.name}_$tool';
     final name = 'mcp_${short}_${_slug(tool)}'.replaceAll(RegExp('_+'), '_');
     return name.length > 64 ? name.substring(0, 64) : name;
+  }
+
+  Iterable<String> registeredNames(String serviceId) sync* {
+    if (!services.allowsAi(serviceId)) return;
+    for (final entry in _aliases.entries) {
+      if (entry.value.$1 == serviceId) yield entry.key;
+    }
   }
 
   /// The service a registered alias belongs to (for confirmation cards).
@@ -184,6 +192,7 @@ class ExternalTools {
         : (def['title'] as String? ?? tool);
     final description = '[External capability: ${s.displayName}] $text';
     final id = s.id;
+    final publicProvider = OfficialProvider.forService(id)?.isPublic == true;
     try {
       registry.register(
         RegisteredTool(
@@ -196,7 +205,11 @@ class ExternalTools {
           schema: schema,
           readOnly: readOnly,
           confirmation: !readOnly,
-          available: () => services.get(id)?.available ?? false,
+          available: () =>
+              services.allowsAi(id) &&
+              (publicProvider
+                  ? services.get(id) != null
+                  : services.get(id)?.available == true),
           timeout: const Duration(seconds: 75),
         ),
       );
@@ -258,11 +271,17 @@ class ExternalTools {
       throw const ToolFailure('cancelled');
     }
     final s = services.get(serviceId);
-    if (s == null) throw const ToolFailure('external_service_removed');
+    if (s == null || !services.allowsAi(serviceId)) {
+      throw const ToolFailure('external_service_removed');
+    }
     final provider = OfficialProvider.forService(serviceId);
     if (provider != null) {
-      final key = await services.token(serviceId) ?? '';
-      if (services.get(serviceId)?.available != true || !ToolExecution.active) {
+      final key = provider.isPublic
+          ? ''
+          : await services.token(serviceId) ?? '';
+      if ((!provider.isPublic && services.get(serviceId)?.available != true) ||
+          !services.allowsAi(serviceId) ||
+          !ToolExecution.active) {
         throw const ToolFailure('external_service_removed');
       }
       final data = await setup.official.search(
@@ -274,7 +293,11 @@ class ExternalTools {
     }
     final Map<String, dynamic> result;
     try {
-      result = await (await _client(s)).callTool(tool, args);
+      final client = await _client(s);
+      if (!services.allowsAi(serviceId)) {
+        throw const ToolFailure('external_service_removed');
+      }
+      result = await client.callTool(tool, args);
     } on McpException catch (e) {
       throw ToolFailure('external_${e.code}');
     }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../core/capabilities/source_capability.dart';
+import '../../../data/configuration/configuration_database.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'mcp_client.dart';
@@ -304,11 +305,53 @@ class ExternalServiceSetup {
     return service;
   }
 
+  /// Installs the public providers once without sending a network request.
+  /// Removing one after setup keeps it off until explicitly added again.
+  Future<void> ensurePublicProviders() async {
+    if (!registry.loaded) await registry.load();
+    const namespace = 'external_presets';
+    for (final provider in OfficialProvider.values.where((p) => p.isPublic)) {
+      final seeded = ConfigurationDatabase.readSetting(
+        registry.db,
+        namespace,
+        provider.id,
+      );
+      if (seeded == true) continue;
+      if (registry.get(provider.id) == null) {
+        await registry.save(provider.connection(verified: false));
+      }
+      ConfigurationDatabase.writeSetting(
+        registry.db,
+        namespace,
+        provider.id,
+        true,
+      );
+    }
+  }
+
   Future<ExternalService> connectOfficial(
     OfficialProvider provider, {
     String key = '',
     bool Function()? active,
   }) async {
+    final token = key.trim();
+    await verifyOfficial(provider, token);
+    if (active != null && !active()) throw const ToolFailure('cancelled');
+    final service = provider.connection();
+    if (provider.needsKey) {
+      await registry.saveForSession(
+        service,
+        token,
+        activateWebSearch: provider == OfficialProvider.tavily,
+      );
+    } else {
+      await registry.save(service);
+    }
+    return service;
+  }
+
+  /// Tests credentials without changing the current service or search mode.
+  Future<void> verifyOfficial(OfficialProvider provider, String key) async {
     final token = key.trim();
     if (provider.needsKey && token.isEmpty) {
       throw ExternalServiceException(
@@ -317,31 +360,20 @@ class ExternalServiceSetup {
       );
     }
     await _verifyOfficial(provider, token);
-    if (active != null && !active()) throw const ToolFailure('cancelled');
-    final service = provider.connection();
-    if (provider.needsKey) {
-      await registry.saveForSession(service, token);
-    } else {
-      await registry.save(service);
-    }
-    return service;
   }
 
   Future<void> _verifyOfficial(OfficialProvider provider, String token) async {
     try {
       await official.verify(provider, token);
     } on ToolFailure catch (e) {
-      throw ExternalServiceException(
-        switch (e.code) {
-          'external_timeout' => appStrings.errExtTimeout,
-          'external_unreachable' => appStrings.errExtUnreachable,
-          'external_unauthorized' => appStrings.errExtTokenInvalid,
-          'quota_exceeded' => appStrings.extOfficialQuota,
-          'external_response_too_large' => appStrings.errExtTooLarge,
-          _ => appStrings.errExtError(e.code),
-        },
-        code: e.code,
-      );
+      throw ExternalServiceException(switch (e.code) {
+        'external_timeout' => appStrings.errExtTimeout,
+        'external_unreachable' => appStrings.errExtUnreachable,
+        'external_unauthorized' => appStrings.errExtTokenInvalid,
+        'quota_exceeded' => appStrings.extOfficialQuota,
+        'external_response_too_large' => appStrings.errExtTooLarge,
+        _ => appStrings.errExtError(e.code),
+      }, code: e.code);
     }
   }
 

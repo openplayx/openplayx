@@ -211,7 +211,7 @@ void main() {
           await shot('$name-settings-video-cache');
           await tester.runAsync(
             () => tester.tap(
-              find.byKey(const ValueKey('assistant-advanced-settings')),
+              find.byKey(const ValueKey('settings-plugins')),
             ),
           );
           await tester.pumpAndSettle();

@@ -8,7 +8,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
-import '../assistant/plugins/plugin_management_page.dart' show StatusBadge;
+import '../assistant/plugins/plugin_management_page.dart'
+    show PluginOriginBadge, StatusBadge;
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'asr_http_service_settings_page.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -119,9 +120,11 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
       required String statusLabel,
       required bool statusReady,
       required VoidCallback choose,
+      PluginOriginBadge? originBadge,
     }) => SettingsRow(
       key: ValueKey('asr-mode-$id'),
       title: title,
+      titlePrefix: originBadge,
       description: description,
       control: Wrap(
         spacing: AppSpacing.sm,
@@ -150,6 +153,7 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
           children: [
             option(
               id: 'platform',
+              originBadge: const PluginOriginBadge.preset(),
               title: l.asrPlatform,
               description: l.asrPlatformHint,
               statusLabel: l.asrModeReady,
@@ -161,6 +165,7 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
             ),
             option(
               id: 'embedded',
+              originBadge: const PluginOriginBadge.local(),
               title: l.asrLocal,
               description: l.asrLocalHint,
               statusLabel: localReady ? l.asrModeReady : l.asrModeNeedDownload,

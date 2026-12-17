@@ -180,6 +180,7 @@ class AssistantModule {
       tools.registry.policy = plugins;
       plugins.externalSummary = () => [
         for (final s in external.services.services)
+          if (external.services.allowsAi(s.id))
           {
             'service_id': s.id,
             'name': s.name,

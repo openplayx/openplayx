@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/metadata/tmdb_credentials.dart';
+import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/settings/settings_adaptive.dart';
@@ -24,6 +26,15 @@ class TmdbSettingsSection extends StatefulWidget {
 }
 
 class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
+  static final _googleSignInPage = Uri.https(
+    'www.themoviedb.org',
+    '/login/google/start',
+  );
+  static final _apiSettingsPage = Uri.https(
+    'www.themoviedb.org',
+    '/settings/api',
+  );
+
   String get _token => widget.library.metadata.setting(tmdbTokenKey).trim();
   TmdbConfig get _config =>
       TmdbConfig.fromSettings(widget.library.metadata.setting);
@@ -53,6 +64,21 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
     'tmdbRevision',
     '${DateTime.now().microsecondsSinceEpoch}',
   );
+
+  Future<void> _openTmdbPage(Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Show the same feedback if the system cannot open the browser.
+    }
+    if (mounted) {
+      showAppToast(
+        context,
+        AppLocalizations.of(context).actionFailedRetry,
+        kind: FeedbackKind.error,
+      );
+    }
+  }
 
   Future<void> _configure() async {
     final l = AppLocalizations.of(context);
@@ -221,7 +247,21 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
         if (hasConfig)
           SettingsSection(
             children: [
-              if (!_cloudTab)
+              if (!_cloudTab) ...[
+                SettingsRow(
+                  key: const ValueKey('tmdb-google-sign-in'),
+                  title: l.tmdbGoogleSignIn,
+                  description: l.tmdbGoogleSignInHint,
+                  control: const Icon(Icons.open_in_new, size: 18),
+                  onTap: _busy ? null : () => _openTmdbPage(_googleSignInPage),
+                ),
+                SettingsRow(
+                  key: const ValueKey('tmdb-request-token'),
+                  title: l.tmdbRequestToken,
+                  description: l.tmdbRequestTokenHint,
+                  control: const Icon(Icons.open_in_new, size: 18),
+                  onTap: _busy ? null : () => _openTmdbPage(_apiSettingsPage),
+                ),
                 SettingsRow(
                   key: const ValueKey('tmdb-configure'),
                   title: l.metadataToken,
@@ -235,6 +275,7 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
                               : l.metadataTokenStatusMissing,
                         ),
                 ),
+              ],
               if (!active)
                 FormActions([
                   FormAction.primary(

@@ -33,14 +33,18 @@ enum OfficialProvider {
   final String tool;
   final String description;
 
-  String get id => 'official-$name';
+  String get id =>
+      this == tavily ? WebSearchMode.customServiceId : 'official-$name';
   String get enableTool => 'official_enable_$name';
+  bool get isPublic => this == tvmaze || this == anilist;
   bool get needsKey => this == tavily;
+
+  static final tavilyKeyPage = Uri.https('app.tavily.com', '/home');
 
   static OfficialProvider? forService(String id) =>
       values.where((provider) => provider.id == id).firstOrNull;
 
-  ExternalService connection() => ExternalService(
+  ExternalService connection({bool verified = true}) => ExternalService(
     id: id,
     name: label,
     baseUrl: origin,
@@ -48,7 +52,7 @@ enum OfficialProvider {
     serverName: name,
     serverTitle: label,
     available: true,
-    checkedAt: DateTime.now(),
+    checkedAt: verified ? DateTime.now() : null,
     tools: [tool],
     toolDefs: [
       {
@@ -118,9 +122,10 @@ class OfficialProviderClient {
       OfficialProvider.anilist when result is Map => _anime(result),
       OfficialProvider.tavily when result is Map && result['results'] is List =>
         [
-          for (final row in (result['results'] as List<dynamic>)
-              .whereType<Map<dynamic, dynamic>>()
-              .take(5))
+          for (final row
+              in (result['results'] as List<dynamic>)
+                  .whereType<Map<dynamic, dynamic>>()
+                  .take(5))
             {
               'title': row['title'],
               'url': row['url'],

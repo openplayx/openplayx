@@ -58,7 +58,7 @@ class _TavilyKeyDialogState extends State<_TavilyKeyDialog> {
   Future<void> _getKey() async {
     try {
       if (await launchUrl(
-        Uri.https('app.tavily.com', '/home'),
+        OfficialProvider.tavilyKeyPage,
         mode: LaunchMode.externalApplication,
       )) {
         return;

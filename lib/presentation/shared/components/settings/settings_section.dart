@@ -135,6 +135,7 @@ class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     required this.title,
+    this.titlePrefix,
     this.description,
     this.control,
     this.icon,
@@ -147,6 +148,7 @@ class SettingsRow extends StatelessWidget {
     this.accent = false,
   });
   final String title;
+  final Widget? titlePrefix;
   final String? description;
   final Widget? control;
   final IconData? icon;
@@ -176,7 +178,18 @@ class SettingsRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: titleStyle),
+        if (titlePrefix case final prefix?)
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              prefix,
+              Text(title, style: titleStyle),
+            ],
+          )
+        else
+          Text(title, style: titleStyle),
         if (description != null) ...[
           const SizedBox(height: 2),
           Text(

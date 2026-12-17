@@ -7,12 +7,7 @@ import '../../../data/configuration/configuration_database.dart';
 import '../../../l10n/l10n.dart';
 
 /// User-facing status of a configured external service.
-enum ExternalServiceStatus {
-  available,
-  needsAuth,
-  connectionFailed,
-  unknown,
-}
+enum ExternalServiceStatus { available, needsAuth, connectionFailed, unknown }
 
 /// One user-configured external capability: an MCP server (Streamable HTTP)
 /// added from the AI page's 外部能力 → 配置.
@@ -83,7 +78,8 @@ class ExternalService {
   /// Name to show. The web search preset keeps following the App language
   /// until the user renames it (it was seeded in whatever language was
   /// active then).
-  String get displayName => id == 'preset-tavily' && _presetNames.contains(name)
+  String get displayName =>
+      id == WebSearchMode.cloudServiceId && _presetNames.contains(name)
       ? appStrings.webSearchPresetName
       : name;
   static const _presetNames = {'联网搜索', '聯網搜尋', 'Web search'};
@@ -149,6 +145,19 @@ class ExternalService {
   );
 }
 
+enum WebSearchMode {
+  cloud,
+  custom;
+
+  static const cloudServiceId = 'preset-tavily';
+  static const customServiceId = 'official-tavily';
+
+  String get serviceId => switch (this) {
+    cloud => cloudServiceId,
+    custom => customServiceId,
+  };
+}
+
 /// Persists external services, with their access token, in the
 /// `external_services` table of `configuration.sqlite3`.
 class ExternalServiceRegistry {
@@ -172,6 +181,27 @@ class ExternalServiceRegistry {
   // A user-supplied API key for the preview stays in memory for this run.
   final _sessionServices = <String, ExternalService>{};
   final _sessionTokens = <String, String>{};
+  // Tavily credentials are session-only, so custom mode is too.
+  WebSearchMode _webSearchMode = WebSearchMode.cloud;
+
+  WebSearchMode get webSearchMode => get(_webSearchMode.serviceId) != null
+      ? _webSearchMode
+      : WebSearchMode.cloud;
+
+  bool allowsAi(String serviceId) => switch (serviceId) {
+    WebSearchMode.cloudServiceId ||
+    WebSearchMode.customServiceId => serviceId == webSearchMode.serviceId,
+    _ => true,
+  };
+
+  void selectWebSearchMode(WebSearchMode mode) {
+    if (get(mode.serviceId) == null)
+      throw StateError('Search mode not configured');
+    if (_webSearchMode == mode) return;
+    _webSearchMode = mode;
+    changes.add(null);
+  }
+
   bool loaded = false;
   final changes = StreamController<void>.broadcast();
 
@@ -261,10 +291,17 @@ class ExternalServiceRegistry {
     changes.add(null);
   }
 
-  Future<void> saveForSession(ExternalService service, String token) async {
+  Future<void> saveForSession(
+    ExternalService service,
+    String token, {
+    bool activateWebSearch = false,
+  }) async {
     if (!loaded) await load();
     _sessionServices[service.id] = service;
     _sessionTokens[service.id] = token;
+    if (activateWebSearch && service.id == WebSearchMode.customServiceId) {
+      _webSearchMode = WebSearchMode.custom;
+    }
     _reload();
     changes.add(null);
   }
@@ -279,6 +316,7 @@ class ExternalServiceRegistry {
   Future<void> remove(String id) async {
     _sessionServices.remove(id);
     _sessionTokens.remove(id);
+    if (id == _webSearchMode.serviceId) _webSearchMode = WebSearchMode.cloud;
     db.execute('DELETE FROM external_services WHERE id=?', [id]);
     _reload();
     changes.add(null);
