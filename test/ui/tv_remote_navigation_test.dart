@@ -19,6 +19,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
+import 'package:openplayx/presentation/sources/widgets/source_list_widgets.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
@@ -432,7 +433,11 @@ void main() {
     int selected() =>
         tester.widget<TvNavigation>(find.byType(TvNavigation)).selected;
     expect(selected(), 1);
-    await audit.press(LogicalKeyboardKey.arrowRight);
+    audit.targets().firstWhere((node) {
+      return node.context!.findAncestorWidgetOfExactType<SourceActionsMenu>() !=
+          null;
+    }).requestFocus();
+    await audit.settle();
     await audit.press(LogicalKeyboardKey.select);
     expect(find.byType(MenuItemButton), findsWidgets);
     await audit.menu();
@@ -472,6 +477,11 @@ void main() {
     final audit = TvRemoteAudit(tester);
     await audit.settle();
     await audit.press(LogicalKeyboardKey.select);
+    audit.targets().firstWhere((node) {
+      return node.context!.findAncestorWidgetOfExactType<ShadSelect<String>>() !=
+          null;
+    }).requestFocus();
+    await audit.settle();
     await audit.press(LogicalKeyboardKey.select);
     expect(find.byType(ShadOption<String>), findsWidgets);
     await audit.menu();

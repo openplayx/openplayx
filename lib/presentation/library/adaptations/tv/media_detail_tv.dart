@@ -84,6 +84,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
               FocusTraversalGroup(
                 child: ListView(
                   key: PageStorageKey('tv-detail-$_id'),
+                  scrollCacheExtent: ScrollCacheExtent.pixels(screen.height),
                   padding: const EdgeInsets.only(top: 24, bottom: 56),
                   clipBehavior: Clip.none,
                   children: [

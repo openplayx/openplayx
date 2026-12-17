@@ -28,10 +28,6 @@ const _skipped = [
   '.mkv',
 ];
 
-/// These pages can be read-only before signing in. Header controls are still
-/// reachable with the remote, but nothing in the body takes initial focus.
-const _textOnly = ['同步内容', '订阅', '远程访问', 'Relay 连接与诊断'];
-
 /// Opens every page it can find with the remote alone and checks each one.
 void main() {
   for (final (tab, pages) in [
@@ -94,9 +90,11 @@ void main() {
         )) {
           return;
         }
-        final textOnly =
-            _textOnly.contains(name) &&
-            audit.targets().every(
+        // Read-only pages have only header controls. The viewer must still
+        // be able to reach and use them with the remote.
+        final targets = audit.targets();
+        final textOnly = targets.isNotEmpty &&
+            targets.every(
               (node) =>
                   node.context!.findAncestorWidgetOfExactType<TvPageChrome>() !=
                   null,

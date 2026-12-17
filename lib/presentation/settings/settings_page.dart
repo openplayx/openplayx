@@ -165,7 +165,7 @@ class SettingsPage extends StatelessWidget {
           onOpenGroup: aiGroupBuilder == null ? null : openAi,
           onOpenRecognition: library == null ? null : openSubtitleRecognition,
           onOpenSources:
-              openMediaSources ??
+              (AppExperience.isTelevision(context) ? null : openMediaSources) ??
               (sources == null
                   ? null
                   : () => Navigator.of(context).push(
