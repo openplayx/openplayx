@@ -550,7 +550,7 @@ class _MetadataPageState extends State<MetadataPage> {
                       children: [
                         Text('${fields[entry.key] ?? '—'}'),
                         Text(
-                          '${sources[entry.key]?['source'] ?? 'filename'}${locks.contains(entry.key) ? ' 🔒' : ''}${sources[entry.key]?['missing'] == true ? ' · ${l.metadataMissingSource}' : ''}',
+                          '${sources[entry.key]?['source'] ?? l.metadataFilename}${locks.contains(entry.key) ? ' 🔒' : ''}${sources[entry.key]?['missing'] == true ? ' · ${l.metadataMissingSource}' : ''}',
                         ),
                       ],
                     ),

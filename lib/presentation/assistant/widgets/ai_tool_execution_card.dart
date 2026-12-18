@@ -447,7 +447,7 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                   if (data['total_bytes'] is num &&
                       (data['total_bytes'] as num) > 0)
                     Text(
-                      '${formatBytes((data['transferred_bytes'] as num? ?? 0).toInt())} / ${formatBytes((data['total_bytes'] as num).toInt())}',
+                      '${formatBytes((data['transferred_bytes'] as num? ?? 0).toInt(), locale: l.localeName)} / ${formatBytes((data['total_bytes'] as num).toInt(), locale: l.localeName)}',
                       style: small,
                     ),
                   if (live != null && status == 'failed' && data['error'] != null)

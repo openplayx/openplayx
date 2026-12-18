@@ -277,7 +277,13 @@ class SettingsRow extends StatelessWidget {
             child: control!,
           );
     final chevronIcon = chevron
-        ? Icon(AppIcons.next, size: 18, color: colors.mutedForeground)
+        ? Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? AppIcons.previous
+                : AppIcons.next,
+            size: 18,
+            color: colors.mutedForeground,
+          )
         : null;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
     final mark = switch (radioSelected) {

@@ -732,15 +732,23 @@ class MetadataRepository {
   /// (another isolate) fetches in the same language.
   static const uiLanguageKey = 'uiLanguage';
 
-  /// TMDB language for a UI locale: zh-CN, zh-TW or en-US.
-  static String tmdbLanguageFor(Locale locale) {
-    if (locale.languageCode != 'zh') return 'en-US';
-    final traditional =
-        locale.scriptCode == 'Hant' ||
-        (locale.scriptCode == null &&
-            const ['TW', 'HK', 'MO'].contains(locale.countryCode));
-    return traditional ? 'zh-TW' : 'zh-CN';
-  }
+  /// TMDB language used when fetching metadata for the UI locale.
+  static String tmdbLanguageFor(Locale locale) => switch (locale.languageCode) {
+    'zh' =>
+      locale.scriptCode == 'Hant' ||
+              (locale.scriptCode == null &&
+                  const ['TW', 'HK', 'MO'].contains(locale.countryCode))
+          ? 'zh-TW'
+          : 'zh-CN',
+    'es' => 'es-ES',
+    'fr' => 'fr-FR',
+    'de' => 'de-DE',
+    'ja' => 'ja-JP',
+    'pt' => 'pt-BR',
+    'hi' => 'hi-IN',
+    'ar' => 'ar-SA',
+    _ => 'en-US',
+  };
 
   /// Language newly scraped metadata is fetched in: the App's UI language.
   /// Changing it leaves existing metadata as it is; only new scrapes and

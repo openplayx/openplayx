@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "Use seu iPhone ou iPad como câmera para o OpenPlayX.";
+NSMicrophoneUsageDescription = "Use o microfone do iPhone ou iPad conectado para entrada de voz.";
+NSLocalNetworkUsageDescription = "Conecte-se a servidores de mídia e ao armazenamento em rede.";

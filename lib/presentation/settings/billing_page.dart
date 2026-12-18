@@ -228,8 +228,8 @@ class _PlanOverview extends StatelessWidget {
               label: l.billingRelayTraffic,
               icon: Icons.data_usage_rounded,
               value: l.billingRelayUsage(
-                billingAmount(usage.used),
-                billingAmount(usage.total),
+                billingAmount(usage.used, l.localeName),
+                billingAmount(usage.total, l.localeName),
               ),
               fraction: usage.used / usage.total,
             ),
@@ -237,7 +237,9 @@ class _PlanOverview extends StatelessWidget {
             Text(
               usage.exhausted
                   ? l.usageExhausted
-                  : l.billingRelayRemaining(billingAmount(usage.available)),
+                  : l.billingRelayRemaining(
+                      billingAmount(usage.available, l.localeName),
+                    ),
               key: const ValueKey('billing-remaining-quota'),
               style: theme.textTheme.muted,
             ),
@@ -246,7 +248,9 @@ class _PlanOverview extends StatelessWidget {
             BillingMeter(
               label: l.billingRelayTraffic,
               icon: Icons.data_usage_rounded,
-              value: l.billingMonthlyTraffic(billingAmount(allowanceBytes)),
+              value: l.billingMonthlyTraffic(
+                billingAmount(allowanceBytes, l.localeName),
+              ),
             ),
           ],
           const SizedBox(height: 6),
@@ -624,7 +628,9 @@ String _speed(AppLocalizations l, _Plan plan) => l.billingSpeed(
 
 List<String> _benefits(AppLocalizations l, _Plan plan) => [
   l.billingMembers(plan['memberLimit'] as int),
-  l.billingMonthlyTraffic(billingAmount(plan['allowanceBytes'] as num?)),
+  l.billingMonthlyTraffic(
+    billingAmount(plan['allowanceBytes'] as num?, l.localeName),
+  ),
   _speed(l, plan),
 ];
 

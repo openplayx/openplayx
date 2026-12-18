@@ -344,6 +344,7 @@ class _TourRunner {
       throw ArgumentError.value(link.id, 'id', 'invalid snapshot page ID');
     }
     final before = _currentRoutes();
+    final previousTab = _tabs?.selected;
     final deadline = DateTime.now().add(
       Duration(milliseconds: _int('navigationTimeoutMs', 10000)),
     );
@@ -353,6 +354,15 @@ class _TourRunner {
       link.open!();
       await SchedulerBinding.instance.endOfFrame;
       do {
+        final tabs = _tabs;
+        if (previousTab != null &&
+            tabs != null &&
+            tabs.selected != previousTab) {
+          _recordTransition(from, tabs.tabs[tabs.selected], 'open');
+          tabs.select(previousTab);
+          await SchedulerBinding.instance.endOfFrame;
+          return;
+        }
         // When an outer route and its nested navigator appear in the same frame,
         // visit the outer route and return via its original navigator.
         for (final entry in _currentRoutes().entries) {

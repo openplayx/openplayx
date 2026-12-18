@@ -1166,6 +1166,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metadataSource => '字段来源';
 
   @override
+  String get metadataFilename => '文件名';
+
+  @override
   String get metadataQuery => '作品名称';
 
   @override
@@ -4785,6 +4788,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remotePlatformInvalidEmail => '请输入有效的邮箱地址。';
 
   @override
+  String get remotePlatformRegistrationFailed => '无法完成注册，请重试。';
+
+  @override
   String get remoteTabCloud => '云端';
 
   @override
@@ -6177,6 +6183,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get usageTitle => '用量';
+
+  @override
+  String usageAmount(String amount) {
+    return '$amount GB';
+  }
 
   @override
   String usageTotal(String amount) {
@@ -8839,6 +8850,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metadataSource => '字段来源';
 
   @override
+  String get metadataFilename => '文件名';
+
+  @override
   String get metadataQuery => '作品名称';
 
   @override
@@ -12458,6 +12472,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get remotePlatformInvalidEmail => '请输入有效的邮箱地址。';
 
   @override
+  String get remotePlatformRegistrationFailed => '无法完成注册，请重试。';
+
+  @override
   String get remoteTabCloud => '云端';
 
   @override
@@ -13850,6 +13867,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get usageTitle => '用量';
+
+  @override
+  String usageAmount(String amount) {
+    return '$amount GB';
+  }
 
   @override
   String usageTotal(String amount) {
@@ -16511,6 +16533,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get metadataSource => '欄位來源';
+
+  @override
+  String get metadataFilename => '檔案名稱';
 
   @override
   String get metadataQuery => '作品名稱';
@@ -20132,6 +20157,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get remotePlatformInvalidEmail => '請輸入有效的電子郵件地址。';
 
   @override
+  String get remotePlatformRegistrationFailed => '無法完成註冊，請重試。';
+
+  @override
   String get remoteTabCloud => '雲端';
 
   @override
@@ -21524,6 +21552,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get usageTitle => '用量';
+
+  @override
+  String usageAmount(String amount) {
+    return '$amount GB';
+  }
 
   @override
   String usageTotal(String amount) {

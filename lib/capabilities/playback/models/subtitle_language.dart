@@ -1,3 +1,5 @@
+part 'subtitle_language_names.dart';
+
 /// Base language of a subtitle track or locale tag, for matching one against
 /// the other: `chi`, `zho`, `zh_CN` and `zh-Hans` are all `zh`. Containers
 /// mostly use ISO 639-2 codes, locales ISO 639-1. Null for an empty tag.
@@ -30,28 +32,37 @@ String? languageDisplayName(String? tag, String localeName) {
   final names = base == null ? null : _languageNames[base];
   if (names == null) return null;
   final locale = localeName.toLowerCase().replaceAll('-', '_');
-  final zh = locale.startsWith('zh');
+  final uiLanguage = locale.split('_').first;
+  final localizedNames = _localizedLanguageNames[uiLanguage];
+  final zh = uiLanguage == 'zh';
   final hant =
       zh &&
       (locale.contains('hant') ||
           locale.endsWith('_tw') ||
           locale.endsWith('_hk') ||
           locale.endsWith('_mo'));
-  final name = !zh ? names.$1 : (hant ? names.$3 : names.$2);
+  final name =
+      localizedNames?[base] ?? (!zh ? names.$1 : (hant ? names.$3 : names.$2));
   if (base != 'zh') return name;
   // Chinese variants tagged in the container (chs/cht, zh-Hant, yue) keep
   // their script or dialect; several "Chinese" tracks are otherwise
   // indistinguishable.
   final variant = switch (tag!.trim().toLowerCase().replaceAll('-', '_')) {
-    'chs' || 'zh_hans' || 'zh_cn' || 'zh_sg' => ('Simplified', '简体', '簡體'),
-    'cht' || 'zh_hant' || 'zh_tw' || 'zh_hk' => ('Traditional', '繁体', '繁體'),
-    'yue' => ('Cantonese', '粤语', '粵語'),
+    'chs' ||
+    'zh_hans' ||
+    'zh_cn' ||
+    'zh_sg' => ('hans', 'Simplified', '简体', '簡體'),
+    'cht' ||
+    'zh_hant' ||
+    'zh_tw' ||
+    'zh_hk' => ('hant', 'Traditional', '繁体', '繁體'),
+    'yue' => ('yue', 'Cantonese', '粤语', '粵語'),
     _ => null,
   };
   if (variant == null) return name;
-  return !zh
-      ? '$name (${variant.$1})'
-      : '$name（${hant ? variant.$3 : variant.$2}）';
+  if (zh) return '$name（${hant ? variant.$4 : variant.$3}）';
+  final label = localizedNames?[variant.$1] ?? variant.$2;
+  return uiLanguage == 'ja' ? '$name（$label）' : '$name ($label)';
 }
 
 /// English, Simplified and Traditional Chinese names by ISO 639-1 code.

@@ -75,7 +75,9 @@ class UsagePage extends StatelessWidget {
                           Text(
                             shown.exhausted
                                 ? l.usageExhausted
-                                : '${billingAmount(available)} GB',
+                                : l.usageAmount(
+                                    billingAmount(available, l.localeName),
+                                  ),
                             key: const ValueKey('usage-remaining'),
                             style: t.textTheme.h1.copyWith(
                               fontSize: 44,
@@ -86,14 +88,14 @@ class UsagePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            l.usageTotal(billingAmount(total)),
+                            l.usageTotal(billingAmount(total, l.localeName)),
                             style: t.textTheme.muted,
                           ),
                           const SizedBox(height: 24),
                           Semantics(
                             label: l.usageProgress(
-                              billingAmount(used),
-                              billingAmount(total),
+                              billingAmount(used, l.localeName),
+                              billingAmount(total, l.localeName),
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
@@ -110,7 +112,7 @@ class UsagePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            l.usageUsed(billingAmount(used)),
+                            l.usageUsed(billingAmount(used, l.localeName)),
                             style: t.textTheme.small,
                           ),
                           if (reset != null) ...[

@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "किसी दूसरे डिवाइस को OpenPlayX से पेयर करने के लिए QR कोड स्कैन करें।";
+NSMicrophoneUsageDescription = "अपनी आवाज़ को ऐसे संदेश में बदलें जिसे भेजने से पहले संपादित किया जा सके।";
+NSLocalNetworkUsageDescription = "अपने स्थानीय नेटवर्क पर मौजूद सर्वरों से मीडिया खोजें और चलाएँ।";
+NSPhotoLibraryUsageDescription = "किसी डिवाइस को स्पेस में शामिल होने की अनुमति देने के लिए फ़ोटो से पेयरिंग का QR कोड चुनें।";

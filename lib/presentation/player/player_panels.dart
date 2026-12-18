@@ -652,8 +652,8 @@ extension _PlayerPanels on PlayerPageState {
     String kbps(double value) => value <= 0
         ? '--'
         : value >= 1000
-        ? '${(value / 1000).toStringAsFixed(2)} Mb/s'
-        : '${value.toStringAsFixed(0)} kb/s';
+        ? '${NumberFormat('0.00', l.localeName).format(value / 1000)} Mb/s'
+        : '${NumberFormat('0', l.localeName).format(value)} kb/s';
     final value = _backend.value;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -701,9 +701,11 @@ extension _PlayerPanels on PlayerPageState {
               if (track.codec != null) track.codec!,
               if (track.width != null && track.height != null)
                 '${track.width}×${track.height}',
-              if (track.channels != null) '${track.channels} ch',
+              if (track.channels != null) l.asrChannels(track.channels!),
               if (track.sampleRate != null) '${track.sampleRate} Hz',
-              if (track.language != null) track.language!,
+              if (track.language != null)
+                languageDisplayName(track.language, l.localeName) ??
+                    track.language!,
             ].join(' · '),
           ),
         PlayerSectionLabel(l.plStatistics),
@@ -713,9 +715,7 @@ extension _PlayerPanels on PlayerPageState {
         ),
         PlayerMenuRow(
           label: l.plStatsRead,
-          value: value.readSpeedMBps == null
-              ? '-- MB/s'
-              : '${value.readSpeedMBps!.toStringAsFixed(2)} MB/s',
+          value: _formatReadSpeed(value.readSpeedMBps),
         ),
         PlayerMenuRow(
           label: l.plStatsInput,
@@ -752,7 +752,7 @@ extension _PlayerPanels on PlayerPageState {
   Widget _statsCard() {
     final value = _backend.value;
     final stats = _stats;
-    String kbps(double v) => v <= 0 ? '--' : '${v.toStringAsFixed(0)} kb/s';
+    String kbps(double v) => v <= 0 ? '--' : '${NumberFormat('0', l.localeName).format(v)} kb/s';
     final rows = <(String, String)>[
       (l.plStatsDecoding, _videoDecodingLabel(stats)),
       (
@@ -763,9 +763,7 @@ extension _PlayerPanels on PlayerPageState {
       ),
       (
         l.plStatsRead,
-        value.readSpeedMBps == null
-            ? '-- MB/s'
-            : '${value.readSpeedMBps!.toStringAsFixed(2)} MB/s',
+        _formatReadSpeed(value.readSpeedMBps),
       ),
       (l.plStatsInput, kbps(stats?.inputKbps ?? 0)),
       (l.plStatsDemux, kbps(stats?.demuxKbps ?? 0)),

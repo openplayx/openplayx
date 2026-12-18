@@ -9,6 +9,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/speech_recognition_capability.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/format/byte_size.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../settings/asr_settings_section.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -166,14 +167,11 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
     return '${two(ms ~/ 3600000)}:${two(ms ~/ 60000 % 60)}:${two(ms ~/ 1000 % 60)}.${(ms % 1000).toString().padLeft(3, '0')}';
   }
 
-  static String bytes(int n) {
-    if (n < 1024) return '$n B';
-    if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(1)} KB';
-    if (n < 1024 * 1024 * 1024) {
-      return '${(n / 1024 / 1024).toStringAsFixed(1)} MB';
-    }
-    return '${(n / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
-  }
+  String bytes(int n) => formatBytes(
+    n,
+    locale: l.localeName,
+    fractionDigits: n >= 1024 * 1024 * 1024 ? 2 : 1,
+  );
 
   String _stageLabel(AsrStage s) => switch (s) {
     AsrStage.preparing => l.asrStagePreparing,

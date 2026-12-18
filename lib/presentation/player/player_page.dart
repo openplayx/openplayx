@@ -660,7 +660,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             },
     ExternalSubtitle() => option.name,
     RecognizedSubtitleSource(:final saved) =>
-      '${l.recognizedSubtitleBadge} · ${l.recognizedSubtitleTitle(saved.created.toLocal().toString().substring(0, 16))}',
+      '${l.recognizedSubtitleBadge} · ${l.recognizedSubtitleTitle(DateFormat.yMMMd(l.localeName).add_jm().format(saved.created.toLocal()))}',
   };
 
   /// Second line of a subtitle option: loading, language or recognition
@@ -769,7 +769,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   String _recognizedDetail(RecognizedSubtitle s) => [
-    if (s.language != null && s.language!.isNotEmpty) s.language!,
+    if (s.language != null && s.language!.isNotEmpty)
+      languageDisplayName(s.language, l.localeName) ?? s.language!,
     s.partial
         ? l.recognizedSubtitlePartial(
             _clock(s.rangeStartMs),
@@ -1452,13 +1453,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Current position text, honouring the remaining-time preference.
   /// Player input read speed shown beside the time (docs: 读取速度), tagged
   /// when the stream goes through remote access and uses server traffic.
+  String _formatReadSpeed(double? speed) => l.readSpeed(
+    speed == null ? '--' : NumberFormat('0.00', l.localeName).format(speed),
+  );
+
   Widget _readSpeedLabel(PlayerSnapshot value) {
     final speed = Text(
-      l.readSpeed(
-        value.readSpeedMBps == null
-            ? '--'
-            : value.readSpeedMBps!.toStringAsFixed(2),
-      ),
+      _formatReadSpeed(value.readSpeedMBps),
       key: const Key('playback-read-speed'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

@@ -20,6 +20,13 @@
 
 /* Begin PBXFileReference section */
 		04ED3120C432E3B0C65F9A4F /* zh-Hans */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		70A70904EDB40D95BE5ACABE /* es */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F1D29D2A2FDA463ED3B7258E /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F67E454F2612278BBC08BC14 /* de */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "de"; path = "de.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		D2D353FCFC0D70EC6C5D4FEB /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		5AC5AB9862DCFB0EE6EB2DE5 /* pt-BR */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		4A8514015CEFE042DF6F3C97 /* hi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "hi"; path = "hi.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		23AD7A4F52C8AA21B74D71CA /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "ar"; path = "ar.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		20792327D5872742EE0E8060 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
@@ -173,6 +180,13 @@
 				Base,
 				"zh-Hans",
 				"zh-Hant",
+				"es",
+				"fr",
+				"de",
+				"ja",
+				"pt-BR",
+				"hi",
+				"ar",
 			);
 			mainGroup = 97C146E51CF9000082B4168C;
 			packageReferences = (
@@ -327,6 +341,13 @@
 			isa = PBXVariantGroup;
 			children = (
 				04ED3120C432E3B0C65F9A4F /* zh-Hans */,
+				70A70904EDB40D95BE5ACABE /* es */,
+				F1D29D2A2FDA463ED3B7258E /* fr */,
+				F67E454F2612278BBC08BC14 /* de */,
+				D2D353FCFC0D70EC6C5D4FEB /* ja */,
+				5AC5AB9862DCFB0EE6EB2DE5 /* pt-BR */,
+				4A8514015CEFE042DF6F3C97 /* hi */,
+				23AD7A4F52C8AA21B74D71CA /* ar */,
 				53D477F641FC85B67160CB85 /* zh-Hant */,
 			);
 			name = InfoPlist.strings;

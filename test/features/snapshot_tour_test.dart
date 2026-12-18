@@ -233,18 +233,32 @@ void main() {
                               id: 'settings',
                               open: () => push(
                                 (settingsContext) => Scaffold(
-                                  body: SnapshotPageLink(
-                                    id: 'new-page',
-                                    open: !newPage
-                                        ? null
-                                        : () => Navigator.of(settingsContext)
-                                              .push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) =>
-                                                      const Text('New page'),
-                                                ),
-                                              ),
-                                    child: const Text('Settings'),
+                                  body: Column(
+                                    children: [
+                                      if (newPage)
+                                        SnapshotPageLink(
+                                          id: 'tab-shortcut',
+                                          open: () =>
+                                              setState(() => selected = 1),
+                                          child: const Text('Open new tab'),
+                                        ),
+                                      SnapshotPageLink(
+                                        id: 'new-page',
+                                        open: !newPage
+                                            ? null
+                                            : () =>
+                                                  Navigator.of(settingsContext)
+                                                      .push(
+                                                        MaterialPageRoute<void>(
+                                                          builder: (_) =>
+                                                              const Text(
+                                                                'New page',
+                                                              ),
+                                                        ),
+                                                      ),
+                                        child: const Text('Settings'),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -322,6 +336,7 @@ void main() {
           if (newPage) ...[
             ('home', 'new-tab', 'tab'),
             ('new-tab', 'home', 'tab'),
+            ('settings', 'new-tab', 'open'),
             ('settings', 'new-page', 'open'),
             ('new-tab', 'settings', 'open'),
           ],

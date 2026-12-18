@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "Escanea un código QR para vincular otro dispositivo con OpenPlayX.";
+NSMicrophoneUsageDescription = "Convierte tu voz en un mensaje que puedes editar antes de enviarlo.";
+NSLocalNetworkUsageDescription = "Busca y reproduce contenido de los servidores de tu red local.";
+NSPhotoLibraryUsageDescription = "Selecciona un código QR de tus fotos para aprobar la incorporación del dispositivo al espacio.";

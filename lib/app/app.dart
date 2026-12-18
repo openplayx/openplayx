@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../l10n/app_locale.dart';
 import '../l10n/l10n.dart';
 import '../l10n/shad_localizations_delegate.dart';
 import '../presentation/shell/app_shell.dart';
@@ -60,23 +61,8 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
           debugShowCheckedModeBanner: false,
           theme: MaterialThemeAdapter.adapt(context),
           locale: _appearance.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localeListResolutionCallback: (preferred, supported) {
-            for (final locale in preferred ?? <Locale>[]) {
-              if (locale.languageCode == 'zh') {
-                final traditional =
-                    locale.scriptCode == 'Hant' ||
-                    (locale.scriptCode == null &&
-                        const ['TW', 'HK', 'MO'].contains(locale.countryCode));
-                return Locale.fromSubtags(
-                  languageCode: 'zh',
-                  scriptCode: traditional ? 'Hant' : 'Hans',
-                );
-              }
-              if (locale.languageCode == 'en') return const Locale('en');
-            }
-            return const Locale('en');
-          },
+          supportedLocales: appLanguageNames.keys,
+          localeListResolutionCallback: resolveAppLocale,
           localizationsDelegates: const [
             AppShadLocalizationsDelegate(),
             ...AppLocalizations.localizationsDelegates,

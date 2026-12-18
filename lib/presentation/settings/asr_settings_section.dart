@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/format/byte_size.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
 import '../../capabilities/speech/asr_model_store.dart';
@@ -64,7 +65,12 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
     if (mounted) setState(() => _installed = installed);
   }
 
-  static String _mb(int bytes) => '${(bytes / 1024 / 1024).round()} MB';
+  static String _mb(int bytes, AppLocalizations l) => formatBytes(
+    bytes,
+    locale: l.localeName,
+    fractionDigits: 0,
+    unit: ByteUnit.megabytes,
+  );
 
   Future<void> _download(AsrModelSpec spec) =>
       _observeDownload(models.download(spec.id));
@@ -193,13 +199,13 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
           else if (ready)
             l.asrModelInstalled,
           if (downloading != null)
-            l.asrModelDownloading(_mb(downloading), _mb(spec.bytes))
+            l.asrModelDownloading(_mb(downloading, l), _mb(spec.bytes, l))
           else if (failed)
             l.asrModelDownloadFailed
           else ...[
             if (!ready && spec.id == AsrBackendRegistry.recommendedLocalModelId)
               l.pluginWhisperRecommended,
-            _mb(spec.bytes),
+            _mb(spec.bytes, l),
             details,
           ],
         ].join(' · '),

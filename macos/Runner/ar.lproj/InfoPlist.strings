@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "امسح رمز QR ضوئيًا لإقران جهاز آخر بتطبيق OpenPlayX.";
+NSMicrophoneUsageDescription = "حوّل صوتك إلى رسالة يمكنك تعديلها قبل إرسالها.";
+NSLocalNetworkUsageDescription = "اعثر على الوسائط وشغّلها من الخوادم على شبكتك المحلية.";

@@ -118,8 +118,8 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
           _available = true;
           _message = l.videoCacheCleared;
           _messageDetail = l.videoCacheClearedDetail(
-            formatBytes(freed),
-            formatBytes(afterBytes),
+            formatBytes(freed, locale: l.localeName),
+            formatBytes(afterBytes, locale: l.localeName),
           );
         });
       }
@@ -157,7 +157,7 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
           control: Text(
             _bytes == null
                 ? (_available ? l.scrapeLoading : l.videoCacheUnavailable)
-                : formatBytes(_bytes!),
+                : formatBytes(_bytes!, locale: l.localeName),
             key: const ValueKey('video-cache-used'),
           ),
         ),
@@ -171,9 +171,11 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
             for (final mb in SourceManager.videoCacheQuotaChoicesMb)
               mb: mb == 0
                   ? l.videoCacheDisabled
-                  : mb >= 1024
-                  ? '${mb ~/ 1024} GB'
-                  : '$mb MB',
+                  : formatBytes(
+                      mb * 1024 * 1024,
+                      locale: l.localeName,
+                      fractionDigits: 0,
+                    ),
           },
           onChanged: _quotaChanged,
         ),

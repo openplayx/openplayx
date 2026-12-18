@@ -40,6 +40,7 @@ abstract final class AppIcons {
   static const search = LucideIcons.search;
   static const collection = LucideIcons.libraryBig;
   static const back = LucideIcons.arrowLeft;
+  static const arrowRight = LucideIcons.arrowRight;
   static const close = LucideIcons.x;
   static const audio = LucideIcons.audioLines;
   static const brightness = LucideIcons.sun;

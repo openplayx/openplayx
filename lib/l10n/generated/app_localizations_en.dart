@@ -1221,6 +1221,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metadataSource => 'Field sources';
 
   @override
+  String get metadataFilename => 'Filename';
+
+  @override
   String get metadataQuery => 'Title or name';
 
   @override
@@ -5131,6 +5134,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remotePlatformInvalidEmail => 'Enter a valid email address.';
 
   @override
+  String get remotePlatformRegistrationFailed =>
+      'Could not complete registration. Please try again.';
+
+  @override
   String get remoteTabCloud => 'Cloud';
 
   @override
@@ -6647,6 +6654,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageTitle => 'Usage';
+
+  @override
+  String usageAmount(String amount) {
+    return '$amount GB';
+  }
 
   @override
   String usageTotal(String amount) {

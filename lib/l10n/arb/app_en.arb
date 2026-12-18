@@ -522,6 +522,7 @@
   "metadataImport": "Import NFO and artwork from this folder",
   "metadataRefresh": "Refresh matched details",
   "metadataSource": "Field sources",
+  "metadataFilename": "Filename",
   "metadataQuery": "Title or name",
   "metadataYear": "Year (optional)",
   "metadataProviderId": "TMDB ID (optional)",
@@ -2397,6 +2398,7 @@
   "remotePlatformPasswordMismatch": "Passwords do not match.",
   "remotePlatformRegistered": "Account created. Sign in with your new password.",
   "remotePlatformInvalidEmail": "Enter a valid email address.",
+  "remotePlatformRegistrationFailed": "Could not complete registration. Please try again.",
   "remoteTabCloud": "Cloud",
   "remoteTabLocal": "Local import",
   "remoteModeActive": "In use",
@@ -2995,6 +2997,8 @@
     }
   },
   "usageTitle": "Usage",
+  "usageAmount": "{amount} GB",
+  "@usageAmount": {"placeholders": {"amount": {"type": "String"}}},
   "usageTotal": "of {amount} GB this cycle",
   "@usageTotal": {
     "placeholders": {

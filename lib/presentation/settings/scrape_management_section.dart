@@ -27,7 +27,8 @@ class ScrapeManagementSection extends StatefulWidget {
   final ArtworkService? artwork;
 
   /// Human-readable size, e.g. `12.3 MB`.
-  static String formatBytes(int bytes) => byte_size.formatBytes(bytes);
+  static String formatBytes(int bytes, {String locale = 'en'}) =>
+      byte_size.formatBytes(bytes, locale: locale);
 
   @override
   State<ScrapeManagementSection> createState() =>
@@ -157,14 +158,15 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
           title: l.scrapeStorage,
           description: ready
               ? l.scrapeStorageDetail(
-                  ScrapeManagementSection.formatBytes(_databaseBytes!),
-                  ScrapeManagementSection.formatBytes(_artworkBytes!),
+                  ScrapeManagementSection.formatBytes(_databaseBytes!, locale: l.localeName),
+                  ScrapeManagementSection.formatBytes(_artworkBytes!, locale: l.localeName),
                 )
               : null,
           control: Text(
             ready
                 ? ScrapeManagementSection.formatBytes(
                     _databaseBytes! + _artworkBytes!,
+                    locale: l.localeName,
                   )
                 : l.scrapeLoading,
             key: const ValueKey('scrape-size'),
@@ -178,7 +180,11 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
           enabled: !_busy,
           options: {
             for (final mb in SourceManager.artworkCacheQuotaChoicesMb)
-              mb: mb >= 1024 ? '${mb ~/ 1024} GB' : '$mb MB',
+              mb: byte_size.formatBytes(
+                mb * 1024 * 1024,
+                locale: l.localeName,
+                fractionDigits: 0,
+              ),
           },
           onChanged: _setQuota,
         ),

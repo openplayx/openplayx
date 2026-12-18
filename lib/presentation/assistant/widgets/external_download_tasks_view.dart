@@ -73,15 +73,15 @@ class ExternalDownloadTasksView extends StatelessWidget {
     return l.extDownloadTasksTitle;
   }
 
-  String? _byteSummary(Map<String, dynamic> task) {
+  String? _byteSummary(Map<String, dynamic> task, AppLocalizations l) {
     final total = task['total_bytes'];
     final transferred = task['transferred_bytes'];
     if (total is num && total > 0) {
       final done = transferred is num ? transferred.toInt() : 0;
-      return '${formatBytes(done)} / ${formatBytes(total.toInt())}';
+      return '${formatBytes(done, locale: l.localeName)} / ${formatBytes(total.toInt(), locale: l.localeName)}';
     }
     if (transferred is num && transferred > 0) {
-      return formatBytes(transferred.toInt());
+      return formatBytes(transferred.toInt(), locale: l.localeName);
     }
     return null;
   }
@@ -147,7 +147,7 @@ class ExternalDownloadTasksView extends StatelessWidget {
     final id = task['task_id'] as String? ?? '';
     final status = task['status'] as String?;
     final progress = (task['progress'] as num?)?.toDouble();
-    final bytes = _byteSummary(task);
+    final bytes = _byteSummary(task, l);
     final transferStatus = ExternalTransferStatus.classify(task);
     final subtitleParts = <String>[
       if (status != null) AiToolLabels.progress(context, task),
@@ -299,7 +299,7 @@ class ExternalTransferDetailSheet extends StatelessWidget {
           if (total is num && total > 0) ...[
             const SizedBox(height: 6),
             Text(
-              '${formatBytes(transferred is num ? transferred.toInt() : 0)} / ${formatBytes(total.toInt())}',
+              '${formatBytes(transferred is num ? transferred.toInt() : 0, locale: l.localeName)} / ${formatBytes(total.toInt(), locale: l.localeName)}',
               style: theme.textTheme.muted,
             ),
           ],

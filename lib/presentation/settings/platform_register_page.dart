@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/remote_access/relay_subscription.dart';
@@ -108,6 +110,14 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     if (_isEmailAlreadyRegistered(error)) {
       return l.remotePlatformEmailAlreadyRegistered;
     }
+    if (error is SocketException ||
+        error is HandshakeException ||
+        error is TimeoutException ||
+        error is http.ClientException ||
+        (error is RelayApiException &&
+            (error.status == 0 || error.status >= 500))) {
+      return l.remotePlatformNetworkRetry;
+    }
     if (error is RelayApiException) {
       switch (error.code) {
         case 'invalid_code':
@@ -116,9 +126,11 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
           return l.remotePlatformCodeExpired;
         case 'invalid_password':
           return l.remotePlatformPasswordTooShort;
+        default:
+          return l.remotePlatformRequestFailed(error.code);
       }
     }
-    return error is FormatException ? error.message : '$error';
+    return l.remotePlatformRegistrationFailed;
   }
 
   Future<void> _guard(Future<void> Function() action) async {

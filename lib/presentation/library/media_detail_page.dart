@@ -236,7 +236,8 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     final size = version.size;
     final label = widget.resourceLabel(version);
     if (size == null) return label;
-    return label.isEmpty ? formatBytes(size) : '${formatBytes(size)} · $label';
+    final formatted = formatBytes(size, locale: l.localeName);
+    return label.isEmpty ? formatted : '$formatted · $label';
   }
 
   /// Plays a media item, asking which version when it has several, largest

@@ -19,8 +19,8 @@ String billingPlanName(AppLocalizations l, String? id) => switch (id) {
   'relay500' => l.billingPlanRelay500,
   _ => l.billingPlanFree,
 };
-String billingAmount(num? bytes) =>
-    NumberFormat('0.##').format((bytes ?? 0) / 1e9);
+String billingAmount(num? bytes, [String? locale]) =>
+    NumberFormat('0.##', locale).format((bytes ?? 0) / 1e9);
 String billingDate(BuildContext context, String value) =>
     DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
         .format(DateTime.parse(value).toLocal());

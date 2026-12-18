@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
 import '../../capabilities/space/space_model.dart';
+import '../../l10n/app_locale.dart';
 import '../shared/foundations/theme/app_palette.dart';
 
 /// Observes presentation preferences; never owns playback or source lifetimes.
@@ -96,18 +97,7 @@ class AppThemeController extends ChangeNotifier {
   /// tapped [developerUnlockTaps] times; it stays for this APP version only.
   bool get developerEntryUnlocked => _developerEntryUnlocked;
   String? get saveError => _saveError;
-  Locale? get locale => switch (_language) {
-    'en' => const Locale('en'),
-    'zh-Hans' => const Locale.fromSubtags(
-      languageCode: 'zh',
-      scriptCode: 'Hans',
-    ),
-    'zh-Hant' => const Locale.fromSubtags(
-      languageCode: 'zh',
-      scriptCode: 'Hant',
-    ),
-    _ => null,
-  };
+  Locale? get locale => appLocaleForLanguage(_language);
   Future<void> load() async {
     try {
       if (_configuration == null) {

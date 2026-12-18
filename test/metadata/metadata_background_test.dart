@@ -26,6 +26,7 @@ class TestMetadataProvider implements Plugin, MetadataCapability {
   int calls = 0;
   bool remake = false;
   String searchTitle = 'Film';
+  String detailTitle = '已识别影片';
   Map<String, List<String>> aliases = {};
   final aliasLookups = <String>[];
   final languages = <String>[];
@@ -39,7 +40,7 @@ class TestMetadataProvider implements Plugin, MetadataCapability {
   MetadataRecord movie(String id, {bool details = false}) => MetadataRecord(
     ref: MetadataRef('tmdb', MediaKind.movie, id),
     fields: {
-      'title': details ? '已识别影片' : searchTitle,
+      'title': details ? detailTitle : searchTitle,
       'originalTitle': searchTitle,
       'year': 2014,
       if (details) 'overview': 'Provider synopsis',
@@ -242,7 +243,14 @@ void main() {
   test('TMDB language follows the UI locale', () {
     String lang(Locale l) => MetadataRepository.tmdbLanguageFor(l);
     expect(lang(const Locale('en')), 'en-US');
-    expect(lang(const Locale('fr', 'FR')), 'en-US');
+    expect(lang(const Locale('es')), 'es-ES');
+    expect(lang(const Locale('fr', 'FR')), 'fr-FR');
+    expect(lang(const Locale('de')), 'de-DE');
+    expect(lang(const Locale('ja')), 'ja-JP');
+    expect(lang(const Locale('pt', 'BR')), 'pt-BR');
+    expect(lang(const Locale('hi')), 'hi-IN');
+    expect(lang(const Locale('ar')), 'ar-SA');
+    expect(lang(const Locale('nl')), 'en-US');
     expect(
       lang(const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans')),
       'zh-CN',
@@ -255,19 +263,24 @@ void main() {
     library.metadata.followUiLanguage(const Locale('en'));
     expect(library.metadata.language, 'en-US');
   });
-  test('switching the UI language keeps scraped metadata and only affects new scrapes', () async {
+  test('Portuguese applies to new scrapes and explicit refreshes', () async {
     library.metadata.followUiLanguage(
       const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
     );
     addToLibrary(library, media);
     final worker = runner();
+    final manual = MetadataService(
+      library,
+      sources,
+      registry: MetadataRegistry()..register('tmdb', provider),
+    );
     try {
       await worker.reconcile();
       await worker.runBatch();
       expect(worker.queue.item(media)!['state'], 'completed');
       expect(provider.languages.toSet(), {'zh-CN'});
       final calls = provider.calls;
-      library.metadata.followUiLanguage(const Locale('en'));
+      library.metadata.followUiLanguage(const Locale('pt', 'BR'));
       await worker.reconcile();
       await worker.runBatch();
       // Nothing is scraped again and the existing title stays.
@@ -289,9 +302,16 @@ void main() {
       expect(provider.calls, greaterThan(calls));
       expect(
         provider.languages.skip(provider.languages.length - 1).single,
-        'en-US',
+        'pt-BR',
       );
+
+      // Refreshing just this item replaces the cached provider title.
+      provider.detailTitle = 'O Fiorde';
+      await manual.refresh(media);
+      expect(provider.languages.last, 'pt-BR');
+      expect(library.metadata.fields(media)['title'], 'O Fiorde');
     } finally {
+      await manual.dispose();
       await worker.dispose();
     }
   });

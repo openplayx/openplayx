@@ -18,6 +18,10 @@ void main() {
     expect(languageDisplayName('jpn', 'zh_Hant'), '日語');
     expect(languageDisplayName('chs', 'zh'), '中文（简体）');
     expect(languageDisplayName('zh-Hant', 'en'), 'Chinese (Traditional)');
+    expect(languageDisplayName('jpn', 'es_MX'), 'Japonés');
+    expect(languageDisplayName('por', 'pt_BR'), 'Português');
+    expect(languageDisplayName('zh-Hant', 'ja'), '中国語（繁体字）');
+    expect(languageDisplayName('eng', 'ar'), 'الإنجليزية');
     expect(languageDisplayName('und', 'zh'), isNull);
     expect(languageDisplayName(null, 'zh'), isNull);
     expect(languageDisplayName('xyz', 'zh'), isNull);

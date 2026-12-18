@@ -23,6 +23,7 @@ import '../sources/source_page.dart';
 import '../../capabilities/diagnostics/system_health.dart';
 import '../../assistant/plugins/external_health.dart';
 import '../../assistant/plugins/external/external_service_registry.dart';
+import '../../l10n/app_locale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -603,9 +604,8 @@ class _AppearanceSection extends StatelessWidget {
     };
     final languages = {
       'system': l.system,
-      'en': 'English',
-      'zh-Hans': '简体中文',
-      'zh-Hant': '繁體中文',
+      for (final entry in appLanguageNames.entries)
+        entry.key.toLanguageTag(): entry.value,
     };
     return SettingsSection(
       title: l.appearance,
@@ -819,6 +819,13 @@ class _SubtitleLanguageRow extends StatelessWidget {
     final preferences = AppAppearance.of(context);
     final l = AppLocalizations.of(context);
     final value = preferences.subtitleLanguage;
+    final languages = {
+      'system': l.system,
+      'off': l.subtitleOff,
+      'zh': '中文',
+      for (final entry in appLanguageNames.entries)
+        if (entry.key.languageCode != 'zh') entry.key.languageCode: entry.value,
+    };
     return SettingsRow(
       icon: AppIcons.captions,
       title: l.subtitleDefaultLanguage,
@@ -827,11 +834,9 @@ class _SubtitleLanguageRow extends StatelessWidget {
         key: const ValueKey('settings-subtitle-language'),
         value: value,
         items: [
-          DropdownMenuItem(value: 'system', child: Text(l.system)),
-          DropdownMenuItem(value: 'off', child: Text(l.subtitleOff)),
-          const DropdownMenuItem(value: 'zh', child: Text('中文')),
-          const DropdownMenuItem(value: 'en', child: Text('English')),
-          if (!const ['system', 'off', 'zh', 'en'].contains(value))
+          for (final entry in languages.entries)
+            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+          if (!languages.containsKey(value))
             DropdownMenuItem(value: value, child: Text(value)),
         ],
         onChanged: (v) {

@@ -125,7 +125,12 @@ class AppPage extends StatelessWidget {
                                               child: ShadIconButton.ghost(
                                                 width: headerHeight,
                                                 height: headerHeight,
-                                                icon: const Icon(AppIcons.back),
+                                                icon: Icon(
+                                                  Directionality.of(context) ==
+                                                          TextDirection.rtl
+                                                      ? AppIcons.arrowRight
+                                                      : AppIcons.back,
+                                                ),
                                                 onPressed: () =>
                                                     Navigator.of(context)
                                                         .maybePop(),

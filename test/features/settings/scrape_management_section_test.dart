@@ -40,6 +40,7 @@ void main() {
   test('sizes are shown in readable units', () {
     expect(ScrapeManagementSection.formatBytes(512), '512 B');
     expect(ScrapeManagementSection.formatBytes(1536), '1.5 KB');
+    expect(ScrapeManagementSection.formatBytes(1536, locale: 'fr'), '1,5 Ko');
     expect(ScrapeManagementSection.formatBytes(5 * 1024 * 1024), '5.0 MB');
     expect(
       ScrapeManagementSection.formatBytes(3 * 1024 * 1024 * 1024),

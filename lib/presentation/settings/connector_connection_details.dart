@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/remote_access/remote_access_service.dart';
+import '../../data/remote_access/relay_subscription.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../sources/hidden_connector_sources.dart';
 import '../shared/components/forms/form_actions.dart';
@@ -58,7 +59,12 @@ class _ConnectorConnectionDetailsState
       await action();
     } catch (error) {
       if (mounted) {
-        _error = error is FormatException ? error.message : '$error';
+        final l = AppLocalizations.of(context);
+        _error = switch (error) {
+          RelayApiException(:final code) => l.remotePlatformRequestFailed(code),
+          FormatException(:final message) => message,
+          _ => l.remoteRelayCheckFailed,
+        };
       }
     } finally {
       if (mounted) setState(() => _busyLabel = null);

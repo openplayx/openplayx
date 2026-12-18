@@ -4,31 +4,23 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'generated/app_localizations.dart';
 
-/// shadcn_ui 0.59 provides simplified Chinese only. Supply its eleven stock
-/// strings for Hant through our bundled ARB resources, using public extension
-/// points rather than allowing the two scripts to mix inside one interface.
+/// Uses the app's translations for Shad input and picker controls.
 class AppShadLocalizationsDelegate
     extends LocalizationsDelegate<ShadLocalizationsData> {
   const AppShadLocalizationsDelegate();
   @override
   bool isSupported(Locale locale) =>
-      GlobalShadLocalizations.delegate.isSupported(locale);
+      AppLocalizations.delegate.isSupported(locale);
   @override
-  Future<ShadLocalizationsData> load(Locale locale) {
-    if (locale.languageCode == 'zh' && locale.scriptCode == 'Hant') {
-      return SynchronousFuture(
-        _TraditionalShadStrings(lookupAppLocalizations(locale)),
-      );
-    }
-    return GlobalShadLocalizations.delegate.load(locale);
-  }
+  Future<ShadLocalizationsData> load(Locale locale) =>
+      SynchronousFuture(_AppShadStrings(lookupAppLocalizations(locale)));
 
   @override
   bool shouldReload(AppShadLocalizationsDelegate old) => false;
 }
 
-class _TraditionalShadStrings extends ShadLocalizationsData {
-  _TraditionalShadStrings(this.strings);
+class _AppShadStrings extends ShadLocalizationsData {
+  _AppShadStrings(this.strings);
   final AppLocalizations strings;
   late final _timePicker = _TimePicker(this);
   @override
@@ -47,7 +39,7 @@ class _TraditionalShadStrings extends ShadLocalizationsData {
 
 class _TimePicker extends ShadLocalizationsData$timePicker$en {
   _TimePicker(this.root) : super.internal(root);
-  final _TraditionalShadStrings root;
+  final _AppShadStrings root;
   @override
   String get hours => root.strings.shadHours;
   @override
@@ -62,14 +54,14 @@ class _TimePicker extends ShadLocalizationsData$timePicker$en {
 
 class _DatePicker extends ShadLocalizationsData$datePicker$en {
   _DatePicker(this.root) : super.internal(root);
-  final _TraditionalShadStrings root;
+  final _AppShadStrings root;
   @override
   String get selectDate => root.strings.shadSelectDate;
 }
 
 class _Input extends ShadLocalizationsData$input$en {
   _Input(this.root) : super.internal(root);
-  final _TraditionalShadStrings root;
+  final _AppShadStrings root;
   @override
   String get cut => root.strings.shadCut;
   @override
@@ -82,7 +74,7 @@ class _Input extends ShadLocalizationsData$input$en {
 
 class _KeyboardToolbar extends ShadLocalizationsData$keyboardToolbar$en {
   _KeyboardToolbar(this.root) : super.internal(root);
-  final _TraditionalShadStrings root;
+  final _AppShadStrings root;
   @override
   String get done => root.strings.shadDone;
 }
