@@ -11,6 +11,7 @@ import 'package:openplayx/capabilities/speech/subtitle_format.dart';
 import 'package:openplayx/capabilities/speech/subtitle_generation_service.dart';
 import 'package:openplayx/capabilities/speech/transcript.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx_whisper/openplayx_whisper.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -66,6 +67,35 @@ void main() {
     media.dispose();
     library.close();
     tmp.deleteSync(recursive: true);
+  });
+
+  test('choosing Whisper converts only after returning a transcript', () async {
+    final events = <(String, Map<String, Object>)>[];
+    AnalyticsService.instance.forwardTo((event, properties) async {
+      events.add((event, properties));
+    });
+    registry.selectDefault('embedded');
+    final enabled = events.singleWhere((event) => event.$1 == 'builtin_plugin_enabled');
+    final ref = ResourceRef('@local', sampleFile.path);
+    final info = await service.inspect(ref);
+    Future<SubtitleRunState> start({required bool transcribe}) => service.start(
+      SubtitleRequest(
+        resource: ref,
+        resourceName: 'episode.mp4',
+        caller: SubtitleCaller.debug,
+        trackRef: info.defaultTrack!.ref,
+        startMs: 10000,
+        endMs: 20000,
+        transcribe: transcribe,
+      ),
+    ).done;
+    expect((await start(transcribe: false)).status, SubtitleRunStatus.succeeded);
+    expect(events.where((event) => event.$1 == 'builtin_plugin_first_use_succeeded'), isEmpty);
+    expect((await start(transcribe: true)).status, SubtitleRunStatus.succeeded);
+    expect((await start(transcribe: true)).status, SubtitleRunStatus.succeeded);
+    final used = events.singleWhere((event) => event.$1 == 'builtin_plugin_first_use_succeeded');
+    expect(used.$2, enabled.$2);
+    expect(used.$2['builtin_plugin_kind'], 'embedded_whisper');
   });
 
   test('inspect lists audio tracks and validates errors', () async {

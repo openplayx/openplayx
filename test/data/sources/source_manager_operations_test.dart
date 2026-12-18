@@ -392,10 +392,18 @@ void main() {
     final saved = manager.configs.singleWhere((c) => c.id == source.id);
     await manager.save(saved.copyWith(name: 'Renamed'), '');
     await expectLater(manager.save(source, ''), throwsA(isA<PluginException>()));
-    expect(events.single.$1, 'source_added');
-    expect(events.single.$2, {
+    final added = events.singleWhere((event) => event.$1 == 'source_added');
+    expect(added.$2, {
       'source_type': 'local',
       'connector_source': false,
     });
+    final enabled = events.singleWhere((event) => event.$1 == 'builtin_plugin_enabled');
+    await manager.testConnection(source.id);
+    expect(events.where((event) => event.$1 == 'builtin_plugin_first_use_succeeded'), isEmpty);
+    await manager.browse(source.id, const BrowseRequest());
+    await manager.browse(source.id, const BrowseRequest());
+    final succeeded = events.singleWhere((event) => event.$1 == 'builtin_plugin_first_use_succeeded');
+    expect(succeeded.$2, enabled.$2);
+    expect(succeeded.$2.toString(), isNot(contains(source.id)));
   });
 }

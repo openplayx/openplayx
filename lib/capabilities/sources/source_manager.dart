@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import '../../data/analytics/analytics_service.dart';
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +10,8 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../capability_switches.dart';
+import '../../data/analytics/activation_analytics.dart';
+import '../../data/analytics/analytics_service.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../data/configuration/source_credential_broker.dart';
 import '../../data/sources/cloud_oauth.dart';
@@ -516,6 +516,21 @@ class SourceManager {
       expectedRevision: config.revision,
       secret: newSecret,
     );
+    if (saved.enabled && (saved.revision == 1 || previous?.enabled == false)) {
+      ActivationAnalytics.builtIn.start(
+        _configuration!.db,
+        'source/${saved.id}',
+        properties: {
+          'builtin_plugin_kind': 'source',
+          'source_type': saved.kind.name,
+        },
+      );
+    } else if (!saved.enabled && previous?.enabled == true) {
+      ActivationAnalytics.builtIn.clear(
+        _configuration!.db,
+        'source/${saved.id}',
+      );
+    }
     _state?.reset(
       saved.id,
       saved.revision,
@@ -583,6 +598,7 @@ class SourceManager {
     final config = _config(id);
     await _retire(id);
     _configuration!.remove(id, config.revision);
+    ActivationAnalytics.builtIn.clear(_configuration!.db, 'source/$id');
     _state?.delete(id);
     _configs.removeWhere((c) => c.id == id);
     announce(SourceRemoved(id));
@@ -876,13 +892,40 @@ class SourceManager {
     return runtime;
   }
 
+  static final _connectionTest = Object();
+
+  String? _sourceActivation(String id) {
+    final db = _configuration?.db;
+    return db == null
+        ? null
+        : ActivationAnalytics.builtIn.pending(db, 'source/$id');
+  }
+
+  void _recordSourceUse(SourceConfig config, String? activationId) {
+    final db = _configuration?.db;
+    if (_disposed || db == null || activationId == null) return;
+    ActivationAnalytics.builtIn.succeed(
+      db,
+      'source/${config.id}',
+      activationId,
+      properties: {
+        'builtin_plugin_kind': 'source',
+        'source_type': config.kind.name,
+      },
+    );
+  }
+
   Future<T> _call<T>(
     String id,
     Future<T> Function(_SourceRuntime) action, {
     Future<void> Function(T)? releaseLate,
+    bool measureUse = true,
   }) async {
     await load();
     final config = _config(id);
+    final activationId = measureUse && Zone.current[_connectionTest] == null
+        ? _sourceActivation(id)
+        : null;
     var expired = false;
     try {
       final pending = (() async {
@@ -901,13 +944,15 @@ class SourceManager {
         }
         return value;
       })();
-      return await pending.timeout(
+      final result = await pending.timeout(
         Duration(seconds: config.requestTimeoutSeconds),
         onTimeout: () {
           expired = true;
           throw TimeoutException('source');
         },
       );
+      _recordSourceUse(config, activationId);
+      return result;
     } catch (error) {
       final failure = error is PluginException
           ? error
@@ -1089,7 +1134,7 @@ class SourceManager {
           ref.instanceId,
           slash == 0 ? '/' : ref.id.substring(0, slash),
         );
-      });
+      }, measureUse: false);
 
   Future<MetadataResult> lookupMetadata(String id, MetadataRequest request) =>
       _call(id, (runtime) async {
@@ -1134,6 +1179,7 @@ class SourceManager {
   ) async {
     await load();
     final config = _config(near.instanceId);
+    final activationId = _sourceActivation(config.id);
     final runtime = await _runtime(near.instanceId);
     final provider = runtime.provider;
     if (provider is! SourceWriteCapability) {
@@ -1162,6 +1208,7 @@ class SourceManager {
         )) {
       _markApplication(config, 'ready');
     }
+    _recordSourceUse(config, activationId);
     return entry;
   }
 
@@ -1177,6 +1224,7 @@ class SourceManager {
   }) async {
     await load();
     final config = _config(instanceId);
+    final activationId = _sourceActivation(config.id);
     final runtime = await _runtime(instanceId);
     final provider = runtime.provider;
     if (!config.enabled || provider is! SourceWriteCapability) {
@@ -1185,7 +1233,7 @@ class SourceManager {
         appStrings.errSourceNotWritable,
       );
     }
-    return runtime.run(
+    final entry = await runtime.run(
       () => cachedFile == null
           ? (provider as SourceWriteCapability).writeNewStream(
               stream,
@@ -1204,6 +1252,8 @@ class SourceManager {
               cancellation: cancellation,
             ),
     );
+    _recordSourceUse(config, activationId);
+    return entry;
   }
 
   /// The App-wide Relay connection (sing-box outbound + frpc proxies).
@@ -1352,7 +1402,10 @@ class SourceManager {
     final sourceType =
         configs.where((c) => c.id == id).firstOrNull?.kind.name ?? 'unknown';
     try {
-      await browse(id, const BrowseRequest(limit: 1));
+      await runZoned(
+        () => browse(id, const BrowseRequest(limit: 1)),
+        zoneValues: {_connectionTest: true},
+      );
       success = true;
     } finally {
       unawaited(

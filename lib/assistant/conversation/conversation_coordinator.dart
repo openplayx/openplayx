@@ -280,6 +280,7 @@ class ConversationCoordinator extends ChangeNotifier {
     }
     _notify();
     final analyticsTimer = Stopwatch()..start();
+    unawaited(AnalyticsService.instance.capture('ai_request_submitted'));
     final deadline = Timer(turnTimeout, () {
       turn.error = 'turnTimeout';
       stop();
@@ -571,17 +572,7 @@ class ConversationCoordinator extends ChangeNotifier {
       }
     } finally {
       deadline.cancel();
-      unawaited(
-        AnalyticsService.instance.capture('ai_task_completed', {
-          'task_type': 'agent',
-          'duration_ms': analyticsTimer.elapsedMilliseconds,
-          'status': turn.status == 'cancelled'
-              ? 'cancelled'
-              : turn.status == 'failed'
-              ? 'failed'
-              : 'success',
-        }),
-      );
+      analyticsTimer.stop();
       _streamRefresh?.cancel();
       _streamRefresh = null;
       // Dispose can close the database while a cancelled transport unwinds.
@@ -593,6 +584,22 @@ class ConversationCoordinator extends ChangeNotifier {
           turn.status = 'failed';
         }
       }
+      final answer = turn.messages.lastOrNull;
+      final answered =
+          turn.status == 'completed' &&
+          answer?.role == 'assistant' &&
+          answer?.text.trim().isNotEmpty == true;
+      unawaited(
+        AnalyticsService.instance.capture('ai_task_completed', {
+          'task_type': 'agent',
+          'duration_ms': analyticsTimer.elapsedMilliseconds,
+          'status': answered
+              ? 'success'
+              : turn.status == 'cancelled'
+              ? 'cancelled'
+              : 'failed',
+        }),
+      );
       gateway.finishTurn(turn.id);
       confirmation = null;
       turn.executingTool = null;

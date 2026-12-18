@@ -5,6 +5,7 @@ import 'package:openplayx_whisper/openplayx_whisper.dart' show WhisperEngine;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/capabilities/speech_recognition_capability.dart';
+import '../../data/analytics/activation_analytics.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/configuration/server_environment.dart';
 import 'asr_model_store.dart';
@@ -135,7 +136,22 @@ class AsrBackendRegistry {
 
   void selectDefault(String id) {
     if (get(id) == null) throw const FormatException('backend');
+    final previous = defaultBackendId;
     ConfigurationDatabase.writeSetting(db, _namespace, 'default_backend', id);
+    _recordEmbeddedSelection(previous, id);
+  }
+
+  static const embeddedActivation = 'asr/embedded';
+
+  void _recordEmbeddedSelection(String previous, String current) {
+    if (previous == current) return;
+    if (current == 'embedded') {
+      ActivationAnalytics.builtIn.start(db, embeddedActivation, properties: {
+        'builtin_plugin_kind': 'embedded_whisper',
+      });
+    } else if (previous == 'embedded') {
+      ActivationAnalytics.builtIn.clear(db, embeddedActivation);
+    }
   }
 
   static const _namespace = 'asr';
@@ -257,16 +273,26 @@ class AsrBackendRegistry {
 
   /// Commits the verified service, credential and default in one transaction.
   void saveAsDefault(AsrBackendConfig config, {String token = ''}) {
+    late final String previous;
+    late final String savedId;
     db.execute('BEGIN IMMEDIATE');
     try {
+      previous = defaultBackendId;
       final saved = save(config);
       if (token.trim().isNotEmpty) setToken(saved.id, token);
-      selectDefault(saved.id);
+      savedId = saved.id;
+      ConfigurationDatabase.writeSetting(
+        db,
+        _namespace,
+        'default_backend',
+        savedId,
+      );
       db.execute('COMMIT');
     } catch (_) {
       db.execute('ROLLBACK');
       rethrow;
     }
+    _recordEmbeddedSelection(previous, savedId);
   }
 
   /// The access token saved on backend [id].

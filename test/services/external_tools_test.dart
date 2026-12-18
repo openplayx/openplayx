@@ -8,6 +8,7 @@ import 'package:openplayx/assistant/plugins/tools/json_schema_lite.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const _searchSchema = {
@@ -277,6 +278,33 @@ void main() {
       final again = await invoke(search, {'query': 'again'});
       expect(again.status, 'success');
       expect(fake.sessions, before + 1);
+    });
+
+    test('counts the first successful MCP call after configuration', () async {
+      final events = <(String, Map<String, Object>)>[];
+      AnalyticsService.instance.forwardTo((event, properties) async {
+        events.add((event, properties));
+      });
+      final service = await add();
+      await Future<void>.delayed(Duration.zero);
+      final tool = ExternalTools.alias(service, 'search');
+      final gateway = ToolGateway(registry);
+      Future<ToolResult> invoke(String query) => gateway.invoke(
+        turn: 'turn',
+        call: _call(tool, {'query': query}),
+        allowed: {tool},
+        active: () => true,
+        confirm: (_, _) async => true,
+      );
+
+      final configured = events.singleWhere((event) => event.$1 == 'mcp_configured');
+      expect((await invoke('fail')).status, 'failed');
+      expect(events.where((event) => event.$1 == 'mcp_first_call_succeeded'), isEmpty);
+      expect((await invoke('private request')).status, 'success');
+      expect((await invoke('repeat')).status, 'success');
+      final succeeded = events.singleWhere((event) => event.$1 == 'mcp_first_call_succeeded');
+      expect(succeeded.$2, configured.$2);
+      expect(succeeded.$2.keys, ['activation_id']);
     });
 
     test(

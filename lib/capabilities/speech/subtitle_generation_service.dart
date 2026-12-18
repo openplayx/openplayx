@@ -4,6 +4,7 @@ import '../../data/storage/app_directories.dart';
 
 import 'dart:async';
 
+import '../../data/analytics/activation_analytics.dart';
 import '../../data/analytics/analytics_service.dart';
 
 import 'dart:convert';
@@ -472,6 +473,21 @@ class SubtitleGenerationService {
     Future<void> inserted,
   ) async {
     final id = run.taskId;
+    final embeddedActivationId = config?.kind == 'embedded'
+        ? ActivationAnalytics.builtIn.pending(
+            backends.db,
+            AsrBackendRegistry.embeddedActivation,
+          )
+        : null;
+    void recordEmbeddedSuccess() {
+      ActivationAnalytics.builtIn.succeed(
+        backends.db,
+        AsrBackendRegistry.embeddedActivation,
+        embeddedActivationId,
+        properties: {'builtin_plugin_kind': 'embedded_whisper'},
+      );
+    }
+
     final stageMs = <String, int>{};
     var stage = AsrStage.preparing;
     var stageStart = _now;
@@ -573,6 +589,7 @@ class SubtitleGenerationService {
         if (r.caller == SubtitleCaller.ai) {
           await _publishResult(id, r, transcript);
         }
+        recordEmbeddedSuccess();
         _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
         return;
       }
@@ -701,6 +718,7 @@ class SubtitleGenerationService {
       if (r.caller == SubtitleCaller.ai) {
         await _publishResult(id, r, transcript);
       }
+      recordEmbeddedSuccess();
       _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
       // The app keeps the result; remote input/output are removed now.
       final remote = result?.remoteJobId;

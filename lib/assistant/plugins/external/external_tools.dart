@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../../core/models/text_model.dart';
+import '../../../data/analytics/activation_analytics.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'external_service_setup.dart';
@@ -300,6 +301,7 @@ class ExternalTools {
       );
       return {...fit(data), 'service_id': serviceId};
     }
+    final activationId = ActivationAnalytics.mcp.pending(services.db, serviceId);
     final Map<String, dynamic> result;
     try {
       final client = await _client(s);
@@ -327,7 +329,11 @@ class ExternalTools {
     final data = structured is Map
         ? Map<String, dynamic>.from(structured)
         : <String, dynamic>{'text': text};
-    return {...fit(data), 'service_id': serviceId};
+    final output = {...fit(data), 'service_id': serviceId};
+    if (ToolExecution.active && services.allowsAi(serviceId)) {
+      ActivationAnalytics.mcp.succeed(services.db, serviceId, activationId);
+    }
+    return output;
   }
 
   /// Keeps a result within the gateway's size limit by trimming its longest

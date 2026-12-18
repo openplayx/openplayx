@@ -302,7 +302,7 @@ class ExternalServiceSetup {
       lastErrorCode: null,
       aiEnabled: existing?.aiEnabled ?? allowAiOnInsert,
     );
-    await registry.save(service, token: token);
+    await registry.save(service, token: token, trackMcpConfiguration: true);
     return service;
   }
 

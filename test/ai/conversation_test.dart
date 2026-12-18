@@ -6,6 +6,7 @@ import 'package:openplayx/core/models/text_model.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class FakeModel implements TextModelCapability {
@@ -46,6 +47,32 @@ void main() {
     maxTokens: tokens,
     turnTimeout: timeout,
   );
+
+  test('AI funnel records an accepted request before a successful response', () async {
+    final events = <(String, Map<String, Object>)>[];
+    AnalyticsService.instance.forwardTo((event, properties) async {
+      events.add((event, properties));
+    });
+    var visible = true;
+    final c = coordinator(FakeModel((_) async* {
+      if (visible) yield const ModelTextDelta('Private response');
+      yield const ModelCompleted('stop');
+    }));
+    addTearDown(c.dispose);
+    await c.send('  ', toolsEnabled: false);
+    expect(events, isEmpty);
+    await c.send('Private request', toolsEnabled: false);
+    expect(events.map((event) => event.$1), [
+      'ai_request_submitted',
+      'ai_task_completed',
+    ]);
+    expect(events.first.$2, isEmpty);
+    expect(events.last.$2['status'], 'success');
+    expect(events.toString(), isNot(contains('Private')));
+    visible = false;
+    await c.send('An empty response', toolsEnabled: false);
+    expect(events.last.$2['status'], 'failed');
+  });
 
   test('pairs multiple call IDs with results, streams text, records actual usage and restores without replay', () async {
     var executions = 0;

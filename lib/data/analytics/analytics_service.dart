@@ -49,7 +49,12 @@ class AnalyticsService with WidgetsBindingObserver {
     'playback_started',
     'playback_startup_completed',
     'playback_failed',
+    'ai_request_submitted',
     'ai_task_completed',
+    'mcp_configured',
+    'mcp_first_call_succeeded',
+    'builtin_plugin_enabled',
+    'builtin_plugin_first_use_succeeded',
     'subtitle_generation_completed',
   };
   static const values = <String, Set<String>>{
@@ -84,6 +89,7 @@ class AnalyticsService with WidgetsBindingObserver {
     },
     'backend': {'local', 'http', 'unknown'},
     'task_type': {'agent', 'subtitle'},
+    'builtin_plugin_kind': {'source', 'embedded_whisper'},
     'error_category': {
       'network',
       'authentication',
@@ -131,6 +137,9 @@ class AnalyticsService with WidgetsBindingObserver {
   };
   static bool _safeValue(String key, Object value) =>
       values[key]?.contains(value) == true ||
+      (key == 'activation_id' &&
+          value is String &&
+          RegExp(r'^[a-f0-9]{32}$').hasMatch(value)) ||
       ({
             'success',
             'completed',

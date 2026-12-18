@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../../data/analytics/activation_analytics.dart';
 import '../../../data/configuration/configuration_database.dart';
 import '../../../l10n/l10n.dart';
 
@@ -285,7 +286,11 @@ class ExternalServiceRegistry {
 
   /// Saves [service] (insert or update by id); [token] null keeps the
   /// stored one.
-  Future<void> save(ExternalService service, {String? token}) async {
+  Future<void> save(
+    ExternalService service, {
+    String? token,
+    bool trackMcpConfiguration = false,
+  }) async {
     if (!loaded) await load();
     _upsert(service, created: DateTime.now().microsecondsSinceEpoch);
     if (token != null) {
@@ -295,6 +300,9 @@ class ExternalServiceRegistry {
       ]);
     }
     _reload();
+    if (trackMcpConfiguration) {
+      ActivationAnalytics.mcp.start(db, service.id);
+    }
     changes.add(null);
   }
 
@@ -334,6 +342,7 @@ class ExternalServiceRegistry {
     _sessionTokens.remove(id);
     if (id == _webSearchMode.serviceId) _webSearchMode = WebSearchMode.cloud;
     db.execute('DELETE FROM external_services WHERE id=?', [id]);
+    ActivationAnalytics.mcp.clear(db, id);
     _reload();
     changes.add(null);
   }
