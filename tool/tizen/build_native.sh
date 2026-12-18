@@ -37,7 +37,7 @@ build_x264() {
   archive="$work/x264-$checksum.tar.gz"
   source="$work/x264-$checksum"
   if [ ! -f "$archive" ]; then
-    curl -fsSL --retry 2 "$url" -o "$archive.part"
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 "$url" -o "$archive.part"
     mv "$archive.part" "$archive"
   fi
   printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
@@ -105,7 +105,8 @@ build_whisper() {
   if [ ! -f "$archive" ]; then
     archive="$work/whisper-$version.tar.gz"
     if [ ! -f "$archive" ]; then
-      curl -fsSL --retry 2 "https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v$version.tar.gz" -o "$archive"
+      curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 \
+        "https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v$version.tar.gz" -o "$archive"
     fi
   fi
   printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
