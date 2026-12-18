@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_category.dart';
 
 import 'dart:convert';
 
@@ -280,6 +281,7 @@ class ConversationCoordinator extends ChangeNotifier {
     }
     _notify();
     final analyticsTimer = Stopwatch()..start();
+    var failureStage = 'model_configuration';
     unawaited(AnalyticsService.instance.capture('ai_request_submitted'));
     final deadline = Timer(turnTimeout, () {
       turn.error = 'turnTimeout';
@@ -287,6 +289,7 @@ class ConversationCoordinator extends ChangeNotifier {
     });
     try {
       final provider = await _interruptible(model());
+      failureStage = 'response';
       final snapshot = jsonEncode(context());
       final history = <ModelMessage>[];
       var chars = 0;
@@ -582,6 +585,7 @@ class ConversationCoordinator extends ChangeNotifier {
         } catch (_) {
           turn.error = 'historySaveFailed';
           turn.status = 'failed';
+          failureStage = 'history';
         }
       }
       final answer = turn.messages.lastOrNull;
@@ -598,6 +602,12 @@ class ConversationCoordinator extends ChangeNotifier {
               : turn.status == 'cancelled'
               ? 'cancelled'
               : 'failed',
+          if (!answered && turn.status != 'cancelled') ...{
+            'ai_failure_stage': failureStage,
+            'error_category': analyticsFailureCategory(
+              turn.error ?? 'emptyResponse',
+            ),
+          },
         }),
       );
       gateway.finishTurn(turn.id);

@@ -473,6 +473,12 @@ class SubtitleGenerationService {
     Future<void> inserted,
   ) async {
     final id = run.taskId;
+    final analyticsBackend = switch (config?.kind) {
+      'embedded' => 'local',
+      'platform' => 'platform',
+      'http' => 'http',
+      _ => 'unknown',
+    };
     final embeddedActivationId = config?.kind == 'embedded'
         ? ActivationAnalytics.builtIn.pending(
             backends.db,
@@ -590,7 +596,7 @@ class SubtitleGenerationService {
           await _publishResult(id, r, transcript);
         }
         recordEmbeddedSuccess();
-        _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
+        _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded, analyticsBackend);
         return;
       }
 
@@ -602,7 +608,7 @@ class SubtitleGenerationService {
       run._emit(run.current.copyWith(audio: audio));
       check();
       if (!r.transcribe) {
-        _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
+        _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded, analyticsBackend);
         return;
       }
 
@@ -719,7 +725,7 @@ class SubtitleGenerationService {
         await _publishResult(id, r, transcript);
       }
       recordEmbeddedSuccess();
-      _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded);
+      _finish(run, stageMs, stage, stageStart, SubtitleRunStatus.succeeded, analyticsBackend);
       // The app keeps the result; remote input/output are removed now.
       final remote = result?.remoteJobId;
       if (remote != null && recognition is HttpAsrBackend) {
@@ -742,6 +748,7 @@ class SubtitleGenerationService {
         stage,
         stageStart,
         cancelled ? SubtitleRunStatus.cancelled : SubtitleRunStatus.failed,
+        analyticsBackend,
       );
       final remote =
           db.select(
@@ -975,10 +982,12 @@ class SubtitleGenerationService {
     AsrStage stage,
     int stageStart,
     SubtitleRunStatus status,
+    String analyticsBackend,
   ) {
     stageMs[stage.name] = (stageMs[stage.name] ?? 0) + _now - stageStart;
     unawaited(
       AnalyticsService.instance.capture('subtitle_generation_completed', {
+        'backend': analyticsBackend,
         'duration_ms': stageMs.values.fold<int>(0, (sum, ms) => sum + ms),
         'status': status.name == 'completed' || status.name == 'succeeded'
             ? 'success'

@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
+import 'package:posthog_flutter/posthog_flutter_dart.dart';
 
+import '../../core/app_platform.dart';
 import '../configuration/configuration_database.dart';
 
 /// Only the main engine owns the SDK. Other engines forward bounded events.
@@ -53,6 +54,8 @@ class AnalyticsService with WidgetsBindingObserver {
     'ai_task_completed',
     'mcp_configured',
     'mcp_first_call_succeeded',
+    'mcp_probe_completed',
+    'mcp_call_completed',
     'builtin_plugin_enabled',
     'builtin_plugin_first_use_succeeded',
     'subtitle_generation_completed',
@@ -79,6 +82,14 @@ class AnalyticsService with WidgetsBindingObserver {
     'status': {'success', 'failed', 'cancelled', 'timeout'},
     'media_kind': {'video', 'audio', 'unknown'},
     'route': {'local', 'direct', 'relay', 'unknown'},
+    'startup_stage': {
+      'source_resolution',
+      'route_selection',
+      'relay_session',
+      'source_connection',
+      'player_open',
+      'first_output',
+    },
     'playback_engine': {'vlc', 'mpv', 'unknown'},
     'cache_status': {'hit', 'miss', 'disabled', 'unknown'},
     'startup_boundary': {
@@ -87,14 +98,21 @@ class AnalyticsService with WidgetsBindingObserver {
       'audio_output',
       'playing_state',
     },
-    'backend': {'local', 'http', 'unknown'},
+    'backend': {'local', 'http', 'platform', 'unknown'},
     'task_type': {'agent', 'subtitle'},
+    'ai_failure_stage': {'model_configuration', 'response', 'history'},
     'builtin_plugin_kind': {'source', 'embedded_whisper'},
     'error_category': {
       'network',
       'authentication',
       'timeout',
       'playback',
+      'configuration',
+      'policy',
+      'protocol',
+      'budget',
+      'provider',
+      'storage',
       'unknown',
     },
   };
@@ -144,6 +162,7 @@ class AnalyticsService with WidgetsBindingObserver {
             'success',
             'completed',
             'connector_source',
+            'remote_source',
           }.contains(key) &&
           value is bool) ||
       (numericKeys.contains(key) &&
@@ -177,7 +196,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'environment': environment,
       'schema_version': 2,
       'app_version': _version,
-      'platform': Platform.operatingSystem,
+      'platform': AppPlatform.operatingSystem,
       'locale': WidgetsBinding.instance.platformDispatcher.locale
           .toLanguageTag(),
       'timezone_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
@@ -233,6 +252,7 @@ class AnalyticsService with WidgetsBindingObserver {
   }
 
   Future<void>? _initialization;
+  bool _tizenAdapterRegistered = false;
   Future<void> Function(String, Map<String, Object>)? _forward;
 
   void forwardTo(Future<void> Function(String, Map<String, Object>) callback) {
@@ -250,10 +270,15 @@ class AnalyticsService with WidgetsBindingObserver {
       // Version metadata is optional and must not prevent initialization.
     }
     try {
+      // Tizen has no native PostHog plugin in the generated registrant.
+      if (AppPlatform.isSmartTv && !_tizenAdapterRegistered) {
+        PosthogFlutterDart.registerWith();
+        _tizenAdapterRegistered = true;
+      }
       final config = PostHogConfig(token)
         ..host = host
         ..captureApplicationLifecycleEvents = false
-        ..sessionReplay = true
+        ..sessionReplay = !AppPlatform.isSmartTv
         ..surveys = false
         ..personProfiles = PostHogPersonProfiles.always
         ..preloadFeatureFlags = false
@@ -275,7 +300,7 @@ class AnalyticsService with WidgetsBindingObserver {
           event.properties = {...?event.properties, ..._context};
           event.userProperties = {
             'app_version': _version,
-            'platform': Platform.operatingSystem,
+            'platform': AppPlatform.operatingSystem,
           };
           event.userPropertiesSetOnce = null;
           return event;

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../core/diagnostics/playback_startup.dart';
 import '../sources/source_config.dart';
 import 'remote_config.dart';
 import 'remote_native.dart';
@@ -408,8 +409,11 @@ class RemoteTransport {
     RemoteRuntimePolicy? policy,
   }) async {
     final c = access;
+    final startup = PlaybackStartup.current;
+    startup?.context({'startup_stage': 'route_selection'});
     if (await selector.useLocal(id, c, policy: policy)) {
       selectPath(id, true);
+      startup?.context({'route': 'direct', 'startup_stage': 'source_connection'});
       return RemotePathLease(
         Uri.parse(c.localAddress!),
         localTlsSha256: c.localTlsSha256,
@@ -422,7 +426,9 @@ class RemoteTransport {
         appStrings.connectorSourceNotReady,
       );
     }
+    startup?.context({'route': 'relay'});
     await checkNetworkPolicy(allowCellular: policy?.allowCellular);
+    startup?.context({'startup_stage': 'relay_session'});
     final key = '$id:${jsonEncode(c.toJson())}';
     final entry = _cores.putIfAbsent(
       key,
@@ -466,6 +472,7 @@ class RemoteTransport {
     try {
       final (_, port, session) = await entry.ready;
       selectPath(id, false);
+      startup?.context({'startup_stage': 'source_connection'});
       final releasePath = _holdPath(id);
       return RemotePathLease(
         Uri.parse(address),

@@ -96,6 +96,10 @@ void main() {
     final used = events.singleWhere((event) => event.$1 == 'builtin_plugin_first_use_succeeded');
     expect(used.$2, enabled.$2);
     expect(used.$2['builtin_plugin_kind'], 'embedded_whisper');
+    expect(
+      events.where((event) => event.$1 == 'subtitle_generation_completed').map((event) => event.$2['backend']),
+      ['unknown', 'local', 'local'],
+    );
   });
 
   test('inspect lists audio tracks and validates errors', () async {

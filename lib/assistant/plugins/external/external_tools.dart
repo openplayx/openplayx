@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import '../../../core/models/text_model.dart';
 import '../../../data/analytics/activation_analytics.dart';
+import '../../../data/analytics/analytics_service.dart';
+import '../../../data/analytics/failure_category.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'external_service_setup.dart';
@@ -301,6 +303,29 @@ class ExternalTools {
       );
       return {...fit(data), 'service_id': serviceId};
     }
+    final timer = Stopwatch()..start();
+    String? failure;
+    try {
+      return await _callMcp(s, tool, args);
+    } catch (error) {
+      failure = analyticsFailureCategory(error is ToolFailure ? error.code : null);
+      rethrow;
+    } finally {
+      final active = ToolExecution.active;
+      unawaited(AnalyticsService.instance.capture('mcp_call_completed', {
+        'duration_ms': timer.elapsedMilliseconds,
+        'status': !active ? 'cancelled' : failure == null ? 'success' : 'failed',
+        if (active && failure != null) 'error_category': failure,
+      }));
+    }
+  }
+
+  Future<Map<String, dynamic>> _callMcp(
+    ExternalService s,
+    String tool,
+    Map<String, dynamic> args,
+  ) async {
+    final serviceId = s.id;
     final activationId = ActivationAnalytics.mcp.pending(services.db, serviceId);
     final Map<String, dynamic> result;
     try {

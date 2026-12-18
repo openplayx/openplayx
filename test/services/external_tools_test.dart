@@ -299,6 +299,8 @@ void main() {
 
       final configured = events.singleWhere((event) => event.$1 == 'mcp_configured');
       expect((await invoke('fail')).status, 'failed');
+      expect(events.singleWhere((event) => event.$1 == 'mcp_probe_completed').$2['status'], 'success');
+      expect(events.singleWhere((event) => event.$1 == 'mcp_call_completed').$2['error_category'], 'timeout');
       expect(events.where((event) => event.$1 == 'mcp_first_call_succeeded'), isEmpty);
       expect((await invoke('private request')).status, 'success');
       expect((await invoke('repeat')).status, 'success');

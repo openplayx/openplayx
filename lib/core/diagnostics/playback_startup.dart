@@ -97,6 +97,8 @@ class PlaybackStartup {
     if (status == 'success') {
       _data['startup_ms'] = milliseconds;
       _send('playback_started');
+    } else if (status == 'timeout' || status == 'failed') {
+      _data.putIfAbsent('error_category', () => status == 'timeout' ? 'timeout' : 'playback');
     }
     _send('playback_startup_completed');
   }

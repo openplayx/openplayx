@@ -28,7 +28,7 @@ class Sources extends SourceManager {
   Future<PlayableStream> resolve(ResourceRef resource) async {
     received = PlaybackStartup.current;
     resolving?.call();
-    if (fail) throw StateError('private source problem');
+    if (fail) throw const PluginException('remoteUnavailable', 'private source problem');
     return PlayableStream(
       Uri.parse('http://127.0.0.1/opaque'),
       release: () async {
@@ -93,17 +93,23 @@ void main() {
     'source resolution failure produces a failed startup without a player',
     () async {
       final events = <(String, Map<String, Object>)>[];
-      final sources = Sources()..fail = true;
+      final sources = Sources()
+        ..remote = const SourceRemote(proxy: 'private-proxy')
+        ..fail = true;
       final startup = PlaybackStartup(emit: (e, p) => events.add((e, p)));
       await expectLater(
         PlaybackLauncher(
           sources,
           startupFactory: () => startup,
         ).select(const ResourceRef('source', '/private.mp4'), 'Private'),
-        throwsStateError,
+        throwsA(isA<PluginException>()),
       );
       expect(events.last.$1, 'playback_startup_completed');
       expect(events.last.$2['status'], 'failed');
+      expect(events.last.$2['remote_source'], true);
+      expect(events.last.$2['startup_stage'], 'source_resolution');
+      expect(events.last.$2['error_category'], 'configuration');
+      expect(events.last.$2.toString(), isNot(contains('private')));
       expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
       await sources.dispose();
     },

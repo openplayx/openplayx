@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../core/capabilities/source_capability.dart';
+import '../../../data/analytics/analytics_service.dart';
+import '../../../data/analytics/failure_category.dart';
 import '../../../data/configuration/configuration_database.dart';
 import 'connector_mcp.dart';
 import 'external_service_registry.dart';
@@ -119,6 +121,25 @@ class ExternalServiceSetup {
   }
 
   Future<ExternalServiceProbe> probe(String rawUrl, String token) async {
+    final timer = Stopwatch()..start();
+    String? failure;
+    try {
+      return await _probeAddress(rawUrl, token);
+    } catch (error) {
+      failure = analyticsFailureCategory(
+        error is ExternalServiceException ? error.code : null,
+      );
+      rethrow;
+    } finally {
+      unawaited(AnalyticsService.instance.capture('mcp_probe_completed', {
+        'duration_ms': timer.elapsedMilliseconds,
+        'status': failure == null ? 'success' : 'failed',
+        if (failure != null) 'error_category': failure,
+      }));
+    }
+  }
+
+  Future<ExternalServiceProbe> _probeAddress(String rawUrl, String token) async {
     final base = normalize(rawUrl);
     return _probe(base, [
       for (final p in _paths) base.replace(path: p),
@@ -417,7 +438,7 @@ class ExternalServiceSetup {
     try {
       final probe = ConnectorMcpServices.owns(service.id)
           ? await _probeConnector(service, token)
-          : await this.probe(service.baseUrl, token);
+          : await _probeAddress(service.baseUrl, token);
       final next = service.copyWith(
         endpoint: probe.endpoint,
         serverName: probe.serverName,

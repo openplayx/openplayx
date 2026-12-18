@@ -72,6 +72,8 @@ void main() {
     visible = false;
     await c.send('An empty response', toolsEnabled: false);
     expect(events.last.$2['status'], 'failed');
+    expect(events.last.$2['error_category'], 'protocol');
+    expect(events.last.$2['ai_failure_stage'], 'response');
   });
 
   test('pairs multiple call IDs with results, streams text, records actual usage and restores without replay', () async {

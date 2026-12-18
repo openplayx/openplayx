@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import '../../core/diagnostics/playback_startup.dart';
+import '../../data/analytics/failure_category.dart';
 import '../../data/analytics/playback_startup_reporting.dart';
 import '../../data/remote_access/remote_transport.dart';
 
@@ -63,6 +64,8 @@ class PlaybackLauncher {
             ? 'local'
             : config?.kind.name ?? 'unknown',
         'connector_source': config?.remote?.connectorId != null,
+        'remote_source': config?.remote != null,
+        'startup_stage': 'source_resolution',
       });
       final stream = await open(ref, startup: startup);
       stream.startup = startup;
@@ -73,11 +76,15 @@ class PlaybackLauncher {
             ? 'local'
             : config?.kind.name ?? 'unknown',
         'connector_source': config?.remote?.connectorId != null,
+        'remote_source': config?.remote != null,
       });
       final route = RemoteTransport.selectedPaths[ref.instanceId];
+      final recordedRoute = startup.properties['route'];
       startup.context({
         'route': ref.instanceId == '@local' || config?.kind.name == 'local'
             ? 'local'
+            : recordedRoute is String && recordedRoute != 'unknown'
+            ? recordedRoute
             : route == null
             ? (config != null && config.remoteAccess == null
                   ? 'direct'
@@ -98,7 +105,14 @@ class PlaybackLauncher {
         entry: entry,
         startFromBeginning: startFromBeginning,
       );
-    } catch (_) {
+    } catch (error) {
+      if (startup.pending) {
+        startup.context({
+          'error_category': analyticsFailureCategory(
+            error is PluginException ? error.code : null,
+          ),
+        });
+      }
       startup.finish('failed');
       rethrow;
     }

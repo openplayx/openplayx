@@ -179,6 +179,7 @@ class PlayerController extends ChangeNotifier {
     final epoch = _mediaEpoch;
     if (startup?.pending == true) {
       startup!.mark('open_started_ms');
+      startup.context({'startup_stage': 'player_open'});
       _presentationReady = false;
       _presentationTimer?.cancel();
       _presentationTimer = Timer.periodic(const Duration(milliseconds: 100), (
@@ -192,6 +193,7 @@ class PlayerController extends ChangeNotifier {
         epoch == _mediaEpoch &&
         identical(startup, _analytics.startup)) {
       _presentationReady = true;
+      startup?.context({'startup_stage': 'first_output'});
       unawaited(_samplePresentation());
     }
   }
@@ -420,8 +422,11 @@ class PlayerController extends ChangeNotifier {
     try {
       await action();
     } catch (error, stack) {
-      _analytics.startup?.finish('failed');
       final classified = classifyError(error);
+      if (classified == PlayerError.network) {
+        _analytics.startup?.context({'error_category': 'network'});
+      }
+      _analytics.startup?.finish('failed');
       if (error is MediaInputUnsupported) {
         if (!_disposed) {
           _set(_state.copyWith(error: () => classified));
