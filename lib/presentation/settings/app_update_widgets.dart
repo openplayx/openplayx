@@ -168,10 +168,16 @@ class _AppUpdateSettingsState extends State<AppUpdateSettings> {
 
 /// Keeps policy checks active even while the update screen replaces navigation.
 class AppUpdateGate extends StatefulWidget {
-  const AppUpdateGate({super.key, required this.service, required this.child});
+  const AppUpdateGate({
+    super.key,
+    required this.service,
+    required this.child,
+    this.checkRelease = true,
+  });
 
   final AppUpdateService service;
   final Widget child;
+  final bool checkRelease;
 
   @override
   State<AppUpdateGate> createState() => _AppUpdateGateState();
@@ -193,10 +199,18 @@ class _AppUpdateGateState extends State<AppUpdateGate>
     }
   }
 
-  void _startPolling() {
-    unawaited(widget.service.check());
-    _poll ??= Timer.periodic(AppUpdatePolicyService.pollInterval, (_) {
+  void _refresh() {
+    if (widget.checkRelease) {
       unawaited(widget.service.check());
+    } else {
+      unawaited(_policy.refresh());
+    }
+  }
+
+  void _startPolling() {
+    _refresh();
+    _poll ??= Timer.periodic(AppUpdatePolicyService.pollInterval, (_) {
+      _refresh();
     });
   }
 
@@ -275,11 +289,9 @@ class _AppUpdateGateState extends State<AppUpdateGate>
                           ),
                         ShadButton.outline(
                           autofocus: channel == 'tvos',
-                          onPressed: widget.service.checking ? null : _retry,
+                          onPressed: _policy.checking ? null : _retry,
                           child: Text(
-                            widget.service.checking
-                                ? l.updateChecking
-                                : l.updateCheck,
+                            _policy.checking ? l.updateChecking : l.updateCheck,
                           ),
                         ),
                       ],

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/app_platform.dart';
+import '../configuration/server_environment.dart';
 import '../storage/app_directories.dart';
 import 'app_update_policy.dart';
 
@@ -38,7 +39,9 @@ class AppUpdateService extends ChangeNotifier {
     policy: kReleaseMode ? AppUpdatePolicyService() : null,
   );
   final AppUpdatePolicyService? policy;
-  static final manifestUrl = Uri.https('openplayx.com', '/release.json');
+  static Uri get manifestUrl =>
+      ServerEnvironment.origin.resolve('/v1/app/releases/latest');
+  static final _legacyManifestUrl = Uri.https('openplayx.com', '/release.json');
   static final downloadPageUrl = Uri.https('openplayx.com', '/download/');
   final Future<http.Response> Function(Uri) _fetch;
   final Future<String> Function() _currentVersion;
@@ -175,8 +178,7 @@ class AppUpdateService extends ChangeNotifier {
       return UpdateCheckResult.skipped;
     }
     try {
-      final response = await _fetch(manifestUrl)
-          .timeout(const Duration(seconds: 12));
+      final response = await _publishedRelease();
       if (response.statusCode != 200) {
         throw const FormatException('HTTP failure');
       }
@@ -208,6 +210,17 @@ class AppUpdateService extends ChangeNotifier {
     } catch (_) {
       return UpdateCheckResult.failed;
     }
+  }
+
+  Future<http.Response> _publishedRelease() async {
+    try {
+      final response = await _fetch(manifestUrl)
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200 || policy == null) return response;
+    } on Exception {
+      if (policy == null) rethrow;
+    }
+    return _fetch(_legacyManifestUrl).timeout(const Duration(seconds: 8));
   }
 
   Future<void> _setRelease(

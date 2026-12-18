@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:openplayx/data/updates/app_update_policy.dart';
 import 'package:openplayx/data/updates/app_update_service.dart';
 
 void main() {
@@ -68,7 +69,10 @@ void main() {
     'throttles automatic checks, restores reminders and allows manual checks',
     () async {
       expect(await service.check(), UpdateCheckResult.available);
-    expect(service.available!.url.toString(), 'https://openplayx.com/download/');
+      expect(
+        service.available!.url.toString(),
+        'https://openplayx.com/download/',
+      );
       expect(service.reminder, isNull);
       expect(service.available?.tag, 'v0.0.9');
       expect(await service.check(), UpdateCheckResult.skipped);
@@ -203,6 +207,38 @@ void main() {
     expect(await invalid.check(), UpdateCheckResult.failed);
     expect(invalid.available, isNull);
     invalid.dispose();
+  });
+
+  test('uses the app release API before the legacy website manifest', () async {
+    final urls = <Uri>[];
+    final policy = AppUpdatePolicyService(installation: () async => null);
+    final migrated = AppUpdateService(
+      policy: policy,
+      stateFile: () async => state,
+      currentVersion: () async => version,
+      platform: 'macos',
+      fetch: (url) async {
+        urls.add(url);
+        if (urls.length == 1) return http.Response('{}', 503);
+        return http.Response(
+          jsonEncode({
+            'tag': tag,
+            'url': 'https://github.com/openplayx/openplayx/releases/tag/$tag',
+            'assets': [
+              {'platform': 'macos'},
+            ],
+          }),
+          200,
+        );
+      },
+    );
+    expect(await migrated.check(), UpdateCheckResult.available);
+    expect(urls.map((url) => url.path), [
+      '/v1/app/releases/latest',
+      '/release.json',
+    ]);
+    migrated.dispose();
+    policy.dispose();
   });
 
   test('coalesces simultaneous requests', () async {

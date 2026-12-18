@@ -75,7 +75,11 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
             final updates = AppUpdateService.instance;
             final gated = updates.policy == null
                 ? child!
-                : AppUpdateGate(service: updates, child: child!);
+                : AppUpdateGate(
+                    service: updates,
+                    checkRelease: widget.home == null,
+                    child: child!,
+                  );
             final content = AppExperience.isTelevision(context)
                 ? TvViewport(child: TvFocusGuard(child: gated))
                 : gated;

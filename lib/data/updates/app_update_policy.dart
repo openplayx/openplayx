@@ -172,16 +172,21 @@ class AppUpdatePolicyService extends ChangeNotifier {
       try {
         final file = await _cache();
         await file.parent.create(recursive: true);
-        final temp = File('${file.path}.tmp');
-        await temp.writeAsString(
-          jsonEncode({
-            'endpoint': endpoint.toString(),
-            'receivedAt': received.toUtc().toIso8601String(),
-            'policy': data,
-          }),
-          flush: true,
-        );
-        await temp.rename(file.path);
+        final staging = await file.parent.createTemp('.app-update-');
+        try {
+          final temp = File('${staging.path}/policy.json');
+          await temp.writeAsString(
+            jsonEncode({
+              'endpoint': endpoint.toString(),
+              'receivedAt': received.toUtc().toIso8601String(),
+              'policy': data,
+            }),
+            flush: true,
+          );
+          await temp.rename(file.path);
+        } finally {
+          await staging.delete(recursive: true);
+        }
       } on FileSystemException {
         // The freshly received policy is still usable for this session.
       }
