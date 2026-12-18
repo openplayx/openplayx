@@ -695,6 +695,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"film.nfo\",null,null,null]]": {
+    "original": "film.nfo",
+    "title": "film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"摩登家庭 S01E01.mkv\",null,null,null]]": {
     "original": "摩登家庭 S01E01.mkv",
     "title": "摩登家庭",
