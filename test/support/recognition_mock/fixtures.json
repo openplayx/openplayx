@@ -365,6 +365,30 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Film.mp4\",null,null,null]]": {
+    "original": "Film.mp4",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.nfo\",null,null,null]]": {
+    "original": "Film.nfo",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv\",null,null,null]]": {
     "original": "Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv",
     "title": "Friends",
@@ -519,6 +543,54 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Sample Film (2025).mp4\",null,null,\"/fixture/snapshot-media/Sample Film (2025)/Sample Film (2025).mp4\"]]": {
+    "original": "Sample Film (2025).mp4",
+    "title": "Sample Film",
+    "kind": "movie",
+    "year": 2025,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2025",
+      "folder:Sample Film (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E01.mp4\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mp4\"]]": {
+    "original": "Sample Series S01E01.mp4",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E02.mp4\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mp4\"]]": {
+    "original": "Sample Series S01E02.mp4",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E02",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Second.mkv\",null,null,\"/fixture/Second.mkv\"]]": {
     "original": "Second.mkv",
     "title": "Second",
@@ -620,6 +692,18 @@
     "evidence": [
       "year:2019"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film.nfo\",null,null,null]]": {
+    "original": "film.nfo",
+    "title": "film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },

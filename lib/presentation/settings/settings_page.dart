@@ -832,12 +832,19 @@ class _SubtitleLanguageRow extends StatelessWidget {
       description: l.subtitleDefaultLanguageDescription,
       control: DropdownButton<String>(
         key: const ValueKey('settings-subtitle-language'),
+        isExpanded: true,
         value: value,
         items: [
           for (final entry in languages.entries)
-            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+            DropdownMenuItem(
+              value: entry.key,
+              child: Text(entry.value, overflow: TextOverflow.ellipsis),
+            ),
           if (!languages.containsKey(value))
-            DropdownMenuItem(value: value, child: Text(value)),
+            DropdownMenuItem(
+              value: value,
+              child: Text(value, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: (v) {
           if (v != null) unawaited(preferences.setSubtitleLanguage(v));
