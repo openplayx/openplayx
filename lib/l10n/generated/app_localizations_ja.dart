@@ -383,8 +383,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get about => 'OpenPlayXについて';
 
   @override
-  String get aboutDescription =>
-      'OpenPlayX は個人のメディアライブラリ向けのオープンソースの AI ネイティブプレーヤーで、複数のプラットフォームで再生し、別のデバイスで続きを視聴できます。';
+  String get aboutDescription => '自分のメディアライブラリ。\n別のデバイスで続きを。';
 
   @override
   String get aboutWebsite => '公式サイト';

@@ -377,8 +377,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get about => '关于 OpenPlayX';
 
   @override
-  String get aboutDescription =>
-      'OpenPlayX 是为个人媒体库打造的开源 AI 原生播放器，支持跨平台播放和跨设备续播。';
+  String get aboutDescription => '你的片库，\n多屏接着看。';
 
   @override
   String get aboutWebsite => '官方网站';
@@ -8062,8 +8061,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get about => '关于 OpenPlayX';
 
   @override
-  String get aboutDescription =>
-      'OpenPlayX 是为个人媒体库打造的开源 AI 原生播放器，支持跨平台播放和跨设备续播。';
+  String get aboutDescription => '你的片库，\n多屏接着看。';
 
   @override
   String get aboutWebsite => '官方网站';
@@ -15747,8 +15745,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get about => '關於 OpenPlayX';
 
   @override
-  String get aboutDescription =>
-      'OpenPlayX 是為個人媒體庫打造的開源 AI 原生播放器，支援跨平台播放和跨裝置續播。';
+  String get aboutDescription => '你的片庫，\n多螢幕接著看。';
 
   @override
   String get aboutWebsite => '官方網站';

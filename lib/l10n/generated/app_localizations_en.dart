@@ -401,7 +401,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'OpenPlayX is an open-source, AI-native player for your personal media library, with cross-platform playback and progress synced across devices.';
+      'Your media library.\nKeep watching across devices.';
 
   @override
   String get aboutWebsite => 'Official website';

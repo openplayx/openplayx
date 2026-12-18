@@ -13,6 +13,9 @@ English | [简体中文](README.zh-CN.md)
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 
+**Your media library.**<br>
+**Keep watching across devices.**
+
 [OpenPlayX](https://openplayx.com/) is an open-source, AI-native player for your personal media library, with cross-platform playback and progress synced across devices.
 
 Built with Flutter, it plays local files and connects to NAS, cloud storage and media servers such as Jellyfin, Plex and Emby. It combines a local media library, AI subtitle generation and MCP tools. Playback uses **libmpv by default where bundled**, with **libVLC fallback** through the shared engine router.

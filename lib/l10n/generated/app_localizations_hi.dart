@@ -396,7 +396,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'OpenPlayX आपकी निजी मीडिया लाइब्रेरी के लिए शुरू से AI को ध्यान में रखकर बनाया गया एक ओपन-सोर्स प्लेयर है, जिसमें अलग-अलग प्लैटफ़ॉर्म पर वीडियो चला सकते हैं और दूसरे डिवाइस पर वहीं से देखना जारी रख सकते हैं।';
+      'आपकी मीडिया लाइब्रेरी।\nदूसरे डिवाइस पर देखना जारी रखें।';
 
   @override
   String get aboutWebsite => 'आधिकारिक वेबसाइट';

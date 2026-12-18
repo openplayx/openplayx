@@ -409,7 +409,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'OpenPlayX é um reprodutor de código aberto com IA nativa para sua biblioteca de mídia pessoal, com reprodução multiplataforma e retomada entre dispositivos.';
+      'Sua biblioteca de mídia.\nContinue assistindo em outros dispositivos.';
 
   @override
   String get aboutWebsite => 'Site oficial';

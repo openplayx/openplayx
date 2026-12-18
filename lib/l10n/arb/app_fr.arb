@@ -121,7 +121,7 @@
   "preferenceSaveRetry": "Votre modification n'a pas été enregistrée. Vérifiez la connexion ou résolvez le conflit dans Synchronisation de compte, puis réinitialisez.",
   "manage": "Gérer",
   "about": "À propos d’OpenPlayX",
-  "aboutDescription": "OpenPlayX est un lecteur open source conçu autour de l’IA pour votre médiathèque personnelle, avec lecture multiplateforme et reprise sur un autre appareil.",
+  "aboutDescription": "Votre médiathèque.\nReprenez sur un autre appareil.",
   "aboutWebsite": "Le site officiel",
   "aboutWebsiteOpenFailed": "Je n'ai pas pu ouvrir le site OpenPlayX.",
   "retry": "Réessayer",

@@ -77,6 +77,7 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.select);
       expect(find.byKey(const ValueKey('about-version')), findsOneWidget);
+      expect(find.text('你的片库，\n多屏接着看。'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

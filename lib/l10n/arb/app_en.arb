@@ -127,7 +127,7 @@
   "preferenceSaveRetry": "Your change was not saved. Check the connection or resolve the conflict in Account sync, then retry.",
   "manage": "Manage",
   "about": "About OpenPlayX",
-  "aboutDescription": "OpenPlayX is an open-source, AI-native player for your personal media library, with cross-platform playback and progress synced across devices.",
+  "aboutDescription": "Your media library.\nKeep watching across devices.",
   "aboutWebsite": "Official website",
   "aboutWebsiteOpenFailed": "Could not open the OpenPlayX website.",
   "retry": "Retry",

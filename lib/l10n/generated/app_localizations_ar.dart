@@ -403,7 +403,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'OpenPlayX مشغّل مفتوح المصدر لمكتبتك الإعلامية الشخصية، صُمّم بالذكاء الاصطناعي ويدعم التشغيل عبر المنصات ومتابعة المشاهدة عبر الأجهزة.';
+      'مكتبة الوسائط الخاصة بك.\nتابع المشاهدة على أجهزتك.';
 
   @override
   String get aboutWebsite => 'الموقع الرسمي';
