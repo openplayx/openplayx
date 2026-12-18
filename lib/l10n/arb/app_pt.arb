@@ -121,7 +121,7 @@
   "preferenceSaveRetry": "Sua alteração não foi salva. Verifique a conexão ou resolva o conflito na sincronização da conta e tente novamente.",
   "manage": "Gerenciar",
   "about": "Sobre o OpenPlayX",
-  "aboutDescription": "Um espaço tranquilo para curtir sua mídia.",
+  "aboutDescription": "OpenPlayX é um reprodutor de código aberto com IA nativa para sua biblioteca de mídia pessoal, com reprodução multiplataforma e retomada entre dispositivos.",
   "aboutWebsite": "Site oficial",
   "aboutWebsiteOpenFailed": "Não foi possível abrir o site do OpenPlayX.",
   "retry": "Tentar novamente",

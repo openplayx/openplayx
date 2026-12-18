@@ -121,7 +121,7 @@
   "preferenceSaveRetry": "修改尚未保存。请检查连接，或在账号同步中处理冲突后重试。",
   "manage": "管理",
   "about": "关于 OpenPlayX",
-  "aboutDescription": "你的媒体，一个安静的播放空间。",
+  "aboutDescription": "OpenPlayX 是为个人媒体库打造的开源 AI 原生播放器，支持跨平台播放和跨设备续播。",
   "aboutWebsite": "官方网站",
   "aboutWebsiteOpenFailed": "无法打开 OpenPlayX 官网。",
   "retry": "重试",

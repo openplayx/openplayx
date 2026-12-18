@@ -408,7 +408,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get about => 'À propos d’OpenPlayX';
 
   @override
-  String get aboutDescription => 'Un endroit plus calme pour jouer.';
+  String get aboutDescription =>
+      'OpenPlayX est un lecteur open source conçu autour de l’IA pour votre médiathèque personnelle, avec lecture multiplateforme et reprise sur un autre appareil.';
 
   @override
   String get aboutWebsite => 'Le site officiel';

@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#101116",
     "theme_color": "#101116",
-    "description": "OpenPlayX",
+    "description": "OpenPlayX is an open-source, AI-native player for your personal media library, with cross-platform playback and progress synced across devices.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

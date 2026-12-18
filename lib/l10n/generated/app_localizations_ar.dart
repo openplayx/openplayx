@@ -402,7 +402,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get about => 'حول OpenPlayX';
 
   @override
-  String get aboutDescription => 'أوسع مكان للعب، أوسع مكان للعب.';
+  String get aboutDescription =>
+      'OpenPlayX مشغّل مفتوح المصدر لمكتبتك الإعلامية الشخصية، صُمّم بالذكاء الاصطناعي ويدعم التشغيل عبر المنصات ومتابعة المشاهدة عبر الأجهزة.';
 
   @override
   String get aboutWebsite => 'الموقع الرسمي';

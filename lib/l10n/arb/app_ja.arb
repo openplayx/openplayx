@@ -121,7 +121,7 @@
   "preferenceSaveRetry": "変更は保存されていません。 接続を確認するか、アカウント同期で紛争を解決し、再起動します。",
   "manage": "管理",
   "about": "OpenPlayXについて",
-  "aboutDescription": "お気に入りのメディアを、落ち着いて楽しめる場所。",
+  "aboutDescription": "OpenPlayX は個人のメディアライブラリ向けのオープンソースの AI ネイティブプレーヤーで、複数のプラットフォームで再生し、別のデバイスで続きを視聴できます。",
   "aboutWebsite": "公式サイト",
   "aboutWebsiteOpenFailed": "OpenPlayXの公式サイトを開けませんでした。",
   "retry": "再試行",

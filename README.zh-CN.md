@@ -13,7 +13,9 @@
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 
-[OpenPlayX](https://openplayx.com/zh/) 是基于 Flutter 的开源跨平台媒体播放器，支持本地文件、NAS、网盘及 Jellyfin、Plex、Emby 等媒体服务器，提供本机媒体库、AI 字幕生成和 MCP 工具。已打包的平台默认使用 **libmpv**，由共享引擎路由提供 **libVLC 回退**。
+[OpenPlayX](https://openplayx.com/zh/) 是为个人媒体库打造的开源 AI 原生播放器，支持跨平台播放和跨设备续播。
+
+应用基于 Flutter 开发，支持本地文件、NAS、网盘及 Jellyfin、Plex、Emby 等媒体服务器，并提供本机媒体库、AI 字幕生成和 MCP 工具。已打包的平台默认使用 **libmpv**，由共享引擎路由提供 **libVLC 回退**。
 
 **关键词：** 媒体播放器、视频播放器、NAS、SMB、WebDAV、Jellyfin、Plex、Emby、AI 字幕、Whisper、MCP、Android TV、Apple TV。
 

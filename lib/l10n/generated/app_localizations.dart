@@ -843,7 +843,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDescription.
   ///
   /// In en, this message translates to:
-  /// **'Your media. A quieter place to play.'**
+  /// **'OpenPlayX is an open-source, AI-native player for your personal media library, with cross-platform playback and progress synced across devices.'**
   String get aboutDescription;
 
   /// No description provided for @aboutWebsite.

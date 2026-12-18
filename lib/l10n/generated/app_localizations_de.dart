@@ -409,7 +409,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get about => 'Über OpenPlayX';
 
   @override
-  String get aboutDescription => 'Ihre Medien in Ruhe genießen.';
+  String get aboutDescription =>
+      'OpenPlayX ist ein quelloffener KI-nativer Player für Ihre persönliche Mediathek mit plattformübergreifender Wiedergabe und geräteübergreifendem Fortsetzen.';
 
   @override
   String get aboutWebsite => 'Offizielle Website';
