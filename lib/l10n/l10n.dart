@@ -21,6 +21,7 @@ void setAppStrings(AppLocalizations strings) => _current = strings;
 /// sentence; the rest fall back to the generic message showing the code.
 String syncFailureText(AppLocalizations l, String code) => switch (code) {
   // The Space's plan no longer covers this member (expired or downgraded).
+  'app_update_required' => l.updateRequiredSync,
   'member_sync_paused' => l.syncMemberPaused,
   'member_limit' => l.billingMemberLimit,
   'sync_unavailable' => l.syncFailureUnavailable,

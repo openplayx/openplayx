@@ -6196,6 +6196,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateCurrent => 'Vous utilisez la dernière version disponible.';
 
   @override
+  String get updateRequiredTitle => 'Mise à jour requise';
+
+  @override
+  String get updateRequiredSync =>
+      'Mettez à jour OpenPlayX pour reprendre la synchronisation de l’espace.';
+
+  @override
+  String get updateAppleTvInstructions =>
+      'Sur l’Apple TV, ouvrez l’App Store, recherchez OpenPlayX et sélectionnez Mettre à jour.';
+
+  @override
   String get updateCheckFailed =>
       'Je n\'ai pas pu vérifier les mises à jour.Veuillez réessayer.';
 

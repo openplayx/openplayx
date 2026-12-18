@@ -5,6 +5,7 @@ import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
 import 'bootstrap/analytics_bootstrap.dart';
+import 'windows_window_chrome.dart';
 
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
@@ -17,6 +18,8 @@ import '../l10n/app_locale.dart';
 import '../l10n/l10n.dart';
 import '../l10n/shad_localizations_delegate.dart';
 import '../presentation/shell/app_shell.dart';
+import '../data/updates/app_update_service.dart';
+import '../presentation/settings/app_update_widgets.dart';
 import '../presentation/design_system/component_gallery_page.dart';
 import '../presentation/shared/foundations/theme/app_theme.dart';
 import '../presentation/shared/foundations/theme/app_background.dart';
@@ -69,9 +72,13 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
           ],
           builder: (context, child) {
             // All television runners share a design canvas and content gutters.
+            final updates = AppUpdateService.instance;
+            final gated = updates.policy == null
+                ? child!
+                : AppUpdateGate(service: updates, child: child!);
             final content = AppExperience.isTelevision(context)
-                ? TvViewport(child: TvFocusGuard(child: child!))
-                : child!;
+                ? TvViewport(child: TvFocusGuard(child: gated))
+                : gated;
             // Services format messages without a BuildContext.
             setAppStrings(AppLocalizations.of(context));
             return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -93,7 +100,9 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                   child: RemoteSelectAsEnter(
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
-                      child: AnalyticsBootstrap(child: content),
+                      child: AnalyticsBootstrap(
+                        child: WindowsWindowChrome.wrap(content),
+                      ),
                     ),
                   ),
                 ),

@@ -10859,6 +10859,24 @@ abstract class AppLocalizations {
   /// **'You’re using the latest available version.'**
   String get updateCurrent;
 
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Update OpenPlayX to resume Space sync.'**
+  String get updateRequiredSync;
+
+  /// No description provided for @updateAppleTvInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple TV, open the App Store, search for OpenPlayX, and select Update.'**
+  String get updateAppleTvInstructions;
+
   /// No description provided for @updateCheckFailed.
   ///
   /// In en, this message translates to:

@@ -1961,6 +1961,9 @@
   "updateLater": "稍後",
   "updateIgnore": "忽略此版本",
   "updateCurrent": "目前已是最新可用版本。",
+  "updateRequiredTitle": "需要更新",
+  "updateRequiredSync": "更新 OpenPlayX 後才能繼續同步空間。",
+  "updateAppleTvInstructions": "在 Apple TV 上開啟 App Store，搜尋 OpenPlayX，然後選取「更新」。",
   "updateCheckFailed": "檢查更新失敗，請重試。",
   "updateOpenFailed": "無法開啟更新頁面。",
   "@updateAvailable": {

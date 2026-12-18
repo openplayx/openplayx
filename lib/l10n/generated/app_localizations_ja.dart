@@ -5784,6 +5784,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateCurrent => '利用可能な最新バージョンを使用しています。';
 
   @override
+  String get updateRequiredTitle => 'アップデートが必要です';
+
+  @override
+  String get updateRequiredSync => 'スペースの同期を再開するには、OpenPlayX をアップデートしてください。';
+
+  @override
+  String get updateAppleTvInstructions =>
+      'Apple TV で App Store を開き、OpenPlayX を検索して「アップデート」を選択してください。';
+
+  @override
   String get updateCheckFailed => '更新は確認できませんでしたので、もう一度お試しください。';
 
   @override

@@ -6068,6 +6068,17 @@ class AppLocalizationsHi extends AppLocalizations {
       'आप सबसे नवीनतम उपलब्ध संस्करण का उपयोग कर रहे हैं।';
 
   @override
+  String get updateRequiredTitle => 'अपडेट ज़रूरी है';
+
+  @override
+  String get updateRequiredSync =>
+      'स्पेस सिंक फिर से शुरू करने के लिए OpenPlayX अपडेट करें।';
+
+  @override
+  String get updateAppleTvInstructions =>
+      'Apple TV पर App Store खोलें, OpenPlayX खोजें और अपडेट चुनें।';
+
+  @override
   String get updateCheckFailed =>
       'अद्यतनों की जांच नहीं कर पाई. कृपया फिर से कोशिश करें.';
 

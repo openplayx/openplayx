@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:openplayx/data/updates/app_update_installation.dart';
+import 'package:openplayx/data/updates/app_update_policy.dart';
 import 'package:openplayx/data/updates/app_update_service.dart';
 import 'package:openplayx/presentation/settings/app_update_widgets.dart';
 
@@ -59,6 +61,52 @@ void main() {
     });
     await tester.pumpAndSettle();
   }
+
+  testWidgets('app scope gates navigation and a sync-only policy restores it', (
+    tester,
+  ) async {
+    var scope = 'app';
+    final policy = AppUpdatePolicyService(
+      installation: () async => const AppUpdateInstallation('tvos', 10),
+      cache: () async => File('${directory.path}/policy.json'),
+      fetch: (_) async => http.Response(
+        jsonEncode({
+          'channel': 'tvos',
+          'latestBuild': 12,
+          'minSupportedBuild': 11,
+          'latestVersion': '1.2.3',
+          'scope': scope,
+          'updateUrl': 'https://apps.apple.com/app/openplayx/id6844934668',
+        }),
+        200,
+      ),
+    );
+    final gatedService = AppUpdateService(
+      policy: policy,
+      platform: 'tvos',
+      stateFile: () async => File('${directory.path}/gate-state.json'),
+    );
+    await tester.runAsync(() => gatedService.check());
+    await tester.pumpWidget(
+      TestApp(
+        home: AppUpdateGate(
+          service: gatedService,
+          child: const Text('Local playback'),
+        ),
+      ),
+    );
+    expect(find.text('需要更新'), findsOneWidget);
+    expect(find.textContaining('在 Apple TV 上打开 App Store'), findsOneWidget);
+    expect(find.text('Local playback'), findsNothing);
+    scope = 'sync';
+    await tester.runAsync(() => policy.refresh(manual: true));
+    await tester.pumpAndSettle();
+    expect(find.text('需要更新'), findsNothing);
+    expect(find.text('Local playback'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    gatedService.dispose();
+    policy.dispose();
+  });
 
   testWidgets('manual checks show newer, current and failed results', (
     tester,

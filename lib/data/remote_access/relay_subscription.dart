@@ -5,11 +5,13 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:crypto/crypto.dart' show sha256;
 
 import '../configuration/configuration_database.dart';
 import '../configuration/server_environment.dart';
 import '../sync/sync_routes.dart';
+import '../updates/app_update_installation.dart';
 
 import 'package:sqlite3/sqlite3.dart';
 
@@ -162,6 +164,11 @@ class RelaySubscription {
       ..followRedirects = false;
     request.headers['Accept'] = 'application/json';
     if (headers != null) request.headers.addAll(headers);
+    if (kReleaseMode &&
+        (path.startsWith('/v1/data/') || path.startsWith('/v1/spaces/'))) {
+      final installed = await AppUpdateInstallation.installed();
+      if (installed != null) request.headers.addAll(installed.headers);
+    }
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';

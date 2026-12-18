@@ -17,6 +17,7 @@ import 'sync_store.dart';
 import 'sync_routes.dart';
 import 'sync_space_identity.dart';
 import '../configuration/configuration_database.dart';
+import '../updates/app_update_installation.dart';
 
 part 'sync_local_data.dart';
 part 'sync_data_upload.dart';
@@ -2763,6 +2764,9 @@ class AccountSyncService extends ChangeNotifier {
     });
     try {
       return await _beginPlayback(local, localSession, deadline);
+    } on RelayApiException catch (e) {
+      if (e.code != 'app_update_required') rethrow;
+      return null;
     } finally {
       deadline.close();
       if (store.get(owner, 'opening_playback', local)?['local_session'] ==
@@ -3351,7 +3355,7 @@ class AccountSyncService extends ChangeNotifier {
       store.remove(owner, 'operation', key);
       return result;
     } on RelayApiException catch (e) {
-      if (e.status < 500 && e.status != 429) {
+      if (e.status < 500 && e.status != 429 && e.code != 'app_update_required') {
         store.remove(owner, 'operation', key);
       }
       rethrow;

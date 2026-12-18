@@ -5652,6 +5652,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateCurrent => '当前已是最新可用版本。';
 
   @override
+  String get updateRequiredTitle => '需要更新';
+
+  @override
+  String get updateRequiredSync => '更新 OpenPlayX 后才能继续同步空间。';
+
+  @override
+  String get updateAppleTvInstructions =>
+      '在 Apple TV 上打开 App Store，搜索 OpenPlayX，然后选择「更新」。';
+
+  @override
   String get updateCheckFailed => '检查更新失败，请重试。';
 
   @override
@@ -13334,6 +13344,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get updateCurrent => '当前已是最新可用版本。';
+
+  @override
+  String get updateRequiredTitle => '需要更新';
+
+  @override
+  String get updateRequiredSync => '更新 OpenPlayX 后才能继续同步空间。';
+
+  @override
+  String get updateAppleTvInstructions =>
+      '在 Apple TV 上打开 App Store，搜索 OpenPlayX，然后选择「更新」。';
 
   @override
   String get updateCheckFailed => '检查更新失败，请重试。';
@@ -21019,6 +21039,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get updateCurrent => '目前已是最新可用版本。';
+
+  @override
+  String get updateRequiredTitle => '需要更新';
+
+  @override
+  String get updateRequiredSync => '更新 OpenPlayX 後才能繼續同步空間。';
+
+  @override
+  String get updateAppleTvInstructions =>
+      '在 Apple TV 上開啟 App Store，搜尋 OpenPlayX，然後選取「更新」。';
 
   @override
   String get updateCheckFailed => '檢查更新失敗，請重試。';

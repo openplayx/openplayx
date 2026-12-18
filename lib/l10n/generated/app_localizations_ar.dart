@@ -6032,6 +6032,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateCurrent => 'أنت تستخدم أحدث نسخة متاحة.';
 
   @override
+  String get updateRequiredTitle => 'التحديث مطلوب';
+
+  @override
+  String get updateRequiredSync => 'حدّث OpenPlayX لاستئناف مزامنة المساحة.';
+
+  @override
+  String get updateAppleTvInstructions =>
+      'على Apple TV، افتح App Store وابحث عن OpenPlayX ثم اختر تحديث.';
+
+  @override
   String get updateCheckFailed =>
       'لا يمكنك التحقق من التحديثات.محاولة مرة أخرى.';
 

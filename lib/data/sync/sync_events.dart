@@ -56,7 +56,11 @@ extension _SpaceEvents on AccountSyncService {
       final owner = accountId;
       if (owner == null) return;
       final channel = await account.eventChannel(owner);
+      final installed = kReleaseMode
+          ? await AppUpdateInstallation.installed()
+          : null;
       socket = await eventSocket(channel.url, {
+        ...?installed?.headers,
         'Authorization': 'Bearer ${channel.token}',
       });
       if (_closed || !_foreground || !enabled || owner != accountId) {

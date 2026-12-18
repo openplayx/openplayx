@@ -2713,6 +2713,9 @@
   "updateLater": "Later",
   "updateIgnore": "Ignore this version",
   "updateCurrent": "You’re using the latest available version.",
+  "updateRequiredTitle": "Update required",
+  "updateRequiredSync": "Update OpenPlayX to resume Space sync.",
+  "updateAppleTvInstructions": "On Apple TV, open the App Store, search for OpenPlayX, and select Update.",
   "updateCheckFailed": "Could not check for updates. Please try again.",
   "updateOpenFailed": "Could not open the update page.",
   "@updateAvailable": {

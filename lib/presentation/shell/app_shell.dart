@@ -169,7 +169,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
     unawaited(_sources.warmUp());
-    unawaited(AppUpdateService.instance.check());
+    if (AppUpdateService.instance.policy == null) {
+      unawaited(AppUpdateService.instance.check());
+    }
   }
 
   @override
@@ -179,7 +181,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       // Sockets were likely dropped in the background: prepare the Relay
       // connections again before the user picks something to play.
       unawaited(_sources.warmUp());
-      unawaited(AppUpdateService.instance.check());
+      if (AppUpdateService.instance.policy == null) {
+        unawaited(AppUpdateService.instance.check());
+      }
       unawaited(_library?.space.refresh());
     } else if (state == AppLifecycleState.paused) {
       unawaited(_sources.coolDown());

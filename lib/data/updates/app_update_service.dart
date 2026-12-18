@@ -5,14 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/app_platform.dart';
 import '../storage/app_directories.dart';
+import 'app_update_policy.dart';
 
 enum UpdateCheckResult { available, current, failed, skipped }
 
 class AppRelease {
-  const AppRelease(this.tag, this.url);
+  const AppRelease(this.tag, this.url, {this.build});
   final String tag;
   final Uri url;
+  final int? build;
+  String get key => build == null ? tag : '$tag+$build';
 }
 
 /// Device-local update preferences; never part of account synchronization.
@@ -23,13 +27,17 @@ class AppUpdateService extends ChangeNotifier {
     Future<File> Function()? stateFile,
     String? platform,
     DateTime Function()? now,
+    this.policy,
   }) : _fetch = fetch ?? _get,
        _currentVersion = currentVersion ?? _installedVersion,
        _stateFile = stateFile ?? _defaultStateFile,
-       _platform = platform ?? Platform.operatingSystem,
+       _platform = platform ?? AppPlatform.operatingSystem,
        _now = now ?? DateTime.now;
 
-  static final instance = AppUpdateService();
+  static final instance = AppUpdateService(
+    policy: kReleaseMode ? AppUpdatePolicyService() : null,
+  );
+  final AppUpdatePolicyService? policy;
   static final manifestUrl = Uri.https('openplayx.com', '/release.json');
   static final downloadPageUrl = Uri.https('openplayx.com', '/download/');
   final Future<http.Response> Function(Uri) _fetch;
@@ -49,8 +57,8 @@ class AppUpdateService extends ChangeNotifier {
   AppRelease? get available => _release;
   AppRelease? get reminder {
     final release = _release;
-    if (release == null || release.tag == _ignored) return null;
-    if (_presentedTag == release.tag) return release;
+    if (release == null || release.key == _ignored) return null;
+    if (_presentedTag == release.key) return release;
     final baseline = _remindedAt ?? _firstSeenAt;
     if (baseline == null) return null;
     final interval = Duration(days: _remindedAt == null ? 3 : 7);
@@ -78,15 +86,20 @@ class AppUpdateService extends ChangeNotifier {
       final tag = data['releaseTag'] as String?;
       if (data['platform'] == _platform &&
           tag != null &&
-          RegExp(r'^v\d+\.\d+\.\d+$').hasMatch(tag) &&
-          isNewerRelease(tag, await _currentVersion())) {
+          RegExp(r'^v\d+\.\d+\.\d+$').hasMatch(tag)) {
         _firstSeenAt =
             DateTime.tryParse(data['firstSeenAt'] as String? ?? '') ?? _now();
         _remindedAt = DateTime.tryParse(data['remindedAt'] as String? ?? '');
-        _release = AppRelease(
-          tag,
-          downloadPageUrl,
-        );
+        final build = data['releaseBuild'] as int?;
+        final cachedPolicy = policy?.current;
+        if (build == null && isNewerRelease(tag, await _currentVersion())) {
+          _release = AppRelease(tag, downloadPageUrl);
+        } else if (build != null &&
+            cachedPolicy?.latestBuild == build &&
+            cachedPolicy!.latestVersion == tag.substring(1) &&
+            policy!.installed!.build < build) {
+          _release = AppRelease(tag, cachedPolicy.updateUrl, build: build);
+        }
       }
     } catch (_) {
       // Missing or unreadable preferences must not prevent a version check.
@@ -103,6 +116,7 @@ class AppUpdateService extends ChangeNotifier {
           'firstSeenAt': _firstSeenAt?.toUtc().toIso8601String(),
           'remindedAt': _remindedAt?.toUtc().toIso8601String(),
           'releaseTag': _release?.tag,
+          'releaseBuild': _release?.build,
           'platform': _platform,
           'checkedAt': _checkedAt?.toUtc().toIso8601String(),
         }),
@@ -125,7 +139,34 @@ class AppUpdateService extends ChangeNotifier {
   }
 
   Future<UpdateCheckResult> _check(bool manual) async {
+    final policyService = policy;
+    final policyOk = await policyService?.refresh(manual: manual);
     await (_loading ??= _load());
+    final updatePolicy = policyService?.current;
+    if (updatePolicy != null && updatePolicy.latestBuild > 0) {
+      final release = policyService!.installed!.build < updatePolicy.latestBuild
+          ? AppRelease(
+              'v${updatePolicy.latestVersion}',
+              updatePolicy.updateUrl,
+              build: updatePolicy.latestBuild,
+            )
+          : null;
+      await _setRelease(release);
+      return release == null
+          ? UpdateCheckResult.current
+          : UpdateCheckResult.available;
+    }
+    if (_release?.build != null) await _setRelease(null);
+    final channel = policyService?.installed?.channel;
+    if (channel == 'google-play' ||
+        channel == 'google-play-tv' ||
+        channel == 'ios-app-store' ||
+        channel == 'mac-app-store' ||
+        channel == 'tvos') {
+      return policyOk == true
+          ? UpdateCheckResult.current
+          : UpdateCheckResult.failed;
+    }
     final elapsed = _checkedAt == null ? null : _now().difference(_checkedAt!);
     if (!manual &&
         elapsed != null &&
@@ -149,22 +190,18 @@ class AppUpdateService extends ChangeNotifier {
           'https://github.com/openplayx/openplayx/releases/tag/$tag') {
         throw const FormatException('Invalid release URL');
       }
-      final platforms = _platform == 'android'
-          ? const ['android', 'android-tv']
+      final platforms = channel == 'android-tv'
+          ? const ['android-tv']
           : [_platform];
       final supported = (data['assets'] as List).any(
         (asset) => asset is Map && platforms.contains(asset['platform']),
       );
       final newer = isNewerRelease(tag, await _currentVersion());
-      final nextRelease = supported && newer ? AppRelease(tag, downloadPageUrl) : null;
-      if (nextRelease?.tag != _release?.tag) {
-        _firstSeenAt = nextRelease == null ? null : _now();
-        _remindedAt = null;
-        _presentedTag = null;
-      }
-      _release = nextRelease;
+      final nextRelease = supported && newer
+          ? AppRelease(tag, downloadPageUrl)
+          : null;
       _checkedAt = _now();
-      await _save();
+      await _setRelease(nextRelease, saveCheckTime: true);
       return _release == null
           ? UpdateCheckResult.current
           : UpdateCheckResult.available;
@@ -173,11 +210,25 @@ class AppUpdateService extends ChangeNotifier {
     }
   }
 
+  Future<void> _setRelease(
+    AppRelease? release, {
+    bool saveCheckTime = false,
+  }) async {
+    final changed = release?.key != _release?.key;
+    if (changed) {
+      _firstSeenAt = release == null ? null : _now();
+      _remindedAt = null;
+      _presentedTag = null;
+    }
+    _release = release;
+    if (changed || saveCheckTime) await _save();
+  }
+
   /// Called only after the automatic banner is actually visible on the home page.
-  Future<void> markReminded(String tag) async {
-    if (reminder?.tag != tag || _presentedTag == tag) return;
+  Future<void> markReminded(String key) async {
+    if (reminder?.key != key || _presentedTag == key) return;
     _remindedAt = _now();
-    _presentedTag = tag;
+    _presentedTag = key;
     notifyListeners();
     await _save();
   }
@@ -188,7 +239,7 @@ class AppUpdateService extends ChangeNotifier {
   }
 
   Future<void> ignore() async {
-    _ignored = _release?.tag;
+    _ignored = _release?.key;
     notifyListeners();
     await _save();
   }

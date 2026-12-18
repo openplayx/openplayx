@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/updates/app_update_installation.dart';
 import '../../platform/experience/device_experience.dart';
 import '../../platform/input/tvos_remote_input.dart';
 import '../../presentation/shared/adaptive/app_experience.dart';
@@ -9,6 +10,7 @@ import '../../presentation/shared/adaptive/app_experience.dart';
 Future<void> initializeAppExperience() async {
   final television = await const DeviceExperience().isTelevision();
   AppExperience.configure(television: television);
+  AppUpdateInstallation.configure(television: television);
   await initializeTvosRemoteInput();
   if (television && defaultTargetPlatform == TargetPlatform.iOS) {
     ignoreNativeScrollPositions(PlatformDispatcher.instance);

@@ -19,7 +19,8 @@ esac
 rm -rf build/tvos
 bash tool/prepare_tvos_licenses.sh
 "$tvos_bin" build tvos --release --no-codesign -t lib/main.dart \
-  --build-name="$version" --build-number="$number"
+  --build-name="$version" --build-number="$number" \
+  --dart-define="OPENPLAYX_RELEASE_BUILD=$number"
 app="build/tvos/Release-appletvos/Runner.app"
 python3 tool/check_model_assets.py "$app"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist" | grep -qx AppleTVOS
