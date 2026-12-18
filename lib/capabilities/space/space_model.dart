@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/analytics/analytics_service.dart';
 import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/sync/sync_space_identity.dart';
@@ -400,6 +401,7 @@ class SpaceModel extends ChangeNotifier {
       unawaited(refresh());
     } else {
       _service.startJoinedSpace();
+      unawaited(AnalyticsService.instance.capture('space_pairing_completed'));
     }
     return true;
   }
@@ -465,6 +467,9 @@ class SpaceModel extends ChangeNotifier {
       approve: true,
       keyEnvelope: approval._envelope,
     );
+    if (!approval.keyRequest) {
+      unawaited(AnalyticsService.instance.capture('connector_binding_approved'));
+    }
   }
 
   @override

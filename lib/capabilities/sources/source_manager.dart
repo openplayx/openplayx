@@ -539,6 +539,14 @@ class SourceManager {
     );
     onLocalEdit?.call(clockId, occurredAt);
     await _retire(saved.id);
+    if (saved.revision == 1) {
+      unawaited(
+        AnalyticsService.instance.capture('source_added', {
+          'source_type': saved.kind.name,
+          'connector_source': saved.remote?.connectorId != null,
+        }),
+      );
+    }
   }
 
   Future<void> setEnabled(String id, bool enabled) async {

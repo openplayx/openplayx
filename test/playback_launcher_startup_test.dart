@@ -3,11 +3,13 @@ import 'package:openplayx/capabilities/playback/playback_launcher.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/core/diagnostics/playback_startup.dart';
+import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 
 class Sources extends SourceManager {
   void Function()? resolving;
   bool fail = false;
+  SourceRemote? remote;
   int releases = 0;
   PlaybackStartup? received;
   @override
@@ -19,6 +21,7 @@ class Sources extends SourceManager {
       kind: SourceKind.smb,
       name: 'Private NAS',
       address: 'smb://secret/private',
+      remote: remote,
     ),
   ];
   @override
@@ -53,6 +56,7 @@ void main() {
     expect(selection!.stream.startup, same(startup));
     expect(startup.properties['resolve_ms'], 4000);
     expect(startup.properties['source_type'], 'smb');
+    expect(startup.properties['connector_source'], false);
     expect(startup.properties['route'], 'direct');
     await selection.stream.release();
     await selection.stream.release();
@@ -62,6 +66,26 @@ void main() {
       events.map((e) => e.$2.toString()).join(),
       isNot(contains('private.mp4')),
     );
+    await sources.dispose();
+  });
+
+  test('successful playback preserves the Connector source classification', () async {
+    final events = <(String, Map<String, Object>)>[];
+    final sources = Sources()
+      ..remote = const SourceRemote(
+        proxy: 'private-proxy',
+        connectorId: 'private-connector',
+      );
+    final startup = PlaybackStartup(emit: (e, p) => events.add((e, p)));
+    final selection = await PlaybackLauncher(
+      sources,
+      startupFactory: () => startup,
+    ).select(const ResourceRef('source', '/private.mp4'), 'Private title');
+    startup.presented('displayed_frame');
+    final started = events.singleWhere((event) => event.$1 == 'playback_started');
+    expect(started.$2['connector_source'], true);
+    expect(started.$2.toString(), isNot(contains('private-')));
+    await selection!.stream.release();
     await sources.dispose();
   });
 

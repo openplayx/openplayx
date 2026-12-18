@@ -41,6 +41,9 @@ class AnalyticsService with WidgetsBindingObserver {
     r'$screen',
     r'$exception',
     'source_connection_completed',
+    'source_added',
+    'space_pairing_completed',
+    'connector_binding_approved',
     'library_scan_completed',
     'playback_requested',
     'playback_started',
@@ -128,7 +131,12 @@ class AnalyticsService with WidgetsBindingObserver {
   };
   static bool _safeValue(String key, Object value) =>
       values[key]?.contains(value) == true ||
-      ({'success', 'completed'}.contains(key) && value is bool) ||
+      ({
+            'success',
+            'completed',
+            'connector_source',
+          }.contains(key) &&
+          value is bool) ||
       (numericKeys.contains(key) &&
           value is num &&
           value.isFinite &&

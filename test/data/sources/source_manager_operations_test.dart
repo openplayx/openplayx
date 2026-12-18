@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
@@ -375,5 +376,26 @@ void main() {
       expect((provider as Plugin).manifest.id, 'source.${kind.name}');
       await (provider as Plugin).dispose();
     }
+  });
+  test('only a newly persisted source emits source_added', () async {
+    final events = <(String, Map<String, Object>)>[];
+    AnalyticsService.instance.forwardTo((event, properties) async {
+      events.add((event, properties));
+    });
+    final source = SourceConfig(
+      id: 'extra',
+      kind: SourceKind.local,
+      name: 'Private name',
+      address: root.path,
+    );
+    await manager.save(source, '');
+    final saved = manager.configs.singleWhere((c) => c.id == source.id);
+    await manager.save(saved.copyWith(name: 'Renamed'), '');
+    await expectLater(manager.save(source, ''), throwsA(isA<PluginException>()));
+    expect(events.single.$1, 'source_added');
+    expect(events.single.$2, {
+      'source_type': 'local',
+      'connector_source': false,
+    });
   });
 }

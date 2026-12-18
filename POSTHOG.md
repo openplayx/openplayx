@@ -20,3 +20,5 @@ macOS debug 构建和原生真实上报已验证；其他平台的 SDK 及多窗
 运维、后台看板和采集说明见兄弟仓库 `build/docs/posthog.md`；完整设计见 `design/engineering/posthog_growth_analytics.md`。
 
 2026-12-05：新增支付埋点 `pricing_viewed`、`plan_selected`、`checkout_failed`、`checkout_cancelled`。仅允许有限枚举 provider/plan_id；购买意向可携带匿名 SDK UUID 与统计环境，让服务端验单后的成交连接到本安装的漏斗，不上传账号/Space/邮箱。统计未初始化或读取身份失败仍可正常购买。成交由 API 服务端记录，客户端商店回调和 Stripe 返回页不直接报告成交。完整部署及计数边界见 `../build/docs/posthog.md` 的支付转化漏斗章节。
+
+2026-12-19：`source_added` 在新来源保存成功后记录，来源编辑和连接测试使用各自的流程。Space 配对在加入设备完成后记录 `space_pairing_completed`，管理员批准 Connector 绑定后记录 `connector_binding_approved`。`source_added` 与 `playback_started` 可按布尔属性 `connector_source` 筛选 Connector 来源及其成功起播，现有 `route` 可进一步区分直连和 Relay。

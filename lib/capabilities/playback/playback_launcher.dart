@@ -62,6 +62,7 @@ class PlaybackLauncher {
         'source_type': ref.instanceId == '@local'
             ? 'local'
             : config?.kind.name ?? 'unknown',
+        'connector_source': config?.remote?.connectorId != null,
       });
       final stream = await open(ref, startup: startup);
       stream.startup = startup;
@@ -71,6 +72,7 @@ class PlaybackLauncher {
         'source_type': ref.instanceId == '@local'
             ? 'local'
             : config?.kind.name ?? 'unknown',
+        'connector_source': config?.remote?.connectorId != null,
       });
       final route = RemoteTransport.selectedPaths[ref.instanceId];
       startup.context({
