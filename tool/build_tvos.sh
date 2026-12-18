@@ -5,8 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tvos_bin="${FLUTTER_TVOS_BIN:-flutter-tvos}"
 version="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
-number="$(sed -n 's/^version: .*+\(.*\)/\1/p' pubspec.yaml)"
-number="${OPX_BUILD_NUMBER:-$number}"
+release_build="$(sed -n 's/^version: .*+\(.*\)/\1/p' pubspec.yaml)"
+[[ "$release_build" =~ ^[1-9][0-9]*$ ]] || { echo 'No valid release build number in pubspec.yaml' >&2; exit 2; }
+number="${OPX_BUILD_NUMBER:-$release_build}"
 revision="$(git rev-parse --short=10 HEAD)"
 output="${OPX_DIST_DIR:-$PWD/build/tvos-artifacts}"
 mkdir -p "$output"
@@ -20,7 +21,7 @@ rm -rf build/tvos
 bash tool/prepare_tvos_licenses.sh
 "$tvos_bin" build tvos --release --no-codesign -t lib/main.dart \
   --build-name="$version" --build-number="$number" \
-  --dart-define="OPENPLAYX_RELEASE_BUILD=$number"
+  --dart-define="OPENPLAYX_RELEASE_BUILD=$release_build"
 app="build/tvos/Release-appletvos/Runner.app"
 python3 tool/check_model_assets.py "$app"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist" | grep -qx AppleTVOS
