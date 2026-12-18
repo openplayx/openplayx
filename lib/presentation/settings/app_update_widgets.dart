@@ -19,8 +19,9 @@ Future<void> _openRelease(BuildContext context, AppRelease release) async {
         query: release.url.query,
       );
       try {
-        if (await launchUrl(store, mode: LaunchMode.externalApplication))
+        if (await launchUrl(store, mode: LaunchMode.externalApplication)) {
           return;
+        }
       } catch (_) {
         // Fall back to the official Play web listing if the store is unavailable.
       }
