@@ -928,7 +928,7 @@ packages:
   media_kit_video:
     dependency: transitive
     description:
-      path: "../package-media/forks/media_kit_video"
+      path: "../package-media-kit-video"
       relative: true
     source: path
     version: "2.0.1"

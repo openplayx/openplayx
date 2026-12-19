@@ -43,11 +43,18 @@ jobs:
           path: ffmpeg-package
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
-      - name: Checkout package-media
+      - name: Checkout package-media-kit
         uses: actions/checkout@v4
         with:
-          repository: openplayx/package-media
+          repository: openplayx/package-media-kit
           path: package-media
+          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+
+      - name: Checkout package-media-kit-video
+        uses: actions/checkout@v4
+        with:
+          repository: openplayx/package-media-kit-video
+          path: package-media-kit-video
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-whisper

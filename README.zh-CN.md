@@ -77,7 +77,7 @@
 
 完整后缀、字幕类别、扫描行为及平台限制见[格式与编码兼容指南](https://openplayx.com/docs/zh/playback/formats/)。支持封装不代表每种编码组合都能播放；已知缺口包括 AC-4、MPEG-H、IAMF 呈现、VIV/DVF/MSV 及特定 RealAudio 样本。不能据此推断原生 HDR 显示、流畅 8K、DRM 解密或音频透传；浏览器／电视局域网播放使用客户端自己的解码器。
 
-共享的 [414 项格式回归基线](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json)记录各平台预期与已知例外，不等于所有设备均已认证。
+共享的 [414 项格式回归基线](https://github.com/openplayx/package-media-kit/blob/main/formats/material-tests.json)记录各平台预期与已知例外，不等于所有设备均已认证。
 
 ## 播放与字幕
 
@@ -137,7 +137,8 @@ MCP 下载完成后，助手可调用 `external_file_save_to_source(service_id, 
 ```sh
 git clone https://github.com/openplayx/openplayx.git
 git clone https://github.com/openplayx/package-libvlc.git
-git clone https://github.com/openplayx/package-media.git
+git clone git@github.com:openplayx/package-media-kit.git package-media
+git clone git@github.com:openplayx/package-media-kit-video.git
 git clone https://github.com/openplayx/package-whisper.git
 git clone https://github.com/openplayx/package-ffmpeg.git ffmpeg-package
 git clone git@github.com:openplayx/package-recognition.git
@@ -160,7 +161,7 @@ flutter test
 
 见[单元/Widget 测试](test/README.md)、[原生集成测试](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[性能测试](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[测试服务准备](tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
 
-`lib/presentation/` 集中页面与公共 UI，`capabilities/` 提供业务能力，`platform/` 封装系统适配，`app/` 负责应用组装。详见[代码目录说明](docs/code_structure.md)，其中列出迁移对应及后续待拆分的组装边界；`test/architecture_test.dart` 检查依赖关系。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)，libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
+`lib/presentation/` 集中页面与公共 UI，`capabilities/` 提供业务能力，`platform/` 封装系统适配，`app/` 负责应用组装。详见[代码目录说明](docs/code_structure.md)，其中列出迁移对应及后续待拆分的组装边界；`test/architecture_test.dart` 检查依赖关系。播放引擎及路由位于 [package-media-kit](https://github.com/openplayx/package-media-kit)（`media_kit_video` 分支位于 [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)），libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
 
 使用设置见[公开用户指南](https://openplayx.com/docs/zh/)，实现说明见[仓库文档索引](docs/README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
 
