@@ -33,6 +33,10 @@ import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
 import '../shared/adaptations/tv/tv_page_top.dart';
 
+const _hideRecentlyAdded = bool.fromEnvironment(
+  'OPENPLAYX_HIDE_RECENTLY_ADDED',
+);
+
 /// A header button of the phone/desktop home ("添加视频").
 class HomeHeaderAction {
   const HomeHeaderAction({
@@ -315,7 +319,8 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         _shelves.continueWatching,
         (limit) => service.continueWatching(limit: limit),
       ),
-      _posterShelf(l.recentlyAdded, null, _shelves.recentlyAdded),
+      if (!_hideRecentlyAdded)
+        _posterShelf(l.recentlyAdded, null, _shelves.recentlyAdded),
       _posterShelf(l.movie, 'movie', _shelves.movies),
       _posterShelf(l.tvShows, 'series', _shelves.series),
     ];

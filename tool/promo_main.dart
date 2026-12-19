@@ -56,13 +56,24 @@ Future<void> _run() async {
     'OPX_PROMO_HERO',
     defaultValue: 'shawshank',
   );
+  const featuredCsv = String.fromEnvironment(
+    'OPX_PROMO_FEATURED',
+    defaultValue: '',
+  );
+  final featuredOrder = featuredCsv
+      .split(',')
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
+  final dataLocale = (locale == 'zh' || locale == 'zh-Hant') ? 'zh' : 'en';
+  final useStaticBackdrop = featuredOrder.isEmpty;
   final backdropName = hero == 'forrest-gump'
       ? 'forrest-gump-backdrop.jpg'
       : 'shawshank-backdrop-rain.jpg';
   final backdropId = 'promo:$hero:backdrop';
   final client = HttpClient()..maxConnectionsPerHost = 1;
   final response = await (await client.getUrl(
-    Uri.parse('$origin/$locale.json'),
+    Uri.parse('$origin/$dataLocale.json'),
   )).close();
   if (response.statusCode != 200) {
     throw StateError('Promo data HTTP ${response.statusCode}');
@@ -73,9 +84,12 @@ Future<void> _run() async {
   final movies = document['movies'] as List;
   if (movies.length != 250) throw StateError('Expected 250 movies');
   final featured = movies.cast<Map<String, dynamic>>().firstWhere(
-    (row) => hero == 'forrest-gump'
-        ? row['id'] == (locale == 'zh' ? '1292720' : 'tt0109830')
+    (row) => featuredOrder.isNotEmpty
+        ? row['id'] == featuredOrder.first
+        : hero == 'forrest-gump'
+        ? row['id'] == (dataLocale == 'zh' ? '1292720' : 'tt0109830')
         : row['rank'] == 1,
+    orElse: () => movies.first as Map<String, dynamic>,
   );
   final featuredId = featured['id'];
   final library = LibraryService(
@@ -107,42 +121,55 @@ Future<void> _run() async {
       ArtworkDescriptor(
         id: 'promo:$locale:${row['id']}',
         type: 'poster',
-        remote: Uri.parse('$origin/posters/$locale-${row['id']}.jpg'),
+        remote: Uri.parse('$origin/posters/$dataLocale-${row['id']}.jpg'),
       ),
     );
   }
-  await precache(
-    ArtworkDescriptor(
-      id: backdropId,
-      type: 'backdrop',
-      remote: Uri.parse('$origin/$backdropName'),
-    ),
-  );
+  if (useStaticBackdrop) {
+    await precache(
+      ArtworkDescriptor(
+        id: backdropId,
+        type: 'backdrop',
+        remote: Uri.parse('$origin/$backdropName'),
+      ),
+    );
+  }
+  final appLanguage = switch (locale) {
+    'zh' => 'zh-Hans',
+    'zh-Hant' => 'zh-Hant',
+    _ => locale,
+  };
+  final metadataLanguage = switch (locale) {
+    'zh' => 'zh-CN',
+    'zh-Hant' => 'zh-TW',
+    _ => locale,
+  };
   library.transaction(() {
     for (final raw in movies) {
       final row = raw as Map<String, dynamic>;
       final id = 'promo:$locale:${row['id']}';
       library.db.execute('INSERT INTO media VALUES (?,?)', [id, row['title']]);
-      library.db.execute('INSERT INTO memberships VALUES (?,?)', [
-        id,
-        row['id'] == featuredId
-            ? 2000000000000
-            : 2000000000000 - (row['rank'] as int) * 1000,
-      ]);
+      final featuredIndex = featuredOrder.indexOf(row['id'] as String);
+      final addedAt = featuredIndex >= 0
+          ? 2000001000000 - featuredIndex * 1000
+          : row['id'] == featuredId
+          ? 2000000000000
+          : 2000000000000 - (row['rank'] as int) * 1000;
+      library.db.execute('INSERT INTO memberships VALUES (?,?)', [id, addedAt]);
       final record = MetadataRecord(
         ref: MetadataRef(
-          locale == 'zh' ? 'douban' : 'imdb',
+          dataLocale == 'zh' ? 'douban' : 'imdb',
           MediaKind.movie,
           row['id'] as String,
         ),
-        language: locale == 'zh' ? 'zh-CN' : 'en',
+        language: metadataLanguage,
         fields: {
           'kind': 'movie',
           'title': row['title'],
           'year': row['year'],
           'overview': row['overview'],
           'ratings': {
-            locale == 'zh' ? 'douban' : 'imdb': {
+            dataLocale == 'zh' ? 'douban' : 'imdb': {
               'value': row['rating'],
               'max': 10,
             },
@@ -152,9 +179,9 @@ Future<void> _run() async {
           ArtworkDescriptor(
             id: id,
             type: 'poster',
-            remote: Uri.parse('$origin/posters/$locale-${row['id']}.jpg'),
+            remote: Uri.parse('$origin/posters/$dataLocale-${row['id']}.jpg'),
           ),
-          if (row['id'] == featuredId)
+          if (useStaticBackdrop && row['id'] == featuredId)
             ArtworkDescriptor(
               id: backdropId,
               type: 'backdrop',
@@ -175,7 +202,7 @@ Future<void> _run() async {
       );
     }
   });
-  final appearance = _PromoAppearance(locale == 'zh' ? 'zh-Hans' : 'en');
+  final appearance = _PromoAppearance(appLanguage);
   final boundary = GlobalKey();
   runApp(
     RepaintBoundary(
@@ -187,8 +214,13 @@ Future<void> _run() async {
     ),
   );
   // Let AppShell initialize and native/layout transitions finish before capture.
-  await Future<void>.delayed(const Duration(seconds: 12));
-  await WidgetsBinding.instance.endOfFrame;
+  const delaySeconds = int.fromEnvironment('OPX_PROMO_DELAY', defaultValue: 18);
+  await Future<void>.delayed(Duration(seconds: delaySeconds));
+  WidgetsBinding.instance.scheduleFrame();
+  await WidgetsBinding.instance.endOfFrame.timeout(
+    const Duration(seconds: 5),
+    onTimeout: () {},
+  );
   final render =
       boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final image = await render.toImage(pixelRatio: 2);
