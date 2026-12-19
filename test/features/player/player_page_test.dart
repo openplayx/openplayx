@@ -7,7 +7,9 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/data/remote_access/remote_transport.dart';
+import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/player_prefs.dart';
 import 'package:openplayx_playback/playback.dart';
 
 class RetrySources extends SourceManager {
@@ -196,7 +198,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('player-diagnose')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('diagnostics-recheck-media')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('diagnostics-recheck-media')),
+        findsOneWidget,
+      );
       backend.fail = false;
       final retry = find.text('返回并重试播放');
       await tester.ensureVisible(retry);
@@ -275,11 +280,16 @@ void main() {
     expect(backend.seeks, hasLength(1));
     expect(backend.seeks.single, greaterThan(Duration.zero));
   });
-  Future<void> openPlayer(WidgetTester tester, FakeBackend backend) async {
+  Future<void> openPlayer(
+    WidgetTester tester,
+    FakeBackend backend, {
+    PlayerPrefs prefs = const PlayerPrefs(),
+  }) async {
     await tester.pumpWidget(
       TestApp(
         home: PlayerPage(
           backend: backend,
+          prefs: prefs,
           pickMedia: () async => LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
         ),
       ),
@@ -288,6 +298,75 @@ void main() {
     await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'mobile mute follows backend volume and restores the last level',
+    (tester) async {
+      final backend = FakeBackend();
+      await openPlayer(tester, backend);
+      final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+      PlayerSnapshot atVolume(int volume) => PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        duration: const Duration(minutes: 1),
+        canSeek: true,
+        volume: volume,
+      );
+
+      backend.value = atVolume(37);
+      await tester.pump();
+      await tester.tap(find.byTooltip(l.plMute));
+      await tester.pump();
+      expect(backend.volumes, [0]);
+      // The UI should follow the backend's report, not assume the call applied.
+      expect(find.byTooltip(l.plMute), findsOneWidget);
+      backend.value = atVolume(0);
+      await tester.pump();
+      await tester.tap(find.byTooltip(l.plUnmute));
+      await tester.pump();
+      expect(backend.volumes, [0, 37]);
+      backend.value = atVolume(37);
+      await tester.pump();
+      expect(find.byTooltip(l.plMute), findsOneWidget);
+      expect(find.byTooltip(l.plUnmute), findsNothing);
+      expect(backend.value.status, PlaybackStatus.playing);
+    },
+  );
+
+  testWidgets('cancelled sleep does not pause and a rearmed timer does', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    await openPlayer(
+      tester,
+      backend,
+      prefs: const PlayerPrefs(mobileHideDelay: Duration(hours: 1)),
+    );
+    final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+    Future<void> selectSleep(String choice) async {
+      await tester.tap(find.byTooltip(l.morePlaybackSettings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.plSleepShort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+    }
+
+    await selectSleep(l.plSleepMinutes(15));
+    await tester.pump(const Duration(minutes: 14));
+    await selectSleep(l.plSleepOff);
+    await tester.pump(const Duration(minutes: 2));
+    expect(backend.value.status, PlaybackStatus.playing);
+
+    await selectSleep(l.plSleepMinutes(15));
+    await tester.pump(const Duration(minutes: 14, seconds: 58));
+    expect(backend.value.status, PlaybackStatus.playing);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(backend.value.status, PlaybackStatus.paused);
+    expect(find.text(l.plSleepFinished), findsOneWidget);
+    expect(backend.opened, hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets(
     'skip clamps at both ends and unknown duration disables seeking',

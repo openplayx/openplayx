@@ -131,6 +131,64 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('TV seek previews with arrows, cancels with Back, commits once', (
+    tester,
+  ) async {
+    final backend = ParityBackend();
+    await openTv(tester, backend);
+    backend.emit(30);
+    await tester.pump();
+    final seek = find.byKey(const ValueKey('tv-player-seek'));
+    final progress = find.descendant(
+      of: seek,
+      matching: find.byType(LinearProgressIndicator),
+    );
+    double? position() =>
+        tester.widget<LinearProgressIndicator>(progress).value;
+    await press(tester, seek);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(position(), closeTo(40 / 60, .001));
+    expect(backend.seeks, isEmpty);
+
+    await closePanel(tester);
+    expect(position(), .5);
+    expect(backend.seeks, isEmpty);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(position(), closeTo(10 / 60, .001));
+    await press(tester, seek);
+    expect(backend.seeks, [const Duration(seconds: 10)]);
+    await press(tester, seek);
+    expect(backend.seeks, [const Duration(seconds: 10)]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TV sleep at end suppresses repeat once, then repeat resumes', (
+    tester,
+  ) async {
+    final backend = ParityBackend();
+    await openTv(tester, backend);
+    await more(tester);
+    await press(tester, find.byKey(const Key('playback-menu-repeat')));
+    await press(tester, find.byKey(const Key('playback-menu-sleep')));
+    await press(tester, find.byKey(const ValueKey('sleep-choice--1')));
+
+    backend.emit(60, status: PlaybackStatus.ended);
+    await tester.pumpAndSettle();
+    expect(backend.plays, 0);
+    expect(backend.value.status, PlaybackStatus.ended);
+
+    backend.emit(30); // A new playback run; repeat is still enabled.
+    backend.emit(60, status: PlaybackStatus.ended);
+    await tester.pumpAndSettle();
+    expect(backend.plays, 1);
+    expect(backend.value.status, PlaybackStatus.playing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('TV shares picture choices and sleep timer state', (
     tester,
   ) async {

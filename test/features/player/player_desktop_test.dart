@@ -13,6 +13,8 @@ import 'package:openplayx_playback/playback.dart';
 
 import 'player_page_test.dart' show FakeBackend;
 
+const _windowChannel = MethodChannel('openplayx/window-test');
+
 /// Desktop layout (design §3): Windows, macOS and Linux share it.
 void main() {
   late List<bool> fullscreenCalls;
@@ -28,7 +30,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const channel = MethodChannel('openplayx/window-test');
+    const channel = _windowChannel;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
       call,
     ) async {
@@ -112,6 +114,41 @@ void main() {
     await tester.pump();
     expect(fullscreenCalls, [true, false, true, false]);
   });
+
+  testWidgets(
+    'native full-screen events update the desktop controls and Escape',
+    (tester) async {
+      final backend = await openDesktop(tester);
+      final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+      final exit = find.byTooltip(l.plExitFullscreen);
+      final enter = find.byTooltip(l.plFullscreen);
+      Future<void> notifyFullscreen(bool fullscreen) async {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          _windowChannel.name,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('fullScreenChanged', fullscreen),
+          ),
+          null,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      expect(enter, findsOneWidget);
+      await notifyFullscreen(true);
+      expect(exit, findsOneWidget);
+      await notifyFullscreen(false);
+      expect(enter, findsOneWidget);
+      expect(fullscreenCalls, isEmpty, reason: 'Native changes are not echoed');
+
+      await notifyFullscreen(true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(fullscreenCalls, [false]);
+      expect(enter, findsOneWidget);
+      expect(backend.stops, 0);
+      expect(backend.value.status, PlaybackStatus.playing);
+    },
+  );
 
   testWidgets('wheel sets volume; Shift+wheel seeks 3 seconds', (tester) async {
     final backend = await openDesktop(tester);
