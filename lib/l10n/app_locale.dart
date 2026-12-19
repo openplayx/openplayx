@@ -11,6 +11,7 @@ final appLanguageNames = Map<Locale, String>.unmodifiable({
   const Locale('pt', 'BR'): 'Português (Brasil)',
   const Locale('hi'): 'हिन्दी',
   const Locale('ar'): 'العربية',
+  const Locale('ru'): 'Русский',
 });
 
 Locale? appLocaleForLanguage(String language) => appLanguageNames.keys

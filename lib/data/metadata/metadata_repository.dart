@@ -747,6 +747,7 @@ class MetadataRepository {
     'pt' => 'pt-BR',
     'hi' => 'hi-IN',
     'ar' => 'ar-SA',
+    'ru' => 'ru-RU',
     _ => 'en-US',
   };
 

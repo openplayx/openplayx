@@ -21,6 +21,7 @@ void main() {
     'pt-BR': (Locale('pt', 'PT'), 'Configurações', 'Colar'),
     'hi': (Locale('hi', 'IN'), 'सेटिंग', 'चिपकाएँ'),
     'ar': (Locale('ar', 'EG'), 'الإعدادات', 'لصق'),
+    'ru': (Locale('ru', 'RU'), 'Настройки', 'Вставить'),
   };
 
   test('locale resolution uses the first supported system language', () {
@@ -77,12 +78,20 @@ void main() {
     addTearDown(configuration.close);
     final before = AppThemeController(configuration: configuration);
     addTearDown(before.dispose);
-    await before.setLanguage('pt-BR');
+    await before.setLanguage('ru');
 
     final after = AppThemeController(configuration: configuration);
     addTearDown(after.dispose);
     await after.load();
-    expect(after.locale, const Locale('pt', 'BR'));
+    expect(after.locale, const Locale('ru'));
+  });
+
+  test('Russian playback counts use the appropriate plural form', () {
+    final l = lookupAppLocalizations(const Locale('ru'));
+    expect(l.detailEpisodeCount(1), '1 серия');
+    expect(l.detailEpisodeCount(2), '2 серии');
+    expect(l.detailEpisodeCount(5), '5 серий');
+    expect(l.detailEpisodeCount(21), '21 серия');
   });
 
   testWidgets('the app loads translated UI, Shad controls and text direction', (

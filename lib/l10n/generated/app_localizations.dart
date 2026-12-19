@@ -13,6 +13,7 @@ import 'app_localizations_fr.dart';
 import 'app_localizations_hi.dart';
 import 'app_localizations_ja.dart';
 import 'app_localizations_pt.dart';
+import 'app_localizations_ru.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -109,6 +110,7 @@ abstract class AppLocalizations {
     Locale('hi'),
     Locale('ja'),
     Locale('pt'),
+    Locale('ru'),
     Locale('zh'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
@@ -14671,6 +14673,7 @@ class _AppLocalizationsDelegate
     'hi',
     'ja',
     'pt',
+    'ru',
     'zh',
   ].contains(locale.languageCode);
 
@@ -14711,6 +14714,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsJa();
     case 'pt':
       return AppLocalizationsPt();
+    case 'ru':
+      return AppLocalizationsRu();
     case 'zh':
       return AppLocalizationsZh();
   }

@@ -24,6 +24,9 @@
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner">
         <meta-data android:name="com.posthog.posthog.AUTO_INIT" android:value="false" />
+        <!-- Fall back to Skia to avoid Impeller GLES texture-upload crashes
+             during Activity pause/resume (OPENPLAYX-24, OPENPLAYX-25). -->
+        <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />
         <!-- Report native crashes from the system tombstone (Android 12+) on next
              launch: full unwind (PAC-safe) plus abort message, which the in-process
              sentry-native handler can lose. -->
