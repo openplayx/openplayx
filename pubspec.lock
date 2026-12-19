@@ -879,7 +879,7 @@ packages:
   media_kit:
     dependency: transitive
     description:
-      path: "../package-media/forks/media_kit"
+      path: "../package-media-kit"
       relative: true
     source: path
     version: "1.2.6"

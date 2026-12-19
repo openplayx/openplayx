@@ -77,7 +77,7 @@ Start with [your first video](https://openplayx.com/docs/getting-started/first-v
 
 See the [full format, codec and compatibility guide](https://openplayx.com/docs/playback/formats/) for rare extensions, subtitle types, scanning behavior and platform limits. Container support does not guarantee every codec combination. Known gaps include AC-4, MPEG-H, IAMF presentation, VIV/DVF/MSV and specific RealAudio samples. Native HDR display, smooth 8K, DRM decryption and audio passthrough are not implied. Browser/TV LAN playback uses its own client codecs.
 
-The shared [414-case regression baseline](https://github.com/openplayx/package-media-kit/blob/main/formats/material-tests.json) records per-platform expectations and known exceptions, rather than universal device certification.
+The shared [414-case regression baseline](https://github.com/openplayx/package-media/blob/main/formats/material-tests.json) records per-platform expectations and known exceptions, rather than universal device certification.
 
 ## Playback and subtitles
 
@@ -137,7 +137,8 @@ Use Flutter with Dart satisfying `^3.13.7`, the target platform's SDK (Xcode/Coc
 ```sh
 git clone https://github.com/openplayx/openplayx.git
 git clone https://github.com/openplayx/package-libvlc.git
-git clone git@github.com:openplayx/package-media-kit.git package-media
+git clone https://github.com/openplayx/package-media.git
+git clone git@github.com:openplayx/package-media-kit.git
 git clone git@github.com:openplayx/package-media-kit-video.git
 git clone https://github.com/openplayx/package-whisper.git
 git clone https://github.com/openplayx/package-ffmpeg.git ffmpeg-package
@@ -161,7 +162,7 @@ flutter test
 
 Read [unit/widget tests](test/README.md), [native integration tests](https://github.com/openplayx/test-integration/blob/main/app/native/README.md), [performance tests](https://github.com/openplayx/test-performance/blob/main/app/README.md) and [test services](tool/source_services/README.md). Real-network integration and performance suites are opt-in; mocked tests do not certify every device or media format.
 
-`lib/presentation/` contains screens and shared UI; `capabilities/` contains shared business abilities, and `platform/` contains system adapters. `app/` assembles the application. See [code organization](docs/code_structure.md) for the directory map and remaining composition boundaries. `test/architecture_test.dart` checks dependencies. Playback engines and routing live in [package-media-kit](https://github.com/openplayx/package-media-kit) (with the `media_kit_video` fork in [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)), and the libVLC bridge in [package-libvlc](https://github.com/openplayx/package-libvlc).
+`lib/presentation/` contains screens and shared UI; `capabilities/` contains shared business abilities, and `platform/` contains system adapters. `app/` assembles the application. See [code organization](docs/code_structure.md) for the directory map and remaining composition boundaries. `test/architecture_test.dart` checks dependencies. Playback engines and routing live in [package-media](https://github.com/openplayx/package-media) (with the `media_kit` and `media_kit_video` forks in [package-media-kit](https://github.com/openplayx/package-media-kit) and [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)), and the libVLC bridge in [package-libvlc](https://github.com/openplayx/package-libvlc).
 
 Use the [public user guide](https://openplayx.com/docs/) for setup and [repository documentation index](docs/README.md) for implementation notes. Historical validation records may describe earlier designs. Bilingual public guides are maintained in [openplayx/docs](https://github.com/openplayx/docs); the website is maintained separately in [openplayx/web](https://github.com/openplayx/web).
 

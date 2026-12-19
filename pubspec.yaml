@@ -68,8 +68,7 @@ dependencies:
   openplayx_ffmpeg:
     path: ../ffmpeg-package
   # Playback engines (libVLC and libmpv) and the engine router: sibling
-  # checkout of private openplayx/package-media-kit, named package-media in
-  # the workspace. Its libmpv links the FFmpeg above.
+  # checkout of openplayx/package-media. Its libmpv links the FFmpeg above.
   openplayx_media:
     path: ../package-media
   # In-process whisper.cpp speech recognition (FFI, no CLI/server process).
