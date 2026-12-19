@@ -947,6 +947,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _recordViewLifecycle('visibility_changed');
     _syncAutoEnter();
     widget.active ? _enterImmersive() : _exitImmersive();
+    if (!widget.active &&
+        _fullscreen &&
+        defaultTargetPlatform == TargetPlatform.windows) {
+      unawaited(_setFullscreen(false));
+    }
   }
 
   /// Hides the status and navigation bars on phones so the video gets the
@@ -1231,6 +1236,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       }),
     );
     if (!_mobileDisplay) _window.stopListening();
+    if (_fullscreen && defaultTargetPlatform == TargetPlatform.windows) {
+      unawaited(
+        _window.setFullscreen(false).catchError((Object error) {
+          debugPrint('Could not restore the Windows window: $error');
+          return false;
+        }),
+      );
+    }
     _playerFocus.dispose();
     _tvPanelScope.dispose();
     for (final node in _tvFocus.values) {

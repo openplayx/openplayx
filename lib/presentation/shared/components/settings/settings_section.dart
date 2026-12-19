@@ -209,6 +209,7 @@ class SettingsRow extends StatelessWidget {
     this.leading,
     this.onTap,
     this.snapshotPage,
+    this.snapshotState,
     this.chevron = false,
     this.stacked = false,
     this.destructive = false,
@@ -225,6 +226,7 @@ class SettingsRow extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onTap;
   final String? snapshotPage;
+  final SnapshotState? snapshotState;
   final bool chevron, stacked, destructive;
 
   /// Colors the title as an action (primary color).
@@ -363,7 +365,12 @@ class SettingsRow extends StatelessWidget {
     final pageId = snapshotPage;
     return pageId == null
         ? button
-        : SnapshotPageLink(id: pageId, open: onTap, child: button);
+        : SnapshotPageLink(
+            id: pageId,
+            open: onTap,
+            state: snapshotState,
+            child: button,
+          );
   }
 }
 

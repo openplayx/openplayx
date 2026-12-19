@@ -402,13 +402,21 @@ void main() {
     await tester.pump();
     expect(backend.volumes, isNotEmpty);
     expect(backend.volumes.last, greaterThan(0));
+    expect(find.byKey(const Key('volume-feedback')), findsOneWidget);
+    expect(find.byTooltip('暂停'), findsNothing);
     await tester.pumpAndSettle();
     // Left half, downwards: brightness (dims the picture).
     await tester.dragFrom(
       videoSpot(tester, dx: 150, dy: 150),
       const Offset(0, 200),
     );
+    await tester.pump();
+    expect(find.byKey(const Key('brightness-feedback')), findsOneWidget);
+    expect(find.byTooltip('暂停'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('brightness-feedback')), findsNothing);
+    expect(find.byTooltip('暂停'), findsOneWidget);
     expect(
       tester.widget<ColoredBox>(find.byKey(const Key('video-dimming'))).color.a,
       greaterThan(0),
@@ -462,11 +470,13 @@ void main() {
     expect(backend.seeks.last, const Duration(seconds: 40));
     expect(find.byKey(const Key('double-tap-ripple')), findsOneWidget);
     expect(find.text('+10 秒'), findsOneWidget);
+    expect(find.byTooltip('暂停'), findsNothing);
     await doubleTap(right);
     expect(find.text('+20 秒'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('double-tap-ripple')), findsNothing);
+    expect(find.byTooltip('暂停'), findsOneWidget);
     await doubleTap(videoSpot(tester, dx: 400, dy: 150));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
@@ -492,11 +502,13 @@ void main() {
     await gesture.moveBy(const Offset(360, 0));
     await tester.pump();
     expect(find.byKey(const Key('seek-feedback')), findsOneWidget);
+    expect(find.byTooltip('暂停'), findsNothing);
     expect(backend.seeks, isEmpty);
     await gesture.up();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('seek-feedback')), findsNothing);
+    expect(find.byTooltip('暂停'), findsOneWidget);
     expect(backend.seeks, hasLength(1));
     // 400 px of an 800 px screen ≈ 45 s of the 90 s span.
     expect(backend.seeks.single.inSeconds, inInclusiveRange(100, 110));

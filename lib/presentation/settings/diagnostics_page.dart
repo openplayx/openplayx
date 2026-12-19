@@ -329,6 +329,7 @@ class _HealthDetailPage extends StatefulWidget {
 }
 
 class _HealthDetailPageState extends State<_HealthDetailPage> {
+  final _technicalAnchor = GlobalKey();
   late HealthReading _reading = widget.initial;
   final _probes = <String, HealthReading>{};
   bool _busy = false;
@@ -492,6 +493,7 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
         area == HealthArea.sync &&
         space?.enabled == true &&
         space?.spaceKeyMissing == false;
+    final technicalPage = 'diagnostics-${area.name}-technical';
     return AppPage(
       title: Text(_areaLabel(l, area)),
       pageContext: const PageContextData(pageType: 'diagnostic_check'),
@@ -665,8 +667,9 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                 for (final service in _reading.services)
                   Builder(
                     builder: (context) {
-                      final dest =
-                          widget.externalServiceDestination?.call(service);
+                      final dest = widget.externalServiceDestination?.call(
+                        service,
+                      );
                       return SettingsRow(
                         key: ValueKey('diagnostics-external-${service.id}'),
                         title: service.name,
@@ -677,9 +680,9 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                         onTap: dest == null
                             ? null
                             : () async {
-                                await Navigator.of(context).push<void>(
-                                  MaterialPageRoute(builder: dest),
-                                );
+                                await Navigator.of(
+                                  context,
+                                ).push<void>(MaterialPageRoute(builder: dest));
                                 if (mounted) {
                                   unawaited(_check(probeRemote: false));
                                 }
@@ -718,14 +721,25 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
               SettingsRow(
                 icon: Icons.data_object,
                 title: l.diagTechnical,
+                snapshotPage: technicalPage,
+                snapshotState: SnapshotState.expanded,
                 control: Icon(
                   _technical ? Icons.expand_less : Icons.expand_more,
                 ),
-                onTap: () => setState(() => _technical = !_technical),
+                onTap: () {
+                  setState(() => _technical = !_technical);
+                  if (_technical) _revealSnapshotPreview(_technicalAnchor);
+                },
               ),
               if (_technical)
-                SelectableText(
-                  const JsonEncoder.withIndent('  ').convert(_reading.toJson()),
+                SnapshotPageContent(
+                  key: _technicalAnchor,
+                  id: technicalPage,
+                  close: () => setState(() => _technical = false),
+                  child: SelectableText(
+                    const JsonEncoder.withIndent('  ')
+                        .convert(_reading.toJson()),
+                  ),
                 ),
             ],
           ),
@@ -751,6 +765,8 @@ class _DiagnosticReportPage extends StatefulWidget {
 }
 
 class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
+  static const _previewPage = 'diagnostics-report-preview';
+  final _previewAnchor = GlobalKey();
   DiagnosticEnvironment? _environment;
   bool _includeEnvironment = true;
   bool _preview = false;
@@ -858,14 +874,24 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
               SettingsRow(
                 key: const ValueKey('diagnostics-preview-report'),
                 title: l.diagReportPreview,
+                snapshotPage: _previewPage,
+                snapshotState: SnapshotState.expanded,
                 control: Icon(_preview ? Icons.expand_less : Icons.expand_more),
-                onTap: () => setState(() => _preview = !_preview),
+                onTap: () {
+                  setState(() => _preview = !_preview);
+                  if (_preview) _revealSnapshotPreview(_previewAnchor);
+                },
               ),
               if (_preview)
-                SelectableText(
-                  _report,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(fontFamily: 'monospace'),
+                SnapshotPageContent(
+                  key: _previewAnchor,
+                  id: _previewPage,
+                  close: () => setState(() => _preview = false),
+                  child: SelectableText(
+                    _report,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontFamily: 'monospace'),
+                  ),
                 ),
               SettingsRow(
                 icon: Icons.copy_outlined,
@@ -900,6 +926,15 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
       ),
     );
   }
+}
+
+void _revealSnapshotPreview(GlobalKey anchor) {
+  if (!snapshotTourRequested) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (anchor.currentContext case final context?) {
+      unawaited(Scrollable.ensureVisible(context));
+    }
+  });
 }
 
 String _time(BuildContext context, DateTime time) =>

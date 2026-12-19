@@ -220,10 +220,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     if (chunk != _episodeChunk) setState(() => _episodeChunk = chunk);
   }
 
-  Future<void> _play(
-    MediaVersion version, {
-    bool startFromBeginning = false,
-  }) {
+  Future<void> _play(MediaVersion version, {bool startFromBeginning = false}) {
     _cancelPreparation();
     final play = startFromBeginning
         ? (widget.playFromBeginning ?? widget.play)
@@ -465,7 +462,16 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     return SnapshotPageLink(
       id: 'player',
       open: version == null ? null : () => _play(version),
-      child: _buildPage(context),
+      child: SnapshotPageLink(
+        id: 'media-metadata',
+        open:
+            snapshotTourRequested &&
+                media != null &&
+                !AppExperience.isTelevision(context)
+            ? _openMetadata
+            : null,
+        child: _buildPage(context),
+      ),
     );
   }
 

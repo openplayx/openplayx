@@ -41,7 +41,12 @@ extension _MobilePlayer on PlayerPageState {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
     final showError = !_pipVideoOnly && _hasPlaybackError;
-    final topBar = _mobileTopBar(portrait: !landscape);
+    final flatBackground =
+        !_pipVideoOnly &&
+        (_loading || _backend.value.status == PlaybackStatus.idle);
+    final showGestureFeedback =
+        _g.feedback != _Feedback.none || _g.tapSeekSeconds != 0;
+    final topBar = _mobileTopBar(showScrim: landscape && !flatBackground);
     return Listener(
       onPointerDown: _onTouchDown,
       onPointerMove: _onTouchMove,
@@ -75,6 +80,11 @@ extension _MobilePlayer on PlayerPageState {
             onScaleEnd: _locked ? null : _onScaleEnd,
             child: _videoLayer(),
           ),
+          // Cover the empty video surface without detaching the native view.
+          if (flatBackground)
+            const IgnorePointer(
+              child: ColoredBox(color: AppSemanticColors.playerSurface),
+            ),
           if (showError)
             const Positioned.fill(
               child: AbsorbPointer(child: ColoredBox(color: Color(0xE809090B))),
@@ -91,22 +101,25 @@ extension _MobilePlayer on PlayerPageState {
               child: showError ? topBar : _chrome(topBar),
             ),
             if (!showError) ...[
-              Positioned.fromRect(
-                rect: landscape ? Offset.zero & size : _portraitVideoRect(size),
-                child: _chrome(
-                  IgnorePointer(
-                    ignoring: _name == null,
-                    child: Center(
-                      child: ValueListenableBuilder<PlayerSnapshot>(
-                        valueListenable: _backend,
-                        builder: (context, value, _) =>
-                            _centerControls(value, compact: !landscape),
+              if (!showGestureFeedback)
+                Positioned.fromRect(
+                  rect: landscape
+                      ? Offset.zero & size
+                      : _portraitVideoRect(size),
+                  child: _chrome(
+                    IgnorePointer(
+                      ignoring: _name == null,
+                      child: Center(
+                        child: ValueListenableBuilder<PlayerSnapshot>(
+                          valueListenable: _backend,
+                          builder: (context, value, _) =>
+                              _centerControls(value, compact: !landscape),
+                        ),
                       ),
                     ),
+                    opaque: false,
                   ),
-                  opaque: false,
                 ),
-              ),
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -114,7 +127,8 @@ extension _MobilePlayer on PlayerPageState {
                 child: _chrome(
                   ValueListenableBuilder<PlayerSnapshot>(
                     valueListenable: _backend,
-                    builder: (context, value, _) => _mobileBottomBar(value),
+                    builder: (context, value, _) =>
+                        _mobileBottomBar(value, showScrim: !flatBackground),
                   ),
                 ),
               ),
@@ -314,8 +328,9 @@ extension _MobilePlayer on PlayerPageState {
 
   void _onScaleEnd(ScaleEndDetails details) {
     final target = _g.seekTarget;
-    if (_g.feedback == _Feedback.seek && target != null) {
-      unawaited(_seekAbsolute(target));
+    if (_g.feedback == _Feedback.seek) {
+      _update(() => _g.feedback = _Feedback.none);
+      if (target != null) unawaited(_seekAbsolute(target));
     }
     _g
       ..dragStart = null
@@ -423,11 +438,13 @@ extension _MobilePlayer on PlayerPageState {
             bottom: 0,
             left: volume ? null : 64 + _insets.left,
             right: volume ? 64 + _insets.right : null,
-            child: Center(
-              child: PlayerLevelBar(
-                key: Key(volume ? 'volume-feedback' : 'brightness-feedback'),
-                icon: volume ? AppIcons.volume : AppIcons.brightness,
-                level: _g.level,
+            child: IgnorePointer(
+              child: Center(
+                child: PlayerLevelBar(
+                  key: Key(volume ? 'volume-feedback' : 'brightness-feedback'),
+                  icon: volume ? AppIcons.volume : AppIcons.brightness,
+                  level: _g.level,
+                ),
               ),
             ),
           ),
@@ -440,22 +457,22 @@ extension _MobilePlayer on PlayerPageState {
 
   // ---- Chrome ------------------------------------------------------------
 
-  Widget _mobileTopBar({required bool portrait}) => Container(
+  Widget _mobileTopBar({required bool showScrim}) => Container(
     padding: const EdgeInsets.fromLTRB(
       8,
       4,
       8,
       28,
     ).add(_insets.copyWith(bottom: 0)),
-    decoration: portrait
-        ? null
-        : const BoxDecoration(
+    decoration: showScrim
+        ? const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Color(0xA8000000), Colors.transparent],
             ),
-          ),
+          )
+        : null,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -664,66 +681,69 @@ extension _MobilePlayer on PlayerPageState {
       _transportControls(value, compact: true);
 
   /// A single compact control row; secondary actions live in More.
-  Widget _mobileBottomBar(PlayerSnapshot value) => Container(
-    key: const Key('player-control-bar'),
-    padding: EdgeInsets.fromLTRB(
-      20 + _insets.left,
-      16,
-      20 + _insets.right,
-      4 + _insets.bottom,
-    ),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.transparent, Color(0xB8000000)],
-      ),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
+  Widget _mobileBottomBar(PlayerSnapshot value, {required bool showScrim}) =>
+      Container(
+        key: const Key('player-control-bar'),
+        padding: EdgeInsets.fromLTRB(
+          20 + _insets.left,
+          16,
+          20 + _insets.right,
+          4 + _insets.bottom,
+        ),
+        decoration: showScrim
+            ? const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xB8000000)],
+                ),
+              )
+            : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(child: _playbackHeading(fontSize: 20)),
-            const SizedBox(width: 12),
+            Row(
+              children: [
+                Expanded(child: _playbackHeading(fontSize: 20)),
+                const SizedBox(width: 12),
+                PlayerControlSurface(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PlayerIconButton(
+                        key: const ValueKey('player-audio'),
+                        tooltip: l.audioTrack,
+                        icon: AppIcons.audio,
+                        size: 44,
+                        onPressed: _enabled
+                            ? () => _openPanel(PlayerPanel.audio)
+                            : null,
+                      ),
+                      PlayerIconButton(
+                        key: const ValueKey('player-subtitles'),
+                        tooltip: l.subtitleTrack,
+                        icon: AppIcons.captions,
+                        active: !_subtitleState.isOff,
+                        size: 44,
+                        onPressed: _enabled
+                            ? () => _openPanel(PlayerPanel.subtitles)
+                            : null,
+                      ),
+                      if (_canPictureInPicture) _pictureInPictureButton(),
+                      _rotationButton(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
             PlayerControlSurface(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PlayerIconButton(
-                    key: const ValueKey('player-audio'),
-                    tooltip: l.audioTrack,
-                    icon: AppIcons.audio,
-                    size: 44,
-                    onPressed: _enabled
-                        ? () => _openPanel(PlayerPanel.audio)
-                        : null,
-                  ),
-                  PlayerIconButton(
-                    key: const ValueKey('player-subtitles'),
-                    tooltip: l.subtitleTrack,
-                    icon: AppIcons.captions,
-                    active: !_subtitleState.isOff,
-                    size: 44,
-                    onPressed: _enabled
-                        ? () => _openPanel(PlayerPanel.subtitles)
-                        : null,
-                  ),
-                  if (_canPictureInPicture) _pictureInPictureButton(),
-                  _rotationButton(),
-                ],
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              child: _timelineRow(value),
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        PlayerControlSurface(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          child: _timelineRow(value),
-        ),
-      ],
-    ),
-  );
+      );
 
   Widget _rotationButton() => Tooltip(
     key: const ValueKey('player-rotation'),

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_repository.dart';
+import '../../data/sources/source_config.dart' show SourceConfig, SourceKind;
 import '../sources/source_manager.dart';
 import 'providers/nfo_metadata_plugin.dart';
 import '../library/library_service.dart';
@@ -796,7 +798,10 @@ class MetadataService {
     final config = sources.configs.firstWhere(
       (c) => c.id == directory.instanceId,
     );
-    var root = config.kind.oauth ? config.cloudRootId : config.rootPath;
+    var root = config.kind.oauth
+        ? config.cloudRootId
+        : _sidecarPath(config, config.rootPath);
+    var path = _sidecarPath(config, directory.id);
     // Folders of the file sources on this connection that found [media].
     final found = {
       for (final r in library.db.select(
@@ -809,15 +814,16 @@ class MetadataService {
       (f) => f['source'] == directory.instanceId && found.contains(f['id']),
     );
     for (final row in fileSourceRoots) {
-      final candidate = row['root'] as String?;
+      final raw = row['root'] as String?;
+      final candidate = raw == null ? null : _sidecarPath(config, raw);
       if (candidate != null &&
           candidate.length > root.length &&
-          directory.id.startsWith(candidate)) {
+          path.startsWith(candidate)) {
         root = candidate;
       }
     }
     root = root.replaceFirst(RegExp(r'/+$'), '');
-    var path = directory.id.replaceFirst(RegExp(r'/+$'), '');
+    path = path.replaceFirst(RegExp(r'/+$'), '');
     MetadataRecord? show, season;
     String? showKey, seasonKey;
     for (var level = 0; level < 3; level++) {
@@ -970,11 +976,12 @@ class MetadataService {
       // Direct-open resources carry no directory grant and never trigger scraping.
       if (config == null || !config.isFileSource || !config.enabled) continue;
       final item = resource['item'] as String;
-      final slash = item.lastIndexOf('/');
+      final path = _sidecarPath(config, item);
+      final slash = path.lastIndexOf('/');
       if (slash < 0 && !config.kind.oauth) continue;
       final directory = config.kind.oauth
           ? await sources.parent(ResourceRef(source, item))
-          : ResourceRef(source, item.substring(0, slash + 1));
+          : ResourceRef(source, path.substring(0, slash + 1));
       if (directory == null) continue;
       final id = await _createJob(media, {
         'sidecars': source,
@@ -1117,6 +1124,11 @@ class MetadataService {
       });
     }
   }
+
+  String _sidecarPath(SourceConfig config, String path) =>
+      config.kind == SourceKind.local && Platform.isWindows
+      ? path.replaceAll('\\', '/')
+      : path;
 
   static void _applySidecars(
     LibraryWriteScope scope,

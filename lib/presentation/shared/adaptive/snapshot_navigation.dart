@@ -69,9 +69,13 @@ class _SnapshotExpansionTileState extends State<SnapshotExpansionTile> {
   void _open() {
     _scroll = Scrollable.maybeOf(context)?.position;
     _offset = _scroll?.pixels;
-    unawaited(Scrollable.ensureVisible(context, alignment: .1));
     setState(() => _preview = true);
     _controller.expand();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _preview) {
+        unawaited(Scrollable.ensureVisible(context, alignment: .1));
+      }
+    });
   }
 
   Future<void> _close() async {

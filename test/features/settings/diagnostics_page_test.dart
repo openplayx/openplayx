@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openplayx/app/app.dart';
 import 'package:openplayx/capabilities/diagnostics/system_health.dart';
 import 'package:openplayx/capabilities/playback/playback_launcher.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -13,6 +12,8 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/settings/settings_page.dart';
+
+import '../../app_test_host.dart';
 
 class _DiagnosticSources extends SourceManager {
   _DiagnosticSources(this.failures);
@@ -335,7 +336,7 @@ void main() {
     tester.view.physicalSize = const Size(402, 874);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const OpenPlayXApp(home: SettingsPage()));
+    await tester.pumpWidget(TestApp(home: const SettingsPage()));
     await tester.pumpAndSettle();
     final diagnostics = find.byKey(const ValueKey('settings-diagnostics'));
     await tester.ensureVisible(diagnostics);
@@ -346,8 +347,12 @@ void main() {
     expect(sources, findsOneWidget);
     await tester.tap(sources);
     await tester.pumpAndSettle();
-    expect(find.text('Technical details'), findsOneWidget);
-    await tester.pageBack();
+    final technical = find.text('技术详情');
+    await tester.ensureVisible(technical);
+    await tester.tap(technical);
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectableText), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
 
     final report = find.byKey(const ValueKey('diagnostics-report'));
@@ -358,5 +363,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('diagnostics-preview-report')));
     await tester.pumpAndSettle();
     expect(find.textContaining('"schema_version"'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

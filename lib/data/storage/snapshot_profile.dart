@@ -8,14 +8,18 @@ import 'package:flutter/foundation.dart';
 abstract final class SnapshotProfile {
   static const folder = 'snapshot-tour-profile';
   static const _tour = String.fromEnvironment('OPENPLAYX_SNAPSHOT_TOUR');
+  static const _runId = String.fromEnvironment('OPENPLAYX_SNAPSHOT_PROFILE');
 
   static bool get active =>
       !kReleaseMode &&
       _tour.isNotEmpty &&
       (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
 
-  static Directory within(Directory root) =>
-      active ? Directory('${root.path}/$folder') : root;
+  static Directory within(Directory root) {
+    if (!active) return root;
+    final suffix = RegExp(r'^\d{8}-\d{6}$').hasMatch(_runId) ? '-$_runId' : '';
+    return Directory('${root.path}/$folder$suffix');
+  }
 
   static String secureKey(String key) => active ? 'snapshot-tour.$key' : key;
 }

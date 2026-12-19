@@ -89,9 +89,10 @@ abstract final class SnapshotTour {
 
   static Future<void> _run(AppThemeController appearance) async {
     try {
-      final plan = jsonDecode(
-        utf8.decode(base64.decode(_encoded)),
-      ) as Map<String, dynamic>;
+      final source = _encoded.startsWith('@')
+          ? await File(_encoded.substring(1)).readAsString()
+          : utf8.decode(base64.decode(_encoded));
+      final plan = jsonDecode(source) as Map<String, dynamic>;
       await runPlan(
         appearance,
         plan,

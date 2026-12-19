@@ -66,7 +66,7 @@ void main() {
 
   testWidgets('click pauses, double click toggles full screen, Escape leaves '
       'full screen before the player', (tester) async {
-    final backend = await openDesktop(tester);
+    final backend = await openDesktop(tester, platform: TargetPlatform.windows);
     await tester.tapAt(videoSpot(tester));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
@@ -87,6 +87,30 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pumpAndSettle();
     expect(fullscreenCalls.last, isTrue);
+  });
+
+  testWidgets('Windows player buttons enter and exit full screen', (
+    tester,
+  ) async {
+    await openDesktop(tester, platform: TargetPlatform.windows);
+    final player = find.byType(PlayerPage);
+    final l = AppLocalizations.of(tester.element(player));
+    final enter = find.byTooltip(l.plFullscreen);
+    final exit = find.byTooltip(l.plExitFullscreen);
+    await tester.tap(enter);
+    await tester.pumpAndSettle();
+    expect(enter, findsNothing);
+    await tester.tap(exit);
+    await tester.pumpAndSettle();
+    expect(exit, findsNothing);
+    expect(enter, findsOneWidget);
+    expect(fullscreenCalls, [true, false]);
+
+    await tester.tap(enter);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(fullscreenCalls, [true, false, true, false]);
   });
 
   testWidgets('wheel sets volume; Shift+wheel seeks 3 seconds', (tester) async {

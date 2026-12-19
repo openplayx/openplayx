@@ -1,6 +1,5 @@
 #include "flutter_window.h"
 
-#include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 
 #include <map>
@@ -12,6 +11,9 @@
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
+
+constexpr UINT kFullscreenWindowFlags =
+    SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
 
 // Power requests are handle scoped, unlike SetThreadExecutionState, whose
 // shared UI-thread state lets one player accidentally release another's lock.
@@ -224,6 +226,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
+  const HWND hwnd = GetHandle();
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+               SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                   SWP_NOACTIVATE);
   RECT frame = GetClientArea();
 
   // The size here must match the window dimensions to avoid unnecessary surface
@@ -235,6 +241,57 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  chrome_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "openplayx/window_chrome",
+          &flutter::StandardMethodCodec::GetInstance());
+  chrome_channel_->SetMethodCallHandler(
+      [hwnd](const auto& call, auto result) {
+        const auto& method = call.method_name();
+        if (method == "isMaximized") {
+          result->Success(flutter::EncodableValue(IsZoomed(hwnd) != FALSE));
+          return;
+        }
+        if (method == "startDrag") {
+          POINT cursor;
+          if (GetCursorPos(&cursor)) {
+            ReleaseCapture();
+            PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION,
+                        MAKELPARAM(cursor.x, cursor.y));
+          }
+        } else if (method == "minimize") {
+          PostMessage(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+        } else if (method == "toggleMaximize") {
+          PostMessage(hwnd, WM_SYSCOMMAND,
+                      IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE, 0);
+        } else if (method == "close") {
+          PostMessage(hwnd, WM_CLOSE, 0, 0);
+        } else {
+          result->NotImplemented();
+          return;
+        }
+        result->Success();
+      });
+  fullscreen_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "openplayx/window",
+          &flutter::StandardMethodCodec::GetInstance());
+  fullscreen_channel_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        if (call.method_name() == "setFullScreen") {
+          const auto* fullscreen =
+              call.arguments() ? std::get_if<bool>(call.arguments()) : nullptr;
+          if (!fullscreen) {
+            result->Error("invalid_arguments", "Expected a fullscreen boolean");
+            return;
+          }
+          SetFullscreen(*fullscreen);
+        } else if (call.method_name() != "isFullScreen") {
+          result->NotImplemented();
+          return;
+        }
+        result->Success(flutter::EncodableValue(fullscreen_));
+      });
   // Playback opens in its own window with its own engine, which needs the
   // plugins registered and the close bridge.
   DesktopMultiWindowSetWindowCreatedCallback([](void* controller) {
@@ -259,8 +316,66 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SetFullscreen(bool fullscreen) {
+  if (fullscreen_ == fullscreen) {
+    return;
+  }
+
+  const HWND hwnd = GetHandle();
+  if (fullscreen) {
+    MONITORINFO monitor = {sizeof(MONITORINFO)};
+    if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                        &monitor) ||
+        !GetWindowPlacement(hwnd, &windowed_placement_)) {
+      return;
+    }
+
+    // Clear the maximized state before resizing, but keep its saved placement.
+    if (IsZoomed(hwnd)) {
+      ShowWindow(hwnd, SW_RESTORE);
+    }
+    windowed_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
+    constexpr LONG_PTR kWindowFrame = WS_OVERLAPPEDWINDOW;
+    if (!SetWindowLongPtr(hwnd, GWL_STYLE,
+                          (windowed_style_ & ~kWindowFrame) | WS_POPUP)) {
+      RestoreWindowPlacement();
+      return;
+    }
+
+    fullscreen_ = true;
+    const RECT& bounds = monitor.rcMonitor;
+    if (!SetWindowPos(hwnd, nullptr, bounds.left, bounds.top,
+                      bounds.right - bounds.left, bounds.bottom - bounds.top,
+                      kFullscreenWindowFlags)) {
+      RestoreWindowPlacement();
+      return;
+    }
+  } else {
+    RestoreWindowPlacement();
+  }
+
+  fullscreen_channel_->InvokeMethod(
+      "fullScreenChanged",
+      std::make_unique<flutter::EncodableValue>(fullscreen_));
+  chrome_channel_->InvokeMethod(
+      "fullScreenChanged",
+      std::make_unique<flutter::EncodableValue>(fullscreen_));
+}
+
+void FlutterWindow::RestoreWindowPlacement() {
+  const HWND hwnd = GetHandle();
+  fullscreen_ = false;
+  SetWindowLongPtr(hwnd, GWL_STYLE, windowed_style_);
+  SetWindowPlacement(hwnd, &windowed_placement_);
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+               kFullscreenWindowFlags | SWP_NOMOVE | SWP_NOSIZE);
+}
+
 void FlutterWindow::OnDestroy() {
   g_screen_awake.erase(GetHandle());
+  fullscreen_channel_.reset();
+  chrome_channel_.reset();
+  fullscreen_ = false;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -272,6 +387,29 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_NCCALCSIZE) {
+    if (fullscreen_) {
+      return 0;
+    }
+    RECT* client = wparam ? &reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam)->rgrc[0]
+                         : reinterpret_cast<RECT*>(lparam);
+    const RECT outer = *client;
+    DefWindowProc(hwnd, message, wparam, lparam);
+    // Keep the system's resize insets on all sides and reclaim the caption.
+    const UINT dpi = GetDpiForWindow(hwnd);
+    client->top = outer.top + GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+                  GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    return 0;
+  }
+  if (message == WM_SIZE && chrome_channel_) {
+    const bool maximized = IsZoomed(hwnd) != FALSE;
+    if (maximized_ != maximized) {
+      maximized_ = maximized;
+      chrome_channel_->InvokeMethod(
+          "maximizedChanged",
+          std::make_unique<flutter::EncodableValue>(maximized_));
+    }
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

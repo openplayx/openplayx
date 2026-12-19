@@ -80,10 +80,12 @@ Future<void> initializeAnalyticsWindowBridge() async {
 }
 
 /// Each desktop runner registers the plugins and the close bridge for these.
+/// Keep Windows playback on the main engine while Flutter's ANGLE multi-engine
+/// fix is pending on stable (flutter/flutter#197347).
 bool get supportsPlayerWindow =>
     !kIsWeb &&
     !AppPlatform.isSmartTv &&
-    (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+    (Platform.isMacOS || Platform.isLinux) &&
     playbackEngineSupported;
 
 /// Keep new playback engines on the main process environment until restart.

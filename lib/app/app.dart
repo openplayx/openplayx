@@ -5,13 +5,14 @@ import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
 import 'bootstrap/analytics_bootstrap.dart';
-import 'windows_window_chrome.dart';
 
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../l10n/app_locale.dart';
@@ -68,7 +69,11 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
           localeListResolutionCallback: resolveAppLocale,
           localizationsDelegates: const [
             AppShadLocalizationsDelegate(),
-            ...AppLocalizations.localizationsDelegates,
+            AppLocalizations.delegate,
+            // Widgets from the SDK and material_ui look up distinct types.
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            ...modern.GlobalMaterialLocalizations.delegates,
           ],
           builder: (context, child) {
             // All television runners share a design canvas and content gutters.
@@ -104,9 +109,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                   child: RemoteSelectAsEnter(
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
-                      child: AnalyticsBootstrap(
-                        child: WindowsWindowChrome.wrap(content),
-                      ),
+                      child: AnalyticsBootstrap(child: content),
                     ),
                   ),
                 ),
