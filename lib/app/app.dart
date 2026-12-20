@@ -5,6 +5,7 @@ import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
 import 'bootstrap/analytics_bootstrap.dart';
+import 'windows_window_chrome.dart';
 
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
@@ -109,7 +110,15 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                   child: RemoteSelectAsEnter(
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
-                      child: AnalyticsBootstrap(child: content),
+                      child: AnalyticsBootstrap(
+                        // The Windows runner removes the system caption.
+                        child: WindowsWindowChrome.wrap(
+                          content,
+                          background:
+                              _appearance.palette.backdrop?.first ??
+                              ShadTheme.of(context).colorScheme.background,
+                        ),
+                      ),
                     ),
                   ),
                 ),

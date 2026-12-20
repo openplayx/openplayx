@@ -1,5 +1,6 @@
 #include "flutter_window.h"
 
+#include <dwmapi.h>
 #include <flutter/standard_method_codec.h>
 
 #include <map>
@@ -11,6 +12,14 @@
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
+
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+// Windows 11 only; earlier versions ignore it and use the dark mode flag.
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
 
 constexpr UINT kFullscreenWindowFlags =
     SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
@@ -246,13 +255,33 @@ bool FlutterWindow::OnCreate() {
           flutter_controller_->engine()->messenger(), "openplayx/window_chrome",
           &flutter::StandardMethodCodec::GetInstance());
   chrome_channel_->SetMethodCallHandler(
-      [hwnd](const auto& call, auto result) {
+      [this, hwnd](const auto& call, auto result) {
         const auto& method = call.method_name();
         if (method == "isMaximized") {
           result->Success(flutter::EncodableValue(IsZoomed(hwnd) != FALSE));
           return;
         }
-        if (method == "startDrag") {
+        if (method == "setBorder") {
+          const auto* args =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          const int32_t* rgb = nullptr;
+          const bool* dark = nullptr;
+          if (args) {
+            const auto color = args->find(flutter::EncodableValue("rgb"));
+            const auto mode = args->find(flutter::EncodableValue("dark"));
+            if (color != args->end()) rgb = std::get_if<int32_t>(&color->second);
+            if (mode != args->end()) dark = std::get_if<bool>(&mode->second);
+          }
+          if (!rgb || !dark) {
+            result->Error("invalid_arguments", "Expected rgb and dark");
+            return;
+          }
+          border_color_ =
+              RGB((*rgb >> 16) & 0xFF, (*rgb >> 8) & 0xFF, *rgb & 0xFF);
+          border_dark_ = *dark;
+          has_border_ = true;
+          ApplyBorder();
+        } else if (method == "startDrag") {
           POINT cursor;
           if (GetCursorPos(&cursor)) {
             ReleaseCapture();
@@ -371,6 +400,14 @@ void FlutterWindow::RestoreWindowPlacement() {
                kFullscreenWindowFlags | SWP_NOMOVE | SWP_NOSIZE);
 }
 
+void FlutterWindow::ApplyBorder() {
+  const HWND hwnd = GetHandle();
+  DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &border_dark_,
+                        sizeof(border_dark_));
+  DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &border_color_,
+                        sizeof(border_color_));
+}
+
 void FlutterWindow::OnDestroy() {
   g_screen_awake.erase(GetHandle());
   fullscreen_channel_.reset();
@@ -426,5 +463,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       break;
   }
 
-  return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+  const LRESULT result =
+      Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+  if (message == WM_DWMCOLORIZATIONCOLORCHANGED && has_border_) {
+    // The base class has just reapplied the system theme.
+    ApplyBorder();
+  }
+  return result;
 }

@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class WindowsWindowChrome extends StatefulWidget {
-  const WindowsWindowChrome._({required this.child});
+  const WindowsWindowChrome._({required this.background, required this.child});
 
-  static Widget wrap(Widget child) =>
+  /// [background] is the color at the top of the window. The system still
+  /// draws a thin resize border above the App, which must match it.
+  static Widget wrap(Widget child, {required Color background}) =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-      ? WindowsWindowChrome._(child: child)
+      ? WindowsWindowChrome._(background: background, child: child)
       : child;
 
+  final Color background;
   final Widget child;
 
   @override
@@ -34,6 +37,25 @@ class _WindowsWindowChromeState extends State<WindowsWindowChrome> {
       }
     });
     unawaited(_loadMaximized());
+    unawaited(_syncBorder());
+  }
+
+  @override
+  void didUpdateWidget(WindowsWindowChrome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.background != widget.background) unawaited(_syncBorder());
+  }
+
+  Future<void> _syncBorder() async {
+    final color = widget.background;
+    try {
+      await _channel.invokeMethod<void>('setBorder', {
+        'rgb': color.toARGB32() & 0xFFFFFF,
+        'dark': ThemeData.estimateBrightnessForColor(color) == Brightness.dark,
+      });
+    } on MissingPluginException {
+      // The app can be hosted without a native runner in widget tests.
+    }
   }
 
   Future<void> _loadMaximized() async {
