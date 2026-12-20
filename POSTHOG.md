@@ -35,8 +35,9 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
   - `codec_not_allowed`：编码不在 `hwdec-codecs` 白名单，是我们自己的策略（如 Android 上的 AV1、MPEG-4）。
   - `no_decoder` / `no_usable_decoder`：本次构建没有该编码的硬解器 / 有但都不适用于当前输出。
   - `device_unavailable`：硬解设备创建失败或被禁用，多与驱动有关。
-  - `format_unsupported`：硬解器不支持这个 Profile、位深或色度格式。
+  - `format_unsupported`：显卡硬解器不支持这个编码、Profile、位深或色度格式（如 Radeon RX 560 解 AV1）。
   - `init_failed` / `decode_failed`：硬解初始化失败 / 解码中途出错后回退。
   - `disabled`：没有请求硬解；`unknown`：日志无法归类。
+  - 原因取 mpv 最后尝试的硬解器。Windows 内嵌播放时 `d3d11va` 必然拿不到窗口设备，mpv 随后改试 `d3d11va-copy`。package-media 修复前只记第一个失败，所以显卡不支持该编码的情况会被误标为 `device_unavailable`，比如 2026-12-21 前 Windows AV1 的软解。
 - `video_level`：FFmpeg 的 Level 编号，如 H.264 的 41（4.1）、HEVC 的 153（5.1）。需要带 `codec-level` 补丁的 libmpv，否则省略。
 - 设备：`device_model`、`device_identifier`、`device_chip`、`gpu_model`、`gpu_driver`（Windows 为驱动版本，多显卡时与 `gpu_model` 同序；Linux 为驱动名加驱动或内核版本）、`os_version`、`physical_device`（仅 iOS/Android，用于排除模拟器）。不含用户起的设备名、计算机名和序列号。Linux 的 `gpu_model` 是 PCI `vendor:device` 编号；Tizen 无设备字段。
