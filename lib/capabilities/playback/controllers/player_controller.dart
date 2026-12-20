@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../../data/analytics/analytics_device.dart';
 import '../../../data/analytics/analytics_service.dart';
 import '../../../data/analytics/playback_analytics.dart';
 import '../../../data/analytics/playback_startup_reporting.dart';
 import '../../../core/diagnostics/playback_startup.dart';
 import '../adapters/player_engines.dart';
+import '../adapters/video_decoding.dart';
 import '../../display/screen_awake.dart';
 
 import 'package:flutter/foundation.dart';
@@ -167,6 +169,8 @@ class PlayerController extends ChangeNotifier {
     emit: (event, properties) {
       unawaited(AnalyticsService.instance.capture(event, properties));
     },
+    readDecoding: () => readVideoDecoding(backend),
+    readDevice: AnalyticsDevice.properties,
   );
 
   Timer? _presentationTimer;

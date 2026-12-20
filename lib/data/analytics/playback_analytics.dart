@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:openplayx_playback/playback.dart';
 
 import '../../core/diagnostics/playback_startup.dart';
@@ -5,11 +7,26 @@ import '../../core/diagnostics/playback_startup.dart';
 /// Measures wall time in each playback state, excluding paused time and seeks.
 /// Does not retain media names, URLs, paths or resource identities.
 class PlaybackAnalytics {
-  PlaybackAnalytics({required this.emit, Duration Function()? clock}) {
+  PlaybackAnalytics({
+    required this.emit,
+    this.readDecoding,
+    this.readDevice,
+    Duration Function()? clock,
+  }) {
     final timer = Stopwatch()..start();
     _clock = clock ?? (() => timer.elapsed);
   }
   final void Function(String, Map<String, Object>) emit;
+
+  /// Reads the active video decoder; null when no video is being decoded.
+  final Future<Map<String, Object>?> Function()? readDecoding;
+  final Future<Map<String, Object>> Function()? readDevice;
+
+  /// A hardware decoder can still fall back to software on its first frames.
+  static const _decodingSettleMs = 3000;
+  static const _decodingAttempts = 5;
+  int _decodingReads = 0;
+  bool _decodingBusy = false, _decodingDone = false;
   late final Duration Function() _clock;
   Duration? _last, _lastReport;
   PlaybackStartup? startup;
@@ -27,6 +44,8 @@ class PlaybackAnalytics {
     startup!.claim();
     _playing = _buffering = _bufferCount = 0;
     _hasPlayed = false;
+    _decodingReads = 0;
+    _decodingBusy = _decodingDone = false;
     _previous = const PlayerSnapshot();
     _id = startup!.id;
   }
@@ -84,6 +103,42 @@ class PlaybackAnalytics {
       _lastReport = now;
       // Progress reports are cumulative; final summaries are a separate event.
       emit('playback_progress', _summary);
+    }
+    // Later reads, for a decoder that was not ready, are a second apart.
+    if (_id != null &&
+        !_decodingDone &&
+        !_decodingBusy &&
+        _decodingReads < _decodingAttempts &&
+        value.status == PlaybackStatus.playing &&
+        _playing >= _decodingSettleMs + _decodingReads * 1000) {
+      unawaited(_reportDecoding());
+    }
+  }
+
+  /// Reports once per playback how its video is decoded.
+  Future<void> _reportDecoding() async {
+    final read = readDecoding;
+    if (read == null) return;
+    final attempt = startup;
+    bool current() => _id != null && identical(attempt, startup);
+    _decodingReads++;
+    _decodingBusy = true;
+    try {
+      final decoding = await read();
+      if (!current() || decoding == null) return;
+      final device = await readDevice?.call();
+      if (!current()) return;
+      _decodingDone = true;
+      emit('playback_video_decoding', {
+        'playback_id': _id!,
+        'source_type': ?attempt?.properties['source_type'],
+        ...?device,
+        ...decoding,
+      });
+    } catch (_) {
+      // Optional diagnostics must never interrupt playback.
+    } finally {
+      if (identical(attempt, startup)) _decodingBusy = false;
     }
   }
 

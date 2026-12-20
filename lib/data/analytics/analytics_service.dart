@@ -39,6 +39,7 @@ class AnalyticsService with WidgetsBindingObserver {
     'ui_interaction',
     'playback_progress',
     'playback_finished',
+    'playback_video_decoding',
     r'$screen',
     r'$exception',
     'source_connection_completed',
@@ -91,6 +92,15 @@ class AnalyticsService with WidgetsBindingObserver {
       'first_output',
     },
     'playback_engine': {'vlc', 'mpv', 'unknown'},
+    'decode_mode': {'hardware', 'software', 'unknown'},
+    'dynamic_range': {
+      'sdr',
+      'hdr10',
+      'hdr10_plus',
+      'hlg',
+      'dolby_vision',
+      'unknown',
+    },
     'cache_status': {'hit', 'miss', 'disabled', 'unknown'},
     'startup_boundary': {
       'displayed_frame',
@@ -144,6 +154,12 @@ class AnalyticsService with WidgetsBindingObserver {
     'y',
     'timezone_offset_minutes',
     'item_count',
+    'video_width',
+    'video_height',
+    'video_fps',
+    'video_bit_depth',
+    'video_bitrate_kbps',
+    'dolby_vision_profile',
   };
   static const labelKeys = {
     'screen_name',
@@ -152,6 +168,20 @@ class AnalyticsService with WidgetsBindingObserver {
     'engine_role',
     'error_type',
     'locale',
+    'hardware_decoder',
+    'video_codec',
+    'pixel_format',
+    'container',
+  };
+
+  /// Hardware and codec profile names, which contain spaces.
+  static const descriptionKeys = {
+    'video_profile',
+    'device_model',
+    'device_identifier',
+    'device_chip',
+    'gpu_model',
+    'os_version',
   };
   static bool _safeValue(String key, Object value) =>
       values[key]?.contains(value) == true ||
@@ -163,6 +193,7 @@ class AnalyticsService with WidgetsBindingObserver {
             'completed',
             'connector_source',
             'remote_source',
+            'physical_device',
           }.contains(key) &&
           value is bool) ||
       (numericKeys.contains(key) &&
@@ -171,7 +202,10 @@ class AnalyticsService with WidgetsBindingObserver {
           value.abs() <= 2592000000) ||
       (labelKeys.contains(key) &&
           value is String &&
-          RegExp(r'^[a-zA-Z0-9_.:-]{1,100}$').hasMatch(value));
+          RegExp(r'^[a-zA-Z0-9_.:-]{1,100}$').hasMatch(value)) ||
+      (descriptionKeys.contains(key) &&
+          value is String &&
+          RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9 _.,:()+-]{0,99}$').hasMatch(value));
   static Map<String, Object> sanitize(Map<String, Object> properties) => {
     for (final entry in properties.entries)
       if (_safeValue(entry.key, entry.value)) entry.key: entry.value,

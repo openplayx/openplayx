@@ -26,3 +26,9 @@ macOS debug 构建和原生真实上报已验证；其他平台的 SDK 及多窗
 AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接受的请求到第一次成功返回可见回复，后续重试可以完成转化。MCP 从用户保存的 MCP 配置到该配置下首次成功工具调用，连接探测不计入调用。内置插件从新建或重新启用的来源实例、或选择本机 Whisper 开始，分别在首次成功的来源操作或交付转录结果时转化。默认始终开启且没有用户启用动作的插件没有进入漏斗。MCP 配置和内置启用使用独立随机 ID，设备本地仅保存配对状态。事件不包含请求或回复、服务地址、凭据及工具参数。
 
 诊断事件记录 AI 失败分类、用户发起的 MCP 探测和实际调用结果，以及远程起播所处的路径、阶段和失败分类。字幕任务标记本机、平台或自建 HTTP 后端。Tizen 使用 PostHog 的 Dart 上报实现，平台填 `tizen`，会话回放关闭。
+
+2026-12-20：新增 `playback_video_decoding`，每次视频播放累计播满 3 秒后记录一次实际解码方式，音频和音频封面图不记录。硬解、软解和未知都上报，硬解率 = `decode_mode=hardware` ÷（`hardware` + `software`），`unknown` 单独观察。libVLC 和 Tizen 系统播放器目前读不到实际解码方式，固定为 `unknown`；播放不足 3 秒及报告后才发生的软解回退不在统计内。
+
+- 影片技术参数：`video_codec`、`video_profile`、`video_width/height`、`video_fps`、`video_bit_depth`、`video_bitrate_kbps`、`pixel_format`、`dynamic_range`、`dolby_vision_profile`、`container`，读不到的字段省略。不含片名、文件名和路径，用 `playback_id` 关联同次播放的其他事件。
+- 解码器：`hardware_decoder`（如 `videotoolbox`、`mediacodec`）、`playback_engine`。
+- 设备：`device_model`、`device_identifier`、`device_chip`、`gpu_model`、`os_version`、`physical_device`（仅 iOS/Android，用于排除模拟器）。不含用户起的设备名、计算机名和序列号。Linux 的 `gpu_model` 是 PCI `vendor:device` 编号；Tizen 无设备字段。

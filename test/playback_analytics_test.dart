@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/analytics/playback_analytics.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -78,4 +80,81 @@ void main() {
       expect(events.where((e) => e.$1 == 'playback_finished').length, 2);
     },
   );
+
+  group('video decoding', () {
+    late Duration clock;
+    late List<(String, Map<String, Object>)> events;
+    late Future<Map<String, Object>?> Function() read;
+    late PlaybackAnalytics tracker;
+    const playing = PlayerSnapshot(status: PlaybackStatus.playing);
+    Iterable<Map<String, Object>> reports() =>
+        events.where((e) => e.$1 == 'playback_video_decoding').map((e) => e.$2);
+    Future<void> playUntil(int seconds) async {
+      clock = Duration(seconds: seconds);
+      tracker.update(playing);
+      await pumpEventQueue();
+    }
+
+    setUp(() {
+      clock = Duration.zero;
+      events = [];
+      read = () async => {'decode_mode': 'software', 'video_codec': 'av1'};
+      tracker = PlaybackAnalytics(
+        clock: () => clock,
+        emit: (e, p) => events.add((e, p)),
+        readDecoding: () => read(),
+        readDevice: () async => {'device_model': 'Apple TV'},
+      );
+      tracker.begin();
+      tracker.update(playing);
+    });
+    tearDown(() => tracker.finish());
+
+    test('is reported once, after the decoder settled', () async {
+      await playUntil(2);
+      expect(reports(), isEmpty);
+      await playUntil(3);
+      await playUntil(10);
+      final report = reports().single;
+      expect(report['playback_id'], tracker.startup!.id);
+      expect(report['decode_mode'], 'software');
+      expect(report['video_codec'], 'av1');
+      expect(report['device_model'], 'Apple TV');
+      tracker.begin();
+      tracker.update(playing);
+      await playUntil(14);
+      expect(reports().length, 2);
+    });
+
+    test('audio is never reported and reads are bounded', () async {
+      var reads = 0;
+      read = () async {
+        reads++;
+        return null;
+      };
+      for (var i = 1; i < 30; i++) {
+        await playUntil(i);
+      }
+      expect(reports(), isEmpty);
+      expect(reads, 5);
+    });
+
+    test('a late reply for replaced media is dropped', () async {
+      final pending = Completer<Map<String, Object>?>();
+      read = () => pending.future;
+      await playUntil(3);
+      tracker.begin();
+      pending.complete({'decode_mode': 'hardware'});
+      await pumpEventQueue();
+      expect(reports(), isEmpty);
+    });
+
+    test('a failing read does not interrupt playback tracking', () async {
+      read = () async => throw StateError('closing');
+      await playUntil(3);
+      expect(reports(), isEmpty);
+      tracker.finish();
+      expect(events.last.$1, 'playback_finished');
+    });
+  });
 }

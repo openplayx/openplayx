@@ -117,6 +117,7 @@ dependencies:
   html: ^0.15.7
   posthog_flutter: 5.61.0
   device_info_plus: ^13.3.0
+  win32_registry: ^3.0.3
   image_picker: ^1.2.4
   in_app_purchase: ^3.3.1
   in_app_purchase_android: 0.5.5

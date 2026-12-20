@@ -72,4 +72,31 @@ void main() {
     });
     expect(AnalyticsService.instance.enabled, isFalse);
   });
+
+  test('decoding reports keep formats and hardware models but no paths', () {
+    const report = <String, Object>{
+      'decode_mode': 'software',
+      'dynamic_range': 'hdr10',
+      'video_codec': 'hevc',
+      'video_profile': 'Main 10',
+      'video_fps': 23.976,
+      'video_bit_depth': 10,
+      'pixel_format': 'yuv420p10',
+      'device_model': 'MacBook Pro (16-inch, 2021)',
+      'device_identifier': 'iPhone14,2',
+      'gpu_model': 'Intel UHD Graphics 770 + NVIDIA GeForce RTX 4070',
+      'physical_device': true,
+    };
+    expect(AnalyticsService.events, contains('playback_video_decoding'));
+    expect(AnalyticsService.sanitize(report), report);
+    expect(
+      AnalyticsService.sanitize({
+        'title': 'Private Movie',
+        'device_model': '/Users/private/media',
+        'video_codec': 'Private Movie',
+        'decode_mode': 'auto',
+      }),
+      isEmpty,
+    );
+  });
 }
