@@ -125,6 +125,7 @@ extension _TvPlayer on PlayerPageState {
       fit: StackFit.expand,
       children: [
         _videoLayer(),
+        _skipPromptLayer(),
         ..._statusLayers(),
         if (_controlsVisible) ...[
           const Positioned.fill(
@@ -323,6 +324,7 @@ extension _TvPlayer on PlayerPageState {
             ),
           ),
         ],
+        ..._osdLayers(),
         _playbackErrorLayer(),
         if (_panel != PlayerPanel.none) _tvPanel(),
       ],

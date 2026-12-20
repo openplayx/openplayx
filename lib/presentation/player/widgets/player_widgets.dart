@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -15,6 +17,7 @@ abstract final class PlayerStyle {
   static const hover = Color(0x14FFFFFF);
   static const track = Color(0x33FFFFFF);
   static const recording = Color(0xFFEF4444);
+  static const error = Color(0xFFF87171);
 
   /// Remote access badge: playback is using relay (server) traffic.
   static const remote = Color(0xFFF2B84B);
@@ -77,17 +80,31 @@ class PlayerControlSurface extends StatelessWidget {
     required this.child,
     this.padding = EdgeInsets.zero,
     this.radius = const BorderRadius.all(Radius.circular(24)),
+    this.clipChild = true,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final BorderRadius radius;
 
+  /// False lets [child] paint outside the pill, e.g. a hover label above it.
+  final bool clipChild;
+
   @override
-  Widget build(BuildContext context) => GlassSurface(
-    shape: RoundedRectangleBorder(borderRadius: radius),
-    padding: padding,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(borderRadius: radius);
+    if (clipChild) {
+      return GlassSurface(shape: shape, padding: padding, child: child);
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: GlassSurface(shape: shape, child: const SizedBox.expand()),
+        ),
+        Padding(padding: padding, child: child),
+      ],
+    );
+  }
 }
 
 /// Status pill for a setting that differs from its default (design L3).
@@ -262,6 +279,7 @@ class PlayerSeekBar extends StatefulWidget {
     this.hoverLabel,
     this.lane = 20,
     this.alwaysShowThumb = false,
+    this.snapshotHover = false,
   });
   final double value, max;
   final bool enabled;
@@ -278,13 +296,16 @@ class PlayerSeekBar extends StatefulWidget {
   /// Touch layouts show the full thumb even without hover (design M-1).
   final bool alwaysShowThumb;
 
+  /// Shows the hover state without a pointer, for the snapshot tour.
+  final bool snapshotHover;
+
   @override
   State<PlayerSeekBar> createState() => _PlayerSeekBarState();
 }
 
 class _PlayerSeekBarState extends State<PlayerSeekBar> {
   double? _preview;
-  double? _hoverX;
+  double? _pointerX;
   bool _focused = false;
   double get _max => widget.max > 0 ? widget.max : 1;
 
@@ -309,7 +330,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   Widget build(BuildContext context) {
     final accent = PlayerStyle.accent(context);
     final current = (_preview ?? widget.value).clamp(0, _max) / _max;
-    final hot = widget.enabled && (_hoverX != null || _preview != null);
     return Semantics(
       label: widget.label,
       slider: true,
@@ -334,15 +354,17 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
         child: LayoutBuilder(
           builder: (context, box) {
             final width = box.maxWidth;
+            final hoverX = widget.snapshotHover ? width / 2 : _pointerX;
+            final hot = widget.enabled && (hoverX != null || _preview != null);
             double at(Offset local) => local.dx.clamp(0, width) / width * _max;
             return MouseRegion(
               cursor: widget.enabled
                   ? SystemMouseCursors.click
                   : MouseCursor.defer,
               onHover: widget.enabled
-                  ? (event) => setState(() => _hoverX = event.localPosition.dx)
+                  ? (event) => setState(() => _pointerX = event.localPosition.dx)
                   : null,
-              onExit: (_) => setState(() => _hoverX = null),
+              onExit: (_) => setState(() => _pointerX = null),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: widget.enabled
@@ -356,7 +378,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                     : null,
                 onHorizontalDragUpdate: widget.enabled
                     ? (event) {
-                        _hoverX = event.localPosition.dx.clamp(0, width);
+                        _pointerX = event.localPosition.dx.clamp(0, width);
                         _change(at(event.localPosition));
                       }
                     : null,
@@ -425,9 +447,12 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                             ),
                           ),
                         ),
-                      if (hot && widget.hoverLabel != null && _hoverX != null)
+                      if (hot && widget.hoverLabel != null && hoverX != null)
                         Positioned(
-                          left: (_hoverX! - 60).clamp(0, width - 120),
+                          left: (hoverX - 60).clamp(
+                            0,
+                            math.max(0, width - 120),
+                          ),
                           bottom: widget.lane / 2 + 12,
                           width: 120,
                           child: Center(
@@ -439,7 +464,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                               radius: BorderRadius.circular(6),
                               child: Text(
                                 widget.hoverLabel!(
-                                  _hoverX!.clamp(0, width) / width * _max,
+                                  hoverX.clamp(0, width) / width * _max,
                                 ),
                                 key: const Key('seek-hover-label'),
                                 style: const TextStyle(

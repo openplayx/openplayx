@@ -70,6 +70,9 @@ extension _DesktopPlayer on PlayerPageState {
                         ),
                       ),
                     ),
+                    // Above the bottom bar, which would take its clicks.
+                    _skipPromptLayer(),
+                    ..._osdLayers(),
                     _playbackErrorLayer(),
                     if ((_panel != PlayerPanel.none && !settingsOpen) ||
                         (settingsOpen && !docked))
@@ -91,7 +94,7 @@ extension _DesktopPlayer on PlayerPageState {
                             : _settingsSidePanel(panelWidth),
                       )
                     else if (_panel != PlayerPanel.none && !settingsOpen)
-                      _desktopPopover(),
+                      _desktopPopover(box.biggest),
                   ],
                 ),
               ),
@@ -381,6 +384,8 @@ extension _DesktopPlayer on PlayerPageState {
           ),
           const SizedBox(height: 12),
           PlayerControlSurface(
+            // The seek bar shows the hovered time above the pill.
+            clipChild: false,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: _timelineRow(value),
           ),
@@ -437,9 +442,11 @@ extension _DesktopPlayer on PlayerPageState {
     ),
   );
 
-  Widget _desktopPopover() {
+  /// [area] is the player's own size: on Windows the title bar takes part of
+  /// the window, so the window size would push the panel over the top buttons.
+  Widget _desktopPopover(Size area) {
     final bottom = 124 + _insets.bottom;
-    final available = MediaQuery.sizeOf(context).width - 32;
+    final available = area.width - 32;
     double fit(double width) => math.min(width, available);
     Widget content() => switch (_panel) {
       PlayerPanel.more ||
@@ -463,7 +470,7 @@ extension _DesktopPlayer on PlayerPageState {
         constraints: BoxConstraints(
           maxHeight: math.max(
             160,
-            MediaQuery.sizeOf(context).height - bottom - 72,
+            area.height - bottom - 72,
           ),
         ),
         child: SingleChildScrollView(
@@ -491,7 +498,7 @@ extension _DesktopPlayer on PlayerPageState {
           _ => fit(300),
         } +
         18;
-    final stackWidth = MediaQuery.sizeOf(context).width;
+    final stackWidth = area.width;
     if (box != null && box.hasSize) {
       final center = box.localToGlobal(box.size.center(Offset.zero)).dx;
       final left = (center - width / 2)

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/widgets/player_skip_prompt.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/platform/window/window_fullscreen.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -233,6 +234,121 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('seek-hover-label')), findsOneWidget);
     expect(find.text('05:00'), findsOneWidget);
+
+    // It sits above the pill, so nothing between it and the player may clip.
+    final label = find.byKey(const Key('seek-hover-label'));
+    expect(tester.getRect(label).bottom, lessThan(bar.top));
+    for (final clip in find
+        .ancestor(of: label, matching: find.byType(ClipPath))
+        .evaluate()) {
+      final box = clip.renderObject! as RenderBox;
+      final area = box.localToGlobal(Offset.zero) & box.size;
+      expect(area.contains(tester.getRect(label).topLeft), isTrue);
+      expect(area.contains(tester.getRect(label).bottomRight), isTrue);
+    }
+  });
+
+  testWidgets('a tall panel stays below the top buttons under a title bar', (
+    tester,
+  ) async {
+    await openDesktop(tester, size: const Size(1280, 720));
+    await tester.pumpWidget(const SizedBox());
+    // Give the player less height than the window, as the Windows chrome does.
+    final backend = FakeBackend();
+    await tester.pumpWidget(
+      TestApp(
+        home: Column(
+          children: [
+            const SizedBox(height: 32),
+            Expanded(
+              child: PlayerPage(
+                backend: backend,
+                fullscreen: WindowFullscreen(channel: _windowChannel),
+                pickMedia: () async =>
+                    LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+    await tester.tap(find.byTooltip(l.plSettingsAndEffects));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.plMenuPlaybackControl));
+    await tester.pumpAndSettle();
+    final more = find.byTooltip(l.morePlaybackSettings);
+    expect(
+      tester.getRect(find.byKey(const Key('panel-more'))).top,
+      greaterThanOrEqualTo(tester.getRect(more).bottom),
+    );
+  });
+
+  testWidgets('the volume message is above the controls, clear of pause', (
+    tester,
+  ) async {
+    for (final size in const [Size(800, 600), Size(1280, 720)]) {
+      final backend = await openDesktop(tester, size: size);
+      backend.value = const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        duration: Duration(minutes: 10),
+        canSeek: true,
+        volume: 50,
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      await tester.pump();
+      final osd = find.byKey(const Key('player-osd'));
+      final pause = find.byKey(const ValueKey('player-play-pause'));
+      expect(osd, findsOneWidget);
+      expect(pause, findsOneWidget);
+      expect(tester.getRect(osd).overlaps(tester.getRect(pause)), isFalse);
+      final order = find
+          .byWidgetPredicate(
+            (w) => w.key == osd.evaluate().single.widget.key ||
+                w.key == pause.evaluate().single.widget.key,
+          )
+          .evaluate()
+          .map((e) => e.widget.key)
+          .toList();
+      expect(order.last, const Key('player-osd'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(osd, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+  });
+
+  testWidgets('the skip prompt is above the bottom bar, which takes clicks', (
+    tester,
+  ) async {
+    await openDesktop(tester);
+    final prompt = find.byType(PlayerSkipPrompt);
+    final bar = find.byKey(const Key('player-control-bar'));
+    final stack = tester.element(
+      find.ancestor(of: prompt, matching: find.byType(Stack)).first,
+    );
+    int layerOf(Finder finder) {
+      var index = -1, at = 0;
+      stack.visitChildElements((layer) {
+        for (final target in finder.evaluate()) {
+          if (target == layer) index = at;
+          target.visitAncestorElements((parent) {
+            if (parent == layer) index = at;
+            return parent != stack;
+          });
+        }
+        at++;
+      });
+      return index;
+    }
+
+    expect(layerOf(bar), isNonNegative);
+    expect(layerOf(prompt), greaterThan(layerOf(bar)));
   });
 
   testWidgets('settings panel docks beside the video on wide windows', (

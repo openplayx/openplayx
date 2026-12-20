@@ -1058,6 +1058,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> Function()? _retryMedia;
   ResourceRef? _diagnosticResource;
   bool _snapshotRetry = false;
+  bool _snapshotHints = false;
+
+  /// Holds the volume message and the seek bar's hover time for a snapshot.
+  void _showSnapshotHints(bool value) {
+    _osdTimer?.cancel();
+    setState(() {
+      _snapshotHints = value;
+      _osd = value
+          ? (
+              icon: AppIcons.volume,
+              text: '${_backend.value.volume}%',
+              detail: null,
+            )
+          : null;
+    });
+  }
   PlayerError? _snapshotError;
 
   void _showSnapshotRetry(bool value, {PlayerError? error}) => setState(() {
@@ -1569,6 +1585,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       label: l.playbackPosition,
       lane: lane,
       alwaysShowThumb: _mobileDisplay,
+      snapshotHover: _snapshotHints,
       marks: _marks(value),
       hoverLabel: _mobileDisplay
           ? null
@@ -1930,17 +1947,57 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     ],
   );
 
-  List<Widget> _statusLayers() => [
-    Positioned(
-      right: 24 + _insets.right,
-      bottom: 112 + _insets.bottom,
-      child: PlayerSkipPrompt(
-        backend: _backend,
-        ref: _history.session.ref,
-        enabled: !_locked && _player.canControlMedia,
-        seek: _tools.seekAbsolute,
-      ),
+  Widget _skipPromptLayer() => Positioned(
+    right: 24 + _insets.right,
+    bottom: 112 + _insets.bottom,
+    child: PlayerSkipPrompt(
+      backend: _backend,
+      ref: _history.session.ref,
+      enabled: !_locked && _player.canControlMedia,
+      seek: _tools.seekAbsolute,
     ),
+  );
+
+  /// Short-lived messages (volume, speed, seek). Layouts add these after the
+  /// controls, so a message is never hidden behind a button.
+  List<Widget> _osdLayers() => [
+    if (_boosting)
+      Positioned(
+        top: 64 + _insets.top,
+        left: 0,
+        right: 0,
+        child: IgnorePointer(
+          child: Center(
+            child: _mobileDisplay
+                ? PlayerOsd(
+                    icon: AppIcons.forwardOsd,
+                    text: l.plBoostingShort(formatSpeed(boostSpeed(_speed))),
+                    detail: l.plSwipeUpToLock,
+                  )
+                : PlayerOsd(
+                    icon: AppIcons.forwardOsd,
+                    text: l.plBoosting(formatSpeed(boostSpeed(_speed))),
+                  ),
+          ),
+        ),
+      ),
+    if (_osd != null && !_boosting)
+      Positioned(
+        top: 64 + _insets.top,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: PlayerOsd(
+            key: const Key('player-osd'),
+            icon: _osd!.icon,
+            text: _osd!.text,
+            detail: _osd!.detail,
+          ),
+        ),
+      ),
+  ];
+
+  List<Widget> _statusLayers() => [
     if (_name == null)
       IgnorePointer(
         child: Center(
@@ -1977,38 +2034,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             key: const ValueKey('player-loading-overlay'),
             size: _television ? 56 : 40,
             semanticsLabel: l.loading,
-          ),
-        ),
-      ),
-    if (_boosting)
-      Positioned(
-        top: 64 + _insets.top,
-        left: 0,
-        right: 0,
-        child: IgnorePointer(
-          child: Center(
-            child: _mobileDisplay
-                ? PlayerOsd(
-                    icon: AppIcons.forwardOsd,
-                    text: l.plBoostingShort(formatSpeed(boostSpeed(_speed))),
-                    detail: l.plSwipeUpToLock,
-                  )
-                : PlayerOsd(
-                    icon: AppIcons.forwardOsd,
-                    text: l.plBoosting(formatSpeed(boostSpeed(_speed))),
-                  ),
-          ),
-        ),
-      ),
-    if (_osd != null && !_boosting)
-      Positioned.fill(
-        child: Align(
-          alignment: const Alignment(0, -0.15),
-          child: PlayerOsd(
-            key: const Key('player-osd'),
-            icon: _osd!.icon,
-            text: _osd!.text,
-            detail: _osd!.detail,
           ),
         ),
       ),
@@ -2106,8 +2131,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                    // The card is dark whatever the App's theme.
+                    style: const TextStyle(
+                      color: PlayerStyle.error,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2116,7 +2142,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                     Text(
                       hint,
                       textAlign: TextAlign.center,
-                      style: ShadTheme.of(context).textTheme.muted,
+                      style: ShadTheme.of(
+                        context,
+                      ).textTheme.muted.copyWith(color: PlayerStyle.muted),
                     ),
                   ],
                   if (canRetry) ...[
@@ -2229,7 +2257,24 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       id: 'player-more',
                       active: _panel == PlayerPanel.more,
                       close: _closePanel,
-                      child: _buildPlayer(),
+                      child: SnapshotPageLink(
+                        id: 'player-hints',
+                        state: SnapshotState.expanded,
+                        open:
+                            SnapshotTour.requested &&
+                                widget.active &&
+                                !_snapshotRetry &&
+                                _panel == PlayerPanel.none &&
+                                _enabled
+                            ? () => _showSnapshotHints(true)
+                            : null,
+                        child: SnapshotPageContent(
+                          id: 'player-hints',
+                          active: _snapshotHints,
+                          close: () => _showSnapshotHints(false),
+                          child: _buildPlayer(),
+                        ),
+                      ),
                     ),
                   ),
                 ),

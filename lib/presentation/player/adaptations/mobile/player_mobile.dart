@@ -90,6 +90,7 @@ extension _MobilePlayer on PlayerPageState {
               child: AbsorbPointer(child: ColoredBox(color: Color(0xE809090B))),
             ),
           if (!_pipVideoOnly && !showError) ...[
+            _skipPromptLayer(),
             ..._statusLayers(),
             ..._gestureFeedback(),
           ],
@@ -134,6 +135,7 @@ extension _MobilePlayer on PlayerPageState {
               ),
             ],
           ],
+          if (!_pipVideoOnly && !showError) ..._osdLayers(),
           if (showError) _playbackErrorLayer(),
           if (_panel != PlayerPanel.none && !_pipVideoOnly && !showError)
             ..._mobileSheet(landscape),
