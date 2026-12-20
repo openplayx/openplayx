@@ -61,6 +61,16 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# FFI plugins and sentry-native do not call APPLY_STANDARD_SETTINGS. Give them
+# private PDBs too; without one their crash frames have no debug ID to match.
+foreach(native_target openplayx_ffmpeg openplayx_whisper sentry jni)
+  if(TARGET ${native_target})
+    target_compile_options(${native_target} PRIVATE "$<$<CONFIG:Release>:/Zi>")
+    target_link_options(${native_target} PRIVATE "$<$<CONFIG:Release>:/DEBUG:FULL>"
+      "$<$<CONFIG:Release>:/OPT:REF>" "$<$<CONFIG:Release>:/OPT:ICF>")
+  endif()
+endforeach()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
