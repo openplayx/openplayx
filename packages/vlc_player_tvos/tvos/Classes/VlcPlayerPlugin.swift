@@ -255,6 +255,43 @@ final class VlcPlayerViewFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+/// Remembers which video decoder VLC picked, which it only reports in its log.
+/// VLC logs from its own threads.
+final class VlcDecoderLogger: NSObject, VLCLogging, @unchecked Sendable {
+  var level: VLCLogLevel = .debug
+  private let lock = NSLock()
+  private var module: String?
+  private var acceleration: String?
+
+  func handleMessage(
+    _ message: String, logLevel level: VLCLogLevel, context: VLCLogContext?
+  ) {
+    if let name = Self.text(in: message, between: "using video decoder module \"", and: "\"") {
+      lock.withLock { module = name }
+    } else if let name = Self.text(in: message, between: "Using ", and: " for hardware decoding") {
+      lock.withLock { acceleration = name }
+    }
+  }
+
+  func reset() {
+    lock.withLock {
+      module = nil
+      acceleration = nil
+    }
+  }
+
+  var current: (module: String?, acceleration: String?) {
+    lock.withLock { (module, acceleration) }
+  }
+
+  private static func text(in message: String, between start: String, and end: String) -> String? {
+    guard let from = message.range(of: start),
+      let to = message.range(of: end, range: from.upperBound..<message.endIndex)
+    else { return nil }
+    return String(message[from.upperBound..<to.lowerBound])
+  }
+}
+
 final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayerDelegate {
   private let uiView: VlcPlayerContainerView
   private let mediaPlayer: VLCMediaPlayer
@@ -262,6 +299,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
   private let eventHandler = VlcPlayerEventStreamHandler()
   private var lastSentEvent: NSDictionary?
   private(set) var isDisposed = false
+  private let decoderLogger = VlcDecoderLogger()
 
   init(
     frame: CGRect,
@@ -272,6 +310,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
   ) {
     uiView = VlcPlayerContainerView(frame: frame)
     mediaPlayer = VLCMediaPlayer(options: options)
+    mediaPlayer.libraryInstance.loggers = [decoderLogger]
     eventChannel = FlutterEventChannel(name: "vlc_player/events/\(viewId)", binaryMessenger: messenger)
     super.init()
 
@@ -313,6 +352,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
     if startPosition > 0 {
       media.addOption(":start-time=\(Double(startPosition) / 1000.0)")
     }
+    decoderLogger.reset()
     mediaPlayer.media = media
     sendSnapshot(force: true, stateOverride: "opening")
     if autoPlay {
@@ -452,7 +492,10 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
     }
 
     let stats = media.statistics
+    let decoder = decoderLogger.current
     return [
+      "videoDecoder": decoder.module as Any,
+      "hardwareDecoder": decoder.acceleration as Any,
       "available": true,
       "readBytes": Int(stats.readBytes),
       "inputBitrate": Double(stats.inputBitrate),

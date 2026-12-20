@@ -27,8 +27,16 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 
 诊断事件记录 AI 失败分类、用户发起的 MCP 探测和实际调用结果，以及远程起播所处的路径、阶段和失败分类。字幕任务标记本机、平台或自建 HTTP 后端。Tizen 使用 PostHog 的 Dart 上报实现，平台填 `tizen`，会话回放关闭。
 
-2026-12-20：新增 `playback_video_decoding`，每次视频播放累计播满 3 秒后记录一次实际解码方式，音频和音频封面图不记录。硬解、软解和未知都上报，硬解率 = `decode_mode=hardware` ÷（`hardware` + `software`），`unknown` 单独观察。libVLC 和 Tizen 系统播放器目前读不到实际解码方式，固定为 `unknown`；播放不足 3 秒及报告后才发生的软解回退不在统计内。
+2026-12-20：新增 `playback_video_decoding`，每次视频播放累计播满 3 秒后记录一次实际解码方式，音频和音频封面图不记录。硬解、软解和未知都上报，硬解率 = `decode_mode=hardware` ÷（`hardware` + `software`），`unknown` 单独观察。libVLC 从自身日志识别解码器，但 Android 版绑定不提供日志，和 Tizen 系统播放器一样固定为 `unknown`；播放不足 3 秒及报告后才发生的软解回退不在统计内。
 
 - 影片技术参数：`video_codec`、`video_profile`、`video_width/height`、`video_fps`、`video_bit_depth`、`video_bitrate_kbps`、`pixel_format`、`dynamic_range`、`dolby_vision_profile`、`container`，读不到的字段省略。不含片名、文件名和路径，用 `playback_id` 关联同次播放的其他事件。
 - 解码器：`hardware_decoder`（如 `videotoolbox`、`mediacodec`）、`playback_engine`。
-- 设备：`device_model`、`device_identifier`、`device_chip`、`gpu_model`、`os_version`、`physical_device`（仅 iOS/Android，用于排除模拟器）。不含用户起的设备名、计算机名和序列号。Linux 的 `gpu_model` 是 PCI `vendor:device` 编号；Tizen 无设备字段。
+- `software_reason`：mpv 走软解的原因，由 mpv 日志归类为固定枚举，不上传日志原文。libVLC 软解不带此字段。
+  - `codec_not_allowed`：编码不在 `hwdec-codecs` 白名单，是我们自己的策略（如 Android 上的 AV1、MPEG-4）。
+  - `no_decoder` / `no_usable_decoder`：本次构建没有该编码的硬解器 / 有但都不适用于当前输出。
+  - `device_unavailable`：硬解设备创建失败或被禁用，多与驱动有关。
+  - `format_unsupported`：硬解器不支持这个 Profile、位深或色度格式。
+  - `init_failed` / `decode_failed`：硬解初始化失败 / 解码中途出错后回退。
+  - `disabled`：没有请求硬解；`unknown`：日志无法归类。
+- `video_level`：FFmpeg 的 Level 编号，如 H.264 的 41（4.1）、HEVC 的 153（5.1）。需要带 `codec-level` 补丁的 libmpv，否则省略。
+- 设备：`device_model`、`device_identifier`、`device_chip`、`gpu_model`、`gpu_driver`（Windows 为驱动版本，多显卡时与 `gpu_model` 同序；Linux 为驱动名加驱动或内核版本）、`os_version`、`physical_device`（仅 iOS/Android，用于排除模拟器）。不含用户起的设备名、计算机名和序列号。Linux 的 `gpu_model` 是 PCI `vendor:device` 编号；Tizen 无设备字段。

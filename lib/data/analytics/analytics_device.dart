@@ -109,9 +109,16 @@ abstract final class AnalyticsDevice {
     const adapters =
         r'SYSTEM\CurrentControlSet\Control\Class'
         r'\{4d36e968-e325-11ce-bfc1-08002be10318}';
-    values['gpu_model'] = {
-      for (var i = 0; i < 4; i++) ?read('$adapters\\000$i', 'DriverDesc'),
-    }.join(' + ');
+    final gpus = <String>[], drivers = <String>[];
+    for (var i = 0; i < 4; i++) {
+      final gpu = read('$adapters\\000$i', 'DriverDesc');
+      if (gpu == null || gpus.contains(gpu)) continue;
+      gpus.add(gpu);
+      drivers.add(read('$adapters\\000$i', 'DriverVersion') ?? 'unknown');
+    }
+    // Same order in both.
+    values['gpu_model'] = gpus.join(' + ');
+    values['gpu_driver'] = drivers.join(' + ');
   }
 
   static void _readLinux(Map<String, String?> values) {
@@ -137,6 +144,22 @@ abstract final class AnalyticsDevice {
             case (final vendor?, final device?))
           '${vendor.replaceFirst('0x', '')}:${device.replaceFirst('0x', '')}',
     }.join(' + ');
+    // NVIDIA's driver has its own version; the others ship with the kernel.
+    final kernel = read('/proc/sys/kernel/osrelease');
+    final drivers = <String>{};
+    for (var i = 0; i < 4; i++) {
+      try {
+        final name = Link('/sys/class/drm/card$i/device/driver')
+            .targetSync()
+            .split('/')
+            .last;
+        final version = read('/sys/module/$name/version') ?? kernel;
+        drivers.add(version == null ? name : '$name $version');
+      } catch (_) {
+        // No such card.
+      }
+    }
+    values['gpu_driver'] = drivers.join(' + ');
   }
 
   /// Reads a string sysctl on Apple systems.

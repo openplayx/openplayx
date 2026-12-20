@@ -34,8 +34,13 @@ void main() {
     expect(unknown['video_bitrate_kbps'], 8000);
     expect(unknown['video_width'], 3840);
     expect(unknown.values, isNot(contains('Private Movie')));
-    backend.stats = const PlayerStats(hardwareDecoding: false);
-    expect((await readVideoDecoding(backend))!['decode_mode'], 'software');
+    backend.stats = const PlayerStats(
+      hardwareDecoding: false,
+      softwareDecodingReason: 'codec_not_allowed',
+    );
+    final software = (await readVideoDecoding(backend))!;
+    expect(software['decode_mode'], 'software');
+    expect(software['software_reason'], 'codec_not_allowed');
     backend.stats = const PlayerStats(
       hardwareDecoding: true,
       hardwareDecoder: 'videotoolbox',
@@ -52,6 +57,7 @@ void main() {
       'title': 'Private Movie',
       'codec': 'hevc',
       'codec-profile': 'Main 10',
+      'codec-level': 153,
       'demux-fps': 23.976024,
       'demux-bitrate': 25000400,
     };
@@ -66,6 +72,7 @@ void main() {
       {
         'video_codec': 'hevc',
         'video_profile': 'Main 10',
+        'video_level': 153,
         'video_fps': 23.976,
         'video_bitrate_kbps': 25000,
         'pixel_format': 'p010',

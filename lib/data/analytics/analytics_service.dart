@@ -93,6 +93,17 @@ class AnalyticsService with WidgetsBindingObserver {
     },
     'playback_engine': {'vlc', 'mpv', 'unknown'},
     'decode_mode': {'hardware', 'software', 'unknown'},
+    'software_reason': {
+      'disabled',
+      'codec_not_allowed',
+      'no_decoder',
+      'no_usable_decoder',
+      'device_unavailable',
+      'format_unsupported',
+      'init_failed',
+      'decode_failed',
+      'unknown',
+    },
     'dynamic_range': {
       'sdr',
       'hdr10',
@@ -158,6 +169,7 @@ class AnalyticsService with WidgetsBindingObserver {
     'video_height',
     'video_fps',
     'video_bit_depth',
+    'video_level',
     'video_bitrate_kbps',
     'dolby_vision_profile',
   };
@@ -181,6 +193,7 @@ class AnalyticsService with WidgetsBindingObserver {
     'device_identifier',
     'device_chip',
     'gpu_model',
+    'gpu_driver',
     'os_version',
   };
   static bool _safeValue(String key, Object value) =>

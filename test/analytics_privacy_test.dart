@@ -79,12 +79,15 @@ void main() {
       'dynamic_range': 'hdr10',
       'video_codec': 'hevc',
       'video_profile': 'Main 10',
+      'video_level': 153,
+      'software_reason': 'format_unsupported',
       'video_fps': 23.976,
       'video_bit_depth': 10,
       'pixel_format': 'yuv420p10',
       'device_model': 'MacBook Pro (16-inch, 2021)',
       'device_identifier': 'iPhone14,2',
       'gpu_model': 'Intel UHD Graphics 770 + NVIDIA GeForce RTX 4070',
+      'gpu_driver': '32.0.101.6078 + 32.0.15.6094',
       'physical_device': true,
     };
     expect(AnalyticsService.events, contains('playback_video_decoding'));
@@ -95,6 +98,7 @@ void main() {
         'device_model': '/Users/private/media',
         'video_codec': 'Private Movie',
         'decode_mode': 'auto',
+        'software_reason': 'failed at /Users/private/movie.mkv',
       }),
       isEmpty,
     );

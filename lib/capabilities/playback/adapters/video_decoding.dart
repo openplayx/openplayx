@@ -24,6 +24,7 @@ Future<Map<String, Object>?> readVideoDecoding(PlayerBackend backend) async {
       null => 'unknown',
     },
     'hardware_decoder': ?stats?.hardwareDecoder,
+    'software_reason': ?stats?.softwareDecodingReason,
     'dynamic_range': switch (backend.value.videoOutput.source) {
       'SDR' => 'sdr',
       'HDR10' => 'hdr10',
@@ -102,6 +103,9 @@ Map<String, Object>? mpvVideoFormat(Object? tracks, Object? params) {
     if (track?['codec'] case final String codec) 'video_codec': codec,
     if (track?['codec-profile'] case final String profile)
       'video_profile': profile,
+    // Absent from libmpv builds without our codec-level patch.
+    if (track?['codec-level'] case final int level when level > 0)
+      'video_level': level,
     if (fps is num && fps > 0) 'video_fps': (fps * 1000).round() / 1000,
     if (bitrate is num && bitrate > 0)
       'video_bitrate_kbps': (bitrate / 1000).round(),
