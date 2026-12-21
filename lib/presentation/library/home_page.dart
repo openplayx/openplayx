@@ -311,7 +311,12 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       ),
   ];
 
-  bool get _windows => Theme.of(context).platform == TargetPlatform.windows;
+  bool get _windows => switch (Theme.of(context).platform) {
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
 
   Widget _buildHome(BuildContext context) {
     final content = _buildHomeContent(context);

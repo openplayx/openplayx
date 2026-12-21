@@ -114,7 +114,12 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
     final query = _query;
     final windowsSearch =
         widget.contentType == null &&
-        Theme.of(context).platform == TargetPlatform.windows;
+        switch (Theme.of(context).platform) {
+          TargetPlatform.windows ||
+          TargetPlatform.macOS ||
+          TargetPlatform.linux => true,
+          _ => false,
+        };
     final title = widget.contentType == null
         ? l.searchLibrary
         : widget.contentType == 'movie'

@@ -306,7 +306,12 @@ class _PlanPickerState extends State<_PlanPicker> {
     final client = widget.client;
     final l = AppLocalizations.of(context);
     final theme = ShadTheme.of(context);
-    final windows = Theme.of(context).platform == TargetPlatform.windows;
+    final windows = switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
     return AppPage(
       title: Text(l.billingChoosePlan),
       pageContext: const PageContextData(pageType: 'billing-plans'),

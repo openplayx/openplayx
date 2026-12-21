@@ -391,7 +391,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (_assistantStore == null || (_assistant?.busy ?? false)) return;
     final root = Navigator.of(context, rootNavigator: true);
     var navigator = root;
-    if (Theme.of(context).platform != TargetPlatform.windows) {
+    if (switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => false,
+      _ => true,
+    }) {
       root.popUntil((r) => r.isFirst);
       final settings = AppDestination.settings.index;
       _select(settings);
@@ -905,7 +910,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final windowsSearch =
         contentType == null &&
         navigator == null &&
-        Theme.of(context).platform == TargetPlatform.windows;
+        switch (Theme.of(context).platform) {
+          TargetPlatform.windows ||
+          TargetPlatform.macOS ||
+          TargetPlatform.linux => true,
+          _ => false,
+        };
     if (windowsSearch) {
       if (_destination == AppDestination.home.index &&
           (_desktopSearchRoute?.isCurrent ?? false))

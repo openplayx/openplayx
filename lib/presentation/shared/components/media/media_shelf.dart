@@ -708,7 +708,12 @@ class _HoverableState extends State<_Hoverable> {
               behavior: HitTestBehavior.opaque,
               onTap: widget.onTap,
               onSecondaryTapDown:
-                  Theme.of(context).platform == TargetPlatform.windows &&
+                  switch (Theme.of(context).platform) {
+                        TargetPlatform.windows ||
+                        TargetPlatform.macOS ||
+                        TargetPlatform.linux => true,
+                        _ => false,
+                      } &&
                       widget.onTap != null &&
                       widget.contextActionLabel != null
                   ? _showContextAction

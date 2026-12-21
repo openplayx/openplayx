@@ -902,7 +902,12 @@ class _SourcePageState extends State<SourcePage> {
         children: [
           ...[
             if (_source != null &&
-                Theme.of(context).platform == TargetPlatform.windows)
+                switch (Theme.of(context).platform) {
+                  TargetPlatform.windows ||
+                  TargetPlatform.macOS ||
+                  TargetPlatform.linux => true,
+                  _ => false,
+                })
               Padding(
                 padding: AppSpacing.page(context).copyWith(bottom: 8),
                 child: Align(

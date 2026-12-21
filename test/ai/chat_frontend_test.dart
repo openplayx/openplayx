@@ -617,6 +617,10 @@ void main() {
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await store.saveConfig(
+        const AssistantConfig(cloudAllowed: true, hasKey: true),
+        'test-key',
+      );
       final model = FakeModel((_) async* {
         yield const ModelTextDelta('OK');
         yield const ModelCompleted('stop');

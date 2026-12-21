@@ -273,7 +273,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     await openPlayer(tester);
-    await tester.tap(find.byTooltip('More playback settings'));
+    await tester.tap(find.byTooltip('Settings & effects'));
     await tester.pumpAndSettle();
     // Narrow windows float the panel over the video instead of docking it.
     expect(tester.getSize(find.byKey(const Key('panel-settings'))).width, 320);

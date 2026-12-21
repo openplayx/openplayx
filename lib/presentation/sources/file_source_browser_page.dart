@@ -245,7 +245,12 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
     final leafTitle = _folders.isEmpty ? widget.title : _folders.last.name;
-    final windows = Theme.of(context).platform == TargetPlatform.windows;
+    final windows = switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
     final entries = windows
         ? (_entries.toList()..sort((a, b) {
             if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;

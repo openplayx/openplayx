@@ -24,7 +24,12 @@ class AiComposer extends StatelessWidget {
   final bool Function() toolsEnabled;
   final VoidCallback onSettings;
   bool get _canSendToModel =>
-      defaultTargetPlatform != TargetPlatform.windows ||
+      switch (defaultTargetPlatform) {
+        TargetPlatform.windows ||
+        TargetPlatform.macOS ||
+        TargetPlatform.linux => false,
+        _ => true,
+      } ||
       controller.coordinator.configured;
 
   Future<void> _send() async {

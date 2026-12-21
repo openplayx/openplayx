@@ -198,7 +198,12 @@ class _ScanScopePageState extends State<ScanScopePage> {
     final existing = exact?.kind == ScopeOverlapKind.exact
         ? exact?.existing
         : null;
-    final windows = Theme.of(context).platform == TargetPlatform.windows;
+    final windows = switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
     final pathLabel = [
       connection?.displayName ?? l.rootFolder,
       for (final entry in _path) entry.name,

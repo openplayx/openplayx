@@ -42,7 +42,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Subtitles'));
         } else {
-          await tester.tap(find.byTooltip('Audio & subtitles'));
+          await tester.tap(find.byTooltip('Subtitles'));
         }
         await tester.pumpAndSettle();
         await tester.ensureVisible(
@@ -74,7 +74,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Subtitles'));
         } else {
-          await tester.tap(find.byTooltip('Audio & subtitles'));
+          await tester.tap(find.byTooltip('Subtitles'));
         }
         await tester.pumpAndSettle();
         await tester.ensureVisible(

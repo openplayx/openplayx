@@ -55,7 +55,7 @@ void main() {
               )
               .openFile();
           await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('更多播放设置'));
+          await tester.tap(find.byTooltip('设置与效果'));
           await tester.pumpAndSettle();
           final panel = find.byKey(const Key('panel-settings'));
           final ask = find.byTooltip('问问');
