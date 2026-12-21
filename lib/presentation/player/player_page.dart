@@ -317,6 +317,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   SettingsTab _settingsTab = SettingsTab.picture;
   bool _showRemaining = false;
   final _tracksButtonKey = GlobalKey();
+  final _audioButtonKey = GlobalKey();
+  final _subtitlesButtonKey = GlobalKey();
   final _speedButtonKey = GlobalKey();
   bool _fullscreen = false;
   bool _statsOverlay = false;

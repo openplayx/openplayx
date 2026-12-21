@@ -315,7 +315,7 @@ void main() {
         () => tester.tap(
           television
               ? find.byKey(const ValueKey('tv-player-subtitles'))
-              : find.byTooltip(name == 'phone' ? '更多播放设置' : '音轨与字幕'),
+              : find.byTooltip(name == 'phone' ? '更多播放设置' : '字幕'),
         ),
       );
       await shot('$name-player-menu');

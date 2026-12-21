@@ -390,12 +390,21 @@ extension _DesktopPlayer on PlayerPageState {
                   const SizedBox(width: 12),
                   _desktopVolume(value),
                   PlayerIconButton(
-                    key: _tracksButtonKey,
-                    tooltip: l.plTracks,
-                    icon: AppIcons.captions,
-                    active: _panel == PlayerPanel.tracks,
+                    key: _audioButtonKey,
+                    tooltip: l.audioTrack,
+                    icon: AppIcons.audio,
+                    active: _panel == PlayerPanel.audio,
                     onPressed: _enabled
-                        ? () => _openPanel(PlayerPanel.tracks)
+                        ? () => _openPanel(PlayerPanel.audio)
+                        : null,
+                  ),
+                  PlayerIconButton(
+                    key: _subtitlesButtonKey,
+                    tooltip: l.subtitleTrack,
+                    icon: AppIcons.captions,
+                    active: _panel == PlayerPanel.subtitles,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.subtitles)
                         : null,
                   ),
                   Tooltip(
@@ -543,6 +552,8 @@ extension _DesktopPlayer on PlayerPageState {
     // others sit at the right edge.
     final anchorKey = switch (_panel) {
       PlayerPanel.tracks => _tracksButtonKey,
+      PlayerPanel.audio => _audioButtonKey,
+      PlayerPanel.subtitles => _subtitlesButtonKey,
       PlayerPanel.speed => _speedButtonKey,
       _ => null,
     };
@@ -550,6 +561,7 @@ extension _DesktopPlayer on PlayerPageState {
     final width =
         switch (_panel) {
           PlayerPanel.tracks => fit(520),
+          PlayerPanel.audio || PlayerPanel.subtitles => fit(380),
           PlayerPanel.speed => fit(300),
           PlayerPanel.sleep => fit(260),
           _ => fit(300),

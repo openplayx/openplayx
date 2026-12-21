@@ -490,7 +490,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('panel-help')), findsNothing);
 
-    await tester.tap(find.byTooltip('音轨与字幕'));
+    await tester.tap(find.byTooltip('音轨'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('中文'));
     await tester.pumpAndSettle();
@@ -613,12 +613,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('02:01:44'), findsOneWidget);
-    final button = tester.getRect(find.byTooltip('音轨与字幕'));
-    await tester.tap(find.byTooltip('音轨与字幕'));
+    final audioButton = tester.getRect(find.byTooltip('音轨'));
+    await tester.tap(find.byTooltip('音轨'));
     await tester.pumpAndSettle();
-    final panel = tester.getRect(find.byKey(const Key('panel-tracks')));
-    expect(panel.bottom, lessThan(button.top));
-    expect(panel.left, lessThan(button.center.dx));
-    expect(panel.right, greaterThan(button.center.dx));
+    final audioPanel = tester.getRect(find.byKey(const Key('panel-audio')));
+    expect(audioPanel.bottom, lessThan(audioButton.top));
+    expect(audioPanel.left, lessThan(audioButton.center.dx));
+    expect(audioPanel.right, greaterThan(audioButton.center.dx));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    final subButton = tester.getRect(find.byTooltip('字幕'));
+    await tester.tap(find.byTooltip('字幕'));
+    await tester.pumpAndSettle();
+    final subPanel = tester.getRect(find.byKey(const Key('panel-subtitles')));
+    expect(subPanel.bottom, lessThan(subButton.top));
+    expect(subPanel.left, lessThan(subButton.center.dx));
+    expect(subPanel.right, greaterThan(subButton.center.dx));
   });
 }
