@@ -69,6 +69,12 @@ class HomeController extends ChangeNotifier {
   }
 
   int _generation = 0;
+
+  /// Whether the load [generation] must stop: the page is gone, the library is
+  /// closing (its databases may no longer be read) or a newer load started.
+  bool _outdated(int generation) =>
+      _disposed || service.isClosing || generation != _generation;
+
   String? _posterRevision, _loadingRevision;
   Future<void> _loadAsync() async {
     if (_disposed || service.isClosing) return;
@@ -76,21 +82,28 @@ class HomeController extends ChangeNotifier {
     if (_loadingRevision == revision) return;
     if (_posterRevision == revision && _loadingRevision == null) {
       final generation = ++_generation;
-      await _loadScanStatesAsync();
-      final resume = await service.continueWatchingAsync();
-      if (_disposed || service.isClosing || generation != _generation) return;
-      if (!_visible) {
+      try {
+        await _loadScanStatesAsync();
+        if (_outdated(generation)) return;
+        final resume = await service.continueWatchingAsync();
+        if (_outdated(generation)) return;
+        if (!_visible) {
+          _stale = true;
+          return;
+        }
+        _shelves = HomeShelves(
+          continueWatching: resume,
+          recentlyAdded: _shelves.recentlyAdded,
+          movies: _shelves.movies,
+          series: _shelves.series,
+          hero: _shelves.hero,
+        );
+        notifyListeners();
+      } catch (_) {
+        // The library closed under the pending read, or the read failed:
+        // keep the last snapshot; the next library event/resume retries.
         _stale = true;
-        return;
       }
-      _shelves = HomeShelves(
-        continueWatching: resume,
-        recentlyAdded: _shelves.recentlyAdded,
-        movies: _shelves.movies,
-        series: _shelves.series,
-        hero: _shelves.hero,
-      );
-      notifyListeners();
       return;
     }
     if (_posterRevision != null &&
@@ -109,15 +122,17 @@ class HomeController extends ChangeNotifier {
         for (final kind in <String?>[null, 'movie', 'series'])
           service.queryAsync(contentType: kind, limit: shelfLimit),
       ]);
-      if (_disposed || generation != _generation) return;
+      if (_outdated(generation)) return;
       if (!_visible) {
         _stale = true;
         return;
       }
       await _loadScanStatesAsync();
+      if (_outdated(generation)) return;
       final resume = await service.continueWatchingAsync();
+      if (_outdated(generation)) return;
       final hero = await _heroAsync(rows[1], rows[2]);
-      if (_disposed || generation != _generation) return;
+      if (_outdated(generation)) return;
       if (!_visible) {
         _stale = true;
         return;

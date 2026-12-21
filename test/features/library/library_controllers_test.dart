@@ -27,6 +27,16 @@ class _PausedQueryLibrary extends LibraryService {
 
   Completer<void>? queryGate;
   int pausedQueries = 0;
+  int resumeQueries = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> continueWatchingAsync({
+    int limit = 200,
+    int offset = 0,
+  }) {
+    resumeQueries++;
+    return super.continueWatchingAsync(limit: limit, offset: offset);
+  }
 
   @override
   Future<List<Map<String, Object?>>> queryAsync({
@@ -219,6 +229,53 @@ void main() {
             await pumpEventQueue();
             expect(controller.shelves.recentlyAdded.single['id'], id);
           }
+        },
+      );
+    }
+
+    for (final quick in [true, false]) {
+      test(
+        'closing the library during a ${quick ? "progress" : "full"} refresh is silent',
+        () async {
+          final directory = Directory.systemTemp.createTempSync('opx-closing-');
+          addTearDown(() => directory.deleteSync(recursive: true));
+          final service = _PausedQueryLibrary(directory);
+          void add(String name) => addToLibrary(
+            service,
+            service.register(
+              SourceEntry(
+                ResourceRef('nas', '/$name.mp4'),
+                '$name.mp4',
+                isFolder: false,
+              ),
+            ),
+          );
+          final errors = <Object>[];
+          await runZonedGuarded(() async {
+            add('one');
+            final controller = HomeController(service);
+            for (
+              var i = 0;
+              i < 200 && controller.shelves.recentlyAdded.isEmpty;
+              i++
+            ) {
+              await Future<void>.delayed(const Duration(milliseconds: 10));
+            }
+            expect(controller.shelves.recentlyAdded, hasLength(1));
+            await pumpEventQueue();
+            final resumes = service.resumeQueries;
+            if (!quick) add('two');
+            var notified = 0;
+            controller.addListener(() => notified++);
+            controller.refresh();
+            // The library closes while the read worker still owes a reply.
+            service.close();
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+            controller.dispose();
+            expect(notified, 0);
+            expect(service.resumeQueries, resumes);
+          }, (error, _) => errors.add(error));
+          expect(errors, isEmpty);
         },
       );
     }
