@@ -766,11 +766,11 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
                 style: theme.textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
-              if (_failure == null && !_snapshotPreview)
+              if (_failure == null)
                 Center(
                   child: TextButton.icon(
                     key: const ValueKey('space-join-copy-code'),
-                    onPressed: _refreshing
+                    onPressed: _refreshing || _snapshotPreview
                         ? null
                         : () async {
                             await Clipboard.setData(ClipboardData(text: code));

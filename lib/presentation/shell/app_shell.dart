@@ -761,6 +761,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           space: _library!.space,
           snapshotPreview: true,
           recovering: recovering,
+          onOpenFile: recovering
+              ? null
+              : () => Navigator.of(routeContext).pop(),
+          onAddSource: recovering
+              ? null
+              : () => Navigator.of(routeContext).pop(),
           onContinue: ({required joinedSpace}) =>
               Navigator.of(routeContext).pop(),
         ),

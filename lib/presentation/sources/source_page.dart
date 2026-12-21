@@ -899,7 +899,51 @@ class _SourcePageState extends State<SourcePage> {
         body: Column(
         children: [
           ...[
-            if (_source != null)
+            if (_source != null &&
+                Theme.of(context).platform == TargetPlatform.windows)
+              Padding(
+                padding: AppSpacing.page(context).copyWith(bottom: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      children: [
+                        ShadButton.ghost(
+                          key: const ValueKey('source-breadcrumb-root'),
+                          size: ShadButtonSize.sm,
+                          onPressed: _busy ? null : _back,
+                          child: Text(l.sources),
+                        ),
+                        const Icon(AppIcons.next, size: 16),
+                        if (_state.path.isEmpty)
+                          Text(
+                            browsingSource?.displayName ?? l.sources,
+                            style: ShadTheme.of(context).textTheme.small,
+                          )
+                        else ...[
+                          ShadButton.ghost(
+                            size: ShadButtonSize.sm,
+                            onPressed: _busy ? null : _back,
+                            child: Text(
+                              browsingSource?.displayName ?? l.sources,
+                            ),
+                          ),
+                          for (var i = 0; i < _state.path.length; i++) ...[
+                            const Icon(AppIcons.next, size: 16),
+                            Text(
+                              _state.path[i].name,
+                              style: ShadTheme.of(context).textTheme.small,
+                            ),
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else if (_source != null)
               ContentRow(
                 leading: Icon(AppIcons.parent),
                 title: Text(l.backToParent),
