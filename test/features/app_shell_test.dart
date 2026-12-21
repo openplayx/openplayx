@@ -6,14 +6,12 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
-import 'package:openplayx/presentation/settings/scan_extensions_page.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
 import 'package:openplayx/presentation/library/library_search_page.dart';
 import 'package:openplayx/presentation/sources/source_page.dart';
-import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 
 import 'dart:async';
