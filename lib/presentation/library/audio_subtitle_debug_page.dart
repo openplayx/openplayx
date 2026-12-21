@@ -17,6 +17,7 @@ import '../../capabilities/speech/subtitle_format.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// What the detail page resolved before opening: one episode/movie and one
 /// concrete resource version. Never a whole series.
@@ -419,7 +420,13 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
           width: 120,
           child: Text(k, style: ShadTheme.of(context).textTheme.muted),
         ),
-        Expanded(child: SelectableText(v, key: key)),
+        Expanded(
+          child: SelectableText(
+            v,
+            key: key,
+            contextMenuBuilder: buildTextContextMenu,
+          ),
+        ),
       ],
     ),
   );
@@ -779,7 +786,12 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
                           ),
                         ),
                       ),
-                      Expanded(child: SelectableText(seg.text)),
+                      Expanded(
+                        child: SelectableText(
+                          seg.text,
+                          contextMenuBuilder: buildTextContextMenu,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -815,6 +827,7 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: SingleChildScrollView(
             child: SelectableText(
+              contextMenuBuilder: buildTextContextMenu,
               text,
               key: const ValueKey('asr-preview'),
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),

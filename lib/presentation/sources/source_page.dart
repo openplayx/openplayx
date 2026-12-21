@@ -36,6 +36,7 @@ import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_list_widgets.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_adaptive.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 class SourcePage extends StatefulWidget {
   const SourcePage({
@@ -619,6 +620,7 @@ class _SourcePageState extends State<SourcePage> {
             ),
           ],
           child: SelectableText(
+            contextMenuBuilder: buildTextContextMenu,
             _browseFullPath(source),
             key: const ValueKey('browser-full-path-text'),
           ),

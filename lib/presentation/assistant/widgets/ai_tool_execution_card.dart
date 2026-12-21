@@ -16,6 +16,7 @@ import 'ai_disclosure.dart';
 import 'external_download_tasks_view.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/components/feedback/app_feedback.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 
 typedef OpenChatMedia = Future<void> Function(Map<String, dynamic> media);
 typedef CreateExternalDownload =
@@ -234,7 +235,11 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: SelectableText(text, style: mono),
+        child: SelectableText(
+          text,
+          style: mono,
+          contextMenuBuilder: buildTextContextMenu,
+        ),
       ),
     );
 
@@ -250,6 +255,7 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: SelectableText(
+                    contextMenuBuilder: buildTextContextMenu,
                     e.value is String ? e.value as String : jsonEncode(e.value),
                     style: mono,
                   ),
@@ -275,6 +281,7 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
         final cut = text.length > _previewLimit && !_showAll;
         output.add(
           SelectableText(
+            contextMenuBuilder: buildTextContextMenu,
             cut ? text.substring(0, _previewLimit) : text,
             style: mono,
           ),
@@ -312,7 +319,11 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
           if (p.tool != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: SelectableText(p.tool!, style: mono),
+              child: SelectableText(
+                p.tool!,
+                style: mono,
+                contextMenuBuilder: buildTextContextMenu,
+              ),
             ),
           if (input.isNotEmpty)
             _section(AiToolLabels.toolInput(context), input, theme),

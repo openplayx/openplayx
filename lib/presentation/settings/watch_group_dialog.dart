@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/l10n.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 Future<({String id, String? name})?> showWatchGroupDialog(
   BuildContext context, {
@@ -95,6 +96,7 @@ class _WatchGroupDialogState extends State<_WatchGroupDialog> {
               ),
               if (_group == 'new')
                 TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   key: const ValueKey('watch-group-name'),
                   controller: _name,
                   maxLength: 100,

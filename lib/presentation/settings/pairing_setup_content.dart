@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// Preparation on the other device, scanning here, then explicit review.
 /// Camera-less targets start with the manual alternative already open.
@@ -130,6 +131,7 @@ class PairingSetupContent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       TextField(
+                        contextMenuBuilder: buildTextContextMenu,
                         key: inputKey,
                         controller: controller,
                         enabled: !busy && enabled,

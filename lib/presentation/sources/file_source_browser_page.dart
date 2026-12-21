@@ -15,6 +15,7 @@ import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'source_browse_memory.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// Browses the folders of one file source, starting at its root; files play.
 class FileSourceBrowserPage extends StatefulWidget {
@@ -235,6 +236,7 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
         ),
       ],
       child: SelectableText(
+        contextMenuBuilder: buildTextContextMenu,
         _fullPath,
         key: const ValueKey('browser-full-path-text'),
       ),

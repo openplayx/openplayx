@@ -19,6 +19,7 @@ import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../sources/source_presentation.dart';
 import 'user_feedback.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 class DiagnosticsPage extends StatefulWidget {
   const DiagnosticsPage({
@@ -737,6 +738,7 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                   id: technicalPage,
                   close: () => setState(() => _technical = false),
                   child: SelectableText(
+                    contextMenuBuilder: buildTextContextMenu,
                     const JsonEncoder.withIndent('  ')
                         .convert(_reading.toJson()),
                   ),
@@ -888,6 +890,7 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
                   id: _previewPage,
                   close: () => setState(() => _preview = false),
                   child: SelectableText(
+                    contextMenuBuilder: buildTextContextMenu,
                     _report,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(fontFamily: 'monospace'),

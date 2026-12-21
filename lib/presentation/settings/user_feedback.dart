@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 bool get canOpenUserFeedback => Sentry.isEnabled;
 
@@ -225,6 +226,7 @@ class _UserFeedbackFormState extends State<UserFeedbackForm> {
           const SizedBox(height: 12),
         ],
         TextField(
+          contextMenuBuilder: buildTextContextMenu,
           key: const ValueKey('user-feedback-message'),
           controller: _message,
           enabled: !_busy,
@@ -239,6 +241,7 @@ class _UserFeedbackFormState extends State<UserFeedbackForm> {
         if (_hasDiagnosticReport) ...[
           const SizedBox(height: 8),
           TextField(
+            contextMenuBuilder: buildTextContextMenu,
             key: const ValueKey('user-feedback-steps'),
             controller: _steps,
             enabled: !_busy,
@@ -250,6 +253,7 @@ class _UserFeedbackFormState extends State<UserFeedbackForm> {
         if (widget.includeContactFields) ...[
           const SizedBox(height: 8),
           TextField(
+            contextMenuBuilder: buildTextContextMenu,
             key: const ValueKey('user-feedback-name'),
             controller: _name,
             enabled: !_busy,
@@ -258,6 +262,7 @@ class _UserFeedbackFormState extends State<UserFeedbackForm> {
           ),
           const SizedBox(height: 8),
           TextField(
+            contextMenuBuilder: buildTextContextMenu,
             key: const ValueKey('user-feedback-email'),
             controller: _email,
             enabled: !_busy,

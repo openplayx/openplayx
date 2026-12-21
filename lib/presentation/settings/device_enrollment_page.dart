@@ -10,6 +10,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'platform_login_page.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// Authentication may succeed before this device can obtain a slot.
 Future<T?> withDeviceEnrollment<T>(
@@ -65,6 +66,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
             builder: (c) => AlertDialog(
               title: Text(l.syncSpaceRecover),
               content: TextField(
+                contextMenuBuilder: buildTextContextMenu,
                 controller: input,
                 minLines: 3,
                 maxLines: 5,

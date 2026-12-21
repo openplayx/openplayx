@@ -7,6 +7,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 String spacePairingError(AppLocalizations l, String failure) =>
     switch (failure) {
@@ -180,6 +181,7 @@ class _SpaceDeviceReviewPageState extends State<SpaceDeviceReviewPage> {
                     ),
                     if (_group == 'new')
                       TextField(
+                        contextMenuBuilder: buildTextContextMenu,
                         key: const ValueKey('watch-group-name'),
                         controller: _name,
                         enabled: editable,

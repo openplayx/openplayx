@@ -12,6 +12,7 @@ import 'ai_motion.dart';
 import '../controllers/ai_chat_controller.dart';
 import '../controllers/voice_input_controller.dart';
 import 'voice_recording_bar.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 
 class AiComposer extends StatelessWidget {
   const AiComposer({
@@ -228,19 +229,7 @@ class AiComposer extends StatelessWidget {
                               : ShadInput(
                                   key: const ValueKey('ai-composer-input'),
                                   controller: controller.draft,
-                                  contextMenuBuilder: (context, editableTextState) {
-                                    // Match Flutter's default text-field menu.
-                                    if (SystemContextMenu.isSupportedByField(
-                                      editableTextState,
-                                    )) {
-                                      return SystemContextMenu.editableText(
-                                        editableTextState: editableTextState,
-                                      );
-                                    }
-                                    return AdaptiveTextSelectionToolbar.editableText(
-                                      editableTextState: editableTextState,
-                                    );
-                                  },
+                                  contextMenuBuilder: buildTextContextMenu,
                                   minLines: 1,
                                   maxLines: 6,
                                   maxLength: 8000,

@@ -25,6 +25,7 @@ import 'connector_download.dart';
 import 'connector_connection_details.dart';
 import 'billing_page.dart';
 import 'usage_page.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// Permanent management destinations; action flows remain separate routes.
 enum SpaceSettingsSection { overview, devices, media, connections }
@@ -259,15 +260,18 @@ class _AccountSyncPageState extends State<AccountSyncPage>
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   controller: name,
                   decoration: InputDecoration(labelText: l.syncTitleOverride),
                 ),
                 TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   controller: roots,
                   maxLines: 4,
                   decoration: InputDecoration(labelText: l.syncScanRoots),
                 ),
                 TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   controller: exclusions,
                   maxLines: 4,
                   decoration: InputDecoration(labelText: l.syncScanExclusions),
@@ -332,10 +336,12 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+                    contextMenuBuilder: buildTextContextMenu,
                     controller: title,
                     decoration: InputDecoration(labelText: l.syncTitleOverride),
                   ),
                   TextField(
+                    contextMenuBuilder: buildTextContextMenu,
                     controller: overview,
                     maxLines: 4,
                     decoration: InputDecoration(
@@ -343,6 +349,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                     ),
                   ),
                   TextField(
+                    contextMenuBuilder: buildTextContextMenu,
                     controller: art,
                     decoration: InputDecoration(labelText: l.syncArtworkKey),
                   ),
@@ -1120,6 +1127,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
         .toList();
     return [
       TextField(
+        contextMenuBuilder: buildTextContextMenu,
         key: const ValueKey('space-resource-search'),
         decoration: InputDecoration(
           labelText: l.spaceSearchResources,

@@ -5,6 +5,7 @@ import '../../../assistant/conversation/conversation_coordinator.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/ai_tool_labels.dart';
 import 'ai_disclosure.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 
 /// A compact visual heartbeat when no tool disclosure conveys activity.
 class AiActivityRow extends StatelessWidget {
@@ -88,6 +89,7 @@ class AiReasoningBlock extends StatelessWidget {
                 ),
               ),
               child: SelectableText(
+                contextMenuBuilder: buildTextContextMenu,
                 body,
                 style: theme.textTheme.muted.copyWith(height: 1.5),
               ),

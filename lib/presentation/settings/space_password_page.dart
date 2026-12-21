@@ -12,6 +12,7 @@ import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 /// Also used before anonymous creation, when there is no Space identity yet.
 Future<({String? password})?> collectSpacePassword(BuildContext context) =>
@@ -389,6 +390,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
               if (!choice && !reset)
                 if (spaceId)
                   TextField(
+                    contextMenuBuilder: buildTextContextMenu,
                     key: ValueKey(key),
                     controller: controller,
                     focusNode: _spaceIdFocus,

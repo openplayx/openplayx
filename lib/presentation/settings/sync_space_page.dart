@@ -23,6 +23,7 @@ import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 Future<void> showSyncRecoveryKey(
   BuildContext context,
@@ -62,7 +63,10 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
           children: [
             Text(l.syncSpaceRecoveryWarning),
             const SizedBox(height: 16),
-            if (_key != null) SelectableText(_key!) else Text(l.syncSpaceNoKey),
+            if (_key != null)
+              SelectableText(_key!, contextMenuBuilder: buildTextContextMenu)
+            else
+              Text(l.syncSpaceNoKey),
             if (_failed) Text(l.syncSpaceRequestFailed),
           ],
         ),
@@ -130,6 +134,7 @@ Future<bool> recoverSyncSpace(
       builder: (c) => AlertDialog(
         title: Text(l.syncSpaceRecover),
         content: TextField(
+          contextMenuBuilder: buildTextContextMenu,
           key: const ValueKey('sync-space-recovery-input'),
           controller: input,
           minLines: 3,
@@ -748,6 +753,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
               const SizedBox(height: 12),
               Text(l.syncSpaceCode, textAlign: TextAlign.center),
               SelectableText(
+                contextMenuBuilder: buildTextContextMenu,
                 code.length > 5
                     ? '${code.substring(0, 5)} ${code.substring(5)}'
                     : code,

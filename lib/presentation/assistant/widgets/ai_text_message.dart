@@ -8,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/components/feedback/app_feedback.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 
 class AiTextMessage extends StatelessWidget {
   const AiTextMessage({
@@ -67,7 +68,11 @@ class AiTextMessage extends StatelessWidget {
               color: colors.muted,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: SelectableText(text, style: body),
+            child: SelectableText(
+              text,
+              style: body,
+              contextMenuBuilder: buildTextContextMenu,
+            ),
           ),
         ),
       );

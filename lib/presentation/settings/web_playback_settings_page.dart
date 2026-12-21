@@ -13,6 +13,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import '../shared/components/forms/text_context_menu.dart';
 
 class WebPlaybackSettingsPage extends StatefulWidget {
   const WebPlaybackSettingsPage({super.key, required this.service});
@@ -150,7 +151,10 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                       control: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SelectableText(service.address!),
+                          SelectableText(
+                            service.address!,
+                            contextMenuBuilder: buildTextContextMenu,
+                          ),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -204,6 +208,7 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                       control: service.pairingCode == null
                           ? Text(l.webPlaybackExpired)
                           : SelectableText(
+                            contextMenuBuilder: buildTextContextMenu,
                               '${service.pairingCode!.substring(0, 3)} ${service.pairingCode!.substring(3)}',
                               style: ShadTheme.of(context).textTheme.h2,
                             ),
