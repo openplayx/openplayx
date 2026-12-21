@@ -325,7 +325,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
 
   Widget _buildOptions(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final windows = Theme.of(context).platform == TargetPlatform.windows;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -338,16 +337,6 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
         ],
         if (_error case final error?)
           Semantics(liveRegion: true, child: Text(error)),
-        if (windows) ...[
-          const SyncCoverageEntry(),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              '${l.syncCoverageSummaryAutoBody} ${l.syncCoverageSummaryLocalBody}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
         SettingsSection(
           title: l.welcomeAccount,
           children: [
@@ -421,13 +410,12 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             ),
           ],
         ),
-        if (!windows)
-          SnapshotExpansionTile(
-            snapshotId: 'space-setup-details',
-            tilePadding: EdgeInsets.zero,
-            title: Text(l.flowDetails),
-            children: const [SyncCoverageEntry()],
-          ),
+        SnapshotExpansionTile(
+          snapshotId: 'space-setup-details',
+          tilePadding: EdgeInsets.zero,
+          title: Text(l.flowDetails),
+          children: const [SyncCoverageEntry()],
+        ),
       ],
     );
   }

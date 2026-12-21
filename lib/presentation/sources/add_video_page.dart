@@ -28,32 +28,6 @@ class AddVideoPage extends StatefulWidget {
   final SourceManager sources;
   final LibraryService? library;
 
-  static Future<bool?> open(
-    BuildContext context, {
-    required SourceManager sources,
-    LibraryService? library,
-  }) {
-    final page = AddVideoPage(sources: sources, library: library);
-    const settings = RouteSettings(name: 'AddVideoPage');
-    if (Theme.of(context).platform == TargetPlatform.windows) {
-      return showDialog<bool>(
-        context: context,
-        useRootNavigator: false,
-        routeSettings: settings,
-        builder: (context) => Dialog(
-          key: const ValueKey('desktop-source-picker'),
-          clipBehavior: Clip.antiAlias,
-          insetPadding: const EdgeInsets.all(20),
-          constraints: const BoxConstraints(maxWidth: 720, maxHeight: 700),
-          child: page,
-        ),
-      );
-    }
-    return Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(settings: settings, builder: (_) => page));
-  }
-
   @override
   State<AddVideoPage> createState() => _AddVideoPageState();
 }
@@ -243,7 +217,6 @@ class _AddVideoPageState extends State<AddVideoPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final windows = Theme.of(context).platform == TargetPlatform.windows;
     return AppPage(
       title: Text(l.addSource),
       pageContext: const PageContextData(pageType: 'add_video'),
@@ -267,7 +240,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                   ),
                 SettingsSection(
                   key: const ValueKey('source-common-section'),
-                  title: windows ? l.localFolder : l.sourceCommonSection,
+                  title: l.sourceCommonSection,
                   footer: widget.library == null ? null : l.sourcePickerHelp,
                   children: [
                     Padding(
@@ -279,20 +252,18 @@ class _AddVideoPageState extends State<AddVideoPage> {
                             SourceKind.local,
                             key: const ValueKey('add-video-local'),
                           ),
-                          if (!windows) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            _quickSourceCard(
-                              context,
-                              SourceKind.jellyfin,
-                              key: const ValueKey('add-video-quick-jellyfin'),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            _quickSourceCard(
-                              context,
-                              SourceKind.smb,
-                              key: const ValueKey('add-video-quick-smb'),
-                            ),
-                          ],
+                          const SizedBox(width: AppSpacing.sm),
+                          _quickSourceCard(
+                            context,
+                            SourceKind.jellyfin,
+                            key: const ValueKey('add-video-quick-jellyfin'),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          _quickSourceCard(
+                            context,
+                            SourceKind.smb,
+                            key: const ValueKey('add-video-quick-smb'),
+                          ),
                         ],
                       ),
                     ),

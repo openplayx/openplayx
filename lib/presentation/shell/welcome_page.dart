@@ -16,8 +16,6 @@ class WelcomePage extends StatefulWidget {
     super.key,
     required this.space,
     required this.onContinue,
-    this.onOpenFile,
-    this.onAddSource,
     this.snapshotPreview = false,
     this.recovering = false,
   });
@@ -25,7 +23,6 @@ class WelcomePage extends StatefulWidget {
   final SpaceModel space;
   final void Function({required bool joinedSpace}) onContinue;
   final bool snapshotPreview, recovering;
-  final VoidCallback? onOpenFile, onAddSource;
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -125,7 +122,6 @@ class _WelcomePageState extends State<WelcomePage> {
     final recovering =
         widget.recovering &&
         (widget.snapshotPreview || widget.space.usesSpaceSession);
-    final mediaFirst = Theme.of(context).platform == TargetPlatform.windows;
     return FocusTraversalGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,28 +169,6 @@ class _WelcomePageState extends State<WelcomePage> {
               child: Text(l.syncSpaceLeave),
             ),
           ] else ...[
-            if (mediaFirst) ...[
-              if (widget.onOpenFile case final open?)
-                ShadButton(
-                  key: const ValueKey('welcome-open-local-file'),
-                  leading: const Icon(Icons.video_file_outlined),
-                  onPressed: _busy ? null : open,
-                  child: Text(l.openFile),
-                ),
-              if (widget.onAddSource case final add?)
-                ShadButton.outline(
-                  key: const ValueKey('welcome-add-source'),
-                  leading: const Icon(Icons.create_new_folder_outlined),
-                  onPressed: _busy ? null : add,
-                  child: Text(l.addSource),
-                ),
-              ShadButton.outline(
-                key: const ValueKey('welcome-skip'),
-                onPressed: _busy ? null : () => _run(() async => true),
-                child: Text(l.welcomeSkip),
-              ),
-              const SizedBox(height: 16),
-            ],
             ShadCard(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -263,12 +237,11 @@ class _WelcomePageState extends State<WelcomePage> {
               ),
             ),
             const SizedBox(height: 12),
-            if (!mediaFirst)
-              ShadButton.ghost(
-                key: const ValueKey('welcome-skip'),
-                onPressed: _busy ? null : () => _run(() async => true),
-                child: Text(l.welcomeSkip),
-              ),
+            ShadButton.ghost(
+              key: const ValueKey('welcome-skip'),
+              onPressed: _busy ? null : () => _run(() async => true),
+              child: Text(l.welcomeSkip),
+            ),
           ],
           if (_busy) const LinearProgressIndicator(),
           if (_error case final error?)

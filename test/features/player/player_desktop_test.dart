@@ -96,10 +96,6 @@ void main() {
     tester,
   ) async {
     await openDesktop(tester, platform: TargetPlatform.windows);
-    final bar = find.byKey(const Key('player-control-bar'));
-    final transport = find.byKey(const ValueKey('player-play-pause'));
-    expect(transport, findsOneWidget);
-    expect(find.descendant(of: bar, matching: transport), findsOneWidget);
     final player = find.byType(PlayerPage);
     final l = AppLocalizations.of(tester.element(player));
     final enter = find.byTooltip(l.plFullscreen);

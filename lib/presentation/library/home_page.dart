@@ -302,7 +302,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
 
   List<HomeHeaderAction> get _headerActions => [
     ...widget.headerActions,
-    if (_addVideo case final add? when widget.showAddVideoHeader && !_windows)
+    if (_addVideo case final add? when widget.showAddVideoHeader)
       HomeHeaderAction(
         key: const ValueKey('home-add-video'),
         icon: AppIcons.add,
@@ -326,30 +326,6 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_addVideo != null || widget.onOpenFile != null)
-              Padding(
-                padding: _padding.add(const EdgeInsets.symmetric(vertical: 8)),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (_addVideo case final add?)
-                      ShadButton.outline(
-                        key: const ValueKey('home-add-video'),
-                        leading: const Icon(AppIcons.add),
-                        onPressed: add,
-                        child: Text(l.addSource),
-                      ),
-                    if (widget.onOpenFile case final open?)
-                      ShadButton.outline(
-                        key: const ValueKey('home-open-local-file'),
-                        leading: const Icon(AppIcons.openFile),
-                        onPressed: open,
-                        child: Text(l.openFile),
-                      ),
-                  ],
-                ),
-              ),
             if (syncing) const LinearProgressIndicator(),
             if (error != null && error != 'content_confirmation_required')
               Padding(
@@ -571,8 +547,8 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
             (_windows &&
                 syncError != null &&
                 syncError != 'content_confirmation_required'));
-    final add = _windows ? null : _addVideo;
-    final open = _windows ? null : widget.onOpenFile;
+    final add = _addVideo;
+    final open = widget.onOpenFile;
     final canOpenLocalFile = (!shared || offlineLocal) && open != null;
     return Center(
       child: SingleChildScrollView(

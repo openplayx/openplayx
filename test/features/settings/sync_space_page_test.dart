@@ -408,19 +408,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        if (windows) {
-          expect(
-            find.byKey(const ValueKey('sync-space-email-login')),
-            findsOneWidget,
-          );
-          expect(find.byKey(const ValueKey('sync-space-join')), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('sync-coverage-entry')).hitTestable(),
-            findsOneWidget,
-          );
-          expect(find.textContaining('网络共享与媒体服务器'), findsOneWidget);
-          expect(paths, isEmpty);
-        }
         await tester.tap(find.byKey(const ValueKey('sync-space-create')));
         await settle(tester);
         expect(paths, isEmpty);

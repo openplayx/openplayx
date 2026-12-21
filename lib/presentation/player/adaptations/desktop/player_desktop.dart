@@ -2,8 +2,7 @@ part of '../../player_page.dart';
 
 /// Desktop layout (Windows / macOS / Linux), design §3.
 extension _DesktopPlayer on PlayerPageState {
-  bool get _hasBottomTransport =>
-      defaultTargetPlatform == TargetPlatform.windows;
+  bool get _isWindows => defaultTargetPlatform == TargetPlatform.windows;
 
   Widget _desktopBody() => LayoutBuilder(
     builder: (context, box) {
@@ -48,9 +47,7 @@ extension _DesktopPlayer on PlayerPageState {
                       right: 0,
                       child: _chrome(_desktopTopBar()),
                     ),
-                    if (!_hasBottomTransport &&
-                        !_pip.active &&
-                        !_hasPlaybackError)
+                    if (!_pip.active && !_hasPlaybackError)
                       Positioned.fill(
                         child: _chrome(
                           Center(
@@ -205,7 +202,7 @@ extension _DesktopPlayer on PlayerPageState {
       child: GestureDetector(
         key: const Key('video-gestures'),
         behavior: HitTestBehavior.opaque,
-        onSecondaryTapUp: _hasBottomTransport
+        onSecondaryTapUp: _isWindows
             ? (details) =>
                   unawaited(_showWindowsPlayerMenu(details.globalPosition))
             : null,
@@ -229,7 +226,7 @@ extension _DesktopPlayer on PlayerPageState {
         child: _videoLayer(),
       ),
     );
-    if (_hasBottomTransport) return video;
+    if (_isWindows) return video;
     return ShadContextMenuRegion(
       items: _contextMenuItems(),
       constraints: const BoxConstraints(minWidth: 240),
@@ -396,32 +393,6 @@ extension _DesktopPlayer on PlayerPageState {
               final wide = box.maxWidth >= 720;
               return Row(
                 children: [
-                  if (_hasBottomTransport && !_hasPlaybackError) ...[
-                    if (_loading)
-                      SizedBox.square(
-                        dimension: 40,
-                        child: Center(
-                          child: PlayerLoadingSpinner(
-                            key: const Key('player-loading'),
-                            semanticsLabel: l.loading,
-                          ),
-                        ),
-                      )
-                    else
-                      PlayerIconButton(
-                        key: const ValueKey('player-play-pause'),
-                        tooltip: value.status == PlaybackStatus.playing
-                            ? l.pause
-                            : l.play,
-                        icon: value.status == PlaybackStatus.playing
-                            ? AppIcons.pause
-                            : AppIcons.play,
-                        onPressed: _enabled ? _togglePlayback : null,
-                        onLongPress: () =>
-                            unawaited(_perform(PlayerAction.stop)),
-                      ),
-                    const SizedBox(width: 8),
-                  ],
                   Expanded(child: _playbackHeading(fontSize: wide ? 26 : 20)),
                   const SizedBox(width: 12),
                   _desktopVolume(value),
@@ -710,7 +681,7 @@ extension _DesktopPlayer on PlayerPageState {
       enabled: items.isNotEmpty || onPressed != null,
       onPressed: onPressed,
       items: items,
-      child: onPressed == null && items.isEmpty && _hasBottomTransport
+      child: onPressed == null && items.isEmpty && _isWindows
           ? Tooltip(
               message: _name == null ? l.playerEmpty : l.plUnsupported,
               child: Text(label),
@@ -803,7 +774,7 @@ extension _DesktopPlayer on PlayerPageState {
             run(PlayerAction.nextAudioTrack),
             shortcut: key(PlayerAction.nextAudioTrack),
           ),
-          if (!_hasBottomTransport)
+          if (!_isWindows)
             item(
               l.plMute,
               run(PlayerAction.mute),
@@ -879,7 +850,7 @@ extension _DesktopPlayer on PlayerPageState {
                 ),
             ],
           ),
-          if (_backend.supportsSnapshot && !_hasBottomTransport)
+          if (_backend.supportsSnapshot && !_isWindows)
             item(
               l.plSnapshot,
               run(PlayerAction.snapshot),

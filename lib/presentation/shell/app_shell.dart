@@ -761,12 +761,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           space: _library!.space,
           snapshotPreview: true,
           recovering: recovering,
-          onOpenFile: recovering
-              ? null
-              : () => Navigator.of(routeContext).pop(),
-          onAddSource: recovering
-              ? null
-              : () => Navigator.of(routeContext).pop(),
           onContinue: ({required joinedSpace}) =>
               Navigator.of(routeContext).pop(),
         ),
@@ -870,10 +864,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   Future<void> _addVideo() async {
     if (!_canAddVideo) return;
-    final added = await AddVideoPage.open(
-      context,
-      sources: _sources,
-      library: _library,
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'AddVideoPage'),
+        builder: (_) => AddVideoPage(sources: _sources, library: _library!),
+      ),
     );
     if (mounted) {
       if (added == true) _homeRevealRevision++;
@@ -1051,9 +1046,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
     openMediaSources: _openSourcesTab,
-    onBackToLibrary: Theme.of(context).platform == TargetPlatform.windows
-        ? () => _select(AppDestination.home.index)
-        : null,
     toolRegistry: _assistant?.gateway.registry,
     externalServices: _assistantModule?.externalTools.services,
     externalServiceDestination: (item) {
@@ -1292,14 +1284,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     }
     if (_showWelcome) {
-      return WelcomePage(
-        space: _library!.space,
-        onContinue: _completeWelcome,
-        onOpenFile: _backend == null
-            ? null
-            : () => _startWelcomeMediaAction(_openLocalFile),
-        onAddSource: () => _startWelcomeMediaAction(_addVideo),
-      );
+      return WelcomePage(space: _library!.space, onContinue: _completeWelcome);
     }
     return PopScope(
       canPop:
@@ -1325,19 +1310,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: (_, event) {
-          if (Theme.of(context).platform == TargetPlatform.windows &&
-              !_showPlayer &&
-              _backend != null &&
-              ModalRoute.of(context)?.isCurrent == true &&
-              event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyO &&
-              HardwareKeyboard.instance.isControlPressed &&
-              !HardwareKeyboard.instance.isShiftPressed &&
-              !HardwareKeyboard.instance.isAltPressed &&
-              !HardwareKeyboard.instance.isMetaPressed) {
-            _openLocalFile();
-            return KeyEventResult.handled;
-          }
           if (!AppExperience.isTelevision(context) ||
               _showPlayer ||
               ModalRoute.of(context)?.isCurrent != true) {
@@ -1379,12 +1351,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             );
             final television = layout.television;
             final sidebar = layout.sidebar;
-            final settingsOwnNavigation =
-                !television &&
-                Theme.of(context).platform == TargetPlatform.windows &&
-                _destination == AppDestination.settings.index &&
-                MediaQuery.sizeOf(context).width >= 1000 &&
-                AppExperience.interactionOf(context) == AppInteraction.desktop;
             return Scaffold(
               // The home shelves paint underneath the frosted capsule. Other
               // tabs retain their reserved space for forms and the chat composer.
@@ -1405,8 +1371,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           : Flex(
                               direction: Axis.horizontal,
                               children: [
-                                if (sidebar && !settingsOwnNavigation)
-                                  _desktopNavigation(layout),
+                                if (sidebar) _desktopNavigation(layout),
                                 Expanded(child: _shellPages()),
                               ],
                             ),

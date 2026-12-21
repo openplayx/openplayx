@@ -1342,28 +1342,6 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                 ? null
                 : () => _run(sync.loadSpaceOverview),
           ),
-          SettingsRow(
-            key: const ValueKey('space-remote-check-step'),
-            title: l.spaceConnectionDetails,
-            description: l.spaceRemoteMediaAccessHint,
-            icon: Icons.monitor_heart_outlined,
-            chevron: true,
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => AppPage(
-                  pageContext: const PageContextData(
-                    pageType: 'space_remote_check',
-                  ),
-                  title: Text(l.spaceConnectionDetails),
-                  body: SettingsListView(
-                    children: [
-                      ConnectorConnectionDetails(sources: widget.sources),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
       SettingsSection(

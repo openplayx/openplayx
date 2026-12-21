@@ -111,45 +111,6 @@ void main() {
     expect(backend.opened, [film]);
   });
 
-  testWidgets('Windows welcome opens a local video without an account', (
-    tester,
-  ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1024, 600);
-    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
-    final sources = ShellSources();
-    final backend = FakeBackend();
-    final film = Uri.file('C:/Media/电影 #1.mp4', windows: true);
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox());
-      tester.view.reset();
-      debugDefaultTargetPlatformOverride = null;
-      await sources.dispose();
-      library.close();
-    });
-    await tester.pumpWidget(
-      TestApp(
-        home: AppShell(
-          onboardNewInstalls: true,
-          library: library,
-          sources: sources,
-          backend: backend,
-          pickMedia: () async => LocalMedia(film, 'First film'),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('welcome-email')), findsOneWidget);
-    expect(find.byKey(const ValueKey('welcome-join')), findsOneWidget);
-    expect(find.byKey(const ValueKey('welcome-add-source')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('welcome-open-local-file')));
-    await tester.pumpAndSettle();
-    expect(library.space.accountId, isNull);
-    expect(backend.opened, [film]);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('Windows home keeps opening files during a sync error', (
     tester,
   ) async {
@@ -189,9 +150,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-retry-sync')));
     await tester.pumpAndSettle();
     expect(open.hitTestable(), findsOneWidget);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.tap(open);
     await tester.pumpAndSettle();
     expect(picks, 2);
     expect(backend.opened, [film]);
@@ -242,7 +201,7 @@ void main() {
     },
   );
 
-  testWidgets('Windows source picker and search return to the Home context', (
+  testWidgets('Windows search returns to the Home context', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -264,34 +223,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    const add = ValueKey('home-add-video');
-    bool addHasFocus() {
-      var insideAdd = false;
-      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
-        element,
-      ) {
-        insideAdd = element.widget.key == add;
-        return !insideAdd;
-      });
-      return insideAdd;
-    }
-
-    for (var tab = 0; tab < 30 && !addHasFocus(); tab++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-    }
-    expect(addHasFocus(), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    final dialog = find.byKey(const ValueKey('desktop-source-picker'));
-    expect(dialog, findsOneWidget);
-    expect(tester.getSize(find.byType(AddVideoPage)).width, lessThan(1024));
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(dialog, findsNothing);
-    expect(addHasFocus(), isTrue);
-    expect(find.byType(HomePage), findsOneWidget);
-
     await tester.tap(find.byKey(const ValueKey('nav-search')));
     await tester.pumpAndSettle();
     expect(find.byType(LibrarySearchPage), findsOneWidget);
@@ -306,21 +237,6 @@ void main() {
       isFalse,
     );
     expect(find.byType(HomePage), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('nav-settings')));
-    await tester.pumpAndSettle();
-    final settingsSearch = find.byKey(const ValueKey('settings-search'));
-    await tester.enterText(settingsSearch, '扫描');
-    await tester.pumpAndSettle();
-    final scanSettings = find.byKey(const ValueKey('settings-scan-extensions'));
-    expect(scanSettings.hitTestable(), findsOneWidget);
-    await tester.tap(scanSettings);
-    await tester.pumpAndSettle();
-    expect(find.byType(ScanExtensionsPage), findsOneWidget);
-    expect(find.byType(AppSidebar), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('settings-back-to-library')));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(find.byType(AppSidebar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

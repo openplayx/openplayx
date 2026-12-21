@@ -1011,7 +1011,6 @@ class PluginStatusBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = snapshot;
-    final needsAttention = s.state.needsAttention;
     final builtIn = PluginGroup.of(s.definition) == PluginGroup.builtIn;
     final configuredLabel = s.definition.multiInstance
         ? (s.configured
@@ -1038,13 +1037,6 @@ class PluginStatusBadges extends StatelessWidget {
             key: ValueKey('plugin-configured-${s.id}'),
             label: configuredLabel,
             positive: s.configured,
-          ),
-        if (needsAttention && s.platformSupported && s.configured)
-          StatusBadge(
-            key: ValueKey('plugin-health-${s.id}'),
-            label: s.state.label,
-            positive: false,
-            warning: true,
           ),
         StatusBadge(
           key: ValueKey('plugin-available-${s.id}'),
