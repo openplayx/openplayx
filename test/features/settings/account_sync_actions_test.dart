@@ -329,7 +329,13 @@ void main() {
         return http.Response(
           jsonEncode({
             'items': [
-              {'device_id': 'tv', 'name': 'Living room', 'platform': 'android'},
+              {
+                'device_id': 'tv',
+                'name': 'Living room',
+                'sync_live_at': DateTime.now().toUtc().toIso8601String(),
+                'last_sync_at': '2026-07-11T08:43:00Z',
+                'platform': 'android',
+              },
               {
                 'device_id': 'phone',
                 'name': 'My phone',
@@ -386,6 +392,15 @@ void main() {
     expect(
       tester.getTopLeft(find.text('My phone')).dy,
       lessThan(tester.getTopLeft(find.text('Living room')).dy),
+    );
+    final other = find.byKey(const ValueKey('sync-device-tv'));
+    expect(
+      find.descendant(of: other, matching: find.textContaining('当前可用')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: other, matching: find.textContaining('最近尝试同步')),
+      findsOneWidget,
     );
     await tester.tap(find.text('My phone'));
     await _settle(tester);
@@ -557,10 +572,7 @@ void main() {
       });
       await tester.pumpWidget(
         TestApp(
-          home: AccountSyncPage(
-            library: _Library(h.sync),
-            sources: sources,
-          ),
+          home: AccountSyncPage(library: _Library(h.sync), sources: sources),
         ),
       );
       await _settle(tester);

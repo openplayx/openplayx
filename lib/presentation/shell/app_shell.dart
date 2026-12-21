@@ -57,9 +57,6 @@ import '../assistant/plugins/external_service_detail_view.dart';
 import '../assistant/ai_tools_page.dart';
 import '../assistant/plugins/plugin_management_page.dart';
 import '../../app/player_window.dart';
-import '../shared/foundations/tokens/app_motion.dart';
-import '../shared/foundations/tokens/app_spacing.dart';
-import '../shared/foundations/theme/app_theme.dart';
 
 import '../../assistant/plugins/library/media_tools.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
@@ -109,7 +106,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final _launcher = PlaybackLauncher(_sources);
   final _revision = ValueNotifier(0);
   final _player = GlobalKey<PlayerPageState>();
-  final _playerControlsVisibility = ValueNotifier(true);
   final _branches = List.generate(
     AppDestination.values.length,
     (_) => GlobalKey<NavigatorState>(),
@@ -158,6 +154,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   FocusNode? _playbackReturnFocus;
   bool _opening = false;
   bool _exitingPlayer = false;
+  static const _fileDrop = MethodChannel('openplayx/file_drop');
 
   /// The player is hidden because its video moved to the iOS PiP window.
   bool _pipHidden = false;
@@ -167,6 +164,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      _fileDrop.setMethodCallHandler(_receiveDrop);
+    }
     unawaited(_load());
     unawaited(_sources.warmUp());
     if (AppUpdateService.instance.policy == null) {
@@ -318,7 +318,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _playerControlsVisibility.dispose();
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      _fileDrop.setMethodCallHandler(null);
+    }
     unawaited(_metadataRuntime?.dispose());
     _artwork?.dispose();
     _chat?.dispose();
@@ -385,14 +387,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _chat = AiChatController(module.coordinator);
   }
 
-  /// Open model configuration in the Settings branch, including from chat.
   Future<void> _modelSettings() async {
     if (_assistantStore == null || (_assistant?.busy ?? false)) return;
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    final settings = AppDestination.settings.index;
-    _select(settings);
-    final navigator = _branches[settings].currentState!;
-    navigator.popUntil((r) => r.isFirst);
+    final root = Navigator.of(context, rootNavigator: true);
+    var navigator = root;
+    if (Theme.of(context).platform != TargetPlatform.windows) {
+      root.popUntil((r) => r.isFirst);
+      final settings = AppDestination.settings.index;
+      _select(settings);
+      navigator = _branches[settings].currentState!;
+      navigator.popUntil((r) => r.isFirst);
+    }
     await navigator.push<void>(
       assistantServiceSettingsRoute(
         library: _library,
@@ -571,49 +576,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           onPressed: _openAssistant,
           child: child,
         );
-
-  // Desktop keeps an overlay; mobile places the action in the player's row.
-  Widget _playerAssistantButton(BuildContext context) => Positioned(
-    top: MediaQuery.paddingOf(context).top + AppSpacing.md,
-    right: AppSpacing.page(context).right,
-    child: _withPlayerControls(
-      Tooltip(
-        message: l.aiAssistant,
-        child: Semantics(
-          label: l.aiAssistant,
-          button: true,
-          // Dark theme so the icon stays visible over the (black) player.
-          child: ShadTheme(data: AppTheme.dark, child: _assistantIcon()),
-        ),
-      ),
-    ),
-  );
-
-  // Over the player the button shows and hides together with its controls.
-  Widget _withPlayerControls(Widget child) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: _playerControlsVisibility,
-      builder: (context, visible, child) => IgnorePointer(
-        ignoring: !visible,
-        child: ExcludeSemantics(
-          excluding: !visible,
-          child: AnimatedOpacity(
-            opacity: visible ? 1 : 0,
-            duration: AppMotion.duration(context, AppMotion.controls),
-            child: child,
-          ),
-        ),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _assistantIcon() => ShadIconButton.ghost(
-    width: AppPage.headerHeight,
-    height: AppPage.headerHeight,
-    icon: const Icon(AppIcons.assistant),
-    onPressed: _openPlayerAssistant,
-  );
 
   void _openPlayerAssistant() {
     _originPage = PageContextSource(const PageContextData(pageType: 'player'));
@@ -856,6 +818,45 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (joinedSpace) unawaited(library.space.refresh());
   }
 
+  Future<void> _receiveDrop(MethodCall call) async {
+    if (call.method != 'open' || call.arguments is! List) {
+      throw MissingPluginException();
+    }
+    if (!mounted || _library == null || _backend == null) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final media = (call.arguments as List)
+        .whereType<String>()
+        .map(droppedWindowsMedia)
+        .nonNulls
+        .firstOrNull;
+    if (media == null) {
+      _message(l.plErrorFormatHint);
+      return;
+    }
+    void open() => unawaited(_player.currentState?.openDroppedFile(media));
+    if (_showWelcome) {
+      _startWelcomeMediaAction(open);
+    } else {
+      open();
+    }
+  }
+
+  void _openLocalFile() {
+    unawaited(
+      _player.currentState?.openFile(
+        onPickerError: () => _message(l.openFileFailed),
+      ),
+    );
+  }
+
+  void _startWelcomeMediaAction(VoidCallback action) {
+    _completeWelcome(joinedSpace: false);
+    // The inline player and branch navigators mount after the welcome closes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) action();
+    });
+  }
+
   bool get _canAddVideo {
     final space = _library!.space;
     return !space.usesSpaceSession || space.spaceAdmin;
@@ -863,11 +864,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   Future<void> _addVideo() async {
     if (!_canAddVideo) return;
-    final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'AddVideoPage'),
-        builder: (_) => AddVideoPage(sources: _sources, library: _library!),
-      ),
+    final added = await AddVideoPage.open(
+      context,
+      sources: _sources,
+      library: _library,
     );
     if (mounted) {
       if (added == true) _homeRevealRevision++;
@@ -887,13 +887,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       revealRevision: _homeRevealRevision,
       onOpenFile: _backend == null || AppExperience.isTelevision(context)
           ? null
-          : () => _player.currentState?.openFile(
-              onPickerError: () => _message(l.openFileFailed),
-            ),
+          : _openLocalFile,
     ),
   );
 
   String? _desktopContentType;
+  Route<void>? _desktopSearchRoute;
 
   void _openLibrarySearch({
     String? contentType,
@@ -902,6 +901,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }) {
     final library = _library;
     if (library == null) return;
+    final windowsSearch =
+        contentType == null &&
+        navigator == null &&
+        Theme.of(context).platform == TargetPlatform.windows;
+    if (windowsSearch) {
+      if (_destination == AppDestination.home.index &&
+          (_desktopSearchRoute?.isCurrent ?? false))
+        return;
+      _select(AppDestination.home.index);
+    }
     if (contentType != null) {
       _select(AppDestination.home.index);
       setState(() => _desktopContentType = contentType);
@@ -944,10 +953,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             }),
       );
     } else {
+      final route = MaterialPageRoute<void>(settings: settings, builder: page);
+      if (windowsSearch) setState(() => _desktopSearchRoute = route);
       unawaited(
-        target.push<void>(
-          MaterialPageRoute<void>(settings: settings, builder: page),
-        ),
+        target.push<void>(route).then((_) {
+          if (mounted && identical(_desktopSearchRoute, route)) {
+            setState(() => _desktopSearchRoute = null);
+          }
+        }),
       );
     }
   }
@@ -981,19 +994,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         _select(index);
       },
       onSearch: _openLibrarySearch,
+      searchSelected:
+          _destination == AppDestination.home.index &&
+          (_desktopSearchRoute?.isActive ?? false),
       libraryLinks: [
         SidebarLink(
           id: 'movies',
           label: l.movie,
           icon: AppIcons.movie,
-          selected: _destination == 0 && _desktopContentType == 'movie',
+          selected:
+              _destination == 0 &&
+              _desktopSearchRoute == null &&
+              _desktopContentType == 'movie',
           onPressed: () => _openLibrarySearch(contentType: 'movie'),
         ),
         SidebarLink(
           id: 'series',
           label: l.tvShows,
           icon: AppIcons.movie,
-          selected: _destination == 0 && _desktopContentType == 'series',
+          selected:
+              _destination == 0 &&
+              _desktopSearchRoute == null &&
+              _desktopContentType == 'series',
           onPressed: () => _openLibrarySearch(contentType: 'series'),
         ),
       ],
@@ -1023,6 +1045,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     webPlayback: _webPlayback,
     aiGroupBuilder: _pluginGroupPage,
     openMediaSources: _openSourcesTab,
+    onBackToLibrary: Theme.of(context).platform == TargetPlatform.windows
+        ? () => _select(AppDestination.home.index)
+        : null,
     toolRegistry: _assistant?.gateway.registry,
     externalServices: _assistantModule?.externalTools.services,
     externalServiceDestination: (item) {
@@ -1261,7 +1286,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       );
     }
     if (_showWelcome) {
-      return WelcomePage(space: _library!.space, onContinue: _completeWelcome);
+      return WelcomePage(
+        space: _library!.space,
+        onContinue: _completeWelcome,
+        onOpenFile: _backend == null
+            ? null
+            : () => _startWelcomeMediaAction(_openLocalFile),
+        onAddSource: () => _startWelcomeMediaAction(_addVideo),
+      );
     }
     return PopScope(
       canPop:
@@ -1287,6 +1319,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: (_, event) {
+          if (Theme.of(context).platform == TargetPlatform.windows &&
+              !_showPlayer &&
+              _backend != null &&
+              ModalRoute.of(context)?.isCurrent == true &&
+              event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.keyO &&
+              HardwareKeyboard.instance.isControlPressed &&
+              !HardwareKeyboard.instance.isShiftPressed &&
+              !HardwareKeyboard.instance.isAltPressed &&
+              !HardwareKeyboard.instance.isMetaPressed) {
+            _openLocalFile();
+            return KeyEventResult.handled;
+          }
           if (!AppExperience.isTelevision(context) ||
               _showPlayer ||
               ModalRoute.of(context)?.isCurrent != true) {
@@ -1328,8 +1373,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             );
             final television = layout.television;
             final sidebar = layout.sidebar;
-            final mobilePlayer =
-                AppExperience.interactionOf(context) == AppInteraction.mobile;
+            final settingsOwnNavigation =
+                !television &&
+                Theme.of(context).platform == TargetPlatform.windows &&
+                _destination == AppDestination.settings.index &&
+                MediaQuery.sizeOf(context).width >= 1000 &&
+                AppExperience.interactionOf(context) == AppInteraction.desktop;
             return Scaffold(
               // The home shelves paint underneath the frosted capsule. Other
               // tabs retain their reserved space for forms and the chat composer.
@@ -1350,7 +1399,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           : Flex(
                               direction: Axis.horizontal,
                               children: [
-                                if (sidebar) _desktopNavigation(layout),
+                                if (sidebar && !settingsOwnNavigation)
+                                  _desktopNavigation(layout),
                                 Expanded(child: _shellPages()),
                               ],
                             ),
@@ -1367,7 +1417,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           child: PlayerPage(
                             key: _player,
                             backend: _backend,
-                            controlsVisibility: _playerControlsVisibility,
                             onAssistantPressed: _assistant == null
                                 ? null
                                 : _openPlayerAssistant,
@@ -1383,11 +1432,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                  if (_assistant != null &&
-                      _showPlayer &&
-                      !mobilePlayer &&
-                      !television)
-                    _playerAssistantButton(context),
                 ],
               ),
               bottomNavigationBar:

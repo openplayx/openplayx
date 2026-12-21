@@ -306,6 +306,7 @@ class _PlanPickerState extends State<_PlanPicker> {
     final client = widget.client;
     final l = AppLocalizations.of(context);
     final theme = ShadTheme.of(context);
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
     return AppPage(
       title: Text(l.billingChoosePlan),
       pageContext: const PageContextData(pageType: 'billing-plans'),
@@ -361,6 +362,7 @@ class _PlanPickerState extends State<_PlanPicker> {
               BillingStatus(client: client),
               Expanded(
                 child: _BillingScroll(
+                  maxWidth: windows ? 1080 : 560,
                   children: [
                     Text(l.billingLocalPlayback, style: theme.textTheme.muted),
                     if (billing.differentStore)
@@ -395,34 +397,64 @@ class _PlanPickerState extends State<_PlanPicker> {
                               Text(title, style: theme.textTheme.large),
                               const SizedBox(height: 8),
                             ],
-                            for (final plan in plans)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: _PlanOption(
-                                  key: ValueKey('billing-plan-${plan['id']}'),
-                                  title: billingPlanName(
-                                    l,
-                                    plan['id'] as String,
-                                  ),
-                                  detail: _benefits(l, plan).join(' · '),
-                                  price: billing.differentStore
-                                      ? null
-                                      : billing.price(plan),
-                                  priceFallback: plan['id'] == 'free'
-                                      ? l.billingNoSubscription
-                                      : billing.differentStore
-                                      ? _channelName(billing.source)
-                                      : l.billingPricePending,
-                                  selected: plan['id'] == selectedId,
-                                  current: plan['id'] == billing.currentId,
-                                  onTap: client.busy
-                                      ? null
-                                      : () => setState(
-                                          () =>
-                                              selectedId = plan['id'] as String,
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final columns =
+                                    windows &&
+                                        MediaQuery.textScalerOf(context)
+                                                .scale(16) <=
+                                            20
+                                    ? (constraints.maxWidth / 300)
+                                          .floor()
+                                          .clamp(1, 3)
+                                    : 1;
+                                const gap = 8.0;
+                                final width =
+                                    (constraints.maxWidth -
+                                        gap * (columns - 1)) /
+                                    columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: [
+                                    for (final plan in plans)
+                                      SizedBox(
+                                        width: width,
+                                        child: _PlanOption(
+                                          key: ValueKey(
+                                            'billing-plan-${plan['id']}',
+                                          ),
+                                          title: billingPlanName(
+                                            l,
+                                            plan['id'] as String,
+                                          ),
+                                          detail: _benefits(
+                                            l,
+                                            plan,
+                                          ).join(' · '),
+                                          price: billing.differentStore
+                                              ? null
+                                              : billing.price(plan),
+                                          priceFallback: plan['id'] == 'free'
+                                              ? l.billingNoSubscription
+                                              : billing.differentStore
+                                              ? _channelName(billing.source)
+                                              : l.billingPricePending,
+                                          selected: plan['id'] == selectedId,
+                                          current:
+                                              plan['id'] == billing.currentId,
+                                          onTap: client.busy
+                                              ? null
+                                              : () => setState(
+                                                  () => selectedId =
+                                                      plan['id'] as String,
+                                                ),
                                         ),
-                                ),
-                              ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                           ],
                         ),
                     if (billing.summary['purchasesEnabled'] != true)
@@ -459,7 +491,9 @@ class _PlanPickerState extends State<_PlanPicker> {
                                       _confirm(billing, selected, price, manage)
                                 : null,
                             child: Text(
-                              current
+                              windows && canContinue && !manage && price != null
+                                  ? '${billingPlanName(l, selectedId)} · $price / ${l.billingMonthly} · ${l.billingContinue}'
+                                  : current
                                   ? l.billingCurrentPlan
                                   : scheduled
                                   ? l.billingScheduledPlan
@@ -494,6 +528,9 @@ class _PlanPickerState extends State<_PlanPicker> {
       final client = widget.client;
       final id = plan['id'] as String;
       final channel = _channelName(manage ? billing.source : client.provider);
+      final continueLabel = manage || client.provider == null
+          ? l.billingContinue
+          : l.billingBuy;
       final accepted = await showShadDialog<bool>(
         context: context,
         builder: (dialogContext) => ShadDialog.alert(
@@ -508,12 +545,12 @@ class _PlanPickerState extends State<_PlanPicker> {
                   ? ShadButton.destructive(
                       key: const ValueKey('billing-confirm-subscription'),
                       onPressed: () => Navigator.pop(dialogContext, true),
-                      child: Text(manage ? l.billingContinue : l.billingBuy),
+                      child: Text(continueLabel),
                     )
                   : ShadButton(
                       key: const ValueKey('billing-confirm-subscription'),
                       onPressed: () => Navigator.pop(dialogContext, true),
-                      child: Text(manage ? l.billingContinue : l.billingBuy),
+                      child: Text(continueLabel),
                     ),
           ],
           child: ConstrainedBox(
@@ -635,15 +672,16 @@ List<String> _benefits(AppLocalizations l, _Plan plan) => [
 ];
 
 class _BillingScroll extends StatelessWidget {
-  const _BillingScroll({required this.children});
+  const _BillingScroll({required this.children, this.maxWidth = 560});
   final List<Widget> children;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
     child: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: Column(
           spacing: 14,
           crossAxisAlignment: CrossAxisAlignment.stretch,

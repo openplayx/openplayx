@@ -325,6 +325,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
 
   Widget _buildOptions(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -337,6 +338,16 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
         ],
         if (_error case final error?)
           Semantics(liveRegion: true, child: Text(error)),
+        if (windows) ...[
+          const SyncCoverageEntry(),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              '${l.syncCoverageSummaryAutoBody} ${l.syncCoverageSummaryLocalBody}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
         SettingsSection(
           title: l.welcomeAccount,
           children: [
@@ -410,12 +421,13 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
             ),
           ],
         ),
-        SnapshotExpansionTile(
-          snapshotId: 'space-setup-details',
-          tilePadding: EdgeInsets.zero,
-          title: Text(l.flowDetails),
-          children: const [SyncCoverageEntry()],
-        ),
+        if (!windows)
+          SnapshotExpansionTile(
+            snapshotId: 'space-setup-details',
+            tilePadding: EdgeInsets.zero,
+            title: Text(l.flowDetails),
+            children: const [SyncCoverageEntry()],
+          ),
       ],
     );
   }
@@ -456,6 +468,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
   bool get _snapshotPreview => widget.snapshotPreview && !kReleaseMode;
   Map<String, dynamic>? _pair;
   String? _safety;
+  bool _copiedCode = false;
   Timer? _timer;
   Timer? _countdownTimer;
   Duration? _remaining;
@@ -558,6 +571,7 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
       setState(() {
         _pair = pair;
         _safety = safety;
+        _copiedCode = false;
         _failure = null;
       });
       _syncCountdown(startTimer: true);
@@ -752,6 +766,22 @@ class _SyncSpaceJoinPageState extends State<SyncSpaceJoinPage>
                 style: theme.textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
+              if (_failure == null && !_snapshotPreview)
+                Center(
+                  child: TextButton.icon(
+                    key: const ValueKey('space-join-copy-code'),
+                    onPressed: _refreshing
+                        ? null
+                        : () async {
+                            await Clipboard.setData(ClipboardData(text: code));
+                            if (mounted && _pair?['code'] == code) {
+                              setState(() => _copiedCode = true);
+                            }
+                          },
+                    icon: Icon(_copiedCode ? Icons.check : Icons.copy_outlined),
+                    label: Text(l.shadCopy),
+                  ),
+                ),
               if (_safety != null)
                 Text(
                   l.syncSpaceSafetyCode(_safety!),

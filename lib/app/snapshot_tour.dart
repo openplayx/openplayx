@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -15,6 +14,7 @@ import 'package:flutter/services.dart';
 import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
 import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/shared/foundations/theme/app_palette.dart';
 import '../presentation/shared/adaptive/snapshot_navigation.dart';
 
 /// Walks the running App through a plan of pages so a host script can take
@@ -30,6 +30,8 @@ import '../presentation/shared/adaptive/snapshot_navigation.dart';
 ///   {"back": true}, {"theme": "dark"}, {"waitMs": 500}
 /// ]}
 /// ```
+///
+/// `theme` takes any [AppPalette] name.
 ///
 /// Events are printed as `TAG BASE64(JSON)`: the tvOS log reader quotes lines
 /// and cuts them at the first `"`, so payloads carry no quotes or spaces.
@@ -498,8 +500,8 @@ class _TourRunner {
       await SchedulerBinding.instance.endOfFrame;
     } else if (step['back'] == true) {
       await _back();
-    } else if (step['theme'] case final String mode) {
-      await appearance.setMode(ThemeMode.values.byName(mode));
+    } else if (step['theme'] case final String palette) {
+      await appearance.setPalette(AppPalette.values.byName(palette));
     } else if (step['language'] case final String language) {
       await appearance.setLanguage(language);
     } else if (step['waitFor'] case final String key) {

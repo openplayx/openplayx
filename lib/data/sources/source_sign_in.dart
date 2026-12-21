@@ -80,16 +80,18 @@ class SourceSignIn {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.drain<void>();
         throw PluginException(
-          response.statusCode == 401 || response.statusCode == 403
-              ? 'authRequired'
-              : response.statusCode == 404
-              ? 'notFound'
-              : 'networkUnavailable',
-          response.statusCode == 401 || response.statusCode == 403
-              ? appStrings.errSignInFailed
-              : response.isRedirect
-              ? appStrings.errAddressRedirected
-              : appStrings.errCannotConnectService,
+          switch (response.statusCode) {
+            401 => 'authRequired',
+            403 => 'permissionDenied',
+            404 => 'notFound',
+            _ => 'networkUnavailable',
+          },
+          switch (response.statusCode) {
+            401 => appStrings.errSignInFailed,
+            403 => appStrings.errPathDenied,
+            _ when response.isRedirect => appStrings.errAddressRedirected,
+            _ => appStrings.errCannotConnectService,
+          },
         );
       }
       final content = await utf8.decoder

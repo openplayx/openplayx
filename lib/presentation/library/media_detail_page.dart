@@ -601,31 +601,30 @@ class _MediaDetailPageState extends State<MediaDetailPage>
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
-              if (assistant != null)
+              if (assistant != null || developer)
                 Positioned(
                   top: top + AppSpacing.md + 2,
+                  left: AppSpacing.md + 48,
                   right: AppSpacing.md,
-                  child: AssistantButton(
-                    builder: (context, action) => _CircleButton(
-                      icon: AppIcons.assistant,
-                      iconSize: 20,
-                      onPressed: () => action.open(context),
-                    ),
-                  ),
-                ),
-              // Raw metadata editing is a debugging tool, hidden unless enabled.
-              if (developer)
-                Positioned(
-                  top: top + AppSpacing.md + 2,
-                  right:
-                      AppSpacing.md +
-                      (assistant != null ? 36 + AppSpacing.sm : 0),
-                  child: _CircleButton(
-                    key: const ValueKey('media-metadata'),
-                    icon: AppIcons.metadata,
-                    iconSize: 18,
-                    tooltip: l.metadata,
-                    onPressed: _openMetadata,
+                  child: PageHeaderActions(
+                    children: [
+                      if (developer)
+                        _CircleButton(
+                          key: const ValueKey('media-metadata'),
+                          icon: AppIcons.metadata,
+                          iconSize: 18,
+                          tooltip: l.metadata,
+                          onPressed: _openMetadata,
+                        ),
+                      if (assistant != null)
+                        AssistantButton(
+                          builder: (context, action) => _CircleButton(
+                            icon: AppIcons.assistant,
+                            iconSize: 20,
+                            onPressed: () => action.open(context),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               // Audio extraction / subtitle recognition debug (developer, §3).

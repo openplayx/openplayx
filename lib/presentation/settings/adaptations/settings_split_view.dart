@@ -2,8 +2,9 @@ part of '../settings_page.dart';
 
 /// Wide settings keep category navigation beside the current editor.
 class _SettingsSplitView extends StatefulWidget {
-  const _SettingsSplitView({required this.groupsBuilder});
+  const _SettingsSplitView({required this.groupsBuilder, this.onBackToLibrary});
   final List<_SettingsGroup> Function(BuildContext) groupsBuilder;
+  final VoidCallback? onBackToLibrary;
 
   @override
   State<_SettingsSplitView> createState() => _SettingsSplitViewState();
@@ -12,6 +13,7 @@ class _SettingsSplitView extends StatefulWidget {
 class _SettingsSplitViewState extends State<_SettingsSplitView> {
   final _selection = ValueNotifier(0);
   int get _selected => _selection.value;
+  String _query = '';
 
   @override
   void dispose() {
@@ -25,9 +27,13 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
   @override
   Widget build(BuildContext context) {
     final television = AppExperience.isTelevision(context);
-    final categories = [
-      for (final group in widget.groupsBuilder(context)) ...group.categories,
-    ];
+    final groups = widget.groupsBuilder(context);
+    final categories = [for (final group in groups) ...group.categories];
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
+    bool matches(_SettingsGroup group, _Category item) =>
+        _query.isEmpty ||
+        group.title.toLowerCase().contains(_query) ||
+        item.title.toLowerCase().contains(_query);
     final selected = _selected.clamp(0, categories.length - 1);
     final colors = ShadTheme.of(context).colorScheme;
     final current = categories[selected];
@@ -159,8 +165,58 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
                   child: SingleChildScrollView(
                     key: const PageStorageKey('settings-categories'),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < categories.length; i++) entry(i),
+                        if (windows) ...[
+                          if (widget.onBackToLibrary case final back?)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: ShadButton.ghost(
+                                key: const ValueKey('settings-back-to-library'),
+                                leading: const Icon(AppIcons.back),
+                                onPressed: back,
+                                child: Text(AppLocalizations.of(context).home),
+                              ),
+                            ),
+                          ShadInput(
+                            key: const ValueKey('settings-search'),
+                            leading: const Icon(AppIcons.search, size: 16),
+                            placeholder: Text(
+                              MaterialLocalizations.of(context)
+                                  .searchFieldLabel,
+                            ),
+                            onChanged: (value) => setState(
+                              () => _query = value.trim().toLowerCase(),
+                            ),
+                          ),
+                          for (final group in groups)
+                            if (group.categories.any(
+                              (item) => matches(group, item),
+                            )) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+                                child: Text(
+                                  group.title,
+                                  style: ShadTheme.of(context).textTheme.muted,
+                                ),
+                              ),
+                              for (final item in group.categories)
+                                if (matches(group, item))
+                                  entry(categories.indexOf(item)),
+                            ],
+                          if (!groups.any(
+                            (group) => group.categories.any(
+                              (item) => matches(group, item),
+                            ),
+                          ))
+                            Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Text(
+                                AppLocalizations.of(context).aiNoResults,
+                              ),
+                            ),
+                        ] else
+                          for (var i = 0; i < categories.length; i++) entry(i),
                       ],
                     ),
                   ),

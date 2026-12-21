@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -380,6 +382,11 @@ void main() {
     testWidgets(
       'create without email offers optional space password and fits at $width',
       (tester) async {
+        final windows = width > 1000;
+        if (windows) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        }
         tester.view.physicalSize = Size(width, 1400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -401,6 +408,19 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (windows) {
+          expect(
+            find.byKey(const ValueKey('sync-space-email-login')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const ValueKey('sync-space-join')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('sync-coverage-entry')).hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.textContaining('网络共享与媒体服务器'), findsOneWidget);
+          expect(paths, isEmpty);
+        }
         await tester.tap(find.byKey(const ValueKey('sync-space-create')));
         await settle(tester);
         expect(paths, isEmpty);
@@ -420,6 +440,17 @@ void main() {
   testWidgets(
     'refresh replaces the QR and closing cancels the current request',
     (tester) async {
+      final clipboard = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
       final paths = <String>[];
       var starts = 0;
       final sync = fixture(tester, (request) async {
@@ -443,11 +474,25 @@ void main() {
       await settle(tester);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('ABCDE FGH23'), findsOneWidget);
+      final copy = find.byKey(const ValueKey('space-join-copy-code'));
+      await tester.ensureVisible(copy);
+      await tester.tap(copy);
+      await settle(tester);
+      expect(clipboard, ['ABCDEFGH23']);
+      expect(
+        find.descendant(of: copy, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
       final refresh = find.byKey(const ValueKey('space-join-refresh-code'));
       await tester.ensureVisible(refresh);
       await tester.tap(refresh);
       await settle(tester);
       expect(find.text('BCDEF GHJ34'), findsOneWidget);
+      expect(
+        find.descendant(of: copy, matching: find.byIcon(Icons.copy_outlined)),
+        findsOneWidget,
+      );
+
       expect(sync.accountId, isNull);
       await tester.pumpWidget(const SizedBox());
       await settle(tester);

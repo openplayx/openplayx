@@ -682,7 +682,9 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                       description: l.accountDeleteDescription,
                       control: TextButton(
                         key: const ValueKey('space-email-delete-account'),
-                        onPressed: _busy ? null : () => _confirmDeleteAccount(l),
+                        onPressed: _busy
+                            ? null
+                            : () => _confirmDeleteAccount(l),
                         child: Text(
                           l.accountDeleteTitle,
                           style: TextStyle(
@@ -752,6 +754,34 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             ),
           ],
         ),
+      SettingsSection(
+        children: [
+          SettingsRow(
+            key: const ValueKey('space-device-sync-status'),
+            title: l.syncTitle,
+            description: [
+              if (sync.busy)
+                l.welcomeLibrarySyncing
+              else if (sync.error case final error?)
+                syncFailureText(l, error)
+              else if (sync.lastSyncAt == null)
+                l.diagUnchecked,
+              if (sync.lastSyncAt case final time?)
+                l.diagLastSync(_localTime(context, time)),
+            ].join(' · '),
+            icon: Icons.sync_outlined,
+            control: TextButton(
+              onPressed: _busy || sync.busy
+                  ? null
+                  : () => _run(() async {
+                      await sync.refresh();
+                      await sync.loadSpaceOverview();
+                    }),
+              child: Text(l.refresh),
+            ),
+          ),
+        ],
+      ),
       Text(l.syncWatchGroupHint),
       const SizedBox(height: 16),
       for (final group in groups)
@@ -772,14 +802,37 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                 snapshotPage: 'space-device-details',
                 title: device['name'] as String,
                 accent: device['device_id'] == sync.localDeviceId,
-                description: device['device_id'] == sync.localDeviceId
-                    ? l.syncThisDevice
-                    : null,
+                description: [
+                  if (device['device_id'] == sync.localDeviceId)
+                    l.syncThisDevice,
+                  ..._deviceSyncDetails(device),
+                ].join(' · '),
                 chevron: true,
                 onTap: () => _showDevice(device['device_id'] as String),
               ),
           ],
         ),
+    ];
+  }
+
+  List<String> _deviceSyncDetails(Map<String, dynamic> device) {
+    final l = AppLocalizations.of(context);
+    if (device['revoked'] == true) return const [];
+    final local = device['device_id'] == sync.localDeviceId;
+    final rawTime = device['last_sync_at'];
+    final observed = DateTime.tryParse('${device['sync_live_at']}');
+    final now = DateTime.now();
+    final recentlyObserved =
+        observed != null &&
+        !observed.isAfter(now.add(const Duration(minutes: 1))) &&
+        now.difference(observed) < const Duration(minutes: 2);
+    return [
+      if (recentlyObserved)
+        l.statusCurrentlyAvailable
+      else if (!local)
+        l.diagUnchecked,
+      if (rawTime is String && DateTime.tryParse(rawTime) != null)
+        l.diagLastSync(_localTime(context, rawTime)),
     ];
   }
 
@@ -805,7 +858,10 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                 ),
               ],
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 460),
+                constraints: const BoxConstraints(
+                  maxWidth: 520,
+                  maxHeight: 460,
+                ),
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1004,6 +1060,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                           .firstOrNull?['name']
                       as String? ??
                   l.syncWatchGroupName),
+      ..._deviceSyncDetails(device),
       ..._deviceDetails(device),
     ].join(' · '),
     control: device['revoked'] == true
@@ -1284,6 +1341,28 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             onTap: !hasConnector || _busy
                 ? null
                 : () => _run(sync.loadSpaceOverview),
+          ),
+          SettingsRow(
+            key: const ValueKey('space-remote-check-step'),
+            title: l.spaceConnectionDetails,
+            description: l.spaceRemoteMediaAccessHint,
+            icon: Icons.monitor_heart_outlined,
+            chevron: true,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => AppPage(
+                  pageContext: const PageContextData(
+                    pageType: 'space_remote_check',
+                  ),
+                  title: Text(l.spaceConnectionDetails),
+                  body: SettingsListView(
+                    children: [
+                      ConnectorConnectionDetails(sources: widget.sources),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

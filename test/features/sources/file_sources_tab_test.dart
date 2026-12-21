@@ -1,5 +1,7 @@
 import '../../app_test_host.dart';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -49,6 +51,11 @@ class _BrowseSources extends _Sources {
         ])
       : const BrowseResult([
           SourceEntry(ResourceRef('s', '/share/sub'), 'Sub', isFolder: true),
+          SourceEntry(
+            ResourceRef('s', '/share/zulu.mp4'),
+            'Zulu.mp4',
+            isFolder: false,
+          ),
           SourceEntry(
             ResourceRef('s', '/share/film.mp4'),
             'Film.mp4',
@@ -231,32 +238,57 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('tapping a file source browses its folders and goes back up', (
-    tester,
-  ) async {
-    service.addFileSource('s', name: 'Movies');
-    await tester.pumpWidget(
-      TestApp(
-        home: SourcePage(manager: _BrowseSources(), library: service),
-      ),
+  for (final windows in [false, true]) {
+    testWidgets(
+      'file source browses folders and restores the parent (Windows: $windows)',
+      (tester) async {
+        if (windows) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        }
+        service.addFileSource('s', name: 'Movies');
+        await tester.pumpWidget(
+          TestApp(
+            home: SourcePage(manager: _BrowseSources(), library: service),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Movies'), findsNothing);
+        await tester.tap(find.text('NAS'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Movies'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sub'), findsOneWidget);
+        expect(find.text('Film.mp4'), findsOneWidget);
+        if (windows) {
+          expect(
+            tester.getTopLeft(find.text('Film.mp4')).dy,
+            lessThan(tester.getTopLeft(find.text('Zulu.mp4')).dy),
+          );
+          await tester.tap(
+            find.text('Sub'),
+            kind: PointerDeviceKind.mouse,
+            buttons: kSecondaryMouseButton,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(PopupMenuItem<bool>));
+        } else {
+          await tester.tap(find.text('Sub'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Inner.mp4'), findsOneWidget);
+        expect(find.text('Film.mp4'), findsNothing);
+        await tester.tap(
+          windows
+              ? find.byKey(const ValueKey('browser-ancestor-0'))
+              : find.text('返回上一级'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Film.mp4'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      },
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Movies'), findsNothing);
-    await tester.tap(find.text('NAS'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Movies'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sub'), findsOneWidget);
-    expect(find.text('Film.mp4'), findsOneWidget);
-    await tester.tap(find.text('Sub'));
-    await tester.pumpAndSettle();
-    expect(find.text('Inner.mp4'), findsOneWidget);
-    expect(find.text('Film.mp4'), findsNothing);
-    await tester.tap(find.text('返回上一级'));
-    await tester.pumpAndSettle();
-    expect(find.text('Film.mp4'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
-  });
+  }
 }

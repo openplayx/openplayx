@@ -367,6 +367,7 @@ class PosterTile extends StatelessWidget {
     this.rating,
     this.onTap,
     this.autofocus = false,
+    this.titleLines = 1,
   });
   final String title;
   final String? subtitle;
@@ -374,12 +375,14 @@ class PosterTile extends StatelessWidget {
   final String? rating;
   final VoidCallback? onTap;
   final bool autofocus;
+  final int titleLines;
 
   @override
   Widget build(BuildContext context) => _Hoverable(
     autofocus: autofocus,
     onTap: onTap,
     semanticLabel: title,
+    contextActionLabel: AppLocalizations.of(context).detailOverview,
     builder: (hover) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -393,7 +396,7 @@ class PosterTile extends StatelessWidget {
                 : Positioned(right: 8, bottom: 6, child: _RatingBadge(rating!)),
           ),
         ),
-        _Caption(title: title, subtitle: subtitle),
+        _Caption(title: title, subtitle: subtitle, titleLines: titleLines),
       ],
     ),
   );
@@ -424,6 +427,7 @@ class LandscapeTile extends StatelessWidget {
     autofocus: autofocus,
     onTap: onTap,
     semanticLabel: title,
+    contextActionLabel: AppLocalizations.of(context).continueWatching,
     builder: (hover) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -585,14 +589,15 @@ class _RatingBadge extends StatelessWidget {
 }
 
 class _Caption extends StatelessWidget {
-  const _Caption({required this.title, this.subtitle});
+  const _Caption({required this.title, this.subtitle, this.titleLines = 1});
   final String title;
   final String? subtitle;
+  final int titleLines;
 
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
-    return Padding(
+    final caption = Padding(
       padding: const EdgeInsets.fromLTRB(6, ShelfMetrics.captionGap, 4, 0),
       child: Column(
         crossAxisAlignment: AppExperience.isTelevision(context)
@@ -604,7 +609,7 @@ class _Caption extends StatelessWidget {
             textAlign: AppExperience.isTelevision(context)
                 ? TextAlign.center
                 : TextAlign.start,
-            maxLines: 1,
+            maxLines: titleLines,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: AppExperience.isTelevision(context) ? 20 : 15,
@@ -633,6 +638,7 @@ class _Caption extends StatelessWidget {
         ],
       ),
     );
+    return titleLines > 1 ? Tooltip(message: title, child: caption) : caption;
   }
 }
 
@@ -642,11 +648,12 @@ class _Hoverable extends StatefulWidget {
     required this.builder,
     this.onTap,
     this.semanticLabel,
+    this.contextActionLabel,
     this.autofocus = false,
   });
   final Widget Function(bool hover) builder;
   final VoidCallback? onTap;
-  final String? semanticLabel;
+  final String? semanticLabel, contextActionLabel;
   final bool autofocus;
 
   @override
@@ -655,6 +662,21 @@ class _Hoverable extends StatefulWidget {
 
 class _HoverableState extends State<_Hoverable> {
   bool _hover = false;
+
+  Future<void> _showContextAction(TapDownDetails event) async {
+    final action = widget.onTap;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final point = overlay.globalToLocal(event.globalPosition);
+    final selected = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromSize(point & Size.zero, overlay.size),
+      items: [
+        PopupMenuItem(value: true, child: Text(widget.contextActionLabel!)),
+      ],
+    );
+    if (selected == true && mounted) action?.call();
+  }
 
   @override
   Widget build(BuildContext context) => AppExperience.isTelevision(context)
@@ -685,6 +707,12 @@ class _HoverableState extends State<_Hoverable> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: widget.onTap,
+              onSecondaryTapDown:
+                  Theme.of(context).platform == TargetPlatform.windows &&
+                      widget.onTap != null &&
+                      widget.contextActionLabel != null
+                  ? _showContextAction
+                  : null,
               child: widget.builder(_hover && widget.onTap != null),
             ),
           ),

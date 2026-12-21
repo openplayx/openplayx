@@ -193,9 +193,11 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
     }
   }
 
-  void _up() {
+  void _up() => _goToDepth(_folders.length - 1);
+
+  void _goToDepth(int depth) {
     _captureScrollOffset();
-    _folders.removeLast();
+    _folders.removeRange(depth, _folders.length);
     _entries.clear();
     _next = null;
     _persistBrowseState();
@@ -243,6 +245,21 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
     final leafTitle = _folders.isEmpty ? widget.title : _folders.last.name;
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
+    final entries = windows
+        ? (_entries.toList()..sort((a, b) {
+            if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;
+            final names = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            return names == 0 ? a.ref.id.compareTo(b.ref.id) : names;
+          }))
+        : _entries;
+    final showParentRow = !windows && _folders.isNotEmpty;
+    final rootName =
+        widget.manager.configs
+            .where((source) => source.id == widget.sourceId)
+            .firstOrNull
+            ?.displayName ??
+        widget.title;
     return PopScope(
       // Back goes up one folder first, then leaves the browser.
       canPop: _folders.isEmpty,
@@ -287,79 +304,146 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
           ),
         ),
         body: Column(
-        children: [
-          if (_busy) ShadProgress(),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  AppAlert.error(title: _error!),
-                  ShadButton.ghost(
-                    onPressed: _busy ? null : _load,
-                    child: Text(l.retry),
+          children: [
+            if (_busy) ShadProgress(),
+            if (windows)
+              Padding(
+                padding: AppSpacing.page(context),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      children: [
+                        for (
+                          var depth = 0;
+                          depth <= _folders.length;
+                          depth++
+                        ) ...[
+                          if (depth > 0) const Icon(AppIcons.next, size: 16),
+                          if (depth == _folders.length)
+                            Text(depth == 0 ? rootName : _folders.last.name)
+                          else
+                            ShadButton.ghost(
+                              key: ValueKey('browser-ancestor-$depth'),
+                              size: ShadButtonSize.sm,
+                              onPressed: _busy ? null : () => _goToDepth(depth),
+                              child: Text(
+                                depth == 0
+                                    ? rootName
+                                    : _folders[depth - 1].name,
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
                   ),
-                ],
+                ),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    AppAlert.error(title: _error!),
+                    ShadButton.ghost(
+                      onPressed: _busy ? null : _load,
+                      child: Text(l.retry),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: AppSpacing.page(context),
+                itemCount:
+                    (showParentRow ? 1 : 0) +
+                    (_entries.isEmpty && !_busy && _error == null
+                        ? 1
+                        : entries.length) +
+                    (_next != null ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (showParentRow) {
+                    if (index == 0)
+                      return ContentRow(
+                        leading: Icon(AppIcons.parent),
+                        title: Text(l.backToParent),
+                        onTap: _busy ? null : _up,
+                      );
+                    index--;
+                  }
+                  if (_entries.isEmpty &&
+                      !_busy &&
+                      _error == null &&
+                      index == 0) {
+                    return ContentRow(title: Text(l.folderEmpty));
+                  }
+                  if (index >= entries.length)
+                    return ShadButton.ghost(
+                      onPressed: _busy ? null : () => _load(more: true),
+                      child: Text(l.loadMore),
+                    );
+                  final entry = entries[index];
+                  // Files outside the scan extensions (pdf, zip, ...) are listed
+                  // for context but can't be played.
+                  final playable =
+                      entry.isFolder ||
+                      matchesScanExtension(
+                        entry.name,
+                        widget.manager.scanExtensions,
+                      );
+                  final row = ContentRow(
+                    leading: Icon(
+                      entry.isFolder
+                          ? AppIcons.folder
+                          : playable
+                          ? AppIcons.playMedia
+                          : AppIcons.otherFile,
+                    ),
+                    title: Text(entry.name),
+                    onTap: _busy || !playable ? null : () => _open(entry),
+                  );
+                  if (!playable) return Opacity(opacity: .5, child: row);
+                  if (!windows || _busy) return row;
+                  return GestureDetector(
+                    onSecondaryTapDown: (event) async {
+                      final overlay =
+                          Navigator.of(context).overlay!.context
+                                  .findRenderObject()!
+                              as RenderBox;
+                      final point = overlay.globalToLocal(event.globalPosition);
+                      final open = await showMenu<bool>(
+                        context: context,
+                        position: RelativeRect.fromSize(
+                          point & Size.zero,
+                          overlay.size,
+                        ),
+                        items: [
+                          PopupMenuItem(
+                            value: true,
+                            child: Text(
+                              entry.isFolder ? l.browseSourceFiles : l.play,
+                            ),
+                          ),
+                        ],
+                      );
+                      if (open == true &&
+                          mounted &&
+                          !_busy &&
+                          _entries.contains(entry)) {
+                        await _open(entry);
+                      }
+                    },
+                    child: row,
+                  );
+                },
               ),
             ),
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: AppSpacing.page(context),
-              itemCount:
-                  (_folders.isNotEmpty ? 1 : 0) +
-                  (_entries.isEmpty && !_busy && _error == null
-                      ? 1
-                      : _entries.length) +
-                  (_next != null ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (_folders.isNotEmpty) {
-                  if (index == 0)
-                    return ContentRow(
-                      leading: Icon(AppIcons.parent),
-                      title: Text(l.backToParent),
-                      onTap: _busy ? null : _up,
-                    );
-                  index--;
-                }
-                if (_entries.isEmpty &&
-                    !_busy &&
-                    _error == null &&
-                    index == 0) {
-                  return ContentRow(title: Text(l.folderEmpty));
-                }
-                if (index >= _entries.length)
-                  return ShadButton.ghost(
-                    onPressed: _busy ? null : () => _load(more: true),
-                    child: Text(l.loadMore),
-                  );
-                final entry = _entries[index];
-                // Files outside the scan extensions (pdf, zip, ...) are listed
-                // for context but can't be played.
-                final playable =
-                    entry.isFolder ||
-                    matchesScanExtension(
-                      entry.name,
-                      widget.manager.scanExtensions,
-                    );
-                final row = ContentRow(
-                  leading: Icon(
-                    entry.isFolder
-                        ? AppIcons.folder
-                        : playable
-                        ? AppIcons.playMedia
-                        : AppIcons.otherFile,
-                  ),
-                  title: Text(entry.name),
-                  onTap: _busy || !playable ? null : () => _open(entry),
-                );
-                return playable ? row : Opacity(opacity: .5, child: row);
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }

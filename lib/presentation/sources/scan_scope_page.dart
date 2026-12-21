@@ -117,10 +117,14 @@ class _ScanScopePageState extends State<ScanScopePage> {
         : overlap.existing.root!;
     return switch (overlap.kind) {
       ScopeOverlapKind.exact => l.scopeOverlapExact(existingName, existingPath),
-      ScopeOverlapKind.coveredByExisting =>
-        l.scopeOverlapCoveredBy(existingName, existingPath),
-      ScopeOverlapKind.coversExisting =>
-        l.scopeOverlapCovers(existingName, existingPath),
+      ScopeOverlapKind.coveredByExisting => l.scopeOverlapCoveredBy(
+        existingName,
+        existingPath,
+      ),
+      ScopeOverlapKind.coversExisting => l.scopeOverlapCovers(
+        existingName,
+        existingPath,
+      ),
     };
   }
 
@@ -190,6 +194,11 @@ class _ScanScopePageState extends State<ScanScopePage> {
           folder?.ref.id ?? '',
         ) ??
         const <ScopeOverlap>[];
+    final exact = overlaps.firstOrNull;
+    final existing = exact?.kind == ScopeOverlapKind.exact
+        ? exact?.existing
+        : null;
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
     final pathLabel = [
       connection?.displayName ?? l.rootFolder,
       for (final entry in _path) entry.name,
@@ -212,7 +221,44 @@ class _ScanScopePageState extends State<ScanScopePage> {
                 child: ListView(
                   padding: padding,
                   children: [
-                    Text(pathLabel, style: theme.textTheme.small),
+                    if (windows)
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        children: [
+                          for (
+                            var depth = 0;
+                            depth <= _path.length;
+                            depth++
+                          ) ...[
+                            if (depth > 0) const Icon(AppIcons.next, size: 14),
+                            if (depth == _path.length)
+                              Text(
+                                depth == 0
+                                    ? connection?.displayName ?? l.rootFolder
+                                    : _path[depth - 1].name,
+                                style: theme.textTheme.small,
+                              )
+                            else
+                              ShadButton.ghost(
+                                size: ShadButtonSize.sm,
+                                onPressed: _busy
+                                    ? null
+                                    : () {
+                                        _path.removeRange(depth, _path.length);
+                                        unawaited(_load());
+                                      },
+                                child: Text(
+                                  depth == 0
+                                      ? connection?.displayName ?? l.rootFolder
+                                      : _path[depth - 1].name,
+                                ),
+                              ),
+                          ],
+                        ],
+                      )
+                    else
+                      Text(pathLabel, style: theme.textTheme.small),
                     const SizedBox(height: AppSpacing.sm),
                     Text(l.scopeDescription, style: theme.textTheme.muted),
                     if (overlaps.isNotEmpty) ...[
@@ -229,7 +275,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.md),
-                    if (_path.isNotEmpty)
+                    if (!windows && _path.isNotEmpty)
                       ContentRow(
                         leading: const Icon(AppIcons.parent),
                         title: Text(l.parent),
@@ -295,26 +341,38 @@ class _ScanScopePageState extends State<ScanScopePage> {
                       style: theme.textTheme.muted,
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    ShadButton(
-                      onPressed: canConfirm
-                          ? () => _confirm(
-                              folder ??
-                                  SourceEntry(
-                                    ResourceRef(widget.source, ''),
-                                    l.rootFolder,
-                                    isFolder: true,
-                                  ),
-                              overlaps,
-                              connection,
-                            )
-                          : null,
-                      enabled: canConfirm,
-                      child: Text(
-                        widget.forHome
-                            ? l.sourceAddFolderToLibrary
-                            : l.confirmScanScope,
+                    if (windows && existing != null)
+                      ShadButton(
+                        key: const ValueKey('scope-open-existing'),
+                        onPressed: canConfirm
+                            ? () => Navigator.pop(
+                                context,
+                                ScanScopeSelection.reuse(existing),
+                              )
+                            : null,
+                        child: Text(l.scopeOverlapReuse),
+                      )
+                    else
+                      ShadButton(
+                        onPressed: canConfirm
+                            ? () => _confirm(
+                                folder ??
+                                    SourceEntry(
+                                      ResourceRef(widget.source, ''),
+                                      l.rootFolder,
+                                      isFolder: true,
+                                    ),
+                                overlaps,
+                                connection,
+                              )
+                            : null,
+                        enabled: canConfirm,
+                        child: Text(
+                          widget.forHome
+                              ? l.sourceAddFolderToLibrary
+                              : l.confirmScanScope,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

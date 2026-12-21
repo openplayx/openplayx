@@ -13,6 +13,79 @@ import '../features/player/player_page_test.dart' show FakeBackend;
 import '../support/fake_sources.dart';
 
 void main() {
+  for (final platform in [
+    TargetPlatform.windows,
+    TargetPlatform.macOS,
+    TargetPlatform.linux,
+  ]) {
+    for (final width in [840.0, 1200.0]) {
+      testWidgets(
+        'Settings & effects actions do not overlap on $platform at $width',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          tester.view.devicePixelRatio = 1.5;
+          tester.view.physicalSize = Size(width * 1.5, 900);
+          final library = LibraryService(
+            sqlite3.openInMemory(),
+            startSync: false,
+          );
+          final sources = Sources();
+          addTearDown(() async {
+            await tester.pumpWidget(const SizedBox());
+            tester.view.reset();
+            debugDefaultTargetPlatformOverride = null;
+            await sources.dispose();
+            library.close();
+          });
+          await tester.pumpWidget(
+            TestApp(
+              home: AppShell(
+                library: library,
+                sources: sources,
+                backend: FakeBackend(),
+                pickMedia: () async =>
+                    LocalMedia(Uri.file('/demo.mp4'), 'Demo'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester
+              .state<PlayerPageState>(
+                find.byType(PlayerPage, skipOffstage: false),
+              )
+              .openFile();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('更多播放设置'));
+          await tester.pumpAndSettle();
+          final panel = find.byKey(const Key('panel-settings'));
+          final ask = find.byTooltip('问问');
+          final actions = [
+            find.descendant(of: panel, matching: find.byTooltip('播放控制')),
+            ask,
+            find.descendant(of: panel, matching: find.byTooltip('关闭')),
+          ];
+          final bounds = tester.getRect(panel);
+          for (final action in actions) {
+            expect(action.hitTestable(), findsOneWidget);
+            expect(bounds.contains(tester.getCenter(action)), isTrue);
+          }
+          final rects = actions.map(tester.getRect).toList();
+          expect(rects[0].right, lessThanOrEqualTo(rects[1].left));
+          expect(rects[1].right, lessThanOrEqualTo(rects[2].left));
+          await tester.tap(ask);
+          await tester.pumpAndSettle();
+          expect(find.byType(AssistantView), findsOneWidget);
+          Navigator.of(tester.element(find.byType(AssistantView))).pop();
+          await tester.pumpAndSettle();
+          await tester.tap(actions.last);
+          await tester.pumpAndSettle();
+          expect(panel, findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     for (final size in [
       const Size(390, 844),

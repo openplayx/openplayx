@@ -1015,7 +1015,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _open({VoidCallback? onPickerError}) async {
+  Future<void> _open({
+    VoidCallback? onPickerError,
+    LocalMedia? droppedMedia,
+  }) async {
     _endBoost();
     await _tools.speedCommands;
     if (!mounted) return;
@@ -1023,10 +1026,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     setState(() => _controlsVisible = true);
     _player.setBusy(true);
     try {
-      final media = await widget.pickMedia();
+      final media = droppedMedia ?? await widget.pickMedia();
       if (media == null || !mounted) return;
       widget.onFileSelected?.call();
-      _retryMedia = () => _playLocal(media);
+      _retryMedia = (position) => _playLocal(media, retryPosition: position);
       await _playLocal(media);
     } catch (error, stack) {
       debugPrint('File selection failed: $error\n$stack');
@@ -1045,17 +1048,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _playLocal(LocalMedia media) async {
+  Future<void> _playLocal(LocalMedia media, {Duration? retryPosition}) async {
     _diagnosticResource = media.uri.isScheme('file')
         ? ResourceRef('@local', media.uri.toFilePath())
         : null;
-    _player.beginMedia(media.name);
+    _player.beginMedia(media.name, retryPosition: retryPosition);
     setState(_resetMediaState);
     await _player.openLocal(media);
   }
 
   Future<void>? _openingMedia;
-  Future<void> Function()? _retryMedia;
+  Future<void> Function(Duration?)? _retryMedia;
   ResourceRef? _diagnosticResource;
   bool _snapshotRetry = false;
   bool _snapshotHints = false;
@@ -1074,6 +1077,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           : null;
     });
   }
+
   PlayerError? _snapshotError;
 
   void _showSnapshotRetry(bool value, {PlayerError? error}) => setState(() {
@@ -1095,7 +1099,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                   status == PlaybackStatus.paused)) {
             return;
           }
-          await retry();
+          final position = _player.lastPlayablePosition;
+          await retry(position > Duration.zero ? position : null);
         })
         .whenComplete(() {
           if (mounted) {
@@ -1103,6 +1108,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             _scheduleHide();
           }
         });
+  }
+
+  Future<void> openDroppedFile(LocalMedia media) {
+    if (_closing || _busy) return Future.value();
+    return _openingMedia = _open(droppedMedia: media);
   }
 
   Future<void> openFile({VoidCallback? onPickerError}) {
@@ -1190,7 +1200,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final startFromBeginning = selection.startFromBeginning;
     _retryMedia = ref == null
         ? null
-        : () async {
+        : (position) async {
             final replacement = await PlaybackLauncher(_sources).select(
               ref,
               name,
@@ -1198,12 +1208,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               startFromBeginning: startFromBeginning,
               wanted: () => mounted && !_closing,
             );
-            if (replacement != null) await _playSelection(replacement);
+            if (replacement != null) {
+              await _playSelection(replacement, retryPosition: position);
+            }
           };
     return _openingMedia = _playSelection(selection);
   }
 
-  Future<void> _playSelection(SourceSelection selection) async {
+  Future<void> _playSelection(
+    SourceSelection selection, {
+    Duration? retryPosition,
+  }) async {
     if (!mounted) {
       await selection.stream.release();
       return;
@@ -1224,7 +1239,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _player.setBusy(true);
     try {
-      _player.beginMedia(selection.name, startup: selection.stream.startup);
+      _player.beginMedia(
+        selection.name,
+        startup: selection.stream.startup,
+        retryPosition: retryPosition,
+      );
       setState(() {
         _displayTitle = null;
         _resetMediaState();
@@ -2055,19 +2074,26 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> _diagnosePlayback() async {
     if (_busy || _closing) return;
-    final protected = _error == PlayerError.protectedAudio ||
+    final protected =
+        _error == PlayerError.protectedAudio ||
         _error == PlayerError.audioDiscRequired;
     final tried = playbackCompatibilityTried(_backend);
     final retry = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DiagnosticsPage(
-          health: SystemHealth(sources: _sources, space: widget.libraryService?.space),
+          health: SystemHealth(
+            sources: _sources,
+            space: widget.libraryService?.space,
+          ),
           resource: _diagnosticResource,
           compatibilityTried: tried,
           protectedMedia: protected,
           canRetryPlayback: _retryMedia != null && !protected,
-          playbackFailure: protected ? HealthEvidence.protectedMedia :
-              tried ? HealthEvidence.compatibilityTried : HealthEvidence.checkFailed,
+          playbackFailure: protected
+              ? HealthEvidence.protectedMedia
+              : tried
+              ? HealthEvidence.compatibilityTried
+              : HealthEvidence.checkFailed,
         ),
       ),
     );
@@ -2142,9 +2168,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                     Text(
                       hint,
                       textAlign: TextAlign.center,
-                      style: ShadTheme.of(
-                        context,
-                      ).textTheme.muted.copyWith(color: PlayerStyle.muted),
+                      style: ShadTheme.of(context).textTheme.muted
+                          .copyWith(color: PlayerStyle.muted),
                     ),
                   ],
                   if (canRetry) ...[

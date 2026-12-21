@@ -43,19 +43,22 @@ extension _DetailSections on _MediaDetailPageState {
         shadows: const [Shadow(color: Color(0x66000000), blurRadius: 12)],
       ),
     );
-    if (logos.isEmpty) return text;
-    return Semantics(
-      label: title,
-      image: true,
-      child: ExcludeSemantics(
-        child: TitleLogo(
-          service: widget.artwork,
-          logos: logos,
-          maxHeight: maxHeight,
-          alignment: align == TextAlign.center
-              ? Alignment.bottomCenter
-              : AlignmentDirectional.bottomStart,
-          fallback: text,
+    if (logos.isEmpty) return Tooltip(message: title, child: text);
+    return Tooltip(
+      message: title,
+      child: Semantics(
+        label: title,
+        image: true,
+        child: ExcludeSemantics(
+          child: TitleLogo(
+            service: widget.artwork,
+            logos: logos,
+            maxHeight: maxHeight,
+            alignment: align == TextAlign.center
+                ? Alignment.bottomCenter
+                : AlignmentDirectional.bottomStart,
+            fallback: text,
+          ),
         ),
       ),
     );
@@ -639,6 +642,16 @@ extension _DetailSections on _MediaDetailPageState {
     final number = episode.episode ?? 0;
     final still = service.metadata.displayArtwork(id);
     final playable = _c.versions(id).isNotEmpty;
+    final checkpoint = _c.latestProgress(id);
+    final overview = (service.metadata.fields(id)['overview'] ?? '').toString();
+    final status = checkpoint?.completed == true
+        ? l.watched
+        : checkpoint != null && checkpoint.position > Duration.zero
+        ? l.continueWatching
+        : l.unwatched;
+    final title = number > 0
+        ? '${l.episodeLabel(number)}  ${episode.title}'
+        : episode.title;
     return Builder(
       builder: (context) => ContentRow(
         leading: ClipRRect(
@@ -659,15 +672,12 @@ extension _DetailSections on _MediaDetailPageState {
             ),
           ),
         ),
-        title: Text(
-          number > 0
-              ? '${l.episodeLabel(number)}  ${episode.title}'
-              : episode.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Tooltip(
+          message: title,
+          child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
         subtitle: Text(
-          (service.metadata.fields(id)['overview'] ?? '').toString(),
+          overview.isEmpty ? status : '$status · $overview',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -120,6 +121,45 @@ class PreviewSources extends SourceManager {
   Future<RemoteAccessService> get remoteSettings async => remote;
 }
 
+Future<void> _loadScreenshotFonts(WidgetTester tester) async {
+  final manifest =
+      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final entry in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(entry['family'] as String);
+    for (final font in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
+      loader.addFont(rootBundle.load(Uri.decodeFull(font['asset'] as String)));
+    }
+    await tester.runAsync(loader.load);
+  }
+  final font = File('/System/Library/Fonts/Hiragino Sans GB.ttc');
+  if (font.existsSync()) {
+    final loader = FontLoader('PingFang SC')
+      ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
+    await tester.runAsync(loader.load);
+  }
+}
+
+Future<void> _saveScreenshot(
+  WidgetTester tester,
+  GlobalKey key,
+  String output,
+  String name, {
+  double pixelRatio = 1,
+}) async {
+  await tester.runAsync(() async {
+    await Directory(output).create(recursive: true);
+    final boundary =
+        key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      await File('$output/$name.png').writeAsBytes(bytes.buffer.asUint8List());
+    } finally {
+      image.dispose();
+    }
+  });
+}
+
 void main() {
   Future<(PreviewSources, PreviewAccount, AppThemeController, GlobalKey)> host(
     WidgetTester tester, {
@@ -227,6 +267,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Windows compares plans side by side and confirms through Stripe',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const evidenceDir = String.fromEnvironment(
+        'OPENPLAYX_WINDOWS_UX_EVIDENCE_DIR',
+      );
+      if (evidenceDir.isNotEmpty) await _loadScreenshotFonts(tester);
+      final (_, account, _, key) = await host(tester, width: 1024);
+      await selectPlan(tester, 'family6');
+      final basic = find.byKey(const ValueKey('billing-plan-family6'));
+      final plus = find.byKey(const ValueKey('billing-plan-family12'));
+      expect(tester.getTopLeft(basic).dy, tester.getTopLeft(plus).dy);
+      expect(tester.getTopLeft(basic).dx, lessThan(tester.getTopLeft(plus).dx));
+      final subscribe = find.byKey(const ValueKey('billing-subscribe'));
+      expect(
+        find.descendant(
+          of: subscribe,
+          matching: find.textContaining(r'US$1.99'),
+        ),
+        findsOneWidget,
+      );
+      if (evidenceDir.isNotEmpty) {
+        await _saveScreenshot(
+          tester,
+          key,
+          evidenceDir,
+          'windows-plan-comparison',
+        );
+      }
+      await tester.tap(subscribe);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Stripe'), findsOneWidget);
+      expect(find.textContaining('App Store'), findsNothing);
+      expect(find.textContaining('自动续费'), findsOneWidget);
+      expect(find.textContaining('恢复购买'), findsNothing);
+      expect(account.calls, everyElement('/me'));
+      if (evidenceDir.isNotEmpty) {
+        await _saveScreenshot(
+          tester,
+          key,
+          evidenceDir,
+          'windows-stripe-confirmation',
+        );
+      }
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(account.calls, everyElement('/me'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'usage is a separate page without accounting details or a plans button',
     (tester) async {
@@ -352,46 +445,27 @@ void main() {
   testWidgets('export mobile subscription and usage screenshots', (
     tester,
   ) async {
-    final manifest =
-        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-    for (final entry in manifest.cast<Map<String, dynamic>>()) {
-      final loader = FontLoader(entry['family'] as String);
-      for (final font
-          in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
-        loader.addFont(
-          rootBundle.load(Uri.decodeFull(font['asset'] as String)),
-        );
-      }
-      await tester.runAsync(loader.load);
-    }
-    final font = File('/System/Library/Fonts/Hiragino Sans GB.ttc');
-    if (font.existsSync()) {
-      final loader = FontLoader('PingFang SC')
-        ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
-      await tester.runAsync(loader.load);
-    }
+    await _loadScreenshotFonts(tester);
     final (sources, _, appearance, key) = await host(tester, width: 430);
-    Future<void> save(String name) async {
-      await tester.runAsync(() async {
-        await Directory(output).create(recursive: true);
-        final image =
-            await (key.currentContext!.findRenderObject()
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 2);
-        await File('$output/$name.png').writeAsBytes(
-          (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
-              .asUint8List(),
-        );
-        image.dispose();
-      });
-    }
 
-    await save('mobile-subscription');
+    await _saveScreenshot(
+      tester,
+      key,
+      output,
+      'mobile-subscription',
+      pixelRatio: 2,
+    );
     await selectPlan(tester, 'family6');
-    await save('mobile-plans');
+    await _saveScreenshot(tester, key, output, 'mobile-plans', pixelRatio: 2);
     await tester.tap(find.byKey(const ValueKey('billing-subscribe')));
     await tester.pumpAndSettle();
-    await save('mobile-confirmation');
+    await _saveScreenshot(
+      tester,
+      key,
+      output,
+      'mobile-confirmation',
+      pixelRatio: 2,
+    );
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     Navigator.of(
@@ -408,6 +482,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await save('mobile-usage');
+    await _saveScreenshot(tester, key, output, 'mobile-usage', pixelRatio: 2);
   }, skip: output.isEmpty);
 }

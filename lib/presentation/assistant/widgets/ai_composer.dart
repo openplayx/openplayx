@@ -23,7 +23,13 @@ class AiComposer extends StatelessWidget {
   final AiChatController controller;
   final bool Function() toolsEnabled;
   final VoidCallback onSettings;
-  Future<void> _send() => controller.send(toolsEnabled: toolsEnabled());
+  bool get _canSendToModel =>
+      defaultTargetPlatform != TargetPlatform.windows ||
+      controller.coordinator.configured;
+
+  Future<void> _send() async {
+    if (_canSendToModel) await controller.send(toolsEnabled: toolsEnabled());
+  }
 
   /// Transcribe the recording, then send it without a review step.
   Future<void> _sendVoice() async {
@@ -44,7 +50,10 @@ class AiComposer extends StatelessWidget {
       listenable: Listenable.merge([controller, controller.draft]),
       builder: (context, _) {
         final voice = controller.voice;
-        final canSend = controller.draft.text.trim().isNotEmpty && !voice.busy;
+        final canSend =
+            _canSendToModel &&
+            controller.draft.text.trim().isNotEmpty &&
+            !voice.busy;
         final voiceMessage = voice.error == null
             ? null
             : switch (voice.error) {

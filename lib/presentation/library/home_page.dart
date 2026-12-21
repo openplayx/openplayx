@@ -15,6 +15,7 @@ import '../../capabilities/library/file_source.dart';
 import '../../capabilities/library/library_service.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/assistant_action.dart';
+import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/media/media_shelf.dart';
 import '../shared/components/surfaces/glass.dart';
 import '../shared/components/states/content_state.dart';
@@ -301,7 +302,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
 
   List<HomeHeaderAction> get _headerActions => [
     ...widget.headerActions,
-    if (_addVideo case final add? when widget.showAddVideoHeader)
+    if (_addVideo case final add? when widget.showAddVideoHeader && !_windows)
       HomeHeaderAction(
         key: const ValueKey('home-add-video'),
         icon: AppIcons.add,
@@ -310,7 +311,80 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       ),
   ];
 
+  bool get _windows => Theme.of(context).platform == TargetPlatform.windows;
+
   Widget _buildHome(BuildContext context) {
+    final content = _buildHomeContent(context);
+    if (!_windows) return content;
+    final l = AppLocalizations.of(context);
+    final space = widget.service.space;
+    final error = space.usesSpaceSession ? space.error : null;
+    final syncing = space.usesSpaceSession && space.busy;
+    return AppBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_addVideo != null || widget.onOpenFile != null)
+              Padding(
+                padding: _padding.add(const EdgeInsets.symmetric(vertical: 8)),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (_addVideo case final add?)
+                      ShadButton.outline(
+                        key: const ValueKey('home-add-video'),
+                        leading: const Icon(AppIcons.add),
+                        onPressed: add,
+                        child: Text(l.addSource),
+                      ),
+                    if (widget.onOpenFile case final open?)
+                      ShadButton.outline(
+                        key: const ValueKey('home-open-local-file'),
+                        leading: const Icon(AppIcons.openFile),
+                        onPressed: open,
+                        child: Text(l.openFile),
+                      ),
+                  ],
+                ),
+              ),
+            if (syncing) const LinearProgressIndicator(),
+            if (error != null && error != 'content_confirmation_required')
+              Padding(
+                padding: _padding,
+                child: AppAlert(
+                  key: const ValueKey('home-sync-warning'),
+                  kind: FeedbackKind.warning,
+                  title: syncFailureText(l, error),
+                  action: Wrap(
+                    spacing: 8,
+                    children: [
+                      ShadButton.ghost(
+                        key: const ValueKey('home-retry-sync'),
+                        onPressed: syncing
+                            ? null
+                            : () => unawaited(space.refresh()),
+                        child: Text(l.retry),
+                      ),
+                      if (widget.onBackToWelcome case final recover?)
+                        ShadButton.ghost(
+                          onPressed: recover,
+                          child: Text(l.welcomeBack),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(child: content),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeContent(BuildContext context) {
     final l = AppLocalizations.of(context);
     final service = widget.service;
     final shelves = [
@@ -380,7 +454,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         ),
       );
     }).toList();
-    final sharedSync = empty ? _sharedSyncStatus(l) : null;
+    final sharedSync = empty && !_windows ? _sharedSyncStatus(l) : null;
     if (sharedSync != null) return _framed(sharedSync);
     if (empty && statuses.every((s) => s is SizedBox)) {
       return _framed(_emptyHome(l));
@@ -490,10 +564,16 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   Widget _emptyHome(AppLocalizations l) {
     final space = widget.service.space;
     final shared = space.usesSpaceSession;
-    final offlineLocal = shared && _dismissedSyncError != null;
-    final add = _addVideo;
-    final canOpenLocalFile =
-        (!shared || offlineLocal) && widget.onOpenFile != null;
+    final syncError = space.error;
+    final offlineLocal =
+        shared &&
+        (_dismissedSyncError != null ||
+            (_windows &&
+                syncError != null &&
+                syncError != 'content_confirmation_required'));
+    final add = _windows ? null : _addVideo;
+    final open = _windows ? null : widget.onOpenFile;
+    final canOpenLocalFile = (!shared || offlineLocal) && open != null;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -508,7 +588,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                         ? l.welcomeSharedEmptyAdmin
                         : l.welcomeSharedEmptyMember)
                   : !_controller.hasFileSources
-                  ? (add == null ? l.libraryNoFileSources : l.homeAddSourceHelp)
+                  ? (_addVideo == null
+                        ? l.libraryNoFileSources
+                        : l.homeAddSourceHelp)
                   : l.libraryEmptyNoMedia,
               textAlign: TextAlign.center,
             ),
@@ -533,14 +615,15 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                       onPressed: add,
                       child: Text(l.addSource),
                     ),
-                  if (widget.onOpenFile case final open?
-                      when !shared || offlineLocal)
+                  if (canOpenLocalFile)
                     ShadButton.outline(
                       key: const ValueKey('home-open-local-file'),
                       onPressed: open,
                       child: Text(l.openFile),
                     ),
-                  if (offlineLocal && widget.onBackToWelcome != null)
+                  if (!_windows &&
+                      offlineLocal &&
+                      widget.onBackToWelcome != null)
                     ShadButton.ghost(
                       key: const ValueKey('sync-back-to-welcome'),
                       onPressed: () {
@@ -598,10 +681,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           top: top + (mobile ? 6 : 14),
           left: _padding.left + (mobile ? 4 : 26),
           right: _padding.right + (mobile ? 0 : 14),
-          child: Row(
+          child: PageHeaderActions(
             children: [
-              const Spacer(),
-              for (final action in _headerActions) ...[
+              for (final action in _headerActions)
                 GlassIconButton(
                   key: action.key,
                   icon: action.icon,
@@ -609,8 +691,6 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                   size: 38,
                   onPressed: action.onPressed,
                 ),
-                const SizedBox(width: 10),
-              ],
               AssistantButton(
                 builder: (context, action) => GlassIconButton(
                   icon: AppIcons.assistant,

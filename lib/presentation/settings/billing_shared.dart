@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -354,7 +355,12 @@ class BillingMeter extends StatelessWidget {
 /// The screenshot tour uses a local example and never calls a payment channel.
 class SnapshotBillingClient extends BillingClient {
   SnapshotBillingClient(super.account)
-    : super(expectedSpaceId: 'snapshot-space', providerOverride: 'apple') {
+    : super(
+        expectedSpaceId: 'snapshot-space',
+        providerOverride: defaultTargetPlatform == TargetPlatform.windows
+            ? 'stripe'
+            : 'apple',
+      ) {
     final plans = [
       for (final (id, cents, members, gb, speed) in [
         ('free', 0, 2, 2, 1),
@@ -373,21 +379,30 @@ class SnapshotBillingClient extends BillingClient {
         },
     ];
     const end = '2027-01-01T00:00:00Z';
+    final isStore = provider != null;
     summary = {
       'spaceId': expectedSpaceId,
       'memberCount': 3,
       'entitlement': {
-        'source': 'apple',
-        'plan': plans[3],
+        'source': provider ?? 'free',
+        'plan': isStore ? plans[3] : plans.first,
         'end': end,
-        'autoRenew': true,
+        'autoRenew': isStore,
       },
-      'period': {'grantedBytes': 30e9, 'usedBytes': 18e9, 'end': end},
+      'period': {
+        'grantedBytes': isStore ? 30e9 : 2e9,
+        'usedBytes': isStore ? 18e9 : .6e9,
+        'end': end,
+      },
       'plans': plans,
       'purchasesEnabled': true,
       'products': [
         for (final plan in plans.skip(1))
-          {'provider': provider, 'planId': plan['id'], 'productId': plan['id']},
+          {
+            'provider': provider ?? 'stripe',
+            'planId': plan['id'],
+            'productId': plan['id'],
+          },
       ],
     };
     storeProducts = [

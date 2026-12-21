@@ -1,16 +1,19 @@
 import '../app_test_host.dart';
 
 import 'package:openplayx/app/app.dart';
+import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/settings/scan_extensions_page.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
 import 'package:openplayx/presentation/library/library_search_page.dart';
 import 'package:openplayx/presentation/sources/source_page.dart';
+import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
 
 import 'dart:async';
@@ -106,6 +109,272 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-open-local-file')));
     await tester.pumpAndSettle();
     expect(backend.opened, [film]);
+  });
+
+  testWidgets('Windows welcome opens a local video without an account', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 600);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    final backend = FakeBackend();
+    final film = Uri.file('C:/Media/电影 #1.mp4', windows: true);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      tester.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          onboardNewInstalls: true,
+          library: library,
+          sources: sources,
+          backend: backend,
+          pickMedia: () async => LocalMedia(film, 'First film'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('welcome-email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('welcome-join')), findsOneWidget);
+    expect(find.byKey(const ValueKey('welcome-add-source')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('welcome-open-local-file')));
+    await tester.pumpAndSettle();
+    expect(library.space.accountId, isNull);
+    expect(backend.opened, [film]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Windows home keeps opening files during a sync error', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    final backend = FakeBackend();
+    var picks = 0;
+    final film = Uri.file('/demo.mp4');
+    SpaceModel.debugDisplayOverride.value = const {
+      'usesSpaceSession': true,
+      'error': 'sync_unavailable',
+    };
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+      SpaceModel.debugDisplayOverride.value = const {};
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          library: library,
+          sources: sources,
+          backend: backend,
+          pickMedia: () async => ++picks == 1 ? null : LocalMedia(film, 'Demo'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-sync-warning')), findsOneWidget);
+    final open = find.byKey(const ValueKey('home-open-local-file'));
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(backend.opened, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('home-retry-sync')));
+    await tester.pumpAndSettle();
+    expect(open.hitTestable(), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(picks, 2);
+    expect(backend.opened, [film]);
+    expect(library.space.usesSpaceSession, isTrue);
+  });
+
+  testWidgets(
+    'Windows drops skip unsupported files and play media without a picker',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      final sources = ShellSources();
+      final backend = FakeBackend();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+        await sources.dispose();
+        library.close();
+      });
+      await tester.pumpWidget(
+        TestApp(
+          home: AppShell(
+            library: library,
+            sources: sources,
+            backend: backend,
+            pickMedia: () => throw StateError('drop must not open the picker'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> drop(List<String> paths) async {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'openplayx/file_drop',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('open', paths),
+          ),
+          (_) {},
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await drop([r'C:\Media\readme.txt']);
+      expect(backend.opened, isEmpty);
+      const path = r'C:\Media\影片 #1.MKV';
+      await drop([r'C:\Media\readme.txt', path]);
+      expect(backend.opened, [Uri.file(path, windows: true)]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Windows source picker and search return to the Home context', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 600);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      tester.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(library: library, sources: sources),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const add = ValueKey('home-add-video');
+    bool addHasFocus() {
+      var insideAdd = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+        element,
+      ) {
+        insideAdd = element.widget.key == add;
+        return !insideAdd;
+      });
+      return insideAdd;
+    }
+
+    for (var tab = 0; tab < 30 && !addHasFocus(); tab++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(addHasFocus(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final dialog = find.byKey(const ValueKey('desktop-source-picker'));
+    expect(dialog, findsOneWidget);
+    expect(tester.getSize(find.byType(AddVideoPage)).width, lessThan(1024));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(addHasFocus(), isTrue);
+    expect(find.byType(HomePage), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('nav-search')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibrarySearchPage), findsOneWidget);
+    expect(
+      tester.widget<AppSidebar>(find.byType(AppSidebar)).searchSelected,
+      isTrue,
+    );
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AppSidebar>(find.byType(AppSidebar)).searchSelected,
+      isFalse,
+    );
+    expect(find.byType(HomePage), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nav-settings')));
+    await tester.pumpAndSettle();
+    final settingsSearch = find.byKey(const ValueKey('settings-search'));
+    await tester.enterText(settingsSearch, '扫描');
+    await tester.pumpAndSettle();
+    final scanSettings = find.byKey(const ValueKey('settings-scan-extensions'));
+    expect(scanSettings.hitTestable(), findsOneWidget);
+    await tester.tap(scanSettings);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanExtensionsPage), findsOneWidget);
+    expect(find.byType(AppSidebar), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('settings-back-to-library')));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(AppSidebar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Windows model setup preserves an unsent Ask draft', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 720);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    AssistantStore.writeConfig(
+      library.configuration,
+      const AssistantConfig(),
+      '',
+    );
+    var modelCalls = 0;
+    final sources = ShellSources();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      tester.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          library: library,
+          sources: sources,
+          assistantModel: () async {
+            modelCalls++;
+            throw StateError('unconfigured model requested');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-plugins')));
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('ai-composer-input'));
+    const draft = 'Find my next episode';
+    await tester.enterText(input, draft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text(draft), findsOneWidget);
+    expect(modelCalls, 0);
+    await tester.tap(find.text('模型设置'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('plugin-platform-model')), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(input, findsOneWidget);
+    expect(find.text(draft), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an empty shared library offers adding media only to admins', (

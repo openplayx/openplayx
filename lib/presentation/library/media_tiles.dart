@@ -127,6 +127,7 @@ class LibraryPosterTile extends StatelessWidget {
     this.onTap,
     this.fullDate = false,
     this.autofocus = false,
+    this.titleLines = 1,
   });
   final LibraryService service;
   final ArtworkService artwork;
@@ -134,6 +135,7 @@ class LibraryPosterTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool fullDate;
   final bool autofocus;
+  final int titleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +149,7 @@ class LibraryPosterTile extends StatelessWidget {
         : service.metadata.fields(id);
     return PosterTile(
       autofocus: autofocus,
+      titleLines: titleLines,
       title: (fields['title'] ?? media['title']).toString(),
       subtitle: MediaTileInfo.subtitle(
         context,
@@ -210,6 +213,7 @@ class AdaptiveTileGrid extends StatelessWidget {
     this.minWidth = ShelfMetrics.gridMinWidth,
     this.minColumns = 2,
     this.aspectRatio = 2 / 3,
+    this.extraCaptionHeight = 0,
   });
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
@@ -218,6 +222,7 @@ class AdaptiveTileGrid extends StatelessWidget {
 
   /// Artwork width / height.
   final double aspectRatio;
+  final double extraCaptionHeight;
 
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
@@ -235,7 +240,10 @@ class AdaptiveTileGrid extends StatelessWidget {
           crossAxisSpacing: gap,
           mainAxisSpacing: 18,
           mainAxisExtent:
-              tile / aspectRatio + ShelfMetrics.captionHeight(context) + 4,
+              tile / aspectRatio +
+              ShelfMetrics.captionHeight(context) +
+              extraCaptionHeight +
+              4,
         ),
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -258,6 +266,8 @@ class LibraryGridPage extends StatefulWidget {
     this.landscape = false,
     this.posterQuery = false,
     this.contentType,
+    this.desktopSearch = false,
+    this.showSearchTotal = false,
   });
   final String title;
   final LibraryService service;
@@ -265,6 +275,7 @@ class LibraryGridPage extends StatefulWidget {
   final Widget Function(BuildContext context, dynamic row) tileBuilder;
   final bool landscape, posterQuery;
   final bool embedded;
+  final bool desktopSearch, showSearchTotal;
   final String? emptyLabel;
   final Widget? emptyState;
   final String? contentType;
@@ -515,13 +526,29 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
                 ),
               ),
             ),
+          if (widget.showSearchTotal &&
+              rows.isNotEmpty &&
+              rows.first['total'] is int)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: Text('${widget.title} · ${rows.first['total']}'),
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
             sliver: AdaptiveTileGrid(
-              minWidth: widget.landscape
+              minWidth: widget.desktopSearch || widget.landscape
                   ? ShelfMetrics.landscapeGridMinWidth
                   : ShelfMetrics.gridMinWidth,
-              minColumns: widget.landscape ? 2 : 3,
+              minColumns: widget.desktopSearch
+                  ? 1
+                  : widget.landscape
+                  ? 2
+                  : 3,
+              extraCaptionHeight: widget.desktopSearch
+                  ? MediaQuery.textScalerOf(context).scale(15) * 1.35
+                  : 0,
               aspectRatio: widget.landscape ? 16 / 9 : 2 / 3,
               itemCount: rows.length,
               itemBuilder: (context, i) => widget.tileBuilder(context, rows[i]),

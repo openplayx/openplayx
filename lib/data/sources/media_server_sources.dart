@@ -169,11 +169,18 @@ class SourceHttp {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.drain<void>();
         throw PluginException(
-          response.statusCode == 401 || response.statusCode == 403
-              ? 'authRequired'
-              : 'networkUnavailable',
-          appStrings.errMediaServerHttp(response.statusCode),
-          retryable: true,
+          switch (response.statusCode) {
+            401 => 'authRequired',
+            403 => 'permissionDenied',
+            404 => 'notFound',
+            _ => 'networkUnavailable',
+          },
+          switch (response.statusCode) {
+            401 => appStrings.errSignInFailed,
+            403 => appStrings.errPathDenied,
+            _ => appStrings.errMediaServerHttp(response.statusCode),
+          },
+          retryable: response.statusCode >= 500,
         );
       }
       final text = await utf8.decoder

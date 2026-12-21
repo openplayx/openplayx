@@ -8,6 +8,10 @@ import 'package:crypto/crypto.dart';
 import 'directory_worker.dart';
 
 import 'package:smb_connect/smb_connect.dart';
+// The pinned SMB client does not expose its typed failures at the entry point.
+// ignore: implementation_imports
+import 'package:smb_connect/src/exceptions.dart'
+    show SmbAuthException, SmbException;
 
 import '../../core/capabilities/source_capability.dart';
 import 'source_config.dart';
@@ -454,8 +458,12 @@ class SmbPlugin
         shares = await _access.run((connection) => connection.listShares());
       } on PluginException {
         rethrow;
-      } catch (_) {
-        throw PluginException('permissionDenied', appStrings.errSmbListShares);
+      } on SmbException catch (error) {
+        throw _smbFailure(error) ??
+            PluginException(
+              'networkUnavailable',
+              appStrings.errCannotConnectService,
+            );
       }
       return _pages.store(
         path,
@@ -1044,11 +1052,19 @@ class SmbAccess {
       return await (quick ? attempt.timeout(staleCallTimeout) : attempt);
     } on PluginException {
       rethrow;
-    } catch (_) {
+    } catch (error) {
+      final failure = error is SmbException ? _smbFailure(error) : null;
+      if (failure != null) throw failure;
       _discard(connection);
       if (_closed) rethrow;
     }
-    return action(await _connect());
+    try {
+      return await action(await _connect());
+    } on SmbException catch (error) {
+      final failure = _smbFailure(error);
+      if (failure == null) rethrow;
+      throw failure;
+    }
   }
 
   Future<SmbConnect> _liveConnection() async {
@@ -1106,6 +1122,11 @@ class SmbAccess {
       }
       _path = path;
       return connection;
+    } on SmbException catch (error) {
+      path?.close();
+      final failure = _smbFailure(error);
+      if (failure == null) rethrow;
+      throw failure;
     } catch (_) {
       path?.close();
       rethrow;
@@ -1125,6 +1146,23 @@ class SmbAccess {
     _path?.close();
     _path = null;
   }
+}
+
+PluginException? _smbFailure(SmbException error) {
+  if (error is SmbAuthException) {
+    return PluginException('authRequired', appStrings.errSignInFailed);
+  }
+  return switch (error.message) {
+    'NT_STATUS_ACCESS_DENIED' => PluginException(
+      'permissionDenied',
+      appStrings.errPathDenied,
+    ),
+    'NT_STATUS_LOGON_FAILURE' => PluginException(
+      'authRequired',
+      appStrings.errSignInFailed,
+    ),
+    _ => null,
+  };
 }
 
 void validateAttachment(ResourceRef ref, int maxBytes) {

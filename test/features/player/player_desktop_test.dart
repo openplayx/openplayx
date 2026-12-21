@@ -96,6 +96,10 @@ void main() {
     tester,
   ) async {
     await openDesktop(tester, platform: TargetPlatform.windows);
+    final bar = find.byKey(const Key('player-control-bar'));
+    final transport = find.byKey(const ValueKey('player-play-pause'));
+    expect(transport, findsOneWidget);
+    expect(find.descendant(of: bar, matching: transport), findsOneWidget);
     final player = find.byType(PlayerPage);
     final l = AppLocalizations.of(tester.element(player));
     final enter = find.byTooltip(l.plFullscreen);
@@ -175,6 +179,39 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  for (final scale in [1.25, 1.5, 2.0]) {
+    testWidgets(
+      'Windows player menu stays reachable at ${scale * 100}% scale',
+      (tester) async {
+        await openDesktop(tester, platform: TargetPlatform.windows);
+        tester.view.devicePixelRatio = scale;
+        tester.view.physicalSize = Size(1024 * scale, 600 * scale);
+        await tester.pumpAndSettle();
+        final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+        final video = tester.getRect(find.byKey(const Key('video-gestures')));
+        for (final point in [
+          video.topLeft + const Offset(12, 90),
+          video.topRight + const Offset(-12, 90),
+          video.bottomLeft + const Offset(12, -145),
+          video.bottomRight - const Offset(12, 145),
+        ]) {
+          await tester.tapAt(
+            point,
+            kind: PointerDeviceKind.mouse,
+            buttons: kSecondaryButton,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(l.plStop).hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(find.text(l.plStop), findsNothing);
+        }
+        expect(find.byType(PlayerPage), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('sleep timer settings survive reopening and can be disabled', (
     tester,
   ) async {
@@ -217,8 +254,63 @@ void main() {
     expect(find.text('⌘O'), findsOneWidget);
   });
 
+  testWidgets('Windows playback keys leave the time input alone', (
+    tester,
+  ) async {
+    final backend = await openDesktop(tester, platform: TargetPlatform.windows);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(backend.seeks.single, greaterThan(Duration.zero));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    final input = find.byKey(const Key('jump-to-time-input'));
+    expect(input, findsOneWidget);
+    await tester.enterText(input, '00:20');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(fullscreenCalls, isEmpty);
+    expect(backend.seeks, hasLength(1));
+    expect(backend.value.status, PlaybackStatus.playing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(input, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(backend.value.status, PlaybackStatus.paused);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(fullscreenCalls, [true, false]);
+  });
+
+  testWidgets('Windows controls hide during playback and wake on mouse move', (
+    tester,
+  ) async {
+    await openDesktop(tester, platform: TargetPlatform.windows);
+    final progress = find.byKey(const Key('playback-progress'));
+    expect(progress.hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(progress.hitTestable(), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    final spot = videoSpot(tester);
+    await mouse.addPointer(location: spot);
+    await mouse.moveTo(spot + const Offset(10, 0));
+    await tester.pumpAndSettle();
+    expect(progress.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('hovering the seek bar shows the target time', (tester) async {
-    final backend = await openDesktop(tester);
+    final backend = await openDesktop(tester, platform: TargetPlatform.windows);
     backend.value = const PlayerSnapshot(
       status: PlaybackStatus.playing,
       position: Duration(seconds: 30),
@@ -238,9 +330,10 @@ void main() {
     // It sits above the pill, so nothing between it and the player may clip.
     final label = find.byKey(const Key('seek-hover-label'));
     expect(tester.getRect(label).bottom, lessThan(bar.top));
-    for (final clip in find
-        .ancestor(of: label, matching: find.byType(ClipPath))
-        .evaluate()) {
+    for (final clip
+        in find
+            .ancestor(of: label, matching: find.byType(ClipPath))
+            .evaluate()) {
       final box = clip.renderObject! as RenderBox;
       final area = box.localToGlobal(Offset.zero) & box.size;
       expect(area.contains(tester.getRect(label).topLeft), isTrue);
@@ -309,7 +402,8 @@ void main() {
       expect(tester.getRect(osd).overlaps(tester.getRect(pause)), isFalse);
       final order = find
           .byWidgetPredicate(
-            (w) => w.key == osd.evaluate().single.widget.key ||
+            (w) =>
+                w.key == osd.evaluate().single.widget.key ||
                 w.key == pause.evaluate().single.widget.key,
           )
           .evaluate()

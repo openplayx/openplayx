@@ -13,6 +13,7 @@ class ShellNavigation extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.onSearch,
+    this.searchSelected = false,
     this.libraryLinks = const [],
     this.sourceLinks = const [],
     this.onAccount,
@@ -24,6 +25,7 @@ class ShellNavigation extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
   final VoidCallback? onSearch;
+  final bool searchSelected;
   final List<SidebarLink> libraryLinks, sourceLinks;
   final VoidCallback? onAccount;
   final ValueChanged<bool>? onExpandedChanged;
@@ -46,6 +48,7 @@ class ShellNavigation extends StatelessWidget {
       onSelected: onSelected,
       onSearch: onSearch,
       compact: !layout.wide,
+      searchSelected: searchSelected,
     ),
     ShellNavigationLayout.tv => TvNavigation(
       key: tvKey,

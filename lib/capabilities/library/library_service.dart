@@ -517,7 +517,10 @@ class LibraryService {
   }) async {
     final existing = fileSourceList()
         .where(
-          (f) => f.connectionId == source && (f.root ?? '') == (root ?? ''),
+          (f) =>
+              !f.id.startsWith('sync:') &&
+              f.connectionId == source &&
+              compareScopeRoots(root, f.root) == ScopeOverlapKind.exact,
         )
         .firstOrNull;
     if (existing != null) {
@@ -536,7 +539,10 @@ class LibraryService {
   }) {
     final existing = fileSourceList()
         .where(
-          (f) => f.connectionId == source && (f.root ?? '') == (root ?? ''),
+          (f) =>
+              !f.id.startsWith('sync:') &&
+              f.connectionId == source &&
+              compareScopeRoots(root, f.root) == ScopeOverlapKind.exact,
         )
         .firstOrNull;
     if (existing != null) {

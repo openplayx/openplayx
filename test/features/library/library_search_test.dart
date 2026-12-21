@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:openplayx/app/app.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -14,6 +17,66 @@ import '../../support/fake_sources.dart';
 import '../../support/library_test_helpers.dart';
 
 void main() {
+  testWidgets(
+    'Windows long bilingual titles keep their full tooltip after changing language',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      tester.view.devicePixelRatio = 1.5;
+      tester.view.physicalSize = const Size(1536, 900);
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      final sources = Sources();
+      final appearances = [
+        AppThemeController(initialLanguage: 'zh-Hans'),
+        AppThemeController(initialLanguage: 'en'),
+      ];
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        tester.view.reset();
+        debugDefaultTargetPlatformOverride = null;
+        for (final appearance in appearances) {
+          appearance.dispose();
+        }
+        await sources.dispose();
+        library.close();
+      });
+      const title =
+          '一个很长的中英文影片标题与副标题 · A very long bilingual movie title and subtitle';
+      final id = library.register(
+        const SourceEntry(
+          ResourceRef('s', '/媒体/一个非常长的目录与文件名.mp4'),
+          title,
+          isFolder: false,
+        ),
+      );
+      addToLibrary(library, id);
+      for (final appearance in appearances) {
+        await tester.pumpWidget(
+          OpenPlayXApp(
+            key: ValueKey(appearance.language),
+            appearance: appearance,
+            home: MediaCanvas(
+              child: LibrarySearchPage(
+                service: library,
+                sources: sources,
+                onPlay: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          Localizations.localeOf(
+            tester.element(find.byType(LibrarySearchPage)),
+          ),
+          appearance.locale,
+        );
+        expect(find.byTooltip(title), findsOneWidget);
+        expect(tester.widget<Text>(find.text(title)).maxLines, 2);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   testWidgets('search filters the paged library and clearing restores it', (
     tester,
   ) async {

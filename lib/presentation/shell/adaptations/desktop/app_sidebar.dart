@@ -32,13 +32,14 @@ class AppSidebar extends StatelessWidget {
     required this.onSelected,
     required this.compact,
     this.onSearch,
+    this.searchSelected = false,
     this.libraryLinks = const [],
     this.sourceLinks = const [],
     this.onAccount,
   });
   final int selected;
   final ValueChanged<int> onSelected;
-  final bool compact;
+  final bool compact, searchSelected;
   final VoidCallback? onSearch;
   final List<SidebarLink> libraryLinks, sourceLinks;
   final VoidCallback? onAccount;
@@ -117,14 +118,16 @@ class AppSidebar extends StatelessWidget {
                             id: 'search',
                             icon: AppIcons.search,
                             label: AppLocalizations.of(context).searchLibrary,
-                            selected: false,
+                            selected: searchSelected,
                             compact: compact,
                             onPressed: onSearch!,
                           ),
                         const SizedBox(height: 8),
                         destination(
                           AppDestination.home,
-                          active: libraryLinks.every((e) => !e.selected),
+                          active:
+                              !searchSelected &&
+                              libraryLinks.every((e) => !e.selected),
                         ),
                         for (final link in libraryLinks) shortcut(link),
                         heading(AppLocalizations.of(context).sources),

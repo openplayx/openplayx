@@ -114,6 +114,21 @@ void main() {
               await tester.pump(const Duration(milliseconds: 200));
             }
             expect(find.byType(ConnectorConnectionDetails), findsNothing);
+            final checkStep = find.byKey(
+              const ValueKey('space-remote-check-step'),
+            );
+            await tester.ensureVisible(checkStep);
+            await tester.tap(checkStep);
+            for (var i = 0; i < 5; i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump(const Duration(milliseconds: 200));
+            }
+            expect(find.byType(ConnectorConnectionDetails), findsOneWidget);
+            await tester.tap(find.byTooltip('返回'));
+            await tester.pumpAndSettle();
+
             await tester.ensureVisible(
               find.byKey(const ValueKey('space-connection-details')),
             );

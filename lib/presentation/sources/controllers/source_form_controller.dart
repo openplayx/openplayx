@@ -27,18 +27,10 @@ enum LocalFolderPickStatus {
 }
 
 /// Authorization lifecycle state for OAuth cloud drives.
-enum CloudAuthStatus {
-  unauthorized,
-  authorizing,
-  authorized,
-  expiredOrRevoked,
-}
+enum CloudAuthStatus { unauthorized, authorizing, authorized, expiredOrRevoked }
 
 /// Authentication mode for S3-compatible object storage.
-enum S3AccessMode {
-  credentials,
-  publicAccess,
-}
+enum S3AccessMode { credentials, publicAccess }
 
 String _folderBaseName(String rawPath) {
   final trimmed = rawPath.trim().replaceAll(RegExp(r'[/\\]+$'), '');
@@ -101,7 +93,8 @@ class SourceFormController extends ChangeNotifier {
     localFingerprint.text = remote?.localTlsSha256 ?? '';
     if (initial != null) {
       _fillConnection(initial);
-      if (initial.kind == SourceKind.local && initial.address.trim().isNotEmpty) {
+      if (initial.kind == SourceKind.local &&
+          initial.address.trim().isNotEmpty) {
         _localPickStatus = LocalFolderPickStatus.ready;
       }
       // Jellyfin/Emby keep a session token, not the password: never shown.
@@ -237,6 +230,7 @@ class SourceFormController extends ChangeNotifier {
     if (raw.isEmpty) return null;
     return _folderBaseName(raw);
   }
+
   bool _disposed = false;
 
   void _notify() {
@@ -490,8 +484,7 @@ class SourceFormController extends ChangeNotifier {
       address: address,
       username: _kind.oauth
           ? (_cloudAccountName ?? username.text).trim()
-          : _kind == SourceKind.s3 &&
-                _s3AccessMode == S3AccessMode.publicAccess
+          : _kind == SourceKind.s3 && _s3AccessMode == S3AccessMode.publicAccess
           ? ''
           : username.text.trim(),
       domain: domain.text.trim(),
@@ -568,8 +561,9 @@ class SourceFormController extends ChangeNotifier {
         return;
       }
       address.text = picked;
-      final hasVideos = await (checkLocalFolderHasVideos?.call(picked) ??
-          _defaultCheckLocalFolderHasVideos(picked));
+      final hasVideos =
+          await (checkLocalFolderHasVideos?.call(picked) ??
+              _defaultCheckLocalFolderHasVideos(picked));
       if (_disposed) return;
       _localPickStatus = hasVideos == false
           ? LocalFolderPickStatus.emptyOrNoVideos
@@ -672,7 +666,8 @@ class SourceFormController extends ChangeNotifier {
     _cloudAuthStatus = CloudAuthStatus.authorizing;
     _notify();
     try {
-      final tokens = await (signInCloud?.call(_kind) ?? CloudOAuth.signIn(_kind));
+      final tokens =
+          await (signInCloud?.call(_kind) ?? CloudOAuth.signIn(_kind));
       if (_disposed || generation != _loginGeneration) return;
       if (tokens == null) {
         _cloudAuthStatus = previousStatus;
@@ -736,12 +731,11 @@ class SourceFormController extends ChangeNotifier {
       provider = cloudProviderFactory != null
           ? cloudProviderFactory!(_draft(), session, ownsSession: !shared)
           : createSourceProvider(
-                  _draft(),
-                  session.tokens.encode(),
-                  cloudSession: session,
-                  ownsCloudSession: !shared,
-                )
-                as CloudFileSource;
+              _draft(),
+              session.tokens.encode(),
+              cloudSession: session,
+              ownsCloudSession: !shared,
+            ) as CloudFileSource;
       final folder = await provider.root();
       _cloudDriveId = await provider.accountId ?? '';
       final acctName = await provider.accountName;
@@ -925,6 +919,7 @@ class SourceFormController extends ChangeNotifier {
             draft = draft.copyWith(userId: session.userId, clearExpiry: true);
             secret = session.token;
           }
+          await manager.testDraft(draft, secret);
         case SourceKind.plex:
           secret = _manualPlex ? manualToken.edited : _plexToken ?? '';
           if (initial?.hasSecret != true && secret.isEmpty) {

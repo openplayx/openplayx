@@ -45,10 +45,8 @@ class _FakeSpaceModel extends SpaceModel {
       onStartPairing(keyOnly: keyOnly);
 
   @override
-  Future<bool> claimPairing({
-    bool keyOnly = false,
-    VoidCallback? onApproved,
-  }) => Future.value(false);
+  Future<bool> claimPairing({bool keyOnly = false, VoidCallback? onApproved}) =>
+      Future.value(false);
 
   @override
   Future<void> cancelPairing() => Future.value();
@@ -80,6 +78,58 @@ AccountSyncService _makeSync(WidgetTester tester) {
 
 void main() {
   group('[G-07-子1] AppPage header back button and AssistantButton 44x44', () {
+    testWidgets('narrow AppPage wraps all trailing actions and Ask together', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(300, 640);
+      addTearDown(tester.view.reset);
+      var askOpened = false;
+      await tester.pumpWidget(
+        TestApp(
+          home: AssistantAction(
+            label: 'Ask',
+            onPressed: () => askOpened = true,
+            child: AppPage(
+              pageContext: const PageContextData(pageType: 'test'),
+              title: const Text(
+                'A very long title with several header actions',
+              ),
+              trailing: [
+                for (var i = 0; i < 5; i++)
+                  ShadIconButton.ghost(
+                    key: ValueKey('header-action-$i'),
+                    width: AppPage.headerHeight,
+                    height: AppPage.headerHeight,
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () {},
+                  ),
+              ],
+              body: const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final finders = [
+        for (var i = 0; i < 5; i++) find.byKey(ValueKey('header-action-$i')),
+        find.byType(AssistantButton),
+      ];
+      final rects = finders.map(tester.getRect).toList();
+      expect(rects.map((rect) => rect.top).toSet().length, greaterThan(1));
+      for (var i = 0; i < finders.length; i++) {
+        expect(finders[i].hitTestable(), findsOneWidget);
+        expect(rects[i].left, greaterThanOrEqualTo(0));
+        expect(rects[i].right, lessThanOrEqualTo(300));
+        for (final prior in rects.take(i)) {
+          expect(rects[i].overlaps(prior), isFalse);
+        }
+      }
+      await tester.tap(find.byType(AssistantButton));
+      expect(askOpened, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'back button and AssistantButton are >= 44x44, edge-clickable, and do not overlap adjacent trailing controls',
       (tester) async {
@@ -189,7 +239,10 @@ void main() {
           tester.element(find.byType(PlatformLoginPage)),
         );
         expect(find.text(l.remotePlatformLoginOrRegister), findsOneWidget);
-        expect(find.byKey(const ValueKey('space-email-register')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('space-email-register')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const ValueKey('space-email-register')));
         await tester.pumpAndSettle();
@@ -341,7 +394,10 @@ void main() {
           await tester.tap(submit);
           await tester.pumpAndSettle();
           expect(find.text(l.errSignInFailed), findsOneWidget);
-          expect(find.textContaining('RAW_FORMAT_SECRET_MESSAGE'), findsNothing);
+          expect(
+            find.textContaining('RAW_FORMAT_SECRET_MESSAGE'),
+            findsNothing,
+          );
           expect(find.textContaining('RAW_STATE_ERROR_SECRET'), findsNothing);
           expect(find.textContaining('user_not_found'), findsNothing);
         }
@@ -427,7 +483,10 @@ void main() {
         final l = AppLocalizations.of(
           tester.element(find.byType(SyncSpaceJoinPage)),
         );
-        expect(find.byKey(const ValueKey('sync-space-expires')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('sync-space-expires')),
+          findsOneWidget,
+        );
 
         // Wait for expiration without advancing the 1s timer, then trigger resume
         await tester.runAsync(
@@ -520,26 +579,25 @@ void main() {
   });
 
   group('[03-15.1-子1] SpacePasswordPage choice/new hints, skip & warning', () {
-    testWidgets(
-      'shows updated hints, anonymous warning, and skip button',
-      (tester) async {
-        await tester.pumpWidget(
-          TestApp(home: const SpacePasswordPage(allowSkip: true)),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('shows updated hints, anonymous warning, and skip button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        TestApp(home: const SpacePasswordPage(allowSkip: true)),
+      );
+      await tester.pumpAndSettle();
 
-        final l = AppLocalizations.of(
-          tester.element(find.byType(SpacePasswordPage)),
-        );
-        expect(find.text(l.flowSyncHint), findsOneWidget);
-        expect(find.text(l.flowAnonymousWarning), findsOneWidget);
-        expect(find.byKey(const ValueKey('space-password-skip')), findsOneWidget);
+      final l = AppLocalizations.of(
+        tester.element(find.byType(SpacePasswordPage)),
+      );
+      expect(find.text(l.flowSyncHint), findsOneWidget);
+      expect(find.text(l.flowAnonymousWarning), findsOneWidget);
+      expect(find.byKey(const ValueKey('space-password-skip')), findsOneWidget);
 
-        await tester.tap(find.byKey(const ValueKey('space-password-submit')));
-        await tester.pumpAndSettle();
-        expect(find.text(l.flowNewHint), findsOneWidget);
-      },
-    );
+      await tester.tap(find.byKey(const ValueKey('space-password-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text(l.flowNewHint), findsOneWidget);
+    });
   });
 
   group('[03-17.1-子1 & 03-18.1-子1] SpacePasswordPage recovery validation & boundaries', () {

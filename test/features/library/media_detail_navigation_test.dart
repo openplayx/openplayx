@@ -21,9 +21,16 @@ class _Seasons extends Sources {
       return const BrowseResult([
         SourceEntry(
           ResourceRef('s', 'show'),
-          'Show',
+          'Breaking Bad',
           isFolder: true,
-          media: SourceMediaInfo(id: 'show', title: 'Show', kind: 'series'),
+          // Series and first episodes are from the local IMDb TSV fixture.
+          media: SourceMediaInfo(
+            id: 'show',
+            title: 'Breaking Bad',
+            kind: 'series',
+            year: 2008,
+            externalIds: {'imdb': 'tt0903747'},
+          ),
         ),
       ]);
     }
@@ -53,7 +60,16 @@ class _Seasons extends Sources {
           isFolder: false,
           media: SourceMediaInfo(
             id: '$node-e$episode',
-            title: 'Episode $season.$episode',
+            title: switch ((season, episode)) {
+              (1, 1) => 'Pilot',
+              (2, 1) => 'Seven Thirty-Seven',
+              _ => 'Episode $season.$episode',
+            },
+            externalIds: switch ((season, episode)) {
+              (1, 1) => {'imdb': 'tt0959621'},
+              (2, 1) => {'imdb': 'tt1232244'},
+              _ => const {},
+            },
             kind: 'episode',
             parentId: node,
             season: season,
@@ -80,8 +96,8 @@ void main() {
       final binding = library.addFileSource('s', name: 'Series');
       await tester.runAsync(() => library.scan(binding, sources));
       final show = library
-          .query(search: 'Show')
-          .firstWhere((m) => m['title'] == 'Show');
+          .query(search: 'Breaking Bad')
+          .firstWhere((m) => m['title'] == 'Breaking Bad');
       final showId = show['id'] as String;
       expect(MediaDetailPage.isSeries(library, showId), isTrue);
       final resource =
@@ -126,14 +142,16 @@ void main() {
       await tap(find.byTooltip(l.detailScrollStart));
       await tap(find.text(l.seasonLabel(1)).first);
       await tap(find.widgetWithText(MenuItemButton, l.seasonLabel(2)));
-      expect(find.textContaining('Episode 2.1'), findsWidgets);
+      expect(find.textContaining('Seven Thirty-Seven'), findsWidgets);
       final viewAllFinder = find.byKey(
         const ValueKey('detail-view-all-episodes'),
       );
       expect(
         find.descendant(
           of: viewAllFinder,
-          matching: find.text(l.detailViewAllSeasonEpisodes(l.seasonLabel(2), 30)),
+          matching: find.text(
+            l.detailViewAllSeasonEpisodes(l.seasonLabel(2), 30),
+          ),
         ),
         findsOneWidget,
       );
@@ -145,7 +163,9 @@ void main() {
       final offsetBefore = verticalScroll.position.pixels;
       await tap(viewAllFinder);
       expect(find.textContaining('Episode 2.'), findsWidgets);
-      await tap(find.textContaining('Episode 2.1').first);
+      expect(find.text(l.unwatched), findsWidgets);
+
+      await tap(find.textContaining('Seven Thirty-Seven').first);
       expect(played.single, 's2-e1.mkv');
       await tester.pageBack();
       await tester.pumpAndSettle();

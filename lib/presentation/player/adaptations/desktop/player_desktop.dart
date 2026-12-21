@@ -2,6 +2,9 @@ part of '../../player_page.dart';
 
 /// Desktop layout (Windows / macOS / Linux), design §3.
 extension _DesktopPlayer on PlayerPageState {
+  bool get _hasBottomTransport =>
+      defaultTargetPlatform == TargetPlatform.windows;
+
   Widget _desktopBody() => LayoutBuilder(
     builder: (context, box) {
       final settingsOpen =
@@ -45,7 +48,9 @@ extension _DesktopPlayer on PlayerPageState {
                       right: 0,
                       child: _chrome(_desktopTopBar()),
                     ),
-                    if (!_pip.active && !_hasPlaybackError)
+                    if (!_hasBottomTransport &&
+                        !_pip.active &&
+                        !_hasPlaybackError)
                       Positioned.fill(
                         child: _chrome(
                           Center(
@@ -124,10 +129,55 @@ extension _DesktopPlayer on PlayerPageState {
 
   /// Video with mouse handling: click pauses, double click toggles full
   /// screen, wheel changes volume or seeks, right click opens the menu.
-  Widget _desktopVideoArea() => ShadContextMenuRegion(
-    items: _contextMenuItems(),
-    constraints: const BoxConstraints(minWidth: 240),
-    child: Listener(
+  Future<void> _showWindowsPlayerMenu(Offset globalPosition) async {
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final position = RelativeRect.fromSize(
+      overlay.globalToLocal(globalPosition) & Size.zero,
+      overlay.size,
+    );
+    var items = _contextMenuItems();
+    while (mounted && items.isNotEmpty) {
+      final selected = await showMenu<ShadContextMenuItem>(
+        context: context,
+        position: position,
+        constraints: const BoxConstraints(minWidth: 240, maxWidth: 360),
+        items: [
+          for (final entry in items)
+            if (entry is ShadContextMenuItem)
+              PopupMenuItem(
+                value: entry,
+                enabled: entry.enabled,
+                height: 36,
+                child: Row(
+                  children: [
+                    if (entry.leading case final leading?) ...[
+                      leading,
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(child: entry.child),
+                    if (entry.trailing case final trailing?) ...[
+                      const SizedBox(width: 12),
+                      trailing,
+                    ],
+                  ],
+                ),
+              )
+            else
+              const PopupMenuDivider(),
+        ],
+      );
+      if (!mounted || selected == null) return;
+      if (selected.items.isEmpty) {
+        selected.onPressed?.call();
+        return;
+      }
+      items = selected.items;
+    }
+  }
+
+  Widget _desktopVideoArea() {
+    final video = Listener(
       // Track queries can stall VLCKit while it starts or pauses, so they
       // run only on demand: when the menu that lists them opens.
       onPointerDown: (event) {
@@ -155,6 +205,10 @@ extension _DesktopPlayer on PlayerPageState {
       child: GestureDetector(
         key: const Key('video-gestures'),
         behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: _hasBottomTransport
+            ? (details) =>
+                  unawaited(_showWindowsPlayerMenu(details.globalPosition))
+            : null,
         onTap: _locked
             ? null
             : () {
@@ -174,7 +228,20 @@ extension _DesktopPlayer on PlayerPageState {
         onLongPressCancel: _endBoost,
         child: _videoLayer(),
       ),
-    ),
+    );
+    if (_hasBottomTransport) return video;
+    return ShadContextMenuRegion(
+      items: _contextMenuItems(),
+      constraints: const BoxConstraints(minWidth: 240),
+      child: video,
+    );
+  }
+
+  Widget _desktopAssistantButton() => PlayerIconButton(
+    key: const ValueKey('desktop-player-assistant'),
+    tooltip: l.aiAssistant,
+    icon: AppIcons.assistant,
+    onPressed: widget.onAssistantPressed,
   );
 
   Widget _desktopTopBar() => Builder(
@@ -192,6 +259,7 @@ extension _DesktopPlayer on PlayerPageState {
                   style: const TextStyle(color: PlayerStyle.fg, fontSize: 13),
                 ),
               ),
+              if (widget.onAssistantPressed != null) _desktopAssistantButton(),
               PlayerIconButton(
                 tooltip: l.close,
                 icon: AppIcons.close,
@@ -208,7 +276,7 @@ extension _DesktopPlayer on PlayerPageState {
         padding: EdgeInsets.fromLTRB(
           windowButtons ? 80 : 12,
           windowButtons ? 0 : 6,
-          widget.onAssistantPressed == null ? 12 : 72,
+          12,
           24,
         ).add(_insets.copyWith(bottom: 0)),
         decoration: const BoxDecoration(
@@ -248,6 +316,9 @@ extension _DesktopPlayer on PlayerPageState {
                   ? null
                   : () => _openPanel(PlayerPanel.settings),
             ),
+            if (widget.onAssistantPressed != null &&
+                _panel != PlayerPanel.settings)
+              _desktopAssistantButton(),
           ],
         ),
       );
@@ -325,6 +396,32 @@ extension _DesktopPlayer on PlayerPageState {
               final wide = box.maxWidth >= 720;
               return Row(
                 children: [
+                  if (_hasBottomTransport && !_hasPlaybackError) ...[
+                    if (_loading)
+                      SizedBox.square(
+                        dimension: 40,
+                        child: Center(
+                          child: PlayerLoadingSpinner(
+                            key: const Key('player-loading'),
+                            semanticsLabel: l.loading,
+                          ),
+                        ),
+                      )
+                    else
+                      PlayerIconButton(
+                        key: const ValueKey('player-play-pause'),
+                        tooltip: value.status == PlaybackStatus.playing
+                            ? l.pause
+                            : l.play,
+                        icon: value.status == PlaybackStatus.playing
+                            ? AppIcons.pause
+                            : AppIcons.play,
+                        onPressed: _enabled ? _togglePlayback : null,
+                        onLongPress: () =>
+                            unawaited(_perform(PlayerAction.stop)),
+                      ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(child: _playbackHeading(fontSize: wide ? 26 : 20)),
                   const SizedBox(width: 12),
                   _desktopVolume(value),
@@ -468,10 +565,7 @@ extension _DesktopPlayer on PlayerPageState {
       key: Key('panel-${_panel.name}'),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: math.max(
-            160,
-            area.height - bottom - 72,
-          ),
+          maxHeight: math.max(160, area.height - bottom - 72),
         ),
         child: SingleChildScrollView(
           child: ValueListenableBuilder<PlayerSnapshot>(
@@ -541,6 +635,8 @@ extension _DesktopPlayer on PlayerPageState {
                     icon: AppIcons.settings,
                     onPressed: () => _openPanel(PlayerPanel.more),
                   ),
+                  if (widget.onAssistantPressed != null)
+                    _desktopAssistantButton(),
                   PlayerIconButton(
                     tooltip: l.close,
                     icon: AppIcons.close,
@@ -614,7 +710,12 @@ extension _DesktopPlayer on PlayerPageState {
       enabled: items.isNotEmpty || onPressed != null,
       onPressed: onPressed,
       items: items,
-      child: Text(label),
+      child: onPressed == null && items.isEmpty && _hasBottomTransport
+          ? Tooltip(
+              message: _name == null ? l.playerEmpty : l.plUnsupported,
+              child: Text(label),
+            )
+          : Text(label),
     );
 
     final playing = _backend.value.status == PlaybackStatus.playing;
@@ -702,11 +803,12 @@ extension _DesktopPlayer on PlayerPageState {
             run(PlayerAction.nextAudioTrack),
             shortcut: key(PlayerAction.nextAudioTrack),
           ),
-          item(
-            l.plMute,
-            run(PlayerAction.mute),
-            shortcut: key(PlayerAction.mute),
-          ),
+          if (!_hasBottomTransport)
+            item(
+              l.plMute,
+              run(PlayerAction.mute),
+              shortcut: key(PlayerAction.mute),
+            ),
           if (_backend.supportsDelays)
             item(
               '${l.plAudioDelay}  ${formatDelay(_audioState.delay)}',
@@ -777,7 +879,7 @@ extension _DesktopPlayer on PlayerPageState {
                 ),
             ],
           ),
-          if (_backend.supportsSnapshot)
+          if (_backend.supportsSnapshot && !_hasBottomTransport)
             item(
               l.plSnapshot,
               run(PlayerAction.snapshot),

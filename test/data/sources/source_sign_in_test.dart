@@ -71,6 +71,42 @@ void main() {
       throwsFormatException,
     );
   });
+  test(
+    'media server sign-in distinguishes bad credentials and denied access',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final signIn = SourceSignIn();
+      addTearDown(() async {
+        signIn.close();
+        await server.close(force: true);
+      });
+      var status = HttpStatus.unauthorized;
+      server.listen((request) async {
+        await request.drain<void>();
+        request.response.statusCode = status;
+        await request.response.close();
+      });
+      final config = SourceConfig(
+        id: 'jellyfin',
+        kind: SourceKind.jellyfin,
+        name: 'Jellyfin',
+        address: 'http://127.0.0.1:${server.port}',
+        username: 'viewer',
+      );
+      for (final (http, code) in [
+        (HttpStatus.unauthorized, 'authRequired'),
+        (HttpStatus.forbidden, 'permissionDenied'),
+        (HttpStatus.serviceUnavailable, 'networkUnavailable'),
+      ]) {
+        status = http;
+        await expectLater(
+          signIn.jellyfin(config, 'test-password'),
+          throwsA(isA<PluginException>().having((e) => e.code, 'code', code)),
+        );
+      }
+    },
+  );
+
   test('Jellyfin logs in with username and password; Plex authorizes, lists servers and uses server-specific credentials', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final origin = 'http://127.0.0.1:${server.port}';

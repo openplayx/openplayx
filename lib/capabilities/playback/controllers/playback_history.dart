@@ -48,6 +48,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
   PlaybackSession _session = const PlaybackSession();
   PlaybackSession get session => _session;
   Duration? _resume;
+  bool _retrying = false;
   bool _resuming = false;
   DateTime? _lastCheckpoint;
   DateTime? _lastCloudCheckpoint;
@@ -78,6 +79,12 @@ class PlaybackHistory implements SubtitleChoiceStore {
   /// Continue from [target] once the media plays (also used to seek after
   /// the end, which the player ignores until it restarts).
   void resumeAt(Duration target) => _resume = target;
+
+  /// A retry resumes the in-memory position ahead of saved history.
+  void resumeRetryAt(Duration target) {
+    _retrying = true;
+    resumeAt(target);
+  }
 
   void checkpoint({bool force = false, String? event}) {
     final value = backend.value;
@@ -227,6 +234,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     _session = const PlaybackSession();
     _resuming = false;
     _resume = null;
+    _retrying = false;
     _lastCheckpoint = null;
     subtitleOnlyThisResource = false;
     sharedSubtitleSave = null;
@@ -260,7 +268,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
       _session = _session.copyWith(resourceId: id);
       final title = service.metadata.fields(media)['title']?.toString().trim();
       if (!_disposed && title != null && title.isNotEmpty) onTitle(title);
-      if (!startFromBeginning &&
+      if (!_retrying &&
+          !startFromBeginning &&
           checkpoint != null &&
           checkpoint['completed'] == 0 &&
           (checkpoint['position'] as int) > 0) {
@@ -272,7 +281,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
       try {
         final cloud = await service.space.begin(id, localSession);
         if (_disposed || generation != _generation) return;
-        if (!startFromBeginning && cloud != null) {
+        if (!_retrying && !startFromBeginning && cloud != null) {
           _resume = cloud['completed'] == true
               ? null
               : Duration(milliseconds: cloud['position_ms'] as int);

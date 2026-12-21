@@ -249,12 +249,10 @@ class _SourcePageState extends State<SourcePage> {
 
   /// Header and empty-state buttons: the same source picker as Home.
   Future<void> _openAddSource() async {
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: 'AddVideoPage'),
-        builder: (_) =>
-            AddVideoPage(sources: widget.manager, library: widget.library),
-      ),
+    await AddVideoPage.open(
+      context,
+      sources: widget.manager,
+      library: widget.library,
     );
     if (mounted) await _load();
   }

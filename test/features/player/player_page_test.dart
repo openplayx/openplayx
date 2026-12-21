@@ -214,10 +214,10 @@ void main() {
     },
   );
 
-  testWidgets('retry resolves the same remote resource into a fresh stream', (
+  testWidgets('retry resolves the same remote resource and restores position', (
     tester,
   ) async {
-    final backend = FakeBackend()..fail = true;
+    final backend = FakeBackend();
     final sources = RetrySources();
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
@@ -247,11 +247,23 @@ void main() {
         );
     await tester.pumpAndSettle();
 
-    backend.fail = false;
+    const position = Duration(seconds: 23);
+    backend.value = const PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      duration: Duration(minutes: 1),
+      position: position,
+      canSeek: true,
+    );
+    backend.value = const PlayerSnapshot(status: PlaybackStatus.error);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('player-retry')));
     await tester.pumpAndSettle();
     expect(sources.resolved, [ref]);
-    expect(backend.opened, [Uri.parse('https://example.test/fresh')]);
+    expect(backend.opened, [
+      Uri.parse('https://example.test/expired'),
+      Uri.parse('https://example.test/fresh'),
+    ]);
+    expect(backend.seeks, [position]);
     expect(released, 1);
     expect(find.byKey(const ValueKey('player-retry')), findsNothing);
   });

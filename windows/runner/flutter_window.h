@@ -6,6 +6,7 @@
 #include <flutter/method_channel.h>
 
 #include <memory>
+#include <optional>
 
 #include "win32_window.h"
 
@@ -26,7 +27,7 @@ class FlutterWindow : public Win32Window {
  private:
   void SetFullscreen(bool fullscreen);
   void RestoreWindowPlacement();
-  void ApplyBorder();
+  void ApplyFrameTheme();
 
   // The project to run.
   flutter::DartProject project_;
@@ -37,9 +38,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       fullscreen_channel_;
   // Follows the App's theme, not the system's, once the App reports it.
-  bool has_border_ = false;
-  BOOL border_dark_ = FALSE;
-  COLORREF border_color_ = 0;
+  std::optional<bool> frame_dark_;
   bool maximized_ = false;
   bool fullscreen_ = false;
   LONG_PTR windowed_style_ = 0;

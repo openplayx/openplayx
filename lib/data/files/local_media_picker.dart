@@ -10,6 +10,43 @@ class LocalMedia {
   final String name;
 }
 
+const _mediaExtensions = [
+  'mp4',
+  'mkv',
+  'mov',
+  'avi',
+  'webm',
+  'm4v',
+  'mp3',
+  'flac',
+  'wav',
+  'm4a',
+  'dsm',
+  'aax',
+  'uni',
+  'dsp',
+  'hps',
+  'ymf',
+  'nmf',
+  'sid',
+  'ts',
+];
+const _vvcExtensions = ['266', 'h266', 'vvc'];
+
+LocalMedia? droppedWindowsMedia(String path) {
+  if (path.isEmpty || path.endsWith(r'\') || path.endsWith('/')) return null;
+  final uri = Uri.file(path, windows: true);
+  final name = uri.pathSegments.last;
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0) return null;
+  final extension = name.substring(dot + 1).toLowerCase();
+  if (!_mediaExtensions.contains(extension) &&
+      !_vvcExtensions.contains(extension)) {
+    return null;
+  }
+  return LocalMedia(uri, name);
+}
+
 Future<LocalMedia?> pickLocalMedia() async {
   // file_selector_android eagerly reads the complete file into memory.
   // The native picker copies with a bounded buffer and returns metadata only.
@@ -26,33 +63,13 @@ Future<LocalMedia?> pickLocalMedia() async {
     acceptedTypeGroups: [
       XTypeGroup(
         label: appStrings.pickerVideoAudio,
-        extensions: [
-          'mp4',
-          'mkv',
-          'mov',
-          'avi',
-          'webm',
-          'm4v',
-          'mp3',
-          'flac',
-          'wav',
-          'm4a',
-          'dsm',
-          'aax',
-          'uni',
-          'dsp',
-          'hps',
-          'ymf',
-          'nmf',
-          'sid',
-          'ts',
-        ],
+        extensions: _mediaExtensions,
         mimeTypes: ['video/*', 'audio/*'],
         uniformTypeIdentifiers: ['public.movie', 'public.audio'],
       ),
       XTypeGroup(
         label: 'H.266 / VVC',
-        extensions: ['266', 'h266', 'vvc'],
+        extensions: _vvcExtensions,
         // Raw bitstreams may have no movie UTI registered on Apple platforms.
         uniformTypeIdentifiers: ['public.data'],
       ),

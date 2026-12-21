@@ -1,6 +1,8 @@
 #include "flutter_window.h"
 
+#include <commctrl.h>
 #include <dwmapi.h>
+#include <shellapi.h>
 #include <flutter/standard_method_codec.h>
 
 #include <map>
@@ -10,16 +12,60 @@
 
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
 #include "flutter/generated_plugin_registrant.h"
+#include "utils.h"
+
+#pragma comment(lib, "shell32.lib")
 
 namespace {
 
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
-// Windows 11 only; earlier versions ignore it and use the dark mode flag.
-#ifndef DWMWA_CAPTION_COLOR
-#define DWMWA_CAPTION_COLOR 35
+// Windows 11 only; earlier versions fail the query.
+#ifndef DWMWA_VISIBLE_FRAME_BORDER_THICKNESS
+#define DWMWA_VISIBLE_FRAME_BORDER_THICKNESS 37
 #endif
+
+// Width, in logical pixels, of the buttons in windows_window_chrome.dart.
+constexpr int kCaptionButtonsWidth = 3 * 46;
+
+int ResizeFrameHeight(HWND hwnd) {
+  const UINT dpi = GetDpiForWindow(hwnd);
+  return GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+         GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+}
+
+// The App covers the top resize border, so its upper edge has to resize the
+// window. Returns HTCLIENT where the App handles the mouse itself.
+LRESULT TopEdgeHitTest(HWND hwnd, LPARAM lparam) {
+  if (IsZoomed(hwnd) || !(GetWindowLongPtr(hwnd, GWL_STYLE) & WS_THICKFRAME)) {
+    return HTCLIENT;
+  }
+  POINT point = {static_cast<short>(LOWORD(lparam)),
+                 static_cast<short>(HIWORD(lparam))};
+  ScreenToClient(hwnd, &point);
+  RECT client;
+  GetClientRect(hwnd, &client);
+  const int edge = ResizeFrameHeight(hwnd);
+  const int buttons =
+      MulDiv(kCaptionButtonsWidth, GetDpiForWindow(hwnd), 96);
+  if (point.y < 0 || point.y >= edge || point.x < 0 ||
+      point.x >= client.right - buttons) {
+    return HTCLIENT;
+  }
+  return point.x < edge ? HTTOPLEFT : HTTOP;
+}
+
+// The Flutter view fills the client area and would otherwise keep the mouse.
+LRESULT CALLBACK ViewProc(HWND view, UINT message, WPARAM wparam, LPARAM lparam,
+                          UINT_PTR id, DWORD_PTR) {
+  if (message == WM_NCHITTEST &&
+      TopEdgeHitTest(GetAncestor(view, GA_ROOT), lparam) != HTCLIENT) {
+    return HTTRANSPARENT;
+  }
+  if (message == WM_NCDESTROY) RemoveWindowSubclass(view, ViewProc, id);
+  return DefSubclassProc(view, message, wparam, lparam);
+}
 
 constexpr UINT kFullscreenWindowFlags =
     SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
@@ -225,6 +271,37 @@ void ConfigurePlayerWindow(flutter::FlutterViewController* controller) {
 
 }  // namespace
 
+namespace {
+
+LRESULT CALLBACK FileDropProc(HWND window, UINT message, WPARAM wparam,
+                              LPARAM lparam, UINT_PTR id, DWORD_PTR data) {
+  if (message == WM_DROPFILES) {
+    auto drop = reinterpret_cast<HDROP>(wparam);
+    flutter::EncodableList paths;
+    const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+    for (UINT i = 0; i < count; ++i) {
+      const UINT length = DragQueryFileW(drop, i, nullptr, 0);
+      if (!length) continue;
+      std::wstring path(length + 1, L'\0');
+      if (DragQueryFileW(drop, i, path.data(), length + 1)) {
+        paths.emplace_back(Utf8FromUtf16(path.c_str()));
+      }
+    }
+    DragFinish(drop);
+    auto* messenger = reinterpret_cast<flutter::BinaryMessenger*>(data);
+    flutter::MethodChannel<flutter::EncodableValue> channel(
+        messenger, "openplayx/file_drop",
+        &flutter::StandardMethodCodec::GetInstance());
+    channel.InvokeMethod("open", std::make_unique<flutter::EncodableValue>(
+                                     std::move(paths)));
+    return 0;
+  }
+  if (message == WM_NCDESTROY) RemoveWindowSubclass(window, FileDropProc, id);
+  return DefSubclassProc(window, message, wparam, lparam);
+}
+
+}  // namespace
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -261,26 +338,15 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(IsZoomed(hwnd) != FALSE));
           return;
         }
-        if (method == "setBorder") {
-          const auto* args =
-              std::get_if<flutter::EncodableMap>(call.arguments());
-          const int32_t* rgb = nullptr;
-          const bool* dark = nullptr;
-          if (args) {
-            const auto color = args->find(flutter::EncodableValue("rgb"));
-            const auto mode = args->find(flutter::EncodableValue("dark"));
-            if (color != args->end()) rgb = std::get_if<int32_t>(&color->second);
-            if (mode != args->end()) dark = std::get_if<bool>(&mode->second);
-          }
-          if (!rgb || !dark) {
-            result->Error("invalid_arguments", "Expected rgb and dark");
+        if (method == "setDarkFrame") {
+          const auto* dark =
+              call.arguments() ? std::get_if<bool>(call.arguments()) : nullptr;
+          if (!dark) {
+            result->Error("invalid_arguments", "Expected a dark boolean");
             return;
           }
-          border_color_ =
-              RGB((*rgb >> 16) & 0xFF, (*rgb >> 8) & 0xFF, *rgb & 0xFF);
-          border_dark_ = *dark;
-          has_border_ = true;
-          ApplyBorder();
+          frame_dark_ = *dark;
+          ApplyFrameTheme();
         } else if (method == "startDrag") {
           POINT cursor;
           if (GetCursorPos(&cursor)) {
@@ -331,6 +397,13 @@ bool FlutterWindow::OnCreate() {
     ConfigurePlayerWindow(view_controller);
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  SetWindowSubclass(flutter_controller_->view()->GetNativeWindow(), ViewProc, 1,
+                    0);
+  HWND view = flutter_controller_->view()->GetNativeWindow();
+  if (SetWindowSubclass(view, FileDropProc, 2, reinterpret_cast<DWORD_PTR>(
+          flutter_controller_->engine()->messenger()))) {
+    DragAcceptFiles(view, TRUE);
+  }
   ConfigureScreenAwake(flutter_controller_.get());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -400,12 +473,11 @@ void FlutterWindow::RestoreWindowPlacement() {
                kFullscreenWindowFlags | SWP_NOMOVE | SWP_NOSIZE);
 }
 
-void FlutterWindow::ApplyBorder() {
-  const HWND hwnd = GetHandle();
-  DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &border_dark_,
-                        sizeof(border_dark_));
-  DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &border_color_,
-                        sizeof(border_color_));
+void FlutterWindow::ApplyFrameTheme() {
+  if (!frame_dark_) return;
+  const BOOL dark = *frame_dark_;
+  DwmSetWindowAttribute(GetHandle(), DWMWA_USE_IMMERSIVE_DARK_MODE, &dark,
+                        sizeof(dark));
 }
 
 void FlutterWindow::OnDestroy() {
@@ -414,6 +486,9 @@ void FlutterWindow::OnDestroy() {
   chrome_channel_.reset();
   fullscreen_ = false;
   if (flutter_controller_) {
+    HWND view = flutter_controller_->view()->GetNativeWindow();
+    DragAcceptFiles(view, FALSE);
+    RemoveWindowSubclass(view, FileDropProc, 2);
     flutter_controller_ = nullptr;
   }
 
@@ -432,11 +507,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                          : reinterpret_cast<RECT*>(lparam);
     const RECT outer = *client;
     DefWindowProc(hwnd, message, wparam, lparam);
-    // Keep the system's resize insets on all sides and reclaim the caption.
-    const UINT dpi = GetDpiForWindow(hwnd);
-    client->top = outer.top + GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
-                  GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    // Keep the system's resize insets at the sides and bottom, and give the
+    // App everything above: the system would paint a plain strip there. A
+    // maximized window extends past the screen by its frame.
+    if (IsZoomed(hwnd)) {
+      client->top = outer.top + ResizeFrameHeight(hwnd);
+    } else {
+      // Windows 10 draws its one-pixel outline inside the window.
+      UINT outline = 0;
+      const bool windows11 = SUCCEEDED(
+          DwmGetWindowAttribute(hwnd, DWMWA_VISIBLE_FRAME_BORDER_THICKNESS,
+                                &outline, sizeof(outline)));
+      client->top = outer.top + (windows11 ? 0 : 1);
+    }
     return 0;
+  }
+  if (message == WM_NCHITTEST) {
+    const LRESULT hit = TopEdgeHitTest(hwnd, lparam);
+    if (hit != HTCLIENT) return hit;
   }
   if (message == WM_SIZE && chrome_channel_) {
     const bool maximized = IsZoomed(hwnd) != FALSE;
@@ -465,9 +553,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   const LRESULT result =
       Win32Window::MessageHandler(hwnd, message, wparam, lparam);
-  if (message == WM_DWMCOLORIZATIONCOLORCHANGED && has_border_) {
+  if (message == WM_DWMCOLORIZATIONCOLORCHANGED) {
     // The base class has just reapplied the system theme.
-    ApplyBorder();
+    ApplyFrameTheme();
   }
   return result;
 }

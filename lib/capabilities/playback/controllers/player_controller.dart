@@ -486,7 +486,14 @@ class PlayerController extends ChangeNotifier {
 
   /// Switches to a new media named [name]: saves and forgets the previous
   /// one, clears the error and every per-media state.
-  void beginMedia(String name, {PlaybackStartup? startup}) {
+  Duration _lastPlayablePosition = Duration.zero;
+  Duration get lastPlayablePosition => _lastPlayablePosition;
+
+  void beginMedia(
+    String name, {
+    PlaybackStartup? startup,
+    Duration? retryPosition,
+  }) {
     _recordLifecycle(
       'media_selected',
       data: {'replacing_media': _state.hasMedia},
@@ -499,6 +506,8 @@ class PlayerController extends ChangeNotifier {
     _presentationAudioOnly = null;
     _analytics.begin(attempt: startup ?? createPlaybackStartup());
     history.finish();
+    _lastPlayablePosition = retryPosition ?? Duration.zero;
+    if (retryPosition != null) history.resumeRetryAt(retryPosition);
     _resetFeatures();
     _set(_state.copyWith(name: () => name, error: () => null, remote: false));
   }
@@ -664,7 +673,14 @@ class PlayerController extends ChangeNotifier {
     // A paused backend may emit no more events after this seek, so the view
     // and background/boost handling must still see this snapshot.
     final resuming = history.onPlayback(snapshot);
-    if (!resuming) tools.onPlayback(snapshot);
+    if (!resuming) {
+      if (snapshot.canSeek &&
+          (snapshot.status == PlaybackStatus.playing ||
+              snapshot.status == PlaybackStatus.paused)) {
+        _lastPlayablePosition = snapshot.position;
+      }
+      tools.onPlayback(snapshot);
+    }
     if (_lastStatus != snapshot.status) {
       final previous = _lastStatus;
       _lastStatus = snapshot.status;

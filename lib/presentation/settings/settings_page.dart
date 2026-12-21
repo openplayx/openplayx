@@ -31,6 +31,7 @@ import '../../capabilities/library/library_service.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../../capabilities/sources/source_manager.dart';
+import 'scan_extensions_page.dart';
 import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
@@ -99,6 +100,7 @@ class SettingsPage extends StatelessWidget {
     this.webPlayback,
     this.openMediaSources,
     this.onSyncResume,
+    this.onBackToLibrary,
   });
 
   /// Builds the plugin pages that use the assistant and capability registries.
@@ -114,9 +116,11 @@ class SettingsPage extends StatelessWidget {
   final WebPlaybackService? webPlayback;
   final Future<void> Function()? openMediaSources;
   final Future<void> Function(Map<String, dynamic>)? onSyncResume;
+  final VoidCallback? onBackToLibrary;
 
   List<_SettingsGroup> _groups(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
     Future<void> openAi(PluginGroup group) => Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'PluginGroupPage'),
@@ -205,33 +209,45 @@ class SettingsPage extends StatelessWidget {
         };
       },
       destination: (area) => switch (area) {
-        HealthArea.sources when sources != null => (_) =>
-            SourcePage(manager: sources!, library: library),
-        HealthArea.sync when library != null && sources != null => (_) =>
-            AccountSyncPage(library: library!, sources: sources!, onResume: onSyncResume),
-        HealthArea.connector when library != null && sources != null => (_) =>
-            AccountSyncPage(
-              library: library!,
-              sources: sources!,
-              section: SpaceSettingsSection.connections,
-            ),
-        HealthArea.relay when sources != null => (_) =>
-            _SettingsSubPage(
-              title: l.spaceConnectionDetails,
-              sections: [SettingsSection(children: [ConnectorConnectionDetails(sources: sources!)])],
-            ),
-        HealthArea.subscription when sources != null => (_) =>
-            BillingPage(sources: sources!, space: library?.space),
-        HealthArea.playback => (_) => _SettingsSubPage(
-            title: l.settingsPlayer,
-            sections: [
-              const _PlaybackSection(),
-              if (sources != null) VideoCacheSection(sources: sources!),
-            ],
-            showSectionHeaders: true,
+        HealthArea.sources when sources != null => (_) => SourcePage(
+          manager: sources!,
+          library: library,
+        ),
+        HealthArea.sync when library != null && sources != null =>
+          (_) => AccountSyncPage(
+            library: library!,
+            sources: sources!,
+            onResume: onSyncResume,
           ),
-        HealthArea.external when aiGroupBuilder != null =>
-          (context) => advancedPage(context, includeExternal: true),
+        HealthArea.connector when library != null && sources != null =>
+          (_) => AccountSyncPage(
+            library: library!,
+            sources: sources!,
+            section: SpaceSettingsSection.connections,
+          ),
+        HealthArea.relay when sources != null => (_) => _SettingsSubPage(
+          title: l.spaceConnectionDetails,
+          sections: [
+            SettingsSection(
+              children: [ConnectorConnectionDetails(sources: sources!)],
+            ),
+          ],
+        ),
+        HealthArea.subscription when sources != null => (_) => BillingPage(
+          sources: sources!,
+          space: library?.space,
+        ),
+        HealthArea.playback => (_) => _SettingsSubPage(
+          title: l.settingsPlayer,
+          sections: [
+            const _PlaybackSection(),
+            if (sources != null) VideoCacheSection(sources: sources!),
+          ],
+          showSectionHeaders: true,
+        ),
+        HealthArea.external when aiGroupBuilder != null => (
+          context,
+        ) => advancedPage(context, includeExternal: true),
         _ => null,
       },
     );
@@ -343,18 +359,32 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         if (sources != null)
-          _Category(
-            id: 'settings-sources',
-            icon: AppIcons.folder,
-            title: l.sources,
-            sections: [
-              SettingsSection(
-                key: const ValueKey('sources'),
-                title: l.sources,
-                children: [ScanExtensionsRow(sources: sources!)],
+          if (windows)
+            _Category(
+              id: 'scan-extensions',
+              rowKey: const ValueKey('settings-scan-extensions'),
+              icon: AppIcons.scan,
+              title: l.scanExtensions,
+              onOpen: () => Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  settings: const RouteSettings(name: 'ScanExtensionsPage'),
+                  builder: (_) => ScanExtensionsPage(sources: sources!),
+                ),
               ),
-            ],
-          ),
+            )
+          else
+            _Category(
+              id: 'settings-sources',
+              icon: AppIcons.folder,
+              title: l.sources,
+              sections: [
+                SettingsSection(
+                  key: const ValueKey('sources'),
+                  title: l.sources,
+                  children: [ScanExtensionsRow(sources: sources!)],
+                ),
+              ],
+            ),
         if (library != null && sources != null)
           settingsPageCategory(
             id: 'scrape',
@@ -421,7 +451,12 @@ class SettingsPage extends StatelessWidget {
     final wide =
         AppExperience.interactionOf(context) == AppInteraction.desktop &&
         MediaQuery.sizeOf(context).width >= 1000;
-    if (wide) return _SettingsSplitView(groupsBuilder: _groups);
+    if (wide) {
+      return _SettingsSplitView(
+        groupsBuilder: _groups,
+        onBackToLibrary: onBackToLibrary,
+      );
+    }
     final children = [
       for (final group in groups)
         SettingsSection(
@@ -788,10 +823,7 @@ PluginEditorOpener pluginEditorOpener({
       ),
       'metadata.tmdb' when library != null => page(
         'TMDB',
-        TmdbSettingsSection(
-          library: library,
-          verifyToken: verifyTmdbToken,
-        ),
+        TmdbSettingsSection(library: library, verifyToken: verifyTmdbToken),
         showSectionHeaders: true,
       ),
       'metadata.nfo' when library != null && sources != null => page(

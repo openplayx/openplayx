@@ -112,6 +112,9 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _query;
+    final windowsSearch =
+        widget.contentType == null &&
+        Theme.of(context).platform == TargetPlatform.windows;
     final title = widget.contentType == null
         ? l.searchLibrary
         : widget.contentType == 'movie'
@@ -209,6 +212,8 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
             child: LibraryGridPage(
               key: ValueKey(query),
               embedded: true,
+              desktopSearch: windowsSearch,
+              showSearchTotal: windowsSearch && query.isNotEmpty,
               emptyLabel: l.aiNoResults,
               emptyState: query.isEmpty
                   ? null
@@ -251,6 +256,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
                 service: widget.service,
                 artwork: _artwork,
                 media: row,
+                titleLines: windowsSearch ? 2 : 1,
                 onTap: () => openDetail(row),
               ),
             ),

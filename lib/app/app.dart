@@ -114,9 +114,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                         // The Windows runner removes the system caption.
                         child: WindowsWindowChrome.wrap(
                           content,
-                          background:
-                              _appearance.palette.backdrop?.first ??
-                              ShadTheme.of(context).colorScheme.background,
+                          dark: Theme.of(context).brightness == Brightness.dark,
                         ),
                       ),
                     ),

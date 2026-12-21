@@ -58,6 +58,11 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
     final television = AppExperience.isTelevision(context);
+    final headerActions = [
+      ...trailing,
+      if (showAssistant && AssistantAction.maybeOf(context) != null)
+        const AssistantButton(size: headerHeight),
+    ];
     return PageContextScope(
       data: PageContextData(
         pageType: pageContext.pageType,
@@ -99,11 +104,11 @@ class AppPage extends StatelessWidget {
                         constraints: const BoxConstraints(
                           minHeight: headerHeight,
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, box) => Wrap(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Row(
+                            children: [
+                              Expanded(
+                                child: Wrap(
                                   spacing: AppSpacing.lg,
                                   runSpacing: AppSpacing.sm,
                                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -157,18 +162,22 @@ class AppPage extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            ),
-                            for (final widget in trailing) ...[
-                              const SizedBox(width: AppSpacing.xs),
-                              widget,
+                              if (headerActions.isNotEmpty) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        (constraints.maxWidth -
+                                                2 * headerHeight)
+                                            .clamp(0.0, constraints.maxWidth),
+                                  ),
+                                  child: PageHeaderActions(
+                                    children: headerActions,
+                                  ),
+                                ),
+                              ],
                             ],
-                            // Part of the page, so it slides with route transitions.
-                            if (showAssistant &&
-                                AssistantAction.maybeOf(context) != null) ...[
-                              const SizedBox(width: AppSpacing.sm),
-                              const AssistantButton(size: headerHeight),
-                            ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -182,4 +191,21 @@ class AppPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// End-aligned actions that wrap together when the page gets narrow.
+class PageHeaderActions extends StatelessWidget {
+  const PageHeaderActions({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.end,
+    runAlignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.xs,
+    children: children,
+  );
 }
