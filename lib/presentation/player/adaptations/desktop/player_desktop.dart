@@ -306,13 +306,6 @@ extension _DesktopPlayer on PlayerPageState {
             ),
             const SizedBox(width: 8),
             if (_canPictureInPicture) _pictureInPictureButton(),
-            PlayerIconButton(
-              tooltip: l.morePlaybackSettings,
-              icon: AppIcons.more,
-              onPressed: _name == null
-                  ? null
-                  : () => _openPanel(PlayerPanel.settings),
-            ),
             if (widget.onAssistantPressed != null &&
                 _panel != PlayerPanel.settings)
               _desktopAssistantButton(),
@@ -427,15 +420,14 @@ extension _DesktopPlayer on PlayerPageState {
                       ),
                     ),
                   ),
-                  if (wide)
-                    PlayerIconButton(
-                      tooltip: l.plSettingsAndEffects,
-                      icon: AppIcons.effects,
-                      active: _panel == PlayerPanel.settings,
-                      onPressed: _enabled
-                          ? () => _openPanel(PlayerPanel.settings)
-                          : null,
-                    ),
+                  PlayerIconButton(
+                    tooltip: l.plSettingsAndEffects,
+                    icon: AppIcons.effects,
+                    active: _panel == PlayerPanel.settings,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.settings)
+                        : null,
+                  ),
                   if (_window.isSupported)
                     PlayerIconButton(
                       tooltip: _fullscreen

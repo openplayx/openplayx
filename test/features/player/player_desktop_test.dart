@@ -369,10 +369,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(l.plMenuPlaybackControl));
     await tester.pumpAndSettle();
-    final more = find.byTooltip(l.morePlaybackSettings);
+    final back = find.byTooltip(l.back);
     expect(
       tester.getRect(find.byKey(const Key('panel-more'))).top,
-      greaterThanOrEqualTo(tester.getRect(more).bottom),
+      greaterThanOrEqualTo(tester.getRect(back).bottom),
     );
   });
 

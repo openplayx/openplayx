@@ -280,7 +280,7 @@ void main() {
       await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
       await tester.pumpAndSettle();
       final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
-      await tester.tap(find.byTooltip(l.morePlaybackSettings));
+      await tester.tap(find.byTooltip(l.plSettingsAndEffects));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(l.plMenuPlaybackControl));
       await tester.pumpAndSettle();
