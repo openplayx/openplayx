@@ -125,14 +125,17 @@ class ExternalDownloadTasksView extends StatelessWidget {
             ),
           );
         }
-        return SettingsListView(
-          children: [
-            SettingsSection(
-              children: [
-                for (final task in items) _taskTile(context, task, l, theme),
-              ],
-            ),
-          ],
+        return Material(
+          type: MaterialType.transparency,
+          child: SettingsListView(
+            children: [
+              SettingsSection(
+                children: [
+                  for (final task in items) _taskTile(context, task, l, theme),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
@@ -265,7 +268,8 @@ class ExternalTransferDetailSheet extends StatelessWidget {
     }
     return StreamBuilder<String>(
       stream: transfers!.changes,
-      builder: (context, _) => _content(context, transfers!.task(taskId) ?? task),
+      builder: (context, _) =>
+          _content(context, transfers!.task(taskId) ?? task),
     );
   }
 
@@ -608,10 +612,7 @@ class _ExternalDownloadConfirmDialogState
               ),
               const SizedBox(height: 6),
               if (writableSources.isEmpty)
-                Text(
-                  l.statusUnavailable,
-                  style: theme.textTheme.muted,
-                )
+                Text(l.statusUnavailable, style: theme.textTheme.muted)
               else
                 Column(
                   mainAxisSize: MainAxisSize.min,
