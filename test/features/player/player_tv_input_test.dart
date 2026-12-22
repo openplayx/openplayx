@@ -48,8 +48,9 @@ Future<PlayerHarness> _viewing(
   return h;
 }
 
+/// Longer than controls stay that the remote navigated.
 Future<void> _hide(PlayerHarness h) async {
-  await h.tester.pump(const Duration(seconds: 3));
+  await h.tester.pump(const Duration(seconds: 17));
   await h.tester.pump();
   expect(_visible(h), isFalse);
 }
@@ -162,11 +163,11 @@ void main() {
     });
 
     testWidgets(
-      'a held arrow jumps once, its repeats and release add nothing',
+      'an arrow held briefly jumps once, its repeats and release add nothing',
       (tester) async {
         final h = await _viewing(tester);
         await h.keyDown(_right);
-        for (var i = 0; i < 20; i++) {
+        for (var i = 0; i < 9; i++) {
           await h.keyRepeat(_right);
           await tester.pump(const Duration(milliseconds: 50));
         }
@@ -577,6 +578,28 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       });
     }
+
+    testWidgets('a held touch or unknown arrow never becomes a hold', (
+      tester,
+    ) async {
+      final h = await _viewing(tester);
+      final remote = await _touchInput(tester);
+      await _swipe(tester, .3, 0);
+      await tester.pump(const Duration(seconds: 3));
+      expect(h.backend.seeks, isEmpty);
+      await _hide(h);
+      remote.dispose();
+      debugTvosRemote = true;
+      addTearDown(() => debugTvosRemote = null);
+      await h.keyDown(_right);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await h.keyRepeat(_right);
+      }
+      await h.keyUp(_right);
+      expect(h.backend.seeks, isEmpty);
+      expect(_focused(), 'tv-player-play');
+    });
 
     testWidgets('swipes navigate visible controls', (tester) async {
       final h = await _viewing(tester);

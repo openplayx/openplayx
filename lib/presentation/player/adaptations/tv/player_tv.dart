@@ -1,5 +1,27 @@
 part of '../../player_page.dart';
 
+/// An arrow this soon after the controls left was still meant for them.
+const _tvLatePress = Duration(seconds: 1);
+
+/// The tvOS engine reports the remote's Play/Pause button as a key and turns
+/// `MPRemoteCommandCenter` commands into the same keys, without telling them
+/// apart. Two of them this close are one press.
+const _tvSamePress = Duration(milliseconds: 300);
+
+/// Keys that act on playback whatever is on screen. Few remotes have them.
+final _tvMediaKeys = {
+  LogicalKeyboardKey.mediaPlayPause,
+  LogicalKeyboardKey.mediaPlay,
+  LogicalKeyboardKey.mediaPause,
+  LogicalKeyboardKey.mediaFastForward,
+  LogicalKeyboardKey.mediaRewind,
+  LogicalKeyboardKey.mediaStop,
+  LogicalKeyboardKey.mediaTrackNext,
+  LogicalKeyboardKey.mediaTrackPrevious,
+  LogicalKeyboardKey.mediaAudioTrack,
+  LogicalKeyboardKey.closedCaptionToggle,
+};
+
 extension _TvPlayer on PlayerPageState {
   TvInputMode _tvMode() => resolveTvInputMode(
     locked: _locked,
@@ -20,6 +42,7 @@ extension _TvPlayer on PlayerPageState {
       _closePanel();
     } else if (_controlsVisible && _name != null) {
       _hideTimer?.cancel();
+      _tvNavigating = false;
       _update(() => _controlsVisible = false);
       if (!_hasPlaybackError) _playerFocus.requestFocus();
     } else {
@@ -27,8 +50,11 @@ extension _TvPlayer on PlayerPageState {
     }
   }
 
-  /// Shows the controls with the focus on play, wherever it was.
-  void _tvShowControls() {
+  /// Shows the controls with the focus on play, wherever it was. With
+  /// [navigating] the viewer asked for them and gets time to use them.
+  void _tvShowControls({bool navigating = true}) {
+    if (navigating) _tvNavigating = true;
+    _tvJustHidden?.cancel();
     _showControls();
     _tvFocusPlay();
   }
@@ -49,46 +75,56 @@ extension _TvPlayer on PlayerPageState {
   void _tvFocusError() =>
       _tvErrorScope.traversalDescendants.firstOrNull?.requestFocus();
 
-  /// The player takes the keys over from the controls that disappear. The
-  /// retry button of a failed seek stays, with its focus.
-  void _tvLeaveControls() {
+  /// The controls went away by themselves: the player takes the keys over.
+  /// The retry button of a failed seek stays, with its focus.
+  void _tvControlsTimedOut() {
+    _tvNavigating = false;
+    _tvJustHidden?.cancel();
+    _tvJustHidden = Timer(_tvLatePress, () {});
     if (_tvFocus.entries.any((e) => e.key != 'retry' && e.value.hasFocus)) {
       _playerFocus.requestFocus();
     }
   }
 
+  /// Sees every key before the focus does, so that a release counts wherever
+  /// the focus went meanwhile. It never takes a key.
+  bool _trackTvKey(KeyEvent event) {
+    final key = event.logicalKey;
+    switch (event) {
+      case KeyDownEvent():
+        _tvHold.press(key);
+      case KeyRepeatEvent():
+        _tvHold.repeat(key);
+      case KeyUpEvent():
+        _tvHold.release(key);
+    }
+    return false;
+  }
+
+  void _tvFocusChanged() {
+    if (!_playerFocus.hasPrimaryFocus) _tvHold.cancel();
+  }
+
   /// Entry of every remote key. Layers are asked in the order of
   /// [TvInputMode]; a focused [TvAction] has had its OK before.
   KeyEventResult _handleTvKey(KeyEvent event) {
-    final held = _tvHeldKey == event.logicalKey;
-    if (event is! KeyRepeatEvent && (held || event is KeyDownEvent)) {
-      _tvHeldKey = null;
-    }
-    if (!widget.active ||
-        ModalRoute.of(context)?.isCurrent != true ||
-        event is KeyUpEvent) {
+    if (!widget.active || ModalRoute.of(context)?.isCurrent != true) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    if (_openPanels == 0 && _tvMediaKeys.contains(key)) {
+      // Taken in any case, also when there is nothing to do: Android offers
+      // media keys that nobody handled, releases included, to other apps.
+      if (event is KeyDownEvent) _handleTvMediaKey(key);
+      return KeyEventResult.handled;
+    }
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
       if (event is! KeyRepeatEvent) _tvBack();
       return KeyEventResult.handled;
     }
     if (_openPanels > 0) return KeyEventResult.ignored;
-    if (held && event is KeyRepeatEvent) return KeyEventResult.handled;
-    if ({
-      LogicalKeyboardKey.mediaPlayPause,
-      LogicalKeyboardKey.mediaPlay,
-      LogicalKeyboardKey.mediaPause,
-    }.contains(key)) {
-      if (event is KeyRepeatEvent || !_enabled) return KeyEventResult.handled;
-      final playing = _backend.value.status == PlaybackStatus.playing;
-      if (key == LogicalKeyboardKey.mediaPlayPause ||
-          key == LogicalKeyboardKey.mediaPlay && !playing ||
-          key == LogicalKeyboardKey.mediaPause && playing) {
-        _togglePlayback();
-      }
-      _controlsVisible ? _showControls() : _tvShowControls();
+    if (event is KeyRepeatEvent && _tvHold.claims(key)) {
       return KeyEventResult.handled;
     }
     final direction = switch (key) {
@@ -121,15 +157,20 @@ extension _TvPlayer on PlayerPageState {
       case TvInputMode.panel || TvInputMode.scrubbing || TvInputMode.navigation:
         break;
     }
+    if (direction != null) _tvNavigating = true;
     _scheduleHide();
     if (direction != null) {
       if (_panel == PlayerPanel.none &&
           _tvFocus['seek']!.hasFocus &&
           (direction == TraversalDirection.left ||
               direction == TraversalDirection.right)) {
+        final repeat = event is KeyRepeatEvent;
+        if (repeat && !_tvHold.repeatDue(widget.now())) {
+          return KeyEventResult.handled;
+        }
         final session = _seek.current ?? _seek.begin(_position);
         if (session != null) {
-          final step = Duration(seconds: event is KeyRepeatEvent ? 30 : 10);
+          final step = repeat ? _prefs.tvHoldJump : const Duration(seconds: 10);
           session.update(
             direction == TraversalDirection.left
                 ? session.target - step
@@ -153,8 +194,8 @@ extension _TvPlayer on PlayerPageState {
 
   /// Keys on the bare video. A null [direction] is OK.
   ///
-  /// One press is one action: repeats do nothing, here or in controls the
-  /// press brought up.
+  /// One press is one action, taken as the key goes down. Only left and right
+  /// go on while they are held.
   KeyEventResult _handleTvViewingKey(
     KeyEvent event,
     TraversalDirection? direction,
@@ -164,28 +205,106 @@ extension _TvPlayer on PlayerPageState {
       return KeyEventResult.handled;
     }
     if (event is KeyRepeatEvent) return KeyEventResult.handled;
-    _tvHeldKey = event.logicalKey;
+    _tvHold.claim();
     final status = _backend.value.status;
     final playing = status == PlaybackStatus.playing;
+    final forward = direction == TraversalDirection.right;
+    final sideways = forward || direction == TraversalDirection.left;
     // Ended or opening media has nothing to jump in or to pause.
-    if (_enabled && (playing || status == PlaybackStatus.paused)) {
+    if (_enabled &&
+        (playing || status == PlaybackStatus.paused) &&
+        !(sideways && (_tvJustHidden?.isActive ?? false))) {
       if (direction == null) {
         _togglePlayback();
         // Resuming leaves the picture alone until playback reports it.
-        if (playing) _tvShowControls();
+        if (playing) _tvShowControls(navigating: false);
         return KeyEventResult.handled;
       }
-      final forward = direction == TraversalDirection.right;
-      if ((forward || direction == TraversalDirection.left) &&
+      if (sideways &&
           _seekable &&
           // A swipe is meant to navigate, not to leave the scene.
           remoteKeySource(event) == RemoteKeySource.press) {
-        _jump(forward ? _prefs.shortJump : -_prefs.shortJump);
+        _tvJumpHeld(forward, _prefs.shortJump, _prefs.tvHoldJump);
         return KeyEventResult.handled;
       }
     }
     _tvShowControls();
     return KeyEventResult.handled;
+  }
+
+  /// Jumps by [first] now and by [then] for as long as the key is held over
+  /// the video, up to the edge of the media.
+  void _tvJumpHeld(bool forward, Duration first, Duration then) {
+    bool jump(Duration by) {
+      _jump(forward ? by : -by);
+      final at = _position;
+      return forward ? at < _backend.value.duration : at > Duration.zero;
+    }
+
+    final goesOn = jump(first);
+    final media = _player.mediaEpoch;
+    _tvHold.claim(
+      every: RemoteHold.interval,
+      onHold: !goesOn
+          ? null
+          : () =>
+                mounted &&
+                widget.active &&
+                media == _player.mediaEpoch &&
+                _tvMode() == TvInputMode.viewing &&
+                _seekable &&
+                !_canRetrySeek &&
+                jump(then),
+    );
+  }
+
+  /// Media keys act on playback and leave the focus where it is.
+  void _handleTvMediaKey(LogicalKeyboardKey key) {
+    if (!_enabled || _hasPlaybackError) return;
+    switch (key) {
+      case LogicalKeyboardKey.mediaFastForward ||
+          LogicalKeyboardKey.mediaRewind:
+        if (!_seekable) return;
+        final forward = key == LogicalKeyboardKey.mediaFastForward;
+        final step = _prefs.tvMediaJump;
+        _cancelSeek();
+        if (_tvMode() == TvInputMode.viewing) {
+          _tvJumpHeld(forward, step, step);
+        } else {
+          _jump(forward ? step : -step);
+        }
+      case LogicalKeyboardKey.mediaStop:
+        unawaited(_perform(PlayerAction.stop));
+      case LogicalKeyboardKey.mediaAudioTrack:
+        unawaited(_perform(PlayerAction.nextAudioTrack));
+      case LogicalKeyboardKey.closedCaptionToggle:
+        unawaited(_perform(PlayerAction.nextSubtitle));
+      case LogicalKeyboardKey.mediaTrackNext ||
+          LogicalKeyboardKey.mediaTrackPrevious:
+        // The player has no queue yet.
+        return;
+      default:
+        _tvPlayPause(key);
+        return;
+    }
+    if (_controlsVisible) _scheduleHide();
+  }
+
+  void _tvPlayPause(LogicalKeyboardKey key) {
+    const toggle = LogicalKeyboardKey.mediaPlayPause;
+    final last = _tvPlayKey, now = widget.now();
+    if (last != null &&
+        // Separate Play and Pause keys are two presses.
+        (key == last.key || key == toggle || last.key == toggle) &&
+        now.difference(last.at).abs() < _tvSamePress) {
+      return;
+    }
+    final playing = _backend.value.status == PlaybackStatus.playing;
+    if (key == toggle || playing == (key == LogicalKeyboardKey.mediaPause)) {
+      _tvPlayKey = (key: key, at: now);
+      _togglePlayback();
+    }
+    _controlsVisible ? _showControls() : _tvShowControls(navigating: false);
   }
 
   /// The error card keeps the focus to itself.
@@ -230,6 +349,7 @@ extension _TvPlayer on PlayerPageState {
 
   void _tvOpenPanel(PlayerPanel panel, String control) {
     _tvPanelReturn = _tvFocus[control];
+    _tvNavigating = true;
     _openPanel(panel);
   }
 
@@ -329,6 +449,11 @@ extension _TvPlayer on PlayerPageState {
                                     : AppIcons.play,
                                 _enabled
                                     ? () {
+                                        // Playing on means watching.
+                                        if (value.status !=
+                                            PlaybackStatus.playing) {
+                                          _tvNavigating = false;
+                                        }
                                         _togglePlayback();
                                         _scheduleHide();
                                       }

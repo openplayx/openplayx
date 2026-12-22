@@ -253,7 +253,10 @@ void main() {
         await preview.pointer?.up();
         // Playback went on during the preview and does not go back.
         expect(h.tools.position, const Duration(seconds: 126));
-        await h.playFor(const Duration(seconds: 6));
+        // Longer on TV, where the focus is in the controls.
+        await h.playFor(
+          Duration(seconds: surface == _Surface.tvTimeline ? 16 : 6),
+        );
         expect(h.page.controlsVisibility.value, isFalse);
         expect(h.backend.seeks, isEmpty);
       });

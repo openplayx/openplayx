@@ -51,10 +51,33 @@ upper layer first:
 | `viewing` (only the video) | jumps 10 s, controls stay hidden | shows controls, focus on play | play / pause | exits |
 
 Pausing shows the controls with the focus on play, so OK resumes. One press in
-`viewing` is one action; key repeats are ignored until the key is released.
+`viewing` is one action, taken as the key goes down.
 `PlayerPrefs.tvDirectControl` (default on) turns the direct actions off: any key
 then first shows the controls. The same happens while media is opening or has
 ended, and for left / right when it cannot seek.
+
+`RemoteHold` (`presentation/player/input/remote_hold.dart`) owns the key that is
+down. Left or right held in `viewing` jumps 10 s at once, then 30 s
+(`tvHoldJump`) at 500 ms and every 200 ms after that, from its own timer: the
+system's repeats only prove that the key is still down. The hold ends with the
+release, another key, the edge of the media, a failed seek, or anything that
+leaves `viewing`; without a release it ends 2 s after the last repeat, or after
+10 s when the remote sends none. Repeats never seek in the controls or a panel;
+on the timeline they move the preview by 30 s, at most five times a second.
+
+Controls that came up by themselves (a title starts, playback resumes) hide after
+2 s. Once the viewer moves through them they stay for 15 s without a key
+(`tvNavigationHideDelay`), and left / right within the second after they left
+bring them back instead of seeking.
+
+Media keys act on playback in every mode except an error or lock and leave the
+focus alone: Play and Pause go one way, fast forward / rewind jump 30 s
+(`tvMediaJump`, repeated while held in `viewing`), Stop pauses at the start, audio
+track and captions switch to the next track. Next / Previous do nothing, as there
+is no queue. The player always takes these keys, so Android does not pass them on
+to other apps. The app has no media session of its own, but the tvOS engine turns
+`MPRemoteCommandCenter` commands into the same keys as the button: of two such
+play / pause keys within 300 ms only the first counts.
 
 On tvOS a swipe never seeks directly. `TvosRemoteInput` turns finger travel into
 `TouchDirectionEvent`s and stops the engine's own swipe repeater, so every other

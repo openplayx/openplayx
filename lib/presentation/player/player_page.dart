@@ -36,6 +36,7 @@ import 'state/seek_session.dart';
 import 'state/tv_input_mode.dart';
 import 'state/video_frame.dart';
 import 'input/player_keymap.dart';
+import 'input/remote_hold.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';
@@ -358,9 +359,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     directionalTraversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
   );
 
-  /// The key last pressed on the bare video, while it is held: its repeats
-  /// must not reach the controls that the press brought up.
-  LogicalKeyboardKey? _tvHeldKey;
+  /// The remote key that is down. A press on the bare video claims it, so
+  /// its repeats do not reach the controls that the press brought up.
+  final _tvHold = RemoteHold();
+
+  /// The viewer moves through the controls, rather than having them shown.
+  bool _tvNavigating = false;
+
+  /// Runs for a moment after the controls left by themselves.
+  Timer? _tvJustHidden;
+
+  /// The last play or pause from a media key; see [_TvPlayer._tvPlayPause].
+  ({LogicalKeyboardKey key, DateTime at})? _tvPlayKey;
 
   /// Who gets the remote's keys now. A focused control without the overlay is
   /// the retry button of a failed seek or the skip prompt.
@@ -524,9 +534,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   /// Drops the seek preview, if any, before something else takes over. The
-  /// finger that made it stays without effect until it is lifted.
+  /// finger that made it stays without effect until it is lifted, and so does
+  /// a held remote key.
   bool _cancelSeek() {
     _gestures.dragStart = null;
+    _tvHold.cancel();
     return _seek.cancel();
   }
 
@@ -1104,6 +1116,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           );
     }
     WidgetsBinding.instance.addObserver(this);
+    if (_television) {
+      HardwareKeyboard.instance.addHandler(_trackTvKey);
+      _playerFocus.addListener(_tvFocusChanged);
+    }
     if (widget.active) _enterImmersive();
   }
 
@@ -1180,7 +1196,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached;
-    if (away || state == AppLifecycleState.inactive) _endBoost();
+    if (away || state == AppLifecycleState.inactive) {
+      _endBoost();
+      // The release may go to another window.
+      _tvHold.cancel();
+    }
     if (away) {
       _cancelSeek();
       _history.checkpoint(force: true);
@@ -1203,6 +1223,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Per-media state that must not leak into the next file.
   void _resetMediaState() {
     _panel = PlayerPanel.none;
+    _tvNavigating = false;
     if (_mobileDisplay && _name != null) {
       unawaited(
         _adjust(
@@ -1476,6 +1497,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _backend.removeListener(_seek.sync);
     _backend.removeListener(_syncOsd);
     _seek.dispose();
+    HardwareKeyboard.instance.removeHandler(_trackTvKey);
+    _tvHold.cancel();
+    _tvJustHidden?.cancel();
     _osd.dispose();
     _pip.removeListener(_pipChanged);
     _pip.dispose();
@@ -1555,8 +1579,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   // ---- Controls visibility (design §3.6) ---------------------------------
 
-  Duration get _hideDelay =>
-      _mobileDisplay ? _prefs.mobileHideDelay : _prefs.desktopHideDelay;
+  Duration get _hideDelay => _mobileDisplay
+      ? _prefs.mobileHideDelay
+      : _television && _tvNavigating
+      ? _prefs.tvNavigationHideDelay
+      : _prefs.desktopHideDelay;
 
   void _scheduleHide() {
     _hideTimer?.cancel();
@@ -1577,7 +1604,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _hideTimer = Timer(_hideDelay, () {
       if (!mounted) return;
       setState(() => _controlsVisible = false);
-      if (_television) _tvLeaveControls();
+      if (_television) _tvControlsTimedOut();
     });
   }
 
