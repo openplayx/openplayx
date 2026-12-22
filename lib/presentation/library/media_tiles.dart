@@ -291,10 +291,35 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   bool _loading = false;
   bool _failed = false, _retryRefresh = false;
 
+  final _gridKey = GlobalKey();
+  bool _fillScheduled = false;
+
   int _generation = 0;
   late String _revision;
   int _progressRevision = 0;
   StreamSubscription<void>? _changes;
+
+  /// Loads on while there is nothing left to scroll. A page that fits a large
+  /// window cannot scroll, so waiting for a scroll notification would never
+  /// show the rest. Only zero is reliable here: rows added beyond the cache
+  /// extent do not update the scroll range until the next layout.
+  void _scheduleFill() {
+    if (_fillScheduled) return;
+    _fillScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fillScheduled = false;
+      final grid = _gridKey.currentContext;
+      if (!mounted || grid == null) return;
+      if (!_more || _loading || _failed || _rows.isEmpty) return;
+      final position = Scrollable.maybeOf(grid)?.position;
+      if (position == null ||
+          !position.hasContentDimensions ||
+          position.viewportDimension <= 0) {
+        return;
+      }
+      if (position.extentAfter <= 0) unawaited(_loadNext());
+    });
+  }
 
   Future<void> _loadNext() async {
     if (_loading || !_more) return;
@@ -490,7 +515,9 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
-    final body = NotificationListener<ScrollNotification>(
+    // After every page, and (through the metrics listener) after a resize.
+    _scheduleFill();
+    final scrollView = NotificationListener<ScrollNotification>(
       onNotification: (n) {
         if (_more && !_loading && !_failed && n.metrics.extentAfter < 600) {
           final offset = rows.length;
@@ -536,6 +563,7 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
               ),
             ),
           SliverPadding(
+            key: _gridKey,
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
             sliver: AdaptiveTileGrid(
               minWidth: widget.desktopSearch || widget.landscape
@@ -556,6 +584,13 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
           ),
         ],
       ),
+    );
+    final body = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _scheduleFill();
+        return false;
+      },
+      child: scrollView,
     );
     if (widget.embedded) return body;
     return AppPage(

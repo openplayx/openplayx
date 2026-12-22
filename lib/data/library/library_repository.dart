@@ -93,6 +93,7 @@ class LibraryRepository {
     bool initialize = true,
     void Function()? onChanged,
   }) : configuration = configuration ?? sqlite3.openInMemory() {
+    LibraryDatabase.registerFunctions(db);
     if (initialize) {
       ConfigurationDatabase.initialize(this.configuration);
       LibraryDatabase.initialize(db, recoverInterrupted: recoverInterrupted);
@@ -106,6 +107,7 @@ class LibraryRepository {
 
   /// Read-only worker connections use the already migrated schema.
   LibraryRepository.reader(this.db, this.configuration) {
+    LibraryDatabase.registerFunctions(db);
     metadata = MetadataRepository(db, configuration: configuration);
   }
   List<String>? enabledSnapshot;
@@ -303,7 +305,7 @@ class LibraryRepository {
         '''WITH $_enabledSourcesCte, visible AS NOT MATERIALIZED (
       SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
       FROM library_display m
-      WHERE instr(lower(m.title),lower(?))>0
+      WHERE ${search.isEmpty ? '1' : 'instr(unicode_lower(m.title),?)>0'}
       ${search.runes.length < 3 ? '' : 'AND m.media_id IN (SELECT base.id FROM library_search JOIN media base ON base.rowid=library_search.rowid WHERE library_search MATCH ?)'}
       AND ${_visibleMedia('m.media_id')}
       AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
@@ -319,7 +321,7 @@ class LibraryRepository {
         "SELECT v.*,1 AS version_rank FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible earlier WHERE earlier.version_group=v.version_group AND (earlier.added_at<v.added_at OR (earlier.added_at=v.added_at AND earlier.id<v.id)))";
     final parameters = <Object?>[
       enabled,
-      search,
+      if (search.isNotEmpty) search.toLowerCase(),
       if (search.runes.length >= 3) '"${search.replaceAll('"', '""')}"',
       search,
       contentType,
@@ -456,6 +458,7 @@ class LibraryRepository {
     int offset = 0,
     int limit = 48,
   }) {
+    final folded = search.toLowerCase();
     final enabled = enabledFileSourceIds().toSet();
     final scopes = [
       for (final f in fileSources())
@@ -470,13 +473,14 @@ class LibraryRepository {
         JOIN resource_locators l ON l.resource_id=r.id
         WHERE r.id=? AND ($_sourceVisibility) AND substr(r.name,1,1)<>'.'
         AND EXISTS (SELECT 1 FROM evidence e JOIN shared s ON s.id=e.file_source_id AND s.source=l.source WHERE e.resource_id=r.id AND e.available=1)
-        AND (instr(lower(m.title),lower(?))>0 OR instr(lower(r.name),lower(?))>0)
+        AND (?='' OR instr(unicode_lower(m.title),?)>0 OR instr(unicode_lower(r.name),?)>0)
         ORDER BY l.source,l.item LIMIT ? OFFSET ?""",
         [
           jsonEncode(scopes),
           resource,
-          search,
-          search,
+          folded,
+          folded,
+          folded,
           limit.clamp(0, 1),
           offset,
         ],
@@ -497,9 +501,18 @@ class LibraryRepository {
             ON s.id=e.file_source_id AND s.source=l.source
             WHERE e.resource_id=r.id AND e.available=1)
           AND (? IS NULL OR r.id=?)
-          AND (instr(lower(m.title),lower(?))>0 OR instr(lower(r.name),lower(?))>0)
+          AND (?='' OR instr(unicode_lower(m.title),?)>0 OR instr(unicode_lower(r.name),?)>0)
       ) SELECT * FROM files WHERE rank=1 ORDER BY title,id LIMIT ? OFFSET ?''',
-      [jsonEncode(scopes), resource, resource, search, search, limit, offset],
+      [
+        jsonEncode(scopes),
+        resource,
+        resource,
+        folded,
+        folded,
+        folded,
+        limit,
+        offset,
+      ],
     );
   }
 

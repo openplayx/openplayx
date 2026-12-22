@@ -13,6 +13,59 @@ import '../../app_test_host.dart';
 import '../../support/library_test_helpers.dart';
 
 void main() {
+  testWidgets('grid keeps loading while its rows do not fill a large window', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(library.close);
+    Future<Set<int>> open(Size size, int count) async {
+      tester.view.physicalSize = size;
+      final offsets = <int>{};
+      await tester.pumpWidget(
+        TestApp(
+          home: LibraryGridPage(
+            key: UniqueKey(),
+            title: 'Recently added',
+            service: library,
+            fetch: (offset, limit) async {
+              offsets.add(offset);
+              return [
+                for (var i = offset; i < count && i < offset + limit; i++)
+                  {'id': '$i', 'title': 'Movie $i'},
+              ];
+            },
+            tileBuilder: (_, row) => Text((row as Map)['title'] as String),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return offsets;
+    }
+
+    ScrollPosition position() =>
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+    // Everything fits a 4K window, over several pages, without scrolling.
+    expect(await open(const Size(3840, 2160), 130), {0, 60, 120});
+    expect(find.text('Movie 129'), findsOneWidget);
+
+    // A long library stops once there is enough to scroll.
+    final offsets = await open(const Size(1920, 1080), 2000);
+    expect(position().maxScrollExtent, greaterThan(0));
+    expect(offsets.length, lessThan(5));
+
+    // Maximizing a window that was filled when small loads the rest.
+    final small = await open(const Size(500, 400), 2000);
+    expect(small, {0});
+    tester.view.physicalSize = const Size(3840, 2160);
+    await tester.pumpAndSettle();
+    expect(small.length, greaterThan(1));
+    expect(position().maxScrollExtent, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'poster grid patches title snapshots and repairs structural removals without losing its page',
     (tester) async {

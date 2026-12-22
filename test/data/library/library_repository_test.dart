@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/library/library_database.dart';
 import 'package:openplayx/data/library/library_repository.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+import '../../support/library_test_helpers.dart';
 
 void main() {
   test('repository can initialize and roll back without a service', () {
@@ -18,6 +21,28 @@ void main() {
     expect(repository.db.select('SELECT * FROM media'), isEmpty);
     repository.transaction(() => repository.insertMedia('n', 'TV'));
     expect(repository.db.select('SELECT id FROM media').single['id'], 'n');
+  });
+
+  test('title search ignores case beyond ASCII', () {
+    final service = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(service.close);
+    for (final title in ['Привет Мир', 'ÉTÉ', 'Alpha']) {
+      final id = service.register(
+        SourceEntry(ResourceRef('s', '/$title.mp4'), title, isFolder: false),
+      );
+      addToLibrary(service, id);
+    }
+    List<Object?> titles(String search) => [
+      for (final row in service.repository.query(search: search)) row['title'],
+    ];
+    // Under three characters skips the trigram index; both paths must fold.
+    for (final search in ['привет', 'ПРИВЕТ', 'Привет', 'пр', 'ПР', 'мИр']) {
+      expect(titles(search), ['Привет Мир'], reason: search);
+    }
+    expect(titles('été'), ['ÉTÉ']);
+    expect(titles('ALPHA'), ['Alpha']);
+    expect(titles('пока'), isEmpty);
+    expect(titles(''), hasLength(3));
   });
 
   test('repository recovery preserves resumable scans and observations', () {
