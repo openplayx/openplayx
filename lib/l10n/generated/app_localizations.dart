@@ -5083,6 +5083,24 @@ abstract class AppLocalizations {
   /// **'Moved to {time}'**
   String plSeekDone(String time);
 
+  /// No description provided for @plPreciseSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise seek'**
+  String get plPreciseSeek;
+
+  /// No description provided for @plSeekReleaseToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to cancel'**
+  String get plSeekReleaseToCancel;
+
+  /// No description provided for @plSeekOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Original position'**
+  String get plSeekOrigin;
+
   /// No description provided for @plAtStart.
   ///
   /// In en, this message translates to:
@@ -10086,6 +10104,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left / right to preview · Confirm to seek · Back to cancel'**
   String get tvSeekHint;
+
+  /// No description provided for @tvPreciseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up for precise'**
+  String get tvPreciseHint;
 
   /// No description provided for @syncTitle.
   ///

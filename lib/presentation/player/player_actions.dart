@@ -125,9 +125,12 @@ extension _PlayerActions on PlayerPageState {
   }
 
   /// Keys of the focused timeline: they move a preview, which only Enter
-  /// submits. Escape drops it before this, and so does losing the focus.
+  /// submits. Escape drops it before this, and so does losing the focus. An
+  /// open precise preview gets them wherever the focus is.
   bool _handleTimelineKey(KeyEvent event, PlayerAction? action) {
-    if (!_timelineFocus.hasPrimaryFocus || !_seekable) return false;
+    final focused = _timelineFocus.hasPrimaryFocus;
+    final precise = _panel == PlayerPanel.none || focused ? _precise : null;
+    if (!focused && precise == null || !_seekable) return false;
     final keyboard = HardwareKeyboard.instance;
     final modified =
         keyboard.isShiftPressed ||
@@ -135,11 +138,19 @@ extension _PlayerActions on PlayerPageState {
         keyboard.isControlPressed ||
         keyboard.isMetaPressed;
     final command = modified ? null : timelineKeys[event.logicalKey];
-    final delta = action == null ? null : _jumpDelta(action);
+    final delta = action == null
+        ? null
+        : precise == null
+        ? _jumpDelta(action)
+        : _preciseDelta(action);
     if (command == null && delta == null) return false;
-    var preview = _timelinePreview;
+    var preview = precise ?? _timelinePreview;
     if (command == TimelineCommand.commit) {
-      if (event is! KeyRepeatEvent) preview?.commit();
+      // Enter also presses a focused button, such as the one that discards.
+      if (!focused && !_playerFocus.hasPrimaryFocus) return false;
+      if (event is! KeyRepeatEvent && (preview?.active ?? false)) {
+        _confirmSeek();
+      }
       return true;
     }
     if (preview == null || !preview.active) {
@@ -152,6 +163,13 @@ extension _PlayerActions on PlayerPageState {
     });
     return true;
   }
+
+  /// What a jump action moves a precise preview by.
+  Duration? _preciseDelta(PlayerAction action) => switch (action) {
+    PlayerAction.jumpBackShort => -preciseStep,
+    PlayerAction.jumpForwardShort => preciseStep,
+    _ => _jumpDelta(action),
+  };
 
   /// Relative seek of a jump action; null for any other.
   Duration? _jumpDelta(PlayerAction action) => switch (action) {
@@ -222,6 +240,8 @@ extension _PlayerActions on PlayerPageState {
         );
       case PlayerAction.jumpToTime:
         await _askJumpToTime();
+      case PlayerAction.preciseSeek:
+        _openPrecise();
       case PlayerAction.volumeUp:
         await _setVolume(_tools.volume + _prefs.volumeStep);
       case PlayerAction.volumeDown:

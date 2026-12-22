@@ -28,7 +28,7 @@ extension _DesktopPlayer on PlayerPageState {
               onExit: (_) => _mouseLeft(),
               child: Listener(
                 onPointerDown: (_) {
-                  if (_pointerDown) _cancelSeek();
+                  if (_pointerDown) _interruptSeek();
                   _severalPointers = _pointerDown;
                   _panelTrigger = null;
                   _playerFocus.requestFocus();
@@ -48,7 +48,7 @@ extension _DesktopPlayer on PlayerPageState {
                 // like a released one.
                 onPointerCancel: (_) {
                   _pointerDown = false;
-                  _cancelSeek();
+                  _interruptSeek();
                   _scheduleHide();
                 },
                 child: Stack(
@@ -378,16 +378,21 @@ extension _DesktopPlayer on PlayerPageState {
   );
 
   /// Scrolling over [child]. It rests while something else has the player:
-  /// the lock, an error, an open menu or a dragged timeline.
+  /// the lock, an error, an open menu or a dragged timeline. [precise]: an
+  /// open precise preview is what it moves.
   Widget _scrollRegion({
     required void Function(Axis axis, int steps) onStep,
     required Widget child,
     bool shiftSeeks = false,
     bool horizontal = false,
+    bool precise = false,
   }) => PlayerScrollRegion(
     onStep: onStep,
     allowed: () =>
-        _enabled && !_hasPlaybackError && !_menuOpen && _seek.current == null,
+        _enabled &&
+        !_hasPlaybackError &&
+        !_menuOpen &&
+        (_seek.current == null || precise && !_pointerDown && _precise != null),
     scope: () => _player.mediaEpoch,
     now: widget.now,
     shiftSeeks: shiftSeeks,
@@ -395,7 +400,12 @@ extension _DesktopPlayer on PlayerPageState {
     child: child,
   );
 
-  void _scrollSeek(int steps) => _jump(_prefs.extraShortJump * steps);
+  void _scrollSeek(int steps) {
+    final precise = _precise;
+    precise == null
+        ? _jump(_prefs.extraShortJump * steps)
+        : precise.update(precise.target + preciseStep * steps);
+  }
 
   void _scrollVolume(int steps) =>
       unawaited(_setVolume(_tools.volume + _prefs.volumeStep * steps));
@@ -477,8 +487,9 @@ extension _DesktopPlayer on PlayerPageState {
           listenable: _contextMenu,
           builder: (context, child) {
             // A click outside the open menu only closes it, as the barrier of
-            // the Windows menu and of the panels does.
-            final inert = _locked || _contextMenu.isOpen;
+            // the Windows menu and of the panels does. A precise preview
+            // only ends with its buttons.
+            final inert = _locked || _contextMenu.isOpen || _precise != null;
             return GestureDetector(
               key: const Key('video-gestures'),
               behavior: HitTestBehavior.opaque,
@@ -748,6 +759,7 @@ extension _DesktopPlayer on PlayerPageState {
           // Everything scrolled here seeks, like Shift and the wheel do.
           _scrollRegion(
             horizontal: true,
+            precise: true,
             onStep: (_, steps) => _scrollSeek(steps),
             child: PlayerControlSurface(
               // The seek bar shows the hovered time above the pill.
@@ -1046,6 +1058,11 @@ extension _DesktopPlayer on PlayerPageState {
             l.plJumpToTime,
             run(PlayerAction.jumpToTime, _seekable),
             shortcut: key(PlayerAction.jumpToTime),
+          ),
+          item(
+            l.plPreciseSeek,
+            run(PlayerAction.preciseSeek, _seekable),
+            shortcut: key(PlayerAction.preciseSeek),
           ),
           item(
             l.plJumpForwardMedium,

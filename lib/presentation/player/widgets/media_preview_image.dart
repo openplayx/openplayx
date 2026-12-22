@@ -40,3 +40,58 @@ class MediaPreviewImage extends StatelessWidget {
     );
   }
 }
+
+/// A thumbnail between smaller ones of the times before and after it. The
+/// places of missing ones stay empty, so nothing moves when they arrive.
+class MediaPreviewStrip extends StatelessWidget {
+  const MediaPreviewStrip({
+    super.key,
+    required this.size,
+    this.before,
+    this.frame,
+    this.after,
+  });
+
+  /// Size of all three together.
+  final Size size;
+  final MediaPreviewFrame? before, frame, after;
+
+  static const _beside = .6;
+
+  /// Its width, in thumbnails.
+  static const widths = 1 + 2 * _beside;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = size.width / widths;
+    Widget place(String name, MediaPreviewFrame? frame, double scale) {
+      final own = Size(width, size.height) * scale;
+      return SizedBox.fromSize(
+        size: own,
+        child: frame == null
+            ? null
+            : MediaPreviewImage(
+                key: Key('seek-preview-$name'),
+                frame: frame,
+                size: own,
+              ),
+      );
+    }
+
+    // A little space between them.
+    const small = _beside - .04;
+    return SizedBox.fromSize(
+      size: size,
+      child: Row(
+        // Time runs to the right, as on the timeline.
+        textDirection: TextDirection.ltr,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          place('before', before, small),
+          place('image', frame, 1),
+          place('after', after, small),
+        ],
+      ),
+    );
+  }
+}

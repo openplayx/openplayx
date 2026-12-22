@@ -2744,6 +2744,15 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => 'सटीक स्थान चुनें';
+
+  @override
+  String get plSeekReleaseToCancel => 'रद्द करने के लिए छोड़ें';
+
+  @override
+  String get plSeekOrigin => 'मूल स्थान';
+
+  @override
   String get plAtStart => 'पहले से शुरुआत पर';
 
   @override
@@ -5630,6 +5639,9 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get tvSeekHint =>
       'बाएं / दाएं पूर्वावलोकन · खोजने के लिए पुष्टि करें · रद्द करने के लिए वापस';
+
+  @override
+  String get tvPreciseHint => 'सटीक चुनने के लिए ऊपर';
 
   @override
   String get syncTitle => 'साझा स्पेस';

@@ -45,6 +45,7 @@ extension _MobilePlayer on PlayerPageState {
     // The centre buttons make room while a gesture shows its result.
     final showGestureFeedback =
         (_g.seek?.active ?? false) ||
+        _precise != null ||
         switch (_osd.current) {
           SeekOsd(:final touch) => touch && !_osd.settled,
           TextOsd(:final touch) => touch,
@@ -61,7 +62,7 @@ extension _MobilePlayer on PlayerPageState {
         _taps.interrupt();
         // Runs before the recognizers, which end a cancelled drag like a
         // released one.
-        _cancelSeek();
+        _interruptSeek();
         _scheduleHide();
       },
       child: Stack(
@@ -117,8 +118,11 @@ extension _MobilePlayer on PlayerPageState {
               child: showError ? topBar : _chrome(ChromeLayer.top, topBar),
             ),
             if (!showError) ...[
+              // Named, as the bar below stays while these come and go: a
+              // drag may be on it.
               if (!showGestureFeedback)
                 Positioned.fromRect(
+                  key: const Key('player-center'),
                   rect: landscape
                       ? Offset.zero & size
                       : _portraitVideoRect(size),
@@ -138,6 +142,7 @@ extension _MobilePlayer on PlayerPageState {
                   ),
                 ),
               Positioned(
+                key: const Key('player-bottom'),
                 bottom: 0,
                 left: 0,
                 right: 0,
@@ -186,7 +191,7 @@ extension _MobilePlayer on PlayerPageState {
       _g.moved = false;
       _g.downAt = widget.now();
     } else {
-      _cancelSeek();
+      _interruptSeek();
     }
     _g.pointers[event.pointer] = event.position;
     _g.maxPointers = math.max(_g.maxPointers, _g.pointers.length);
@@ -218,7 +223,11 @@ extension _MobilePlayer on PlayerPageState {
         _g.downAt != null &&
         widget.now().difference(_g.downAt!) <
             const Duration(milliseconds: 350);
-    if (!_locked && quick && !_g.moved && _panel == PlayerPanel.none) {
+    if (!_locked &&
+        quick &&
+        !_g.moved &&
+        _panel == PlayerPanel.none &&
+        _precise == null) {
       if (_g.maxPointers == 2) {
         _togglePlayback();
       } else if (_g.maxPointers == 3) {
@@ -255,6 +264,8 @@ extension _MobilePlayer on PlayerPageState {
       _armUnlockHint();
       return;
     }
+    // Only its buttons end a precise preview.
+    if (_precise != null) return _taps.reset();
     _taps.tap();
   }
 
@@ -295,9 +306,10 @@ extension _MobilePlayer on PlayerPageState {
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     if (_panel != PlayerPanel.none || !_enabled) return;
+    final precise = _precise;
     if (details.pointerCount > 1) {
       _g.pinching = true;
-      if ((details.scale - 1).abs() > 0.04) {
+      if (precise == null && (details.scale - 1).abs() > 0.04) {
         _update(
           () => _frame = _frame.copyWith(
             zoom: clampPinchZoom(_g.pinchFrom * details.scale),
@@ -323,14 +335,22 @@ extension _MobilePlayer on PlayerPageState {
       // The finger left over from a multi-finger gesture does not seek.
       if (!_seekable || _g.maxPointers > 1) return;
       final duration = _backend.value.duration;
-      // A full-width swipe covers 90 s (or the whole of a shorter media).
-      final span = duration < const Duration(seconds: 90)
+      // A full-width swipe covers 90 s (or the whole of a shorter media), over
+      // a precise preview its range.
+      final range = precise?.range;
+      final span = range != null
+          ? range.end - range.start
+          : duration < const Duration(seconds: 90)
           ? duration
           : const Duration(seconds: 90);
-      final offset = span * (delta.dx / size.width);
-      final seek = _g.seek ??= _seek.begin(_g.dragFrom);
-      seek?.update(seek.origin + offset);
-    } else {
+      final seek = _g.seek ??= (precise ?? _seek.begin(_g.dragFrom))?..grab();
+      final from = seek?.grabbed;
+      if (seek == null || from == null) return;
+      seek.drag(
+        from + span * (delta.dx / size.width),
+        perPixel: span * (1 / size.width),
+      );
+    } else if (precise == null) {
       final level = _clamp01(_g.levelFrom - delta.dy / (size.height * 0.7));
       final percent = (level * 100).round();
       // Stays until the finger is lifted.
@@ -359,7 +379,7 @@ extension _MobilePlayer on PlayerPageState {
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
-    _g.seek?.commit();
+    _g.seek?.letGo();
     _g
       ..dragStart = null
       ..dragAxis = null
@@ -657,7 +677,7 @@ extension _MobilePlayer on PlayerPageState {
             ),
             const SizedBox(height: 10),
             PlayerControlSurface(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: _timelineRow(value),
             ),
           ],

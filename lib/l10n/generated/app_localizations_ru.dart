@@ -2801,6 +2801,15 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => 'Точная перемотка';
+
+  @override
+  String get plSeekReleaseToCancel => 'Отпустите, чтобы отменить';
+
+  @override
+  String get plSeekOrigin => 'Исходная позиция';
+
+  @override
   String get plAtStart => 'Уже в начале';
 
   @override
@@ -5739,6 +5748,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get tvSeekHint =>
       'Влево/вправо для предварительного просмотра · Подтвердить поиск · Назад для отмены';
+
+  @override
+  String get tvPreciseHint => 'Вверх — точный выбор';
 
   @override
   String get syncTitle => 'Общее пространство';

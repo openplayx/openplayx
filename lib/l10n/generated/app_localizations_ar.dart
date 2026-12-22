@@ -2741,6 +2741,15 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => 'تحديد دقيق للموضع';
+
+  @override
+  String get plSeekReleaseToCancel => 'ارفع إصبعك للإلغاء';
+
+  @override
+  String get plSeekOrigin => 'الموضع الأصلي';
+
+  @override
   String get plAtStart => 'أنت في البداية بالفعل';
 
   @override
@@ -5595,6 +5604,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tvSeekHint =>
       'left / right to preview · Confirm to seek · Back to cancel';
+
+  @override
+  String get tvPreciseHint => 'أعلى للتحديد الدقيق';
 
   @override
   String get syncTitle => 'المساحة المشتركة';

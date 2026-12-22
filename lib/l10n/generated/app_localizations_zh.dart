@@ -2620,6 +2620,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => '精细定位';
+
+  @override
+  String get plSeekReleaseToCancel => '松手取消定位';
+
+  @override
+  String get plSeekOrigin => '原来的位置';
+
+  @override
   String get plAtStart => '已到开头';
 
   @override
@@ -5252,6 +5261,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
+
+  @override
+  String get tvPreciseHint => '按上键精细定位';
 
   @override
   String get syncTitle => '共享空间';
@@ -10369,6 +10381,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get plPreciseSeek => '精细定位';
+
+  @override
+  String get plSeekReleaseToCancel => '松手取消定位';
+
+  @override
+  String get plSeekOrigin => '原来的位置';
+
+  @override
   String get plAtStart => '已到开头';
 
   @override
@@ -13001,6 +13022,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tvSeekHint => '左右预览 · 确认定位 · 返回取消';
+
+  @override
+  String get tvPreciseHint => '按上键精细定位';
 
   @override
   String get syncTitle => '共享空间';
@@ -18119,6 +18143,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get plPreciseSeek => '精細定位';
+
+  @override
+  String get plSeekReleaseToCancel => '放開取消定位';
+
+  @override
+  String get plSeekOrigin => '原來的位置';
+
+  @override
   String get plAtStart => '已到開頭';
 
   @override
@@ -20751,6 +20784,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tvSeekHint => '左右預覽 · 確認定位 · 返回取消';
+
+  @override
+  String get tvPreciseHint => '按上鍵精細定位';
 
   @override
   String get syncTitle => '共享空間';

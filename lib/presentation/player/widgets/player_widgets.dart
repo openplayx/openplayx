@@ -343,14 +343,20 @@ class PlayerOsd extends StatelessWidget {
   }
 }
 
-/// Markers drawn on the seek bar, as fractions of the duration.
+/// Markers drawn on the seek bar, as fractions of its range.
 class SeekMarks {
-  const SeekMarks({this.a, this.b});
+  const SeekMarks({this.a, this.b, this.origin});
   final double? a, b;
+
+  /// Where a precise preview started.
+  final double? origin;
 }
 
 /// Thin seek bar over the video: previews while dragging and commits once
 /// on release; hover shows the target time above the pointer (design D05/D06).
+///
+/// A finger dragged up, away from the bar, zooms in on the target. That
+/// [precise] preview stays open after the release, and the bar shows its range.
 class PlayerSeekBar extends StatefulWidget {
   const PlayerSeekBar({
     super.key,
@@ -360,8 +366,11 @@ class PlayerSeekBar extends StatefulWidget {
     required this.label,
     required this.previewing,
     required this.onSeekStart,
+    this.precise,
     this.marks = const SeekMarks(),
     this.hoverLabel,
+    this.timeLabel,
+    this.held = false,
     this.onHover,
     this.pictureSize,
     this.picture,
@@ -380,10 +389,19 @@ class PlayerSeekBar extends StatefulWidget {
   /// Begins a preview, which the bar moves and then commits or cancels. Null
   /// when the media cannot seek.
   final SeekSession? Function() onSeekStart;
+
+  /// The open precise preview. The bar covers its range and only moves it.
+  final SeekSession? precise;
   final SeekMarks marks;
 
   /// Text shown above the pointer while hovering, for a position in ms.
   final String Function(double value)? hoverLabel;
+
+  /// Names a position in ms for screen readers.
+  final String Function(double value)? timeLabel;
+
+  /// The preview is held at its origin, not under the finger.
+  final bool held;
 
   /// Time under the pointer, null once it left the bar.
   final ValueChanged<Duration?>? onHover;
@@ -432,14 +450,89 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   SeekSession? _session;
   double? _pointerX, _dragX;
   bool _focused = false;
-  double get _max => widget.max > 0 ? widget.max : 1;
+
+  /// This drag zoomed in; where it did, as the bar no longer has the target
+  /// under the finger.
+  bool _lifted = false;
+
+  /// A mouse has other ways to zoom in, and leaves the bar in passing.
+  bool _canLift = false;
+
+  /// Width at the start of the drag, whose positions keep to that layout.
+  double _dragWidth = 1;
+  ({double x, Duration target})? _anchor;
+
+  SeekRange? get _range => widget.precise?.range;
+  double get _min => _range?.start.inMilliseconds.toDouble() ?? 0;
+  double get _max =>
+      _range?.end.inMilliseconds.toDouble() ??
+      (widget.max > 0 ? widget.max : 1);
+  double get _span => math.max(1, _max - _min);
 
   static Duration _time(double value) => Duration(milliseconds: value.round());
 
-  /// Seeks without a drag: a tap, or a step from accessibility tools.
-  void _jump(double value) => widget.onSeekStart()
-    ?..update(_time(value))
-    ..commit();
+  /// Seeks without a drag: a tap, or a step from accessibility tools. In a
+  /// precise preview they only move it.
+  void _jump(double value) {
+    if (widget.precise case final precise?) {
+      return precise.update(_time(value));
+    }
+    widget.onSeekStart()
+      ?..update(_time(value))
+      ..commit();
+  }
+
+  /// How far above the bar a drag zooms in, and how near it zooms out again.
+  static const _liftAt = 40.0, _dropAt = 20.0;
+
+  void _startDrag(Offset local, double width, {required bool finger}) {
+    _lifted = false;
+    _canLift = finger;
+    _anchor = null;
+    _dragWidth = width;
+    // Taken over open, the target goes to the finger.
+    final session = _session = widget.precise ?? widget.onSeekStart();
+    session?.grab();
+    if (session == null) return;
+    session.drag(_at(local, width), perPixel: _perPixel(width));
+    _followLift(session, local);
+  }
+
+  void _moveDrag(Offset local) {
+    final width = _dragWidth;
+    _dragX = local.dx.clamp(0, width);
+    final session = _session;
+    if (session == null) return;
+    _followLift(session, local);
+    final anchor = _anchor, range = session.range;
+    if (range == null || anchor == null) {
+      session.drag(_at(local, width), perPixel: _perPixel(width));
+      return;
+    }
+    final perPixel = (range.end - range.start) * (1 / width);
+    session.drag(
+      anchor.target + perPixel * (local.dx - anchor.x),
+      perPixel: perPixel,
+    );
+  }
+
+  void _followLift(SeekSession session, Offset local) {
+    if (_canLift && session.range == null && local.dy < -_liftAt) {
+      session.refine();
+      _lifted = true;
+      _anchor = (x: local.dx, target: session.target);
+    } else if (_lifted && local.dy > -_dropAt) {
+      _lifted = false;
+      _anchor = null;
+      session.coarsen();
+    }
+  }
+
+  Duration _at(Offset local, double width) =>
+      _time(_min + local.dx.clamp(0, width) / width * _span);
+
+  Duration _perPixel(double width) =>
+      Duration(microseconds: (_span * 1000 / width).round());
 
   /// Tap and drag, set up as [GestureDetector] does. Screen readers use the
   /// increase and decrease actions of the slider instead of the drag.
@@ -447,7 +540,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
     BuildContext context,
     double width,
   ) {
-    double at(Offset local) => local.dx.clamp(0, width) / width * _max;
     final settings = MediaQuery.maybeGestureSettingsOf(context);
     final multitouch = ScrollConfiguration.of(
       context,
@@ -458,7 +550,9 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
             GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
               () => TapGestureRecognizer(debugOwner: this),
               (tap) => tap
-                ..onTapUp = ((event) => _jump(at(event.localPosition)))
+                ..onTapUp = ((event) => _jump(
+                  _at(event.localPosition, width).inMilliseconds.toDouble(),
+                ))
                 ..gestureSettings = settings,
             ),
       _PrimaryButtonDragRecognizer:
@@ -466,29 +560,29 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
             () => _PrimaryButtonDragRecognizer(debugOwner: this),
             (drag) => drag
               ..onStart = widget.enabled
-                  ? (event) {
-                      _session = widget.onSeekStart();
-                      _session?.update(_time(at(event.localPosition)));
-                    }
+                  ? (event) => _startDrag(
+                      event.localPosition,
+                      width,
+                      finger:
+                          event.kind != PointerDeviceKind.mouse &&
+                          event.kind != PointerDeviceKind.trackpad,
+                    )
                   : null
               ..onUpdate = widget.enabled
-                  ? (event) {
-                      _dragX = event.localPosition.dx.clamp(0, width);
-                      _session?.update(_time(at(event.localPosition)));
-                    }
+                  ? (event) => _moveDrag(event.localPosition)
                   : null
-              ..onEnd = widget.enabled ? ((_) => _endDrag(commit: true)) : null
-              ..onCancel = (() => _endDrag(commit: false))
+              ..onEnd = widget.enabled ? ((_) => _endDrag()) : null
+              ..onCancel = (() => _endDrag(cancelled: true))
               ..multitouchDragStrategy = multitouch
               ..gestureSettings = settings,
           ),
     };
   }
 
-  void _endDrag({required bool commit}) {
+  void _endDrag({bool cancelled = false}) {
     final session = _session;
-    setState(() => _session = _dragX = null);
-    commit ? session?.commit() : session?.cancel();
+    setState(() => _session = _dragX = _anchor = null);
+    cancelled ? session?.interrupt() : session?.letGo();
   }
 
   @override
@@ -496,7 +590,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
     // The bar left the tree under the finger, so no end will arrive.
     final session = _session;
     if (session != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => session.cancel());
+      WidgetsBinding.instance.addPostFrameCallback((_) => session.interrupt());
     }
     if (_pointerX != null) widget.onHover?.call(null);
     super.dispose();
@@ -505,18 +599,22 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   @override
   Widget build(BuildContext context) {
     final accent = PlayerStyle.accent(context);
-    final current = widget.value.clamp(0, _max) / _max;
+    final current = (widget.value.clamp(_min, _max) - _min) / _span;
+    final precise = widget.precise != null;
+    // A second at a time in a precise preview, which reads as a time.
+    final step = precise ? 1000 : 5000;
+    String spoken(double value) => precise && widget.timeLabel != null
+        ? widget.timeLabel!(value)
+        : '${(value.clamp(0, _max) / _max * 100).round()}%';
     return Semantics(
       label: widget.label,
       slider: true,
       enabled: widget.enabled,
-      value: '${(widget.value / _max * 100).round()}%',
-      increasedValue:
-          '${((widget.value + 5000).clamp(0, _max) / _max * 100).round()}%',
-      decreasedValue:
-          '${((widget.value - 5000).clamp(0, _max) / _max * 100).round()}%',
-      onIncrease: widget.enabled ? () => _jump(widget.value + 5000) : null,
-      onDecrease: widget.enabled ? () => _jump(widget.value - 5000) : null,
+      value: spoken(widget.value),
+      increasedValue: spoken(widget.value + step),
+      decreasedValue: spoken(widget.value - step),
+      onIncrease: widget.enabled ? () => _jump(widget.value + step) : null,
+      onDecrease: widget.enabled ? () => _jump(widget.value - step) : null,
       child: Focus(
         focusNode: widget.focusNode,
         canRequestFocus: widget.enabled && widget.focusNode != null,
@@ -527,13 +625,14 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
             final width = box.maxWidth;
             final hoverX = widget.snapshotHover
                 ? width / 2
+                : precise || widget.held
+                ? current * width
                 : (widget.previewing
                           ? _dragX ?? (_focused ? current * width : null)
                           : null) ??
                       _pointerX;
             final hot = widget.enabled && (hoverX != null || widget.previewing);
-            Duration timeAt(double x) =>
-                _time(x.clamp(0, width) / width * _max);
+            Duration timeAt(double x) => _at(Offset(x, 0), width);
             return MouseRegion(
               cursor: widget.enabled
                   ? SystemMouseCursors.click
@@ -601,6 +700,14 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                               ),
                             ),
                           ),
+                        ),
+                      if (widget.marks.origin case final origin?)
+                        Positioned(
+                          key: const Key('seek-origin'),
+                          left: origin * width - 1,
+                          width: 2,
+                          height: 14,
+                          child: const ColoredBox(color: PlayerStyle.fg),
                         ),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 120),
@@ -742,8 +849,10 @@ class PlayerIconButton extends StatelessWidget {
     this.color,
     this.onLongPress,
     this.badge,
+    this.focusNode,
   });
   final String tooltip;
+  final FocusNode? focusNode;
   final IconData icon;
   final VoidCallback? onPressed, onLongPress;
   final double size, iconSize;
@@ -776,6 +885,7 @@ class PlayerIconButton extends StatelessWidget {
         child: PlayerFocusRing(
           radius: 8,
           child: ShadIconButton.ghost(
+            focusNode: focusNode,
             onPressed: onPressed,
             onLongPress: onPressed == null ? null : onLongPress,
             enabled: onPressed != null,

@@ -2752,6 +2752,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => 'Precise seek';
+
+  @override
+  String get plSeekReleaseToCancel => 'Release to cancel';
+
+  @override
+  String get plSeekOrigin => 'Original position';
+
+  @override
   String get plAtStart => 'Already at the start';
 
   @override
@@ -5646,6 +5655,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tvSeekHint =>
       'Left / right to preview · Confirm to seek · Back to cancel';
+
+  @override
+  String get tvPreciseHint => 'Up for precise';
 
   @override
   String get syncTitle => 'Shared space';

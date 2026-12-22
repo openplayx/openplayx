@@ -154,7 +154,15 @@ void main() {
     );
     double? position() =>
         tester.widget<LinearProgressIndicator>(progress).value;
+    // OK on the timeline zooms in: 15 to 45 of these 60 seconds.
     await press(tester, seek);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(position(), closeTo(16 / 30, .001));
+    expect(backend.seeks, isEmpty);
+    await closePanel(tester);
+    expect(position(), .5);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(position(), closeTo(40 / 60, .001));

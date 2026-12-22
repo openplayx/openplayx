@@ -62,31 +62,121 @@ extension _PlayerChrome on PlayerPageState {
       fontFeatures: PlayerStyle.tabular,
       shadows: PlayerStyle.shadow,
     );
+    final precise = _precise != null;
+    final canSeek = value.canSeek && value.duration > Duration.zero;
+    void toggleRemaining() {
+      if (!_preciseJustSwitched) {
+        _update(() => _showRemaining = !_showRemaining);
+      }
+    }
+
+    final current = GestureDetector(
+      key: const Key('playback-time'),
+      onTap: precise ? null : toggleRemaining,
+      onDoubleTap: !_mobileDisplay && _seekable && !precise
+          ? _askJumpToTime
+          : null,
+      child: Text(labels.current, style: style),
+    );
+    final end = GestureDetector(
+      onTap: precise ? null : toggleRemaining,
+      child: Text(labels.end, style: style),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (_playerState.remote) _readSpeedLabel(value),
-        Row(
-          children: [
-            GestureDetector(
-              key: const Key('playback-time'),
-              onTap: () => _update(() => _showRemaining = !_showRemaining),
-              onDoubleTap: !_mobileDisplay && _seekable ? _askJumpToTime : null,
-              child: Text(labels.current, style: style),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: _seekBar(value, lane: 32)),
-            const SizedBox(width: 12),
-            GestureDetector(
-              onTap: () => _update(() => _showRemaining = !_showRemaining),
-              child: Text(labels.end, style: style),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, box) {
+            // The times get a line of their own where they would leave too
+            // little of the bar; the same one with and without a preview,
+            // which may begin under a finger.
+            final sample = TextPainter(
+              text: TextSpan(
+                text: formatClock(value.duration, value.duration),
+                style: DefaultTextStyle.of(context).style.merge(style),
+              ),
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout();
+            final buttons = _mobileDisplay ? 88.0 : 64.0;
+            final apart = box.maxWidth - buttons - 24 - sample.width * 2 < 120;
+            sample.dispose();
+            final bar = Row(
+              // Like the bar, whatever the language.
+              textDirection: TextDirection.ltr,
+              children: [
+                if (precise)
+                  _preciseButton(
+                    key: const Key('seek-discard'),
+                    focusNode: _discardFocus,
+                    tooltip: l.plShortcutDiscard,
+                    icon: AppIcons.close,
+                    onPressed: _cancelSeek,
+                  ),
+                if (!apart) ...[current, const SizedBox(width: 12)],
+                Expanded(
+                  key: const Key('seek-bar-lane'),
+                  child: _seekBar(value, lane: 32),
+                ),
+                if (!apart) ...[const SizedBox(width: 12), end],
+                if (canSeek)
+                  _preciseButton(
+                    key: const Key('seek-precise'),
+                    focusNode: _preciseFocus,
+                    tooltip: precise ? l.plShortcutCommit : l.plPreciseSeek,
+                    icon: precise ? AppIcons.check : AppIcons.scan,
+                    onPressed: !_seekable
+                        ? null
+                        : precise
+                        ? _confirmSeek
+                        : _openPrecise,
+                  ),
+              ],
+            );
+            return !apart
+                ? bar
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        textDirection: TextDirection.ltr,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (final time in [current, end])
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: time,
+                              ),
+                            ),
+                        ],
+                      ),
+                      bar,
+                    ],
+                  );
+          },
         ),
       ],
     );
   }
+
+  Widget _preciseButton({
+    required Key key,
+    required FocusNode focusNode,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) => PlayerIconButton(
+    key: key,
+    focusNode: focusNode,
+    tooltip: tooltip,
+    icon: icon,
+    size: _mobileDisplay ? 44 : 32,
+    iconSize: 18,
+    onPressed: onPressed,
+  );
 
   Widget _transportControls(PlayerSnapshot value, {bool compact = false}) {
     final playing = value.status == PlaybackStatus.playing;

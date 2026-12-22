@@ -21,6 +21,7 @@ enum PlayerAction {
   normalSpeed,
   showPosition,
   jumpToTime,
+  preciseSeek,
   volumeUp,
   volumeDown,
   mute,
@@ -55,6 +56,7 @@ bool isTogglePlayerAction(PlayerAction action) => switch (action) {
   PlayerAction.cycleRepeat ||
   PlayerAction.openFile ||
   PlayerAction.jumpToTime ||
+  PlayerAction.preciseSeek ||
   PlayerAction.shortcutHelp ||
   PlayerAction.cycleAspectRatio ||
   PlayerAction.cycleFitMode ||

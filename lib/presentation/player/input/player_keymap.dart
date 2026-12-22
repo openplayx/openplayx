@@ -144,6 +144,7 @@ const playerKeyBindings = <PlayerKeyBinding>[
     LogicalKeyboardKey.keyO,
     primary: true,
   ),
+  PlayerKeyBinding(PlayerAction.preciseSeek, LogicalKeyboardKey.keyD),
   PlayerKeyBinding(PlayerAction.showPosition, LogicalKeyboardKey.keyT),
   PlayerKeyBinding(PlayerAction.mute, LogicalKeyboardKey.keyM),
   PlayerKeyBinding(PlayerAction.nextAudioTrack, LogicalKeyboardKey.keyB),
@@ -219,8 +220,12 @@ PlayerAction? resolvePlayerKey(
       : null;
 }
 
+/// One press of an arrow in a precise preview.
+const preciseStep = Duration(seconds: 1);
+
 /// What the focused timeline does with a key of its own. The jump keys of
-/// [playerKeyBindings] move its preview by their usual lengths.
+/// [playerKeyBindings] move its preview by their usual lengths, except that the
+/// plain arrows move a precise one by [preciseStep].
 enum TimelineCommand { start, end, commit }
 
 final timelineKeys = <LogicalKeyboardKey, TimelineCommand>{
@@ -280,6 +285,7 @@ const playerKeyHelp = <PlayerKeyGroup, List<List<PlayerAction>>>{
     [PlayerAction.jumpBackMedium, PlayerAction.jumpForwardMedium],
     [PlayerAction.jumpBackLong, PlayerAction.jumpForwardLong],
     [PlayerAction.jumpToTime],
+    [PlayerAction.preciseSeek],
     [PlayerAction.showPosition],
     [PlayerAction.slower, PlayerAction.faster],
     [PlayerAction.slowerFine, PlayerAction.fasterFine],

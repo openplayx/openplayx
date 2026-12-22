@@ -2651,6 +2651,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get plPreciseSeek => '細かく位置を指定';
+
+  @override
+  String get plSeekReleaseToCancel => '離すとキャンセル';
+
+  @override
+  String get plSeekOrigin => '元の位置';
+
+  @override
   String get plAtStart => 'すでに先頭です';
 
   @override
@@ -5361,6 +5370,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tvSeekHint => '左右でプレビュー · 決定で移動 · 戻るでキャンセル';
+
+  @override
+  String get tvPreciseHint => '上で細かく指定';
 
   @override
   String get syncTitle => '共有スペース';

@@ -308,10 +308,74 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     onChanged: () {
       if (!mounted) return;
       _wantPicture(previewTarget);
+      _syncPrecise();
       setState(() {});
       _scheduleHide();
     },
+    // Does nothing where there is no haptic feedback; the text is there too.
+    onSnap: () => unawaited(HapticFeedback.selectionClick()),
   );
+
+  /// The open precise preview.
+  SeekSession? get _precise {
+    final session = _seek.current;
+    return session?.range == null ? null : session;
+  }
+
+  bool _wasPrecise = false;
+  DateTime? _preciseSwitchedAt;
+
+  /// The button that opens a precise preview and then confirms it, and the
+  /// one that discards it.
+  final _preciseFocus = FocusNode(debugLabel: 'player-precise');
+  final _discardFocus = FocusNode(debugLabel: 'player-precise-discard');
+
+  /// Whether a tap may still be the second half of the one that opened or
+  /// closed the precise preview, whose buttons share their places with others.
+  bool get _preciseJustSwitched {
+    final at = _preciseSwitchedAt;
+    return at != null &&
+        widget.now().difference(at).abs() < const Duration(milliseconds: 400);
+  }
+
+  void _syncPrecise() {
+    final precise = _precise != null;
+    if (precise == _wasPrecise) return;
+    _wasPrecise = precise;
+    _preciseSwitchedAt = widget.now();
+    if (!precise && (_discardFocus.hasFocus || _preciseFocus.hasFocus)) {
+      (_seekable ? _preciseFocus : _playerFocus).requestFocus();
+    }
+  }
+
+  /// Zooms in on the preview, or on the position without one. A seek that is
+  /// still on its way counts as arrived: discarding leaves it alone.
+  void _openPrecise() {
+    if (!_seekable || _precise != null || _preciseJustSwitched) return;
+    if (!_edgeControls) _showControls();
+    (_seek.current ?? _seek.begin(_position))?.keep();
+  }
+
+  /// Confirms the preview once.
+  void _confirmSeek() {
+    final session = _seek.current;
+    if (session == null ||
+        _preciseJustSwitched && session.target == session.origin) {
+      return;
+    }
+    session.commit();
+  }
+
+  /// Something took the current drag away. An open precise preview stays, as
+  /// nothing but its button submits it.
+  void _interruptSeek() {
+    if (_precise?.kept ?? false) {
+      _dropInput();
+      _seek.current?.interrupt();
+    } else {
+      _cancelSeek();
+    }
+  }
 
   /// The time that a drag, the timeline or its keys preview now.
   @visibleForTesting
@@ -336,23 +400,37 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Size? _pictureSize(Size bounds) {
     final grid = _previews.grid;
     if (grid == null || !_picturesAllowed) return null;
+    final wide = _precise == null ? 1.0 : MediaPreviewStrip.widths;
     final size = applyBoxFit(
       BoxFit.contain,
-      Size(grid.width.toDouble(), grid.height.toDouble()),
-      bounds,
+      Size(grid.width * wide, grid.height.toDouble()),
+      Size(bounds.width * wide, bounds.height),
     ).destination;
     return size.shortestSide < 40 ? null : size;
   }
 
+  /// The picture of [time] in [size]. A precise preview has smaller ones of
+  /// the times before and after it, as far as they are loaded.
   Widget? _picture(Duration time, Size size) {
     final frame = _previews.frameAt(time);
-    return frame == null
-        ? null
-        : MediaPreviewImage(
-            key: const Key('seek-preview-image'),
-            frame: frame,
-            size: size,
-          );
+    if (_precise == null) {
+      return frame == null
+          ? null
+          : MediaPreviewImage(
+              key: const Key('seek-preview-image'),
+              frame: frame,
+              size: size,
+            );
+    }
+    final step = _previews.grid!.interval;
+    return MediaPreviewStrip(
+      size: size,
+      before: time < step ? null : _previews.frameAt(time - step),
+      frame: frame,
+      after: time + step > _backend.value.duration
+          ? null
+          : _previews.frameAt(time + step),
+    );
   }
 
   /// Whether the overlay controls are shown; the shell fades the assistant
@@ -624,6 +702,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Every absolute seek of the user; shows the target until it is reached.
   Future<void> _seekAbsolute(Duration target) {
+    // Another way to seek, such as a skip prompt, replaces it.
+    _precise?.cancel();
     if (_seekable && _osdAllowed) {
       final end = _backend.value.duration;
       if (target > end) target = end;
@@ -643,17 +723,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// finger that made it stays without effect until it is lifted, and so does
   /// a held remote key. A burst of taps is over.
   bool _cancelSeek() {
+    _dropInput();
+    _previews.cancel();
+    return _seek.cancel();
+  }
+
+  void _dropInput() {
     _taps.reset();
     _gestures.dragStart = null;
     _tvHold.cancel();
     _endBoost();
-    _previews.cancel();
-    return _seek.cancel();
   }
 
   /// Relative seek with OSD feedback; clamps to the media.
   void _jump(Duration delta, {bool touch = false}) {
     if (!_seekable) return;
+    _precise?.cancel();
     final from = _position, end = _backend.value.duration;
     var target = from + delta;
     if (target > end) target = end;
@@ -1647,6 +1732,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     HardwareKeyboard.instance.removeHandler(_trackTvKey);
     FocusManager.instance.removeEarlyKeyEventHandler(_handleHeldKey);
     _timelineFocus.dispose();
+    _preciseFocus.dispose();
+    _discardFocus.dispose();
     _helpScroll.dispose();
     _tvHold.cancel();
     _tvJustHidden?.cancel();
@@ -1770,6 +1857,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _toggleControls() {
+    // They have the buttons that end a precise preview.
+    if (_precise != null) return;
     if (_controlsVisible && _name != null && _error == null) {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
@@ -1797,7 +1886,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _timelineFocusChanged() {
-    if (!_timelineFocus.hasFocus) _timelinePreview?.cancel();
+    if (_timelineFocus.hasFocus || _precise != null) return;
+    _timelinePreview?.cancel();
   }
 
   /// The focus moved into or out of a layer of the controls. It shows them,
@@ -2008,6 +2098,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     double position,
   ) {
     final duration = value.duration;
+    if (_precise?.range case final range?) {
+      return (
+        current: formatClock(range.start, duration),
+        end: formatClock(range.end, duration),
+      );
+    }
     final at = Duration(milliseconds: position.round());
     final current = formatClock(at, duration);
     if (duration <= Duration.zero) return (current: current, end: '--:--');
@@ -2023,12 +2119,21 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   SeekMarks _marks(PlayerSnapshot value) {
-    final total = value.duration.inMilliseconds;
+    final precise = _precise;
+    final start = precise?.range?.start ?? Duration.zero;
+    final end = precise?.range?.end ?? value.duration;
+    final total = (end - start).inMilliseconds;
     if (total <= 0) return const SeekMarks();
-    double f(Duration d) => (d.inMilliseconds / total).clamp(0, 1);
+    double f(Duration d) => ((d - start).inMilliseconds / total).clamp(0, 1);
+    bool inside(Duration d) => d >= start && d <= end;
+    final a = _ab.a, b = _ab.b;
+    final loops = a != null && a <= end && (b == null ? inside(a) : b >= start);
     return SeekMarks(
-      a: _ab.a == null ? null : f(_ab.a!),
-      b: _ab.b == null ? null : f(_ab.b!),
+      a: loops ? f(a) : null,
+      b: loops && b != null ? f(b) : null,
+      origin: precise != null && inside(precise.origin)
+          ? f(precise.origin)
+          : null,
     );
   }
 
@@ -2044,6 +2149,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Widget _seekBar(PlayerSnapshot value, {double lane = 20}) {
     final duration = value.duration.inMilliseconds.toDouble();
+    String time(double ms) =>
+        formatClock(Duration(milliseconds: ms.round()), value.duration);
     return PlayerSeekBar(
       key: const Key('playback-progress'),
       value: _shownPosition(value),
@@ -2055,10 +2162,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       alwaysShowThumb: _mobileDisplay,
       snapshotHover: _snapshotHints,
       marks: _marks(value),
-      hoverLabel: _mobileDisplay
-          ? null
-          : (ms) =>
-                formatClock(Duration(milliseconds: ms.round()), value.duration),
+      timeLabel: time,
+      hoverLabel: _mobileDisplay ? null : time,
       onHover: _mobileDisplay
           ? null
           : (time) {
@@ -2072,6 +2177,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             ),
       picture: _picture,
       previewing: _seek.current != null,
+      precise: _precise,
+      held: _seek.current?.atOrigin ?? false,
       onSeekStart: () => _seek.begin(_position),
     );
   }
@@ -2449,7 +2556,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         OsdKind.preview,
         formatTime(seek.target),
         icon: moved.isNegative ? AppIcons.rewindOsd : AppIcons.forwardOsd,
-        detail: '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}',
+        detail: !seek.atOrigin
+            ? '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}'
+            : _precise == null
+            ? l.plSeekReleaseToCancel
+            : l.plSeekOrigin,
       );
     }
     return _osd.current;
@@ -2463,10 +2574,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       detail: osd.detail,
       level: osd.level,
       large: _television,
-      // The seek bar reads its own preview.
-      announce:
-          kind != OsdKind.preview &&
-          (kind == OsdKind.boost || kind == OsdKind.error || _osd.settled),
+      // The seek bar reads its own preview, but not where that is held.
+      announce: kind == OsdKind.preview
+          ? _seek.current?.atOrigin ?? false
+          : (kind == OsdKind.boost || kind == OsdKind.error || _osd.settled),
       semanticLabel: switch (kind) {
         OsdKind.volume => '${l.volume} ${osd.text}',
         OsdKind.brightness => '${l.brightness} ${osd.text}',
@@ -2636,7 +2747,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           final time = previewTarget;
           final size = _pictureSize(
             Size(
-              math.min(box.maxWidth, _television ? 360 : 240),
+              // A strip is wider than what it is asked for.
+              math.min(
+                box.maxWidth /
+                    (_precise == null ? 1 : MediaPreviewStrip.widths),
+                _television ? 360 : 240,
+              ),
               math.min(box.maxHeight, screen.height * .4),
             ),
           );

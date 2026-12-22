@@ -29,6 +29,9 @@ final _tvMediaKeys = {
   LogicalKeyboardKey.closedCaptionToggle,
 };
 
+/// Each further step of a precise preview while left or right is held.
+const _tvPreciseHold = Duration(seconds: 5);
+
 const _tvPanelClose = ValueKey('tv-panel-close');
 
 extension _TvPlayer on PlayerPageState {
@@ -187,12 +190,23 @@ extension _TvPlayer on PlayerPageState {
         }
         final session = _seek.current ?? _seek.begin(_position);
         if (session != null) {
-          final step = repeat ? _prefs.tvHoldJump : const Duration(seconds: 10);
+          final step = session.range != null
+              ? (repeat ? _tvPreciseHold : preciseStep)
+              : repeat
+              ? _prefs.tvHoldJump
+              : const Duration(seconds: 10);
           session.update(
             direction == TraversalDirection.left
                 ? session.target - step
                 : session.target + step,
           );
+        }
+      } else if (mode == TvInputMode.scrubbing && _tvFocus['seek']!.hasFocus) {
+        // Up zooms in on the preview, like a drag up does.
+        if (direction == TraversalDirection.up) {
+          _seek.current?.keep();
+        } else {
+          _seek.current?.coarsen();
         }
       } else if (_tvFocusRetry(direction)) {
         // Handled.
@@ -497,6 +511,14 @@ extension _TvPlayer on PlayerPageState {
     child: Tooltip(message: label, child: Icon(icon, size: 26)),
   );
 
+  /// How far the timeline is filled.
+  double _tvTimeline(PlayerSnapshot value) {
+    final range = _precise?.range;
+    final start = range?.start.inMilliseconds ?? 0;
+    final span = (range?.end ?? value.duration).inMilliseconds - start;
+    return span <= 0 ? 0 : ((_shownPosition(value) - start) / span).clamp(0, 1);
+  }
+
   Widget _tvBody() => ValueListenableBuilder<PlayerSnapshot>(
     valueListenable: _backend,
     builder: (context, value, _) => Stack(
@@ -652,22 +674,26 @@ extension _TvPlayer on PlayerPageState {
                       onPressed: !_seekable
                           ? null
                           : () {
-                              _seek.current?.commit();
+                              _seek.current == null
+                                  ? _openPrecise()
+                                  : _confirmSeek();
                               _scheduleHide();
                             },
                       builder: (focused) => Column(
                         children: [
-                          LinearProgressIndicator(
-                            minHeight: focused ? 8 : 4,
-                            value: value.duration.inMilliseconds <= 0
-                                ? 0
-                                : _shownPosition(value) /
-                                      value.duration.inMilliseconds,
-                            color: Colors.white,
-                            backgroundColor: Colors.white24,
+                          // Right is later, as its key is.
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: LinearProgressIndicator(
+                              minHeight: focused ? 8 : 4,
+                              value: _tvTimeline(value),
+                              color: Colors.white,
+                              backgroundColor: Colors.white24,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Row(
+                            textDirection: TextDirection.ltr,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
@@ -686,7 +712,10 @@ extension _TvPlayer on PlayerPageState {
                           if (_seek.current != null) ...[
                             const SizedBox(height: 14),
                             Text(
-                              l.tvSeekHint,
+                              _precise == null
+                                  ? '${l.tvSeekHint} · ${l.tvPreciseHint}'
+                                  : l.tvSeekHint,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 18,
                                 color: AppSemanticColors.playerForeground,

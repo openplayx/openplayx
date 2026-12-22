@@ -976,6 +976,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.normalSpeed => l.plNormalSpeed,
     PlayerAction.showPosition => l.plShowPosition,
     PlayerAction.jumpToTime => l.plJumpToTime,
+    PlayerAction.preciseSeek => l.plPreciseSeek,
     PlayerAction.volumeUp || PlayerAction.volumeDown => '${l.volume} − / +',
     PlayerAction.mute => l.plMute,
     PlayerAction.nextAudioTrack => l.plNextAudioTrack,

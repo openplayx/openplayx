@@ -1321,6 +1321,9 @@
       }
     }
   },
+  "plPreciseSeek": "Precise seek",
+  "plSeekReleaseToCancel": "Release to cancel",
+  "plSeekOrigin": "Original position",
   "plAtStart": "Already at the start",
   "plAtEnd": "Already at the end",
   "plSwipeUpToLock": "Swipe up to lock",
@@ -2574,6 +2577,7 @@
   "webPlaybackStopped": "Service is off",
   "tvViewDetails": "View details",
   "tvSeekHint": "Left / right to preview · Confirm to seek · Back to cancel",
+  "tvPreciseHint": "Up for precise",
   "syncTitle": "Shared space",
   "syncDescription": "Share preferences, resource identities and watch history. Device credentials and permissions stay local.",
   "syncEnable": "Enable space sync",
