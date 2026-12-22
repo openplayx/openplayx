@@ -191,9 +191,42 @@ extension _PlayerChrome on PlayerPageState {
     );
     final side = compact ? 56.0 : 64.0;
     final main = compact ? 76.0 : 96.0;
-    return Row(
+    final small = compact ? 44.0 : 48.0;
+    final queue = !_episodes.isEmpty;
+    Widget episode(
+      Key key,
+      String label,
+      IconData icon,
+      QueueEpisode? target,
+      PlayerAction action,
+    ) => round(
+      PlayerIconButton(
+        key: key,
+        tooltip: label,
+        icon: icon,
+        size: small,
+        iconSize: 20,
+        onPressed: target != null && _canSwitch
+            ? () => unawaited(_perform(action))
+            : null,
+      ),
+      small,
+    );
+    Widget row(double gap) => Row(
       mainAxisSize: MainAxisSize.min,
+      // The next one is to the right, like later in the timeline.
+      textDirection: queue ? TextDirection.ltr : null,
       children: [
+        if (queue) ...[
+          episode(
+            const ValueKey('episode-previous'),
+            l.plPreviousEpisode,
+            AppIcons.previousEpisode,
+            _episodes.previous,
+            PlayerAction.previousEpisode,
+          ),
+          SizedBox(width: gap / 2),
+        ],
         round(
           PlayerIconButton(
             tooltip: l.rewind(back.inSeconds),
@@ -205,7 +238,7 @@ extension _PlayerChrome on PlayerPageState {
           ),
           side,
         ),
-        SizedBox(width: compact ? 32 : 48),
+        SizedBox(width: gap),
         round(
           _loading
               ? PlayerLoadingSpinner(
@@ -223,7 +256,7 @@ extension _PlayerChrome on PlayerPageState {
                 ),
           main,
         ),
-        SizedBox(width: compact ? 32 : 48),
+        SizedBox(width: gap),
         round(
           PlayerIconButton(
             tooltip: l.forward(forward.inSeconds),
@@ -235,7 +268,24 @@ extension _PlayerChrome on PlayerPageState {
           ),
           side,
         ),
+        if (queue) ...[
+          SizedBox(width: gap / 2),
+          episode(
+            const ValueKey('episode-next'),
+            l.plNextEpisode,
+            AppIcons.nextEpisode,
+            _episodes.next,
+            PlayerAction.nextEpisode,
+          ),
+        ],
       ],
+    );
+    final gap = compact ? 32.0 : 48.0;
+    if (!queue) return row(gap);
+    return LayoutBuilder(
+      builder: (context, box) => row(
+        ((box.maxWidth - side * 2 - main - small * 2) / 3).clamp(4.0, gap),
+      ),
     );
   }
 }

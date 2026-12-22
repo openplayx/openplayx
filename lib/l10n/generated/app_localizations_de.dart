@@ -8586,4 +8586,27 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Nur die Wiedergabesteuerung auf dieser Seite wird zurückgesetzt. Untertitel und andere Einstellungen bleiben unverändert.';
+
+  @override
+  String get plChapters => 'Kapitel';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Kapitel $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Vorheriges Kapitel';
+
+  @override
+  String get plNextChapter => 'Nächstes Kapitel';
+
+  @override
+  String get plEpisodes => 'Folgen';
+
+  @override
+  String get plPreviousEpisode => 'Vorherige Folge';
+
+  @override
+  String get plNextEpisode => 'Nächste Folge';
 }

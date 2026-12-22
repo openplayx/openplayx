@@ -7838,6 +7838,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plPrefResetMessage => '只重置本页的播放控制，字幕等其他设置不变。';
+
+  @override
+  String get plChapters => '章节';
+
+  @override
+  String plChapterNumber(int number) {
+    return '第 $number 章';
+  }
+
+  @override
+  String get plPreviousChapter => '上一章';
+
+  @override
+  String get plNextChapter => '下一章';
+
+  @override
+  String get plEpisodes => '选集';
+
+  @override
+  String get plPreviousEpisode => '上一集';
+
+  @override
+  String get plNextEpisode => '下一集';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -15673,6 +15696,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPrefResetMessage => '只重置本页的播放控制，字幕等其他设置不变。';
+
+  @override
+  String get plChapters => '章节';
+
+  @override
+  String plChapterNumber(int number) {
+    return '第 $number 章';
+  }
+
+  @override
+  String get plPreviousChapter => '上一章';
+
+  @override
+  String get plNextChapter => '下一章';
+
+  @override
+  String get plEpisodes => '选集';
+
+  @override
+  String get plPreviousEpisode => '上一集';
+
+  @override
+  String get plNextEpisode => '下一集';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23510,4 +23556,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPrefResetMessage => '只重設本頁的播放控制，字幕等其他設定不變。';
+
+  @override
+  String get plChapters => '章節';
+
+  @override
+  String plChapterNumber(int number) {
+    return '第 $number 章';
+  }
+
+  @override
+  String get plPreviousChapter => '上一章';
+
+  @override
+  String get plNextChapter => '下一章';
+
+  @override
+  String get plEpisodes => '選集';
+
+  @override
+  String get plPreviousEpisode => '上一集';
+
+  @override
+  String get plNextEpisode => '下一集';
 }

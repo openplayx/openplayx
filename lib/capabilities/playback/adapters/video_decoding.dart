@@ -36,7 +36,7 @@ Future<Map<String, Object>?> readVideoDecoding(PlayerBackend backend) async {
     'video_width': size.width.round(),
     'video_height': size.height.round(),
   };
-  final getProperty = _mpvProperties(backend);
+  final getProperty = mpvProperties(backend);
   if (getProperty == null) {
     try {
       final info = await backend.getMediaInfo();
@@ -75,9 +75,10 @@ Future<Map<String, Object>?> readVideoDecoding(PlayerBackend backend) async {
   return result;
 }
 
-Future<String> Function(String)? _mpvProperties(PlayerBackend backend) =>
+/// Reads a property of the libmpv that plays now; null for other engines.
+Future<String> Function(String)? mpvProperties(PlayerBackend backend) =>
     switch (backend) {
-      RoutedPlayerBackend(:final inner?) => _mpvProperties(inner),
+      RoutedPlayerBackend(:final inner?) => mpvProperties(inner),
       MpvBackend() => backend.getProperty,
       MacOSMpvBackend() => backend.getProperty,
       _ => null,

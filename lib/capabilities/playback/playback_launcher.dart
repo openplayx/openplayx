@@ -9,6 +9,15 @@ import '../../data/remote_access/remote_transport.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../sources/source_manager.dart';
 
+/// Opens a resource for the player, see [PlaybackLauncher.select].
+typedef MediaSelector = Future<SourceSelection?> Function(
+  ResourceRef ref,
+  String name, {
+  SourceEntry? entry,
+  bool startFromBeginning,
+  bool Function()? wanted,
+});
+
 /// A local file to play is gone.
 class MediaUnavailable implements Exception {
   const MediaUnavailable(this.ref);

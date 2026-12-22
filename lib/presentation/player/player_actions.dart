@@ -222,6 +222,17 @@ extension _PlayerActions on PlayerPageState {
           PlayerAction.jumpBackLong ||
           PlayerAction.jumpForwardLong:
         _jump(_jumpDelta(action)!);
+      case PlayerAction.previousChapter:
+        _openChapter(_chapters.previous(_position));
+      case PlayerAction.nextChapter:
+        _openChapter(_chapters.next(_position));
+      case PlayerAction.previousEpisode:
+        await _openEpisode(
+          _episodes.previous,
+          PlaybackIntentKind.previousEpisode,
+        );
+      case PlayerAction.nextEpisode:
+        await _openEpisode(_episodes.next, PlaybackIntentKind.nextEpisode);
       case PlayerAction.faster:
         await _setSpeed(nextSpeedPreset(_speed, faster: true));
       case PlayerAction.slower:

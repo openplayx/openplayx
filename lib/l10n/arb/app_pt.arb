@@ -2465,5 +2465,12 @@
   "plPrefTvDirectHint": "Com os controles ocultos, esquerda e direita pulam e OK pausa ou reproduz. Se desativado, essas teclas mostram primeiro os controles.",
   "plPrefTvFastJump": "Salto rápido",
   "plPrefTvFastJumpHint": "Cada passo ao segurar esquerda ou direita, e as teclas de retrocesso e avanço rápido do controle remoto.",
-  "plPrefResetMessage": "Só os controles de reprodução desta página são redefinidos. As legendas e outras configurações não mudam."
+  "plPrefResetMessage": "Só os controles de reprodução desta página são redefinidos. As legendas e outras configurações não mudam.",
+  "plChapters": "Capítulos",
+  "plChapterNumber": "Capítulo {number}",
+  "plPreviousChapter": "Capítulo anterior",
+  "plNextChapter": "Próximo capítulo",
+  "plEpisodes": "Episódios",
+  "plPreviousEpisode": "Episódio anterior",
+  "plNextEpisode": "Próximo episódio"
 }

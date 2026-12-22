@@ -38,6 +38,48 @@ class SkipSegment {
   };
 }
 
+/// How far a segment may end after the media, whose length was measured by
+/// other means.
+const _skipEndSlack = 2000;
+
+/// The interval to offer at [position], or null. Data that cannot be right is
+/// never offered, and of overlapping intervals only the one begun last.
+SkipSegment? activeSkipSegment(
+  Iterable<SkipSegment> segments, {
+  required Duration position,
+  required Duration duration,
+  String? dismissed,
+}) {
+  final at = position.inMilliseconds, total = duration.inMilliseconds;
+  SkipSegment? best;
+  for (final s in segments) {
+    if (s.kind == dismissed ||
+        s.kind != 'intro' && s.kind != 'outro' ||
+        s.startMs < 0 ||
+        s.endMs <= s.startMs ||
+        s.endMs > total + _skipEndSlack ||
+        at < s.startMs ||
+        at >= math.min(s.endMs, total) ||
+        // No intro is half of its media, unless the viewer said so.
+        !s.corrected && (s.endMs - s.startMs) * 2 > total) {
+      continue;
+    }
+    if (best == null ||
+        s.startMs > best.startMs ||
+        s.startMs == best.startMs && s.endMs < best.endMs) {
+      best = s;
+    }
+  }
+  if (best == null || best.endMs <= total) return best;
+  return SkipSegment(
+    best.kind,
+    best.startMs,
+    total,
+    best.confidence,
+    corrected: best.corrected,
+  );
+}
+
 /// Explicit season batches share the processing queue, gateway and cancellation
 /// behavior with all other media work. Only local fingerprints are compared.
 abstract interface class SkipSegmentStore {

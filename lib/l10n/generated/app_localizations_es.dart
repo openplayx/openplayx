@@ -8568,4 +8568,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Solo se restablecen los controles de reproducción de esta página. Los subtítulos y otros ajustes no cambian.';
+
+  @override
+  String get plChapters => 'Capítulos';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Capítulo $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Capítulo anterior';
+
+  @override
+  String get plNextChapter => 'Capítulo siguiente';
+
+  @override
+  String get plEpisodes => 'Episodios';
+
+  @override
+  String get plPreviousEpisode => 'Episodio anterior';
+
+  @override
+  String get plNextEpisode => 'Episodio siguiente';
 }

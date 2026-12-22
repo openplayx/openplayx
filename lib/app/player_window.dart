@@ -9,10 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_platform.dart';
+import '../core/capabilities/media_chapter.dart';
 import '../core/capabilities/media_preview_capability.dart';
 import '../core/capabilities/source_capability.dart';
 import '../data/configuration/server_environment.dart';
 import '../data/remote_access/remote_transport.dart';
+import '../capabilities/playback/playback_launcher.dart';
 import '../capabilities/sources/source_manager.dart';
 import '../presentation/player/player_page.dart';
 import '../capabilities/playback/adapters/player_engines.dart';
@@ -39,6 +41,7 @@ Future<void> initializeAnalyticsWindowBridge() async {
     _analyticsOwner = owner.windowId;
     await owner.setWindowMethodHandler((call) async {
       if (_previewCalls.contains(call.method)) return _servePreview(call);
+      if (_mediaCalls.contains(call.method)) return _serveMedia(call);
       if (call.method != 'analytics_event') throw MissingPluginException();
       final data = Map<String, dynamic>.from(call.arguments as Map);
       final properties = <String, Object>{};
@@ -125,9 +128,139 @@ void _closePreviews(String? key) {
       .forEach(_cancelPreview);
 }
 
+// Other media, such as the next episode, is opened in the main engine too.
+const _mediaCalls = {'media_open', 'media_release'};
+final _windowSessions = <String, _WindowSession>{};
+int _windowSessionKeys = 0;
+
+Future<String?> _serveMedia(MethodCall call) async {
+  final args = Map<String, dynamic>.from(call.arguments as Map);
+  final session = _windowSessions[args['session']];
+  if (call.method == 'media_release') {
+    await session?.release(args['media'] as String);
+    return null;
+  }
+  final select = session?.select;
+  if (session == null || select == null) {
+    throw PlatformException(code: 'unavailable');
+  }
+  try {
+    final selection = await select(
+      ResourceRef(args['instance'] as String, args['id'] as String),
+      args['name'] as String,
+      startFromBeginning: args['startFromBeginning'] == true,
+      wanted: () => !session.closed,
+    );
+    if (selection == null) return null;
+    if (session.closed) {
+      await selection.stream.release();
+      return null;
+    }
+    final media = jsonEncode(session.add(selection));
+    selection.stream.startup?.transfer();
+    return media;
+  } catch (error) {
+    // The text may name the server; the code is enough for the window.
+    final code = switch (error) {
+      PluginException(:final code) => code,
+      MediaUnavailable() => 'notFound',
+      _ => 'unavailable',
+    };
+    throw PlatformException(
+      code: RegExp(r'^[a-zA-Z]{1,40}$').hasMatch(code) ? code : 'unavailable',
+    );
+  }
+}
+
+/// What the main engine holds open for one player window.
+class _WindowSession {
+  _WindowSession(this.key, this.select);
+  final String key;
+  final MediaSelector? select;
+  final _media = <String, ({PlayableStream stream, String? previews})>{};
+  int _keys = 0;
+  WindowController? _window;
+  String? _sourceId;
+  _PlayerWindowPath? _path;
+  bool closed = false;
+
+  /// Takes over [selection]; returns what the window needs to play it.
+  Map<String, Object?> add(SourceSelection selection) {
+    final stream = selection.stream, ref = selection.ref;
+    final startup = stream.startup;
+    if (startup != null && _analyticsOwner != null) {
+      _windowStartups[startup.id!] = startup;
+    }
+    String? previewKey;
+    if (stream.previews case final previews? when _analyticsOwner != null) {
+      previewKey = '${_windowPreviewKeys++}';
+      _windowPreviews[previewKey] = previews;
+    }
+    final id = '${_keys++}';
+    _media[id] = (stream: stream, previews: previewKey);
+    _sourceId = ref?.instanceId;
+    _followPath();
+    return {
+      'media': id,
+      'uri': stream.uri.toString(),
+      if (startup != null) 'startup': startup.snapshot(),
+      'name': selection.name,
+      if (previewKey != null)
+        'previews': {'key': previewKey, 'grid': stream.previews!.grid.toJson()},
+      if (stream.chapters.isNotEmpty)
+        'chapters': MediaChapter.toJson(stream.chapters),
+      if (ref != null) ...{
+        'localPath': RemoteTransport.selectedPaths[ref.instanceId]?.$1 ?? true,
+        'ref': {'instance': ref.instanceId, 'id': ref.id},
+      },
+      if (selection.startFromBeginning) 'startFromBeginning': true,
+    };
+  }
+
+  void attach(WindowController window) {
+    _window = window;
+    _followPath();
+  }
+
+  /// Keeps the window up to date about the connection it plays from.
+  void _followPath() {
+    final window = _window, sourceId = _sourceId;
+    if (window == null || _path?.sourceId == sourceId) return;
+    unawaited(_path?.dispose());
+    _path = sourceId == null ? null : _PlayerWindowPath(window, sourceId);
+  }
+
+  Future<void> release(String id) async {
+    final media = _media.remove(id);
+    if (media == null) return;
+    _closePreviews(media.previews);
+    final startup = media.stream.startup;
+    if (startup != null && _windowStartups.remove(startup.id) != null) {
+      startup.finish('cancelled');
+    }
+    await media.stream.release();
+  }
+
+  /// Forgets everything without releasing it: the window was never there.
+  void abandon() {
+    closed = true;
+    _windowSessions.remove(key);
+    for (final media in _media.values) {
+      _windowStartups.remove(media.stream.startup?.id);
+      _closePreviews(media.previews);
+    }
+  }
+
+  Future<void> close() async {
+    closed = true;
+    _windowSessions.remove(key);
+    await _path?.dispose();
+    await Future.wait(_media.keys.toList().map(release));
+  }
+}
+
 /// The thumbnails that the owner of this window serves, see [_servePreview].
-MediaPreviews? _ownerPreviews(Map<String, dynamic> request) {
-  final owner = request['analyticsOwner'];
+MediaPreviews? _ownerPreviews(Object? owner, Map<String, dynamic> request) {
   final description = request['previews'];
   if (owner is! String || description is! Map) return null;
   final grid = MediaPreviewGrid.fromJson(description['grid']);
@@ -212,6 +345,10 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
 
 /// Opens playback requests from the main window in their own OS windows.
 class PlayerWindows {
+  PlayerWindows({this.select});
+
+  /// Opens other media for a window, which has no sources of its own.
+  final MediaSelector? select;
   WindowController? _active;
   Map<String, dynamic>? lastSnapshot;
   bool get hasActive => _active != null;
@@ -300,39 +437,22 @@ class PlayerWindows {
   /// back to the embedded player. [selection]'s stream stays owned by the main
   /// window and is released once the player window closes.
   Future<bool> open(SourceSelection selection) async {
-    final sourceId = selection.ref?.instanceId;
+    final session = _WindowSession('${_windowSessionKeys++}', select);
+    _windowSessions[session.key] = session;
     final startup = selection.stream.startup;
-    if (startup != null && _analyticsOwner != null) {
-      _windowStartups[startup.id!] = startup;
-    }
-    final previews = selection.stream.previews;
-    String? previewKey;
-    if (previews != null && _analyticsOwner != null) {
-      previewKey = '${_windowPreviewKeys++}';
-      _windowPreviews[previewKey] = previews;
-    }
     try {
+      final media = session.add(selection);
       final controller = await WindowController.create(
         WindowConfiguration(
           hiddenAtLaunch: true,
           arguments: jsonEncode({
             'serverEnvironment': ServerEnvironment.active.name,
-            if (_analyticsOwner != null) 'analyticsOwner': _analyticsOwner,
-            'uri': selection.stream.uri.toString(),
+            if (_analyticsOwner != null) ...{
+              'analyticsOwner': _analyticsOwner,
+              'session': session.key,
+            },
             if (_prefs case final prefs?) 'playerPrefs': prefs.encode(),
-            if (selection.stream.startup case final startup?)
-              'startup': startup.snapshot(),
-            'name': selection.name,
-            if (previewKey != null)
-              'previews': {'key': previewKey, 'grid': previews!.grid.toJson()},
-            if (sourceId != null)
-              'localPath': RemoteTransport.selectedPaths[sourceId]?.$1 ?? true,
-            if (selection.ref != null)
-              'ref': {
-                'instance': selection.ref!.instanceId,
-                'id': selection.ref!.id,
-              },
-            if (selection.startFromBeginning) 'startFromBeginning': true,
+            ...media,
           }),
         ),
       );
@@ -340,25 +460,18 @@ class PlayerWindows {
       _active = controller;
       _open.add(controller);
       lastSnapshot = null;
-      final path = sourceId == null
-          ? null
-          : _PlayerWindowPath(controller, sourceId);
-      unawaited(
-        _releaseWhenClosed(controller, selection.stream, path, previewKey),
-      );
+      session.attach(controller);
+      unawaited(_releaseWhenClosed(controller, session));
       return true;
     } catch (_) {
-      if (startup != null) _windowStartups.remove(startup.id);
-      _closePreviews(previewKey);
+      session.abandon();
       return false;
     }
   }
 
   Future<void> _releaseWhenClosed(
     WindowController window,
-    PlayableStream stream,
-    _PlayerWindowPath? path,
-    String? previewKey,
+    _WindowSession session,
   ) async {
     try {
       // The window exists as soon as create() returns; wait until it is gone.
@@ -369,18 +482,12 @@ class PlayerWindows {
         if (!open) break;
       }
     } finally {
-      _closePreviews(previewKey);
-      await path?.dispose();
       _open.remove(window);
       if (_active?.windowId == window.windowId) {
         _active = null;
         lastSnapshot = null;
       }
-      final startup = stream.startup;
-      if (startup != null && _windowStartups.remove(startup.id) != null) {
-        startup.finish('cancelled');
-      }
-      await stream.release();
+      await session.close();
     }
   }
 }
@@ -475,37 +582,93 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
-  Future<void> _start() async {
-    final request = widget.request;
-    final ref = request['ref'] as Map<String, dynamic>?;
-    if (ref != null && request['localPath'] is bool) {
-      RemoteTransport.selectPath(
-        ref['instance'] as String,
-        request['localPath'] as bool,
-      );
+  /// The connections that this window played from.
+  final _sourceIds = <String>{};
+
+  SourceSelection _selection(Map<String, dynamic> media) {
+    final ref = media['ref'] as Map<String, dynamic>?;
+    if (ref != null) {
+      final sourceId = ref['instance'] as String;
+      _sourceIds.add(sourceId);
+      if (media['localPath'] is bool) {
+        RemoteTransport.selectPath(sourceId, media['localPath'] as bool);
+      }
     }
-    final selection = SourceSelection(
-      request['name'] as String? ?? '',
+    final owner = widget.request['analyticsOwner'];
+    final session = widget.request['session'];
+    return SourceSelection(
+      media['name'] as String? ?? '',
       PlayableStream(
-        Uri.parse(request['uri'] as String),
-        startup: request['startup'] is Map
+        Uri.parse(media['uri'] as String),
+        startup: media['startup'] is Map
             ? createPlaybackStartup(
-                snapshot: Map<String, dynamic>.from(request['startup'] as Map),
+                snapshot: Map<String, dynamic>.from(media['startup'] as Map),
               )
             : null,
-        previews: _ownerPreviews(request),
+        previews: _ownerPreviews(owner, media),
+        chapters: MediaChapter.fromJson(media['chapters']),
+        release: owner is! String || session is! String
+            ? null
+            : () async => unawaited(
+                WindowController.fromWindowId(owner)
+                    .invokeMethod<void>('media_release', {
+                      'session': session,
+                      'media': media['media'],
+                    })
+                    // Closing this window releases it as well.
+                    .catchError((Object _) {}),
+              ),
       ),
       ref: ref == null
           ? null
           : ResourceRef(ref['instance'] as String, ref['id'] as String),
-      startFromBeginning: request['startFromBeginning'] == true,
+      startFromBeginning: media['startFromBeginning'] == true,
     );
+  }
+
+  /// The main window has the sources, see [_serveMedia].
+  Future<SourceSelection?> _select(
+    ResourceRef ref,
+    String name, {
+    SourceEntry? entry,
+    bool startFromBeginning = false,
+    bool Function()? wanted,
+  }) async {
+    final owner = widget.request['analyticsOwner'];
+    final session = widget.request['session'];
+    if (owner is! String || session is! String) {
+      throw const PluginException('unavailable', '');
+    }
+    final String? reply;
+    try {
+      reply = await WindowController.fromWindowId(owner)
+          .invokeMethod<String>('media_open', {
+            'session': session,
+            'instance': ref.instanceId,
+            'id': ref.id,
+            'name': name,
+            'startFromBeginning': startFromBeginning,
+          });
+    } on WindowChannelException catch (error) {
+      throw PluginException(error.code, '');
+    }
+    if (reply == null) return null;
+    final selection = _selection(jsonDecode(reply) as Map<String, dynamic>);
+    if (wanted?.call() == false) {
+      await selection.stream.release();
+      return null;
+    }
+    return selection;
+  }
+
+  Future<void> _start() async {
+    final selection = _selection(widget.request);
     final window = await WindowController.fromCurrentEngine();
     await window.setWindowMethodHandler((call) async {
       if (call.method == 'playback_path') {
         if (_closing) return null;
         final args = Map<String, dynamic>.from(call.arguments as Map);
-        if (args['sourceId'] == selection.ref?.instanceId) {
+        if (_sourceIds.contains(args['sourceId'])) {
           RemoteTransport.selectPath(
             args['sourceId'] as String,
             args['local'] as bool,
@@ -567,6 +730,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
   Widget build(BuildContext context) => PlayerPage(
     key: _player,
     backend: _backend,
+    selectMedia: _select,
     showBack: false,
     onExit: () => unawaited(_close()),
   );

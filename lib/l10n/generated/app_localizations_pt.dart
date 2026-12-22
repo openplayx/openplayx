@@ -8544,4 +8544,27 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Só os controles de reprodução desta página são redefinidos. As legendas e outras configurações não mudam.';
+
+  @override
+  String get plChapters => 'Capítulos';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Capítulo $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Capítulo anterior';
+
+  @override
+  String get plNextChapter => 'Próximo capítulo';
+
+  @override
+  String get plEpisodes => 'Episódios';
+
+  @override
+  String get plPreviousEpisode => 'Episódio anterior';
+
+  @override
+  String get plNextEpisode => 'Próximo episódio';
 }

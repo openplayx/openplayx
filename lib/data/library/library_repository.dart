@@ -861,6 +861,17 @@ class LibraryRepository {
     [jsonEncode(enabledFileSourceIds()), media, media, limit, offset],
   );
 
+  /// The containers [media] was put into; the one of the scraped data first.
+  List<String> parents(String media) => {
+    for (final row in db.select(
+      'SELECT parent_id AS id FROM metadata_relations WHERE child_id=? '
+      'UNION ALL SELECT p.media_id FROM source_media s JOIN source_media p '
+      'ON p.source=s.source AND p.source_key=s.parent_key WHERE s.media_id=?',
+      [media, media],
+    ))
+      row['id'] as String,
+  }.toList();
+
   ResultSet mediaForLocator(String source, String item) =>
       resourceFor(source, item);
 

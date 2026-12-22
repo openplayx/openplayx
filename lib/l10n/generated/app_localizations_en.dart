@@ -8436,4 +8436,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Only the playback controls on this page are reset. Subtitles and other settings stay as they are.';
+
+  @override
+  String get plChapters => 'Chapters';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Chapter $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Previous chapter';
+
+  @override
+  String get plNextChapter => 'Next chapter';
+
+  @override
+  String get plEpisodes => 'Episodes';
+
+  @override
+  String get plPreviousEpisode => 'Previous episode';
+
+  @override
+  String get plNextEpisode => 'Next episode';
 }

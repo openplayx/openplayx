@@ -10,6 +10,9 @@ import 'package:openplayx/capabilities/playback/controllers/playback_tools_contr
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/playback/playback_launcher.dart';
+import 'package:openplayx/core/capabilities/media_chapter.dart';
 import 'package:openplayx/core/capabilities/media_preview_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/platform/window/window_fullscreen.dart';
@@ -509,6 +512,9 @@ abstract class _Harness {
   /// Thumbnails of the media opened next; none by default.
   MediaPreviews? previews;
 
+  /// Chapters of the media opened next.
+  List<MediaChapter> chapters = const [];
+
   SourceSelection nextSelection() {
     final id = ++_media;
     return SourceSelection(
@@ -516,6 +522,7 @@ abstract class _Harness {
       PlayableStream(
         Uri.https('media.example.test', '/$id'),
         previews: previews,
+        chapters: chapters,
       ),
     );
   }
@@ -629,6 +636,9 @@ class PlayerHarness extends _Harness {
     Size? size,
     Widget Function(Widget page)? wrap,
     MediaPreviews? previews,
+    List<MediaChapter> chapters = const [],
+    LibraryService? library,
+    MediaSelector? selectMedia,
   }) async {
     final desktop = interaction == AppInteraction.desktop;
     debugDefaultTargetPlatformOverride =
@@ -650,7 +660,9 @@ class PlayerHarness extends _Harness {
       seekBehavior: seekBehavior,
       reportsFrames: reportsFrames,
     );
-    final harness = PlayerHarness._(tester, log, backend)..previews = previews;
+    final harness = PlayerHarness._(tester, log, backend)
+      ..previews = previews
+      ..chapters = chapters;
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_window, (call) async {
       if (call.method != 'setFullScreen') return false;
@@ -666,6 +678,8 @@ class PlayerHarness extends _Harness {
       onExit: () => harness.exits++,
       onIntent: log.intent,
       now: tester.binding.clock.now,
+      libraryService: library,
+      selectMedia: selectMedia,
     );
     harness._show = (prefs) => tester.pumpWidget(
       AppExperience(

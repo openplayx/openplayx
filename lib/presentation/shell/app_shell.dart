@@ -143,7 +143,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           !SnapshotTour.requested &&
           supportsPlayerWindow &&
           !AppExperience.isTelevision(context)
-      ? PlayerWindows()
+      ? PlayerWindows(select: _launcher.select)
       : null;
   int _destination = 0;
   int _homeRevealRevision = 0;

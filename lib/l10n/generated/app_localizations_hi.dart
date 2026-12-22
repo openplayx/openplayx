@@ -8437,4 +8437,27 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'केवल इस पेज के प्लेबैक नियंत्रण रीसेट होंगे। सबटाइटल और अन्य सेटिंग नहीं बदलेंगी।';
+
+  @override
+  String get plChapters => 'अध्याय';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'अध्याय $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'पिछला अध्याय';
+
+  @override
+  String get plNextChapter => 'अगला अध्याय';
+
+  @override
+  String get plEpisodes => 'एपिसोड';
+
+  @override
+  String get plPreviousEpisode => 'पिछला एपिसोड';
+
+  @override
+  String get plNextEpisode => 'अगला एपिसोड';
 }

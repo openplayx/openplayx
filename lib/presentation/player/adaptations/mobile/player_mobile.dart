@@ -743,6 +743,8 @@ extension _MobilePlayer on PlayerPageState {
       PlayerPanel.sync => _syncContent(),
       PlayerPanel.info => _infoContent(),
       PlayerPanel.help => _helpContent(),
+      PlayerPanel.chapters => _chaptersContent(),
+      PlayerPanel.episodes => _episodesContent(),
       _ => _frameContent(),
     };
     var handleDrag = 0.0;

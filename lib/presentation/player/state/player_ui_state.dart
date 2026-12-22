@@ -15,6 +15,8 @@ enum PlayerPanel {
   sync,
   info,
   help,
+  chapters,
+  episodes,
 }
 
 /// Desktop "设置与效果" side panel tabs.

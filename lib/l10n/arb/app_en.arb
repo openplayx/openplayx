@@ -3846,5 +3846,19 @@
   "plPrefTvDirectHint": "While the controls are hidden, left and right skip and OK pauses or plays. When off, these keys first show the controls.",
   "plPrefTvFastJump": "Fast skip",
   "plPrefTvFastJumpHint": "Each step while left or right is held, and the remote’s rewind and fast-forward keys.",
-  "plPrefResetMessage": "Only the playback controls on this page are reset. Subtitles and other settings stay as they are."
+  "plPrefResetMessage": "Only the playback controls on this page are reset. Subtitles and other settings stay as they are.",
+  "plChapters": "Chapters",
+  "plChapterNumber": "Chapter {number}",
+  "@plChapterNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "plPreviousChapter": "Previous chapter",
+  "plNextChapter": "Next chapter",
+  "plEpisodes": "Episodes",
+  "plPreviousEpisode": "Previous episode",
+  "plNextEpisode": "Next episode"
 }

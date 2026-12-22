@@ -84,6 +84,8 @@ abstract final class AppIcons {
   static const speed = LucideIcons.gauge;
   static const rewindOsd = LucideIcons.rewind;
   static const forwardOsd = LucideIcons.fastForward;
+  static const previousEpisode = LucideIcons.skipBack;
+  static const nextEpisode = LucideIcons.skipForward;
   static const repeat = LucideIcons.repeat;
   static const repeatOne = LucideIcons.repeat1;
   static const aspect = LucideIcons.ratio;

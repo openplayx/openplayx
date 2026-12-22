@@ -2790,5 +2790,12 @@
   "plPrefTvDirectHint": "控制列隱藏時，左右鍵直接倒退或快轉，確認鍵直接暫停或播放。關閉後，按鍵會先顯示控制列。",
   "plPrefTvFastJump": "快速跳轉時長",
   "plPrefTvFastJumpHint": "按住左右鍵時每次跳轉的時長，也用於遙控器上的倒退、快轉專用鍵。",
-  "plPrefResetMessage": "只重設本頁的播放控制，字幕等其他設定不變。"
+  "plPrefResetMessage": "只重設本頁的播放控制，字幕等其他設定不變。",
+  "plChapters": "章節",
+  "plChapterNumber": "第 {number} 章",
+  "plPreviousChapter": "上一章",
+  "plNextChapter": "下一章",
+  "plEpisodes": "選集",
+  "plPreviousEpisode": "上一集",
+  "plNextEpisode": "下一集"
 }

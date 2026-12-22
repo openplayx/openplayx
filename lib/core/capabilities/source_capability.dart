@@ -5,6 +5,7 @@ import '../diagnostics/playback_startup.dart';
 import '../../l10n/l10n.dart';
 
 import 'config_schema.dart';
+import 'media_chapter.dart';
 import 'media_preview_capability.dart';
 
 /// The first implemented slice of the plugin SDK. Only supported capabilities
@@ -134,6 +135,7 @@ class PlayableStream {
     this.progress,
     this.startup,
     this.previews,
+    this.chapters = const [],
   })
     // Public named argument describes the resource lifecycle.
     // ignore: prefer_initializing_formals
@@ -149,6 +151,9 @@ class PlayableStream {
   /// Thumbnails for the timeline, when the source has them. They belong to
   /// this handle and must not be used after its release.
   final MediaPreviews? previews;
+
+  /// As the source lists them, in any order and unchecked.
+  final List<MediaChapter> chapters;
   final Future<void> Function()? _release;
   bool _released = false;
   bool _retried = false;

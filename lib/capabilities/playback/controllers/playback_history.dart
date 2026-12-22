@@ -20,6 +20,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     required this.onSaveFailed,
     required this.onTitle,
     required this.onTracked,
+    this.onRegistered,
     this.currentStream,
     this.seek,
     this.position,
@@ -39,6 +40,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
   /// Tracking started; playback state should be re-evaluated (resume).
   final void Function() onTracked;
 
+  /// The library knows the media now, before its history is read.
+  final void Function()? onRegistered;
+
   /// The stream now playing, which may report progress to its source.
   final PlayableStream? Function()? currentStream;
 
@@ -51,6 +55,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
   Duration get _position => position?.call() ?? backend.value.position;
 
   LibraryService? _library;
+
+  /// The library, once it is open.
+  LibraryService? get library => _library;
   final bool _ownsLibrary;
   Future<LibraryService>? _openingLibrary;
   bool _disposed = false;
@@ -278,6 +285,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
       final id = resource['id'] as String;
       final checkpoint = service.checkpoint(id);
       _session = _session.copyWith(resourceId: id);
+      onRegistered?.call();
       final title = service.metadata.fields(media)['title']?.toString().trim();
       if (!_disposed && title != null && title.isNotEmpty) onTitle(title);
       if (!_retrying &&

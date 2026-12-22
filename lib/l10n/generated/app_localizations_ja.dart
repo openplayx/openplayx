@@ -8041,4 +8041,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get plPrefResetMessage => 'このページの再生操作だけをリセットします。字幕などの設定は変わりません。';
+
+  @override
+  String get plChapters => 'チャプター';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'チャプター $number';
+  }
+
+  @override
+  String get plPreviousChapter => '前のチャプター';
+
+  @override
+  String get plNextChapter => '次のチャプター';
+
+  @override
+  String get plEpisodes => 'エピソード';
+
+  @override
+  String get plPreviousEpisode => '前のエピソード';
+
+  @override
+  String get plNextEpisode => '次のエピソード';
 }

@@ -207,7 +207,7 @@ extension _TvPlayer on PlayerPageState {
         } else {
           _seek.current?.coarsen();
         }
-      } else if (_tvFocusRetry(direction)) {
+      } else if (_tvFocusRetry(direction) || _tvFocusSkip(direction)) {
         // Handled.
       } else if (mode != TvInputMode.scrubbing) {
         FocusManager.instance.primaryFocus?.focusInDirection(direction);
@@ -360,8 +360,13 @@ extension _TvPlayer on PlayerPageState {
         unawaited(_perform(PlayerAction.nextSubtitle));
       case LogicalKeyboardKey.mediaTrackNext ||
           LogicalKeyboardKey.mediaTrackPrevious:
-        // The player has no queue yet.
-        return;
+        unawaited(
+          _perform(
+            key == LogicalKeyboardKey.mediaTrackNext
+                ? PlayerAction.nextEpisode
+                : PlayerAction.previousEpisode,
+          ),
+        );
       default:
         _tvPlayPause(key);
         return;
@@ -423,6 +428,26 @@ extension _TvPlayer on PlayerPageState {
       return false;
     }
     retry.requestFocus();
+    return true;
+  }
+
+  /// Up from the controls reaches the skip prompt above them, down leaves it.
+  /// It never comes to the viewer by itself.
+  bool _tvFocusSkip(TraversalDirection direction) {
+    if (_panel != PlayerPanel.none || _skipFocus.context == null) return false;
+    final focused = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<PlayerSkipPrompt>();
+    if (focused != null) {
+      if (direction != TraversalDirection.down) return false;
+      _tvFocus['play']!.requestFocus();
+      return true;
+    }
+    if (direction != TraversalDirection.up ||
+        _tvFocus['seek']!.hasFocus ||
+        _tvFocus['back']!.hasFocus) {
+      return false;
+    }
+    _skipFocus.requestFocus();
     return true;
   }
 
@@ -514,6 +539,25 @@ extension _TvPlayer on PlayerPageState {
     child: Tooltip(message: label, child: Icon(icon, size: 26)),
   );
 
+  /// Stays focusable while its request is under way, which takes no other.
+  Widget _tvEpisode(
+    String id,
+    String label,
+    IconData icon,
+    QueueEpisode? target,
+    PlayerAction action,
+  ) => _tvControl(
+    id,
+    label,
+    icon,
+    _enabled && target != null
+        ? () {
+            unawaited(_perform(action));
+            _scheduleHide();
+          }
+        : null,
+  );
+
   /// How far the timeline is filled.
   double _tvTimeline(PlayerSnapshot value) {
     final range = _precise?.range;
@@ -528,7 +572,7 @@ extension _TvPlayer on PlayerPageState {
       fit: StackFit.expand,
       children: [
         _videoLayer(),
-        _skipPromptLayer(),
+        if (!_controlsVisible) _skipPromptLayer(),
         ..._statusLayers(),
         if (_controlsVisible) ...[
           const Positioned.fill(
@@ -568,6 +612,11 @@ extension _TvPlayer on PlayerPageState {
                       ],
                     ),
                     const Spacer(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _skipPrompt(),
+                    ),
+                    const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -580,6 +629,14 @@ extension _TvPlayer on PlayerPageState {
                             runSpacing: 12,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              if (!_episodes.isEmpty)
+                                _tvEpisode(
+                                  'previous',
+                                  l.plPreviousEpisode,
+                                  AppIcons.previousEpisode,
+                                  _episodes.previous,
+                                  PlayerAction.previousEpisode,
+                                ),
                               _tvControl(
                                 'rewind',
                                 l.rewind(_prefs.jumpBack.inSeconds),
@@ -622,6 +679,14 @@ extension _TvPlayer on PlayerPageState {
                                       }
                                     : null,
                               ),
+                              if (!_episodes.isEmpty)
+                                _tvEpisode(
+                                  'next',
+                                  l.plNextEpisode,
+                                  AppIcons.nextEpisode,
+                                  _episodes.next,
+                                  PlayerAction.nextEpisode,
+                                ),
                               _tvControl(
                                 'audio',
                                 l.audioTrack,
@@ -687,11 +752,23 @@ extension _TvPlayer on PlayerPageState {
                           // Right is later, as its key is.
                           Directionality(
                             textDirection: TextDirection.ltr,
-                            child: LinearProgressIndicator(
-                              minHeight: focused ? 8 : 4,
-                              value: _tvTimeline(value),
-                              color: Colors.white,
-                              backgroundColor: Colors.white24,
+                            child: Stack(
+                              children: [
+                                LinearProgressIndicator(
+                                  minHeight: focused ? 8 : 4,
+                                  value: _tvTimeline(value),
+                                  color: Colors.white,
+                                  backgroundColor: Colors.white24,
+                                ),
+                                if (_marks(value).chapters case final ticks
+                                    when ticks.isNotEmpty)
+                                  Positioned.fill(
+                                    child: ChapterTicks(
+                                      ticks,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 12),

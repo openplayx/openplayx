@@ -14,6 +14,10 @@ enum PlayerAction {
   jumpForwardMedium,
   jumpBackLong,
   jumpForwardLong,
+  previousChapter,
+  nextChapter,
+  previousEpisode,
+  nextEpisode,
   faster,
   slower,
   fasterFine,
@@ -57,6 +61,10 @@ bool isTogglePlayerAction(PlayerAction action) => switch (action) {
   PlayerAction.openFile ||
   PlayerAction.jumpToTime ||
   PlayerAction.preciseSeek ||
+  PlayerAction.previousChapter ||
+  PlayerAction.nextChapter ||
+  PlayerAction.previousEpisode ||
+  PlayerAction.nextEpisode ||
   PlayerAction.shortcutHelp ||
   PlayerAction.cycleAspectRatio ||
   PlayerAction.cycleFitMode ||

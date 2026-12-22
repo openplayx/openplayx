@@ -17,12 +17,20 @@ class PlayerSkipPrompt extends StatefulWidget {
     required this.enabled,
     required this.seek,
     this.store,
+    this.focusNode,
+    this.onFocusLost,
   });
   final PlayerBackend backend;
   final ResourceRef? ref;
   final bool enabled;
   final Future<void> Function(Duration) seek;
   final SkipSegmentStore? store;
+
+  /// Of the button that skips. The prompt never requests it.
+  final FocusNode? focusNode;
+
+  /// The prompt went away while one of its buttons had the focus.
+  final VoidCallback? onFocusLost;
   @override
   State<PlayerSkipPrompt> createState() => _PlayerSkipPromptState();
 }
@@ -32,6 +40,7 @@ class _PlayerSkipPromptState extends State<PlayerSkipPrompt> {
   StreamSubscription<ResourceRef>? _subscription;
   int _generation = 0;
   String? _dismissed;
+  bool _focused = false;
   SkipSegmentStore? get _service {
     if (widget.store != null) return widget.store;
     final media = MediaProcessingService.current;
@@ -83,58 +92,75 @@ class _PlayerSkipPromptState extends State<PlayerSkipPrompt> {
     super.dispose();
   }
 
+  Widget _nothing() {
+    if (_focused) {
+      _focused = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFocusLost?.call();
+      });
+    }
+    return const SizedBox.shrink();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.backend,
     builder: (context, _) {
-      if (!widget.enabled) return const SizedBox.shrink();
-      final position = widget.backend.value.position.inMilliseconds;
-      final segment = _segments
-          .where(
-            (s) =>
-                s.kind != _dismissed &&
-                position >= s.startMs &&
-                position < s.endMs &&
-                s.endMs <= widget.backend.value.duration.inMilliseconds,
-          )
-          .firstOrNull;
-      if (segment == null) return const SizedBox.shrink();
+      if (!widget.enabled) return _nothing();
+      final value = widget.backend.value;
+      final position = value.position.inMilliseconds;
+      final segment = activeSkipSegment(
+        _segments,
+        position: value.position,
+        duration: value.duration,
+        dismissed: _dismissed,
+      );
+      if (segment == null) return _nothing();
       final l = AppLocalizations.of(context);
-      return Material(
-        color: Colors.black87,
-        borderRadius: BorderRadius.circular(8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton(
-              onPressed: () =>
-                  widget.seek(Duration(milliseconds: segment.endMs)),
-              child: Text(segment.kind == 'intro' ? l.skipIntro : l.skipOutro),
-            ),
-            PopupMenuButton<String>(
-              tooltip: l.skipAdjust,
-              onSelected: (action) async {
-                if (action == 'dismiss') {
-                  setState(() => _dismissed = segment.kind);
-                  return;
-                }
-                final ref = widget.ref;
-                if (ref == null) return;
-                final start = action == 'start' ? position : segment.startMs;
-                final end = action == 'end' ? position : segment.endMs;
-                if (end <= start) return;
-                await _service?.correct(
-                  ref,
-                  SkipSegment(segment.kind, start, end, 1),
-                );
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'start', child: Text(l.skipStartHere)),
-                PopupMenuItem(value: 'end', child: Text(l.skipEndHere)),
-                PopupMenuItem(value: 'dismiss', child: Text(l.skipDismiss)),
-              ],
-            ),
-          ],
+      return Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: (focused) => _focused = focused,
+        child: Material(
+          color: Colors.black87,
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                focusNode: widget.focusNode,
+                onPressed: () =>
+                    widget.seek(Duration(milliseconds: segment.endMs)),
+                child: Text(
+                  segment.kind == 'intro' ? l.skipIntro : l.skipOutro,
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: l.skipAdjust,
+                onSelected: (action) async {
+                  if (action == 'dismiss') {
+                    setState(() => _dismissed = segment.kind);
+                    return;
+                  }
+                  final ref = widget.ref;
+                  if (ref == null) return;
+                  final start = action == 'start' ? position : segment.startMs;
+                  final end = action == 'end' ? position : segment.endMs;
+                  if (end <= start) return;
+                  await _service?.correct(
+                    ref,
+                    SkipSegment(segment.kind, start, end, 1),
+                  );
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'start', child: Text(l.skipStartHere)),
+                  PopupMenuItem(value: 'end', child: Text(l.skipEndHere)),
+                  PopupMenuItem(value: 'dismiss', child: Text(l.skipDismiss)),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     },

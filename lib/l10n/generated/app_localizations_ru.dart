@@ -8582,4 +8582,27 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Сбрасываются только настройки управления воспроизведением на этой странице. Субтитры и другие настройки не изменятся.';
+
+  @override
+  String get plChapters => 'Главы';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Глава $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Предыдущая глава';
+
+  @override
+  String get plNextChapter => 'Следующая глава';
+
+  @override
+  String get plEpisodes => 'Серии';
+
+  @override
+  String get plPreviousEpisode => 'Предыдущая серия';
+
+  @override
+  String get plNextEpisode => 'Следующая серия';
 }

@@ -8389,4 +8389,27 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'تُعاد ضبط عناصر التحكم في التشغيل في هذه الصفحة فقط. لا تتغير الترجمة ولا الإعدادات الأخرى.';
+
+  @override
+  String get plChapters => 'الفصول';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'الفصل $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'الفصل السابق';
+
+  @override
+  String get plNextChapter => 'الفصل التالي';
+
+  @override
+  String get plEpisodes => 'الحلقات';
+
+  @override
+  String get plPreviousEpisode => 'الحلقة السابقة';
+
+  @override
+  String get plNextEpisode => 'الحلقة التالية';
 }

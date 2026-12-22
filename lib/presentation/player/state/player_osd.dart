@@ -77,6 +77,7 @@ class SeekOsd extends PlayerOsdState {
     this.moved,
     this.forward = true,
     this.touch = false,
+    this.label,
   }) : super(OsdKind.seek);
 
   final Duration target;
@@ -92,8 +93,17 @@ class SeekOsd extends PlayerOsdState {
   /// The burst comes from a touch gesture.
   final bool touch;
 
-  SeekOsd _at(OsdSeekPhase phase) =>
-      SeekOsd(target, phase, moved: moved, forward: forward, touch: touch);
+  /// Names what begins at the target, such as a chapter.
+  final String? label;
+
+  SeekOsd _at(OsdSeekPhase phase) => SeekOsd(
+    target,
+    phase,
+    moved: moved,
+    forward: forward,
+    touch: touch,
+    label: label,
+  );
 }
 
 /// Owns the only message of a player and its timers.
@@ -202,8 +212,8 @@ class PlayerOsdController extends ChangeNotifier {
   }
 
   /// An absolute seek to [target] is about to be submitted.
-  void seek(Duration target) {
-    _start(SeekOsd(target, OsdSeekPhase.waiting));
+  void seek(Duration target, {String? label}) {
+    _start(SeekOsd(target, OsdSeekPhase.waiting, label: label));
     notifyListeners();
   }
 

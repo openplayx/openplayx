@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import '../remote_access/remote_transport.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/media_preview_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import 'file_sources.dart';
@@ -618,6 +619,36 @@ class JellyfinPlugin
   /// Thumbnails narrower than this look coarse.
   static const _previewWidth = 240;
 
+  /// The chapters in the answer about [item]. They are those of the item
+  /// itself, so they say nothing about a version from another file.
+  static List<MediaChapter> _chapters(
+    Map<String, dynamic> item,
+    String sourceId,
+  ) {
+    // Emby may name the item's own version `mediasource_<id>`.
+    String plain(Object? id) => '$id'
+        .toLowerCase()
+        .replaceFirst('mediasource_', '')
+        .replaceAll('-', '');
+    final chapters = item['Chapters'], sources = item['MediaSources'];
+    if (chapters is! List ||
+        sources is List &&
+            sources.length > 1 &&
+            plain(item['Id']) != plain(sourceId)) {
+      return const [];
+    }
+    return [
+      for (final chapter in chapters.take(MediaChapter.maxCount))
+        if (chapter case {'StartPositionTicks': final int ticks})
+          // Emby also marks where intros and credits are.
+          if ((chapter['MarkerType'] ?? 'Chapter') == 'Chapter')
+            MediaChapter(
+              Duration(microseconds: ticks ~/ 10),
+              chapter['Name'] is String ? chapter['Name'] as String : null,
+            ),
+    ];
+  }
+
   /// The Trickplay sheets that the server generated for one version of
   /// [item], null without them: they are optional, and new in Jellyfin 10.9.
   /// `GET Users/{user}/Items/{id}` lists them by version and width.
@@ -697,6 +728,7 @@ class JellyfinPlugin
     String sourceId, {
     bool fallback = false,
     MediaPreviews? previews,
+    List<MediaChapter> chapters = const [],
   }) async {
     final info = await http.request(
       'Items/$id/PlaybackInfo',
@@ -831,10 +863,17 @@ class JellyfinPlugin
         opened.uri,
         playbackMethod: method,
         fallback: !fallback && method == 'DirectPlay'
-            ? () => _playback(id, sourceId, fallback: true, previews: previews)
+            ? () => _playback(
+                id,
+                sourceId,
+                fallback: true,
+                previews: previews,
+                chapters: chapters,
+              )
             : null,
         progress: progress,
         previews: previews,
+        chapters: chapters,
         release: () async {
           try {
             await opened.release();
@@ -980,12 +1019,22 @@ class JellyfinPlugin
     }
     if (config.kind == SourceKind.jellyfin && item['MediaType'] == 'Video') {
       final sourceId = selected['Id'] as String;
-      return _playback(id, sourceId, previews: _previews(item, sourceId));
+      return _playback(
+        id,
+        sourceId,
+        previews: _previews(item, sourceId),
+        chapters: _chapters(item, sourceId),
+      );
     }
-    return http.stream(
+    final stream = await http.stream(
       '${item['MediaType'] == 'Audio' ? 'Audio' : 'Videos'}/$id/stream',
       query: {'Static': 'true', 'MediaSourceId': selected['Id'] as String},
       filename: 'media.${selected['Container'] ?? item['Container'] ?? 'bin'}',
+    );
+    return PlayableStream(
+      stream.uri,
+      chapters: _chapters(item, '${selected['Id']}'),
+      release: stream.release,
     );
   }
 

@@ -8598,4 +8598,27 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get plPrefResetMessage =>
       'Seules les commandes de lecture de cette page sont réinitialisées. Les sous-titres et les autres réglages ne changent pas.';
+
+  @override
+  String get plChapters => 'Chapitres';
+
+  @override
+  String plChapterNumber(int number) {
+    return 'Chapitre $number';
+  }
+
+  @override
+  String get plPreviousChapter => 'Chapitre précédent';
+
+  @override
+  String get plNextChapter => 'Chapitre suivant';
+
+  @override
+  String get plEpisodes => 'Épisodes';
+
+  @override
+  String get plPreviousEpisode => 'Épisode précédent';
+
+  @override
+  String get plNextEpisode => 'Épisode suivant';
 }

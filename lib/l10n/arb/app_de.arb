@@ -2465,5 +2465,12 @@
   "plPrefTvDirectHint": "Bei ausgeblendeter Steuerung springen Links und Rechts, OK pausiert oder spielt ab. Wenn aus, blenden diese Tasten zuerst die Steuerung ein.",
   "plPrefTvFastJump": "Schneller Sprung",
   "plPrefTvFastJumpHint": "Jeder Schritt bei gedrückter Links- oder Rechtstaste sowie die Spultasten der Fernbedienung.",
-  "plPrefResetMessage": "Nur die Wiedergabesteuerung auf dieser Seite wird zurückgesetzt. Untertitel und andere Einstellungen bleiben unverändert."
+  "plPrefResetMessage": "Nur die Wiedergabesteuerung auf dieser Seite wird zurückgesetzt. Untertitel und andere Einstellungen bleiben unverändert.",
+  "plChapters": "Kapitel",
+  "plChapterNumber": "Kapitel {number}",
+  "plPreviousChapter": "Vorheriges Kapitel",
+  "plNextChapter": "Nächstes Kapitel",
+  "plEpisodes": "Folgen",
+  "plPreviousEpisode": "Vorherige Folge",
+  "plNextEpisode": "Nächste Folge"
 }

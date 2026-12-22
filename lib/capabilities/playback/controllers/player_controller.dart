@@ -6,6 +6,7 @@ import '../../../data/analytics/analytics_service.dart';
 import '../../../data/analytics/playback_analytics.dart';
 import '../../../data/analytics/playback_startup_reporting.dart';
 import '../../../core/diagnostics/playback_startup.dart';
+import '../adapters/file_chapters.dart';
 import '../adapters/player_engines.dart';
 import '../adapters/video_decoding.dart';
 import '../../display/screen_awake.dart';
@@ -16,6 +17,7 @@ import 'package:openplayx_playback/playback.dart';
 import '../../../data/diagnostics/diagnostics_bootstrap.dart';
 import '../playback_launcher.dart';
 import '../smart_playlist.dart';
+import '../../../core/capabilities/media_chapter.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/files/local_media_picker.dart';
 import '../../../data/remote_access/remote_transport.dart';
@@ -24,6 +26,8 @@ import '../../sources/source_manager.dart';
 import '../../library/library_service.dart';
 import '../../speech/recognized_subtitles.dart';
 import '../../speech/subtitle_generation_service.dart';
+import '../models/chapter_list.dart';
+import '../models/episode_queue.dart';
 import '../models/playback_intent.dart';
 import '../models/player_state.dart';
 import 'audio_track_controller.dart';
@@ -63,6 +67,7 @@ class PlayerController extends ChangeNotifier {
       library: library,
       onSaveFailed: onSaveFailed,
       onTitle: onTitle,
+      onRegistered: refreshEpisodes,
       currentStream: () => _stream,
       seek: (target) => tools.seekToResume(target),
       position: () => tools.confirmedPosition,
@@ -140,6 +145,72 @@ class PlayerController extends ChangeNotifier {
 
   /// Thumbnails of the current stream; they never touch the [backend].
   late final MediaPreviewController previews;
+
+  /// As the source or the file lists them.
+  List<MediaChapter> _rawChapters = const [];
+  bool _askedFile = false;
+  ({List<MediaChapter> raw, Duration duration, ChapterList list})? _chapters;
+
+  /// Chapters of the current media, checked against its duration.
+  ChapterList get chapters {
+    final raw = _rawChapters, duration = backend.value.duration;
+    final last = _chapters;
+    if (last != null && last.raw == raw && last.duration == duration) {
+      return last.list;
+    }
+    final list = ChapterList(raw, duration);
+    _chapters = (raw: raw, duration: duration, list: list);
+    return list;
+  }
+
+  void _openChapters(List<MediaChapter> chapters) {
+    _rawChapters = chapters;
+    _askedFile = false;
+  }
+
+  /// Asks the engine once per opened media, when the source knew none.
+  void _readFileChapters(PlayerSnapshot snapshot) {
+    if (_askedFile ||
+        _rawChapters.isNotEmpty ||
+        snapshot.duration <= Duration.zero ||
+        snapshot.status != PlaybackStatus.playing &&
+            snapshot.status != PlaybackStatus.paused) {
+      return;
+    }
+    _askedFile = true;
+    final epoch = _mediaEpoch, before = _rawChapters;
+    unawaited(
+      readFileChapters(backend).then((chapters) {
+        if (_disposed ||
+            epoch != _mediaEpoch ||
+            !identical(before, _rawChapters) ||
+            chapters.isEmpty) {
+          return;
+        }
+        _rawChapters = chapters;
+        notifyListeners();
+      }),
+    );
+  }
+
+  EpisodeQueue _episodes = EpisodeQueue.empty;
+
+  /// The episodes around the current media; empty when it has none.
+  EpisodeQueue get episodes => _episodes;
+
+  /// Reads them again, as the library may have changed. Does nothing before
+  /// the library is open: it calls this once it knows the media.
+  void refreshEpisodes() {
+    final library = history.library, ref = history.session.ref;
+    if (_disposed || library == null || ref == null) return;
+    try {
+      _episodes = EpisodeQueue.load(library, ref);
+    } catch (_) {
+      // Playback goes on without them.
+      _episodes = EpisodeQueue.empty;
+    }
+    notifyListeners();
+  }
 
   PlayerState _state = const PlayerState();
   PlayerState get state => _state;
@@ -521,6 +592,7 @@ class PlayerController extends ChangeNotifier {
     subtitles.reset();
     info.reset();
     previews.open(null);
+    _openChapters(const []);
   }
 
   /// Switches to a new media named [name]: saves and forgets the previous
@@ -555,6 +627,7 @@ class PlayerController extends ChangeNotifier {
   Future<void> openLocal(LocalMedia media) async {
     _analytics.startup?.context({'source_type': 'local', 'route': 'local'});
     _recordLifecycle('open_started', data: {'source': 'local_picker'});
+    _episodes = EpisodeQueue.empty;
     if (media.uri.isScheme('file') &&
         media.uri.path.toLowerCase().endsWith('.xsp')) {
       final epoch = _mediaEpoch;
@@ -613,6 +686,8 @@ class PlayerController extends ChangeNotifier {
     final previous = _stream;
     _stream = selection.stream;
     previews.open(selection.stream.previews);
+    _openChapters(selection.stream.chapters);
+    _episodes = _episodes.moveTo(selection.ref);
     await command(() async {
       try {
         await _openBackend(selection.stream.uri);
@@ -677,6 +752,7 @@ class PlayerController extends ChangeNotifier {
     _analytics.finish();
     tools.cancelSleep();
     _resetFeatures();
+    _episodes = EpisodeQueue.empty;
     _set(_state.copyWith(name: () => null, error: () => null));
   }
 
@@ -685,6 +761,7 @@ class PlayerController extends ChangeNotifier {
     final stream = _stream;
     _stream = null;
     previews.open(null);
+    _openChapters(const []);
     await stream?.release();
   }
 
@@ -694,6 +771,7 @@ class PlayerController extends ChangeNotifier {
     _syncScreenAwake();
     final snapshot = backend.value;
     tools.trackPosition(snapshot);
+    _readFileChapters(snapshot);
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
         stream?.canRetry == true &&
@@ -785,6 +863,7 @@ class PlayerController extends ChangeNotifier {
       }
       _stream = next;
       previews.open(next.previews);
+      _openChapters(next.chapters);
       await _openBackend(next.uri);
       if (backend.value.status == PlaybackStatus.error) {
         _analytics.startup?.finish('failed');

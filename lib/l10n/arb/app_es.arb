@@ -2465,5 +2465,12 @@
   "plPrefTvDirectHint": "Con los controles ocultos, izquierda y derecha saltan y OK pausa o reproduce. Si se desactiva, estas teclas muestran primero los controles.",
   "plPrefTvFastJump": "Salto rápido",
   "plPrefTvFastJumpHint": "Cada paso al mantener pulsada izquierda o derecha, y las teclas de retroceso y avance rápido del mando.",
-  "plPrefResetMessage": "Solo se restablecen los controles de reproducción de esta página. Los subtítulos y otros ajustes no cambian."
+  "plPrefResetMessage": "Solo se restablecen los controles de reproducción de esta página. Los subtítulos y otros ajustes no cambian.",
+  "plChapters": "Capítulos",
+  "plChapterNumber": "Capítulo {number}",
+  "plPreviousChapter": "Capítulo anterior",
+  "plNextChapter": "Capítulo siguiente",
+  "plEpisodes": "Episodios",
+  "plPreviousEpisode": "Episodio anterior",
+  "plNextEpisode": "Episodio siguiente"
 }

@@ -2465,5 +2465,12 @@
   "plPrefTvDirectHint": "コントロールが隠れているとき、左右ボタンで早戻し・早送り、決定ボタンで一時停止・再生します。オフにすると、最初にコントロールを表示します。",
   "plPrefTvFastJump": "高速スキップの長さ",
   "plPrefTvFastJumpHint": "左右ボタンを押し続けたときの1回分の長さです。リモコンの早戻し・早送りボタンにも使います。",
-  "plPrefResetMessage": "このページの再生操作だけをリセットします。字幕などの設定は変わりません。"
+  "plPrefResetMessage": "このページの再生操作だけをリセットします。字幕などの設定は変わりません。",
+  "plChapters": "チャプター",
+  "plChapterNumber": "チャプター {number}",
+  "plPreviousChapter": "前のチャプター",
+  "plNextChapter": "次のチャプター",
+  "plEpisodes": "エピソード",
+  "plPreviousEpisode": "前のエピソード",
+  "plNextEpisode": "次のエピソード"
 }

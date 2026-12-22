@@ -654,5 +654,75 @@ void main() {
       expect(_focused(), startsWith('tv-player-'));
       await _end(h);
     });
+
+    testWidgets('up from the controls reaches it, down leaves it', (
+      tester,
+    ) async {
+      final h = await prompted(tester);
+      expect(_focused(), 'tv-player-play');
+      for (final control in ['play', 'rewind', 'more']) {
+        await h.focusTv(control);
+        await _press(h, _up);
+        expect(skipNode(tester).hasFocus, isTrue, reason: control);
+        await _press(h, _down);
+        expect(_focused(), 'tv-player-play', reason: control);
+      }
+      // The timeline is below the controls.
+      await h.focusTv('seek');
+      await _press(h, _up);
+      expect(skipNode(tester).hasFocus, isFalse);
+      expect(_focused(), startsWith('tv-player-'));
+      expect(h.backend.seeks, isEmpty);
+      // Above the controls, not among them.
+      expect(
+        tester.getRect(_skip).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(const ValueKey('tv-player-play'))).top,
+        ),
+      );
+      await _end(h);
+    });
+
+    testWidgets('it is reached from the bare video too', (tester) async {
+      final h = await prompted(tester);
+      await _press(h, _back);
+      expect(h.page.tvInputMode, TvInputMode.viewing);
+      expect(_skip, findsOneWidget);
+      await _press(h, _up);
+      expect(_focused(), 'tv-player-play');
+      await _press(h, _up);
+      expect(skipNode(tester).hasFocus, isTrue);
+      await _press(h, _ok);
+      expect(h.backend.seeks, [const Duration(seconds: 200)]);
+      await _end(h);
+    });
+
+    testWidgets('after skipping the controls or the player have the focus', (
+      tester,
+    ) async {
+      final h = await prompted(tester);
+      await _press(h, _up);
+      await _press(h, _ok);
+      expect(_skip, findsNothing);
+      expect(_focused(), 'tv-player-play');
+      await _press(h, _ok);
+      expect(h.log.intents(PlaybackIntentKind.playToggle), hasLength(1));
+      await _press(h, _ok);
+
+      // The same once the controls are gone.
+      h.backend.report(position: const Duration(seconds: 120));
+      await tester.pump();
+      await _press(h, _up);
+      expect(skipNode(tester).hasFocus, isTrue);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump();
+      expect(h.page.controlsVisibility.value, isFalse);
+      expect(skipNode(tester).hasFocus, isTrue);
+      await _press(h, _ok);
+      expect(_skip, findsNothing);
+      expect(h.page.tvInputMode, TvInputMode.viewing);
+      expect(_focus.debugLabel, 'player-keyboard');
+      await _end(h);
+    });
   });
 }

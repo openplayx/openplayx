@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import '../settings/app_theme_controller.dart';
 import '../settings/diagnostics_page.dart';
 import '../../capabilities/diagnostics/system_health.dart';
+import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/source_capability.dart' show ResourceRef;
 import '../../capabilities/playback/adapters/player_assistant.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
@@ -23,6 +24,8 @@ import '../../platform/input/tvos_remote_input.dart';
 import '../../platform/orientation/player_orientation_session.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
+import '../../capabilities/playback/models/chapter_list.dart';
+import '../../capabilities/playback/models/episode_queue.dart';
 import '../../capabilities/playback/models/subtitle_language.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
 import '../../capabilities/playback/models/playback_intent.dart';
@@ -77,6 +80,7 @@ part 'player_actions.dart';
 part 'widgets/player_chrome.dart';
 part 'adaptations/desktop/player_desktop.dart';
 part 'adaptations/mobile/player_mobile.dart';
+part 'player_navigation.dart';
 part 'player_panels.dart';
 part 'player_alignment.dart';
 part 'adaptations/tv/player_tv.dart';
@@ -105,6 +109,7 @@ class PlayerPage extends StatefulWidget {
     this.onAssistantPressed,
     this.onPictureInPicture,
     this.onIntent,
+    this.selectMedia,
     this.now = DateTime.now,
   });
   final VoidCallback? onExit;
@@ -142,6 +147,9 @@ class PlayerPage extends StatefulWidget {
 
   /// Observes interactions (tests, diagnostics); unset by default.
   final PlaybackIntentObserver? onIntent;
+
+  /// Opens other media for this player; by default through [sourceManager].
+  final MediaSelector? selectMedia;
 
   /// Clock of the seek, sleep and multi-touch deadlines; tests pass a
   /// virtual one.
@@ -518,9 +526,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     for (final key in [
       'back',
       'seek',
+      'previous',
       'play',
       'rewind',
       'forward',
+      'next',
       'audio',
       'subtitles',
       'speed',
@@ -529,6 +539,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     ])
       key: FocusNode(debugLabel: 'tv-player-$key'),
   };
+  final _skipKey = GlobalKey();
+  final _skipFocus = FocusNode(debugLabel: 'player-skip');
   final _tvPanelScope = FocusScopeNode(
     debugLabel: 'tv-player-panel',
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
@@ -578,6 +590,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   final _audioButtonKey = GlobalKey();
   final _subtitlesButtonKey = GlobalKey();
   final _speedButtonKey = GlobalKey();
+  final _chaptersButtonKey = GlobalKey();
+  final _episodesButtonKey = GlobalKey();
   bool _fullscreen = false;
   bool _statsOverlay = false;
   bool _advancedTools = false;
@@ -733,14 +747,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   /// Every absolute seek of the user; shows the target until it is reached.
-  Future<void> _seekAbsolute(Duration target) {
+  /// [label] names what begins there.
+  Future<void> _seekAbsolute(Duration target, {String? label}) {
     // Another way to seek, such as a skip prompt, replaces it.
     _precise?.cancel();
     if (_seekable && _osdAllowed) {
       final end = _backend.value.duration;
       if (target > end) target = end;
       if (target.isNegative) target = Duration.zero;
-      _osd.seek(target);
+      _osd.seek(target, label: label);
     }
     return _tools.seekAbsolute(target);
   }
@@ -1007,10 +1022,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (!retry.hasFocus || _canRetrySeek) return;
     // The focused button goes away: keep the remote and keys working.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.active || _canRetrySeek) return;
-      final play = _tvFocus['play']!;
-      (_television && play.context != null ? play : _playerFocus)
-          .requestFocus();
+      if (!_canRetrySeek) _focusReturns();
     });
   }
 
@@ -1532,6 +1544,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void>? _openingMedia;
   Future<void> Function(Duration?)? _retryMedia;
   ResourceRef? _diagnosticResource;
+
+  late final MediaSelector _selectMedia =
+      widget.selectMedia ?? PlaybackLauncher(_sources).select;
+
+  /// The request for another episode that is under way.
+  Object? _switching;
   bool _snapshotRetry = false;
   bool _snapshotHints = false;
 
@@ -1690,7 +1708,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _retryMedia = ref == null
         ? null
         : (position) async {
-            final replacement = await PlaybackLauncher(_sources).select(
+            final replacement = await _selectMedia(
               ref,
               name,
               entry: entry,
@@ -1787,6 +1805,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _playerFocus.dispose();
     _contextMenu.dispose();
+    _skipFocus.dispose();
     _tvPanelScope.dispose();
     _tvErrorScope.dispose();
     for (final node in _tvFocus.values) {
@@ -1977,6 +1996,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }.contains(_panel)) {
       unawaited(_loadTracks());
     }
+    if (_panel == PlayerPanel.episodes) _player.refreshEpisodes();
     if (_panel == PlayerPanel.info ||
         (_panel == PlayerPanel.settings && _settingsTab == SettingsTab.info)) {
       unawaited(_loadInfo());
@@ -2163,6 +2183,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       origin: precise != null && inside(precise.origin)
           ? f(precise.origin)
           : null,
+      chapters: [
+        for (final chapter in _chapters.items)
+          if (chapter.start > start && inside(chapter.start)) f(chapter.start),
+      ],
     );
   }
 
@@ -2193,6 +2217,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       marks: _marks(value),
       timeLabel: time,
       hoverLabel: _mobileDisplay ? null : time,
+      hoverChapter: _mobileDisplay || _chapters.isEmpty ? null : _chapterAt,
       onHover: _mobileDisplay
           ? null
           : (time) {
@@ -2558,13 +2583,30 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Widget _skipPromptLayer() => Positioned(
     right: 24 + _insets.right,
     bottom: 112 + _insets.bottom,
-    child: PlayerSkipPrompt(
-      backend: _backend,
-      ref: _history.session.ref,
-      enabled: !_locked && _player.canControlMedia,
-      seek: _seekAbsolute,
-    ),
+    child: _skipPrompt(),
   );
+
+  /// Keeps its state where the TV controls move it.
+  Widget _skipPrompt() => PlayerSkipPrompt(
+    key: _skipKey,
+    backend: _backend,
+    ref: _history.session.ref,
+    enabled: !_locked && _player.canControlMedia,
+    seek: _seekAbsolute,
+    focusNode: _skipFocus,
+    onFocusLost: _focusReturns,
+  );
+
+  /// The focused button above the video went away: keeps the remote and the
+  /// keys working.
+  void _focusReturns() {
+    if (!mounted || !widget.active) return;
+    final play = _tvFocus['play']!;
+    (_television && play.context != null && play.canRequestFocus
+            ? play
+            : _playerFocus)
+        .requestFocus();
+  }
 
   /// The one message shown now: a held speed, then the seek preview, then
   /// what [_osd] holds.
@@ -2586,7 +2628,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         formatTime(seek.target),
         icon: moved.isNegative ? AppIcons.rewindOsd : AppIcons.forwardOsd,
         detail: !seek.atOrigin
-            ? '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}'
+            ? [
+                '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}',
+                ?_chapterAt(seek.target),
+              ].join(' · ')
             : _precise == null
             ? l.plSeekReleaseToCancel
             : l.plSeekOrigin,
@@ -2633,7 +2678,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       OsdSeekPhase.timedOut => l.plSeekTimedOut,
       _ => null,
     };
-    final text = phase.isFailure ? state! : jump ?? time;
+    final text = phase.isFailure ? state! : jump ?? osd.label ?? time;
     return PlayerOsd(
       key: const Key('player-osd'),
       icon: phase.isFailure
@@ -2660,8 +2705,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       large: _television,
       announce: _osd.settled,
       semanticLabel: phase == OsdSeekPhase.confirmed
-          ? l.plSeekDone(time)
-          : [?state, if (state == null) ?jump, time].join(' '),
+          ? l.plSeekDone([?osd.label, time].join(' '))
+          : [?state, if (state == null) ?jump ?? osd.label, time].join(' '),
       action: !phase.isFailure
           ? null
           : _television

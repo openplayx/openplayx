@@ -1099,6 +1099,7 @@ class SourceManager {
       startup: stream.startup ?? PlaybackStartup.current,
       playbackMethod: stream.playbackMethod,
       previews: stream.previews,
+      chapters: stream.chapters,
       // Decoding fallback on a direct source may open a compatible version.
       // Do not start a second metered session for a remote source.
       fallback: fallback == null || config.remote != null || config.remoteAccess != null

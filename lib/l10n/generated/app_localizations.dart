@@ -14916,6 +14916,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only the playback controls on this page are reset. Subtitles and other settings stay as they are.'**
   String get plPrefResetMessage;
+
+  /// No description provided for @plChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters'**
+  String get plChapters;
+
+  /// No description provided for @plChapterNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number}'**
+  String plChapterNumber(int number);
+
+  /// No description provided for @plPreviousChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous chapter'**
+  String get plPreviousChapter;
+
+  /// No description provided for @plNextChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Next chapter'**
+  String get plNextChapter;
+
+  /// No description provided for @plEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get plEpisodes;
+
+  /// No description provided for @plPreviousEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous episode'**
+  String get plPreviousEpisode;
+
+  /// No description provided for @plNextEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode'**
+  String get plNextEpisode;
 }
 
 class _AppLocalizationsDelegate

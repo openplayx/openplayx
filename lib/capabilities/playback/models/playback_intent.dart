@@ -10,6 +10,14 @@ enum PlaybackIntentKind {
 
   /// A target was submitted to the player.
   seek,
+
+  /// The start of a chapter was chosen; its [seek] follows.
+  chapterJump,
+
+  /// Another episode was asked for. Never the result of a seek.
+  previousEpisode,
+  nextEpisode,
+  selectEpisode,
   playToggle,
   speed,
   boostStart,

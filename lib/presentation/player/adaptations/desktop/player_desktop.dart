@@ -689,6 +689,35 @@ extension _DesktopPlayer on PlayerPageState {
                 children: [
                   Expanded(child: _playbackHeading(fontSize: wide ? 26 : 20)),
                   const SizedBox(width: 12),
+                  // Narrow windows have them in the menu.
+                  if (box.maxWidth >= 560) ...[
+                    if (!_episodes.isEmpty)
+                      KeyedSubtree(
+                        key: _episodesButtonKey,
+                        child: PlayerIconButton(
+                          key: const Key('player-episodes'),
+                          tooltip: l.plEpisodes,
+                          icon: AppIcons.playlist,
+                          active: _panel == PlayerPanel.episodes,
+                          onPressed: _enabled
+                              ? () => _openPanel(PlayerPanel.episodes)
+                              : null,
+                        ),
+                      ),
+                    if (!_chapters.isEmpty)
+                      KeyedSubtree(
+                        key: _chaptersButtonKey,
+                        child: PlayerIconButton(
+                          key: const Key('player-chapters'),
+                          tooltip: l.plChapters,
+                          icon: AppIcons.chapters,
+                          active: _panel == PlayerPanel.chapters,
+                          onPressed: _enabled
+                              ? () => _openPanel(PlayerPanel.chapters)
+                              : null,
+                        ),
+                      ),
+                  ],
                   _desktopVolume(value),
                   PlayerIconButton(
                     key: _audioButtonKey,
@@ -844,7 +873,9 @@ extension _DesktopPlayer on PlayerPageState {
       PlayerPanel.subtitles ||
       PlayerPanel.frame ||
       PlayerPanel.sync ||
-      PlayerPanel.info => SizedBox(
+      PlayerPanel.info ||
+      PlayerPanel.chapters ||
+      PlayerPanel.episodes => SizedBox(
         width: fit(380),
         child: _sharedPanelContent(),
       ),
@@ -877,13 +908,18 @@ extension _DesktopPlayer on PlayerPageState {
       PlayerPanel.audio => _audioButtonKey,
       PlayerPanel.subtitles => _subtitlesButtonKey,
       PlayerPanel.speed => _speedButtonKey,
+      PlayerPanel.chapters => _chaptersButtonKey,
+      PlayerPanel.episodes => _episodesButtonKey,
       _ => null,
     };
     final box = anchorKey?.currentContext?.findRenderObject() as RenderBox?;
     final width =
         switch (_panel) {
           PlayerPanel.tracks => fit(520),
-          PlayerPanel.audio || PlayerPanel.subtitles => fit(380),
+          PlayerPanel.audio ||
+          PlayerPanel.subtitles ||
+          PlayerPanel.chapters ||
+          PlayerPanel.episodes => fit(380),
           PlayerPanel.speed => fit(300),
           PlayerPanel.sleep => fit(260),
           _ => fit(300),
@@ -1032,6 +1068,64 @@ extension _DesktopPlayer on PlayerPageState {
         icon: AppIcons.stop,
         shortcut: key(PlayerAction.stop),
       ),
+      if (!_episodes.isEmpty)
+        item(
+          l.plEpisodes,
+          null,
+          icon: AppIcons.playlist,
+          items: [
+            item(
+              l.plPreviousEpisode,
+              run(
+                PlayerAction.previousEpisode,
+                _canSwitch && _episodes.previous != null,
+              ),
+              shortcut: key(PlayerAction.previousEpisode),
+            ),
+            item(
+              l.plNextEpisode,
+              run(
+                PlayerAction.nextEpisode,
+                _canSwitch && _episodes.next != null,
+              ),
+              shortcut: key(PlayerAction.nextEpisode),
+            ),
+            item(
+              _episodeLabel(_episodes.current!),
+              enabled ? () => _openPanel(PlayerPanel.episodes) : null,
+              checked: true,
+            ),
+          ],
+        ),
+      if (!_chapters.isEmpty)
+        item(
+          l.plChapters,
+          null,
+          icon: AppIcons.chapters,
+          items: [
+            item(
+              l.plPreviousChapter,
+              run(
+                PlayerAction.previousChapter,
+                _seekable && _chapters.previous(_position) != null,
+              ),
+              shortcut: key(PlayerAction.previousChapter),
+            ),
+            item(
+              l.plNextChapter,
+              run(
+                PlayerAction.nextChapter,
+                _seekable && _chapters.next(_position) != null,
+              ),
+              shortcut: key(PlayerAction.nextChapter),
+            ),
+            item(
+              _chapterAt(_position) ?? l.plChapters,
+              _seekable ? () => _openPanel(PlayerPanel.chapters) : null,
+              checked: _chapterAt(_position) != null,
+            ),
+          ],
+        ),
       const Divider(height: 8),
       item(
         l.plMenuPlaybackControl,

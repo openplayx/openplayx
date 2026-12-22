@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -345,11 +346,59 @@ class PlayerOsd extends StatelessWidget {
 
 /// Markers drawn on the seek bar, as fractions of its range.
 class SeekMarks {
-  const SeekMarks({this.a, this.b, this.origin});
+  const SeekMarks({this.a, this.b, this.origin, this.chapters = const []});
   final double? a, b;
+
+  /// Where chapters begin, except at the very start.
+  final List<double> chapters;
 
   /// Where a precise preview started.
   final double? origin;
+}
+
+/// Where chapters begin, over a timeline of any height.
+class ChapterTicks extends StatelessWidget {
+  const ChapterTicks(this.fractions, {this.color = PlayerStyle.fg})
+    : super(key: const Key('seek-chapters'));
+  final List<double> fractions;
+
+  /// One that shows on the filled and on the empty part.
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(painter: _ChapterTicksPainter(fractions, color)),
+  );
+}
+
+class _ChapterTicksPainter extends CustomPainter {
+  _ChapterTicksPainter(this.fractions, this.color);
+  final List<double> fractions;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color.withValues(alpha: .75);
+    var last = double.negativeInfinity;
+    for (final fraction in fractions) {
+      final x = fraction * size.width;
+      // Many of them would become a solid bar.
+      if (x - last < 4) continue;
+      last = x;
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(x, size.height / 2),
+          width: 2,
+          height: math.min(8, size.height),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChapterTicksPainter old) =>
+      old.color != color || !listEquals(old.fractions, fractions);
 }
 
 /// Thin seek bar over the video: previews while dragging and commits once
@@ -369,6 +418,7 @@ class PlayerSeekBar extends StatefulWidget {
     this.precise,
     this.marks = const SeekMarks(),
     this.hoverLabel,
+    this.hoverChapter,
     this.timeLabel,
     this.held = false,
     this.onHover,
@@ -396,6 +446,9 @@ class PlayerSeekBar extends StatefulWidget {
 
   /// Text shown above the pointer while hovering, for a position in ms.
   final String Function(double value)? hoverLabel;
+
+  /// Names the chapter of a time, null for media without them.
+  final String? Function(Duration time)? hoverChapter;
 
   /// Names a position in ms for screen readers.
   final String Function(double value)? timeLabel;
@@ -701,6 +754,10 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                             ),
                           ),
                         ),
+                      if (widget.marks.chapters.isNotEmpty)
+                        Positioned.fill(
+                          child: ChapterTicks(widget.marks.chapters),
+                        ),
                       if (widget.marks.origin case final origin?)
                         Positioned(
                           key: const Key('seek-origin'),
@@ -758,12 +815,16 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   Widget _hoverCard(double x, double width, Duration time) {
     var size = widget.pictureSize;
     if (size != null && size.width > width) size *= width / size.width;
-    final box = math.max(120.0, size?.width ?? 0);
+    final chapter = widget.hoverChapter?.call(time);
+    final box = math.max(
+      widget.hoverChapter == null ? 120.0 : 200.0,
+      size?.width ?? 0,
+    );
     final picture = size == null ? null : widget.picture?.call(time, size);
     return Positioned(
       left: (x - box / 2).clamp(0, math.max(0, width - box)),
       bottom: widget.lane / 2 + 12,
-      width: box,
+      width: math.min(box, math.max(120, width)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -771,13 +832,26 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
           PlayerGlass(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             radius: BorderRadius.circular(6),
-            child: Text(
-              widget.hoverLabel!(time.inMilliseconds.toDouble()),
-              key: const Key('seek-hover-label'),
-              style: const TextStyle(
-                fontSize: 12,
-                fontFeatures: PlayerStyle.tabular,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (chapter != null)
+                  Text(
+                    chapter,
+                    key: const Key('seek-hover-chapter'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                Text(
+                  widget.hoverLabel!(time.inMilliseconds.toDouble()),
+                  key: const Key('seek-hover-label'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontFeatures: PlayerStyle.tabular,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -47,6 +47,28 @@ extension _PlayerPanels on PlayerPageState {
         ),
       ],
       PlayerSectionLabel(l.plMenuPlayback),
+      if (!_episodes.isEmpty)
+        PlayerMenuRow(
+          key: const Key('playback-menu-episodes'),
+          icon: AppIcons.playlist,
+          label: l.plEpisodes,
+          value: _episodeLabel(_episodes.current!),
+          chevron: true,
+          height: 44,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.episodes),
+        ),
+      if (!_chapters.isEmpty)
+        PlayerMenuRow(
+          key: const Key('playback-menu-chapters'),
+          icon: AppIcons.chapters,
+          label: l.plChapters,
+          value: _chapterAt(_position),
+          chevron: true,
+          height: 44,
+          enabled: _seekable,
+          onTap: () => _openPanel(PlayerPanel.chapters),
+        ),
       PlayerMenuRow(
         key: const Key('playback-menu-subtitles'),
         icon: AppIcons.captions,
@@ -154,6 +176,8 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.frame => l.plPicture,
     PlayerPanel.sync => l.plSync,
     PlayerPanel.info => l.plMediaInfo,
+    PlayerPanel.chapters => l.plChapters,
+    PlayerPanel.episodes => l.plEpisodes,
     _ => l.plSettingsAndEffects,
   };
 
@@ -166,6 +190,8 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.sync => _syncContent(),
     PlayerPanel.info => _infoContent(),
     PlayerPanel.speed => _speedContent(),
+    PlayerPanel.chapters => _chaptersContent(),
+    PlayerPanel.episodes => _episodesContent(),
     _ => const SizedBox.shrink(),
   };
 
@@ -986,6 +1012,10 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.showPosition => l.plShowPosition,
     PlayerAction.jumpToTime => l.plJumpToTime,
     PlayerAction.preciseSeek => l.plPreciseSeek,
+    PlayerAction.previousChapter ||
+    PlayerAction.nextChapter => '${l.plPreviousChapter} / ${l.plNextChapter}',
+    PlayerAction.previousEpisode ||
+    PlayerAction.nextEpisode => '${l.plPreviousEpisode} / ${l.plNextEpisode}',
     PlayerAction.volumeUp || PlayerAction.volumeDown => '${l.volume} − / +',
     PlayerAction.mute => l.plMute,
     PlayerAction.nextAudioTrack => l.plNextAudioTrack,

@@ -2465,5 +2465,12 @@
   "plPrefTvDirectHint": "Lorsque les commandes sont masquées, gauche et droite font un saut et OK met en pause ou lit. Si désactivé, ces touches affichent d’abord les commandes.",
   "plPrefTvFastJump": "Saut rapide",
   "plPrefTvFastJumpHint": "Chaque pas lorsque gauche ou droite est maintenue, et les touches de retour et d’avance rapide de la télécommande.",
-  "plPrefResetMessage": "Seules les commandes de lecture de cette page sont réinitialisées. Les sous-titres et les autres réglages ne changent pas."
+  "plPrefResetMessage": "Seules les commandes de lecture de cette page sont réinitialisées. Les sous-titres et les autres réglages ne changent pas.",
+  "plChapters": "Chapitres",
+  "plChapterNumber": "Chapitre {number}",
+  "plPreviousChapter": "Chapitre précédent",
+  "plNextChapter": "Chapitre suivant",
+  "plEpisodes": "Épisodes",
+  "plPreviousEpisode": "Épisode précédent",
+  "plNextEpisode": "Épisode suivant"
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/media_chapter.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -68,6 +69,35 @@ void main() {
       expect(order.last, 'release remux');
     },
   );
+  test('chapters follow the stream that plays', () async {
+    List<MediaChapter> chapters(String name) => [
+      MediaChapter(Duration.zero, name),
+      const MediaChapter(Duration(seconds: 20)),
+    ];
+    final direct = PlayableStream(
+      Uri.parse('http://localhost/direct.mp4'),
+      chapters: chapters('direct'),
+      fallback: () async => PlayableStream(
+        Uri.parse('http://localhost/remux.ts'),
+        chapters: chapters('remux'),
+      ),
+    );
+    const playing = PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      duration: Duration(minutes: 1),
+    );
+    controller.beginMedia('Test');
+    await controller.openSelection(SourceSelection('Test', direct));
+    backend.value = playing;
+    expect(controller.chapters.items.first.name, 'direct');
+    backend.value = const PlayerSnapshot(status: PlaybackStatus.error);
+    expect(controller.chapters.isEmpty, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    backend.value = playing;
+    expect(controller.chapters.items.first.name, 'remux');
+    await controller.releaseStream();
+    expect(controller.chapters.isEmpty, isTrue);
+  });
   test(
     'cancelled pending fallback is released without opening or replacing media',
     () async {
