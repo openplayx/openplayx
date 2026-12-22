@@ -375,6 +375,24 @@ class ControlledBackend extends FakeBackend {
     _emit(speed: speed);
   }
 
+  /// Tracks of the media, when not those of [FakeBackend]; listing them waits
+  /// for [tracksGate].
+  List<PlayerAudioTrack>? audioTracks;
+  List<PlayerSubtitleTrack>? subtitleTracks;
+  Future<void>? tracksGate;
+
+  @override
+  Future<List<PlayerAudioTrack>> getAudioTracks() async {
+    await tracksGate;
+    return audioTracks ?? await super.getAudioTracks();
+  }
+
+  @override
+  Future<List<PlayerSubtitleTrack>> getSubtitleTracks() async {
+    await tracksGate;
+    return subtitleTracks ?? await super.getSubtitleTracks();
+  }
+
   /// Holds volume commands back until it completes.
   Future<void>? volumeGate;
 

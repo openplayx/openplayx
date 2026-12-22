@@ -379,6 +379,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     directionalTraversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
   );
   FocusNode? _tvPanelReturn;
+
+  /// The open panel came from the settings menu, and Back returns there, to
+  /// the row of [_tvPanelLeft].
+  bool _tvPanelFromMore = false;
+  PlayerPanel? _tvPanelLeft;
+
+  /// A key was pressed in the open panel: its focus is the viewer's now.
+  bool _tvPanelTouched = false;
+
+  /// What [_TvPlayer._tvSettlePanel] focused in the open panel.
+  FocusNode? _tvPanelPlaced;
   final _tvErrorScope = FocusScopeNode(
     debugLabel: 'player-error',
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
@@ -1133,7 +1144,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         if (mounted) setState(() => _controlsVisible = true);
         _scheduleHide();
         // Paused and ended media offer their play button, a failure its card.
-        if (_television && _playerFocus.hasPrimaryFocus) _tvFocusPlay();
+        if (_television &&
+            (_playerFocus.hasPrimaryFocus || _hasPlaybackError)) {
+          _tvFocusPlay();
+        }
       },
       onBoostEnded: _scheduleHide,
       onIntent: widget.onIntent,
@@ -1758,8 +1772,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _panelClosed() {
     if (_openPanels > 0) _openPanels--;
-    if (mounted && !_television && _panel == PlayerPanel.none) {
-      _playerFocus.requestFocus();
+    if (mounted && _panel == PlayerPanel.none) {
+      _television
+          ? _tvFocusPlay(first: _tvPanelReturn)
+          : _playerFocus.requestFocus();
     }
     _scheduleHide();
   }
@@ -1777,6 +1793,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           : null;
       _releaseFocus();
       _panelTrigger = trigger;
+    } else {
+      _tvPanelOpening(panel);
     }
     setState(() {
       _panel = _panel == panel ? PlayerPanel.none : panel;
@@ -1806,12 +1824,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _updateStatsPolling();
     _scheduleHide();
     if (_television) {
-      final target = _tvPanelReturn ?? _tvFocus['play']!;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.active && target.context != null) {
-          target.requestFocus();
-        }
-      });
+      _tvFocusPlay(first: _tvPanelReturn);
     } else {
       _playerFocus.requestFocus();
     }

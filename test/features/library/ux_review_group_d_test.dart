@@ -593,7 +593,7 @@ void main() {
           findsOneWidget,
         );
 
-        // Select the long subtitle track, reopen more menu, and confirm value updates without overflow.
+        // Select the long subtitle track, return to the more menu, and confirm value updates without overflow.
         final subGesture = find
             .descendant(of: subRow, matching: find.byType(TvAction))
             .first;
@@ -628,12 +628,8 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
 
-        // Close subtitles panel and reopen more menu.
+        // Back from the subtitles panel returns to the more menu.
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        Focus.of(tester.element(gesture)).requestFocus();
-        await tester.pump();
-        await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
 
         expect(

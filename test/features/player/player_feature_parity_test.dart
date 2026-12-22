@@ -86,9 +86,18 @@ void main() {
 
   Future<void> more(WidgetTester tester) =>
       press(tester, find.byKey(const ValueKey('tv-player-more')));
+
+  /// Back from every open panel: one opened from the menu returns there first.
   Future<void> closePanel(WidgetTester tester) async {
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    final panel = find.byWidgetPredicate(
+      (w) => '${w.key}'.contains('tv-panel-scope-'),
+    );
+    var presses = 0;
+    do {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    } while (panel.evaluate().isNotEmpty && ++presses < 2);
+    expect(panel, findsNothing);
   }
 
   testWidgets('TV remote uses shared repeat and A-B commands', (tester) async {

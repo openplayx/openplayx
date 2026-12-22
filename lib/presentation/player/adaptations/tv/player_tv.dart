@@ -29,6 +29,8 @@ final _tvMediaKeys = {
   LogicalKeyboardKey.closedCaptionToggle,
 };
 
+const _tvPanelClose = ValueKey('tv-panel-close');
+
 extension _TvPlayer on PlayerPageState {
   TvInputMode _tvMode() => resolveTvInputMode(
     locked: _locked,
@@ -46,7 +48,7 @@ extension _TvPlayer on PlayerPageState {
       _unlock();
       _tvFocusPlay();
     } else if (_panel != PlayerPanel.none) {
-      _closePanel();
+      _tvPanelFromMore ? _openPanel(PlayerPanel.more) : _closePanel();
     } else if (_controlsVisible && _name != null) {
       _hideTimer?.cancel();
       _tvNavigating = false;
@@ -66,18 +68,25 @@ extension _TvPlayer on PlayerPageState {
     _tvFocusPlay();
   }
 
-  /// Gives the focus to play, or to the error that covers it.
-  void _tvFocusPlay() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted || !widget.active) return;
-    switch (_tvMode()) {
-      case TvInputMode.modal:
-        _tvFocusError();
-      case TvInputMode.navigation when _tvFocus['play']!.context != null:
-        _tvFocus['play']!.requestFocus();
-      default:
-        break;
-    }
-  });
+  /// Gives the focus to [first] or else play, or to the error that covers
+  /// them. The player itself keeps it while neither can be used.
+  void _tvFocusPlay({FocusNode? first}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.active) return;
+        switch (_tvMode()) {
+          case TvInputMode.modal:
+            _tvFocusError();
+          case TvInputMode.navigation:
+            [?first, _tvFocus['play']!]
+                .firstWhere(
+                  (node) => node.context != null && node.canRequestFocus,
+                  orElse: () => _playerFocus,
+                )
+                .requestFocus();
+          default:
+            break;
+        }
+      });
 
   void _tvFocusError() =>
       _tvErrorScope.traversalDescendants.firstOrNull?.requestFocus();
@@ -99,6 +108,7 @@ extension _TvPlayer on PlayerPageState {
     final key = event.logicalKey;
     switch (event) {
       case KeyDownEvent():
+        _tvPanelTouched = true;
         _tvHold.press(key);
       case KeyRepeatEvent():
         _tvHold.repeat(key);
@@ -191,8 +201,13 @@ extension _TvPlayer on PlayerPageState {
       }
       return KeyEventResult.handled;
     }
-    // Child TvAction consumes confirmation. If the player itself owns focus,
-    // the first confirmation moves to the primary action without toggling it.
+    // Child TvAction consumes confirmation, other buttons (the skip prompt)
+    // get it from here. If the player itself owns focus, the first
+    // confirmation moves to the primary action without toggling it.
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus is! FocusScopeNode && !identical(focus, _playerFocus)) {
+      return _tvFocusedOk(event);
+    }
     if (event is! KeyRepeatEvent && _panel == PlayerPanel.none) {
       _tvFocus['play']!.requestFocus();
     }
@@ -398,6 +413,71 @@ extension _TvPlayer on PlayerPageState {
     _tvPanelReturn = _tvFocus[control];
     _tvNavigating = true;
     _openPanel(panel);
+  }
+
+  void _tvPanelOpening(PlayerPanel panel) {
+    _tvPanelLeft = _tvPanelFromMore ? _panel : null;
+    _tvPanelFromMore = _panel == PlayerPanel.more && panel != PlayerPanel.more;
+    _tvPanelTouched = false;
+    _tvPanelPlaced = null;
+  }
+
+  /// Runs after every build of the open panel, as tracks come and go. Focuses
+  /// the current choice, and again when that changes, until the viewer uses
+  /// the panel; from then on only when the focused row went away.
+  void _tvSettlePanel() {
+    if (!mounted ||
+        !widget.active ||
+        _panel == PlayerPanel.none ||
+        _openPanels > 0 ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    // An error covers the panel.
+    if (_hasPlaybackError) return _closePanel();
+    final focused = _tvPanelScope.focusedChild;
+    final kept =
+        focused != null &&
+        focused.hasFocus &&
+        focused.context != null &&
+        focused.canRequestFocus;
+    if (kept &&
+        (_tvPanelTouched ||
+            _tvPanelPlaced != null && !identical(focused, _tvPanelPlaced))) {
+      return;
+    }
+    final target = _tvPanelTarget();
+    if (target == null || kept && identical(focused, target)) return;
+    _tvPanelPlaced = target;
+    target.requestFocus();
+    unawaited(Scrollable.ensureVisible(target.context!, alignment: .5));
+  }
+
+  /// The row that opened the panel Back came from, else the option marked as
+  /// current, else the first one, else Close.
+  FocusNode? _tvPanelTarget() {
+    final left = _tvPanelLeft;
+    FocusNode? current, first, close;
+    for (final node in _tvPanelScope.traversalDescendants) {
+      final action = node.context?.findAncestorWidgetOfExactType<TvAction>();
+      if (left != null &&
+          node.context?.findAncestorWidgetOfExactType<PlayerMenuRow>()?.key ==
+              Key('playback-menu-${left.name}')) {
+        return node;
+      }
+      if (action?.key == _tvPanelClose) {
+        close = node;
+        continue;
+      }
+      first ??= node;
+      if (action != null &&
+          (action.autofocus ||
+              // Rows of the settings menu are no choices.
+              _panel != PlayerPanel.more && action.selected)) {
+        current ??= node;
+      }
+    }
+    return current ?? first ?? close;
   }
 
   Widget _tvControl(
@@ -630,19 +710,21 @@ extension _TvPlayer on PlayerPageState {
   );
 
   Widget _tvPanel() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tvSettlePanel());
     final audio = _panel == PlayerPanel.audio;
     final subtitles = _panel == PlayerPanel.subtitles;
+    // Autofocus marks what [_tvPanelTarget] looks for.
     Widget option(
       String id,
       String label,
       bool selected,
       VoidCallback action, {
-      bool autofocus = false,
+      bool? autofocus,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TvAction(
         key: ValueKey('tv-option-$id'),
-        autofocus: autofocus,
+        autofocus: autofocus ?? selected,
         selected: selected,
         onPressed: action,
         child: Row(
@@ -652,6 +734,10 @@ extension _TvPlayer on PlayerPageState {
           ],
         ),
       ),
+    );
+    final subtitlesOn = !_subtitleState.isOff;
+    final nearestSpeed = speedPresets.reduce(
+      (a, b) => (b - _speed).abs() < (a - _speed).abs() ? b : a,
     );
     return Align(
       alignment: AlignmentDirectional.bottomEnd,
@@ -666,59 +752,112 @@ extension _TvPlayer on PlayerPageState {
               key: ValueKey('tv-panel-scope-${_panel.name}'),
               autofocus: true,
               node: _tvPanelScope,
-              child: ListView(
+              child: Column(
                 key: ValueKey('tv-panel-${_panel.name}'),
-                shrinkWrap: true,
-                padding: const EdgeInsets.all(24),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TvAction(
-                    autofocus: true,
-                    onPressed: _closePanel,
+                  // Stays in place above a long list.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                     child: Row(
                       children: [
-                        const Icon(AppIcons.close),
+                        Expanded(
+                          child: Text(
+                            _panelTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 28),
+                          ),
+                        ),
                         const SizedBox(width: 12),
-                        Text(l.close),
+                        TvAction(
+                          key: _tvPanelClose,
+                          label: l.close,
+                          shape: const CircleBorder(),
+                          onPressed: _closePanel,
+                          child: const Icon(AppIcons.close),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Text(_panelTitle, style: const TextStyle(fontSize: 28)),
-                  const SizedBox(height: 24),
-                  if (audio) ...[
-                    if (_audioState.tracks.isEmpty) Text(l.noAudioTracks),
-                    for (final track in _audioState.tracks)
-                      option(
-                        'audio-${track.id}',
-                        _audioName(track),
-                        _audioState.current == track.id,
-                        () => unawaited(_selectAudio(track.id)),
+                  if (subtitles)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      child: MergeSemantics(
+                        child: Semantics(
+                          toggled: subtitlesOn,
+                          child: TvAction(
+                            key: const ValueKey('tv-subtitle-switch'),
+                            // Nothing below is marked without a choice.
+                            autofocus: _subtitleState.selected == null,
+                            onPressed: () => unawaited(_toggleSubtitles()),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l.plToggleSubtitles,
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Icon(
+                                  subtitlesOn
+                                      ? Icons.toggle_on
+                                      : Icons.toggle_off_outlined,
+                                  size: 40,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                  ] else if (subtitles) ...[
-                    option(
-                      'off',
-                      l.subtitleOff,
-                      _subtitleState.isOff,
-                      () => unawaited(_subtitleOff()),
                     ),
-                    for (final track in _subtitleState.options)
-                      option(
-                        'subtitle-${track.key}',
-                        _subtitleName(track),
-                        _subtitleState.isSelected(track),
-                        () => unawaited(_chooseSubtitle(track)),
+                  Flexible(
+                    // Builds every row, so that any of them can be focused.
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (audio) ...[
+                            if (_audioState.tracks.isEmpty)
+                              Text(l.noAudioTracks),
+                            for (final track in _audioState.tracks)
+                              option(
+                                'audio-${track.id}',
+                                _audioName(track),
+                                _audioState.current == track.id,
+                                () => unawaited(_selectAudio(track.id)),
+                              ),
+                          ] else if (subtitles) ...[
+                            if (_subtitleState.options.isEmpty)
+                              Text(l.noSubtitleTracks),
+                            for (final track in _subtitleState.options)
+                              option(
+                                'subtitle-${track.key}',
+                                _subtitleName(track),
+                                _subtitleState.isSelected(track),
+                                () => unawaited(_chooseSubtitle(track)),
+                              ),
+                            if (_backend.supportsSubtitleScale)
+                              _subtitleSizeContent(),
+                          ] else if (_panel == PlayerPanel.speed) ...[
+                            for (final speed in speedPresets)
+                              option(
+                                'speed-$speed',
+                                formatSpeed(speed),
+                                speed == _speed,
+                                () => unawaited(_setSpeed(speed)),
+                                autofocus: speed == nearestSpeed,
+                              ),
+                          ] else
+                            _sharedPanelContent(),
+                        ],
                       ),
-                    if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
-                  ] else if (_panel == PlayerPanel.speed) ...[
-                    for (final speed in speedPresets)
-                      option(
-                        'speed-$speed',
-                        formatSpeed(speed),
-                        speed == _speed,
-                        () => unawaited(_setSpeed(speed)),
-                      ),
-                  ] else
-                    _sharedPanelContent(),
+                    ),
+                  ),
                 ],
               ),
             ),
