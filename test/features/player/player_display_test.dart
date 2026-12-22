@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -273,10 +274,14 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     await openPlayer(tester);
-    await tester.tap(find.byTooltip('Settings & effects'));
+    // Narrow windows have it under More, in a menu over the video.
+    await tester.tap(find.byTooltip('More playback settings'));
     await tester.pumpAndSettle();
-    // Narrow windows float the panel over the video instead of docking it.
-    expect(tester.getSize(find.byKey(const Key('panel-settings'))).width, 320);
+    final picture = find.byKey(const Key('playback-menu-frame'));
+    await tester.ensureVisible(picture);
+    await tester.pumpAndSettle();
+    await tester.tap(picture);
+    await tester.pumpAndSettle();
     final choice = find.descendant(
       of: find.byKey(const Key('rotation-choices')),
       matching: find.text('270°'),
@@ -291,6 +296,21 @@ void main() {
           .quarterTurns,
       3,
     );
+    // The settings float over the video instead of docking it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      const Offset(40, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    final settings = find.text('Settings & effects').last;
+    await tester.ensureVisible(settings);
+    await tester.pumpAndSettle();
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(const Key('panel-settings'))).width, 320);
     expect(tester.takeException(), isNull);
     debugDefaultTargetPlatformOverride = null;
   });

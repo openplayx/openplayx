@@ -25,11 +25,11 @@ extension _PlayerChrome on PlayerPageState {
     ].join(' · ');
   }
 
-  Widget _playbackHeading({double fontSize = 22}) => Column(
+  Widget _playbackHeading({double fontSize = 22, bool facts = true}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (_playbackFacts.isNotEmpty)
+      if (facts && _playbackFacts.isNotEmpty)
         Text(
           _playbackFacts,
           maxLines: 1,
@@ -53,6 +53,68 @@ extension _PlayerChrome on PlayerPageState {
       ),
     ],
   );
+
+  /// The volume for screen readers, around the button that mutes.
+  Widget _volumeSemantics(PlayerSnapshot value, Widget mute) {
+    String percent(int volume) => '${volume.clamp(0, 100)}%';
+    final step = _prefs.volumeStep;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      slider: true,
+      enabled: _enabled,
+      label: l.volume,
+      value: percent(value.volume),
+      increasedValue: percent(value.volume + step),
+      decreasedValue: percent(value.volume - step),
+      onIncrease: _enabled
+          ? () => unawaited(_perform(PlayerAction.volumeUp))
+          : null,
+      onDecrease: _enabled
+          ? () => unawaited(_perform(PlayerAction.volumeDown))
+          : null,
+      child: mute,
+    );
+  }
+
+  /// The picture for screen readers: one node that says what a tap does. It
+  /// is the way back to controls that are hidden or locked. Without [single]
+  /// they also find what is inside.
+  Widget _videoSemantics(
+    Widget child, {
+    required VoidCallback? onTap,
+    bool pauses = false,
+    bool single = true,
+  }) => Semantics(
+    container: true,
+    label: _locked
+        ? l.unlockControls
+        : pauses
+        ? '${l.play} / ${l.pause}'
+        : l.plToggleControls,
+    onTap: onTap,
+    excludeSemantics: single,
+    child: child,
+  );
+
+  /// Closes the open panel, and keeps screen readers off what it covers.
+  /// They only need it for a panel without a [closeButton].
+  Widget _panelBarrier({required bool closeButton, Color? color}) =>
+      BlockSemantics(
+        child: ExcludeSemantics(
+          excluding: closeButton,
+          child: Semantics(
+            button: true,
+            label: l.close,
+            child: GestureDetector(
+              key: const Key('panel-barrier'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _closePanel,
+              child: color == null ? null : ColoredBox(color: color),
+            ),
+          ),
+        ),
+      );
 
   Widget _timelineRow(PlayerSnapshot value) {
     final labels = _timeLabels(value, _shownPosition(value));
@@ -118,7 +180,7 @@ extension _PlayerChrome on PlayerPageState {
                 if (!apart) ...[current, const SizedBox(width: 12)],
                 Expanded(
                   key: const Key('seek-bar-lane'),
-                  child: _seekBar(value, lane: 32),
+                  child: _seekBar(value, lane: _mobileDisplay ? 44 : 32),
                 ),
                 if (!apart) ...[const SizedBox(width: 12), end],
                 if (canSeek)

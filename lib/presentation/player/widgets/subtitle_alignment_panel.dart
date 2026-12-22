@@ -125,45 +125,51 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
         ),
         const SizedBox(height: 6),
         if (widget.subtitles.state.options.isNotEmpty)
-          DropdownButton<String>(
-            key: const Key('alignment-source'),
-            value: selected?.key,
-            isExpanded: true,
-            hint: Text(
-              l.alignNoSource,
-              maxLines: 2,
-              style: const TextStyle(color: PlayerStyle.muted),
-            ),
-            // The app theme's text and focus colours are meant for light
-            // pages; the player sheet is always dark.
-            style: const TextStyle(color: PlayerStyle.fg, fontSize: 14),
-            iconEnabledColor: PlayerStyle.fg,
-            iconDisabledColor: PlayerStyle.muted,
-            focusColor: Colors.transparent,
-            underline: Container(height: 1, color: PlayerStyle.glassStroke),
-            dropdownColor: PlayerStyle.glass,
-            items: [
-              for (final o in widget.subtitles.state.options)
-                DropdownMenuItem(
-                  value: o.key,
-                  child: Text(
-                    o.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          PlayerFocusRing(
+            radius: 8,
+            child: DropdownButton<String>(
+              key: const Key('alignment-source'),
+              value: selected?.key,
+              isExpanded: true,
+              hint: Text(
+                l.alignNoSource,
+                maxLines: 2,
+                style: const TextStyle(color: PlayerStyle.muted),
+              ),
+              // The app theme's text and focus colours are meant for light
+              // pages; the player sheet is always dark.
+              style: const TextStyle(color: PlayerStyle.fg, fontSize: 14),
+              iconEnabledColor: PlayerStyle.fg,
+              iconDisabledColor: PlayerStyle.muted,
+              focusColor: Colors.transparent,
+              underline: Container(height: 1, color: PlayerStyle.glassStroke),
+              dropdownColor: PlayerStyle.glass,
+              items: [
+                for (final o in widget.subtitles.state.options)
+                  DropdownMenuItem(
+                    value: o.key,
+                    child: Text(
+                      o.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
-            onChanged: locked
-                ? null
-                : (key) {
-                    if (key != null) unawaited(widget.subtitles.choose(key));
-                  },
+              ],
+              onChanged: locked
+                  ? null
+                  : (key) {
+                      if (key != null) unawaited(widget.subtitles.choose(key));
+                    },
+            ),
           ),
         if (file == null) _note(l.alignNoSource),
-        ShadButton.outline(
-          key: const Key('alignment-add'),
-          onPressed: locked ? null : widget.addSubtitle,
-          child: Text(l.plLoadSubtitle),
+        PlayerFocusRing(
+          radius: 8,
+          child: ShadButton.outline(
+            key: const Key('alignment-add'),
+            onPressed: locked ? null : widget.addSubtitle,
+            child: Text(l.plLoadSubtitle),
+          ),
         ),
         if (c.running) ...[
           const SizedBox(height: 22),
@@ -174,7 +180,13 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
                 : l.alignMatching,
           ),
           _note(l.alignRetained),
-          TextButton(onPressed: widget.close, child: Text(l.alignCollapse)),
+          PlayerFocusRing(
+            radius: 8,
+            child: TextButton(
+              onPressed: widget.close,
+              child: Text(l.alignCollapse),
+            ),
+          ),
         ] else if (result != null) ...[
           const SizedBox(height: 16),
           Row(
@@ -229,17 +241,23 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                ShadButton.outline(
-                  key: const Key('alignment-preview'),
-                  onPressed: c.canApply && !c.previewing && !c.applied
-                      ? () => unawaited(c.useCandidate())
-                      : null,
-                  child: Text(l.alignPreview),
+                PlayerFocusRing(
+                  radius: 8,
+                  child: ShadButton.outline(
+                    key: const Key('alignment-preview'),
+                    onPressed: c.canApply && !c.previewing && !c.applied
+                        ? () => unawaited(c.useCandidate())
+                        : null,
+                    child: Text(l.alignPreview),
+                  ),
                 ),
-                ShadButton.outline(
-                  key: const Key('alignment-original'),
-                  onPressed: c.canUndo ? () => unawaited(c.restore()) : null,
-                  child: Text(l.alignOriginal),
+                PlayerFocusRing(
+                  radius: 8,
+                  child: ShadButton.outline(
+                    key: const Key('alignment-original'),
+                    onPressed: c.canUndo ? () => unawaited(c.restore()) : null,
+                    child: Text(l.alignOriginal),
+                  ),
                 ),
               ],
             ),
@@ -249,29 +267,35 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
               style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
             ),
             for (final a in result.validation.take(3))
-              TextButton(
-                key: ValueKey('alignment-anchor-${a.sourceMs}'),
-                onPressed: () async {
-                  await widget.seek(
-                    Duration(
-                      milliseconds: c.previewing || c.applied
-                          ? a.targetMs
-                          : a.sourceMs,
-                    ),
-                  );
-                  if (mounted) widget.close();
-                },
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('${_time(a.sourceMs)} → ${_time(a.targetMs)}'),
+              PlayerFocusRing(
+                radius: 8,
+                child: TextButton(
+                  key: ValueKey('alignment-anchor-${a.sourceMs}'),
+                  onPressed: () async {
+                    await widget.seek(
+                      Duration(
+                        milliseconds: c.previewing || c.applied
+                            ? a.targetMs
+                            : a.sourceMs,
+                      ),
+                    );
+                    if (mounted) widget.close();
+                  },
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('${_time(a.sourceMs)} → ${_time(a.targetMs)}'),
+                  ),
                 ),
               ),
           ],
           _note(l.alignEvidence),
           if (!locked)
-            TextButton(
-              onPressed: () => unawaited(c.start()),
-              child: Text(l.retry),
+            PlayerFocusRing(
+              radius: 8,
+              child: TextButton(
+                onPressed: () => unawaited(c.start()),
+                child: Text(l.retry),
+              ),
             ),
         ] else ...[
           const SizedBox(height: 16),
@@ -279,21 +303,29 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
           const SizedBox(height: 12),
         ],
         if (!c.running && !c.previewing && !c.applied) ...[
-          ShadButton.outline(
-            key: const Key('alignment-reference'),
-            onPressed: _picking || c.changing ? null : () => unawaited(_pick()),
-            child: Text(l.alignReference),
+          PlayerFocusRing(
+            radius: 8,
+            child: ShadButton.outline(
+              key: const Key('alignment-reference'),
+              onPressed: _picking || c.changing
+                  ? null
+                  : () => unawaited(_pick()),
+              child: Text(l.alignReference),
+            ),
           ),
           if (c.reference case final ref?) _note(ref.pathSegments.last),
           for (final o in widget.subtitles.state.recognized)
             if (o.source case RecognizedSubtitleSource(:final saved)
                 when !saved.partial && saved.format.toLowerCase() == 'srt')
-              TextButton(
-                onPressed: c.changing
-                    ? null
-                    : () => c.setReference(Uri.file(saved.path)),
-                child: Text(
-                  '${l.alignReferenceSaved} · ${saved.language ?? o.name}',
+              PlayerFocusRing(
+                radius: 8,
+                child: TextButton(
+                  onPressed: c.changing
+                      ? null
+                      : () => c.setReference(Uri.file(saved.path)),
+                  child: Text(
+                    '${l.alignReferenceSaved} · ${saved.language ?? o.name}',
+                  ),
                 ),
               ),
         ],
@@ -329,32 +361,41 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: ShadButton.outline(
-                  key: Key('alignment-delay-$sign'),
-                  onPressed: widget.supportsDelay && !locked
-                      ? () => unawaited(
-                          c.setManualDelay(
-                            widget.subtitles.state.delay +
-                                Duration(milliseconds: sign * 250),
-                          ),
-                        )
-                      : null,
-                  child: Text(sign < 0 ? '− 0.25 s' : '+ 0.25 s'),
+                child: PlayerFocusRing(
+                  radius: 8,
+                  child: ShadButton.outline(
+                    key: Key('alignment-delay-$sign'),
+                    onPressed: widget.supportsDelay && !locked
+                        ? () => unawaited(
+                            c.setManualDelay(
+                              widget.subtitles.state.delay +
+                                  Duration(milliseconds: sign * 250),
+                            ),
+                          )
+                        : null,
+                    child: Text(sign < 0 ? '− 0.25 s' : '+ 0.25 s'),
+                  ),
                 ),
               ),
             ),
         ],
       ),
-      ShadButton.outline(
-        onPressed: widget.supportsDelay && !locked
-            ? () => unawaited(c.setManualDelay(Duration.zero))
-            : null,
-        child: Text(l.alignReset),
+      PlayerFocusRing(
+        radius: 8,
+        child: ShadButton.outline(
+          onPressed: widget.supportsDelay && !locked
+              ? () => unawaited(c.setManualDelay(Duration.zero))
+              : null,
+          child: Text(l.alignReset),
+        ),
       ),
       if (c.canRestoreManual)
-        TextButton(
-          onPressed: () => unawaited(c.restoreManual()),
-          child: Text(l.alignOriginal),
+        PlayerFocusRing(
+          radius: 8,
+          child: TextButton(
+            onPressed: () => unawaited(c.restoreManual()),
+            child: Text(l.alignOriginal),
+          ),
         ),
     ],
   );
@@ -387,14 +428,20 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
           ),
         ),
       if (c.canRestoreManual)
-        ShadButton.outline(
-          onPressed: () => unawaited(c.restoreManual()),
-          child: Text(l.alignOriginal),
+        PlayerFocusRing(
+          radius: 8,
+          child: ShadButton.outline(
+            onPressed: () => unawaited(c.restoreManual()),
+            child: Text(l.alignOriginal),
+          ),
         ),
       if (c.canUndo)
-        ShadButton.outline(
-          onPressed: () => unawaited(c.restore()),
-          child: Text(l.alignOriginal),
+        PlayerFocusRing(
+          radius: 8,
+          child: ShadButton.outline(
+            onPressed: () => unawaited(c.restore()),
+            child: Text(l.alignOriginal),
+          ),
         ),
     ],
   );
@@ -424,11 +471,14 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
                   ),
                 ),
               ),
-              IconButton(
-                key: const Key('alignment-close'),
-                tooltip: l.alignCollapse,
-                onPressed: widget.close,
-                icon: const Icon(AppIcons.close, size: 18),
+              PlayerFocusRing(
+                radius: 8,
+                child: IconButton(
+                  key: const Key('alignment-close'),
+                  tooltip: l.alignCollapse,
+                  onPressed: widget.close,
+                  icon: const Icon(AppIcons.close, size: 18),
+                ),
               ),
             ],
           ),
@@ -443,16 +493,19 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
                 l.alignHistory,
               ].indexed)
                 Expanded(
-                  child: TextButton(
-                    onPressed: () => setState(() => _tab = entry.$1),
-                    child: Text(
-                      entry.$2,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: _tab == entry.$1
-                            ? PlayerStyle.accent(context)
-                            : PlayerStyle.muted,
+                  child: PlayerFocusRing(
+                    radius: 8,
+                    child: TextButton(
+                      onPressed: () => setState(() => _tab = entry.$1),
+                      child: Text(
+                        entry.$2,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: _tab == entry.$1
+                              ? PlayerStyle.accent(context)
+                              : PlayerStyle.muted,
+                        ),
                       ),
                     ),
                   ),
@@ -480,35 +533,38 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ShadButton(
-                  key: const Key('alignment-primary'),
-                  onPressed: c.changing
-                      ? null
-                      : c.running
-                      ? c.cancel
-                      : c.applied
-                      ? c.canUndo
-                            ? () => unawaited(c.restore())
-                            : null
-                      : c.result?.safe == true
-                      ? c.canApply
-                            ? () => unawaited(c.useCandidate(accept: true))
-                            : null
-                      : SubtitleAlignmentController.fileOf(
-                                  widget.subtitles.state.selected,
-                                ) !=
-                                null &&
-                            c.reference != null
-                      ? () => unawaited(c.start())
-                      : null,
-                  child: Text(
-                    c.running
-                        ? l.cancel
+                PlayerFocusRing(
+                  radius: 8,
+                  child: ShadButton(
+                    key: const Key('alignment-primary'),
+                    onPressed: c.changing
+                        ? null
+                        : c.running
+                        ? c.cancel
                         : c.applied
-                        ? l.alignOriginal
+                        ? c.canUndo
+                              ? () => unawaited(c.restore())
+                              : null
                         : c.result?.safe == true
-                        ? l.alignApply
-                        : l.alignStart,
+                        ? c.canApply
+                              ? () => unawaited(c.useCandidate(accept: true))
+                              : null
+                        : SubtitleAlignmentController.fileOf(
+                                    widget.subtitles.state.selected,
+                                  ) !=
+                                  null &&
+                              c.reference != null
+                        ? () => unawaited(c.start())
+                        : null,
+                    child: Text(
+                      c.running
+                          ? l.cancel
+                          : c.applied
+                          ? l.alignOriginal
+                          : c.result?.safe == true
+                          ? l.alignApply
+                          : l.alignStart,
+                    ),
                   ),
                 ),
                 _note(l.alignRetained),

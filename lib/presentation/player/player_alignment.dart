@@ -14,23 +14,27 @@ extension _PlayerAlignment on PlayerPageState {
         child: Column(
           children: [
             if (mobile && !landscape)
-              GestureDetector(
-                key: const Key('alignment-handle'),
-                behavior: HitTestBehavior.opaque,
-                onTap: _closePanel,
-                onVerticalDragEnd: (details) {
-                  if ((details.primaryVelocity ?? 0) > 200) _closePanel();
-                },
-                child: SizedBox(
-                  height: 32,
-                  width: double.infinity,
-                  child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: PlayerStyle.track,
-                        borderRadius: BorderRadius.circular(3),
+              Semantics(
+                button: true,
+                label: l.close,
+                child: GestureDetector(
+                  key: const Key('alignment-handle'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _closePanel,
+                  onVerticalDragEnd: (details) {
+                    if ((details.primaryVelocity ?? 0) > 200) _closePanel();
+                  },
+                  child: SizedBox(
+                    height: 44,
+                    width: double.infinity,
+                    child: Center(
+                      child: Container(
+                        width: 36,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: PlayerStyle.track,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
                     ),
                   ),
@@ -55,12 +59,7 @@ extension _PlayerAlignment on PlayerPageState {
     final size = MediaQuery.sizeOf(context);
     return [
       Positioned.fill(
-        child: GestureDetector(
-          key: const Key('panel-barrier'),
-          behavior: HitTestBehavior.opaque,
-          onTap: _closePanel,
-          child: const ColoredBox(color: Color(0x59000000)),
-        ),
+        child: _panelBarrier(closeButton: true, color: const Color(0x59000000)),
       ),
       if (landscape)
         Positioned(

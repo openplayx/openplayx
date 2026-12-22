@@ -298,7 +298,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Widget _pictureInPictureButton() => PlayerIconButton(
+  Widget _pictureInPictureButton({double size = 40}) => PlayerIconButton(
+    size: size,
     tooltip: _pip.active ? l.plExitPictureInPicture : l.plPictureInPicture,
     icon: _pip.active
         ? AppIcons.exitPictureInPicture
@@ -581,6 +582,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// the retry button of a failed seek or the skip prompt.
   @visibleForTesting
   TvInputMode get tvInputMode => _tvMode();
+
+  /// A screen reader or the like is on. Nothing tells which control it is at,
+  /// so the controls that are shown stay.
+  bool _screenReader = false;
 
   // ---- Design v0.2 state -------------------------------------------------
   PlayerPanel _panel = PlayerPanel.none;
@@ -1383,6 +1388,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (ModalRoute.isCurrentOf(context) == false) _cancelSeek();
     _syncPrefs();
     _syncOsdHold();
+    final screenReader = MediaQuery.accessibleNavigationOf(context);
+    if (screenReader != _screenReader) {
+      _screenReader = screenReader;
+      _scheduleHide();
+    }
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
     _subtitles.defaultLanguage =
@@ -1815,6 +1825,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _player.dispose();
     _hideTimer?.cancel();
     _desktopChrome.cursorTimer?.cancel();
+    _desktopChrome.volumeTimer?.cancel();
     _clockTimer?.cancel();
     _unlockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -1876,6 +1887,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       SnapshotTour.pinPlayerControls ||
       _busy ||
       _boosting ||
+      _screenReader ||
       _seek.current != null ||
       _pointerDown ||
       _hoveringControls ||
@@ -2384,11 +2396,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               return ShadDialog(
                 title: Text(l.plJumpToTime),
                 actions: [
-                  ShadButton.outline(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l.cancel),
+                  PlayerFocusRing(
+                    radius: 8,
+                    child: ShadButton.outline(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(l.cancel),
+                    ),
                   ),
-                  ShadButton(onPressed: submit, child: Text(l.plGo)),
+                  PlayerFocusRing(
+                    radius: 8,
+                    child: ShadButton(onPressed: submit, child: Text(l.plGo)),
+                  ),
                 ],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -2966,7 +2984,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
     }
     final card = Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
@@ -3006,10 +3024,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                         child: Text(l.retry),
                       )
                     else
-                      ShadButton(
-                        key: const ValueKey('player-retry'),
-                        onPressed: _retryPlayback,
-                        child: Text(l.retry),
+                      PlayerFocusRing(
+                        radius: 8,
+                        child: ShadButton(
+                          key: const ValueKey('player-retry'),
+                          onPressed: _retryPlayback,
+                          child: Text(l.retry),
+                        ),
                       ),
                   ],
                   if (canBack || canDiagnose) ...[
@@ -3020,16 +3041,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       runSpacing: 4,
                       children: [
                         if (canBack)
-                          ShadButton.outline(
-                            key: const ValueKey('player-error-back'),
-                            onPressed: _exitPlayback,
-                            child: Text(l.plErrorBackToDetail),
+                          PlayerFocusRing(
+                            radius: 8,
+                            child: ShadButton.outline(
+                              key: const ValueKey('player-error-back'),
+                              onPressed: _exitPlayback,
+                              child: Text(l.plErrorBackToDetail),
+                            ),
                           ),
                         if (canDiagnose)
-                          ShadButton.ghost(
-                            key: const ValueKey('player-diagnose'),
-                            onPressed: _diagnosePlayback,
-                            child: Text(l.diagTitle),
+                          PlayerFocusRing(
+                            radius: 8,
+                            child: ShadButton.ghost(
+                              key: const ValueKey('player-diagnose'),
+                              onPressed: _diagnosePlayback,
+                              child: Text(l.diagTitle),
+                            ),
                           ),
                       ],
                     ),

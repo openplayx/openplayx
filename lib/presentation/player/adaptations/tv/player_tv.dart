@@ -558,6 +558,18 @@ extension _TvPlayer on PlayerPageState {
         : null,
   );
 
+  /// What televisions may cut off: what the system reports, at least a
+  /// twentieth at every edge.
+  EdgeInsets get _tvInsets {
+    final size = MediaQuery.sizeOf(context);
+    return EdgeInsets.fromLTRB(
+      math.max(_insets.left, size.width / 20),
+      math.max(_insets.top, size.height / 20),
+      math.max(_insets.right, size.width / 20),
+      math.max(_insets.bottom, size.height / 20),
+    );
+  }
+
   /// How far the timeline is filled.
   double _tvTimeline(PlayerSnapshot value) {
     final range = _precise?.range;
@@ -597,7 +609,7 @@ extension _TvPlayer on PlayerPageState {
             excluding: _panel != PlayerPanel.none,
             child: FocusTraversalGroup(
               child: SafeArea(
-                minimum: const EdgeInsets.fromLTRB(48, 24, 48, 32),
+                minimum: _tvInsets,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -711,7 +723,7 @@ extension _TvPlayer on PlayerPageState {
                               ),
                               _tvControl(
                                 'speed',
-                                formatSpeed(_speed),
+                                '${l.playbackSpeed} ${formatSpeed(_speed)}',
                                 AppIcons.speed,
                                 _enabled
                                     ? () => _tvOpenPanel(
@@ -851,7 +863,12 @@ extension _TvPlayer on PlayerPageState {
     return Align(
       alignment: AlignmentDirectional.bottomEnd,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 48, 150),
+        padding: EdgeInsets.fromLTRB(
+          _tvInsets.left,
+          _tvInsets.top,
+          _tvInsets.right,
+          150,
+        ),
         child: SizedBox(
           width: math.min(400, MediaQuery.sizeOf(context).width - 72),
           child: PlayerGlass(
@@ -953,6 +970,14 @@ extension _TvPlayer on PlayerPageState {
                             if (_backend.supportsSubtitleScale)
                               _subtitleSizeContent(),
                           ] else if (_panel == PlayerPanel.speed) ...[
+                            if (!_tools.speedWorks)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  l.plUnsupported,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
+                              ),
                             for (final speed in speedPresets)
                               option(
                                 'speed-$speed',

@@ -38,6 +38,12 @@ abstract final class PlayerStyle {
   static Color accent(BuildContext context) => PlayerStyle.fg;
 }
 
+/// Smallest side of what a finger has to hit.
+const touchTarget = 44.0;
+
+bool _phone(BuildContext context) =>
+    AppExperience.interactionOf(context) == AppInteraction.mobile;
+
 /// Semi-opaque dark surface for menus, panels and sheets.
 class PlayerGlass extends StatelessWidget {
   const PlayerGlass({
@@ -132,44 +138,63 @@ class PlayerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = Semantics(
-      button: true,
-      label: tooltip ?? label,
-      child: GestureDetector(
-        onTap: onTap,
-        onLongPress: onReset,
-        onSecondaryTap: onReset,
-        child: Container(
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: PlayerStyle.glass,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: PlayerStyle.glassStroke),
+    final pill = Container(
+      constraints: const BoxConstraints(minHeight: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: PlayerStyle.glass,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: PlayerStyle.glassStroke),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: iconColor ?? PlayerStyle.accent(context)),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: PlayerStyle.fg,
+                fontSize: 12,
+                fontFeatures: PlayerStyle.tabular,
+              ),
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 14,
-                color: iconColor ?? PlayerStyle.accent(context),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: PlayerStyle.fg,
-                  fontSize: 12,
-                  fontFeatures: PlayerStyle.tabular,
+        ],
+      ),
+    );
+    final phone = _phone(context);
+    final chip = MergeSemantics(
+      child: Semantics(
+        button: true,
+        label: tooltip ?? label,
+        value: tooltip == null ? null : label,
+        child: PlayerFocusRing(
+          radius: 13,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: onTap,
+            onLongPress: onReset,
+            onSecondaryTap: onReset,
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: phone ? touchTarget : 0,
+                  minHeight: phone ? touchTarget : 0,
                 ),
+                child: Center(widthFactor: 1, heightFactor: 1, child: pill),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
-    return tooltip == null ? chip : Tooltip(message: tooltip, child: chip);
+    return tooltip == null
+        ? chip
+        : Tooltip(message: tooltip, excludeFromSemantics: true, child: chip);
   }
 }
 
@@ -535,8 +560,8 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
       ..commit();
   }
 
-  /// How far above the bar a drag zooms in, and how near it zooms out again.
-  static const _liftAt = 40.0, _dropAt = 20.0;
+  /// How far above the line a drag zooms in, and how near it zooms out again.
+  static const _liftAt = 56.0, _dropAt = 36.0;
 
   void _startDrag(Offset local, double width, {required bool finger}) {
     _lifted = false;
@@ -570,11 +595,12 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   }
 
   void _followLift(SeekSession session, Offset local) {
-    if (_canLift && session.range == null && local.dy < -_liftAt) {
+    final above = widget.lane / 2 - local.dy;
+    if (_canLift && session.range == null && above > _liftAt) {
       session.refine();
       _lifted = true;
       _anchor = (x: local.dx, target: session.target);
-    } else if (_lifted && local.dy > -_dropAt) {
+    } else if (_lifted && above < _dropAt) {
       _lifted = false;
       _anchor = null;
       session.coarsen();
@@ -924,8 +950,12 @@ class PlayerIconButton extends StatelessWidget {
     this.onLongPress,
     this.badge,
     this.focusNode,
+    this.label,
   });
   final String tooltip;
+
+  /// What screen readers say instead of [tooltip].
+  final String? label;
   final FocusNode? focusNode;
   final IconData icon;
   final VoidCallback? onPressed, onLongPress;
@@ -951,40 +981,48 @@ class PlayerIconButton extends StatelessWidget {
         ),
       );
     }
+    // Fingers need more room than the icon does.
+    final size = _phone(context) ? math.max(this.size, touchTarget) : this.size;
     return Tooltip(
       message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        child: PlayerFocusRing(
-          radius: 8,
-          child: ShadIconButton.ghost(
-            focusNode: focusNode,
-            onPressed: onPressed,
-            onLongPress: onPressed == null ? null : onLongPress,
-            enabled: onPressed != null,
-            width: size,
-            height: size,
-            foregroundColor: foreground,
-            icon: badge == null
-                ? Icon(icon, size: iconSize)
-                : Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(icon, size: iconSize),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          badge!,
-                          style: TextStyle(
-                            color: foreground,
-                            fontSize: iconSize * 0.4,
-                            fontWeight: FontWeight.w700,
+      excludeFromSemantics: true,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          label: label ?? tooltip,
+          child: PlayerFocusRing(
+            radius: 8,
+            child: ShadIconButton.ghost(
+              focusNode: focusNode,
+              onPressed: onPressed,
+              onLongPress: onPressed == null ? null : onLongPress,
+              enabled: onPressed != null,
+              width: size,
+              height: size,
+              foregroundColor: foreground,
+              icon: ExcludeSemantics(
+                child: badge == null
+                    ? Icon(icon, size: iconSize)
+                    : Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(icon, size: iconSize),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              badge!,
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                color: foreground,
+                                fontSize: iconSize * 0.4,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+              ),
+            ),
           ),
         ),
       ),
@@ -1040,7 +1078,11 @@ class PlayerMenuRow extends StatelessWidget {
           hoverColor: PlayerStyle.hover,
           onTap: enabled ? onTap : null,
           child: Container(
-            constraints: BoxConstraints(minHeight: height),
+            constraints: BoxConstraints(
+              minHeight: _phone(context) && onTap != null
+                  ? math.max(height, touchTarget)
+                  : height,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: selected
                 ? BoxDecoration(
@@ -1175,6 +1217,7 @@ class PlayerChoiceWrap<T> extends StatelessWidget {
       );
     }
     final accent = PlayerStyle.accent(context);
+    final phone = _phone(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Wrap(
@@ -1191,6 +1234,12 @@ class PlayerChoiceWrap<T> extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                   onTap: () => onSelected(option),
                   child: Container(
+                    constraints: phone
+                        ? const BoxConstraints(
+                            minWidth: touchTarget,
+                            minHeight: touchTarget,
+                          )
+                        : null,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
@@ -1201,17 +1250,23 @@ class PlayerChoiceWrap<T> extends StatelessWidget {
                           : const Color(0x12FFFFFF),
                       borderRadius: BorderRadius.circular(7),
                     ),
-                    child: Text(
-                      label(option),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontFeatures: PlayerStyle.tabular,
-                        fontWeight: option == selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        color: option == selected
-                            ? ShadTheme.of(context).colorScheme.primaryForeground
-                            : PlayerStyle.fg,
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text(
+                        label(option),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontFeatures: PlayerStyle.tabular,
+                          fontWeight: option == selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: option == selected
+                              ? ShadTheme.of(
+                                  context,
+                                ).colorScheme.primaryForeground
+                              : PlayerStyle.fg,
+                        ),
                       ),
                     ),
                   ),

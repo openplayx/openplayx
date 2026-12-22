@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getRect(find.byKey(const ValueKey('tv-player-more'))).right,
-      closeTo(1280 - 48, .01),
+      closeTo(1280 - 64, .01),
       reason: 'The TV action group ends at the trailing safe-area margin',
     );
   }

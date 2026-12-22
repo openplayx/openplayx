@@ -402,9 +402,19 @@ class ControlledBackend extends FakeBackend {
   /// Holds volume commands back until it completes.
   Future<void>? volumeGate;
 
+  /// Whether subtitle files can be added, and so aligned.
+  bool externalSubtitles = false;
+
+  @override
+  bool get supportsExternalSubtitles => externalSubtitles;
+
+  /// Error of every volume command, null when they work.
+  Object? volumeError;
+
   @override
   Future<void> setVolume(int volume) async {
     await volumeGate;
+    if (volumeError case final error?) throw error;
     await super.setVolume(volume);
     _emit(volume: volume);
   }

@@ -51,6 +51,11 @@ extension _PlayerActions on PlayerPageState {
         _closePanel();
       } else if (_locked) {
         _unlock();
+      } else if (_desktopChrome.volumeHolds.contains(_VolumeHold.focus)) {
+        // Closes its slider; Tab comes back to it.
+        final button = FocusManager.instance.primaryFocus;
+        _releaseFocus();
+        _panelTrigger = button;
       } else if (_pip.active) {
         _playerFocus.requestFocus();
         unawaited(_pip.exit());

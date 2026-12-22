@@ -218,6 +218,8 @@ extension _PlayerPanels on PlayerPageState {
             ),
           ),
         ),
+        if (!_tools.speedWorks)
+          PlayerMenuRow(label: l.plUnsupported, enabled: false),
         PlayerChoiceWrap<double>(
           options: speedPresets,
           selected: _speed,
@@ -238,13 +240,27 @@ extension _PlayerPanels on PlayerPageState {
                     : null,
               ),
               Expanded(
-                child: ShadSlider(
-                  key: ValueKey('speed-slider-$_speed'),
-                  initialValue: _speed,
-                  min: minSpeed,
-                  max: maxSpeed,
-                  divisions: ((maxSpeed - minSpeed) / fineSpeedStep).round(),
-                  onChangeEnd: (value) => unawaited(_setSpeed(value)),
+                child: Semantics(
+                  slider: true,
+                  label: l.playbackSpeed,
+                  value: formatSpeed(_speed),
+                  increasedValue: formatSpeed(
+                    clampSpeed(_speed + fineSpeedStep),
+                  ),
+                  decreasedValue: formatSpeed(
+                    clampSpeed(_speed - fineSpeedStep),
+                  ),
+                  onIncrease: () => _setSpeed(_speed + fineSpeedStep),
+                  onDecrease: () => _setSpeed(_speed - fineSpeedStep),
+                  excludeSemantics: true,
+                  child: ShadSlider(
+                    key: ValueKey('speed-slider-$_speed'),
+                    initialValue: _speed,
+                    min: minSpeed,
+                    max: maxSpeed,
+                    divisions: ((maxSpeed - minSpeed) / fineSpeedStep).round(),
+                    onChangeEnd: (value) => unawaited(_setSpeed(value)),
+                  ),
                 ),
               ),
               PlayerIconButton(
@@ -413,7 +429,6 @@ extension _PlayerPanels on PlayerPageState {
   /// Shows a delay and opens the sync panel to change it.
   Widget _delayCard(IconData icon, String label, Duration value) => Semantics(
     button: true,
-    label: label,
     child: PlayerFocusRing(
       radius: 10,
       child: InkWell(

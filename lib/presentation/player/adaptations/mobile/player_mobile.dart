@@ -68,33 +68,36 @@ extension _MobilePlayer on PlayerPageState {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          GestureDetector(
-            key: const Key('video-gestures'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _onVideoTap,
-            onLongPressStart: _locked
-                ? null
-                : (details) {
-                    _taps.interrupt();
-                    // Two resting fingers may still pinch.
-                    if (_g.maxPointers > 1) return;
-                    if (_atScreenEdge(details.globalPosition)) return;
-                    _startBoost();
-                  },
-            onLongPressMoveUpdate: _locked
-                ? null
-                : (details) {
-                    if (details.offsetFromOrigin.dy < -48) _lockBoost();
-                  },
-            onLongPressEnd: (_) => _endBoost(),
-            onLongPressCancel: _endBoost,
-            onScaleStart: _locked ? null : _onScaleStart,
-            onScaleUpdate: _locked ? null : _onScaleUpdate,
-            onScaleEnd: _locked ? null : _onScaleEnd,
-            child: Listener(
+          _videoSemantics(
+            onTap: _locked && _showUnlock ? null : _onVideoTap,
+            GestureDetector(
+              key: const Key('video-gestures'),
               behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) => _g.videoPointer = event.pointer,
-              child: _videoLayer(),
+              onTap: _onVideoTap,
+              onLongPressStart: _locked
+                  ? null
+                  : (details) {
+                      _taps.interrupt();
+                      // Two resting fingers may still pinch.
+                      if (_g.maxPointers > 1) return;
+                      if (_atScreenEdge(details.globalPosition)) return;
+                      _startBoost();
+                    },
+              onLongPressMoveUpdate: _locked
+                  ? null
+                  : (details) {
+                      if (details.offsetFromOrigin.dy < -48) _lockBoost();
+                    },
+              onLongPressEnd: (_) => _endBoost(),
+              onLongPressCancel: _endBoost,
+              onScaleStart: _locked ? null : _onScaleStart,
+              onScaleUpdate: _locked ? null : _onScaleUpdate,
+              onScaleEnd: _locked ? null : _onScaleEnd,
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) => _g.videoPointer = event.pointer,
+                child: _videoLayer(),
+              ),
             ),
           ),
           // Cover the empty video surface without detaching the native view.
@@ -118,8 +121,26 @@ extension _MobilePlayer on PlayerPageState {
               child: showError ? topBar : _chrome(ChromeLayer.top, topBar),
             ),
             if (!showError) ...[
-              // Named, as the bar below stays while these come and go: a
-              // drag may be on it.
+              // Named, as this stays while the centre comes and goes: a drag
+              // may be on it.
+              Positioned(
+                key: const Key('player-bottom'),
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: _chrome(
+                  ChromeLayer.bottom,
+                  ValueListenableBuilder<PlayerSnapshot>(
+                    valueListenable: _backend,
+                    builder: (context, value, _) => _mobileBottomBar(
+                      value,
+                      showScrim: !flatBackground,
+                      low: size.height < _lowHeight,
+                    ),
+                  ),
+                ),
+              ),
+              // Above the bar, whose upper padding reaches it on low screens.
               if (!showGestureFeedback)
                 Positioned.fromRect(
                   key: const Key('player-center'),
@@ -141,20 +162,6 @@ extension _MobilePlayer on PlayerPageState {
                     opaque: false,
                   ),
                 ),
-              Positioned(
-                key: const Key('player-bottom'),
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: _chrome(
-                  ChromeLayer.bottom,
-                  ValueListenableBuilder<PlayerSnapshot>(
-                    valueListenable: _backend,
-                    builder: (context, value, _) =>
-                        _mobileBottomBar(value, showScrim: !flatBackground),
-                  ),
-                ),
-              ),
             ],
           ],
           if (!_pipVideoOnly && !showError) ..._osdLayers(),
@@ -400,11 +407,13 @@ extension _MobilePlayer on PlayerPageState {
   // ---- Chrome ------------------------------------------------------------
 
   Widget _mobileTopBar({required bool showScrim}) => Container(
-    padding: const EdgeInsets.fromLTRB(
+    // The chips reach into their gaps, to be tall enough without taking more
+    // of the picture.
+    padding: EdgeInsets.fromLTRB(
       8,
       4,
       8,
-      28,
+      !_hasPlaybackError && _statusChips().isNotEmpty ? 14 : 28,
     ).add(_insets.copyWith(bottom: 0)),
     decoration: showScrim
         ? const BoxDecoration(
@@ -435,98 +444,115 @@ extension _MobilePlayer on PlayerPageState {
             if (_hasPlaybackError)
               Expanded(child: _playbackHeading(fontSize: 17))
             else ...[
-              const Spacer(),
-              PlayerControlSurface(
-                child: ValueListenableBuilder<PlayerSnapshot>(
-                  valueListenable: _backend,
-                  builder: (context, value, _) {
-                    final muted = value.volume == 0;
-                    return PlayerIconButton(
-                      key: const ValueKey('player-mute'),
-                      tooltip: muted ? l.plUnmute : l.plMute,
-                      icon: muted ? AppIcons.muted : AppIcons.volume,
-                      active: muted,
+              // The assistant gives way first.
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    PlayerControlSurface(
+                      child: ValueListenableBuilder<PlayerSnapshot>(
+                        valueListenable: _backend,
+                        builder: (context, value, _) {
+                          final muted = value.volume == 0;
+                          return _volumeSemantics(
+                            value,
+                            PlayerIconButton(
+                              key: const ValueKey('player-mute'),
+                              tooltip: muted ? l.plUnmute : l.plMute,
+                              icon: muted ? AppIcons.muted : AppIcons.volume,
+                              active: muted,
+                              size: 44,
+                              onPressed: _enabled ? _toggleMute : null,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    PlayerIconButton(
+                      key: const ValueKey('player-more'),
+                      tooltip: l.morePlaybackSettings,
+                      icon: AppIcons.more,
                       size: 44,
-                      onPressed: _enabled ? _toggleMute : null,
-                    );
-                  },
-                ),
-              ),
-              PlayerIconButton(
-                key: const ValueKey('player-more'),
-                tooltip: l.morePlaybackSettings,
-                icon: AppIcons.more,
-                size: 44,
-                onPressed: _enabled ? () => _openPanel(PlayerPanel.more) : null,
-              ),
-              if (widget.onAssistantPressed != null)
-                Tooltip(
-                  message: l.aiAssistant,
-                  child: Semantics(
-                    button: true,
-                    label: l.aiAssistant,
-                    excludeSemantics: true,
-                    child: PlayerFocusRing(
-                      radius: 18,
-                      child: InkWell(
-                        key: const ValueKey('player-assistant'),
-                        onTap: widget.onAssistantPressed,
-                        borderRadius: const BorderRadius.all(Radius.circular(18)),
-                        child: SizedBox(
-                          height: 44,
-                          child: Center(
-                            child: Container(
-                              height: 34,
-                              padding: const EdgeInsets.symmetric(horizontal: 11),
-                              decoration: BoxDecoration(
-                                color: PlayerStyle.glass,
+                      onPressed: _enabled
+                          ? () => _openPanel(PlayerPanel.more)
+                          : null,
+                    ),
+                    if (widget.onAssistantPressed != null)
+                      Flexible(
+                        child: Tooltip(
+                          message: l.aiAssistant,
+                          child: Semantics(
+                            button: true,
+                            label: l.aiAssistant,
+                            excludeSemantics: true,
+                            child: PlayerFocusRing(
+                              radius: 18,
+                              child: InkWell(
+                                key: const ValueKey('player-assistant'),
+                                onTap: widget.onAssistantPressed,
                                 borderRadius: const BorderRadius.all(
-                                  Radius.circular(17),
+                                  Radius.circular(18),
                                 ),
-                                border: Border.all(
-                                  color: PlayerStyle.glassStroke,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    AppIcons.assistant,
-                                    size: 16,
-                                    color: PlayerStyle.fg,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    l.aiAssistant,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: PlayerStyle.fg,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      shadows: PlayerStyle.shadow,
+                                child: SizedBox(
+                                  height: 44,
+                                  child: Center(
+                                    child: Container(
+                                      height: 34,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: PlayerStyle.glass,
+                                        borderRadius: const BorderRadius.all(
+                                          Radius.circular(17),
+                                        ),
+                                        border: Border.all(
+                                          color: PlayerStyle.glassStroke,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            AppIcons.assistant,
+                                            size: 16,
+                                            color: PlayerStyle.fg,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Flexible(
+                                            child: Text(
+                                              l.aiAssistant,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: PlayerStyle.fg,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                                shadows: PlayerStyle.shadow,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
+              ),
             ],
           ],
         ),
         if (!_hasPlaybackError && _statusChips().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              alignment: WrapAlignment.center,
-              children: _statusChips(),
-            ),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: _statusChips(),
           ),
       ],
     ),
@@ -538,157 +564,168 @@ extension _MobilePlayer on PlayerPageState {
     required bool canRetry,
     required bool canDiagnose,
     required bool canBack,
-  }) =>
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24).add(_insets),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  header: true,
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: PlayerStyle.fg,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      height: 1.3,
-                    ),
-                  ),
+  }) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24).add(_insets),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              liveRegion: true,
+              header: true,
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: PlayerStyle.fg,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
                 ),
-                if (hint != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: PlayerStyle.muted,
-                      fontSize: 14,
-                      height: 1.4,
+              ),
+            ),
+            if (hint != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: PlayerStyle.muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            if (canRetry) ...[
+              const SizedBox(height: 24),
+              PlayerFocusRing(
+                radius: 24,
+                child: ShadButton(
+                  key: const ValueKey('player-retry'),
+                  width: 160,
+                  height: 48,
+                  backgroundColor: PlayerStyle.fg,
+                  foregroundColor: AppSemanticColors.playerSurface,
+                  hoverBackgroundColor: const Color(0xFFE4E4E7),
+                  hoverForegroundColor: AppSemanticColors.playerSurface,
+                  decoration: const ShadDecoration(
+                    border: ShadBorder(
+                      radius: BorderRadius.all(Radius.circular(24)),
                     ),
                   ),
-                ],
-                if (canRetry) ...[
-                  const SizedBox(height: 24),
-                  ShadButton(
-                    key: const ValueKey('player-retry'),
-                    width: 160,
-                    height: 48,
-                    backgroundColor: PlayerStyle.fg,
-                    foregroundColor: AppSemanticColors.playerSurface,
-                    hoverBackgroundColor: const Color(0xFFE4E4E7),
-                    hoverForegroundColor: AppSemanticColors.playerSurface,
-                    decoration: const ShadDecoration(
-                      border: ShadBorder(
-                        radius: BorderRadius.all(Radius.circular(24)),
+                  onPressed: _retryPlayback,
+                  child: Text(l.retry),
+                ),
+              ),
+            ],
+            if (canBack || canDiagnose) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (canBack)
+                    PlayerFocusRing(
+                      radius: 8,
+                      child: ShadButton.outline(
+                        key: const ValueKey('player-error-back'),
+                        foregroundColor: PlayerStyle.fg,
+                        onPressed: _exitPlayback,
+                        child: Text(l.plErrorBackToDetail),
                       ),
                     ),
-                    onPressed: _retryPlayback,
-                    child: Text(l.retry),
-                  ),
+                  if (canDiagnose)
+                    PlayerFocusRing(
+                      radius: 8,
+                      child: ShadButton.ghost(
+                        key: const ValueKey('player-diagnose'),
+                        foregroundColor: PlayerStyle.fg,
+                        onPressed: _diagnosePlayback,
+                        child: Text(l.diagTitle),
+                      ),
+                    ),
                 ],
-                if (canBack || canDiagnose) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      if (canBack)
-                        ShadButton.outline(
-                          key: const ValueKey('player-error-back'),
-                          foregroundColor: PlayerStyle.fg,
-                          onPressed: _exitPlayback,
-                          child: Text(l.plErrorBackToDetail),
-                        ),
-                      if (canDiagnose)
-                        ShadButton.ghost(
-                          key: const ValueKey('player-diagnose'),
-                          foregroundColor: PlayerStyle.fg,
-                          onPressed: _diagnosePlayback,
-                          child: Text(l.diagTitle),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
+              ),
+            ],
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _centerControls(PlayerSnapshot value, {bool compact = false}) =>
       _transportControls(value, compact: true);
 
   /// A single compact control row; secondary actions live in More.
-  Widget _mobileBottomBar(PlayerSnapshot value, {required bool showScrim}) =>
-      Container(
-        key: const Key('player-control-bar'),
-        padding: EdgeInsets.fromLTRB(
-          20 + _insets.left,
-          16,
-          20 + _insets.right,
-          4 + _insets.bottom,
-        ),
-        decoration: showScrim
-            ? const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xB8000000)],
-                ),
-              )
-            : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(child: _playbackHeading(fontSize: 20)),
-                const SizedBox(width: 12),
-                PlayerControlSurface(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PlayerIconButton(
-                        key: const ValueKey('player-audio'),
-                        tooltip: l.audioTrack,
-                        icon: AppIcons.audio,
-                        size: 44,
-                        onPressed: _enabled
-                            ? () => _openPanel(PlayerPanel.audio)
-                            : null,
-                      ),
-                      PlayerIconButton(
-                        key: const ValueKey('player-subtitles'),
-                        tooltip: l.subtitleTrack,
-                        icon: AppIcons.captions,
-                        active: !_subtitleState.isOff,
-                        size: 44,
-                        onPressed: _enabled
-                            ? () => _openPanel(PlayerPanel.subtitles)
-                            : null,
-                      ),
-                      if (_canPictureInPicture) _pictureInPictureButton(),
-                      _rotationButton(),
-                    ],
-                  ),
-                ),
-              ],
+  Widget _mobileBottomBar(
+    PlayerSnapshot value, {
+    required bool showScrim,
+    required bool low,
+  }) => Container(
+    key: const Key('player-control-bar'),
+    padding: EdgeInsets.fromLTRB(
+      20 + _insets.left,
+      16,
+      20 + _insets.right,
+      4 + _insets.bottom,
+    ),
+    decoration: showScrim
+        ? const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Color(0xB8000000)],
             ),
-            const SizedBox(height: 10),
+          )
+        : null,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _playbackHeading(fontSize: 20, facts: !low)),
+            const SizedBox(width: 12),
             PlayerControlSurface(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: _timelineRow(value),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PlayerIconButton(
+                    key: const ValueKey('player-audio'),
+                    tooltip: l.audioTrack,
+                    icon: AppIcons.audio,
+                    size: 44,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.audio)
+                        : null,
+                  ),
+                  PlayerIconButton(
+                    key: const ValueKey('player-subtitles'),
+                    tooltip: l.subtitleTrack,
+                    icon: AppIcons.captions,
+                    active: !_subtitleState.isOff,
+                    size: 44,
+                    onPressed: _enabled
+                        ? () => _openPanel(PlayerPanel.subtitles)
+                        : null,
+                  ),
+                  if (_canPictureInPicture) _pictureInPictureButton(size: 44),
+                  _rotationButton(),
+                ],
+              ),
             ),
           ],
         ),
-      );
+        const SizedBox(height: 10),
+        PlayerControlSurface(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: _timelineRow(value),
+        ),
+      ],
+    ),
+  );
 
   Widget _rotationButton() => Tooltip(
     key: const ValueKey('player-rotation'),
@@ -780,7 +817,7 @@ extension _MobilePlayer on PlayerPageState {
                   }
                 },
                 child: SizedBox(
-                  height: 32,
+                  height: 44,
                   child: Center(
                     child: Container(
                       width: 36,
@@ -810,11 +847,9 @@ extension _MobilePlayer on PlayerPageState {
     final size = MediaQuery.sizeOf(context);
     return [
       Positioned.fill(
-        child: GestureDetector(
-          key: const Key('panel-barrier'),
-          behavior: HitTestBehavior.opaque,
-          onTap: _closePanel,
-          child: const ColoredBox(color: Color(0x59000000)),
+        child: _panelBarrier(
+          closeButton: !landscape,
+          color: const Color(0x59000000),
         ),
       ),
       if (landscape)
@@ -875,7 +910,12 @@ extension _MobilePlayer on PlayerPageState {
                 children: [
                   Icon(icon, size: 22, color: on ? accent : PlayerStyle.fg),
                   const SizedBox(height: 6),
-                  Text(label, style: const TextStyle(fontSize: 11.5)),
+                  Text(
+                    label,
+                    semanticsLabel: '',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
                   if (value != null)
                     Text(
                       value,
@@ -953,6 +993,7 @@ class _SlideToUnlockState extends State<_SlideToUnlock> {
     button: true,
     label: widget.semanticLabel,
     onTap: widget.onUnlock,
+    excludeSemantics: true,
     child: PlayerGlass(
       key: const Key('slide-to-unlock'),
       width: _width,
