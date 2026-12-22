@@ -11,15 +11,15 @@
           "size": 109754334
         },
         "mpv.tar.gz": {
-          "sha256": "3c62ace381362e3165b3886a16bdfbe6994dbfeedb22d29b8064f0776a307e30",
-          "size": 10474217
+          "sha256": "6f7241e44d4f7cd2a417ef9eb2d910176236d54ff7d0227657e38afe998bf20f",
+          "size": 10475300
         },
         "whisper.tar.gz": {
           "sha256": "f7fe90ef04cc6444172531201bf6c1d7f3bd912704d7b34e09681723cbcab7bc",
           "size": 18444337
         }
       },
-      "build_id": "33e846853c68d519fa33b55bc956c13d5f600f6dca6b071bd0aaf3469df2a6e2",
+      "build_id": "2a4b113ad11cbbff1fb1d4d7f641dd2e3906688234ffbe96b1b885b709def70c",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -31,15 +31,15 @@
             "sha256": "d468c69c0f1ce857d955441733827fddeb0d6f39280b3a5827175d61cb8124e8"
           },
           "mpv": {
-            "build_id": "c17a78503fd0ecc2a69d085d4b0a7b567ebf916cd34f944647aa167759a1ad0d",
-            "sha256": "3c62ace381362e3165b3886a16bdfbe6994dbfeedb22d29b8064f0776a307e30"
+            "build_id": "f3cb63b748a20808f898e9929e3e5ad6145fc565665536547f3392466e8bca8a",
+            "sha256": "6f7241e44d4f7cd2a417ef9eb2d910176236d54ff7d0227657e38afe998bf20f"
           },
           "whisper": {
-            "build_id": "93f2dc4349058d9e819ec09e004f0f4e027ff4d753d5f84f8fdc4e797b226a15",
+            "build_id": "33e846853c68d519fa33b55bc956c13d5f600f6dca6b071bd0aaf3469df2a6e2",
             "sha256": "f7fe90ef04cc6444172531201bf6c1d7f3bd912704d7b34e09681723cbcab7bc"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
         "platform": "android-arm64-v8a",
         "recipes": {
           "ffmpeg": {
@@ -65,7 +65,8 @@
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
-            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/android-egl-hdr.patch": "3eda271b2a2f9147f3d9632a0ca9348b29445167996452829e6b43d3e5248691"
           },
           "whisper": {
             "tool/build_whisper.sh": "961e9fda6fbca37840c2f88c4e9a10334906a9a087e3302a05166ba067fc3b51",
@@ -97,10 +98,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "9c5ee1c5982104ffae4cb92fac7e05b7a659ba314eb0ed3e5b0db8e84bc3eb34",
+      "manifest_sha256": "f30e347ade3e7721d4fb992abbea9ff884d010b6d5bae21e8e5fb3b1c707017a",
       "platform": "android-arm64-v8a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-arm64-v8a-33e846853c68d519fa33b55bc956c13d5f600f6dca6b071bd0aaf3469df2a6e2"
+      "tag": "native-sdk-v1-android-arm64-v8a-2a4b113ad11cbbff1fb1d4d7f641dd2e3906688234ffbe96b1b885b709def70c"
     },
     "android-armeabi-v7a": {
       "assets": {
@@ -113,15 +114,15 @@
           "size": 104021339
         },
         "mpv.tar.gz": {
-          "sha256": "530714a77a9f5857cdfb3c7a9bb04ce01002035e0c99742a8f2f7455082b353b",
-          "size": 10344293
+          "sha256": "aebb009cac0cf677774c8d163d3af4507d532d7b32a97fd5defb6936a1e373b9",
+          "size": 10345903
         },
         "whisper.tar.gz": {
           "sha256": "bb6a509886567345ce556bae9ed791c62b4bae3e2a024ff9c3c83244b7f2e8c9",
           "size": 5363184
         }
       },
-      "build_id": "778496d7dd51bcf627dcc1c2c1c2be9b10cf5f666bf48ef61cb2fe627d1657f7",
+      "build_id": "3cf82d1448dc5bea11a69ba8da1d9e2615276a04f4d0ab767f6576c9ff53b970",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -133,15 +134,15 @@
             "sha256": "d0493a69bea2ddd5ede987779890dcb8e7d98629625693ffc41077d03dccbbf8"
           },
           "mpv": {
-            "build_id": "bd268f0bf191b15b49b9ffe48a5688ee01305113d25675081c1d45a3584170f2",
-            "sha256": "530714a77a9f5857cdfb3c7a9bb04ce01002035e0c99742a8f2f7455082b353b"
+            "build_id": "7b698ae2c0ac8385f97538feb5831b0a6106b813fb3af38f8a9d3caac37c90b1",
+            "sha256": "aebb009cac0cf677774c8d163d3af4507d532d7b32a97fd5defb6936a1e373b9"
           },
           "whisper": {
-            "build_id": "f1c10fe86a5e3cdb14fb5b87d6ddfe7fad20797ff5954919036e20d70407e4db",
+            "build_id": "778496d7dd51bcf627dcc1c2c1c2be9b10cf5f666bf48ef61cb2fe627d1657f7",
             "sha256": "bb6a509886567345ce556bae9ed791c62b4bae3e2a024ff9c3c83244b7f2e8c9"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
         "platform": "android-armeabi-v7a",
         "recipes": {
           "ffmpeg": {
@@ -167,7 +168,8 @@
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
-            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/android-egl-hdr.patch": "3eda271b2a2f9147f3d9632a0ca9348b29445167996452829e6b43d3e5248691"
           },
           "whisper": {
             "tool/build_whisper.sh": "961e9fda6fbca37840c2f88c4e9a10334906a9a087e3302a05166ba067fc3b51",
@@ -199,10 +201,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "fd20b44e1c2a78b736e86eb4313523d2559082663b641b7175b87ca9fa1dd189",
+      "manifest_sha256": "4e8425352929f8dc62ae1749b8147d64f1f798349ab85dabe2e8678df0d1a5b6",
       "platform": "android-armeabi-v7a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-armeabi-v7a-778496d7dd51bcf627dcc1c2c1c2be9b10cf5f666bf48ef61cb2fe627d1657f7"
+      "tag": "native-sdk-v1-android-armeabi-v7a-3cf82d1448dc5bea11a69ba8da1d9e2615276a04f4d0ab767f6576c9ff53b970"
     },
     "android-x86_64": {
       "assets": {
@@ -215,15 +217,15 @@
           "size": 109013436
         },
         "mpv.tar.gz": {
-          "sha256": "8389d8a7f00ced32445b6041f163ec564580bac87e8f17288a63e4e732d50135",
-          "size": 10692459
+          "sha256": "8ddf4bef92d43e501f5053943b337a9934edae280510a834c1806115eec1358f",
+          "size": 10692657
         },
         "whisper.tar.gz": {
           "sha256": "4b8f4a4f55adf77a8532eb1be8c1e12a419793d81586c217742d27b329fa48c5",
           "size": 17948644
         }
       },
-      "build_id": "6525983cb0db2f70d39b89167a50ec8b2a692fc0e958e5ed727ca4fb7c9a761a",
+      "build_id": "b80202ae0ed17deeef632b8cfc4afa1430a6a9abb3a4e4514e86ea8068599e02",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -235,15 +237,15 @@
             "sha256": "690f987aaf585592436427cc43ba642264ac48b03fc2a3238aeeff2034ddadc8"
           },
           "mpv": {
-            "build_id": "4b29cebdf6ef476259d9ca263dc17832a2fee608150a6546f2d7fc380b62e5fa",
-            "sha256": "8389d8a7f00ced32445b6041f163ec564580bac87e8f17288a63e4e732d50135"
+            "build_id": "c2d7ea2c2b1e8548d5e059020960cc6b3a57bbc0ff2db1e9041f083f9f9ce7d2",
+            "sha256": "8ddf4bef92d43e501f5053943b337a9934edae280510a834c1806115eec1358f"
           },
           "whisper": {
-            "build_id": "4a079d3751a50bd62e65fd5de295153bdf05d7f2d27583ab97ffa1909e29daeb",
+            "build_id": "6525983cb0db2f70d39b89167a50ec8b2a692fc0e958e5ed727ca4fb7c9a761a",
             "sha256": "4b8f4a4f55adf77a8532eb1be8c1e12a419793d81586c217742d27b329fa48c5"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
         "platform": "android-x86_64",
         "recipes": {
           "ffmpeg": {
@@ -269,7 +271,8 @@
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
-            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/android-egl-hdr.patch": "3eda271b2a2f9147f3d9632a0ca9348b29445167996452829e6b43d3e5248691"
           },
           "whisper": {
             "tool/build_whisper.sh": "961e9fda6fbca37840c2f88c4e9a10334906a9a087e3302a05166ba067fc3b51",
@@ -301,10 +304,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "6f2144f81f9e2ee49af7128f15e3f190ff993b2f8f34ae37f12e554f1e8fcca5",
+      "manifest_sha256": "301bc8108d3761a3f0474a9feb0279b06579b8e7692e25354a9e718b57855368",
       "platform": "android-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-x86_64-6525983cb0db2f70d39b89167a50ec8b2a692fc0e958e5ed727ca4fb7c9a761a"
+      "tag": "native-sdk-v1-android-x86_64-b80202ae0ed17deeef632b8cfc4afa1430a6a9abb3a4e4514e86ea8068599e02"
     },
     "ios": {
       "assets": {
