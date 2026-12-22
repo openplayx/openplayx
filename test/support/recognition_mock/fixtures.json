@@ -171,6 +171,18 @@
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[]]]": false,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1992},[]]]": false,
   "[\"hostFolder\",\"/fixture/Show (2020)/Extras/Making Of.mkv\"]": "/fixture/Show (2020)",
+  "[\"parse\",[\"Breaking Bad\",null,\"series\",null]]": {
+    "original": "Breaking Bad",
+    "title": "Breaking Bad",
+    "kind": "series",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Castle.in.the.Sky.1986.mkv\",null,null,\"/Castle.in.the.Sky.1986.mkv\"]]": {
     "original": "Castle.in.the.Sky.1986.mkv",
     "title": "Castle in the Sky",

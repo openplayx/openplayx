@@ -54,6 +54,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tests', nargs='*', default=['test/metadata',
         'test/features/library/metadata_and_detail_extra_test.dart',
+        'test/features/library/media_detail_navigation_test.dart',
         'test/data/sync/metadata_catalog_conflict_test.dart'])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
@@ -70,7 +71,10 @@ def main():
         archive = subprocess.run(['git', '-C', str(root), 'archive', 'HEAD'],
                                  check=True, capture_output=True).stdout
         subprocess.run(['tar', '-x', '-C', str(app)], input=archive, check=True)
-        for name in ['package-libvlc', 'ffmpeg-package', 'package-media', 'package-whisper']:
+        for name in [
+            'package-libvlc', 'ffmpeg-package', 'package-media',
+            'package-media-kit', 'package-media-kit-video', 'package-whisper',
+        ]:
             (workspace / name).symlink_to(root.parent / name, target_is_directory=True)
         dep = workspace / 'package-recognition'
         (dep / 'lib').mkdir(parents=True)
