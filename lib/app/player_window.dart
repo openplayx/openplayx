@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_platform.dart';
+import '../core/capabilities/media_preview_capability.dart';
 import '../core/capabilities/source_capability.dart';
 import '../data/configuration/server_environment.dart';
 import '../data/remote_access/remote_transport.dart';
@@ -36,6 +37,7 @@ Future<void> initializeAnalyticsWindowBridge() async {
     final owner = await WindowController.fromCurrentEngine();
     _analyticsOwner = owner.windowId;
     await owner.setWindowMethodHandler((call) async {
+      if (_previewCalls.contains(call.method)) return _servePreview(call);
       if (call.method != 'analytics_event') throw MissingPluginException();
       final data = Map<String, dynamic>.from(call.arguments as Map);
       final properties = <String, Object>{};
@@ -77,6 +79,88 @@ Future<void> initializeAnalyticsWindowBridge() async {
   } catch (_) {
     /* Secondary-engine telemetry is best effort. */
   }
+}
+
+// The source and its credentials stay in the main engine. A player window gets
+// the layout of the thumbnails and asks here for their sheets.
+const _previewCalls = {'preview_sheet', 'preview_cancel'};
+final _windowPreviews = <String, MediaPreviews>{};
+final _windowPreviewLoads = <(String, int), Completer<void>>{};
+int _windowPreviewKeys = 0;
+
+Future<Uint8List?> _servePreview(MethodCall call) async {
+  final args = Map<String, dynamic>.from(call.arguments as Map);
+  final key = args['key'] as String;
+  final load = (key, args['request'] as int);
+  if (call.method == 'preview_cancel') {
+    _cancelPreview(load);
+    return null;
+  }
+  final cancelled = _windowPreviewLoads[load] = Completer<void>();
+  try {
+    return await _windowPreviews[key]!.load(
+      args['sheet'] as int,
+      cancelled.future,
+    );
+  } catch (_) {
+    // The reason may name the server and is of no use to the window.
+    throw PlatformException(code: 'previewUnavailable');
+  } finally {
+    _windowPreviewLoads.remove(load);
+  }
+}
+
+void _cancelPreview((String, int) load) {
+  final cancelled = _windowPreviewLoads.remove(load);
+  if (cancelled != null && !cancelled.isCompleted) cancelled.complete();
+}
+
+void _closePreviews(String? key) {
+  if (key == null) return;
+  _windowPreviews.remove(key);
+  _windowPreviewLoads.keys
+      .where((load) => load.$1 == key)
+      .toList()
+      .forEach(_cancelPreview);
+}
+
+/// The thumbnails that the owner of this window serves, see [_servePreview].
+MediaPreviews? _ownerPreviews(Map<String, dynamic> request) {
+  final owner = request['analyticsOwner'];
+  final description = request['previews'];
+  if (owner is! String || description is! Map) return null;
+  final grid = MediaPreviewGrid.fromJson(description['grid']);
+  final key = description['key'];
+  if (grid == null || key is! String) return null;
+  final window = WindowController.fromWindowId(owner);
+  var requests = 0;
+  return MediaPreviews(
+    id: key,
+    grid: grid,
+    load: (sheet, cancelled) async {
+      final id = {'key': key, 'request': requests++};
+      var done = false;
+      unawaited(
+        cancelled.then((_) async {
+          if (done) return;
+          try {
+            await window.invokeMethod<void>('preview_cancel', id);
+          } catch (_) {
+            // The owner is gone, and the request with it.
+          }
+        }),
+      );
+      try {
+        final bytes = await window.invokeMethod<Uint8List>('preview_sheet', {
+          ...id,
+          'sheet': sheet,
+        });
+        return bytes!;
+      } finally {
+        done = true;
+      }
+    },
+  );
 }
 
 /// Each desktop runner registers the plugins and the close bridge for these.
@@ -198,6 +282,12 @@ class PlayerWindows {
     if (startup != null && _analyticsOwner != null) {
       _windowStartups[startup.id!] = startup;
     }
+    final previews = selection.stream.previews;
+    String? previewKey;
+    if (previews != null && _analyticsOwner != null) {
+      previewKey = '${_windowPreviewKeys++}';
+      _windowPreviews[previewKey] = previews;
+    }
     try {
       final controller = await WindowController.create(
         WindowConfiguration(
@@ -209,6 +299,8 @@ class PlayerWindows {
             if (selection.stream.startup case final startup?)
               'startup': startup.snapshot(),
             'name': selection.name,
+            if (previewKey != null)
+              'previews': {'key': previewKey, 'grid': previews!.grid.toJson()},
             if (sourceId != null)
               'localPath': RemoteTransport.selectedPaths[sourceId]?.$1 ?? true,
             if (selection.ref != null)
@@ -227,11 +319,17 @@ class PlayerWindows {
           ? null
           : _PlayerWindowPath(controller, sourceId);
       unawaited(
-        _releaseWhenClosed(controller.windowId, selection.stream, path),
+        _releaseWhenClosed(
+          controller.windowId,
+          selection.stream,
+          path,
+          previewKey,
+        ),
       );
       return true;
     } catch (_) {
       if (startup != null) _windowStartups.remove(startup.id);
+      _closePreviews(previewKey);
       return false;
     }
   }
@@ -240,6 +338,7 @@ class PlayerWindows {
     String id,
     PlayableStream stream,
     _PlayerWindowPath? path,
+    String? previewKey,
   ) async {
     try {
       // The window exists as soon as create() returns; wait until it is gone.
@@ -250,6 +349,7 @@ class PlayerWindows {
         if (!open) break;
       }
     } finally {
+      _closePreviews(previewKey);
       await path?.dispose();
       if (_active?.windowId == id) {
         _active = null;
@@ -372,6 +472,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
                 snapshot: Map<String, dynamic>.from(request['startup'] as Map),
               )
             : null,
+        previews: _ownerPreviews(request),
       ),
       ref: ref == null
           ? null

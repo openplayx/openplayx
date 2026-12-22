@@ -13,6 +13,7 @@ import '../../capabilities/playback/adapters/player_assistant.dart';
 import '../../capabilities/playback/adapters/player_engines.dart';
 import '../../capabilities/playback/controllers/audio_track_controller.dart';
 import '../../capabilities/playback/controllers/media_info_controller.dart';
+import '../../capabilities/playback/controllers/media_preview_controller.dart';
 import '../../capabilities/playback/controllers/playback_history.dart';
 import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
@@ -41,6 +42,7 @@ import 'input/remote_hold.dart';
 import 'input/scroll_region.dart';
 import 'input/tap_burst.dart';
 import 'widgets/player_widgets.dart';
+import 'widgets/media_preview_image.dart';
 import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
@@ -277,6 +279,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   AudioTrackController get _audio => _player.audio;
   SubtitleController get _subtitles => _player.subtitles;
   MediaInfoController get _info => _player.info;
+  MediaPreviewController get _previews => _player.previews;
   String? get _name => _playerState.name;
   PlayerError? get _error => _playerState.error;
   bool get _busy => _playerState.busy;
@@ -304,10 +307,53 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     onCancel: () => _tools.onIntent?.call(PlaybackIntentKind.seekCancel),
     onChanged: () {
       if (!mounted) return;
+      _wantPicture(previewTarget);
       setState(() {});
       _scheduleHide();
     },
   );
+
+  /// The time that a drag, the timeline or its keys preview now.
+  @visibleForTesting
+  Duration? get previewTarget => _seek.current?.target;
+
+  bool get _picturesAllowed =>
+      _previews.grid != null &&
+      _seekable &&
+      _panel == PlayerPanel.none &&
+      _openPanels == 0 &&
+      !_appAway &&
+      !_pip.active &&
+      !_pip.keepsPlaying;
+
+  /// Loads the thumbnail of [time], or none.
+  void _wantPicture(Duration? time) => time != null && _picturesAllowed
+      ? _previews.request(time)
+      : _previews.cancel();
+
+  /// Largest size of a thumbnail within [bounds], null when it would be too
+  /// small to be of use or is not shown now.
+  Size? _pictureSize(Size bounds) {
+    final grid = _previews.grid;
+    if (grid == null || !_picturesAllowed) return null;
+    final size = applyBoxFit(
+      BoxFit.contain,
+      Size(grid.width.toDouble(), grid.height.toDouble()),
+      bounds,
+    ).destination;
+    return size.shortestSide < 40 ? null : size;
+  }
+
+  Widget? _picture(Duration time, Size size) {
+    final frame = _previews.frameAt(time);
+    return frame == null
+        ? null
+        : MediaPreviewImage(
+            key: const Key('seek-preview-image'),
+            frame: frame,
+            size: size,
+          );
+  }
 
   /// Whether the overlay controls are shown; the shell fades the assistant
   /// button with them. On the desktop this means all of them: a bar that
@@ -601,6 +647,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _gestures.dragStart = null;
     _tvHold.cancel();
     _endBoost();
+    _previews.cancel();
     return _seek.cancel();
   }
 
@@ -1167,6 +1214,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _subtitles,
       _player.alignment,
       _info,
+      _previews,
     ])..addListener(_rebuild);
     _pip.addListener(_pipChanged);
     unawaited(_pip.initialize());
@@ -2011,6 +2059,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           ? null
           : (ms) =>
                 formatClock(Duration(milliseconds: ms.round()), value.duration),
+      onHover: _mobileDisplay
+          ? null
+          : (time) {
+              // A drag or the keys own the picture.
+              if (_seek.current == null) _wantPicture(time);
+            },
+      pictureSize: _mobileDisplay
+          ? null
+          : _pictureSize(
+              Size(200, math.min(120, MediaQuery.sizeOf(context).height * .3)),
+            ),
+      picture: _picture,
       previewing: _seek.current != null,
       onSeekStart: () => _seek.begin(_position),
     );
@@ -2525,30 +2585,38 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               children: [
                 Positioned.fromRect(
                   rect: area,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: math.min(
-                            area.width,
-                            _television ? 800 : 520,
+                  child: Column(
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: area.height),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: math.min(
+                                area.width,
+                                _television ? 800 : 520,
+                              ),
+                            ),
+                            child: KeyedSubtree(
+                              key: switch (osd.kind) {
+                                OsdKind.preview => const Key('seek-feedback'),
+                                OsdKind.volume => const Key('volume-feedback'),
+                                OsdKind.brightness => const Key(
+                                  'brightness-feedback',
+                                ),
+                                _ => null,
+                              },
+                              child: _osdCard(osd),
+                            ),
                           ),
                         ),
-                        child: KeyedSubtree(
-                          key: switch (osd.kind) {
-                            OsdKind.preview => const Key('seek-feedback'),
-                            OsdKind.volume => const Key('volume-feedback'),
-                            OsdKind.brightness => const Key(
-                              'brightness-feedback',
-                            ),
-                            _ => null,
-                          },
-                          child: _osdCard(osd),
-                        ),
                       ),
-                    ),
+                      // Below the time, which stays where it is. The desktop
+                      // has the picture at its timeline.
+                      if (osd.kind == OsdKind.preview && !_desktop)
+                        Expanded(child: _osdPicture(screen)),
+                    ],
                   ),
                 ),
               ],
@@ -2558,6 +2626,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       ),
     ];
   }
+
+  /// The picture of the previewed time in the room that is left for it.
+  Widget _osdPicture(Size screen) => IgnorePointer(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final time = previewTarget;
+          final size = _pictureSize(
+            Size(
+              math.min(box.maxWidth, _television ? 360 : 240),
+              math.min(box.maxHeight, screen.height * .4),
+            ),
+          );
+          return Align(
+            alignment: Alignment.topCenter,
+            child: time == null || size == null ? null : _picture(time, size),
+          );
+        },
+      ),
+    ),
+  );
 
   List<Widget> _statusLayers() => [
     if (_name == null)

@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import '../remote_access/remote_transport.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../core/capabilities/media_preview_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import 'file_sources.dart';
 import 'source_config.dart';
@@ -41,7 +43,10 @@ class SourceHttp {
   final Map<String, String> _headers;
   bool _closed = false;
   final _connections = <_SourceHttpConnection>{};
-  Future<_SourceHttpConnection> _connect({bool playback = false}) async {
+  Future<_SourceHttpConnection> _connect({
+    bool playback = false,
+    bool preview = false,
+  }) async {
     if (_closed) {
       throw PluginException('cancelled', appStrings.errConnectionClosed);
     }
@@ -61,7 +66,7 @@ class SourceHttp {
                 : config,
           );
     final client = remote == null
-        ? _client
+        ? (preview ? _previewClient ??= _directClient(1) : _client)
         : (HttpClient()
             ..connectionTimeout = Duration(
               seconds: config.requestTimeoutSeconds,
@@ -88,9 +93,15 @@ class SourceHttp {
     return connection;
   }
 
-  late final HttpClient _client = HttpClient()
+  late final HttpClient _client = _directClient(config.maxConcurrentRequests);
+
+  /// Playback of a direct source uses [_client] as well, where a thumbnail
+  /// could keep it waiting for a free connection.
+  HttpClient? _previewClient;
+
+  HttpClient _directClient(int connections) => HttpClient()
     ..connectionTimeout = Duration(seconds: config.requestTimeoutSeconds)
-    ..maxConnectionsPerHost = config.maxConcurrentRequests;
+    ..maxConnectionsPerHost = connections;
   Uri uri(String path, [Map<String, String> query = const {}, Uri? endpoint]) {
     final base = endpoint ?? Uri.parse(config.address);
     if (path
@@ -251,6 +262,96 @@ class SourceHttp {
     }
   }
 
+  /// A sheet of thumbnails, over the same route and with the same headers as
+  /// every other request. Completing [cancelled] ends it at any stage.
+  Future<Uint8List> previewSheet(
+    String path, {
+    required Map<String, String> query,
+    required int maxBytes,
+    required Future<void> cancelled,
+  }) {
+    final limit = Duration(seconds: config.requestTimeoutSeconds);
+    PluginException stopped() =>
+        PluginException('cancelled', appStrings.errConnectionClosed);
+    var stop = false;
+    HttpClientRequest? request;
+    // A request without an answer yet is aborted; the answer itself ends with
+    // its subscription, see below.
+    final cancel = cancelled.then<Uint8List>((_) {
+      stop = true;
+      request?.abort();
+      throw stopped();
+    });
+    Future<Uint8List> load() async {
+      final connection = await _connect(preview: true);
+      try {
+        if (stop) throw stopped();
+        final opened = request = await connection.client.getUrl(
+          uri(path, query, connection.address),
+        );
+        if (stop) {
+          opened.abort();
+          throw stopped();
+        }
+        opened.followRedirects = false;
+        _headers.forEach(opened.headers.set);
+        final response = await opened.close().timeout(
+          limit,
+          onTimeout: () {
+            opened.abort();
+            throw TimeoutException('Preview response timed out');
+          },
+        );
+        if (stop ||
+            response.statusCode != 200 ||
+            response.contentLength > maxBytes ||
+            response.headers.contentType?.primaryType != 'image') {
+          await response.listen(null).cancel();
+          throw stop
+              ? stopped()
+              : PluginException(
+                  'invalidArtwork',
+                  appStrings.errServerArtworkUnavailable,
+                );
+        }
+        final bytes = BytesBuilder(copy: false);
+        final done = Completer<Uint8List>();
+        void fail(Object error) {
+          if (!done.isCompleted) done.completeError(error);
+        }
+
+        late final StreamSubscription<List<int>> body;
+        body = response
+            .timeout(limit)
+            .listen(
+              (chunk) {
+                bytes.add(chunk);
+                if (bytes.length <= maxBytes) return;
+                fail(
+                  PluginException('quotaExceeded', appStrings.errImageTooLarge),
+                );
+              },
+              onError: fail,
+              onDone: () {
+                if (!done.isCompleted) done.complete(bytes.takeBytes());
+              },
+              cancelOnError: true,
+            );
+        unawaited(cancelled.then((_) => fail(stopped())));
+        try {
+          return await done.future;
+        } finally {
+          // Closes the connection of an answer that was not read to its end.
+          unawaited(body.cancel());
+        }
+      } finally {
+        connection.close();
+      }
+    }
+
+    return Future.any([load(), cancel]);
+  }
+
   // Warm-up over a Relay (see SourceWarmupCapability): the shared route for
   // API calls and one spare playback route, each with an open HTTP
   // connection, pinged every 10 s while the App is in the foreground.
@@ -398,6 +499,7 @@ class SourceHttp {
       connection.close();
     }
     _client.close(force: true);
+    _previewClient?.close(force: true);
   }
 }
 
@@ -510,6 +612,55 @@ class JellyfinPlugin
   final SourceHttp http;
   final _playbackStreams = <PlayableStream>{};
 
+  /// Largest file of one Trickplay sheet.
+  static const _maxPreviewBytes = 8 * 1024 * 1024;
+
+  /// Thumbnails narrower than this look coarse.
+  static const _previewWidth = 240;
+
+  /// The Trickplay sheets that the server generated for one version of
+  /// [item], null without them: they are optional, and new in Jellyfin 10.9.
+  /// `GET Users/{user}/Items/{id}` lists them by version and width.
+  MediaPreviews? _previews(Map<String, dynamic> item, String sourceId) {
+    final versions = item['Trickplay'];
+    final widths = versions is Map ? versions[sourceId] : null;
+    if (widths is! Map) return null;
+    MediaPreviewGrid? best;
+    for (final info in widths.values) {
+      if (info is! Map) continue;
+      final grid = MediaPreviewGrid.fromJson({
+        'width': info['Width'],
+        'height': info['Height'],
+        'columns': info['TileWidth'],
+        'rows': info['TileHeight'],
+        'count': info['ThumbnailCount'],
+        'interval': info['Interval'],
+      });
+      // The smallest that is not coarse, else the largest.
+      if (grid != null &&
+          (best == null ||
+              (best.width < _previewWidth
+                  ? grid.width > best.width
+                  : grid.width >= _previewWidth && grid.width < best.width))) {
+        best = grid;
+      }
+    }
+    if (best == null) return null;
+    final grid = best;
+    return MediaPreviews(
+      id: '${config.id}/${item['Id']}/$sourceId/${grid.width}',
+      grid: grid,
+      // A version is an item of its own. Servers before 12 look only at the
+      // item in the path, so it names the version, not the title.
+      load: (sheet, cancelled) => http.previewSheet(
+        'Videos/${Uri.encodeComponent(sourceId)}/Trickplay/${grid.width}/$sheet.jpg',
+        query: {'MediaSourceId': sourceId},
+        maxBytes: _maxPreviewBytes,
+        cancelled: cancelled,
+      ),
+    );
+  }
+
   // Native engines decode these directly; the fallback has a bounded,
   // progressive HTTP profile so a playlist cannot escape the credential proxy.
   static Map<String, dynamic> _profile(bool fallback) => {
@@ -545,6 +696,7 @@ class JellyfinPlugin
     String id,
     String sourceId, {
     bool fallback = false,
+    MediaPreviews? previews,
   }) async {
     final info = await http.request(
       'Items/$id/PlaybackInfo',
@@ -679,9 +831,10 @@ class JellyfinPlugin
         opened.uri,
         playbackMethod: method,
         fallback: !fallback && method == 'DirectPlay'
-            ? () => _playback(id, sourceId, fallback: true)
+            ? () => _playback(id, sourceId, fallback: true, previews: previews)
             : null,
         progress: progress,
+        previews: previews,
         release: () async {
           try {
             await opened.release();
@@ -826,7 +979,8 @@ class JellyfinPlugin
       throw PluginException('invalidInput', appStrings.errReselectVersion);
     }
     if (config.kind == SourceKind.jellyfin && item['MediaType'] == 'Video') {
-      return _playback(id, selected['Id'] as String);
+      final sourceId = selected['Id'] as String;
+      return _playback(id, sourceId, previews: _previews(item, sourceId));
     }
     return http.stream(
       '${item['MediaType'] == 'Audio' ? 'Audio' : 'Videos'}/$id/stream',

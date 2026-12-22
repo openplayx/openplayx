@@ -9,6 +9,7 @@ import 'package:openplayx/capabilities/playback/controllers/playback_tools_contr
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/media_preview_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/platform/window/window_fullscreen.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
@@ -503,11 +504,17 @@ abstract class _Harness {
   /// The app's shown position: a pending seek target, else the backend's.
   PlaybackToolsController get tools;
 
+  /// Thumbnails of the media opened next; none by default.
+  MediaPreviews? previews;
+
   SourceSelection nextSelection() {
     final id = ++_media;
     return SourceSelection(
       'media-$id',
-      PlayableStream(Uri.https('media.example.test', '/$id')),
+      PlayableStream(
+        Uri.https('media.example.test', '/$id'),
+        previews: previews,
+      ),
     );
   }
 
@@ -617,6 +624,7 @@ class PlayerHarness extends _Harness {
     TargetPlatform? platform,
     Size? size,
     Widget Function(Widget page)? wrap,
+    MediaPreviews? previews,
   }) async {
     final desktop = interaction == AppInteraction.desktop;
     debugDefaultTargetPlatformOverride =
@@ -638,7 +646,7 @@ class PlayerHarness extends _Harness {
       seekBehavior: seekBehavior,
       reportsFrames: reportsFrames,
     );
-    final harness = PlayerHarness._(tester, log, backend);
+    final harness = PlayerHarness._(tester, log, backend)..previews = previews;
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_window, (call) async {
       if (call.method != 'setFullScreen') return false;

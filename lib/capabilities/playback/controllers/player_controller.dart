@@ -28,6 +28,7 @@ import '../models/playback_intent.dart';
 import '../models/player_state.dart';
 import 'audio_track_controller.dart';
 import 'media_info_controller.dart';
+import 'media_preview_controller.dart';
 import 'playback_history.dart';
 import 'playback_tools_controller.dart';
 import 'player_attempt.dart';
@@ -105,6 +106,7 @@ class PlayerController extends ChangeNotifier {
       duration: () => backend.value.duration,
     );
     info = MediaInfoController(backend: backend);
+    previews = MediaPreviewController(now: now);
     backend.addListener(onPlayback);
   }
 
@@ -135,6 +137,9 @@ class PlayerController extends ChangeNotifier {
   late final SubtitleController subtitles;
   late final SubtitleAlignmentController alignment;
   late final MediaInfoController info;
+
+  /// Thumbnails of the current stream; they never touch the [backend].
+  late final MediaPreviewController previews;
 
   PlayerState _state = const PlayerState();
   PlayerState get state => _state;
@@ -515,6 +520,7 @@ class PlayerController extends ChangeNotifier {
     alignment.reset();
     subtitles.reset();
     info.reset();
+    previews.open(null);
   }
 
   /// Switches to a new media named [name]: saves and forgets the previous
@@ -606,6 +612,7 @@ class PlayerController extends ChangeNotifier {
     _recordLifecycle('open_started', data: {'source': 'source_selection'});
     final previous = _stream;
     _stream = selection.stream;
+    previews.open(selection.stream.previews);
     await command(() async {
       try {
         await _openBackend(selection.stream.uri);
@@ -652,6 +659,7 @@ class PlayerController extends ChangeNotifier {
   }) async {
     _recordLifecycle('stop_started');
     _mediaEpoch++;
+    previews.open(null);
     history.checkpoint(force: true);
     tools.clearSeek();
     _presentationTimer?.cancel();
@@ -676,6 +684,7 @@ class PlayerController extends ChangeNotifier {
     _mediaEpoch++;
     final stream = _stream;
     _stream = null;
+    previews.open(null);
     await stream?.release();
   }
 
@@ -775,6 +784,7 @@ class PlayerController extends ChangeNotifier {
         return;
       }
       _stream = next;
+      previews.open(next.previews);
       await _openBackend(next.uri);
       if (backend.value.status == PlaybackStatus.error) {
         _analytics.startup?.finish('failed');
@@ -807,6 +817,7 @@ class PlayerController extends ChangeNotifier {
     alignment.dispose();
     subtitles.dispose();
     info.dispose();
+    previews.dispose();
     super.dispose();
   }
 }

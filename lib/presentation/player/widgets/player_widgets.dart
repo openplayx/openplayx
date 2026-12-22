@@ -362,6 +362,9 @@ class PlayerSeekBar extends StatefulWidget {
     required this.onSeekStart,
     this.marks = const SeekMarks(),
     this.hoverLabel,
+    this.onHover,
+    this.pictureSize,
+    this.picture,
     this.focusNode,
     this.lane = 20,
     this.alwaysShowThumb = false,
@@ -381,6 +384,15 @@ class PlayerSeekBar extends StatefulWidget {
 
   /// Text shown above the pointer while hovering, for a position in ms.
   final String Function(double value)? hoverLabel;
+
+  /// Time under the pointer, null once it left the bar.
+  final ValueChanged<Duration?>? onHover;
+
+  /// Room for the pictures above [hoverLabel], null for media without them.
+  final Size? pictureSize;
+
+  /// The picture of a time, null while there is none.
+  final Widget? Function(Duration time, Size size)? picture;
 
   /// Lets Tab reach the bar. Its keys belong to the player, which has the
   /// jump lengths.
@@ -486,6 +498,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
     if (session != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => session.cancel());
     }
+    if (_pointerX != null) widget.onHover?.call(null);
     super.dispose();
   }
 
@@ -519,14 +532,23 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                           : null) ??
                       _pointerX;
             final hot = widget.enabled && (hoverX != null || widget.previewing);
+            Duration timeAt(double x) =>
+                _time(x.clamp(0, width) / width * _max);
             return MouseRegion(
               cursor: widget.enabled
                   ? SystemMouseCursors.click
                   : MouseCursor.defer,
               onHover: widget.enabled
-                  ? (event) => setState(() => _pointerX = event.localPosition.dx)
+                  ? (event) {
+                      final x = event.localPosition.dx;
+                      setState(() => _pointerX = x);
+                      widget.onHover?.call(timeAt(x));
+                    }
                   : null,
-              onExit: (_) => setState(() => _pointerX = null),
+              onExit: (_) {
+                setState(() => _pointerX = null);
+                widget.onHover?.call(null);
+              },
               child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
                 gestures: _gestures(context, width),
@@ -612,33 +634,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                           ),
                         ),
                       if (hot && widget.hoverLabel != null && hoverX != null)
-                        Positioned(
-                          left: (hoverX - 60).clamp(
-                            0,
-                            math.max(0, width - 120),
-                          ),
-                          bottom: widget.lane / 2 + 12,
-                          width: 120,
-                          child: Center(
-                            child: PlayerGlass(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              radius: BorderRadius.circular(6),
-                              child: Text(
-                                widget.hoverLabel!(
-                                  hoverX.clamp(0, width) / width * _max,
-                                ),
-                                key: const Key('seek-hover-label'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontFeatures: PlayerStyle.tabular,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        _hoverCard(hoverX, width, timeAt(hoverX)),
                     ],
                   ),
                 ),
@@ -646,6 +642,38 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  /// The time at [x] and its picture above. The time never moves: the width
+  /// follows from the media, not from whether the picture is there.
+  Widget _hoverCard(double x, double width, Duration time) {
+    var size = widget.pictureSize;
+    if (size != null && size.width > width) size *= width / size.width;
+    final box = math.max(120.0, size?.width ?? 0);
+    final picture = size == null ? null : widget.picture?.call(time, size);
+    return Positioned(
+      left: (x - box / 2).clamp(0, math.max(0, width - box)),
+      bottom: widget.lane / 2 + 12,
+      width: box,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (picture != null) ...[picture, const SizedBox(height: 6)],
+          PlayerGlass(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            radius: BorderRadius.circular(6),
+            child: Text(
+              widget.hoverLabel!(time.inMilliseconds.toDouble()),
+              key: const Key('seek-hover-label'),
+              style: const TextStyle(
+                fontSize: 12,
+                fontFeatures: PlayerStyle.tabular,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
