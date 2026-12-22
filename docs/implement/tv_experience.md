@@ -87,6 +87,8 @@ arrow comes from a UIPress; `remoteKeySource` tells them apart. Until the engine
 has acknowledged that configuration the origin is unknown and arrows only show
 the controls. A light tap that a remote reports as a UIPress cannot be told from
 a click; which remotes do that needs a hardware check.
+Circling the clickpad ring does not seek: that is blocked until
+[a log from real remotes](../tvos.md#siri-remote-ring-blocked) shows it can be recognized.
 
 Other Back presses close a panel, hide controls, then exit playback. Android
 system Back follows the same path. Panels exclude underlying controls from focus

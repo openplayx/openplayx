@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -599,6 +601,61 @@ void main() {
       await h.keyUp(_right);
       expect(h.backend.seeks, isEmpty);
       expect(_focused(), 'tv-player-play');
+    });
+
+    testWidgets('circling the surface never seeks, also after it stops', (
+      tester,
+    ) async {
+      final h = await _viewing(tester);
+      await _touchInput(tester);
+      Future<void> send(String type, double x, double y) =>
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            'flutter/tv_remote_touches',
+            const JSONMessageCodec().encodeMessage({
+              'type': type,
+              'x': x,
+              'y': y,
+            }),
+            (_) {},
+          );
+      await send('started', .8, 0);
+      for (var i = 1; i <= 72; i++) {
+        final angle = i * math.pi / 18;
+        final x = .8 * math.cos(angle), y = .8 * math.sin(angle);
+        await send('loc', x, -y);
+        await send('move', x, y);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final focused = _focused();
+      await tester.pump(const Duration(seconds: 2));
+      expect(_focused(), focused);
+      await send('cancelled', .8, 0);
+      await tester.pump(const Duration(seconds: 2));
+      expect(_focused(), focused);
+      expect(h.backend.seeks, isEmpty);
+      expect(_toggles(h), 0);
+    });
+
+    testWidgets('touch turned off leaves every button at work', (tester) async {
+      debugTvosRemote = true;
+      addTearDown(() => debugTvosRemote = null);
+      final h = await _viewing(tester);
+      await _touchInput(tester);
+      await _press(h, _right);
+      expect(h.backend.seeks, [_s130]);
+      expect(_visible(h), isFalse);
+      await _press(h, _ok);
+      expect(_status(h), PlaybackStatus.paused);
+      await _press(h, _ok);
+      await _hide(h);
+      await _press(h, _down);
+      expect(_focused(), 'tv-player-play');
+      await _press(h, _right);
+      expect(_focused(), 'tv-player-forward');
+      await _press(h, _back);
+      expect(_visible(h), isFalse);
+      expect(h.backend.seeks, [_s130]);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('swipes navigate visible controls', (tester) async {

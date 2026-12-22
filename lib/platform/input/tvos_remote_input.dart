@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'tvos_remote_log.dart';
 import 'tvos_swipe_navigation.dart';
 
 TvosRemoteInput? _remote;
@@ -74,8 +75,11 @@ Future<void> initializeTvosRemoteInput() async {
 /// Replaces FlutterTV's touch-to-held-key synthesis with distance-based steps.
 /// Physical direction presses and their native long-press repeat stay native.
 class TvosRemoteInput with WidgetsBindingObserver {
-  TvosRemoteInput({ValueChanged<LogicalKeyboardKey>? onStep})
-    : _onStep = onStep ?? _dispatch;
+  TvosRemoteInput({
+    ValueChanged<LogicalKeyboardKey>? onStep,
+    @visibleForTesting TvosRemoteLog? log,
+  }) : _onStep = onStep ?? _dispatch,
+       _log = log ?? (TvosRemoteLog.enabled ? TvosRemoteLog() : null);
 
   static const _configuration = MethodChannel(
     'flutter/tv_remote',
@@ -86,6 +90,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
     JSONMessageCodec(),
   );
   final ValueChanged<LogicalKeyboardKey> _onStep;
+  final TvosRemoteLog? _log;
   final _swipe = TvosSwipeNavigation();
   Future<void>? _starting;
   bool _ready = false, _disposed = false, _active = true;
@@ -105,6 +110,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
   Future<void> _start() async {
     WidgetsBinding.instance.addObserver(this);
     _touches.setMessageHandler(_touch);
+    if (_log != null) HardwareKeyboard.instance.addHandler(_logKey);
     try {
       // Native installs this channel as its engine starts. Like FlutterTV's
       // own controller, wait for acknowledgement before accepting raw touches.
@@ -126,7 +132,13 @@ class TvosRemoteInput with WidgetsBindingObserver {
     }
   }
 
+  bool _logKey(KeyEvent event) {
+    _log?.key(event);
+    return false;
+  }
+
   Future<dynamic> _touch(dynamic message) async {
+    _log?.touch(message);
     if (!_ready || !_active || _disposed || message is! Map) return null;
     final phase = message['type'], x = message['x'], y = message['y'];
     if (phase is! String || x is! num || y is! num) return null;
@@ -147,6 +159,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
     _ready = _ownsTouches = false;
     _swipe.reset();
     _touches.setMessageHandler(null);
+    if (_log != null) HardwareKeyboard.instance.removeHandler(_logKey);
     WidgetsBinding.instance.removeObserver(this);
   }
 

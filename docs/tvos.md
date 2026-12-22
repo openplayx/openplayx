@@ -129,6 +129,78 @@ Reports are written under `Library/Caches/OpenPlayX/`. tvOS may purge configurat
 indexes and generated artifacts in that directory; use server sources as the
 recoverable source of media.
 
+## Siri Remote ring (blocked)
+
+**Not verified on hardware; seeking by circling the clickpad is Blocked** and there
+is no recognizer in the app. What is missing is a log from real remotes; the
+simulator's software remote does not count.
+
+Today a circle is just finger travel: it moves the focus or shows the controls and
+never seeks. With touch turned off, or on a remote with only buttons, left / right
+jump, the timeline previews and OK / Back commit or cancel as described in
+[Television presentation](implement/tv_experience.md). That stays the fallback.
+
+What the pinned engine sends on `flutter/tv_remote_touches`, read from its
+`FlutterTvRemotePlugin` binary (no native source ships with the toolchain):
+
+| Type | Origin | x, y |
+| --- | --- | --- |
+| `started` `move` `ended` `cancelled` | `UITouch` | `locationInView` scaled so that the view is -1…1, y down, not clamped. Whether a touch starts where the finger is or always in the middle is up to tvOS. |
+| `loc` | `GCMicroGamepad.dpad` | the raw axes, with `reportsAbsoluteDpadValues` on: by Apple's header the position on the surface, not travel from the first contact. |
+| `click_s` `click_e` | Select press | always 0, 0 |
+
+Presses are separate `UIPress` keys. One exception: Select pressed while the last
+`loc` x is beyond the engine's dead zone arrives as left / right, not as OK.
+
+### Record a log
+
+Only a build with the define writes it, to the console and nowhere else: no
+network, no diagnostics, no titles, addresses or device names.
+
+```sh
+flutter-tvos run --profile -d <Apple-TV-id> \
+  --dart-define=OPENPLAYX_TV_REMOTE_LOG=true | tee remote-raw.log
+grep -o '\[tv-remote\] .*' remote-raw.log > remote-gen2-touch-on.log
+```
+
+This installs over a copy with the same bundle ID. Keep only the filtered file: the
+rest of the console may name media. `kind: start` comes first; without it the define
+is missing. Then one JSON object per line, `us` in microseconds since the start on
+one monotonic clock, taken when Dart received the input:
+
+```text
+[tv-remote] {"us":5120394,"kind":"touch","type":"loc","x":0.81,"y":-0.12}
+[tv-remote] {"us":5342110,"kind":"key","key":"right","phase":"down","source":"press"}
+```
+
+Make one file for each of: 1st generation (black touch surface) and 2nd generation
+or later (ring), each with touch on and off (Settings › Remotes and Devices). Open a
+video and do each step three times, two seconds apart with the finger lifted, noting
+the order:
+
+1. Rest a finger at 12, 3, 6, 9 o'clock and in the middle, one touch each.
+2. Circle the edge clockwise twice, slowly, then fast; the same counterclockwise.
+3. Half a circle, stop for three seconds without lifting, go on, lift.
+4. Straight swipes left, right, up, down and a diagonal one.
+5. Press each side of the ring, briefly and for two seconds, then the middle.
+6. Circle, then press OK without lifting; circle, then press Back.
+7. Circle and open the Control Center (hold the TV button) to provoke `cancelled`.
+
+### Decide
+
+Possible only if, for a remote with touch on, all of this holds in every repetition:
+
+- the first sample of step 1 already tells the five places apart, in `loc` or in
+  `started`; samples that always start at 0, 0 are travel and cannot tell a ring;
+- the angle of step 2 runs steadily through full turns, with opposite signs for the
+  two directions, and the swipes of step 4 cannot be mistaken for it;
+- in step 3 nothing moves while the finger rests, and lifting is reported;
+- in steps 5 and 6 presses can be told from touches, and no press reads as a circle.
+
+Otherwise it is not possible with this engine and the fallback stays. Thresholds come
+from the log, not from this page. With touch off no touch lines and complete key
+lines are expected; check left / right, OK and Back in the player as well.
+
 ## Sources, licenses and models
 
 Native adapters preserve upstream licenses in their package directories. Runtime

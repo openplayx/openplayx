@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/platform/input/tvos_remote_input.dart';
+import 'package:openplayx/platform/input/tvos_remote_log.dart';
 import 'package:openplayx/platform/input/tvos_swipe_navigation.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 
@@ -233,4 +235,238 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  Future<void> raw(Object? message) => messenger.handlePlatformMessage(
+    touches.name,
+    touches.codec.encodeMessage(message),
+    (_) {},
+  );
+
+  Future<TvosRemoteInput> start({
+    ValueChanged<LogicalKeyboardKey>? onStep,
+    TvosRemoteLog? log,
+  }) async {
+    messenger.setMockMethodCallHandler(configuration, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(configuration, null));
+    final remote = TvosRemoteInput(onStep: onStep, log: log);
+    addTearDown(remote.dispose);
+    await remote.start();
+    return remote;
+  }
+
+  /// Every key the app gets to see, as `phase key source`.
+  List<String> watchKeys() {
+    final seen = <String>[];
+    bool watch(KeyEvent event) {
+      seen.add(
+        '${event.runtimeType} ${event.logicalKey.keyId} '
+        '${remoteKeySource(event).name}',
+      );
+      return false;
+    }
+
+    HardwareKeyboard.instance.addHandler(watch);
+    addTearDown(() => HardwareKeyboard.instance.removeHandler(watch));
+    return seen;
+  }
+
+  group('fallback', () {
+    testWidgets('invalid messages are ignored and do no harm', (tester) async {
+      final steps = <LogicalKeyboardKey>[];
+      await start(onStep: steps.add);
+      await touch('started', 0, 0);
+      for (final message in <Object?>[
+        null,
+        'move',
+        [1, 2],
+        <String, Object?>{},
+        {'type': 'move'},
+        {'type': 'move', 'x': .9},
+        {'type': 'move', 'x': '.9', 'y': 0},
+        {'type': 'move', 'x': null, 'y': .9},
+        {'type': 7, 'x': .9, 'y': 0},
+        {'type': 'swirl', 'x': .9, 'y': 0},
+      ]) {
+        await raw(message);
+      }
+      expect(tester.takeException(), isNull);
+      expect(steps, isEmpty);
+      await touch('move', .25, 0);
+      expect(steps, [LogicalKeyboardKey.arrowRight]);
+    });
+
+    test('infinite coordinates end the gesture', () {
+      final swipe = TvosSwipeNavigation()..update('started', 0, 0);
+      expect(swipe.update('move', double.infinity, 0), isNull);
+      expect(swipe.update('move', .8, 0), isNull);
+      swipe.update('started', 0, 0);
+      expect(swipe.update('move', 0, double.negativeInfinity), isNull);
+      expect(swipe.update('move', 0, .8), isNull);
+    });
+
+    for (final end in ['ended', 'cancelled']) {
+      testWidgets('nothing follows once a fast gesture $end', (tester) async {
+        final steps = <LogicalKeyboardKey>[];
+        await start(onStep: steps.add);
+        await touch('started', -1, 0);
+        for (var i = 1; i <= 8; i++) {
+          await touch('move', -1 + i * .25, 0);
+        }
+        await touch(end, 1, 0);
+        final made = steps.length;
+        expect(made, 8);
+        await touch('move', -1, 0);
+        await tester.pump(const Duration(seconds: 5));
+        expect(steps, hasLength(made));
+      });
+    }
+
+    testWidgets('without touches the buttons are plain presses', (
+      tester,
+    ) async {
+      debugTvosRemote = true;
+      addTearDown(() => debugTvosRemote = null);
+      await start();
+      final seen = watchKeys();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump(const Duration(seconds: 5));
+      final left = LogicalKeyboardKey.arrowLeft.keyId;
+      expect(seen, [
+        'KeyDownEvent $left press',
+        'KeyRepeatEvent $left press',
+        'KeyUpEvent $left press',
+      ]);
+    });
+  });
+
+  group('raw input log', () {
+    late List<String> lines;
+    setUp(() => TvosRemoteLog.debugWrite = (lines = []).add);
+    tearDown(() => TvosRemoteLog.debugWrite = null);
+
+    List<Map<String, dynamic>> records() => [
+      for (final line in lines)
+        jsonDecode(line.substring(TvosRemoteLog.prefix.length))
+            as Map<String, dynamic>,
+    ];
+
+    /// Touches, presses and invalid messages, mixed.
+    Future<void> gestures(WidgetTester tester) async {
+      await touch('started', 0, 0);
+      await touch('move', .25, 0);
+      await touch('loc', .9, .1);
+      await raw({'type': 'move', 'x': 'x', 'y': 0});
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+      await touch('move', .5, 0);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+      await touch('move', .5, .4);
+      await touch('cancelled', .5, .4);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      await touch('click_s', 0, 0);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      await touch('click_e', 0, 0);
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey.goBack,
+        physicalKey: PhysicalKeyboardKey.escape,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    }
+
+    testWidgets('is silent unless the build asks for it', (tester) async {
+      await start();
+      await gestures(tester);
+      expect(lines, TvosRemoteLog.enabled ? isNotEmpty : isEmpty);
+    });
+
+    testWidgets('touches and keys share one timeline', (tester) async {
+      final remote = await start(log: TvosRemoteLog());
+      await gestures(tester);
+      expect(lines, everyElement(startsWith('[tv-remote] {"us":')));
+      final all = records();
+      final times = [for (final record in all) record.remove('us') as int];
+      expect(times, orderedEquals([...times]..sort()));
+      Map<String, Object?> at(String type, num? x, num? y) => {
+        'kind': 'touch',
+        'type': type,
+        'x': x,
+        'y': y,
+      };
+      Map<String, Object?> key(String key, String phase, String source) => {
+        'kind': 'key',
+        'key': key,
+        'phase': phase,
+        'source': source,
+      };
+      expect(all, [
+        {'kind': 'start', 'version': 1},
+        at('started', 0, 0),
+        at('move', .25, 0),
+        key('right', 'down', 'touch'),
+        key('right', 'up', 'touch'),
+        at('loc', .9, .1),
+        at('move', null, 0),
+        key('right', 'down', 'press'),
+        // Held by the button, so this travel makes no key.
+        at('move', .5, 0),
+        key('right', 'repeat', 'press'),
+        key('right', 'up', 'press'),
+        at('move', .5, .4),
+        key('down', 'down', 'touch'),
+        key('down', 'up', 'touch'),
+        at('cancelled', .5, .4),
+        key('select', 'down', 'press'),
+        at('click_s', 0, 0),
+        key('select', 'up', 'press'),
+        at('click_e', 0, 0),
+        key('back', 'down', 'press'),
+        key('back', 'up', 'press'),
+        // The letter is not written.
+      ]);
+      remote.dispose();
+      final before = lines.length;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      expect(lines, hasLength(before));
+    });
+
+    testWidgets('changes no key', (tester) async {
+      final seen = watchKeys();
+      final plain = await start();
+      await gestures(tester);
+      final expected = [...seen];
+      expect(expected, isNotEmpty);
+      plain.dispose();
+      seen.clear();
+      await start(log: TvosRemoteLog());
+      await gestures(tester);
+      expect(seen, expected);
+    });
+
+    test('odd values stay parseable', () {
+      TvosRemoteLog()
+        ..touch({'type': 3, 'x': double.nan, 'y': double.infinity})
+        ..touch('text');
+      expect(records().skip(1).map((record) => record..remove('us')), [
+        {'kind': 'touch', 'type': null, 'x': null, 'y': null},
+        {'kind': 'touch', 'type': null},
+      ]);
+    });
+
+    test('never reaches the print hooks of diagnostics', () {
+      TvosRemoteLog.debugWrite = null;
+      final hooked = <String?>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => hooked.add(message);
+      addTearDown(() => debugPrint = original);
+      runZoned(
+        () => TvosRemoteLog().touch({'type': 'move', 'x': 0, 'y': 0}),
+        zoneSpecification: ZoneSpecification(
+          print: (self, parent, zone, line) => hooked.add(line),
+        ),
+      );
+      expect(hooked, isEmpty);
+    });
+  });
 }
