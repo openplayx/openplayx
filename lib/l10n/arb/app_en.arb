@@ -323,10 +323,24 @@
   "stopPlaybackFailed": "Couldn’t stop playback. Try going back again.",
   "volume": "Volume",
   "brightness": "Brightness",
-  "rewind": "Back 10 seconds",
+  "rewind": "Back {seconds} seconds",
+  "@rewind": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "pause": "Pause",
   "play": "Play",
-  "forward": "Forward 10 seconds",
+  "forward": "Forward {seconds} seconds",
+  "@forward": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "playbackSpeed": "Playback speed",
   "morePlaybackSettings": "More playback settings",
   "lockControls": "Lock controls",
@@ -3809,5 +3823,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "plPrefBack": "Skip back",
+  "plPrefForward": "Skip forward",
+  "plPrefDoubleTap": "Double-tap the left or right side",
+  "plPrefSameAsButtons": "Same as the buttons",
+  "plPrefSwipe": "Swipe on the video",
+  "plPrefSwipeHint": "Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.",
+  "plPrefBoost": "Hold the video to play faster",
+  "plPrefBoostTv": "Hold OK to play faster",
+  "plPrefBoostHint": "Ends when you let go. The speed button works either way.",
+  "plPrefWindowControls": "Controls in a window",
+  "plPrefFullscreenControls": "Controls in full screen",
+  "plPrefControlsAnywhere": "Any mouse movement",
+  "plPrefControlsEdge": "Near the top or bottom",
+  "plPrefEdgeProgress": "Thin progress line",
+  "plPrefEdgeProgressHint": "At the bottom of the video while the controls are hidden.",
+  "plPrefClickPause": "Click the video to pause or play",
+  "plPrefClickPauseHint": "When off, a click shows or hides the controls.",
+  "plPrefHideDelay": "Hide controls after",
+  "plPrefTvDirect": "Control playback directly",
+  "plPrefTvDirectHint": "While the controls are hidden, left and right skip and OK pauses or plays. When off, these keys first show the controls.",
+  "plPrefTvFastJump": "Fast skip",
+  "plPrefTvFastJumpHint": "Each step while left or right is held, and the remote’s rewind and fast-forward keys.",
+  "plPrefResetMessage": "Only the playback controls on this page are reset. Subtitles and other settings stay as they are."
 }

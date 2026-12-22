@@ -952,7 +952,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brightness => 'Brightness';
 
   @override
-  String get rewind => 'Back 10 seconds';
+  String rewind(int seconds) {
+    return 'Back $seconds seconds';
+  }
 
   @override
   String get pause => 'Pause';
@@ -961,7 +963,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play => 'Play';
 
   @override
-  String get forward => 'Forward 10 seconds';
+  String forward(int seconds) {
+    return 'Forward $seconds seconds';
+  }
 
   @override
   String get playbackSpeed => 'Playback speed';
@@ -8356,4 +8360,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'Last batch check: $healthy healthy, $issues with issues';
   }
+
+  @override
+  String get plPrefBack => 'Skip back';
+
+  @override
+  String get plPrefForward => 'Skip forward';
+
+  @override
+  String get plPrefDoubleTap => 'Double-tap the left or right side';
+
+  @override
+  String get plPrefSameAsButtons => 'Same as the buttons';
+
+  @override
+  String get plPrefSwipe => 'Swipe on the video';
+
+  @override
+  String get plPrefSwipeHint =>
+      'Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.';
+
+  @override
+  String get plPrefBoost => 'Hold the video to play faster';
+
+  @override
+  String get plPrefBoostTv => 'Hold OK to play faster';
+
+  @override
+  String get plPrefBoostHint =>
+      'Ends when you let go. The speed button works either way.';
+
+  @override
+  String get plPrefWindowControls => 'Controls in a window';
+
+  @override
+  String get plPrefFullscreenControls => 'Controls in full screen';
+
+  @override
+  String get plPrefControlsAnywhere => 'Any mouse movement';
+
+  @override
+  String get plPrefControlsEdge => 'Near the top or bottom';
+
+  @override
+  String get plPrefEdgeProgress => 'Thin progress line';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'At the bottom of the video while the controls are hidden.';
+
+  @override
+  String get plPrefClickPause => 'Click the video to pause or play';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'When off, a click shows or hides the controls.';
+
+  @override
+  String get plPrefHideDelay => 'Hide controls after';
+
+  @override
+  String get plPrefTvDirect => 'Control playback directly';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'While the controls are hidden, left and right skip and OK pauses or plays. When off, these keys first show the controls.';
+
+  @override
+  String get plPrefTvFastJump => 'Fast skip';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'Each step while left or right is held, and the remote’s rewind and fast-forward keys.';
+
+  @override
+  String get plPrefResetMessage =>
+      'Only the playback controls on this page are reset. Subtitles and other settings stay as they are.';
 }

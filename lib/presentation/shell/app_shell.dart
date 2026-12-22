@@ -296,6 +296,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // Runs again when the App's language changes.
     final library = _library;
     if (library != null) _followUiLanguage(library);
+    final prefs = AppAppearance.maybeOf(context)?.playerPrefs;
+    if (prefs != null) _playerWindows?.setPrefs(prefs);
   }
 
   /// TMDB metadata follows the UI language. Only new scrapes (and refreshes

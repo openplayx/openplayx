@@ -786,7 +786,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get scanExtensionsRestoreDefaults => '欠陥の復元';
+  String get scanExtensionsRestoreDefaults => 'デフォルトに戻す';
 
   @override
   String get optionalDomain => 'ワークグループ(オプション)';
@@ -914,7 +914,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get brightness => '明るさ';
 
   @override
-  String get rewind => '10秒戻る';
+  String rewind(int seconds) {
+    return '$seconds秒戻る';
+  }
 
   @override
   String get pause => '一時停止';
@@ -923,7 +925,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get play => '再生';
 
   @override
-  String get forward => '10秒進む';
+  String forward(int seconds) {
+    return '$seconds秒進む';
+  }
 
   @override
   String get playbackSpeed => '再生速度';
@@ -2385,7 +2389,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String plJumpSeconds(String seconds) {
-    return '$seconds S';
+    return '$seconds秒';
   }
 
   @override
@@ -7965,4 +7969,76 @@ class AppLocalizationsJa extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return '最後のバッチチェック: $healthy 健康、$issues 問題';
   }
+
+  @override
+  String get plPrefBack => '早戻しの長さ';
+
+  @override
+  String get plPrefForward => '早送りの長さ';
+
+  @override
+  String get plPrefDoubleTap => '画面の左右をダブルタップ';
+
+  @override
+  String get plPrefSameAsButtons => 'ボタンと同じ';
+
+  @override
+  String get plPrefSwipe => '画面のスワイプ操作';
+
+  @override
+  String get plPrefSwipeHint =>
+      '左右で再生位置、上下で明るさと音量を調整します。オフのときはシークバーと端末の明るさ・音量調整を使います。';
+
+  @override
+  String get plPrefBoost => '画面の長押しで高速再生';
+
+  @override
+  String get plPrefBoostTv => '決定ボタンの長押しで高速再生';
+
+  @override
+  String get plPrefBoostHint => '離すと元の速度に戻ります。オフでも速度ボタンは使えます。';
+
+  @override
+  String get plPrefWindowControls => 'ウィンドウ表示のコントロール';
+
+  @override
+  String get plPrefFullscreenControls => '全画面表示のコントロール';
+
+  @override
+  String get plPrefControlsAnywhere => 'マウスを動かすと表示';
+
+  @override
+  String get plPrefControlsEdge => '上下の端に近づくと表示';
+
+  @override
+  String get plPrefEdgeProgress => '細い進行状況バー';
+
+  @override
+  String get plPrefEdgeProgressHint => 'コントロールが隠れている間、画面の下端に表示します。';
+
+  @override
+  String get plPrefClickPause => '画面のクリックで一時停止・再生';
+
+  @override
+  String get plPrefClickPauseHint => 'オフにすると、クリックでコントロールの表示と非表示を切り替えます。';
+
+  @override
+  String get plPrefHideDelay => 'コントロールを隠すまでの時間';
+
+  @override
+  String get plPrefTvDirect => 'リモコンで直接操作';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'コントロールが隠れているとき、左右ボタンで早戻し・早送り、決定ボタンで一時停止・再生します。オフにすると、最初にコントロールを表示します。';
+
+  @override
+  String get plPrefTvFastJump => '高速スキップの長さ';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      '左右ボタンを押し続けたときの1回分の長さです。リモコンの早戻し・早送りボタンにも使います。';
+
+  @override
+  String get plPrefResetMessage => 'このページの再生操作だけをリセットします。字幕などの設定は変わりません。';
 }

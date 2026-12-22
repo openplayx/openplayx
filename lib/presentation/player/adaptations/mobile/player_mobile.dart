@@ -285,9 +285,10 @@ extension _MobilePlayer on PlayerPageState {
   }
 
   bool _onSideTap(TapZone side) {
-    if (!_seekable) return false;
-    final step = _prefs.doubleTapJump;
-    _jump(side == TapZone.left ? -step : step, touch: true);
+    final forward = side == TapZone.right;
+    final step = _prefs.tapJump(forward);
+    if (!_seekable || step == Duration.zero) return false;
+    _jump(forward ? step : -step, touch: true);
     return true;
   }
 
@@ -323,6 +324,11 @@ extension _MobilePlayer on PlayerPageState {
     final size = MediaQuery.sizeOf(context);
     if (_g.dragAxis == null) {
       if (delta.distance < 16) return;
+      // An open precise preview was asked for, it follows the finger anyway.
+      if (precise == null && !_prefs.swipeGestures) {
+        _g.dragStart = null;
+        return;
+      }
       _g.dragAxis = delta.dx.abs() > delta.dy.abs()
           ? Axis.horizontal
           : Axis.vertical;

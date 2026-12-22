@@ -18,6 +18,7 @@ import '../presentation/player/player_page.dart';
 import '../capabilities/playback/adapters/player_engines.dart';
 import 'app.dart';
 import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/player/state/player_prefs.dart';
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/playback_startup_reporting.dart';
 import '../core/diagnostics/playback_startup.dart';
@@ -196,6 +197,10 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
   }
   final appearance = AppThemeController();
   await appearance.load();
+  // Also what the main window could not save.
+  if (request['playerPrefs'] case final String prefs) {
+    appearance.followPlayerPrefs(prefs);
+  }
   runApp(
     OpenPlayXApp(
       appearance: appearance,
@@ -210,6 +215,24 @@ class PlayerWindows {
   WindowController? _active;
   Map<String, dynamic>? lastSnapshot;
   bool get hasActive => _active != null;
+
+  final _open = <WindowController>{};
+  PlayerPrefs? _prefs;
+
+  /// Hands changed preferences to every open window and those to come.
+  void setPrefs(PlayerPrefs prefs) {
+    if (identical(prefs, _prefs)) return;
+    _prefs = prefs;
+    for (final window in _open) {
+      unawaited(
+        window.invokeMethod<void>('player_prefs', prefs.encode()).catchError((
+          Object error,
+        ) {
+          debugPrint('Player window preferences update failed: $error');
+        }),
+      );
+    }
+  }
 
   /// Ask the actual playback engine rather than the main window's idle
   /// embedded player. Wait only when opening while the child engine starts.
@@ -296,6 +319,7 @@ class PlayerWindows {
             'serverEnvironment': ServerEnvironment.active.name,
             if (_analyticsOwner != null) 'analyticsOwner': _analyticsOwner,
             'uri': selection.stream.uri.toString(),
+            if (_prefs case final prefs?) 'playerPrefs': prefs.encode(),
             if (selection.stream.startup case final startup?)
               'startup': startup.snapshot(),
             'name': selection.name,
@@ -314,17 +338,13 @@ class PlayerWindows {
       );
       startup?.transfer();
       _active = controller;
+      _open.add(controller);
       lastSnapshot = null;
       final path = sourceId == null
           ? null
           : _PlayerWindowPath(controller, sourceId);
       unawaited(
-        _releaseWhenClosed(
-          controller.windowId,
-          selection.stream,
-          path,
-          previewKey,
-        ),
+        _releaseWhenClosed(controller, selection.stream, path, previewKey),
       );
       return true;
     } catch (_) {
@@ -335,7 +355,7 @@ class PlayerWindows {
   }
 
   Future<void> _releaseWhenClosed(
-    String id,
+    WindowController window,
     PlayableStream stream,
     _PlayerWindowPath? path,
     String? previewKey,
@@ -344,14 +364,15 @@ class PlayerWindows {
       // The window exists as soon as create() returns; wait until it is gone.
       await for (final _ in onWindowsChanged) {
         final open = (await WindowController.getAll()).any(
-          (w) => w.windowId == id,
+          (w) => w.windowId == window.windowId,
         );
         if (!open) break;
       }
     } finally {
       _closePreviews(previewKey);
       await path?.dispose();
-      if (_active?.windowId == id) {
+      _open.remove(window);
+      if (_active?.windowId == window.windowId) {
         _active = null;
         lastSnapshot = null;
       }
@@ -489,6 +510,14 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
             args['sourceId'] as String,
             args['local'] as bool,
           );
+        }
+        return null;
+      }
+
+      if (call.method == 'player_prefs') {
+        if (mounted) {
+          AppAppearance.maybeOf(context)
+              ?.followPlayerPrefs(call.arguments as String);
         }
         return null;
       }

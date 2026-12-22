@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/app_locale.dart';
+import '../player/state/player_prefs.dart';
 import '../shared/foundations/theme/app_palette.dart';
 
 /// Observes presentation preferences; never owns playback or source lifetimes.
@@ -45,6 +46,10 @@ class AppThemeController extends ChangeNotifier {
   /// (the system languages), `off`, or a language code.
   String _subtitleLanguage = 'system';
   String get subtitleLanguage => _subtitleLanguage;
+
+  /// How the player reacts to input on this device (not synced either).
+  PlayerPrefs _playerPrefs = const PlayerPrefs();
+  PlayerPrefs get playerPrefs => _playerPrefs;
   String? _saveError;
   SpaceModel? _sync;
   String? _syncOwner;
@@ -56,8 +61,8 @@ class AppThemeController extends ChangeNotifier {
     _sharedChanged();
   }
 
-  // Appearance, language and subtitle preferences belong to this device and
-  // are never synced; the Space only decides whose settings partition is read.
+  // Appearance, language, subtitle and player preferences belong to this device
+  // and are never synced; the Space only decides whose settings partition is read.
   AppPalette _readPalette(String? legacyMode) {
     final local = _configuration?.appearance('themePalette');
     return AppPalette.values.where((p) => p.name == local).firstOrNull ??
@@ -73,7 +78,17 @@ class AppThemeController extends ChangeNotifier {
       _palette = _readPalette(modeName);
       _language = _configuration?.appearance('language') ?? 'system';
       _readSubtitlePreferences();
+      _readPlayerPrefs();
       notifyListeners();
+    }
+  }
+
+  void _readPlayerPrefs() {
+    try {
+      _playerPrefs = PlayerPrefs.decode(_configuration?.appearance(_playerKey));
+    } catch (_) {
+      // Damaged beyond its own format; other preferences still load.
+      _playerPrefs = const PlayerPrefs();
     }
   }
 
@@ -104,6 +119,7 @@ class AppThemeController extends ChangeNotifier {
         _configuration = await SourceConfigurationService.open();
         _ownsConfiguration = true;
       }
+      _readPlayerPrefs();
       final value = _configuration!.appearance('themeMode');
       _palette = _readPalette(value);
       _language = _configuration!.appearance('language') ?? 'system';
@@ -206,6 +222,21 @@ class AppThemeController extends ChangeNotifier {
     _subtitleScale = value;
     notifyListeners();
     await _save('subtitleScale', '$value');
+  }
+
+  static const _playerKey = 'playerPrefs';
+
+  /// Applies at once, also where they cannot be saved.
+  Future<void> setPlayerPrefs(PlayerPrefs value) async {
+    _playerPrefs = value;
+    notifyListeners();
+    await _save(_playerKey, value.encode());
+  }
+
+  /// Follows the preferences of the main window without saving them.
+  void followPlayerPrefs(String encoded) {
+    _playerPrefs = PlayerPrefs.decode(encoded);
+    notifyListeners();
   }
 
   @override

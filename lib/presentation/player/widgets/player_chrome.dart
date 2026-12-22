@@ -180,7 +180,7 @@ extension _PlayerChrome on PlayerPageState {
 
   Widget _transportControls(PlayerSnapshot value, {bool compact = false}) {
     final playing = value.status == PlaybackStatus.playing;
-    final jump = _mobileDisplay ? _prefs.doubleTapJump : _prefs.shortJump;
+    final back = _prefs.jumpBack, forward = _prefs.jumpForward;
     Widget round(Widget child, double size) => PlayerControlSurface(
       radius: BorderRadius.circular(size / 2),
       child: SizedBox(
@@ -196,12 +196,12 @@ extension _PlayerChrome on PlayerPageState {
       children: [
         round(
           PlayerIconButton(
-            tooltip: l.rewind,
+            tooltip: l.rewind(back.inSeconds),
             icon: AppIcons.rewind,
-            badge: '${jump.inSeconds}',
+            badge: '${back.inSeconds}',
             size: side,
             iconSize: 28,
-            onPressed: _seekable ? () => _jump(-jump) : null,
+            onPressed: _seekable ? () => _jump(-back) : null,
           ),
           side,
         ),
@@ -226,12 +226,12 @@ extension _PlayerChrome on PlayerPageState {
         SizedBox(width: compact ? 32 : 48),
         round(
           PlayerIconButton(
-            tooltip: l.forward,
+            tooltip: l.forward(forward.inSeconds),
             icon: AppIcons.forward,
-            badge: '${jump.inSeconds}',
+            badge: '${forward.inSeconds}',
             size: side,
             iconSize: 28,
-            onPressed: _seekable ? () => _jump(jump) : null,
+            onPressed: _seekable ? () => _jump(forward) : null,
           ),
           side,
         ),

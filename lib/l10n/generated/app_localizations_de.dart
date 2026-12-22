@@ -846,7 +846,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get scanExtensionsRestoreDefaults => 'Defizite wiederherstellen';
+  String get scanExtensionsRestoreDefaults => 'Standardwerte wiederherstellen';
 
   @override
   String get optionalDomain => 'Die Arbeitsgruppe (optional)';
@@ -985,7 +985,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightness => 'Helligkeit';
 
   @override
-  String get rewind => '10 Sekunden zurück';
+  String rewind(int seconds) {
+    return '$seconds Sekunden zurück';
+  }
 
   @override
   String get pause => 'Pausieren';
@@ -994,7 +996,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get play => 'Abspielen';
 
   @override
-  String get forward => '10 Sekunden vor';
+  String forward(int seconds) {
+    return '$seconds Sekunden vor';
+  }
 
   @override
   String get playbackSpeed => 'Wiedergabegeschwindigkeit';
@@ -2538,7 +2542,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String plJumpSeconds(String seconds) {
-    return '$seconds S';
+    return '$seconds s';
   }
 
   @override
@@ -2677,7 +2681,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get plSleepOff => 'off';
+  String get plSleepOff => 'Aus';
 
   @override
   String get plSleepShort => 'Schlafen';
@@ -8506,4 +8510,80 @@ class AppLocalizationsDe extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'Last batch check: $healthy gesund, $issues mit Problemen';
   }
+
+  @override
+  String get plPrefBack => 'Zurückspringen';
+
+  @override
+  String get plPrefForward => 'Vorspringen';
+
+  @override
+  String get plPrefDoubleTap => 'Doppeltippen links oder rechts';
+
+  @override
+  String get plPrefSameAsButtons => 'Wie die Tasten im Player';
+
+  @override
+  String get plPrefSwipe => 'Wischen auf dem Video';
+
+  @override
+  String get plPrefSwipeHint =>
+      'Seitlich zum Spulen, nach oben oder unten für Helligkeit und Lautstärke. Wenn aus, nutze die Zeitleiste und die Regler des Geräts.';
+
+  @override
+  String get plPrefBoost => 'Video gedrückt halten: schneller abspielen';
+
+  @override
+  String get plPrefBoostTv => 'OK gedrückt halten: schneller abspielen';
+
+  @override
+  String get plPrefBoostHint =>
+      'Endet beim Loslassen. Die Tempo-Taste funktioniert weiterhin.';
+
+  @override
+  String get plPrefWindowControls => 'Steuerung im Fenster';
+
+  @override
+  String get plPrefFullscreenControls => 'Steuerung im Vollbild';
+
+  @override
+  String get plPrefControlsAnywhere => 'Bei jeder Mausbewegung';
+
+  @override
+  String get plPrefControlsEdge => 'Nur am oberen oder unteren Rand';
+
+  @override
+  String get plPrefEdgeProgress => 'Schmale Fortschrittslinie';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'Am unteren Bildrand, solange die Steuerung ausgeblendet ist.';
+
+  @override
+  String get plPrefClickPause => 'Klick auf das Video: Pause oder Wiedergabe';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'Wenn aus, blendet ein Klick die Steuerung ein oder aus.';
+
+  @override
+  String get plPrefHideDelay => 'Steuerung ausblenden nach';
+
+  @override
+  String get plPrefTvDirect => 'Wiedergabe direkt steuern';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'Bei ausgeblendeter Steuerung springen Links und Rechts, OK pausiert oder spielt ab. Wenn aus, blenden diese Tasten zuerst die Steuerung ein.';
+
+  @override
+  String get plPrefTvFastJump => 'Schneller Sprung';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'Jeder Schritt bei gedrückter Links- oder Rechtstaste sowie die Spultasten der Fernbedienung.';
+
+  @override
+  String get plPrefResetMessage =>
+      'Nur die Wiedergabesteuerung auf dieser Seite wird zurückgesetzt. Untertitel und andere Einstellungen bleiben unverändert.';
 }

@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/app/app.dart';
 import 'package:openplayx/capabilities/playback/controllers/playback_tools_controller.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
@@ -14,6 +15,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/platform/window/window_fullscreen.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/player/state/player_prefs.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -613,6 +615,7 @@ class PlayerHarness extends _Harness {
 
   static const _window = MethodChannel('openplayx/window-harness');
 
+  /// With [appearance] the player follows its settings instead of [prefs].
   static Future<PlayerHarness> open(
     WidgetTester tester,
     AppInteraction interaction, {
@@ -621,6 +624,7 @@ class PlayerHarness extends _Harness {
     SeekBehavior seekBehavior = const SeekBehavior.after(Duration.zero),
     bool reportsFrames = false,
     PlayerPrefs prefs = const PlayerPrefs(),
+    AppThemeController? appearance,
     TargetPlatform? platform,
     Size? size,
     Widget Function(Widget page)? wrap,
@@ -657,7 +661,7 @@ class PlayerHarness extends _Harness {
 
     Widget page(PlayerPrefs prefs) => PlayerPage(
       backend: backend,
-      prefs: prefs,
+      prefs: appearance == null ? prefs : null,
       fullscreen: desktop ? WindowFullscreen(channel: _window) : null,
       onExit: () => harness.exits++,
       onIntent: log.intent,
@@ -666,7 +670,12 @@ class PlayerHarness extends _Harness {
     harness._show = (prefs) => tester.pumpWidget(
       AppExperience(
         television: interaction == AppInteraction.tv,
-        child: TestApp(home: wrap?.call(page(prefs)) ?? page(prefs)),
+        child: appearance == null
+            ? TestApp(home: wrap?.call(page(prefs)) ?? page(prefs))
+            : OpenPlayXApp(
+                appearance: appearance,
+                home: wrap?.call(page(prefs)) ?? page(prefs),
+              ),
       ),
     );
     await harness._show(prefs);

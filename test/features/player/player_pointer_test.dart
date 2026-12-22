@@ -192,7 +192,7 @@ void main() {
       );
       await _settle(tester);
       _expectCalls(h, pauses: 1);
-      await h.click(tester.getCenter(find.byTooltip(l.forward)));
+      await h.click(tester.getCenter(find.byTooltip(l.forward(10))));
       await _settle(tester);
       _expectCalls(h, pauses: 1, seeks: 1);
       await h.click(tester.getCenter(find.byTooltip(l.plFullscreen)));
@@ -214,8 +214,8 @@ void main() {
       final bar = tester.getRect(find.byKey(const Key('player-control-bar')));
       final seekBar = tester.getRect(h.seekBar);
       for (final at in [
-        tester.getCenter(find.byTooltip(l.forward)),
-        tester.getCenter(find.byTooltip(l.rewind)),
+        tester.getCenter(find.byTooltip(l.forward(10))),
+        tester.getCenter(find.byTooltip(l.rewind(10))),
         seekBar.center,
         // Between the seek bar and the edge of its pill.
         Offset(bar.left + 20, seekBar.bottom + 2),

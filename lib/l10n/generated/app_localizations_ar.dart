@@ -818,7 +818,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get scanExtensionsRestoreDefaults => 'إعادة تثبيت الازدحام';
+  String get scanExtensionsRestoreDefaults => 'استعادة الإعدادات الافتراضية';
 
   @override
   String get optionalDomain => 'مجموعة العمل (اختياري)';
@@ -949,7 +949,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get brightness => 'السطوع';
 
   @override
-  String get rewind => 'رجوع 10 ثوانٍ';
+  String rewind(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds ثانية',
+      few: '$seconds ثوانٍ',
+    );
+    return 'رجوع $_temp0';
+  }
 
   @override
   String get pause => 'إيقاف مؤقت';
@@ -958,7 +966,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get play => 'تشغيل';
 
   @override
-  String get forward => 'تقديم 10 ثوانٍ';
+  String forward(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds ثانية',
+      few: '$seconds ثوانٍ',
+    );
+    return 'تقديم $_temp0';
+  }
 
   @override
   String get playbackSpeed => 'سرعة التشغيل';
@@ -2474,7 +2490,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String plJumpSeconds(String seconds) {
-    return '$seconds ثانية';
+    return '$seconds ث';
   }
 
   @override
@@ -8297,4 +8313,80 @@ class AppLocalizationsAr extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'آخر تحقق من المجموعة: $healthy صحي، $issues مع مشاكل';
   }
+
+  @override
+  String get plPrefBack => 'مدة الترجيع';
+
+  @override
+  String get plPrefForward => 'مدة التقديم';
+
+  @override
+  String get plPrefDoubleTap => 'النقر المزدوج على يمين الفيديو أو يساره';
+
+  @override
+  String get plPrefSameAsButtons => 'مثل الأزرار';
+
+  @override
+  String get plPrefSwipe => 'السحب على الفيديو';
+
+  @override
+  String get plPrefSwipeHint =>
+      'اسحب جانبيًا لتغيير موضع التشغيل، ولأعلى أو لأسفل لضبط السطوع والصوت. عند الإيقاف، استخدم شريط الوقت وأزرار الجهاز.';
+
+  @override
+  String get plPrefBoost => 'الضغط المطوّل على الفيديو لتسريع التشغيل';
+
+  @override
+  String get plPrefBoostTv => 'الضغط المطوّل على موافق لتسريع التشغيل';
+
+  @override
+  String get plPrefBoostHint =>
+      'ينتهي عند رفع الإصبع. يبقى زر السرعة متاحًا في كل الأحوال.';
+
+  @override
+  String get plPrefWindowControls => 'عناصر التحكم في النافذة';
+
+  @override
+  String get plPrefFullscreenControls => 'عناصر التحكم في ملء الشاشة';
+
+  @override
+  String get plPrefControlsAnywhere => 'عند أي حركة للماوس';
+
+  @override
+  String get plPrefControlsEdge => 'قرب الحافة العلوية أو السفلية';
+
+  @override
+  String get plPrefEdgeProgress => 'خط تقدّم رفيع';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'يظهر أسفل الفيديو عندما تكون عناصر التحكم مخفية.';
+
+  @override
+  String get plPrefClickPause => 'النقر على الفيديو للإيقاف المؤقت أو التشغيل';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'عند الإيقاف، يُظهر النقر عناصر التحكم أو يخفيها.';
+
+  @override
+  String get plPrefHideDelay => 'إخفاء عناصر التحكم بعد';
+
+  @override
+  String get plPrefTvDirect => 'التحكم المباشر في التشغيل';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'عندما تكون عناصر التحكم مخفية، ينتقل زرا اليمين واليسار في الفيديو ويوقف زر موافق التشغيل مؤقتًا أو يستأنفه. عند الإيقاف، تُظهر هذه الأزرار عناصر التحكم أولًا.';
+
+  @override
+  String get plPrefTvFastJump => 'الانتقال السريع';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'كل خطوة عند الاستمرار في الضغط على اليمين أو اليسار، وأزرار الترجيع والتقديم السريع في جهاز التحكم.';
+
+  @override
+  String get plPrefResetMessage =>
+      'تُعاد ضبط عناصر التحكم في التشغيل في هذه الصفحة فقط. لا تتغير الترجمة ولا الإعدادات الأخرى.';
 }

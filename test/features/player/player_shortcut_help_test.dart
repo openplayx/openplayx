@@ -137,7 +137,10 @@ void main() {
         platform: platform,
         position: const Duration(minutes: 6),
         size: const Size(1180, 820),
-        prefs: const PlayerPrefs(shortJump: Duration(seconds: 15)),
+        prefs: const PlayerPrefs(
+          jumpBack: Duration(seconds: 15),
+          jumpForward: Duration(seconds: 15),
+        ),
       );
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.slash);

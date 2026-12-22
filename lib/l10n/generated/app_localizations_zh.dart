@@ -899,7 +899,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get brightness => '画面亮度';
 
   @override
-  String get rewind => '快退 10 秒';
+  String rewind(int seconds) {
+    return '快退 $seconds 秒';
+  }
 
   @override
   String get pause => '暂停';
@@ -908,7 +910,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get play => '播放';
 
   @override
-  String get forward => '快进 10 秒';
+  String forward(int seconds) {
+    return '快进 $seconds 秒';
+  }
 
   @override
   String get playbackSpeed => '播放速度';
@@ -7764,6 +7768,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return '上次批量验证：$healthy 项正常，$issues 项异常';
   }
+
+  @override
+  String get plPrefBack => '快退时长';
+
+  @override
+  String get plPrefForward => '快进时长';
+
+  @override
+  String get plPrefDoubleTap => '双击画面左右两侧';
+
+  @override
+  String get plPrefSameAsButtons => '与按钮相同';
+
+  @override
+  String get plPrefSwipe => '画面滑动手势';
+
+  @override
+  String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
+
+  @override
+  String get plPrefBoost => '长按画面加速播放';
+
+  @override
+  String get plPrefBoostTv => '长按确认键加速播放';
+
+  @override
+  String get plPrefBoostHint => '松手后恢复原速。关闭后仍可用倍速按钮调整。';
+
+  @override
+  String get plPrefWindowControls => '窗口播放时的控制栏';
+
+  @override
+  String get plPrefFullscreenControls => '全屏播放时的控制栏';
+
+  @override
+  String get plPrefControlsAnywhere => '移动鼠标就显示';
+
+  @override
+  String get plPrefControlsEdge => '靠近上下边缘才显示';
+
+  @override
+  String get plPrefEdgeProgress => '细进度条';
+
+  @override
+  String get plPrefEdgeProgressHint => '控制栏隐藏时显示在画面底部。';
+
+  @override
+  String get plPrefClickPause => '单击画面暂停或播放';
+
+  @override
+  String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
+
+  @override
+  String get plPrefHideDelay => '控制栏自动隐藏';
+
+  @override
+  String get plPrefTvDirect => '遥控器直接控制播放';
+
+  @override
+  String get plPrefTvDirectHint =>
+      '控制栏隐藏时，左右键直接快退或快进，确认键直接暂停或播放。关闭后，按键会先显示控制栏。';
+
+  @override
+  String get plPrefTvFastJump => '快速跳转时长';
+
+  @override
+  String get plPrefTvFastJumpHint => '按住左右键时每次跳转的时长，也用于遥控器上的快退、快进专用键。';
+
+  @override
+  String get plPrefResetMessage => '只重置本页的播放控制，字幕等其他设置不变。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -8660,7 +8734,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get brightness => '画面亮度';
 
   @override
-  String get rewind => '快退 10 秒';
+  String rewind(int seconds) {
+    return '快退 $seconds 秒';
+  }
 
   @override
   String get pause => '暂停';
@@ -8669,7 +8745,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get play => '播放';
 
   @override
-  String get forward => '快进 10 秒';
+  String forward(int seconds) {
+    return '快进 $seconds 秒';
+  }
 
   @override
   String get playbackSpeed => '播放速度';
@@ -15525,6 +15603,76 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String diagBatchVerifySummary(int healthy, int issues) {
     return '上次批量验证：$healthy 项正常，$issues 项异常';
   }
+
+  @override
+  String get plPrefBack => '快退时长';
+
+  @override
+  String get plPrefForward => '快进时长';
+
+  @override
+  String get plPrefDoubleTap => '双击画面左右两侧';
+
+  @override
+  String get plPrefSameAsButtons => '与按钮相同';
+
+  @override
+  String get plPrefSwipe => '画面滑动手势';
+
+  @override
+  String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
+
+  @override
+  String get plPrefBoost => '长按画面加速播放';
+
+  @override
+  String get plPrefBoostTv => '长按确认键加速播放';
+
+  @override
+  String get plPrefBoostHint => '松手后恢复原速。关闭后仍可用倍速按钮调整。';
+
+  @override
+  String get plPrefWindowControls => '窗口播放时的控制栏';
+
+  @override
+  String get plPrefFullscreenControls => '全屏播放时的控制栏';
+
+  @override
+  String get plPrefControlsAnywhere => '移动鼠标就显示';
+
+  @override
+  String get plPrefControlsEdge => '靠近上下边缘才显示';
+
+  @override
+  String get plPrefEdgeProgress => '细进度条';
+
+  @override
+  String get plPrefEdgeProgressHint => '控制栏隐藏时显示在画面底部。';
+
+  @override
+  String get plPrefClickPause => '单击画面暂停或播放';
+
+  @override
+  String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
+
+  @override
+  String get plPrefHideDelay => '控制栏自动隐藏';
+
+  @override
+  String get plPrefTvDirect => '遥控器直接控制播放';
+
+  @override
+  String get plPrefTvDirectHint =>
+      '控制栏隐藏时，左右键直接快退或快进，确认键直接暂停或播放。关闭后，按键会先显示控制栏。';
+
+  @override
+  String get plPrefTvFastJump => '快速跳转时长';
+
+  @override
+  String get plPrefTvFastJumpHint => '按住左右键时每次跳转的时长，也用于遥控器上的快退、快进专用键。';
+
+  @override
+  String get plPrefResetMessage => '只重置本页的播放控制，字幕等其他设置不变。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -16422,7 +16570,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get brightness => '畫面亮度';
 
   @override
-  String get rewind => '倒退 10 秒';
+  String rewind(int seconds) {
+    return '倒退 $seconds 秒';
+  }
 
   @override
   String get pause => '暫停';
@@ -16431,7 +16581,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get play => '播放';
 
   @override
-  String get forward => '快轉 10 秒';
+  String forward(int seconds) {
+    return '快轉 $seconds 秒';
+  }
 
   @override
   String get playbackSpeed => '播放速度';
@@ -23288,4 +23440,74 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String diagBatchVerifySummary(int healthy, int issues) {
     return '上次批次驗證：$healthy 項正常，$issues 項異常';
   }
+
+  @override
+  String get plPrefBack => '倒退時長';
+
+  @override
+  String get plPrefForward => '快轉時長';
+
+  @override
+  String get plPrefDoubleTap => '點兩下畫面左右兩側';
+
+  @override
+  String get plPrefSameAsButtons => '與按鈕相同';
+
+  @override
+  String get plPrefSwipe => '畫面滑動手勢';
+
+  @override
+  String get plPrefSwipeHint => '左右滑動調整進度，上下滑動調整亮度和音量。關閉後可使用進度列和裝置本身的亮度、音量控制。';
+
+  @override
+  String get plPrefBoost => '長按畫面加速播放';
+
+  @override
+  String get plPrefBoostTv => '長按確認鍵加速播放';
+
+  @override
+  String get plPrefBoostHint => '放開後恢復原速。關閉後仍可用倍速按鈕調整。';
+
+  @override
+  String get plPrefWindowControls => '視窗播放時的控制列';
+
+  @override
+  String get plPrefFullscreenControls => '全螢幕播放時的控制列';
+
+  @override
+  String get plPrefControlsAnywhere => '移動滑鼠就顯示';
+
+  @override
+  String get plPrefControlsEdge => '靠近上下邊緣才顯示';
+
+  @override
+  String get plPrefEdgeProgress => '細進度條';
+
+  @override
+  String get plPrefEdgeProgressHint => '控制列隱藏時顯示在畫面底部。';
+
+  @override
+  String get plPrefClickPause => '按一下畫面暫停或播放';
+
+  @override
+  String get plPrefClickPauseHint => '關閉後，按一下畫面改為顯示或隱藏控制列。';
+
+  @override
+  String get plPrefHideDelay => '控制列自動隱藏';
+
+  @override
+  String get plPrefTvDirect => '遙控器直接控制播放';
+
+  @override
+  String get plPrefTvDirectHint =>
+      '控制列隱藏時，左右鍵直接倒退或快轉，確認鍵直接暫停或播放。關閉後，按鍵會先顯示控制列。';
+
+  @override
+  String get plPrefTvFastJump => '快速跳轉時長';
+
+  @override
+  String get plPrefTvFastJumpHint => '按住左右鍵時每次跳轉的時長，也用於遙控器上的倒退、快轉專用鍵。';
+
+  @override
+  String get plPrefResetMessage => '只重設本頁的播放控制，字幕等其他設定不變。';
 }

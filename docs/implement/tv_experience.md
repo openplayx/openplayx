@@ -48,17 +48,19 @@ upper layer first:
 | `panel` | focus in the panel | focus in the panel | focused option | closes it |
 | `scrubbing` (timeline preview) | moves the preview | nothing | seeks once | drops the preview |
 | `navigation` (controls shown) | focus; on the timeline starts a preview | focus | focused control | hides controls |
-| `viewing` (only the video) | jumps 10 s, controls stay hidden | shows controls, focus on play | play / pause | exits |
+| `viewing` (only the video) | jumps `jumpBack` / `jumpForward` (10 s), controls stay hidden | shows controls, focus on play | play / pause | exits |
 
 Pausing shows the controls with the focus on play, so OK resumes. One press in
 `viewing` is one action, taken as the key goes down.
+The lengths, the direct control, the boost and the idle time are settings of the
+device (Settings › Player, `PlayerPrefs`); the times here are the defaults.
 `PlayerPrefs.tvDirectControl` (default on) turns the direct actions off: any key
 then first shows the controls. The same happens while media is opening or has
 ended, and for left / right when it cannot seek.
 
 `RemoteHold` (`presentation/player/input/remote_hold.dart`) owns the key that is
 down. Left or right held in `viewing` jumps 10 s at once, then 30 s
-(`tvHoldJump`) at 500 ms and every 200 ms after that, from its own timer: the
+(`tvFastJump`) at 500 ms and every 200 ms after that, from its own timer: the
 system's repeats only prove that the key is still down. The hold ends with the
 release, another key, the edge of the media, a failed seek, or anything that
 leaves `viewing`; without a release it ends 2 s after the last repeat, or after
@@ -72,7 +74,7 @@ bring them back instead of seeking.
 
 Media keys act on playback in every mode except an error or lock and leave the
 focus alone: Play and Pause go one way, fast forward / rewind jump 30 s
-(`tvMediaJump`, repeated while held in `viewing`), Stop pauses at the start, audio
+(`tvFastJump`, repeated while held in `viewing`), Stop pauses at the start, audio
 track and captions switch to the next track. Next / Previous do nothing, as there
 is no queue. The player always takes these keys, so Android does not pass them on
 to other apps. The app has no media session of its own, but the tvOS engine turns

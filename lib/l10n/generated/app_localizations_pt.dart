@@ -978,7 +978,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get brightness => 'Brilho';
 
   @override
-  String get rewind => 'Voltar 10 segundos';
+  String rewind(int seconds) {
+    return 'Voltar $seconds segundos';
+  }
 
   @override
   String get pause => 'Pausar';
@@ -987,7 +989,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get play => 'Reproduzir';
 
   @override
-  String get forward => 'Avançar 10 segundos';
+  String forward(int seconds) {
+    return 'Avançar $seconds segundos';
+  }
 
   @override
   String get playbackSpeed => 'Velocidade de reprodução';
@@ -8464,4 +8468,80 @@ class AppLocalizationsPt extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'Última verificação de lote: $healthy saudável, $issues com problemas';
   }
+
+  @override
+  String get plPrefBack => 'Retroceder';
+
+  @override
+  String get plPrefForward => 'Avançar';
+
+  @override
+  String get plPrefDoubleTap => 'Toque duplo à esquerda ou à direita';
+
+  @override
+  String get plPrefSameAsButtons => 'Igual aos botões';
+
+  @override
+  String get plPrefSwipe => 'Deslizar no vídeo';
+
+  @override
+  String get plPrefSwipeHint =>
+      'Para os lados para buscar, para cima ou para baixo para brilho e volume. Se desativado, use a linha do tempo e os controles do aparelho.';
+
+  @override
+  String get plPrefBoost => 'Segurar o vídeo para acelerar';
+
+  @override
+  String get plPrefBoostTv => 'Segurar OK para acelerar';
+
+  @override
+  String get plPrefBoostHint =>
+      'Termina ao soltar. O botão de velocidade continua disponível.';
+
+  @override
+  String get plPrefWindowControls => 'Controles em janela';
+
+  @override
+  String get plPrefFullscreenControls => 'Controles em tela cheia';
+
+  @override
+  String get plPrefControlsAnywhere => 'Qualquer movimento do mouse';
+
+  @override
+  String get plPrefControlsEdge => 'Perto da borda superior ou inferior';
+
+  @override
+  String get plPrefEdgeProgress => 'Linha de progresso fina';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'Na parte inferior do vídeo enquanto os controles estão ocultos.';
+
+  @override
+  String get plPrefClickPause => 'Clicar no vídeo para pausar ou reproduzir';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'Se desativado, um clique mostra ou oculta os controles.';
+
+  @override
+  String get plPrefHideDelay => 'Ocultar controles após';
+
+  @override
+  String get plPrefTvDirect => 'Controlar a reprodução diretamente';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'Com os controles ocultos, esquerda e direita pulam e OK pausa ou reproduz. Se desativado, essas teclas mostram primeiro os controles.';
+
+  @override
+  String get plPrefTvFastJump => 'Salto rápido';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'Cada passo ao segurar esquerda ou direita, e as teclas de retrocesso e avanço rápido do controle remoto.';
+
+  @override
+  String get plPrefResetMessage =>
+      'Só os controles de reprodução desta página são redefinidos. As legendas e outras configurações não mudam.';
 }

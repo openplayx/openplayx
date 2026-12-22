@@ -364,9 +364,9 @@ void main() {
         } while (order.length < 40);
         expect(order, [
           l.back,
-          l.rewind,
+          l.rewind(10),
           l.pause,
-          l.forward,
+          l.forward(10),
           l.playerVolume,
           l.audioTrack,
           l.subtitleTrack,
@@ -546,8 +546,8 @@ void main() {
         await _idle(tester);
         final mouse = await h.mouse(h.videoAt(.2, .5));
         for (final name in [
-          l.rewind,
-          l.forward,
+          l.rewind(10),
+          l.forward(10),
           l.pause,
           l.playerVolume,
           l.audioTrack,

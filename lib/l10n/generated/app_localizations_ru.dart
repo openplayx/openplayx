@@ -979,7 +979,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get brightness => 'Яркость';
 
   @override
-  String get rewind => 'Назад на 10 секунд';
+  String rewind(int seconds) {
+    return 'Назад на $seconds секунд';
+  }
 
   @override
   String get pause => 'Пауза';
@@ -988,7 +990,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get play => 'Воспроизвести';
 
   @override
-  String get forward => 'Вперед на 10 секунд';
+  String forward(int seconds) {
+    return 'Вперед на $seconds секунд';
+  }
 
   @override
   String get playbackSpeed => 'Скорость воспроизведения';
@@ -2532,7 +2536,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String plJumpSeconds(String seconds) {
-    return '$seconds s';
+    return '$seconds с';
   }
 
   @override
@@ -8502,4 +8506,80 @@ class AppLocalizationsRu extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'Последняя проверка пакета: $healthy исправен, $issues с проблемами.';
   }
+
+  @override
+  String get plPrefBack => 'Перемотка назад';
+
+  @override
+  String get plPrefForward => 'Перемотка вперёд';
+
+  @override
+  String get plPrefDoubleTap => 'Двойное касание слева или справа';
+
+  @override
+  String get plPrefSameAsButtons => 'Как у кнопок';
+
+  @override
+  String get plPrefSwipe => 'Жесты смахивания на видео';
+
+  @override
+  String get plPrefSwipeHint =>
+      'В стороны — перемотка, вверх и вниз — яркость и громкость. Если выключено, используйте шкалу времени и регуляторы устройства.';
+
+  @override
+  String get plPrefBoost => 'Удерживать видео для ускорения';
+
+  @override
+  String get plPrefBoostTv => 'Удерживать OK для ускорения';
+
+  @override
+  String get plPrefBoostHint =>
+      'Действует, пока вы не отпустите. Кнопка скорости работает в любом случае.';
+
+  @override
+  String get plPrefWindowControls => 'Управление в окне';
+
+  @override
+  String get plPrefFullscreenControls => 'Управление в полном экране';
+
+  @override
+  String get plPrefControlsAnywhere => 'При любом движении мыши';
+
+  @override
+  String get plPrefControlsEdge => 'У верхнего или нижнего края';
+
+  @override
+  String get plPrefEdgeProgress => 'Тонкая линия прогресса';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'Внизу видео, пока элементы управления скрыты.';
+
+  @override
+  String get plPrefClickPause => 'Щелчок по видео — пауза или воспроизведение';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'Если выключено, щелчок показывает или скрывает элементы управления.';
+
+  @override
+  String get plPrefHideDelay => 'Скрывать элементы управления через';
+
+  @override
+  String get plPrefTvDirect => 'Прямое управление воспроизведением';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'Пока элементы управления скрыты, кнопки влево и вправо перематывают, а OK ставит на паузу или продолжает. Если выключено, эти кнопки сначала показывают элементы управления.';
+
+  @override
+  String get plPrefTvFastJump => 'Быстрая перемотка';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'Каждый шаг при удержании кнопок влево или вправо, а также кнопки перемотки на пульте.';
+
+  @override
+  String get plPrefResetMessage =>
+      'Сбрасываются только настройки управления воспроизведением на этой странице. Субтитры и другие настройки не изменятся.';
 }

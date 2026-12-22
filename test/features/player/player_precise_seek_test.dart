@@ -796,7 +796,7 @@ void main() {
 
     testWidgets('another way to seek, which goes ahead', (tester) async {
       final h = await _openPrecise(tester, AppInteraction.desktop);
-      await h.tap(find.byTooltip(_l(tester).forward));
+      await h.tap(find.byTooltip(_l(tester).forward(10)));
       await tester.pumpAndSettle();
       expect(h.page.previewTarget, isNull);
       expect(h.backend.seeks, [_s(130)]);

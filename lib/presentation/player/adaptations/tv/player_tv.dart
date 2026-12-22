@@ -190,16 +190,15 @@ extension _TvPlayer on PlayerPageState {
         }
         final session = _seek.current ?? _seek.begin(_position);
         if (session != null) {
+          final forward = direction == TraversalDirection.right;
           final step = session.range != null
               ? (repeat ? _tvPreciseHold : preciseStep)
               : repeat
-              ? _prefs.tvHoldJump
-              : const Duration(seconds: 10);
-          session.update(
-            direction == TraversalDirection.left
-                ? session.target - step
-                : session.target + step,
-          );
+              ? _prefs.tvFastJump
+              : forward
+              ? _prefs.jumpForward
+              : _prefs.jumpBack;
+          session.update(session.target + (forward ? step : -step));
         }
       } else if (mode == TvInputMode.scrubbing && _tvFocus['seek']!.hasFocus) {
         // Up zooms in on the preview, like a drag up does.
@@ -258,7 +257,11 @@ extension _TvPlayer on PlayerPageState {
           _seekable &&
           // A swipe is meant to navigate, not to leave the scene.
           remoteKeySource(event) == RemoteKeySource.press) {
-        _tvJumpHeld(forward, _prefs.shortJump, _prefs.tvHoldJump);
+        _tvJumpHeld(
+          forward,
+          forward ? _prefs.jumpForward : _prefs.jumpBack,
+          _prefs.tvFastJump,
+        );
         return KeyEventResult.handled;
       }
     }
@@ -342,7 +345,7 @@ extension _TvPlayer on PlayerPageState {
           LogicalKeyboardKey.mediaRewind:
         if (!_seekable) return;
         final forward = key == LogicalKeyboardKey.mediaFastForward;
-        final step = _prefs.tvMediaJump;
+        final step = _prefs.tvFastJump;
         _cancelSeek();
         if (_tvMode() == TvInputMode.viewing) {
           _tvJumpHeld(forward, step, step);
@@ -579,11 +582,11 @@ extension _TvPlayer on PlayerPageState {
                             children: [
                               _tvControl(
                                 'rewind',
-                                '−10 s',
+                                l.rewind(_prefs.jumpBack.inSeconds),
                                 AppIcons.rewindOsd,
                                 _seekable
                                     ? () {
-                                        _jump(const Duration(seconds: -10));
+                                        _jump(-_prefs.jumpBack);
                                         _scheduleHide();
                                       }
                                     : null,
@@ -610,11 +613,11 @@ extension _TvPlayer on PlayerPageState {
                               ),
                               _tvControl(
                                 'forward',
-                                '+10 s',
+                                l.forward(_prefs.jumpForward.inSeconds),
                                 AppIcons.forwardOsd,
                                 _seekable
                                     ? () {
-                                        _jump(const Duration(seconds: 10));
+                                        _jump(_prefs.jumpForward);
                                         _scheduleHide();
                                       }
                                     : null,

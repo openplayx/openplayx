@@ -883,7 +883,7 @@ extension _PlayerPanels on PlayerPageState {
           [
             for (final actions in rows)
               if (_actionSupported(actions.first))
-                (_actionLabel(actions.first), playerShortcutsLabel(actions)),
+                (_actionsLabel(actions), playerShortcutsLabel(actions)),
             if (group == PlayerKeyGroup.view) ...[
               (l.plShortcutFocus, playerKeyName(LogicalKeyboardKey.tab)),
               (l.plShortcutClose, playerKeyName(LogicalKeyboardKey.escape)),
@@ -955,7 +955,18 @@ extension _PlayerPanels on PlayerPageState {
     _ => true,
   };
 
-  /// Names a row of [playerKeyHelp] by its first action.
+  /// Names a row of [playerKeyHelp]. Jumps that differ by direction are both
+  /// named, in the order of their keys.
+  String _actionsLabel(List<PlayerAction> actions) {
+    final jumps = {
+      for (final action in actions)
+        if (_jumpDelta(action) case final delta?) formatTime(delta.abs()),
+    };
+    return jumps.isEmpty
+        ? _actionLabel(actions.first)
+        : l.plShortcutJump(jumps.join(' / '));
+  }
+
   String _actionLabel(PlayerAction action) => switch (action) {
     PlayerAction.togglePlay => '${l.play} / ${l.pause}',
     PlayerAction.stop => l.plStop,
@@ -967,9 +978,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.jumpBackMedium ||
     PlayerAction.jumpForwardMedium ||
     PlayerAction.jumpBackLong ||
-    PlayerAction.jumpForwardLong => l.plShortcutJump(
-      formatTime(_jumpDelta(action)!.abs()),
-    ),
+    PlayerAction.jumpForwardLong => _actionsLabel([action]),
     PlayerAction.faster ||
     PlayerAction.slower => '${l.plSlower} / ${l.plFaster}',
     PlayerAction.fasterFine || PlayerAction.slowerFine => l.plSpeedFine,

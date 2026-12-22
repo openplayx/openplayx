@@ -34,6 +34,7 @@ import '../../capabilities/sources/source_manager.dart';
 import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
+import 'player_prefs_section.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
 import 'asr_http_service_settings_page.dart';
@@ -226,6 +227,7 @@ class SettingsPage extends StatelessWidget {
             title: l.settingsPlayer,
             sections: [
               const _PlaybackSection(),
+              const PlayerPrefsSection(),
               if (sources != null) VideoCacheSection(sources: sources!),
             ],
             showSectionHeaders: true,
@@ -312,7 +314,7 @@ class SettingsPage extends StatelessWidget {
           id: 'player',
           icon: AppIcons.playMedia,
           title: l.settingsPlayer,
-          sections: [const _PlaybackSection()],
+          sections: const [_PlaybackSection(), PlayerPrefsSection()],
         ),
         if (library != null)
           settingsPageCategory(

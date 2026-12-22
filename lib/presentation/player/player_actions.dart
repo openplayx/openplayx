@@ -175,8 +175,8 @@ extension _PlayerActions on PlayerPageState {
   Duration? _jumpDelta(PlayerAction action) => switch (action) {
     PlayerAction.jumpBackExtraShort => -_prefs.extraShortJump,
     PlayerAction.jumpForwardExtraShort => _prefs.extraShortJump,
-    PlayerAction.jumpBackShort => -_prefs.shortJump,
-    PlayerAction.jumpForwardShort => _prefs.shortJump,
+    PlayerAction.jumpBackShort => -_prefs.jumpBack,
+    PlayerAction.jumpForwardShort => _prefs.jumpForward,
     PlayerAction.jumpBackMedium => -_prefs.mediumJump,
     PlayerAction.jumpForwardMedium => _prefs.mediumJump,
     PlayerAction.jumpBackLong => -_prefs.longJump,

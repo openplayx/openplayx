@@ -842,7 +842,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get scanExtensionsRestoreDefaults => 'Restaurer les défauts';
+  String get scanExtensionsRestoreDefaults => 'Rétablir les valeurs par défaut';
 
   @override
   String get optionalDomain => 'Groupe de travail (facultatif)';
@@ -979,7 +979,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get brightness => 'Luminosité';
 
   @override
-  String get rewind => 'Reculer de 10 secondes';
+  String rewind(int seconds) {
+    return 'Reculer de $seconds secondes';
+  }
 
   @override
   String get pause => 'Mettre en pause';
@@ -988,7 +990,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get play => 'Lire';
 
   @override
-  String get forward => 'Avancer de 10 secondes';
+  String forward(int seconds) {
+    return 'Avancer de $seconds secondes';
+  }
 
   @override
   String get playbackSpeed => 'Vitesse de lecture';
@@ -2529,7 +2533,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String plJumpSeconds(String seconds) {
-    return '$seconds s à';
+    return '$seconds s';
   }
 
   @override
@@ -8517,4 +8521,81 @@ class AppLocalizationsFr extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'Vérification du dernier lot: $healthy sain, $issues avec des problèmes';
   }
+
+  @override
+  String get plPrefBack => 'Retour rapide';
+
+  @override
+  String get plPrefForward => 'Avance rapide';
+
+  @override
+  String get plPrefDoubleTap => 'Double appui à gauche ou à droite';
+
+  @override
+  String get plPrefSameAsButtons => 'Comme les boutons';
+
+  @override
+  String get plPrefSwipe => 'Balayer la vidéo';
+
+  @override
+  String get plPrefSwipeHint =>
+      'Horizontalement pour se déplacer, verticalement pour la luminosité et le volume. Si désactivé, utilisez la barre de lecture et les réglages de l’appareil.';
+
+  @override
+  String get plPrefBoost => 'Appui long sur la vidéo pour accélérer';
+
+  @override
+  String get plPrefBoostTv => 'Appui long sur OK pour accélérer';
+
+  @override
+  String get plPrefBoostHint =>
+      'S’arrête au relâchement. Le bouton de vitesse reste disponible.';
+
+  @override
+  String get plPrefWindowControls => 'Commandes en fenêtre';
+
+  @override
+  String get plPrefFullscreenControls => 'Commandes en plein écran';
+
+  @override
+  String get plPrefControlsAnywhere => 'Au moindre mouvement de la souris';
+
+  @override
+  String get plPrefControlsEdge => 'Près du bord supérieur ou inférieur';
+
+  @override
+  String get plPrefEdgeProgress => 'Fine ligne de progression';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'En bas de la vidéo lorsque les commandes sont masquées.';
+
+  @override
+  String get plPrefClickPause =>
+      'Cliquer sur la vidéo pour mettre en pause ou lire';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'Si désactivé, un clic affiche ou masque les commandes.';
+
+  @override
+  String get plPrefHideDelay => 'Masquer les commandes après';
+
+  @override
+  String get plPrefTvDirect => 'Contrôler directement la lecture';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'Lorsque les commandes sont masquées, gauche et droite font un saut et OK met en pause ou lit. Si désactivé, ces touches affichent d’abord les commandes.';
+
+  @override
+  String get plPrefTvFastJump => 'Saut rapide';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'Chaque pas lorsque gauche ou droite est maintenue, et les touches de retour et d’avance rapide de la télécommande.';
+
+  @override
+  String get plPrefResetMessage =>
+      'Seules les commandes de lecture de cette page sont réinitialisées. Les sous-titres et les autres réglages ne changent pas.';
 }

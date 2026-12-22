@@ -819,7 +819,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get scanExtensionsRestoreDefaults => 'विफलताओं को पुनर्स्थापित करें';
+  String get scanExtensionsRestoreDefaults => 'डिफ़ॉल्ट पुनर्स्थापित करें';
 
   @override
   String get optionalDomain => 'वर्कग्रुप (वैकल्पिक)';
@@ -954,7 +954,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get brightness => 'चमक';
 
   @override
-  String get rewind => '10 सेकंड पीछे';
+  String rewind(int seconds) {
+    return '$seconds सेकंड पीछे';
+  }
 
   @override
   String get pause => 'रोकें';
@@ -963,7 +965,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get play => 'चलाएँ';
 
   @override
-  String get forward => '10 सेकंड आगे';
+  String forward(int seconds) {
+    return '$seconds सेकंड आगे';
+  }
 
   @override
   String get playbackSpeed => 'प्लेबैक की गति';
@@ -8357,4 +8361,80 @@ class AppLocalizationsHi extends AppLocalizations {
   String diagBatchVerifySummary(int healthy, int issues) {
     return 'अंतिम बैच चेक: $healthy स्वस्थ, $issues समस्याओं के साथ';
   }
+
+  @override
+  String get plPrefBack => 'पीछे जाने की अवधि';
+
+  @override
+  String get plPrefForward => 'आगे जाने की अवधि';
+
+  @override
+  String get plPrefDoubleTap => 'बाईं या दाईं ओर डबल-टैप';
+
+  @override
+  String get plPrefSameAsButtons => 'बटनों के समान';
+
+  @override
+  String get plPrefSwipe => 'वीडियो पर स्वाइप';
+
+  @override
+  String get plPrefSwipeHint =>
+      'समय बदलने के लिए दाएँ-बाएँ, चमक और आवाज़ के लिए ऊपर-नीचे। बंद होने पर टाइमलाइन और डिवाइस के अपने नियंत्रण इस्तेमाल करें।';
+
+  @override
+  String get plPrefBoost => 'तेज़ चलाने के लिए वीडियो दबाए रखें';
+
+  @override
+  String get plPrefBoostTv => 'तेज़ चलाने के लिए OK दबाए रखें';
+
+  @override
+  String get plPrefBoostHint =>
+      'छोड़ने पर सामान्य गति लौट आती है। गति बटन हमेशा काम करता है।';
+
+  @override
+  String get plPrefWindowControls => 'विंडो में नियंत्रण';
+
+  @override
+  String get plPrefFullscreenControls => 'पूर्ण स्क्रीन में नियंत्रण';
+
+  @override
+  String get plPrefControlsAnywhere => 'माउस हिलाने पर';
+
+  @override
+  String get plPrefControlsEdge => 'ऊपरी या निचले किनारे के पास';
+
+  @override
+  String get plPrefEdgeProgress => 'पतली प्रगति रेखा';
+
+  @override
+  String get plPrefEdgeProgressHint =>
+      'नियंत्रण छिपे होने पर वीडियो के नीचे दिखती है।';
+
+  @override
+  String get plPrefClickPause => 'रोकने या चलाने के लिए वीडियो पर क्लिक';
+
+  @override
+  String get plPrefClickPauseHint =>
+      'बंद होने पर क्लिक नियंत्रण दिखाता या छिपाता है।';
+
+  @override
+  String get plPrefHideDelay => 'नियंत्रण छिपाने का समय';
+
+  @override
+  String get plPrefTvDirect => 'प्लेबैक को सीधे नियंत्रित करें';
+
+  @override
+  String get plPrefTvDirectHint =>
+      'नियंत्रण छिपे होने पर बायाँ और दायाँ बटन पीछे-आगे ले जाते हैं और OK रोकता या चलाता है। बंद होने पर ये बटन पहले नियंत्रण दिखाते हैं।';
+
+  @override
+  String get plPrefTvFastJump => 'तेज़ स्किप';
+
+  @override
+  String get plPrefTvFastJumpHint =>
+      'बायाँ या दायाँ बटन दबाए रखने पर हर कदम, और रिमोट के रिवाइंड व फ़ास्ट-फ़ॉरवर्ड बटन।';
+
+  @override
+  String get plPrefResetMessage =>
+      'केवल इस पेज के प्लेबैक नियंत्रण रीसेट होंगे। सबटाइटल और अन्य सेटिंग नहीं बदलेंगी।';
 }

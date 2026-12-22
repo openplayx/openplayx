@@ -221,7 +221,7 @@ void main() {
       await h.press(LogicalKeyboardKey.keyI);
       await tester.pump();
       final mouse = await h.mouse(
-        tester.getCenter(find.byTooltip(_l(tester).forward)),
+        tester.getCenter(find.byTooltip(_l(tester).forward(10))),
       );
       await tester.pump(const Duration(seconds: 5));
       expect(_shown(tester), _all);
@@ -590,7 +590,7 @@ void main() {
             final l = _l(tester);
             final spots = [
               tester.getCenter(find.byTooltip(l.back)),
-              tester.getCenter(find.byTooltip(l.forward)),
+              tester.getCenter(find.byTooltip(l.forward(10))),
               tester.getCenter(h.seekBar),
               tester.getCenter(find.byTooltip(l.plFullscreen)),
             ];

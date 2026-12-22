@@ -98,7 +98,7 @@ class PlayerPage extends StatefulWidget {
     this.sourceManager,
     this.libraryService,
     this.active = true,
-    this.prefs = const PlayerPrefs(),
+    this.prefs,
     this.fullscreen,
     this.pictureInPicture,
     this.controlsVisibility,
@@ -123,7 +123,9 @@ class PlayerPage extends StatefulWidget {
   final LibraryService? libraryService;
   final Future<LocalMedia?> Function() pickMedia;
   final Future<Uri?> Function() pickSubtitle;
-  final PlayerPrefs prefs;
+
+  /// Replaces the settings of this device, see [AppThemeController.playerPrefs].
+  final PlayerPrefs? prefs;
   final WindowFullscreen? fullscreen;
   final PictureInPictureController? pictureInPicture;
 
@@ -150,7 +152,37 @@ class PlayerPage extends StatefulWidget {
 
 class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   AppLocalizations get l => AppLocalizations.of(context);
-  PlayerPrefs get _prefs => widget.prefs;
+  // Read first by initState, which cannot depend on the settings yet.
+  late PlayerPrefs _prefs =
+      widget.prefs ??
+      context
+          .getInheritedWidgetOfExactType<AppAppearance>()
+          ?.notifier
+          ?.playerPrefs ??
+      const PlayerPrefs();
+
+  /// Takes over changed preferences, also while media plays. What is under
+  /// way (a drag, a boost, a held key) ends as it began.
+  void _syncPrefs() {
+    final old = _prefs;
+    _prefs =
+        widget.prefs ??
+        AppAppearance.maybeOf(context)?.playerPrefs ??
+        const PlayerPrefs();
+    if (identical(_prefs, old)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_mobileDisplay && old.swipeGestures && !_prefs.swipeGestures) {
+        // Nothing else in the player could undo what they changed.
+        setState(() => _brightness = 1);
+        final volume = _tools.volume;
+        if (volume > 0 && volume < 100) unawaited(_tools.setVolume(100));
+      }
+      _syncChromeMode();
+      _scheduleHide();
+    });
+  }
+
   late final PlayerBackend _backend;
   final _videoSize = ValueNotifier<Size?>(null);
   void _syncVideoSize() {
@@ -1337,6 +1369,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     super.didChangeDependencies();
     // Another route covers the player.
     if (ModalRoute.isCurrentOf(context) == false) _cancelSeek();
+    _syncPrefs();
     _syncOsdHold();
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
@@ -1362,11 +1395,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(PlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.prefs != oldWidget.prefs) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _syncChromeMode();
-      });
-    }
+    _syncPrefs();
     if (widget.active == oldWidget.active) return;
     if (!widget.active) {
       _cancelSeek();

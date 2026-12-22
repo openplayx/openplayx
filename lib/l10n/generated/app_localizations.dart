@@ -1877,8 +1877,8 @@ abstract class AppLocalizations {
   /// No description provided for @rewind.
   ///
   /// In en, this message translates to:
-  /// **'Back 10 seconds'**
-  String get rewind;
+  /// **'Back {seconds} seconds'**
+  String rewind(int seconds);
 
   /// No description provided for @pause.
   ///
@@ -1895,8 +1895,8 @@ abstract class AppLocalizations {
   /// No description provided for @forward.
   ///
   /// In en, this message translates to:
-  /// **'Forward 10 seconds'**
-  String get forward;
+  /// **'Forward {seconds} seconds'**
+  String forward(int seconds);
 
   /// No description provided for @playbackSpeed.
   ///
@@ -14778,6 +14778,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last batch check: {healthy} healthy, {issues} with issues'**
   String diagBatchVerifySummary(int healthy, int issues);
+
+  /// No description provided for @plPrefBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip back'**
+  String get plPrefBack;
+
+  /// No description provided for @plPrefForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip forward'**
+  String get plPrefForward;
+
+  /// No description provided for @plPrefDoubleTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap the left or right side'**
+  String get plPrefDoubleTap;
+
+  /// No description provided for @plPrefSameAsButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the buttons'**
+  String get plPrefSameAsButtons;
+
+  /// No description provided for @plPrefSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe on the video'**
+  String get plPrefSwipe;
+
+  /// No description provided for @plPrefSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.'**
+  String get plPrefSwipeHint;
+
+  /// No description provided for @plPrefBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the video to play faster'**
+  String get plPrefBoost;
+
+  /// No description provided for @plPrefBoostTv.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold OK to play faster'**
+  String get plPrefBoostTv;
+
+  /// No description provided for @plPrefBoostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends when you let go. The speed button works either way.'**
+  String get plPrefBoostHint;
+
+  /// No description provided for @plPrefWindowControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls in a window'**
+  String get plPrefWindowControls;
+
+  /// No description provided for @plPrefFullscreenControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls in full screen'**
+  String get plPrefFullscreenControls;
+
+  /// No description provided for @plPrefControlsAnywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Any mouse movement'**
+  String get plPrefControlsAnywhere;
+
+  /// No description provided for @plPrefControlsEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Near the top or bottom'**
+  String get plPrefControlsEdge;
+
+  /// No description provided for @plPrefEdgeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Thin progress line'**
+  String get plPrefEdgeProgress;
+
+  /// No description provided for @plPrefEdgeProgressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At the bottom of the video while the controls are hidden.'**
+  String get plPrefEdgeProgressHint;
+
+  /// No description provided for @plPrefClickPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the video to pause or play'**
+  String get plPrefClickPause;
+
+  /// No description provided for @plPrefClickPauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, a click shows or hides the controls.'**
+  String get plPrefClickPauseHint;
+
+  /// No description provided for @plPrefHideDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide controls after'**
+  String get plPrefHideDelay;
+
+  /// No description provided for @plPrefTvDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Control playback directly'**
+  String get plPrefTvDirect;
+
+  /// No description provided for @plPrefTvDirectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'While the controls are hidden, left and right skip and OK pauses or plays. When off, these keys first show the controls.'**
+  String get plPrefTvDirectHint;
+
+  /// No description provided for @plPrefTvFastJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast skip'**
+  String get plPrefTvFastJump;
+
+  /// No description provided for @plPrefTvFastJumpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each step while left or right is held, and the remote’s rewind and fast-forward keys.'**
+  String get plPrefTvFastJumpHint;
+
+  /// No description provided for @plPrefResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the playback controls on this page are reset. Subtitles and other settings stay as they are.'**
+  String get plPrefResetMessage;
 }
 
 class _AppLocalizationsDelegate
