@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "En la parte inferior del vídeo mientras los controles están ocultos.",
   "plPrefClickPause": "Clic en el vídeo para pausar o reproducir",
   "plPrefClickPauseHint": "Si se desactiva, un clic muestra u oculta los controles.",
+  "plPrefResumeRewind": "Retroceder al reanudar",
+  "plPrefResumeRewindHint": "Empieza un poco antes de donde lo dejaste al continuar desde el historial. No se aplica tras una pausa.",
   "plPrefHideDelay": "Ocultar controles tras",
   "plPrefTvDirect": "Controlar la reproducción directamente",
   "plPrefTvDirectHint": "Con los controles ocultos, izquierda y derecha saltan y OK pausa o reproduce. Si se desactiva, estas teclas muestran primero los controles.",

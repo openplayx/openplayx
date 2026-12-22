@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "コントロールが隠れている間、画面の下端に表示します。",
   "plPrefClickPause": "画面のクリックで一時停止・再生",
   "plPrefClickPauseHint": "オフにすると、クリックでコントロールの表示と非表示を切り替えます。",
+  "plPrefResumeRewind": "続きから再生するときに戻る",
+  "plPrefResumeRewindHint": "視聴履歴から再開するときに、前回の位置より少し前から再生します。一時停止からの再生には影響しません。",
   "plPrefHideDelay": "コントロールを隠すまでの時間",
   "plPrefTvDirect": "リモコンで直接操作",
   "plPrefTvDirectHint": "コントロールが隠れているとき、左右ボタンで早戻し・早送り、決定ボタンで一時停止・再生します。オフにすると、最初にコントロールを表示します。",

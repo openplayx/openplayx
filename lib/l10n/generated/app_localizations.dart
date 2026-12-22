@@ -14881,6 +14881,18 @@ abstract class AppLocalizations {
   /// **'When off, a click shows or hides the controls.'**
   String get plPrefClickPauseHint;
 
+  /// No description provided for @plPrefResumeRewind.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewind when resuming'**
+  String get plPrefResumeRewind;
+
+  /// No description provided for @plPrefResumeRewindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts a little before where you left off when a video continues from your watch history. Not after a pause.'**
+  String get plPrefResumeRewindHint;
+
   /// No description provided for @plPrefHideDelay.
   ///
   /// In en, this message translates to:

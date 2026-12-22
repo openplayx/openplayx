@@ -8579,6 +8579,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Si désactivé, un clic affiche ou masque les commandes.';
 
   @override
+  String get plPrefResumeRewind => 'Revenir en arrière à la reprise';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'Reprend un peu avant l’endroit où vous vous étiez arrêté, à partir de l’historique. Sans effet après une pause.';
+
+  @override
   String get plPrefHideDelay => 'Masquer les commandes après';
 
   @override

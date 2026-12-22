@@ -8567,6 +8567,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wenn aus, blendet ein Klick die Steuerung ein oder aus.';
 
   @override
+  String get plPrefResumeRewind => 'Beim Fortsetzen zurückspringen';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'Startet etwas vor der letzten Stelle, wenn ein Video aus dem Wiedergabeverlauf fortgesetzt wird. Gilt nicht nach einer Pause.';
+
+  @override
   String get plPrefHideDelay => 'Steuerung ausblenden nach';
 
   @override

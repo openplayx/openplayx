@@ -14,6 +14,7 @@ List<Object?> _all(PlayerPrefs p) => [
   p.mediumJump,
   p.longJump,
   p.doubleTapJump,
+  p.resumeRewind,
   p.tapBurstWindow,
   p.desktopHideDelay,
   p.mobileHideDelay,
@@ -36,6 +37,7 @@ void main() {
     jumpBack: _s(5),
     jumpForward: _s(30),
     doubleTapJump: () => _s(15),
+    resumeRewind: _s(5),
     windowControls: DesktopControlsMode.edge,
     fullscreenControls: DesktopControlsMode.edge,
     edgeProgress: false,
@@ -57,6 +59,7 @@ void main() {
       _s(60),
       _s(300),
       null,
+      Duration.zero,
       const Duration(milliseconds: 800),
       _s(2),
       _s(4),
@@ -82,6 +85,7 @@ void main() {
   test('every default is one of the choices', () {
     expect(PlayerPrefs.jumpSteps, contains(initial.jumpBack.inSeconds));
     expect(PlayerPrefs.jumpSteps, contains(initial.jumpForward.inSeconds));
+    expect(PlayerPrefs.resumeRewinds, contains(initial.resumeRewind.inSeconds));
     expect(PlayerPrefs.tvFastJumps, contains(initial.tvFastJump.inSeconds));
     expect(
       PlayerPrefs.desktopHideDelays,
@@ -100,7 +104,7 @@ void main() {
   test('every setting survives saving; only changes are saved', () {
     expect(jsonDecode(initial.encode()), {'version': 1});
     expect(_all(PlayerPrefs.decode(changed.encode())), _all(changed));
-    expect((jsonDecode(changed.encode()) as Map), hasLength(15));
+    expect((jsonDecode(changed.encode()) as Map), hasLength(16));
     final tapsOff = initial.copyWith(doubleTapJump: () => Duration.zero);
     expect(PlayerPrefs.decode(tapsOff.encode()).doubleTapJump, Duration.zero);
   });
@@ -138,7 +142,7 @@ void main() {
         expect(differs, hasLength(1), reason: reason);
       }
     }
-    // Zero only means something for the double tap.
+    // Zero only means something for the double tap and the resume.
     expect(PlayerPrefs.decode('{"jumpBack":0}').jumpBack, _s(10));
     expect(PlayerPrefs.decode('{"mobileHideDelay":0}').mobileHideDelay, _s(4));
   });

@@ -2795,6 +2795,8 @@
   "plPrefEdgeProgressHint": "控制栏隐藏时显示在画面底部。",
   "plPrefClickPause": "单击画面暂停或播放",
   "plPrefClickPauseHint": "关闭后，单击画面改为显示或隐藏控制栏。",
+  "plPrefResumeRewind": "续播时回退",
+  "plPrefResumeRewindHint": "从观看记录继续播放时，比上次的位置提前一点开始。暂停后继续播放不受影响。",
   "plPrefHideDelay": "控制栏自动隐藏",
   "plPrefTvDirect": "遥控器直接控制播放",
   "plPrefTvDirectHint": "控制栏隐藏时，左右键直接快退或快进，确认键直接暂停或播放。关闭后，按键会先显示控制栏。",

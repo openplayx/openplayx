@@ -18,6 +18,7 @@ class PlayerPrefs {
     this.mediumJump = const Duration(minutes: 1),
     this.longJump = const Duration(minutes: 5),
     this.doubleTapJump,
+    this.resumeRewind = Duration.zero,
     this.tapBurstWindow = const Duration(milliseconds: 800),
     this.desktopHideDelay = const Duration(seconds: 2),
     this.mobileHideDelay = const Duration(seconds: 4),
@@ -62,6 +63,7 @@ class PlayerPrefs {
       jumpBack: seconds('jumpBack', jumpSteps),
       jumpForward: seconds('jumpForward', jumpSteps),
       doubleTapJump: () => seconds('doubleTapJump', const [0, ...jumpSteps]),
+      resumeRewind: seconds('resumeRewind', resumeRewinds),
       desktopHideDelay: seconds('desktopHideDelay', desktopHideDelays),
       mobileHideDelay: seconds('mobileHideDelay', mobileHideDelays),
       windowControls: mode('windowControls'),
@@ -78,6 +80,7 @@ class PlayerPrefs {
 
   /// What the settings offer, in seconds.
   static const jumpSteps = [5, 10, 15, 30];
+  static const resumeRewinds = [0, 5, 10];
   static const tvFastJumps = [15, 30, 60];
   static const desktopHideDelays = [2, 3, 5, 10];
   static const mobileHideDelays = [2, 4, 6, 10];
@@ -93,6 +96,10 @@ class PlayerPrefs {
   /// Touch: a double tap on a side of the video. Null jumps as far as the
   /// buttons do, zero turns it off. See [tapJump].
   final Duration? doubleTapJump;
+
+  /// How far before the saved position a title from the watch history goes on;
+  /// zero goes on exactly there.
+  final Duration resumeRewind;
 
   final Duration desktopHideDelay, mobileHideDelay;
 
@@ -153,6 +160,7 @@ class PlayerPrefs {
     'jumpBack': jumpBack.inSeconds,
     'jumpForward': jumpForward.inSeconds,
     'doubleTapJump': doubleTapJump?.inSeconds,
+    'resumeRewind': resumeRewind.inSeconds,
     'desktopHideDelay': desktopHideDelay.inSeconds,
     'mobileHideDelay': mobileHideDelay.inSeconds,
     'windowControls': windowControls.name,
@@ -170,6 +178,7 @@ class PlayerPrefs {
     Duration? jumpBack,
     Duration? jumpForward,
     Duration? Function()? doubleTapJump,
+    Duration? resumeRewind,
     Duration? desktopHideDelay,
     Duration? mobileHideDelay,
     DesktopControlsMode? windowControls,
@@ -188,6 +197,7 @@ class PlayerPrefs {
     mediumJump: mediumJump,
     longJump: longJump,
     doubleTapJump: doubleTapJump == null ? this.doubleTapJump : doubleTapJump(),
+    resumeRewind: resumeRewind ?? this.resumeRewind,
     tapBurstWindow: tapBurstWindow,
     desktopHideDelay: desktopHideDelay ?? this.desktopHideDelay,
     mobileHideDelay: mobileHideDelay ?? this.mobileHideDelay,

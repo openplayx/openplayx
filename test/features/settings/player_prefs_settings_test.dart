@@ -190,7 +190,14 @@ void main() {
       find.descendant(of: _row(id), matching: find.byType(ShadSwitch)),
     );
 
-    const shared = {'back', 'forward', 'boost', 'hide-delay', 'reset'};
+    const shared = {
+      'back',
+      'forward',
+      'resume-rewind',
+      'boost',
+      'hide-delay',
+      'reset',
+    };
     for (final (interaction, own) in [
       (AppInteraction.mobile, {'double-tap', 'swipe'}),
       (
@@ -236,11 +243,17 @@ void main() {
       expect(settings.playerPrefs.doubleTapJump, Duration.zero);
       await choose(tester, 'double-tap', l.plPrefSameAsButtons);
       expect(settings.playerPrefs.doubleTapJump, isNull);
+      await choose(tester, 'resume-rewind', l.plJumpSeconds('10'));
+      expect(settings.playerPrefs.resumeRewind, _s(10));
+      await choose(tester, 'resume-rewind', l.plSleepOff);
+      expect(settings.playerPrefs.resumeRewind, Duration.zero);
+      await choose(tester, 'resume-rewind', l.plJumpSeconds('5'));
       await toggle(tester, 'swipe');
       await toggle(tester, 'boost');
       final expected = const PlayerPrefs().copyWith(
         jumpBack: _s(5),
         jumpForward: _s(30),
+        resumeRewind: _s(5),
         mobileHideDelay: _s(6),
         swipeGestures: false,
         holdToBoost: false,
@@ -421,6 +434,11 @@ void main() {
       await go('boost');
       await key(LogicalKeyboardKey.select);
       expect(saved().holdToBoost, isFalse);
+      await go('resume-rewind');
+      await key(LogicalKeyboardKey.select);
+      await key(LogicalKeyboardKey.arrowDown);
+      await key(LogicalKeyboardKey.select);
+      expect(saved().resumeRewind, _s(5));
       await go('hide-delay');
       await go('reset');
       await key(LogicalKeyboardKey.select);

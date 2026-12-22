@@ -343,9 +343,17 @@ class ControlledBackend extends FakeBackend {
     _emit(status: PlaybackStatus.paused);
   }
 
+  /// Time a stop takes, with the media still reported, on the virtual clock.
+  Duration stopTime = Duration.zero;
+
+  /// Thrown by [stop] once [stopTime] is over.
+  Object? stopError;
+
   @override
   Future<void> stop() async {
     _log(InteractionEvent.stop);
+    if (stopTime > Duration.zero) await Future<void>.delayed(stopTime);
+    if (stopError case final error?) throw error;
     await super.stop();
   }
 

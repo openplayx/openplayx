@@ -2785,6 +2785,8 @@
   "plPrefEdgeProgressHint": "控制列隱藏時顯示在畫面底部。",
   "plPrefClickPause": "按一下畫面暫停或播放",
   "plPrefClickPauseHint": "關閉後，按一下畫面改為顯示或隱藏控制列。",
+  "plPrefResumeRewind": "續播時倒退",
+  "plPrefResumeRewindHint": "從觀看紀錄繼續播放時，比上次的位置提前一點開始。暫停後繼續播放不受影響。",
   "plPrefHideDelay": "控制列自動隱藏",
   "plPrefTvDirect": "遙控器直接控制播放",
   "plPrefTvDirectHint": "控制列隱藏時，左右鍵直接倒退或快轉，確認鍵直接暫停或播放。關閉後，按鍵會先顯示控制列。",

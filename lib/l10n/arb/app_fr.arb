@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "En bas de la vidéo lorsque les commandes sont masquées.",
   "plPrefClickPause": "Cliquer sur la vidéo pour mettre en pause ou lire",
   "plPrefClickPauseHint": "Si désactivé, un clic affiche ou masque les commandes.",
+  "plPrefResumeRewind": "Revenir en arrière à la reprise",
+  "plPrefResumeRewindHint": "Reprend un peu avant l’endroit où vous vous étiez arrêté, à partir de l’historique. Sans effet après une pause.",
   "plPrefHideDelay": "Masquer les commandes après",
   "plPrefTvDirect": "Contrôler directement la lecture",
   "plPrefTvDirectHint": "Lorsque les commandes sont masquées, gauche et droite font un saut et OK met en pause ou lit. Si désactivé, ces touches affichent d’abord les commandes.",

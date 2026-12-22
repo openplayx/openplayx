@@ -8023,6 +8023,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plPrefClickPauseHint => 'オフにすると、クリックでコントロールの表示と非表示を切り替えます。';
 
   @override
+  String get plPrefResumeRewind => '続きから再生するときに戻る';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      '視聴履歴から再開するときに、前回の位置より少し前から再生します。一時停止からの再生には影響しません。';
+
+  @override
   String get plPrefHideDelay => 'コントロールを隠すまでの時間';
 
   @override

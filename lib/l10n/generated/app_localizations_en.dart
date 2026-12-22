@@ -8417,6 +8417,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, a click shows or hides the controls.';
 
   @override
+  String get plPrefResumeRewind => 'Rewind when resuming';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'Starts a little before where you left off when a video continues from your watch history. Not after a pause.';
+
+  @override
   String get plPrefHideDelay => 'Hide controls after';
 
   @override

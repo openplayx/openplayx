@@ -22,6 +22,7 @@ class PlaybackToolsController extends ChangeNotifier {
     required this.resumeAt,
     required this.onSleepFinished,
     this.onIntent,
+    this.onSeek,
     this.onSeekFailed,
     this.seekTimeout = const Duration(seconds: 10),
     this.now = DateTime.now,
@@ -42,6 +43,9 @@ class PlaybackToolsController extends ChangeNotifier {
 
   /// Observes interactions (tests, diagnostics); null costs nothing.
   final void Function(PlaybackIntentKind kind, {Duration? target})? onIntent;
+
+  /// A seek other than [seekToResume] was asked for.
+  final void Function()? onSeek;
 
   /// The latest seek failed, or timed out when `error` is null. Playback
   /// itself goes on.
@@ -268,6 +272,7 @@ class PlaybackToolsController extends ChangeNotifier {
     final max = value.duration;
     if (max > Duration.zero && target > max) target = max;
     onIntent?.call(PlaybackIntentKind.seek, target: target);
+    onSeek?.call();
     return _seeks.request(target);
   }
 
@@ -323,6 +328,7 @@ class PlaybackToolsController extends ChangeNotifier {
   Future<bool> stopToStart({required bool seekable}) async {
     await command(backend.pause);
     if (!seekable) return false;
+    onSeek?.call();
     if (backend.value.status == PlaybackStatus.ended) {
       // Must not restart playback.
       await command(() => backend.seek(Duration.zero));

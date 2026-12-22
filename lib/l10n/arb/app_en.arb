@@ -3841,6 +3841,8 @@
   "plPrefEdgeProgressHint": "At the bottom of the video while the controls are hidden.",
   "plPrefClickPause": "Click the video to pause or play",
   "plPrefClickPauseHint": "When off, a click shows or hides the controls.",
+  "plPrefResumeRewind": "Rewind when resuming",
+  "plPrefResumeRewindHint": "Starts a little before where you left off when a video continues from your watch history. Not after a pause.",
   "plPrefHideDelay": "Hide controls after",
   "plPrefTvDirect": "Control playback directly",
   "plPrefTvDirectHint": "While the controls are hidden, left and right skip and OK pauses or plays. When off, these keys first show the controls.",

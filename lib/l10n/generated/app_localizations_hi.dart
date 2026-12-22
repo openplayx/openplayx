@@ -8418,6 +8418,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'बंद होने पर क्लिक नियंत्रण दिखाता या छिपाता है।';
 
   @override
+  String get plPrefResumeRewind => 'फिर से शुरू करने पर पीछे जाएँ';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'देखने के इतिहास से जारी रखने पर वीडियो पिछली जगह से थोड़ा पहले शुरू होता है। पॉज़ के बाद चलाने पर लागू नहीं।';
+
+  @override
   String get plPrefHideDelay => 'नियंत्रण छिपाने का समय';
 
   @override

@@ -7821,6 +7821,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
 
   @override
+  String get plPrefResumeRewind => '续播时回退';
+
+  @override
+  String get plPrefResumeRewindHint => '从观看记录继续播放时，比上次的位置提前一点开始。暂停后继续播放不受影响。';
+
+  @override
   String get plPrefHideDelay => '控制栏自动隐藏';
 
   @override
@@ -15677,6 +15683,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
+
+  @override
+  String get plPrefResumeRewind => '续播时回退';
+
+  @override
+  String get plPrefResumeRewindHint => '从观看记录继续播放时，比上次的位置提前一点开始。暂停后继续播放不受影响。';
 
   @override
   String get plPrefHideDelay => '控制栏自动隐藏';
@@ -23537,6 +23549,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPrefClickPauseHint => '關閉後，按一下畫面改為顯示或隱藏控制列。';
+
+  @override
+  String get plPrefResumeRewind => '續播時倒退';
+
+  @override
+  String get plPrefResumeRewindHint => '從觀看紀錄繼續播放時，比上次的位置提前一點開始。暫停後繼續播放不受影響。';
 
   @override
   String get plPrefHideDelay => '控制列自動隱藏';

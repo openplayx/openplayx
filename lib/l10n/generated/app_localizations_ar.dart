@@ -8370,6 +8370,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'عند الإيقاف، يُظهر النقر عناصر التحكم أو يخفيها.';
 
   @override
+  String get plPrefResumeRewind => 'الرجوع قليلًا عند المتابعة';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'عند المتابعة من سجل المشاهدة، يبدأ الفيديو قبل الموضع الأخير بقليل. لا ينطبق ذلك بعد الإيقاف المؤقت.';
+
+  @override
   String get plPrefHideDelay => 'إخفاء عناصر التحكم بعد';
 
   @override

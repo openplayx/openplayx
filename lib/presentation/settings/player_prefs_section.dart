@@ -36,7 +36,10 @@ class PlayerPrefsSection extends StatelessWidget {
       title: title,
       description: description,
       value: value.inSeconds,
-      options: {for (final s in choices) s: l.plJumpSeconds('$s')},
+      options: {
+        for (final s in choices)
+          s: s == 0 ? l.plSleepOff : l.plJumpSeconds('$s'),
+      },
       onChanged: (s) => settings.setPlayerPrefs(change(Duration(seconds: s))),
     );
 
@@ -187,6 +190,14 @@ class PlayerPrefsSection extends StatelessWidget {
           description: l.plPrefBoostHint,
           // Without it OK only brings up the controls.
           enabled: !tv || prefs.tvDirectControl,
+        ),
+        seconds(
+          'resume-rewind',
+          l.plPrefResumeRewind,
+          prefs.resumeRewind,
+          PlayerPrefs.resumeRewinds,
+          (value) => prefs.copyWith(resumeRewind: value),
+          description: l.plPrefResumeRewindHint,
         ),
         switch (interaction) {
           AppInteraction.mobile => seconds(

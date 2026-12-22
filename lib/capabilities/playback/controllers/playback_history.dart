@@ -24,6 +24,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     this.currentStream,
     this.seek,
     this.position,
+    this.resumeRewind,
     LibraryService? library,
   }) : _library = library,
        _ownsLibrary = library == null;
@@ -52,6 +53,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// Position to save; defaults to the one last reported.
   final Duration Function()? position;
+
+  /// How far before the saved position to resume; asked when a media opens.
+  final Duration Function()? resumeRewind;
   Duration get _position => position?.call() ?? backend.value.position;
 
   LibraryService? _library;
@@ -65,11 +69,22 @@ class PlaybackHistory implements SubtitleChoiceStore {
   PlaybackSession _session = const PlaybackSession();
   PlaybackSession get session => _session;
   Duration? _resume;
+
+  /// How far before [_resume] to start; only the history sets it.
+  Duration _rewind = Duration.zero;
+
+  /// Position of the history that this session resumed before. It stays the
+  /// saved one until playback is back there or somebody seeks: opening and
+  /// leaving a title again must not take it back further each time.
+  Duration? _rewoundFrom;
   bool _retrying = false;
   bool _resuming = false;
 
   /// The resume position is being sought; the player still reports the start.
   bool get resuming => _resuming;
+
+  /// The media is being stopped, which cancels a resume under way.
+  bool _leaving = false;
   DateTime? _lastCheckpoint;
   DateTime? _lastCloudCheckpoint;
   PlaybackStatus? _lastCloudStatus;
@@ -98,7 +113,24 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// Continue from [target] once the media plays (also used to seek after
   /// the end, which the player ignores until it restarts).
-  void resumeAt(Duration target) => _resume = target;
+  void resumeAt(Duration target) {
+    _resume = target;
+    _rewind = Duration.zero;
+  }
+
+  /// A seek other than the resume was asked for: from now on the position is
+  /// what the viewer wants.
+  void sought() => _rewoundFrom = null;
+
+  /// The media is about to stop. A resume that this cancels never got to the
+  /// saved position, so what the player still reports must not replace it.
+  void leave() => _leaving = true;
+
+  /// The stop failed: playback goes on and is saved again.
+  void stay() {
+    if (_leaving) _resuming = false;
+    _leaving = false;
+  }
 
   /// A retry resumes the in-memory position ahead of saved history.
   void resumeRetryAt(Duration target) {
@@ -107,7 +139,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
   }
 
   void checkpoint({bool force = false, String? event}) {
-    final value = backend.value, position = _position;
+    final value = backend.value;
+    var position = _position;
     final resource = _session.resourceId, session = _session.sessionId;
     if (resource == null ||
         session == null ||
@@ -127,6 +160,13 @@ class PlaybackHistory implements SubtitleChoiceStore {
       return;
     }
     _lastCheckpoint = now;
+    if (_rewoundFrom case final from?) {
+      if (position >= from || value.status == PlaybackStatus.ended) {
+        _rewoundFrom = null;
+      } else {
+        position = from;
+      }
+    }
     try {
       final cloudEvent =
           event ??
@@ -251,8 +291,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
     }
     _generation++;
     _session = const PlaybackSession();
-    _resuming = false;
-    _resume = null;
+    _resuming = _leaving = false;
+    _resume = _rewoundFrom = null;
+    _rewind = Duration.zero;
     _retrying = false;
     _lastCheckpoint = null;
     subtitleOnlyThisResource = false;
@@ -272,6 +313,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
   }) async {
     generation ??= _generation;
     _session = PlaybackSession(ref: ref);
+    final rewind = resumeRewind?.call() ?? Duration.zero;
     try {
       final service = await ensureLibrary();
       if (_disposed || generation != _generation) return;
@@ -294,6 +336,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
           checkpoint['completed'] == 0 &&
           (checkpoint['position'] as int) > 0) {
         _resume = Duration(milliseconds: checkpoint['position'] as int);
+        _rewind = rewind;
       }
       final localSession = await service.beginSessionAsync(id);
       if (_disposed || generation != _generation) return;
@@ -305,6 +348,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
           _resume = cloud['completed'] == true
               ? null
               : Duration(milliseconds: cloud['position_ms'] as int);
+          _rewind = rewind;
         }
       } catch (_) {
         /* Offline/error must not block local playback. */
@@ -347,16 +391,23 @@ class PlaybackHistory implements SubtitleChoiceStore {
       _resuming = true;
       // Only this exact resource's timeline is eligible for continuation.
       final generation = _generation;
-      final start = target < snapshot.duration ? target : Duration.zero;
+      var start = target < snapshot.duration ? target : Duration.zero;
+      _rewoundFrom = null;
+      if (_rewind > Duration.zero && start > Duration.zero) {
+        _rewoundFrom = start;
+        start = start > _rewind ? start - _rewind : Duration.zero;
+      }
       unawaited(
-        (seek?.call(start) ?? attempt(() => backend.seek(start))).whenComplete(
-          () {
-            if (generation == _generation) {
-              _resuming = false;
-              checkpoint(force: true);
-            }
-          },
-        ),
+        (seek?.call(start) ?? attempt(() => backend.seek(start)))
+            .then((reached) {
+              if (!reached && generation == _generation) _rewoundFrom = null;
+            })
+            .whenComplete(() {
+              if (generation == _generation && !_leaving) {
+                _resuming = false;
+                checkpoint(force: true);
+              }
+            }),
       );
       return true;
     }

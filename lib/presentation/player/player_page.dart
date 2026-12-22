@@ -1291,6 +1291,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       library: widget.libraryService,
       attempt: _adjust,
       canControl: () => _enabled,
+      resumeRewind: () => _prefs.resumeRewind,
       onSaveFailed: () {
         if (mounted) {
           showAppToast(context, l.historySaveFailed, kind: FeedbackKind.error);

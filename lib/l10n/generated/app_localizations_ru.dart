@@ -8563,6 +8563,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Если выключено, щелчок показывает или скрывает элементы управления.';
 
   @override
+  String get plPrefResumeRewind => 'Отступ назад при продолжении';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'Видео из истории просмотра продолжается чуть раньше места остановки. После паузы не действует.';
+
+  @override
   String get plPrefHideDelay => 'Скрывать элементы управления через';
 
   @override

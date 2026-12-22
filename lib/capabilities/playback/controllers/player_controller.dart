@@ -59,6 +59,7 @@ class PlayerController extends ChangeNotifier {
     RecognizedSubtitleRepository? recognizedSubtitles,
     ScreenAwakeSession? screenAwake,
     PlaybackIntentObserver? onIntent,
+    Duration Function()? resumeRewind,
     DateTime Function() now = DateTime.now,
   }) : _screenAwake = screenAwake ?? ScreenAwakeSession() {
     history = PlaybackHistory(
@@ -71,6 +72,7 @@ class PlayerController extends ChangeNotifier {
       currentStream: () => _stream,
       seek: (target) => tools.seekToResume(target),
       position: () => tools.confirmedPosition,
+      resumeRewind: resumeRewind,
       onTracked: () {
         onPlayback();
         unawaited(subtitles.reloadSaved());
@@ -85,6 +87,7 @@ class PlayerController extends ChangeNotifier {
       canControl: canControl,
       resumeAt: history.resumeAt,
       onSleepFinished: onSleepFinished,
+      onSeek: history.sought,
       onSeekFailed: _reportSeekFailure,
       now: now,
       onIntent: onIntent == null
@@ -735,11 +738,18 @@ class PlayerController extends ChangeNotifier {
     _recordLifecycle('stop_started');
     _mediaEpoch++;
     previews.open(null);
-    history.checkpoint(force: true);
+    history
+      ..checkpoint(force: true)
+      ..leave();
     tools.clearSeek();
     _presentationTimer?.cancel();
     _analytics.finish();
-    await backend.stop();
+    try {
+      await backend.stop();
+    } catch (_) {
+      history.stay();
+      rethrow;
+    }
     await restoreDisplay();
     history.finish();
     await releaseStream();

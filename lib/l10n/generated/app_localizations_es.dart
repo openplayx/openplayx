@@ -8549,6 +8549,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Si se desactiva, un clic muestra u oculta los controles.';
 
   @override
+  String get plPrefResumeRewind => 'Retroceder al reanudar';
+
+  @override
+  String get plPrefResumeRewindHint =>
+      'Empieza un poco antes de donde lo dejaste al continuar desde el historial. No se aplica tras una pausa.';
+
+  @override
   String get plPrefHideDelay => 'Ocultar controles tras';
 
   @override

@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "Am unteren Bildrand, solange die Steuerung ausgeblendet ist.",
   "plPrefClickPause": "Klick auf das Video: Pause oder Wiedergabe",
   "plPrefClickPauseHint": "Wenn aus, blendet ein Klick die Steuerung ein oder aus.",
+  "plPrefResumeRewind": "Beim Fortsetzen zurückspringen",
+  "plPrefResumeRewindHint": "Startet etwas vor der letzten Stelle, wenn ein Video aus dem Wiedergabeverlauf fortgesetzt wird. Gilt nicht nach einer Pause.",
   "plPrefHideDelay": "Steuerung ausblenden nach",
   "plPrefTvDirect": "Wiedergabe direkt steuern",
   "plPrefTvDirectHint": "Bei ausgeblendeter Steuerung springen Links und Rechts, OK pausiert oder spielt ab. Wenn aus, blenden diese Tasten zuerst die Steuerung ein.",
