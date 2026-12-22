@@ -166,11 +166,11 @@ extension _MobilePlayer on PlayerPageState {
     if (_g.pointers.isEmpty) {
       _g.maxPointers = 0;
       _g.moved = false;
-      _g.downAt = DateTime.now();
+      _g.downAt = widget.now();
     }
     _g.pointers[event.pointer] = event.position;
     _g.maxPointers = math.max(_g.maxPointers, _g.pointers.length);
-    if (_g.maxPointers > 1) _g.multiTouchAt = DateTime.now();
+    if (_g.maxPointers > 1) _g.multiTouchAt = widget.now();
   }
 
   void _onTouchMove(PointerMoveEvent event) {
@@ -187,7 +187,7 @@ extension _MobilePlayer on PlayerPageState {
     _endBoost();
     final quick =
         _g.downAt != null &&
-        DateTime.now().difference(_g.downAt!) <
+        widget.now().difference(_g.downAt!) <
             const Duration(milliseconds: 350);
     if (!_locked && quick && !_g.moved && _panel == PlayerPanel.none) {
       if (_g.maxPointers == 2) {
@@ -201,7 +201,7 @@ extension _MobilePlayer on PlayerPageState {
 
   bool get _recentMultiTouch =>
       _g.multiTouchAt != null &&
-      DateTime.now().difference(_g.multiTouchAt!) <
+      widget.now().difference(_g.multiTouchAt!) <
           const Duration(milliseconds: 600);
 
   // ---- Taps --------------------------------------------------------------
@@ -310,6 +310,7 @@ extension _MobilePlayer on PlayerPageState {
         _g.seekTarget = target;
         _g.feedback = _Feedback.seek;
       });
+      _reportPreview(target);
     } else {
       final level = _clamp01(_g.levelFrom - delta.dy / (size.height * 0.7));
       if (_g.dragLeftHalf) {
@@ -959,7 +960,7 @@ extension _MobilePlayer on PlayerPageState {
               l.plSleepShort,
               () => _openPanel(PlayerPanel.sleep),
               value: _sleepAt != null
-                  ? formatTime(_sleepAt!.difference(DateTime.now()))
+                  ? formatTime(_sleepAt!.difference(widget.now()))
                   : _sleepAtEnd
                   ? l.plSleepEndOfItem
                   : null,

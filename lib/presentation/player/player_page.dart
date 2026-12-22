@@ -23,6 +23,7 @@ import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
 import '../../capabilities/playback/models/subtitle_language.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
+import '../../capabilities/playback/models/playback_intent.dart';
 import '../../capabilities/playback/models/playback_tools_state.dart';
 import 'state/player_action.dart';
 import '../../platform/orientation/player_orientation.dart';
@@ -93,6 +94,8 @@ class PlayerPage extends StatefulWidget {
     this.controlsVisibility,
     this.onAssistantPressed,
     this.onPictureInPicture,
+    this.onIntent,
+    this.now = DateTime.now,
   });
   final VoidCallback? onExit;
 
@@ -124,6 +127,13 @@ class PlayerPage extends StatefulWidget {
   /// iOS only: system PiP transitions the host may follow (Android PiP shows
   /// this activity itself, so the player has to stay on screen there).
   final ValueChanged<PictureInPicturePhase>? onPictureInPicture;
+
+  /// Observes interactions (tests, diagnostics); unset by default.
+  final PlaybackIntentObserver? onIntent;
+
+  /// Clock of the seek, sleep and multi-touch deadlines; tests pass a
+  /// virtual one.
+  final DateTime Function() now;
   @override
   State<PlayerPage> createState() => PlayerPageState();
 }
@@ -247,6 +257,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         : null,
   );
   late final PlayerController _player;
+  @visibleForTesting
+  PlayerController get controller => _player;
   late final Listenable _playerListeners;
   late final PlayerAssistant _assistant;
   PlayerState get _playerState => _player.state;
@@ -436,6 +448,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   Future<void> _seekAbsolute(Duration target) => _tools.seekAbsolute(target);
+
+  void _reportPreview(Duration target) =>
+      _tools.onIntent?.call(PlaybackIntentKind.seekPreview, target: target);
 
   /// Relative seek with OSD feedback; clamps to the media.
   void _jump(Duration delta, {bool feedback = true}) {
@@ -885,6 +900,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _scheduleHide();
       },
       onBoostEnded: _scheduleHide,
+      onIntent: widget.onIntent,
+      now: widget.now,
     );
     _assistant = PlayerAssistant(player: _player, stop: stopPlayback);
     _playerListeners = Listenable.merge([
@@ -1615,6 +1632,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       onPreview: (value) {
         _hideTimer?.cancel();
         setState(() => _drag = value);
+        _reportPreview(Duration(milliseconds: value.round()));
       },
       onCommit: (value) async {
         final seek = _seekAbsolute(Duration(milliseconds: value.round()));
@@ -1657,7 +1675,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
     }
     if (_sleepAt != null || _sleepAtEnd) {
-      final left = _sleepAt?.difference(DateTime.now());
+      final left = _sleepAt?.difference(widget.now());
       chips.add(
         PlayerChip(
           icon: AppIcons.sleep,

@@ -1,0 +1,732 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/playback/controllers/playback_tools_controller.dart';
+import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
+import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/platform/window/window_fullscreen.dart';
+import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/player_prefs.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx_playback/playback.dart';
+
+import '../app_test_host.dart';
+import '../features/player/player_page_test.dart' show FakeBackend;
+
+/// Shared player interaction test kit: [PlayerHarness] drives the real page,
+/// [ControllerHarness] the controllers alone. Both use a [ControlledBackend]
+/// with injectable seek behaviour, the virtual clock of `tester.pump`, and
+/// one [InteractionLog] from input to first frame.
+///
+/// Run with `--dart-define=PLAYER_INTERACTION_LOG=true` to print every log.
+
+enum InteractionEvent {
+  /// A key, pointer or button event sent by the test.
+  input,
+
+  /// A [PlaybackIntent] reported by the app.
+  intent,
+  open,
+  stop,
+  play,
+  pause,
+  seekSubmitted,
+
+  /// The seek command's future completed; the position may still be old.
+  seekAccepted,
+  seekFailed,
+
+  /// The backend reported the target position.
+  seekConfirmed,
+
+  /// A late confirmation was discarded with its media.
+  seekDropped,
+
+  /// A late confirmation of the previous media reached the current one.
+  staleReport,
+  report,
+  firstFrame,
+}
+
+@immutable
+class InteractionEntry {
+  const InteractionEntry(
+    this.at,
+    this.event, {
+    required this.session,
+    required this.submissions,
+    this.label,
+    this.seek,
+    this.target,
+  });
+
+  /// Virtual time since the log started.
+  final Duration at;
+  final InteractionEvent event;
+
+  /// Media session: the backend's number of opened media, or for intents the
+  /// app's own counter, which also changes on stop.
+  final int session;
+
+  /// Seeks submitted so far, this event included.
+  final int submissions;
+
+  /// Fixed names only (key, intent kind, error type), never user data.
+  final String? label;
+
+  /// 1-based number of the seek this event belongs to.
+  final int? seek;
+
+  /// Target or reported position.
+  final Duration? target;
+
+  @override
+  String toString() => [
+    '+${at.inMilliseconds}ms',
+    's$session',
+    event.name,
+    ?label,
+    if (seek != null) '#$seek',
+    if (target != null) 'target=${target!.inMilliseconds}ms',
+    'submissions=$submissions',
+  ].join(' ');
+}
+
+/// Ordered record of one interaction. It never receives URLs, names or error
+/// messages, only their types and counters.
+class InteractionLog {
+  InteractionLog(this._now) : _start = _now();
+  final DateTime Function() _now;
+  final DateTime _start;
+  final entries = <InteractionEntry>[];
+  int _submissions = 0;
+
+  Duration get elapsed => _now().difference(_start);
+
+  void add(
+    InteractionEvent event, {
+    required int session,
+    String? label,
+    int? seek,
+    Duration? target,
+  }) {
+    if (event == InteractionEvent.seekSubmitted) _submissions++;
+    entries.add(
+      InteractionEntry(
+        elapsed,
+        event,
+        session: session,
+        submissions: _submissions,
+        label: label,
+        seek: seek,
+        target: target,
+      ),
+    );
+  }
+
+  Iterable<InteractionEntry> of(InteractionEvent event) =>
+      entries.where((entry) => entry.event == event);
+
+  Iterable<InteractionEntry> intents(PlaybackIntentKind kind) =>
+      of(InteractionEvent.intent).where((entry) => entry.label == kind.name);
+
+  void intent(PlaybackIntent intent) => add(
+    InteractionEvent.intent,
+    session: intent.session,
+    label: intent.kind.name,
+    target: intent.target,
+  );
+
+  @override
+  String toString() => entries.join('\n');
+}
+
+/// What the backend does with one seek. Times count from the submission.
+@immutable
+class SeekBehavior {
+  /// Completes the command after [accept] and reports the target after
+  /// [confirm]. With [survivesMedia] a report that is still due when other
+  /// media opens reaches that media, like an expired native callback.
+  const SeekBehavior.after(
+    this.confirm, {
+    this.accept = Duration.zero,
+    this.survivesMedia = false,
+  }) : error = null;
+
+  /// Fails the command after [accept] and never moves.
+  const SeekBehavior.fails(this.error, {this.accept = Duration.zero})
+    : confirm = null,
+      survivesMedia = false;
+
+  /// Completes the command but never reports the target.
+  const SeekBehavior.silent({this.accept = Duration.zero})
+    : confirm = null,
+      error = null,
+      survivesMedia = false;
+
+  final Duration accept;
+  final Duration? confirm;
+  final Object? error;
+  final bool survivesMedia;
+}
+
+/// Timeline of one submitted seek; times are [InteractionLog.elapsed].
+class SeekRecord {
+  SeekRecord(this.number, this.session, this.target, this.submittedAt);
+  final int number;
+  final int session;
+  final Duration target;
+  final Duration submittedAt;
+  Duration? acceptedAt, failedAt, confirmedAt, firstFrameAt;
+
+  @override
+  String toString() {
+    String ms(Duration? at, [String none = '-']) =>
+        at == null ? none : '${at.inMilliseconds}ms';
+    return '#$number s$session target=${ms(target)} '
+        'submitted=${ms(submittedAt)} accepted=${ms(acceptedAt)} '
+        'failed=${ms(failedAt)} confirmed=${ms(confirmedAt)} '
+        'firstFrame=${ms(firstFrameAt, 'N/A')}';
+  }
+}
+
+/// [FakeBackend] with a real session: play and pause keep the position,
+/// and every seek follows a [SeekBehavior] on the virtual clock.
+class ControlledBackend extends FakeBackend {
+  ControlledBackend(
+    this.log, {
+    this.startPosition = Duration.zero,
+    this.duration = const Duration(minutes: 10),
+    this.seekBehavior = const SeekBehavior.after(Duration.zero),
+    this.reportsFrames = false,
+  });
+
+  final InteractionLog log;
+
+  /// Applied to the media opened next.
+  Duration startPosition, duration;
+
+  /// Used once [nextSeeks] is empty.
+  SeekBehavior seekBehavior;
+
+  /// Behaviour of the next seeks, in order. Different [SeekBehavior.confirm]
+  /// times deliver the reports out of order.
+  final nextSeeks = <SeekBehavior>[];
+
+  /// Whether the engine counts displayed pictures. Without that signal the
+  /// first frame of a seek is unknown (N/A), as on some real engines.
+  final bool reportsFrames;
+
+  /// Time from the confirmed position to the first frame.
+  Duration frameDelay = Duration.zero;
+
+  /// Media opened so far.
+  int session = 0;
+  int _displayed = 0;
+  final records = <SeekRecord>[];
+
+  /// Seek commands whose future has not completed, and their maximum.
+  int inFlight = 0, maxInFlight = 0;
+
+  final _timers = <Timer>{};
+  void _after(Duration delay, void Function() action) {
+    if (delay <= Duration.zero) {
+      scheduleMicrotask(() {
+        if (!released) action();
+      });
+      return;
+    }
+    late final Timer timer;
+    timer = Timer(delay, () {
+      _timers.remove(timer);
+      action();
+    });
+    _timers.add(timer);
+  }
+
+  void _log(InteractionEvent event, {String? label, SeekRecord? seek}) =>
+      log.add(
+        event,
+        session: session,
+        label: label,
+        seek: seek?.number,
+        target: seek?.target,
+      );
+
+  /// Reports a snapshot as the engine would; omitted fields keep their value.
+  /// Use an old [position] for a stale report.
+  void report({
+    PlaybackStatus? status,
+    Duration? position,
+    Duration? duration,
+    bool? canSeek,
+    bool? isBuffering,
+  }) {
+    log.add(
+      InteractionEvent.report,
+      session: session,
+      label: status?.name,
+      target: position,
+    );
+    _emit(
+      status: status,
+      position: position,
+      duration: duration,
+      canSeek: canSeek,
+      isBuffering: isBuffering,
+    );
+  }
+
+  void _emit({
+    PlaybackStatus? status,
+    Duration? position,
+    Duration? duration,
+    bool? canSeek,
+    bool? isBuffering,
+    double? speed,
+    int? volume,
+  }) => value = PlayerSnapshot(
+    status: status ?? value.status,
+    position: position ?? value.position,
+    duration: duration ?? value.duration,
+    canSeek: canSeek ?? value.canSeek,
+    isBuffering: isBuffering ?? value.isBuffering,
+    speed: speed ?? value.speed,
+    volume: volume ?? value.volume,
+    videoSize: value.videoSize,
+    readSpeedMBps: value.readSpeedMBps,
+    videoOutput: value.videoOutput,
+  );
+
+  @override
+  Future<void> open(Uri uri) async {
+    if (this.fail) throw StateError('test failure');
+    opened.add(uri);
+    session++;
+    _displayed = 1;
+    _log(InteractionEvent.open);
+    value = PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      position: startPosition,
+      duration: duration,
+      canSeek: duration > Duration.zero,
+      speed: value.speed,
+      volume: value.volume,
+    );
+  }
+
+  @override
+  Future<void> play() async {
+    _log(InteractionEvent.play);
+    _emit(
+      status: PlaybackStatus.playing,
+      position: value.status == PlaybackStatus.ended ? Duration.zero : null,
+    );
+  }
+
+  @override
+  Future<void> pause() async {
+    _log(InteractionEvent.pause);
+    _emit(status: PlaybackStatus.paused);
+  }
+
+  @override
+  Future<void> stop() async {
+    _log(InteractionEvent.stop);
+    await super.stop();
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    await super.setSpeed(speed);
+    _emit(speed: speed);
+  }
+
+  @override
+  Future<void> setVolume(int volume) async {
+    await super.setVolume(volume);
+    _emit(volume: volume);
+  }
+
+  @override
+  Future<PlayerStats?> getStats() => reportsFrames
+      ? Future.value(PlayerStats(displayedPictures: _displayed))
+      : super.getStats();
+
+  @override
+  Future<void> seek(Duration position) {
+    seeks.add(position);
+    final behavior = nextSeeks.isEmpty ? seekBehavior : nextSeeks.removeAt(0);
+    final record = SeekRecord(
+      records.length + 1,
+      session,
+      position,
+      log.elapsed,
+    );
+    records.add(record);
+    _log(InteractionEvent.seekSubmitted, seek: record);
+    if (++inFlight > maxInFlight) maxInFlight = inFlight;
+    final command = Completer<void>();
+    _after(behavior.accept, () {
+      inFlight--;
+      final error = behavior.error;
+      if (error == null) {
+        record.acceptedAt = log.elapsed;
+        _log(InteractionEvent.seekAccepted, seek: record);
+        command.complete();
+      } else {
+        record.failedAt = log.elapsed;
+        _log(
+          InteractionEvent.seekFailed,
+          seek: record,
+          label: '${error.runtimeType}',
+        );
+        command.completeError(error);
+      }
+    });
+    final confirm = behavior.confirm;
+    if (confirm != null) {
+      _after(confirm, () => _confirm(record, behavior.survivesMedia));
+    }
+    return command.future;
+  }
+
+  void _confirm(SeekRecord record, bool survivesMedia) {
+    final stale = record.session != session;
+    final active =
+        value.status == PlaybackStatus.playing ||
+        value.status == PlaybackStatus.paused;
+    if (!active || stale && !survivesMedia) {
+      _log(InteractionEvent.seekDropped, seek: record);
+      return;
+    }
+    if (stale) {
+      _log(InteractionEvent.staleReport, seek: record);
+    } else {
+      record.confirmedAt = log.elapsed;
+      _log(InteractionEvent.seekConfirmed, seek: record);
+    }
+    _emit(position: record.target);
+    if (stale) return;
+    if (!reportsFrames) {
+      _log(InteractionEvent.firstFrame, seek: record, label: 'N/A');
+      return;
+    }
+    _after(frameDelay, () {
+      if (record.session != session) return;
+      _displayed++;
+      record.firstFrameAt = log.elapsed;
+      _log(InteractionEvent.firstFrame, seek: record);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    _timers.clear();
+    super.dispose();
+  }
+}
+
+abstract class _Harness {
+  _Harness(this.tester, this.log, this.backend) {
+    addTearDown(() {
+      if (const bool.fromEnvironment('PLAYER_INTERACTION_LOG')) {
+        debugPrint('${tester.testDescription}\n$log\n$_records');
+      }
+    });
+  }
+  final WidgetTester tester;
+  final InteractionLog log;
+  final ControlledBackend backend;
+  int _media = 0;
+
+  String get _records => backend.records.join('\n');
+
+  /// The app's shown position: a pending seek target, else the backend's.
+  PlaybackToolsController get tools;
+
+  SourceSelection _nextMedia() {
+    final id = ++_media;
+    return SourceSelection(
+      'media-$id',
+      PlayableStream(Uri.https('media.example.test', '/$id')),
+    );
+  }
+
+  /// Lets [total] of virtual time pass while the playing media advances and
+  /// reports its position every [every]. `tester.pump(d)` passes time without
+  /// position reports.
+  Future<void> playFor(
+    Duration total, {
+    Duration every = const Duration(milliseconds: 250),
+  }) async {
+    for (var left = total; left > Duration.zero; left -= every) {
+      final step = left < every ? left : every;
+      await tester.pump(step);
+      final value = backend.value;
+      if (value.status == PlaybackStatus.playing) {
+        backend.report(position: value.position + step * value.speed);
+      }
+    }
+    await tester.pump();
+  }
+}
+
+/// The controllers without a page, for command and state tests.
+class ControllerHarness extends _Harness {
+  ControllerHarness._(super.tester, super.log, super.backend) {
+    controller = PlayerController(
+      backend: backend,
+      sources: _sources,
+      attempt: (action) async {
+        try {
+          await action();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      },
+      canControl: () => controller.canControlMedia,
+      onSaveFailed: () {},
+      onTitle: (_) {},
+      onSleepFinished: () {},
+      onCommandFailed: () {},
+      onStatusChanged: () {},
+      onBoostEnded: () {},
+      onIntent: log.intent,
+      now: tester.binding.clock.now,
+    );
+    addTearDown(() async {
+      controller.dispose();
+      await controller.releaseStream();
+      backend.dispose();
+      await _sources.dispose();
+    });
+  }
+
+  /// Opens a first media, playing at [position].
+  static Future<ControllerHarness> open(
+    WidgetTester tester, {
+    Duration position = Duration.zero,
+    Duration duration = const Duration(minutes: 10),
+    SeekBehavior seekBehavior = const SeekBehavior.after(Duration.zero),
+    bool reportsFrames = false,
+  }) async {
+    final log = InteractionLog(tester.binding.clock.now);
+    final harness = ControllerHarness._(
+      tester,
+      log,
+      ControlledBackend(
+        log,
+        startPosition: position,
+        duration: duration,
+        seekBehavior: seekBehavior,
+        reportsFrames: reportsFrames,
+      ),
+    );
+    await harness.openNext();
+    return harness;
+  }
+
+  final _sources = SourceManager();
+  late final PlayerController controller;
+  @override
+  PlaybackToolsController get tools => controller.tools;
+
+  /// Switches to another media.
+  Future<void> openNext() async {
+    final media = _nextMedia();
+    controller.beginMedia(media.name);
+    await controller.openSelection(media);
+    await tester.pump();
+  }
+}
+
+/// The real [PlayerPage] for one kind of input, playing its first media.
+class PlayerHarness extends _Harness {
+  PlayerHarness._(super.tester, super.log, super.backend);
+
+  static const _window = MethodChannel('openplayx/window-harness');
+
+  static Future<PlayerHarness> open(
+    WidgetTester tester,
+    AppInteraction interaction, {
+    Duration position = Duration.zero,
+    Duration duration = const Duration(minutes: 10),
+    SeekBehavior seekBehavior = const SeekBehavior.after(Duration.zero),
+    bool reportsFrames = false,
+    PlayerPrefs prefs = const PlayerPrefs(),
+    TargetPlatform? platform,
+    Size? size,
+  }) async {
+    final desktop = interaction == AppInteraction.desktop;
+    debugDefaultTargetPlatformOverride =
+        platform ?? (desktop ? TargetPlatform.macOS : TargetPlatform.android);
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize =
+        size ??
+        (interaction == AppInteraction.mobile
+            ? const Size(844, 390)
+            : const Size(1280, 720));
+    addTearDown(tester.view.reset);
+
+    final log = InteractionLog(tester.binding.clock.now);
+    final backend = ControlledBackend(
+      log,
+      startPosition: position,
+      duration: duration,
+      seekBehavior: seekBehavior,
+      reportsFrames: reportsFrames,
+    );
+    final harness = PlayerHarness._(tester, log, backend);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_window, (call) async {
+      if (call.method != 'setFullScreen') return false;
+      harness.fullscreenCalls.add(call.arguments as bool);
+      return call.arguments;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(_window, null));
+
+    await tester.pumpWidget(
+      AppExperience(
+        television: interaction == AppInteraction.tv,
+        child: TestApp(
+          home: PlayerPage(
+            backend: backend,
+            prefs: prefs,
+            fullscreen: desktop ? WindowFullscreen(channel: _window) : null,
+            onExit: () => harness.exits++,
+            onIntent: log.intent,
+            now: tester.binding.clock.now,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await harness.openNext();
+    return harness;
+  }
+
+  final fullscreenCalls = <bool>[];
+
+  /// Times the page asked its host to leave the player.
+  int exits = 0;
+
+  PlayerPageState get page => tester.state(find.byType(PlayerPage));
+  @override
+  PlaybackToolsController get tools => page.controller.tools;
+
+  /// Switches to another media.
+  Future<void> openNext() async {
+    await page.playSelection(_nextMedia());
+    await tester.pumpAndSettle();
+  }
+
+  // ---- Logged input. None of these waits; pump afterwards. ---------------
+
+  void _input(String label) =>
+      log.add(InteractionEvent.input, session: backend.session, label: label);
+
+  String _name(LogicalKeyboardKey key) => key.debugName ?? '${key.keyId}';
+
+  /// Remote keys without a physical key of the same name, which the test
+  /// framework needs; any known key serves, the player reads logical keys.
+  static final _physical = {
+    LogicalKeyboardKey.goBack: PhysicalKeyboardKey.escape,
+    LogicalKeyboardKey.mediaAudioTrack: PhysicalKeyboardKey.keyB,
+  };
+
+  Future<void> keyDown(LogicalKeyboardKey key) {
+    _input('down ${_name(key)}');
+    return tester.sendKeyDownEvent(key, physicalKey: _physical[key]);
+  }
+
+  Future<void> keyRepeat(LogicalKeyboardKey key) {
+    _input('repeat ${_name(key)}');
+    return tester.sendKeyRepeatEvent(key, physicalKey: _physical[key]);
+  }
+
+  Future<void> keyUp(LogicalKeyboardKey key) {
+    _input('up ${_name(key)}');
+    return tester.sendKeyUpEvent(key, physicalKey: _physical[key]);
+  }
+
+  /// Down and up.
+  Future<void> press(LogicalKeyboardKey key) async {
+    await keyDown(key);
+    await keyUp(key);
+  }
+
+  Future<void> tap(Finder finder) => tapAt(tester.getCenter(finder));
+
+  Future<void> tapAt(Offset at) {
+    _input('tap');
+    return tester.tapAt(at);
+  }
+
+  /// One wheel or trackpad scroll event.
+  Future<void> scroll(Offset at, Offset delta) {
+    _input('scroll');
+    return tester.sendEventToBinding(
+      PointerScrollEvent(position: at, scrollDelta: delta),
+    );
+  }
+
+  Future<HarnessPointer> pointerDown(
+    Offset at, {
+    PointerDeviceKind kind = PointerDeviceKind.touch,
+  }) async {
+    _input('pointer down');
+    return HarnessPointer._(this, await tester.startGesture(at, kind: kind));
+  }
+
+  Finder get seekBar => find.byKey(const Key('playback-progress'));
+
+  /// A point on the video, as fractions of its size.
+  Offset videoAt(double x, double y) {
+    final rect = tester.getRect(find.byKey(const Key('video-gestures')));
+    return rect.topLeft + Offset(rect.width * x, rect.height * y);
+  }
+
+  /// Gives a TV control ('play', 'seek', 'subtitles', …) the focus.
+  Future<void> focusTv(String control) async {
+    tester
+        .widget<TvAction>(find.byKey(ValueKey('tv-player-$control')))
+        .focusNode!
+        .requestFocus();
+    await tester.pump();
+  }
+}
+
+/// A pointer held down, with every event logged.
+class HarnessPointer {
+  HarnessPointer._(this._harness, this._gesture);
+  final PlayerHarness _harness;
+  final TestGesture _gesture;
+
+  Future<void> moveBy(Offset delta) {
+    _harness._input('pointer move');
+    return _gesture.moveBy(delta);
+  }
+
+  Future<void> up() {
+    _harness._input('pointer up');
+    return _gesture.up();
+  }
+
+  Future<void> cancel() {
+    _harness._input('pointer cancel');
+    return _gesture.cancel();
+  }
+}

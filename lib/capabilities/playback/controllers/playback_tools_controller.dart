@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:openplayx_playback/playback.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/playback_intent.dart';
 import '../models/playback_tools_state.dart';
 import 'player_attempt.dart';
 
@@ -18,6 +19,8 @@ class PlaybackToolsController extends ChangeNotifier {
     required this.canControl,
     required this.resumeAt,
     required this.onSleepFinished,
+    this.onIntent,
+    this.now = DateTime.now,
   });
 
   final PlayerBackend backend;
@@ -32,6 +35,12 @@ class PlaybackToolsController extends ChangeNotifier {
 
   /// The sleep timer paused playback.
   final void Function() onSleepFinished;
+
+  /// Observes interactions (tests, diagnostics); null costs nothing.
+  final void Function(PlaybackIntentKind kind, {Duration? target})? onIntent;
+
+  /// Wall clock of the seek and sleep deadlines; tests pass a virtual one.
+  final DateTime Function() now;
 
   PlaybackToolsState _state = const PlaybackToolsState();
   PlaybackToolsState get state => _state;
@@ -62,6 +71,7 @@ class PlaybackToolsController extends ChangeNotifier {
   /// Sets the persistent speed; returns it once applied, null otherwise.
   Future<double?> setSpeed(double speed) async {
     speed = clampSpeed(speed);
+    onIntent?.call(PlaybackIntentKind.speed);
     await _speedCommands;
     if (_disposed || !canControl()) return null;
     if (await attempt(() => backend.setSpeed(speed)) && !_disposed) {
@@ -79,6 +89,7 @@ class PlaybackToolsController extends ChangeNotifier {
     if (!canControl() || backend.value.status != PlaybackStatus.playing) {
       return false;
     }
+    onIntent?.call(PlaybackIntentKind.boostStart);
     _set(_state.copyWith(boosting: true));
     unawaited(_applySpeed(boostSpeed(_state.speed)));
     return true;
@@ -97,6 +108,7 @@ class PlaybackToolsController extends ChangeNotifier {
   /// Ends the boost; false when none was running.
   bool endBoost() {
     if (!_state.boosting) return false;
+    onIntent?.call(PlaybackIntentKind.boostEnd);
     _set(_state.copyWith(boosting: false));
     unawaited(_applySpeed(_state.speed));
     return true;
@@ -126,14 +138,14 @@ class PlaybackToolsController extends ChangeNotifier {
   bool get _pendingSeekExpired =>
       _pendingSeekAt == null ||
       (backend.value.status != PlaybackStatus.paused &&
-          DateTime.now().difference(_pendingSeekAt!) >
-              const Duration(seconds: 2));
+          now().difference(_pendingSeekAt!) > const Duration(seconds: 2));
 
   /// Absolute seek through the shared path (keys, bar, gestures, menus).
   Future<void> seekAbsolute(Duration target) async {
     final max = backend.value.duration;
     if (target.isNegative) target = Duration.zero;
     if (max > Duration.zero && target > max) target = max;
+    onIntent?.call(PlaybackIntentKind.seek, target: target);
     if (backend.value.status == PlaybackStatus.ended) {
       // VLC ignores seeks after the end: restart, then continue from the
       // target once the media plays again (same path as resuming history).
@@ -143,7 +155,7 @@ class PlaybackToolsController extends ChangeNotifier {
         ..clear()
         ..add(backend.value.position)
         ..add(target);
-      _pendingSeekAt = DateTime.now();
+      _pendingSeekAt = now();
       await command(backend.play);
       return;
     }
@@ -154,14 +166,15 @@ class PlaybackToolsController extends ChangeNotifier {
     }
     _pendingSeekChain.add(target);
     _pendingSeek = target;
-    _pendingSeekAt = DateTime.now();
+    _pendingSeekAt = now();
     return command(() => backend.seek(target));
   }
 
   /// Play/pause toggled: a seek made while paused is confirmed only once
   /// playback resumes.
   void playToggled() {
-    if (_pendingSeek != null) _pendingSeekAt = DateTime.now();
+    onIntent?.call(PlaybackIntentKind.playToggle);
+    if (_pendingSeek != null) _pendingSeekAt = now();
   }
 
   /// Follows a playback change: settles the pending seek and runs the A-B
@@ -215,7 +228,7 @@ class PlaybackToolsController extends ChangeNotifier {
     _sleepTimer?.cancel();
     DateTime? at;
     if (minutes != null && minutes != -1) {
-      at = DateTime.now().add(Duration(minutes: minutes));
+      at = now().add(Duration(minutes: minutes));
       _sleepTimer = Timer(Duration(minutes: minutes), _sleepNow);
     }
     _set(_state.copyWith(sleepAt: () => at, sleepAtEnd: minutes == -1));
@@ -256,12 +269,14 @@ class PlaybackToolsController extends ChangeNotifier {
   /// Sets the volume (0–100); returns it once applied, null otherwise.
   Future<int?> setVolume(int volume) async {
     volume = volume.clamp(0, 100);
+    onIntent?.call(PlaybackIntentKind.volume);
     return await attempt(() => backend.setVolume(volume)) ? volume : null;
   }
 
   /// Mutes, or restores the volume before muting; returns the new volume
   /// once applied, null otherwise.
   Future<int?> toggleMute() async {
+    onIntent?.call(PlaybackIntentKind.volume);
     final volume = backend.value.volume;
     if (volume > 0) _volumeBeforeMute = volume.clamp(1, 100);
     final next = volume == 0 ? _volumeBeforeMute : 0;

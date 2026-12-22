@@ -5,6 +5,7 @@ extension _TvPlayer on PlayerPageState {
   void _tvBack() {
     if (_drag != null) {
       _update(() => _drag = null);
+      _tools.onIntent?.call(PlaybackIntentKind.seekCancel);
       _scheduleHide();
     } else if (_panel != PlayerPanel.none) {
       _closePanel();
@@ -83,6 +84,7 @@ extension _TvPlayer on PlayerPageState {
                       _backend.value.duration.inMilliseconds.toDouble(),
                     ),
           );
+          _reportPreview(Duration(milliseconds: _drag!.round()));
         }
       } else if (_drag == null) {
         FocusManager.instance.primaryFocus?.focusInDirection(direction);

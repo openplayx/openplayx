@@ -833,7 +833,7 @@ extension _PlayerPanels on PlayerPageState {
           trailing: _sleepAt == null
               ? null
               : Text(
-                  formatTime(_sleepAt!.difference(DateTime.now())),
+                  formatTime(_sleepAt!.difference(widget.now())),
                   style: TextStyle(
                     color: PlayerStyle.accent(context),
                     fontFeatures: PlayerStyle.tabular,

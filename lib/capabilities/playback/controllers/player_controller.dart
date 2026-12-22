@@ -24,6 +24,7 @@ import '../../sources/source_manager.dart';
 import '../../library/library_service.dart';
 import '../../speech/recognized_subtitles.dart';
 import '../../speech/subtitle_generation_service.dart';
+import '../models/playback_intent.dart';
 import '../models/player_state.dart';
 import 'audio_track_controller.dart';
 import 'media_info_controller.dart';
@@ -52,6 +53,8 @@ class PlayerController extends ChangeNotifier {
     LibraryService? library,
     RecognizedSubtitleRepository? recognizedSubtitles,
     ScreenAwakeSession? screenAwake,
+    PlaybackIntentObserver? onIntent,
+    DateTime Function() now = DateTime.now,
   }) : _screenAwake = screenAwake ?? ScreenAwakeSession() {
     history = PlaybackHistory(
       backend: backend,
@@ -74,6 +77,12 @@ class PlayerController extends ChangeNotifier {
       canControl: canControl,
       resumeAt: history.resumeAt,
       onSleepFinished: onSleepFinished,
+      now: now,
+      onIntent: onIntent == null
+          ? null
+          : (kind, {target}) => onIntent(
+              PlaybackIntent(kind, session: _mediaEpoch, target: target),
+            ),
     );
     audio = AudioTrackController(backend: backend, attempt: attempt);
     subtitles = SubtitleController(
