@@ -617,7 +617,10 @@ void main() {
               await tester.pumpAndSettle();
               final item = find.text(l.plStop);
               expect(item, findsOneWidget);
-              await h.click(h.videoAt(.02, .5));
+              // The other side: the menu, whose items differ by system, opens
+              // where the click was.
+              final left = at.dx < h.videoAt(.5, .5).dx;
+              await h.click(h.videoAt(left ? .98 : .02, .5));
               await tester.pumpAndSettle();
               expect(item, findsNothing);
             }
