@@ -1,6 +1,6 @@
 # 播放器交互改造验收记录
 
-更新日期：2026-12-22。对应任务 OPX-01 至 OPX-22，起点 `f13e164`，代码截至 `79b19d3`；OPX-22 的改动在其后提交。
+更新日期：2026-12-22。对应任务 OPX-01 至 OPX-22，起点 `f13e164`，代码截至 `79b19d3`；OPX-22 的改动为 `e50c7e7`。
 
 - “自动化通过”只表示单元测试和 Widget 测试通过，使用受控假后端和虚拟时钟，不代表真机、真实引擎或网络下的表现。
 - 本轮没有做任何真机、模拟器、录屏或截图验收。标 NOT RUN 的项目不得当作通过。
@@ -32,7 +32,7 @@
 | OPX-19 恢复播放回退 | 自动化通过，待实机；默认关闭 | `playback/controllers/playback_history.dart` | `player_resume_rewind_test.dart` | `dd6af29` |
 | OPX-20 Siri Remote 圆盘 | **Blocked**：没有真实遥控器日志；只有默认关闭的采集日志，保留原有导航 | `lib/platform/input/tvos_remote_input.dart`、`lib/platform/input/tvos_remote_log.dart` | `test/platform/tvos_remote_input_test.dart` | `b2f3f38` |
 | OPX-21 列表搜索、数字键与改键 | 自动化通过，待实机；逐帧未做；数字键默认关闭 | `widgets/player_search_list.dart`、`input/player_keymap.dart`、`lib/presentation/settings/player_keys_page.dart` | `player_list_search_test.dart`、`player_percent_keys_test.dart`、`player_keymap_test.dart`、`test/features/settings/player_keys_settings_test.dart` | `2b66be9`、`79b19d3` |
-| OPX-22 回归与发布门槛 | 自动化部分完成；真机和性能部分 NOT RUN，不能据此发布验收 | 复查修复见下节 | `player_thresholds_test.dart` 及下节所列 | 待提交 |
+| OPX-22 回归与发布门槛 | 自动化部分完成；真机和性能部分 NOT RUN，不能据此发布验收 | 复查修复见下节 | `player_thresholds_test.dart` 及下节所列 | `e50c7e7` |
 
 ## 复查修复
 
