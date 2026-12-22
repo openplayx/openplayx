@@ -53,6 +53,21 @@ abstract final class LibraryDatabase {
   static void configureConnection(Database db) =>
       db.execute('PRAGMA busy_timeout=${busyTimeout.inMilliseconds}');
 
+  /// Registers `unicode_lower(text)`. SQLite's own `lower()` only folds ASCII,
+  /// so Cyrillic, Greek or accented titles would match case-sensitively.
+  /// Functions belong to the connection, not the file. Compare the result
+  /// with text folded by [String.toLowerCase].
+  static void registerFunctions(Database db) => db.createFunction(
+    functionName: 'unicode_lower',
+    argumentCount: const AllowedArgumentCount(1),
+    deterministic: true,
+    directOnly: true,
+    function: (arguments) => switch (arguments.first) {
+      final String text => text.toLowerCase(),
+      final other => other,
+    },
+  );
+
   /// Runs [action] in a write transaction, or inside the one already open.
   static T transaction<T>(Database db, T Function() action) {
     if (!db.autocommit) return action();
