@@ -34,12 +34,16 @@ String analyticsFailureCategory(String? code) => switch (code) {
   'incompleteToolCall' ||
   'invalidCallIds' ||
   'textToolCall' ||
+  'invalidArtwork' ||
+  'invalidMetadata' ||
+  'lengthMismatch' ||
   'external_invalid_response' => 'protocol',
   'requestBudget' ||
   'outputLimit' ||
   'tokenBudget' ||
   'toolBudget' ||
-  'contextBudget' => 'budget',
+  'contextBudget' ||
+  'quotaExceeded' => 'budget',
   'providerRequestFailed' ||
   'providerUnavailable' ||
   'providerBusy' ||
@@ -51,6 +55,13 @@ String analyticsFailureCategory(String? code) => switch (code) {
   'external_http_502' ||
   'external_http_503' ||
   'external_tool_error' => 'provider',
+  'notFound' => 'not_found',
+  'unsupported' => 'unsupported',
+  'invalidInput' => 'invalid_input',
+  'cancelled' => 'cancelled',
+  'conflict' ||
+  'resumeConflict' ||
+  'writeFailed' ||
   'historySaveFailed' => 'storage',
   _ => 'unknown',
 };

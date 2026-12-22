@@ -134,6 +134,10 @@ class AnalyticsService with WidgetsBindingObserver {
       'budget',
       'provider',
       'storage',
+      'not_found',
+      'unsupported',
+      'invalid_input',
+      'cancelled',
       'unknown',
     },
   };

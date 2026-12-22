@@ -3,6 +3,8 @@ import 'package:openplayx/capabilities/playback/playback_launcher.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/core/diagnostics/playback_startup.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
+import 'package:openplayx/data/analytics/failure_category.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 
@@ -114,4 +116,27 @@ void main() {
       await sources.dispose();
     },
   );
+
+  test('media source plugin errors map to allowed analytics categories', () {
+    const cases = {
+      'notFound': 'not_found',
+      'unsupported': 'unsupported',
+      'invalidInput': 'invalid_input',
+      'cancelled': 'cancelled',
+      'quotaExceeded': 'budget',
+      'conflict': 'storage',
+      'resumeConflict': 'storage',
+      'writeFailed': 'storage',
+      'invalidArtwork': 'protocol',
+      'invalidMetadata': 'protocol',
+      'lengthMismatch': 'protocol',
+    };
+    for (final entry in cases.entries) {
+      final category = analyticsFailureCategory(entry.key);
+      expect(category, entry.value);
+      expect(AnalyticsService.sanitize({'error_category': category}), {
+        'error_category': entry.value,
+      });
+    }
+  });
 }
