@@ -30,6 +30,7 @@ import '../../platform/orientation/player_orientation.dart';
 import 'state/player_prefs.dart';
 import '../../capabilities/playback/models/player_state.dart';
 import 'state/player_ui_state.dart';
+import 'state/seek_session.dart';
 import 'state/video_frame.dart';
 import 'input/player_keymap.dart';
 import 'widgets/player_widgets.dart';
@@ -201,6 +202,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _recordViewLifecycle('picture_in_picture_changed');
     _reportPip();
     _syncAutoEnter();
+    if (_pip.active || _pip.keepsPlaying) _cancelSeek();
     if (!_appAway && _pip.restoring) {
       _pip.completeRestore();
       return;
@@ -218,6 +220,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         await _pip.exit();
       } else {
         _endBoost();
+        _cancelSeek();
         _closePanel();
         final size = _backend.value.videoSize;
         final ratio = size != null && size.height > 0
@@ -277,8 +280,27 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   // Scraped/edited library title, preferred over the file name in the header.
   String? _displayTitle;
-  double? _drag;
   Timer? _hideTimer;
+
+  /// The position being previewed by a drag or the TV timeline.
+  late final _seek = SeekPreview(
+    generation: () => _player.mediaEpoch,
+    canSeek: () => _seekable,
+    duration: () => _backend.value.duration,
+    onPreview: (target) =>
+        _tools.onIntent?.call(PlaybackIntentKind.seekPreview, target: target),
+    onCommit: (target) {
+      // The controls stay until the seek command is done.
+      _hideTimer?.cancel();
+      unawaited(_seekAbsolute(target).whenComplete(_scheduleHide));
+    },
+    onCancel: () => _tools.onIntent?.call(PlaybackIntentKind.seekCancel),
+    onChanged: () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleHide();
+    },
+  );
 
   /// Whether the overlay controls are shown; the shell fades the assistant
   /// button with them.
@@ -449,8 +471,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> _seekAbsolute(Duration target) => _tools.seekAbsolute(target);
 
-  void _reportPreview(Duration target) =>
-      _tools.onIntent?.call(PlaybackIntentKind.seekPreview, target: target);
+  /// Drops the seek preview, if any, before something else takes over. The
+  /// finger that made it stays without effect until it is lifted.
+  bool _cancelSeek() {
+    _gestures.dragStart = null;
+    return _seek.cancel();
+  }
 
   /// Relative seek with OSD feedback; clamps to the media.
   void _jump(Duration delta, {bool feedback = true}) {
@@ -545,6 +571,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   };
 
   Future<void> _stopToStart() async {
+    _cancelSeek();
     if (await _tools.stopToStart(seekable: _seekable)) {
       _flash(AppIcons.stop, l.plStop);
     }
@@ -842,6 +869,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _backend = widget.backend ?? createPlayerBackend();
     _videoSize.value = _backend.value.videoSize;
     _backend.addListener(_syncVideoSize);
+    _backend.addListener(_seek.sync);
     _sources = widget.sourceManager ?? SourceManager();
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
@@ -938,6 +966,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Another route covers the player.
+    if (ModalRoute.isCurrentOf(context) == false) _cancelSeek();
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
     _subtitles.defaultLanguage =
@@ -963,6 +993,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void didUpdateWidget(PlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
+    if (!widget.active) _cancelSeek();
     _recordViewLifecycle('visibility_changed');
     _syncAutoEnter();
     widget.active ? _enterImmersive() : _exitImmersive();
@@ -1002,7 +1033,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached;
     if (away || state == AppLifecycleState.inactive) _endBoost();
-    if (away) _history.checkpoint(force: true);
+    if (away) {
+      _cancelSeek();
+      _history.checkpoint(force: true);
+    }
     // Phones pause in the background. Desktop windows report "hidden" when
     // minimised or covered by another window; like VLC they keep playing.
     _appAway = away;
@@ -1020,7 +1054,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Per-media state that must not leak into the next file.
   void _resetMediaState() {
-    _drag = null;
     _panel = PlayerPanel.none;
     if (_mobileDisplay && _name != null) {
       unawaited(
@@ -1039,6 +1072,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     LocalMedia? droppedMedia,
   }) async {
     _endBoost();
+    _cancelSeek();
     await _tools.speedCommands;
     if (!mounted) return;
     _hideTimer?.cancel();
@@ -1140,6 +1174,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   Future<void> _exitPlayback() async {
+    _cancelSeek();
     if (_fullscreen) await _setFullscreen(false);
     if (widget.onExit != null) {
       widget.onExit!();
@@ -1159,8 +1194,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Route system Back through the TV overlay/seek state before leaving.
   void handleTelevisionBack() => _tvBack();
 
+  /// System Back outside TV first drops a seek preview. True when it did, so
+  /// the player stays open.
+  bool handleBack() => _cancelSeek();
+
   Future<bool> stopPlayback() async {
     if (_closing) return false;
+    _cancelSeek();
     _player.setClosing(true);
     _endBoost();
     try {
@@ -1242,6 +1282,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       await selection.stream.release();
       return;
     }
+    _cancelSeek();
     if (_pip.keepsPlaying) {
       // A new title opens in the full player, not in the old PiP window.
       try {
@@ -1280,6 +1321,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _recordViewLifecycle('disposing');
+    _backend.removeListener(_seek.sync);
+    _seek.dispose();
     _pip.removeListener(_pipChanged);
     _pip.dispose();
     unawaited(_deviceOrientationSubscription?.cancel());
@@ -1352,6 +1395,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       });
     }
     _alignmentWasRunning = alignment.running;
+    _seek.sync();
     if (mounted) setState(() {});
   }
 
@@ -1367,7 +1411,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         SnapshotTour.pinPlayerControls ||
         _busy ||
         _boosting ||
-        _drag != null ||
+        _seek.current != null ||
         _pointerDown ||
         _hoveringControls ||
         _openPanels > 0 ||
@@ -1397,6 +1441,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _panelOpened() {
+    _cancelSeek();
     _openPanels++;
     _hideTimer?.cancel();
   }
@@ -1409,6 +1454,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _openPanel(PlayerPanel panel) {
     if (_locked) return;
     _endBoost();
+    _cancelSeek();
     _hideTimer?.cancel();
     setState(() {
       _panel = _panel == panel ? PlayerPanel.none : panel;
@@ -1450,9 +1496,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _lock() {
     _endBoost();
+    _cancelSeek();
     _hideTimer?.cancel();
     setState(() {
-      _drag = null;
       _locked = true;
       _hoveringControls = false;
       _panel = PlayerPanel.none;
@@ -1603,7 +1649,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// pending seek target, then the player's position.
   double _shownPosition(PlayerSnapshot value) {
     final duration = value.duration.inMilliseconds.toDouble();
-    return (_drag ?? _position.inMilliseconds.toDouble()).clamp(
+    return (_seek.current?.target ?? _position).inMilliseconds.toDouble().clamp(
       0.0,
       duration > 0 ? duration : 1.0,
     );
@@ -1611,13 +1657,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Widget _seekBar(PlayerSnapshot value, {double lane = 20}) {
     final duration = value.duration.inMilliseconds.toDouble();
-    final position = (_drag ?? _position.inMilliseconds.toDouble()).clamp(
-      0.0,
-      duration > 0 ? duration : 1.0,
-    );
     return PlayerSeekBar(
       key: const Key('playback-progress'),
-      value: position,
+      value: _shownPosition(value),
       max: duration > 0 ? duration : 1,
       enabled: _seekable,
       label: l.playbackPosition,
@@ -1629,17 +1671,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           ? null
           : (ms) =>
                 formatClock(Duration(milliseconds: ms.round()), value.duration),
-      onPreview: (value) {
-        _hideTimer?.cancel();
-        setState(() => _drag = value);
-        _reportPreview(Duration(milliseconds: value.round()));
-      },
-      onCommit: (value) async {
-        final seek = _seekAbsolute(Duration(milliseconds: value.round()));
-        setState(() => _drag = null);
-        await seek;
-        _scheduleHide();
-      },
+      previewing: _seek.current != null,
+      onSeekStart: () => _seek.begin(_position),
     );
   }
 

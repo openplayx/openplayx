@@ -1,7 +1,7 @@
 part of '../../player_page.dart';
 
 /// Transient feedback belongs to the touch gesture adaptation.
-enum _Feedback { none, seek, volume, brightness }
+enum _Feedback { none, volume, brightness }
 
 /// Mobile gesture bookkeeping (design §4.3). Lives outside the state class
 /// so the layout extension can update it.
@@ -16,7 +16,9 @@ class _MobileGestures {
   Axis? dragAxis;
   bool dragLeftHalf = false;
   Duration dragFrom = Duration.zero;
-  Duration? seekTarget;
+
+  /// Preview of the current horizontal swipe.
+  SeekSession? seek;
   double levelFrom = 0;
 
   // Pinch.
@@ -45,7 +47,9 @@ extension _MobilePlayer on PlayerPageState {
         !_pipVideoOnly &&
         (_loading || _backend.value.status == PlaybackStatus.idle);
     final showGestureFeedback =
-        _g.feedback != _Feedback.none || _g.tapSeekSeconds != 0;
+        _g.feedback != _Feedback.none ||
+        _g.tapSeekSeconds != 0 ||
+        (_g.seek?.active ?? false);
     final topBar = _mobileTopBar(showScrim: landscape && !flatBackground);
     return Listener(
       onPointerDown: _onTouchDown,
@@ -54,6 +58,9 @@ extension _MobilePlayer on PlayerPageState {
       onPointerCancel: (event) {
         _g.pointers.remove(event.pointer);
         _pointerDown = _g.pointers.isNotEmpty;
+        // Runs before the recognizers, which end a cancelled drag like a
+        // released one.
+        _cancelSeek();
         _endBoost();
         _scheduleHide();
       },
@@ -167,6 +174,8 @@ extension _MobilePlayer on PlayerPageState {
       _g.maxPointers = 0;
       _g.moved = false;
       _g.downAt = widget.now();
+    } else {
+      _cancelSeek();
     }
     _g.pointers[event.pointer] = event.position;
     _g.maxPointers = math.max(_g.maxPointers, _g.pointers.length);
@@ -296,21 +305,17 @@ extension _MobilePlayer on PlayerPageState {
       _hideTimer?.cancel();
     }
     if (_g.dragAxis == Axis.horizontal) {
-      if (!_seekable) return;
+      // The finger left over from a multi-finger gesture does not seek.
+      if (!_seekable || _g.maxPointers > 1) return;
       final duration = _backend.value.duration;
       // A full-width swipe covers 90 s (or the whole of a shorter media).
       final span = duration < const Duration(seconds: 90)
           ? duration
           : const Duration(seconds: 90);
       final offset = span * (delta.dx / size.width);
-      var target = _g.dragFrom + offset;
-      if (target.isNegative) target = Duration.zero;
-      if (target > duration) target = duration;
-      _update(() {
-        _g.seekTarget = target;
-        _g.feedback = _Feedback.seek;
-      });
-      _reportPreview(target);
+      _g.feedback = _Feedback.none;
+      final seek = _g.seek ??= _seek.begin(_g.dragFrom);
+      seek?.update(seek.origin + offset);
     } else {
       final level = _clamp01(_g.levelFrom - delta.dy / (size.height * 0.7));
       if (_g.dragLeftHalf) {
@@ -330,15 +335,11 @@ extension _MobilePlayer on PlayerPageState {
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
-    final target = _g.seekTarget;
-    if (_g.feedback == _Feedback.seek) {
-      _update(() => _g.feedback = _Feedback.none);
-      if (target != null) unawaited(_seekAbsolute(target));
-    }
+    _g.seek?.commit();
     _g
       ..dragStart = null
       ..dragAxis = null
-      ..seekTarget = null
+      ..seek = null
       ..pinching = false;
     if (_g.feedback != _Feedback.none) {
       _feedbackTimer?.cancel();
@@ -395,43 +396,44 @@ extension _MobilePlayer on PlayerPageState {
         ),
       );
     }
-    switch (_g.feedback) {
-      case _Feedback.seek:
-        final target = _g.seekTarget ?? Duration.zero;
-        final diff = target - _g.dragFrom;
-        widgets.add(
-          Center(
-            child: IgnorePointer(
-              child: PlayerGlass(
-                key: const Key('seek-feedback'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 12,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      formatTime(target),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: PlayerStyle.tabular,
-                      ),
+    if (_g.seek case final seek? when seek.active) {
+      final target = seek.target;
+      final diff = target - seek.origin;
+      widgets.add(
+        Center(
+          child: IgnorePointer(
+            child: PlayerGlass(
+              key: const Key('seek-feedback'),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: 12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatTime(target),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: PlayerStyle.tabular,
                     ),
-                    Text(
-                      '${diff.isNegative ? '-' : '+'}${formatTime(diff.abs())}',
-                      style: TextStyle(
-                        color: PlayerStyle.accent(context),
-                        fontFeatures: PlayerStyle.tabular,
-                      ),
+                  ),
+                  Text(
+                    '${diff.isNegative ? '-' : '+'}${formatTime(diff.abs())}',
+                    style: TextStyle(
+                      color: PlayerStyle.accent(context),
+                      fontFeatures: PlayerStyle.tabular,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
-        );
+        ),
+      );
+    }
+    switch (_g.feedback) {
       case _Feedback.volume:
       case _Feedback.brightness:
         final volume = _g.feedback == _Feedback.volume;

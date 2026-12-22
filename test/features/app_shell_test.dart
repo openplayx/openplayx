@@ -879,6 +879,19 @@ void main() {
       );
       await tester.pump();
       if (systemBack) {
+        // Back during a drag of the seek bar only drops the preview.
+        final seeks = backend.seeks.length;
+        final drag = await tester.startGesture(
+          tester.getCenter(find.byKey(const Key('playback-progress'))),
+        );
+        await drag.moveBy(const Offset(40, 0));
+        await drag.moveBy(const Offset(40, 0));
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await drag.up();
+        await tester.pump();
+        expect(backend.stops, 0);
+        expect(backend.seeks, hasLength(seeks));
         await tester.binding.handlePopRoute();
       } else {
         await tester.tap(find.byTooltip('返回'));

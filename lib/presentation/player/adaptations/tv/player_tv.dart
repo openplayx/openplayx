@@ -3,11 +3,8 @@ part of '../../player_page.dart';
 extension _TvPlayer on PlayerPageState {
   /// Used by Android's system Back as well as remote key events.
   void _tvBack() {
-    if (_drag != null) {
-      _update(() => _drag = null);
-      _tools.onIntent?.call(PlaybackIntentKind.seekCancel);
-      _scheduleHide();
-    } else if (_panel != PlayerPanel.none) {
+    if (_cancelSeek()) return;
+    if (_panel != PlayerPanel.none) {
       _closePanel();
     } else if (_controlsVisible && _name != null) {
       _hideTimer?.cancel();
@@ -72,21 +69,16 @@ extension _TvPlayer on PlayerPageState {
           _tvFocus['seek']!.hasFocus &&
           (direction == TraversalDirection.left ||
               direction == TraversalDirection.right)) {
-        if (_seekable) {
-          _hideTimer?.cancel();
-          final step = (event is KeyRepeatEvent ? 30 : 10) * 1000;
-          _update(
-            () => _drag =
-                ((_drag ?? _position.inMilliseconds.toDouble()) +
-                        (direction == TraversalDirection.left ? -step : step))
-                    .clamp(
-                      0.0,
-                      _backend.value.duration.inMilliseconds.toDouble(),
-                    ),
+        final session = _seek.current ?? _seek.begin(_position);
+        if (session != null) {
+          final step = Duration(seconds: event is KeyRepeatEvent ? 30 : 10);
+          session.update(
+            direction == TraversalDirection.left
+                ? session.target - step
+                : session.target + step,
           );
-          _reportPreview(Duration(milliseconds: _drag!.round()));
         }
-      } else if (_drag == null) {
+      } else if (_seek.current == null) {
         FocusManager.instance.primaryFocus?.focusInDirection(direction);
       }
       return KeyEventResult.handled;
@@ -272,11 +264,7 @@ extension _TvPlayer on PlayerPageState {
                       onPressed: !_seekable
                           ? null
                           : () {
-                              if (_drag != null) {
-                                final target = _drag!;
-                                _update(() => _drag = null);
-                                _seekTo(Duration(milliseconds: target.round()));
-                              }
+                              _seek.current?.commit();
                               _scheduleHide();
                             },
                       builder: (focused) => Column(
@@ -307,7 +295,7 @@ extension _TvPlayer on PlayerPageState {
                               ),
                             ],
                           ),
-                          if (_drag != null) ...[
+                          if (_seek.current != null) ...[
                             const SizedBox(height: 14),
                             Text(
                               l.tvSeekHint,

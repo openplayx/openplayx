@@ -9,6 +9,7 @@ import '../../shared/adaptive/app_experience.dart';
 import '../../shared/adaptations/tv/tv_action.dart';
 import '../../shared/components/surfaces/glass.dart';
 import '../adaptations/tv/player_panel_controls.dart';
+import '../state/seek_session.dart';
 
 /// Player-only visual constants (design §2.2). The player is always dark.
 abstract final class PlayerStyle {
@@ -273,8 +274,8 @@ class PlayerSeekBar extends StatefulWidget {
     required this.max,
     required this.enabled,
     required this.label,
-    required this.onPreview,
-    required this.onCommit,
+    required this.previewing,
+    required this.onSeekStart,
     this.marks = const SeekMarks(),
     this.hoverLabel,
     this.lane = 20,
@@ -284,7 +285,13 @@ class PlayerSeekBar extends StatefulWidget {
   final double value, max;
   final bool enabled;
   final String label;
-  final ValueChanged<double> onPreview, onCommit;
+
+  /// Whether [value] is a previewed position.
+  final bool previewing;
+
+  /// Begins a preview, which the bar moves and then commits or cancels. Null
+  /// when the media cannot seek.
+  final SeekSession? Function() onSeekStart;
   final SeekMarks marks;
 
   /// Text shown above the pointer while hovering, for a position in ms.
@@ -304,32 +311,39 @@ class PlayerSeekBar extends StatefulWidget {
 }
 
 class _PlayerSeekBarState extends State<PlayerSeekBar> {
-  double? _preview;
-  double? _pointerX;
+  /// Preview of the current drag; the parent may close it at any time.
+  SeekSession? _session;
+  double? _pointerX, _dragX;
   bool _focused = false;
   double get _max => widget.max > 0 ? widget.max : 1;
 
-  void _change(double value) {
-    setState(() => _preview = value.clamp(0, _max));
-    widget.onPreview(_preview!);
+  static Duration _time(double value) => Duration(milliseconds: value.round());
+
+  /// Seeks without a drag: a tap, or a step from accessibility tools.
+  void _jump(double value) => widget.onSeekStart()
+    ?..update(_time(value))
+    ..commit();
+
+  void _endDrag({required bool commit}) {
+    final session = _session;
+    setState(() => _session = _dragX = null);
+    commit ? session?.commit() : session?.cancel();
   }
 
-  void _commit() {
-    final value = _preview;
-    if (value == null) return;
-    setState(() => _preview = null);
-    widget.onCommit(value);
-  }
-
-  void _step(double delta) {
-    _change(widget.value + delta);
-    _commit();
+  @override
+  void dispose() {
+    // The bar left the tree under the finger, so no end will arrive.
+    final session = _session;
+    if (session != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => session.cancel());
+    }
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = PlayerStyle.accent(context);
-    final current = (_preview ?? widget.value).clamp(0, _max) / _max;
+    final current = widget.value.clamp(0, _max) / _max;
     return Semantics(
       label: widget.label,
       slider: true,
@@ -339,8 +353,8 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
           '${((widget.value + 5000).clamp(0, _max) / _max * 100).round()}%',
       decreasedValue:
           '${((widget.value - 5000).clamp(0, _max) / _max * 100).round()}%',
-      onIncrease: widget.enabled ? () => _step(5000) : null,
-      onDecrease: widget.enabled ? () => _step(-5000) : null,
+      onIncrease: widget.enabled ? () => _jump(widget.value + 5000) : null,
+      onDecrease: widget.enabled ? () => _jump(widget.value - 5000) : null,
       child: Focus(
         canRequestFocus: widget.enabled,
         skipTraversal: true,
@@ -354,8 +368,10 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
         child: LayoutBuilder(
           builder: (context, box) {
             final width = box.maxWidth;
-            final hoverX = widget.snapshotHover ? width / 2 : _pointerX;
-            final hot = widget.enabled && (hoverX != null || _preview != null);
+            final hoverX = widget.snapshotHover
+                ? width / 2
+                : (widget.previewing ? _dragX : null) ?? _pointerX;
+            final hot = widget.enabled && (hoverX != null || widget.previewing);
             double at(Offset local) => local.dx.clamp(0, width) / width * _max;
             return MouseRegion(
               cursor: widget.enabled
@@ -368,22 +384,24 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: widget.enabled
-                    ? (event) {
-                        _change(at(event.localPosition));
-                        _commit();
-                      }
+                    ? (event) => _jump(at(event.localPosition))
                     : null,
                 onHorizontalDragStart: widget.enabled
-                    ? (event) => _change(at(event.localPosition))
+                    ? (event) {
+                        _session = widget.onSeekStart();
+                        _session?.update(_time(at(event.localPosition)));
+                      }
                     : null,
                 onHorizontalDragUpdate: widget.enabled
                     ? (event) {
-                        _pointerX = event.localPosition.dx.clamp(0, width);
-                        _change(at(event.localPosition));
+                        _dragX = event.localPosition.dx.clamp(0, width);
+                        _session?.update(_time(at(event.localPosition)));
                       }
                     : null,
-                onHorizontalDragEnd: widget.enabled ? (_) => _commit() : null,
-                onHorizontalDragCancel: () => setState(() => _preview = null),
+                onHorizontalDragEnd: widget.enabled
+                    ? (_) => _endDrag(commit: true)
+                    : null,
+                onHorizontalDragCancel: () => _endDrag(commit: false),
                 child: SizedBox(
                   height: widget.lane,
                   child: Stack(

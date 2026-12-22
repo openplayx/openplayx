@@ -1307,7 +1307,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         if (_showPlayer) {
           if (AppExperience.isTelevision(context)) {
             _player.currentState?.handleTelevisionBack();
-          } else {
+          } else if (!(_player.currentState?.handleBack() ?? false)) {
             await _exitPlayer();
           }
         } else if (_tvNavigation.currentState?.close() ?? false) {

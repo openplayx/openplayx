@@ -22,6 +22,7 @@ extension _DesktopPlayer on PlayerPageState {
               onHover: (_) => _showControls(),
               child: Listener(
                 onPointerDown: (_) {
+                  if (_pointerDown) _cancelSeek();
                   _playerFocus.requestFocus();
                   _pointerDown = true;
                   _hideTimer?.cancel();
@@ -31,8 +32,11 @@ extension _DesktopPlayer on PlayerPageState {
                   _endBoost();
                   _scheduleHide();
                 },
+                // Runs before the recognizers, which end a cancelled drag
+                // like a released one.
                 onPointerCancel: (_) {
                   _pointerDown = false;
+                  _cancelSeek();
                   _endBoost();
                   _scheduleHide();
                 },

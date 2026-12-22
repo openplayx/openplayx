@@ -140,6 +140,9 @@ class PlayerController extends ChangeNotifier {
   Future<void>? _streamRecovery;
   int _mediaEpoch = 0;
 
+  /// Identity of the current media; changes when media is opened or stopped.
+  int get mediaEpoch => _mediaEpoch;
+
   /// Source of the current stream, watched for LAN / remote access moves.
   String? _remoteSource;
   StreamSubscription<String>? _pathChanges;

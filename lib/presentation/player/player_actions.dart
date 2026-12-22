@@ -20,8 +20,14 @@ extension _PlayerActions on PlayerPageState {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.goBack &&
+        event is KeyDownEvent &&
+        _cancelSeek()) {
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.escape) {
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
+      if (_cancelSeek()) return KeyEventResult.handled;
       if (_panel != PlayerPanel.none) {
         _closePanel();
       } else if (_locked) {
