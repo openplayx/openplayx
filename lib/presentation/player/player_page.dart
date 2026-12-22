@@ -39,6 +39,7 @@ import 'state/video_frame.dart';
 import 'input/player_keymap.dart';
 import 'input/remote_hold.dart';
 import 'input/scroll_region.dart';
+import 'input/tap_burst.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';
@@ -418,6 +419,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   final _osd = PlayerOsdController();
   int _osdMedia = 0;
   final _gestures = _MobileGestures();
+
+  /// Taps on the video of phones.
+  late final _taps = TapBurst(
+    now: widget.now,
+    window: () => _prefs.tapBurstWindow,
+    onSingle: _onSingleTap,
+    onCenter: _togglePlayback,
+    onSide: _onSideTap,
+  );
   Timer? _unlockTimer;
   bool _showUnlock = false;
 
@@ -559,8 +569,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Drops the seek preview, if any, before something else takes over. The
   /// finger that made it stays without effect until it is lifted, and so does
-  /// a held remote key.
+  /// a held remote key. A burst of taps is over.
   bool _cancelSeek() {
+    _taps.reset();
     _gestures.dragStart = null;
     _tvHold.cancel();
     return _seek.cancel();
@@ -1246,6 +1257,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _endBoost();
       // The release may go to another window.
       _tvHold.cancel();
+      _taps.reset();
     }
     if (away) {
       _cancelSeek();
@@ -1412,9 +1424,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Route system Back through the TV overlay/seek state before leaving.
   void handleTelevisionBack() => _tvBack();
 
-  /// System Back outside TV first drops a seek preview. True when it did, so
-  /// the player stays open.
-  bool handleBack() => _cancelSeek();
+  /// System Back outside TV drops a seek preview, else closes the panel of a
+  /// phone. True when it did one of these, so the player stays open. Dialogs
+  /// are routes of their own; a locked player has nothing to close.
+  bool handleBack() {
+    if (_cancelSeek()) return true;
+    // An error covers the panel.
+    if (!_mobileDisplay || _panel == PlayerPanel.none || _hasPlaybackError) {
+      return false;
+    }
+    _closePanel();
+    return true;
+  }
 
   Future<bool> stopPlayback() async {
     if (_closing) return false;
@@ -1544,6 +1565,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _backend.removeListener(_seek.sync);
     _backend.removeListener(_syncOsd);
     _seek.dispose();
+    _taps.reset();
     HardwareKeyboard.instance.removeHandler(_trackTvKey);
     FocusManager.instance.removeEarlyKeyEventHandler(_handleHeldKey);
     _timelineFocus.dispose();

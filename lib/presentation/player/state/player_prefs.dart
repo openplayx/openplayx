@@ -13,6 +13,7 @@ class PlayerPrefs {
     this.mediumJump = const Duration(minutes: 1),
     this.longJump = const Duration(minutes: 5),
     this.doubleTapJump = const Duration(seconds: 10),
+    this.tapBurstWindow = const Duration(milliseconds: 800),
     this.desktopHideDelay = const Duration(seconds: 2),
     this.mobileHideDelay = const Duration(seconds: 4),
     this.windowControls = DesktopControlsMode.classic,
@@ -28,6 +29,10 @@ class PlayerPrefs {
   });
   final Duration extraShortJump, shortJump, mediumJump, longJump;
   final Duration doubleTapJump, desktopHideDelay, mobileHideDelay;
+
+  /// Touch: after a double tap on a side, each single tap there within this
+  /// time of the last one jumps by [doubleTapJump] again.
+  final Duration tapBurstWindow;
 
   /// Desktop: how the mouse brings up the controls in a window and in full
   /// screen.

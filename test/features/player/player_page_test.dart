@@ -562,7 +562,10 @@ void main() {
     expect(find.byKey(const Key('player-osd')), findsOneWidget);
     expect(find.text('+10 秒'), findsOneWidget);
     expect(find.byTooltip('暂停'), findsNothing);
-    await doubleTap(right);
+    // One more tap is enough for the next jump.
+    await tester.tapAt(right);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(backend.seeks.last, const Duration(seconds: 50));
     expect(find.text('+20 秒'), findsOneWidget);
     // The message stays until the player reports the target.
     backend.value = const PlayerSnapshot(

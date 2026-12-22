@@ -529,7 +529,7 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.keyI);
         } else {
           await tester.tapAt(const Offset(80, 200));
-          // A single tap waits for the double-tap recognizer to expire.
+          // A single tap waits for the double-tap time to pass.
           await tester.pump(kDoubleTapTimeout);
         }
         await tester.pumpAndSettle();
@@ -892,6 +892,14 @@ void main() {
         await tester.pump();
         expect(backend.stops, 0);
         expect(backend.seeks, hasLength(seeks));
+        // The next one closes the open panel, and only that.
+        await tester.tap(find.byKey(const ValueKey('player-more')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('panel-more')), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('panel-more')), findsNothing);
+        expect(backend.stops, 0);
         await tester.binding.handlePopRoute();
       } else {
         await tester.tap(find.byTooltip('返回'));

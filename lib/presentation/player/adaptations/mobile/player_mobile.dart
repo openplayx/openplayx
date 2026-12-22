@@ -3,7 +3,8 @@ part of '../../player_page.dart';
 /// Mobile gesture bookkeeping (design §4.3). Lives outside the state class
 /// so the layout extension can update it.
 class _MobileGestures {
-  Offset? doubleTapAt;
+  /// The last pointer that went down on the bare video, not on a control.
+  int? videoPointer;
 
   // One-finger drag: undecided until it passes the slop.
   Offset? dragStart;
@@ -53,6 +54,7 @@ extension _MobilePlayer on PlayerPageState {
       onPointerCancel: (event) {
         _g.pointers.remove(event.pointer);
         _pointerDown = _g.pointers.isNotEmpty;
+        _taps.interrupt();
         // Runs before the recognizers, which end a cancelled drag like a
         // released one.
         _cancelSeek();
@@ -66,10 +68,12 @@ extension _MobilePlayer on PlayerPageState {
             key: const Key('video-gestures'),
             behavior: HitTestBehavior.opaque,
             onTap: _onVideoTap,
-            onDoubleTapDown: (details) =>
-                _g.doubleTapAt = details.localPosition,
-            onDoubleTap: _locked ? null : _onDoubleTap,
-            onLongPressStart: _locked ? null : (_) => _startBoost(),
+            onLongPressStart: _locked
+                ? null
+                : (_) {
+                    _taps.interrupt();
+                    _startBoost();
+                  },
             onLongPressMoveUpdate: _locked
                 ? null
                 : (details) {
@@ -80,7 +84,11 @@ extension _MobilePlayer on PlayerPageState {
             onScaleStart: _locked ? null : _onScaleStart,
             onScaleUpdate: _locked ? null : _onScaleUpdate,
             onScaleEnd: _locked ? null : _onScaleEnd,
-            child: _videoLayer(),
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) => _g.videoPointer = event.pointer,
+              child: _videoLayer(),
+            ),
           ),
           // Cover the empty video surface without detaching the native view.
           if (flatBackground)
@@ -176,7 +184,16 @@ extension _MobilePlayer on PlayerPageState {
     }
     _g.pointers[event.pointer] = event.position;
     _g.maxPointers = math.max(_g.maxPointers, _g.pointers.length);
-    if (_g.maxPointers > 1) _g.multiTouchAt = widget.now();
+    if (_g.maxPointers > 1) {
+      _g.multiTouchAt = widget.now();
+    } else if (_g.videoPointer == event.pointer &&
+        event.buttons == kPrimaryButton &&
+        !_locked) {
+      final width = MediaQuery.sizeOf(context).width;
+      _taps.down(TapZone.at(event.localPosition.dx, width));
+    } else {
+      _taps.interrupt();
+    }
   }
 
   void _onTouchMove(PointerMoveEvent event) {
@@ -205,20 +222,27 @@ extension _MobilePlayer on PlayerPageState {
     _scheduleHide();
   }
 
-  bool get _recentMultiTouch =>
+  /// Whether a tap belongs to the fingers of a multi-finger gesture.
+  bool get _multiTouch =>
+      _g.maxPointers > 1 &&
       _g.multiTouchAt != null &&
       widget.now().difference(_g.multiTouchAt!) <
           const Duration(milliseconds: 600);
 
   // ---- Taps --------------------------------------------------------------
 
+  /// Every accepted tap on the video, and those of screen readers.
   void _onVideoTap() {
-    if (_recentMultiTouch) return;
+    if (_multiTouch) return;
     if (_locked) {
       _update(() => _showUnlock = true);
       _armUnlockHint();
       return;
     }
+    _taps.tap();
+  }
+
+  void _onSingleTap() {
     if (_panel != PlayerPanel.none) {
       _closePanel();
       return;
@@ -233,24 +257,17 @@ extension _MobilePlayer on PlayerPageState {
     });
   }
 
-  void _onDoubleTap() {
-    if (_recentMultiTouch || _panel != PlayerPanel.none) return;
-    final at = _g.doubleTapAt;
-    final width = MediaQuery.sizeOf(context).width;
-    if (at == null || width <= 0) return;
-    final third = at.dx / width;
-    if (third > 1 / 3 && third < 2 / 3) {
-      _togglePlayback();
-      return;
-    }
-    if (!_seekable) return;
-    final side = third <= 1 / 3 ? -1 : 1;
-    _jump(_prefs.doubleTapJump * side, touch: true);
+  bool _onSideTap(TapZone side) {
+    if (!_seekable) return false;
+    final step = _prefs.doubleTapJump;
+    _jump(side == TapZone.left ? -step : step, touch: true);
+    return true;
   }
 
   // ---- Drag and pinch ----------------------------------------------------
 
   void _onScaleStart(ScaleStartDetails details) {
+    _taps.interrupt();
     _g.dragStart = details.localFocalPoint;
     _g.dragAxis = null;
     _g.pinching = details.pointerCount > 1;

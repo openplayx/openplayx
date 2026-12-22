@@ -30,14 +30,21 @@ Future<void> _hideControls(PlayerHarness h) async {
   expect(h.page.controlsVisibility.value, isFalse);
 }
 
-/// One short jump through the usual input of [interaction].
-Future<void> _forward(PlayerHarness h, AppInteraction interaction) async {
+/// One short jump through the usual input of [interaction]. On phones a
+/// single tap [again] follows the double tap.
+Future<void> _forward(
+  PlayerHarness h,
+  AppInteraction interaction, {
+  bool again = false,
+}) async {
   switch (interaction) {
     case AppInteraction.desktop:
       await h.press(LogicalKeyboardKey.arrowRight);
     case AppInteraction.mobile:
-      await h.tapAt(h.videoAt(.9, .4));
-      await h.tester.pump(_ms * 50);
+      if (!again) {
+        await h.tapAt(h.videoAt(.9, .4));
+        await h.tester.pump(_ms * 50);
+      }
       await h.tapAt(h.videoAt(.9, .4));
     case AppInteraction.tv:
       if (!h.page.controlsVisibility.value) {
@@ -80,7 +87,7 @@ void main() {
           seekBehavior: _slow,
         );
         for (final total in ['+10 秒', '+20 秒', '+30 秒']) {
-          await _forward(h, interaction);
+          await _forward(h, interaction, again: total != '+10 秒');
           expect(_osd, findsOneWidget);
           expect(_inOsd(total), findsOneWidget);
           await tester.pump(_ms * 50);
