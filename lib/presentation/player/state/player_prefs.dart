@@ -26,6 +26,7 @@ class PlayerPrefs {
     this.fullscreenControls = DesktopControlsMode.classic,
     this.edgeProgress = true,
     this.clickToPause = true,
+    this.digitSeek = false,
     this.holdToBoost = true,
     this.swipeGestures = true,
     this.volumeStep = 5,
@@ -70,6 +71,7 @@ class PlayerPrefs {
       fullscreenControls: mode('fullscreenControls'),
       edgeProgress: flag('edgeProgress'),
       clickToPause: flag('clickToPause'),
+      digitSeek: flag('digitSeek'),
       holdToBoost: flag('holdToBoost'),
       swipeGestures: flag('swipeGestures'),
       tvDirectControl: flag('tvDirectControl'),
@@ -117,6 +119,9 @@ class PlayerPrefs {
 
   /// Desktop: a single click on the video toggles playback (VLC 3 does not).
   final bool clickToPause;
+
+  /// Desktop: the digits go to 0% to 90% of the media. Off, they do nothing.
+  final bool digitSeek;
 
   /// A long press on the video, or on TV holding OK over it, plays faster
   /// until it is released. Off, OK on TV acts on the press instead.
@@ -167,6 +172,7 @@ class PlayerPrefs {
     'fullscreenControls': fullscreenControls.name,
     'edgeProgress': edgeProgress,
     'clickToPause': clickToPause,
+    'digitSeek': digitSeek,
     'holdToBoost': holdToBoost,
     'swipeGestures': swipeGestures,
     'tvDirectControl': tvDirectControl,
@@ -185,6 +191,7 @@ class PlayerPrefs {
     DesktopControlsMode? fullscreenControls,
     bool? edgeProgress,
     bool? clickToPause,
+    bool? digitSeek,
     bool? holdToBoost,
     bool? swipeGestures,
     bool? tvDirectControl,
@@ -205,6 +212,7 @@ class PlayerPrefs {
     fullscreenControls: fullscreenControls ?? this.fullscreenControls,
     edgeProgress: edgeProgress ?? this.edgeProgress,
     clickToPause: clickToPause ?? this.clickToPause,
+    digitSeek: digitSeek ?? this.digitSeek,
     holdToBoost: holdToBoost ?? this.holdToBoost,
     swipeGestures: swipeGestures ?? this.swipeGestures,
     volumeStep: volumeStep,

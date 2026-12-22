@@ -8567,6 +8567,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wenn aus, blendet ein Klick die Steuerung ein oder aus.';
 
   @override
+  String get plPrefDigitSeek => 'Mit Zifferntasten springen';
+
+  @override
+  String get plPrefDigitSeekHint => '0–9 springt zu 0 % – 90 % des Videos.';
+
+  @override
   String get plPrefResumeRewind => 'Beim Fortsetzen zurückspringen';
 
   @override

@@ -2785,6 +2785,8 @@
   "plPrefEdgeProgressHint": "控制列隱藏時顯示在畫面底部。",
   "plPrefClickPause": "按一下畫面暫停或播放",
   "plPrefClickPauseHint": "關閉後，按一下畫面改為顯示或隱藏控制列。",
+  "plPrefDigitSeek": "數字鍵跳轉",
+  "plPrefDigitSeekHint": "按 0–9 跳轉到影片的 0%–90%。",
   "plPrefResumeRewind": "續播時倒退",
   "plPrefResumeRewindHint": "從觀看紀錄繼續播放時，比上次的位置提前一點開始。暫停後繼續播放不受影響。",
   "plPrefHideDelay": "控制列自動隱藏",

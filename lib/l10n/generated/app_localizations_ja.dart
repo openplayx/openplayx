@@ -8023,6 +8023,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plPrefClickPauseHint => 'オフにすると、クリックでコントロールの表示と非表示を切り替えます。';
 
   @override
+  String get plPrefDigitSeek => '数字キーで移動';
+
+  @override
+  String get plPrefDigitSeekHint => '0～9 で動画の 0%～90% の位置へ移動します。';
+
+  @override
   String get plPrefResumeRewind => '続きから再生するときに戻る';
 
   @override

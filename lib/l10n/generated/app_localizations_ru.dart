@@ -8563,6 +8563,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Если выключено, щелчок показывает или скрывает элементы управления.';
 
   @override
+  String get plPrefDigitSeek => 'Переход цифровыми клавишами';
+
+  @override
+  String get plPrefDigitSeekHint => 'Клавиши 0–9 переходят к 0–90 % видео.';
+
+  @override
   String get plPrefResumeRewind => 'Отступ назад при продолжении';
 
   @override

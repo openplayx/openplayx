@@ -980,7 +980,7 @@ extension _PlayerPanels on PlayerPageState {
     );
   }
 
-  /// Whether the key of [action] can do anything on this device.
+  /// Whether the key of [action] can do anything on this device now.
   bool _actionSupported(PlayerAction action) => switch (action) {
     PlayerAction.toggleFullscreen => !_mobileDisplay && _window.isSupported,
     PlayerAction.snapshot => _backend.supportsSnapshot,
@@ -988,7 +988,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.audioDelayDown ||
     PlayerAction.subtitleDelayUp ||
     PlayerAction.subtitleDelayDown => _backend.supportsDelays,
-    _ => _desktop || !percentActions.contains(action),
+    _ => _digitSeek || !percentActions.contains(action),
   };
 
   /// Names a row of [playerKeyHelp]. Jumps that differ by direction are both

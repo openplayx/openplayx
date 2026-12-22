@@ -3841,6 +3841,8 @@
   "plPrefEdgeProgressHint": "At the bottom of the video while the controls are hidden.",
   "plPrefClickPause": "Click the video to pause or play",
   "plPrefClickPauseHint": "When off, a click shows or hides the controls.",
+  "plPrefDigitSeek": "Jump with the number keys",
+  "plPrefDigitSeekHint": "0–9 jump to 0% – 90% of the video.",
   "plPrefResumeRewind": "Rewind when resuming",
   "plPrefResumeRewindHint": "Starts a little before where you left off when a video continues from your watch history. Not after a pause.",
   "plPrefHideDelay": "Hide controls after",

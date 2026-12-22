@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "コントロールが隠れている間、画面の下端に表示します。",
   "plPrefClickPause": "画面のクリックで一時停止・再生",
   "plPrefClickPauseHint": "オフにすると、クリックでコントロールの表示と非表示を切り替えます。",
+  "plPrefDigitSeek": "数字キーで移動",
+  "plPrefDigitSeekHint": "0～9 で動画の 0%～90% の位置へ移動します。",
   "plPrefResumeRewind": "続きから再生するときに戻る",
   "plPrefResumeRewindHint": "視聴履歴から再開するときに、前回の位置より少し前から再生します。一時停止からの再生には影響しません。",
   "plPrefHideDelay": "コントロールを隠すまでの時間",

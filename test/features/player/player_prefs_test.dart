@@ -22,6 +22,7 @@ List<Object?> _all(PlayerPrefs p) => [
   p.fullscreenControls,
   p.edgeProgress,
   p.clickToPause,
+  p.digitSeek,
   p.holdToBoost,
   p.swipeGestures,
   p.volumeStep,
@@ -42,6 +43,7 @@ void main() {
     fullscreenControls: DesktopControlsMode.edge,
     edgeProgress: false,
     clickToPause: false,
+    digitSeek: true,
     holdToBoost: false,
     swipeGestures: false,
     desktopHideDelay: _s(5),
@@ -67,6 +69,7 @@ void main() {
       DesktopControlsMode.classic,
       true,
       true,
+      false,
       true,
       true,
       5,
@@ -104,7 +107,7 @@ void main() {
   test('every setting survives saving; only changes are saved', () {
     expect(jsonDecode(initial.encode()), {'version': 1});
     expect(_all(PlayerPrefs.decode(changed.encode())), _all(changed));
-    expect((jsonDecode(changed.encode()) as Map), hasLength(16));
+    expect((jsonDecode(changed.encode()) as Map), hasLength(17));
     final tapsOff = initial.copyWith(doubleTapJump: () => Duration.zero);
     expect(PlayerPrefs.decode(tapsOff.encode()).doubleTapJump, Duration.zero);
   });

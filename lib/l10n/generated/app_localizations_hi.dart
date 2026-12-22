@@ -8418,6 +8418,12 @@ class AppLocalizationsHi extends AppLocalizations {
       'बंद होने पर क्लिक नियंत्रण दिखाता या छिपाता है।';
 
   @override
+  String get plPrefDigitSeek => 'अंक कुंजियों से आगे-पीछे जाएँ';
+
+  @override
+  String get plPrefDigitSeekHint => '0–9 वीडियो के 0% – 90% पर ले जाते हैं।';
+
+  @override
   String get plPrefResumeRewind => 'फिर से शुरू करने पर पीछे जाएँ';
 
   @override

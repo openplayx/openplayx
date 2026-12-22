@@ -2460,6 +2460,8 @@
   "plPrefEdgeProgressHint": "Am unteren Bildrand, solange die Steuerung ausgeblendet ist.",
   "plPrefClickPause": "Klick auf das Video: Pause oder Wiedergabe",
   "plPrefClickPauseHint": "Wenn aus, blendet ein Klick die Steuerung ein oder aus.",
+  "plPrefDigitSeek": "Mit Zifferntasten springen",
+  "plPrefDigitSeekHint": "0–9 springt zu 0 % – 90 % des Videos.",
   "plPrefResumeRewind": "Beim Fortsetzen zurückspringen",
   "plPrefResumeRewindHint": "Startet etwas vor der letzten Stelle, wenn ein Video aus dem Wiedergabeverlauf fortgesetzt wird. Gilt nicht nach einer Pause.",
   "plPrefHideDelay": "Steuerung ausblenden nach",

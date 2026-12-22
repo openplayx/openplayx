@@ -107,8 +107,7 @@ extension _PlayerActions on PlayerPageState {
       otherModifier: apple ? keyboard.isControlPressed : keyboard.isMetaPressed,
       character: event.character,
     );
-    // The digits are for the desktop.
-    final action = _desktop || !percentActions.contains(pressed)
+    final action = _digitSeek || !percentActions.contains(pressed)
         ? pressed
         : null;
     if (_handleTimelineKey(event, action)) return KeyEventResult.handled;
@@ -135,8 +134,8 @@ extension _PlayerActions on PlayerPageState {
   }
 
   /// Keys of the focused timeline, the digits included: they move a preview,
-  /// which only Enter submits. Escape drops it before this, and so does losing the focus. An
-  /// open precise preview gets them wherever the focus is.
+  /// which only Enter submits. Escape drops it before this, and so does losing
+  /// the focus. An open precise preview gets them wherever the focus is.
   bool _handleTimelineKey(KeyEvent event, PlayerAction? action) {
     final focused = _timelineFocus.hasPrimaryFocus;
     final precise = _panel == PlayerPanel.none || focused ? _precise : null;
@@ -181,6 +180,9 @@ extension _PlayerActions on PlayerPageState {
     PlayerAction.jumpForwardShort => preciseStep,
     _ => _jumpDelta(action),
   };
+
+  /// Whether the digits are keys of the player: an option of the desktop.
+  bool get _digitSeek => _desktop && _prefs.digitSeek;
 
   /// Where a digit leads in the current media; null for any other action.
   Duration? _percentOf(PlayerAction action) {

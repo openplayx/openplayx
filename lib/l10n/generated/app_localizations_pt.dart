@@ -8525,6 +8525,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Se desativado, um clique mostra ou oculta os controles.';
 
   @override
+  String get plPrefDigitSeek => 'Saltar com as teclas numéricas';
+
+  @override
+  String get plPrefDigitSeekHint => '0–9 vão para 0% – 90% do vídeo.';
+
+  @override
   String get plPrefResumeRewind => 'Retroceder ao retomar';
 
   @override

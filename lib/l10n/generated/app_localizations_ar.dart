@@ -8370,6 +8370,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'عند الإيقاف، يُظهر النقر عناصر التحكم أو يخفيها.';
 
   @override
+  String get plPrefDigitSeek => 'الانتقال بمفاتيح الأرقام';
+
+  @override
+  String get plPrefDigitSeekHint =>
+      'تنقلك المفاتيح 0–9 إلى 0% – 90% من الفيديو.';
+
+  @override
   String get plPrefResumeRewind => 'الرجوع قليلًا عند المتابعة';
 
   @override

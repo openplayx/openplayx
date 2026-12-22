@@ -8417,6 +8417,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, a click shows or hides the controls.';
 
   @override
+  String get plPrefDigitSeek => 'Jump with the number keys';
+
+  @override
+  String get plPrefDigitSeekHint => '0–9 jump to 0% – 90% of the video.';
+
+  @override
   String get plPrefResumeRewind => 'Rewind when resuming';
 
   @override

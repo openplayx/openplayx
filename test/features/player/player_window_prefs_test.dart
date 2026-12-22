@@ -162,6 +162,16 @@ void main() {
     await tell('player_prefs', _changed.encode());
     expect(find.byTooltip(l.rewind(5)), findsOneWidget);
     expect(find.byTooltip(l.forward(30)), findsOneWidget);
+    // The open help shows at once that the digits work.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(find.text(l.plShortcutPercent), findsNothing);
+    await tell('player_prefs', _changed.copyWith(digitSeek: true).encode());
+    expect(find.text(l.plShortcutPercent), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     await tell('player_keymap', _keymap.encode());
     expect(find.byTooltip(l.pause), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);

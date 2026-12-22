@@ -8579,6 +8579,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Si désactivé, un clic affiche ou masque les commandes.';
 
   @override
+  String get plPrefDigitSeek => 'Sauter avec les touches numériques';
+
+  @override
+  String get plPrefDigitSeekHint => '0–9 vont à 0 % – 90 % de la vidéo.';
+
+  @override
   String get plPrefResumeRewind => 'Revenir en arrière à la reprise';
 
   @override

@@ -202,7 +202,13 @@ void main() {
       (AppInteraction.mobile, {'double-tap', 'swipe'}),
       (
         AppInteraction.desktop,
-        {'window-controls', 'fullscreen-controls', 'click-pause', 'shortcuts'},
+        {
+          'window-controls',
+          'fullscreen-controls',
+          'click-pause',
+          'digit-seek',
+          'shortcuts',
+        },
       ),
       (AppInteraction.tv, {'tv-direct', 'tv-fast-jump'}),
     ]) {
@@ -282,6 +288,12 @@ void main() {
       await toggle(tester, 'click-pause');
       expect(saved().edgeProgress, isFalse);
       expect(saved().clickToPause, isFalse);
+      expect(settings.playerPrefs.digitSeek, isFalse);
+      await toggle(tester, 'digit-seek');
+      expect(settings.playerPrefs.digitSeek, isTrue);
+      expect(saved().digitSeek, isTrue);
+      await toggle(tester, 'digit-seek');
+      expect(saved().digitSeek, isFalse);
       await choose(tester, 'hide-delay', l.plJumpSeconds('5'));
       expect(saved().desktopHideDelay, _s(5));
       expect(tester.takeException(), isNull);

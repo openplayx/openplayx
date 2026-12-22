@@ -7821,6 +7821,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
 
   @override
+  String get plPrefDigitSeek => '数字键跳转';
+
+  @override
+  String get plPrefDigitSeekHint => '按 0–9 跳转到视频的 0%–90%。';
+
+  @override
   String get plPrefResumeRewind => '续播时回退';
 
   @override
@@ -15711,6 +15717,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPrefClickPauseHint => '关闭后，单击画面改为显示或隐藏控制栏。';
+
+  @override
+  String get plPrefDigitSeek => '数字键跳转';
+
+  @override
+  String get plPrefDigitSeekHint => '按 0–9 跳转到视频的 0%–90%。';
 
   @override
   String get plPrefResumeRewind => '续播时回退';
@@ -23605,6 +23617,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPrefClickPauseHint => '關閉後，按一下畫面改為顯示或隱藏控制列。';
+
+  @override
+  String get plPrefDigitSeek => '數字鍵跳轉';
+
+  @override
+  String get plPrefDigitSeekHint => '按 0–9 跳轉到影片的 0%–90%。';
 
   @override
   String get plPrefResumeRewind => '續播時倒退';

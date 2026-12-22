@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
 import 'package:openplayx/presentation/player/state/player_action.dart';
+import 'package:openplayx/presentation/player/state/player_prefs.dart';
 import 'package:openplayx/presentation/player/widgets/player_widgets.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
@@ -40,17 +41,21 @@ final _pad = [
   LogicalKeyboardKey.numpad9,
 ];
 
+const _on = PlayerPrefs(digitSeek: true);
+
 Duration _s(int seconds) => Duration(seconds: seconds);
 
 Future<PlayerHarness> _open(
   WidgetTester tester, {
   AppInteraction interaction = AppInteraction.desktop,
   Duration duration = const Duration(minutes: 10),
+  PlayerPrefs prefs = _on,
 }) => PlayerHarness.open(
   tester,
   interaction,
   position: duration == Duration.zero ? Duration.zero : _s(90),
   duration: duration,
+  prefs: prefs,
 );
 
 Future<void> _press(PlayerHarness h, LogicalKeyboardKey key) async {
@@ -76,7 +81,73 @@ Future<void> _chord(
   await h.tester.pump();
 }
 
+void _focusTimeline() => FocusManager.instance.rootScope.descendants
+    .firstWhere((node) => node.debugLabel == 'player-timeline')
+    .requestFocus();
+
 void main() {
+  testWidgets('without the setting they are no keys of the player', (
+    tester,
+  ) async {
+    final h = await _open(tester, prefs: const PlayerPrefs());
+    Future<void> nothing() async {
+      final target = h.page.previewTarget;
+      for (final key in [..._row, ..._pad]) {
+        // Not handled: whoever else wants them gets them.
+        expect(await tester.sendKeyEvent(key), isFalse, reason: '$key');
+        await tester.pump();
+        expect(h.page.previewTarget, target, reason: '$key');
+      }
+      expect(h.backend.seeks, isEmpty);
+      expect(find.byKey(const Key('player-osd')), findsNothing);
+    }
+
+    await nothing();
+    expect(h.page.previewTarget, isNull);
+    _focusTimeline();
+    await tester.pump();
+    await nothing();
+    expect(h.page.previewTarget, isNull);
+    await _press(h, _escape);
+    await _end(h);
+
+    final precise = await _open(tester, prefs: const PlayerPrefs());
+    await _press(precise, LogicalKeyboardKey.space);
+    await _press(precise, LogicalKeyboardKey.keyD);
+    final target = precise.page.previewTarget;
+    expect(target, isNotNull);
+    await _press(precise, _five);
+    await _press(precise, LogicalKeyboardKey.numpad7);
+    expect(precise.page.previewTarget, target);
+    expect(precise.backend.seeks, isEmpty);
+    await _end(precise);
+  });
+
+  testWidgets('the setting works at once, also in the open help', (
+    tester,
+  ) async {
+    final h = await _open(tester, prefs: const PlayerPrefs());
+    final row = find.text(h.page.l.plShortcutPercent);
+    await _press(h, _five);
+    expect(h.backend.seeks, isEmpty);
+    await _chord(h, _shift, LogicalKeyboardKey.slash);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerMenuRow), findsWidgets);
+    expect(row, findsNothing);
+    await h.setPrefs(_on);
+    await tester.pump();
+    expect(row, findsOneWidget);
+    await _press(h, _escape);
+    await tester.pumpAndSettle();
+    await _press(h, _five);
+    expect(h.backend.seeks, [_s(300)]);
+    await h.setPrefs(const PlayerPrefs());
+    await tester.pump();
+    await _press(h, LogicalKeyboardKey.digit7);
+    expect(h.backend.seeks, hasLength(1));
+    await _end(h);
+  });
+
   testWidgets('digits go to 0% to 90%, once each and with the message of '
       'every jump', (tester) async {
     final h = await _open(tester);
@@ -184,9 +255,7 @@ void main() {
     tester,
   ) async {
     final h = await _open(tester);
-    FocusManager.instance.rootScope.descendants
-        .firstWhere((node) => node.debugLabel == 'player-timeline')
-        .requestFocus();
+    _focusTimeline();
     await tester.pump();
     await _press(h, _five);
     expect(h.page.previewTarget, _s(300));

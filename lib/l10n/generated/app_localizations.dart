@@ -14881,6 +14881,18 @@ abstract class AppLocalizations {
   /// **'When off, a click shows or hides the controls.'**
   String get plPrefClickPauseHint;
 
+  /// No description provided for @plPrefDigitSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump with the number keys'**
+  String get plPrefDigitSeek;
+
+  /// No description provided for @plPrefDigitSeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0–9 jump to 0% – 90% of the video.'**
+  String get plPrefDigitSeekHint;
+
   /// No description provided for @plPrefResumeRewind.
   ///
   /// In en, this message translates to:

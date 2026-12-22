@@ -164,6 +164,13 @@ class PlayerPrefsSection extends StatelessWidget {
               (value) => prefs.copyWith(clickToPause: value),
               description: l.plPrefClickPauseHint,
             ),
+            toggle(
+              'digit-seek',
+              l.plPrefDigitSeek,
+              prefs.digitSeek,
+              (value) => prefs.copyWith(digitSeek: value),
+              description: l.plPrefDigitSeekHint,
+            ),
             SettingsRow(
               key: key('shortcuts'),
               title: l.plShortcuts,
