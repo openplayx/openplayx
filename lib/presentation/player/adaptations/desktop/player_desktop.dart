@@ -16,10 +16,13 @@ extension _DesktopPlayer on PlayerPageState {
         children: [
           Expanded(
             child: MouseRegion(
-              cursor: _controlsVisible || _name == null
+              key: _desktopChrome.area,
+              cursor: _cursorShown
                   ? MouseCursor.defer
                   : SystemMouseCursors.none,
-              onHover: (_) => _showControls(),
+              onEnter: (event) => _mouseAt(event.position),
+              onHover: _mouseMoved,
+              onExit: (_) => _mouseLeft(),
               child: Listener(
                 onPointerDown: (_) {
                   if (_pointerDown) _cancelSeek();
@@ -27,8 +30,12 @@ extension _DesktopPlayer on PlayerPageState {
                   _pointerDown = true;
                   _hideTimer?.cancel();
                 },
-                onPointerUp: (_) {
+                onPointerUp: (event) {
                   _pointerDown = false;
+                  // Moves with a button down do not count as hovering.
+                  if (event.kind == PointerDeviceKind.mouse) {
+                    _mouseAt(event.position);
+                  }
                   _endBoost();
                   _scheduleHide();
                 },
@@ -45,15 +52,17 @@ extension _DesktopPlayer on PlayerPageState {
                   children: [
                     _desktopVideoArea(),
                     ..._statusLayers(),
+                    if (_edgeControls && _prefs.edgeProgress) _edgeProgress(),
                     Positioned(
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: _chrome(_desktopTopBar()),
+                      child: _desktopLayer(ChromeLayer.top, _desktopTopBar()),
                     ),
                     if (!_pip.active && !_hasPlaybackError)
                       Positioned.fill(
-                        child: _chrome(
+                        child: _desktopLayer(
+                          ChromeLayer.center,
                           Center(
                             child: ValueListenableBuilder<PlayerSnapshot>(
                               valueListenable: _backend,
@@ -61,14 +70,14 @@ extension _DesktopPlayer on PlayerPageState {
                                   _transportControls(value),
                             ),
                           ),
-                          opaque: false,
                         ),
                       ),
                     Positioned(
                       bottom: 0,
                       left: 0,
                       right: 0,
-                      child: _chrome(
+                      child: _desktopLayer(
+                        ChromeLayer.bottom,
                         ValueListenableBuilder<PlayerSnapshot>(
                           valueListenable: _backend,
                           builder: (context, value, _) =>
@@ -128,6 +137,234 @@ extension _DesktopPlayer on PlayerPageState {
     },
   );
 
+  // ---- Visibility --------------------------------------------------------
+
+  /// Picture in picture is one small window: its few controls stay together.
+  DesktopControlsMode get _controlsMode => _pip.active
+      ? DesktopControlsMode.classic
+      : _fullscreen
+      ? _prefs.fullscreenControls
+      : _prefs.windowControls;
+
+  bool get _edgeControls =>
+      _desktop && _controlsMode == DesktopControlsMode.edge;
+
+  bool get _menuOpen => _contextMenu.isOpen || _windowsMenuOpen;
+
+  Set<ChromeLayer> get _desktopLayers => resolveDesktopChrome(
+    mode: _controlsMode,
+    locked: _locked,
+    full: _controlsVisible,
+    held: {
+      ..._desktopChrome.focused,
+      // Panels open from the bottom bar, which also has the timeline.
+      if (_seek.current != null || _panel != PlayerPanel.none)
+        ChromeLayer.bottom,
+    },
+    lit: _desktopChrome.lit,
+  );
+
+  bool get _cursorShown =>
+      _name == null ||
+      _menuOpen ||
+      _desktopChrome.cursorAwake ||
+      _desktopLayers.isNotEmpty;
+
+  /// The bar the mouse is at now: over it, or near its edge.
+  ChromeLayer? get _barAtMouse {
+    final chrome = _desktopChrome;
+    for (final bar in const [ChromeLayer.bottom, ChromeLayer.top]) {
+      if (chrome.hovered.contains(bar)) return bar;
+    }
+    final mouse = chrome.mouse;
+    final box = chrome.area.currentContext?.findRenderObject() as RenderBox?;
+    return mouse == null || box == null || !box.hasSize
+        ? null
+        : chromeLayerNear(box.globalToLocal(mouse).dy, box.size.height);
+  }
+
+  /// Whether all controls together may leave, unless [_controlsHeld].
+  bool get _fullExpires {
+    final chrome = _desktopChrome;
+    return _controlsVisible &&
+        chrome.focused.isEmpty &&
+        (_edgeControls
+            // The bar at the mouse stays when the others leave.
+            ? !chrome.hovered.contains(ChromeLayer.center)
+            : chrome.hovered.isEmpty);
+  }
+
+  bool get _litExpires => _desktopChrome.lit != null && _barAtMouse == null;
+
+  bool get _desktopExpires => _fullExpires || _litExpires;
+
+  /// The hide timer ended. Whatever began meanwhile decides, not what was
+  /// true when it started.
+  void _desktopTimedOut() {
+    if (_controlsHeld || !_desktopExpires) return;
+    _update(() {
+      if (_fullExpires) _controlsVisible = false;
+      if (_edgeControls) _desktopChrome.lit = _barAtMouse;
+    });
+  }
+
+  void _mouseMoved(PointerHoverEvent event) {
+    _mouseAt(event.position);
+    if (!_edgeControls) return _showControls();
+    if (_backend.value.status != PlaybackStatus.playing || _error != null) {
+      return _showControls();
+    }
+    _wakeCursor();
+    // Moving over the picture neither shows controls nor keeps them.
+    if (_hideTimer?.isActive != true) _scheduleHide();
+  }
+
+  void _mouseAt(Offset? position) {
+    _desktopChrome.mouse = position;
+    _followMouse(moving: true);
+  }
+
+  void _mouseLeft() {
+    _desktopChrome.cursorTimer?.cancel();
+    _desktopChrome.cursorAwake = false;
+    _mouseAt(null);
+  }
+
+  /// Edge mode: lights the bar at the mouse instead of the other one, and
+  /// starts the time of a bar the mouse left. A bar that was hidden under a
+  /// resting mouse waits for it to move.
+  void _followMouse({bool moving = false}) {
+    if (!mounted || !_edgeControls) return;
+    final chrome = _desktopChrome;
+    final bar = _barAtMouse;
+    final moved = bar != chrome.lastBar;
+    final light =
+        bar != null &&
+        bar != chrome.lit &&
+        (moving || moved) &&
+        !_locked &&
+        !_menuOpen &&
+        _panel == PlayerPanel.none;
+    chrome.lastBar = bar;
+    if (light) _update(() => chrome.lit = bar);
+    if (light || moved) _scheduleHide();
+  }
+
+  /// Edge mode: the cursor follows any movement, without the controls.
+  void _wakeCursor() {
+    final chrome = _desktopChrome;
+    chrome.cursorTimer?.cancel();
+    if (!chrome.cursorAwake) _update(() => chrome.cursorAwake = true);
+    chrome.cursorTimer = Timer(_hideDelay, () {
+      if (mounted) _update(() => chrome.cursorAwake = false);
+    });
+  }
+
+  /// Edge mode: the viewer hid the controls, whatever the mouse is at.
+  void _dismissEdges() {
+    _update(() => _desktopChrome.lit = null);
+    if (_desktopChrome.focused.isNotEmpty) _playerFocus.requestFocus();
+  }
+
+  void _menuChanged() {
+    if (!mounted) return;
+    _update(() {});
+    _scheduleHide();
+  }
+
+  /// Follows a switch between window and full screen or of the preferences.
+  void _syncChromeMode() {
+    final chrome = _desktopChrome;
+    if (!_desktop || chrome.mode == _controlsMode) return;
+    chrome.mode = _controlsMode;
+    if (!_edgeControls) {
+      chrome.cursorTimer?.cancel();
+      _update(() {
+        chrome.cursorAwake = false;
+        // The mouse may still be at the bar, e.g. at its full-screen button.
+        if (chrome.lit != null) _controlsVisible = true;
+        chrome.lit = null;
+      });
+    }
+    _scheduleHide();
+  }
+
+  /// One fading part of the controls. Hidden, also while it still fades, it
+  /// lets the mouse through to the video.
+  Widget _desktopLayer(ChromeLayer layer, Widget child) {
+    final chrome = _desktopChrome;
+    final visible = _desktopLayers.contains(layer);
+    return IgnorePointer(
+      ignoring: !visible,
+      child: _ChromeRegion(
+        // The centre covers the whole player: only its buttons take input.
+        opaque: layer != ChromeLayer.center,
+        onHover: (inside) {
+          inside ? chrome.hovered.add(layer) : chrome.hovered.remove(layer);
+          _followMouse();
+          _scheduleHide();
+        },
+        onFocus: (focused) {
+          if (!mounted) return;
+          _update(
+            () => focused
+                ? chrome.focused.add(layer)
+                : chrome.focused.remove(layer),
+          );
+          _scheduleHide();
+        },
+        onGone: () {
+          chrome.hovered.remove(layer);
+          chrome.focused.remove(layer);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scheduleHide();
+          });
+        },
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: AppMotion.duration(context, AppMotion.controls),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Thin progress line at the very bottom, below any subtitle, while the
+  /// bottom bar is hidden.
+  Widget _edgeProgress() => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+    child: IgnorePointer(
+      child: ExcludeSemantics(
+        child: AnimatedOpacity(
+          opacity: _desktopLayers.contains(ChromeLayer.bottom) ? 0 : 1,
+          duration: AppMotion.duration(context, AppMotion.controls),
+          child: ValueListenableBuilder<PlayerSnapshot>(
+            valueListenable: _backend,
+            builder: (context, value, _) {
+              final total = value.duration.inMilliseconds;
+              if (total <= 0) return const SizedBox.shrink();
+              return ColoredBox(
+                key: const Key('edge-progress'),
+                color: PlayerStyle.track,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: _shownPosition(value) / total,
+                  child: ColoredBox(color: PlayerStyle.accent(context)),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+
   /// Scrolling over [child]. It rests while something else has the player:
   /// the lock, an error, an open menu or a dragged timeline.
   Widget _scrollRegion({
@@ -138,10 +375,7 @@ extension _DesktopPlayer on PlayerPageState {
   }) => PlayerScrollRegion(
     onStep: onStep,
     allowed: () =>
-        _enabled &&
-        !_hasPlaybackError &&
-        !_contextMenu.isOpen &&
-        _seek.current == null,
+        _enabled && !_hasPlaybackError && !_menuOpen && _seek.current == null,
     scope: () => _player.mediaEpoch,
     now: widget.now,
     shiftSeeks: shiftSeeks,
@@ -155,6 +389,17 @@ extension _DesktopPlayer on PlayerPageState {
       unawaited(_setVolume(_tools.volume + _prefs.volumeStep * steps));
 
   Future<void> _showWindowsPlayerMenu(Offset globalPosition) async {
+    _windowsMenuOpen = true;
+    _menuChanged();
+    try {
+      await _runWindowsPlayerMenu(globalPosition);
+    } finally {
+      _windowsMenuOpen = false;
+      _menuChanged();
+    }
+  }
+
+  Future<void> _runWindowsPlayerMenu(Offset globalPosition) async {
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final position = RelativeRect.fromSize(
@@ -1021,6 +1266,67 @@ extension _DesktopPlayer on PlayerPageState {
       ),
     ];
   }
+}
+
+/// What the desktop controls know about the mouse and the keyboard focus.
+class _DesktopChrome {
+  /// The player without a docked panel.
+  final area = GlobalKey();
+
+  /// Layers under the mouse, and with the keyboard focus.
+  final hovered = <ChromeLayer>{}, focused = <ChromeLayer>{};
+
+  /// Global position of the mouse, null outside the player.
+  Offset? mouse;
+
+  /// Edge mode: the bar shown for the mouse, and the last one it was at.
+  ChromeLayer? lit, lastBar;
+
+  /// Edge mode: the mouse moved a moment ago.
+  bool cursorAwake = false;
+  Timer? cursorTimer;
+  late DesktopControlsMode mode;
+}
+
+/// Reports the mouse over [child] and the focus inside it.
+class _ChromeRegion extends StatefulWidget {
+  const _ChromeRegion({
+    required this.opaque,
+    required this.onHover,
+    required this.onFocus,
+    required this.onGone,
+    required this.child,
+  });
+  final bool opaque;
+  final ValueChanged<bool> onHover, onFocus;
+
+  /// The layer left the tree, which reports neither an exit nor a blur.
+  final VoidCallback onGone;
+  final Widget child;
+  @override
+  State<_ChromeRegion> createState() => _ChromeRegionState();
+}
+
+class _ChromeRegionState extends State<_ChromeRegion> {
+  @override
+  void dispose() {
+    widget.onGone();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    hitTestBehavior: widget.opaque ? null : HitTestBehavior.deferToChild,
+    onEnter: (_) => widget.onHover(true),
+    onExit: (_) => widget.onHover(false),
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onFocusChange: widget.onFocus,
+      child: widget.child,
+    ),
+  );
 }
 
 /// Expands [builder]'s child while the pointer is over it, or while the child

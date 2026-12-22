@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'desktop_chrome.dart';
+
 /// Defaults from the playback design (§5): VLC's jump lengths and the
 /// control-hiding delays. Kept in one place so a settings page can later
 /// persist and edit them.
@@ -13,6 +15,9 @@ class PlayerPrefs {
     this.doubleTapJump = const Duration(seconds: 10),
     this.desktopHideDelay = const Duration(seconds: 2),
     this.mobileHideDelay = const Duration(seconds: 4),
+    this.windowControls = DesktopControlsMode.classic,
+    this.fullscreenControls = DesktopControlsMode.classic,
+    this.edgeProgress = true,
     this.clickToPause = true,
     this.volumeStep = 5,
     this.delayStep = const Duration(milliseconds: 50),
@@ -23,6 +28,14 @@ class PlayerPrefs {
   });
   final Duration extraShortJump, shortJump, mediumJump, longJump;
   final Duration doubleTapJump, desktopHideDelay, mobileHideDelay;
+
+  /// Desktop: how the mouse brings up the controls in a window and in full
+  /// screen.
+  final DesktopControlsMode windowControls, fullscreenControls;
+
+  /// Desktop: [DesktopControlsMode.edge] draws a thin progress line while the
+  /// bottom bar is hidden.
+  final bool edgeProgress;
 
   /// Desktop: a single click on the video toggles playback (VLC 3 does not).
   final bool clickToPause;

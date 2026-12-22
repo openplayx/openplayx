@@ -603,7 +603,7 @@ class PlayerHarness extends _Harness {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(_window, null));
 
-    final page = PlayerPage(
+    Widget page(PlayerPrefs prefs) => PlayerPage(
       backend: backend,
       prefs: prefs,
       fullscreen: desktop ? WindowFullscreen(channel: _window) : null,
@@ -611,16 +611,22 @@ class PlayerHarness extends _Harness {
       onIntent: log.intent,
       now: tester.binding.clock.now,
     );
-    await tester.pumpWidget(
+    harness._show = (prefs) => tester.pumpWidget(
       AppExperience(
         television: interaction == AppInteraction.tv,
-        child: TestApp(home: wrap?.call(page) ?? page),
+        child: TestApp(home: wrap?.call(page(prefs)) ?? page(prefs)),
       ),
     );
+    await harness._show(prefs);
     await tester.pumpAndSettle();
     await harness.openNext();
     return harness;
   }
+
+  late final Future<void> Function(PlayerPrefs prefs) _show;
+
+  /// Changes the preferences of the open player.
+  Future<void> setPrefs(PlayerPrefs prefs) => _show(prefs);
 
   final fullscreenCalls = <bool>[];
 
@@ -704,6 +710,15 @@ class PlayerHarness extends _Harness {
     return HarnessPointer._(this, gesture, pointer, kind, at, buttons);
   }
 
+  /// A mouse resting at [at], without a button.
+  Future<HarnessMouse> mouse(Offset at) async {
+    _input('mouse enter');
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(gesture.removePointer);
+    await gesture.addPointer(location: at);
+    return HarnessMouse._(this, gesture);
+  }
+
   /// Two fingers on a trackpad: the engines report them as a pan and zoom of
   /// their own, never as [scroll].
   Future<HarnessTrackpad> trackpad(Offset at) async {
@@ -783,6 +798,35 @@ class HarnessPointer {
   Future<void> cancel() {
     _harness._input('pointer cancel');
     return _gesture.cancel();
+  }
+}
+
+/// A mouse that hovers, with every event logged.
+class HarnessMouse {
+  HarnessMouse._(this._harness, this._gesture);
+  final PlayerHarness _harness;
+  final TestGesture _gesture;
+
+  /// Hovers, or drags while the button is down.
+  Future<void> moveTo(Offset at) {
+    _harness._input('mouse move');
+    return _gesture.moveTo(at);
+  }
+
+  Future<void> down(Offset at) {
+    _harness._input('mouse down');
+    return _gesture.down(at);
+  }
+
+  Future<void> up() {
+    _harness._input('mouse up');
+    return _gesture.up();
+  }
+
+  /// Leaves the window.
+  Future<void> leave() {
+    _harness._input('mouse leave');
+    return _gesture.removePointer();
   }
 }
 

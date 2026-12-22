@@ -26,6 +26,7 @@ import '../../capabilities/playback/models/subtitle_language.dart';
 import '../../capabilities/playback/models/subtitle_state.dart';
 import '../../capabilities/playback/models/playback_intent.dart';
 import '../../capabilities/playback/models/playback_tools_state.dart';
+import 'state/desktop_chrome.dart';
 import 'state/player_action.dart';
 import 'state/player_osd.dart';
 import '../../platform/orientation/player_orientation.dart';
@@ -214,6 +215,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _player.setBackground(_appAway && _mobileDisplay && !_pip.keepsPlaying);
     setState(() {});
+    _syncChromeMode();
     if (!_pip.keepsPlaying) _showControls();
   }
 
@@ -308,7 +310,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
 
   /// Whether the overlay controls are shown; the shell fades the assistant
-  /// button with them.
+  /// button with them. On the desktop this means all of them: a bar that
+  /// [DesktopControlsMode.edge] shows alone does not count, see
+  /// [desktopLayers].
   late final controlsVisibility =
       widget.controlsVisibility ?? ValueNotifier(true);
   bool get _controlsVisible => controlsVisibility.value;
@@ -317,7 +321,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Right-click menu of the desktop video, except on Windows.
   final _contextMenu = ShadContextMenuController();
+  bool _windowsMenuOpen = false;
   bool _hoveringControls = false;
+  final _desktopChrome = _DesktopChrome();
+
+  /// The desktop controls on screen.
+  @visibleForTesting
+  Set<ChromeLayer> get desktopLayers => _desktopLayers;
   int _openPanels = 0;
   bool _locked = false;
   double _brightness = 1;
@@ -402,6 +412,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   // dispose also restores native state, after ancestor lookups become unsafe.
   late final AppInteraction _interaction = AppExperience.interactionOf(context);
   bool get _television => _interaction == AppInteraction.tv;
+  bool get _desktop => _interaction == AppInteraction.desktop;
 
   bool get _mobileDisplay => _interaction == AppInteraction.mobile;
   String get _displayLabel =>
@@ -672,7 +683,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       return;
     }
     final result = await _window.setFullscreen(value);
-    if (mounted) setState(() => _fullscreen = result);
+    if (mounted) _fullscreenChanged(result);
+  }
+
+  void _fullscreenChanged(bool value) {
+    setState(() => _fullscreen = value);
+    _syncChromeMode();
   }
 
   void _advanceAb() {
@@ -1023,6 +1039,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _sources = widget.sourceManager ?? SourceManager();
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
+    _desktopChrome.mode = _controlsMode;
     _recordViewLifecycle('mounted');
     // Every media layout starts with the remaining time, matching the design.
     _showRemaining = true;
@@ -1030,11 +1047,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       // Probe native support once; unsupported platforms hide the control.
       unawaited(
         _window.isFullscreen().then((value) {
-          if (mounted) setState(() => _fullscreen = value);
+          if (mounted) _fullscreenChanged(value);
         }),
       );
       _window.listen((value) {
-        if (mounted) setState(() => _fullscreen = value);
+        if (mounted) _fullscreenChanged(value);
       });
     }
     _player = PlayerController(
@@ -1086,6 +1103,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _osdMedia = _player.mediaEpoch;
     _osd.addListener(_osdChanged);
     _tvFocus['retry']!.addListener(_syncOsdHold);
+    _contextMenu.addListener(_menuChanged);
     // After the controller, which tracks the position first.
     _backend.addListener(_syncOsd);
     _assistant = PlayerAssistant(player: _player, stop: stopPlayback);
@@ -1154,6 +1172,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(PlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.prefs != oldWidget.prefs) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncChromeMode();
+      });
+    }
     if (widget.active == oldWidget.active) return;
     if (!widget.active) {
       _cancelSeek();
@@ -1531,6 +1554,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _playerListeners.removeListener(_rebuild);
     _player.dispose();
     _hideTimer?.cancel();
+    _desktopChrome.cursorTimer?.cancel();
     _clockTimer?.cancel();
     _unlockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -1586,24 +1610,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       ? _prefs.tvNavigationHideDelay
       : _prefs.desktopHideDelay;
 
+  /// Whether something keeps the controls that are shown.
+  bool get _controlsHeld =>
+      _locked ||
+      SnapshotTour.pinPlayerControls ||
+      _busy ||
+      _boosting ||
+      _seek.current != null ||
+      _pointerDown ||
+      _hoveringControls ||
+      _openPanels > 0 ||
+      _panel != PlayerPanel.none ||
+      _menuOpen ||
+      _error != null ||
+      _backend.value.status != PlaybackStatus.playing;
+
   void _scheduleHide() {
     _hideTimer?.cancel();
-    if (!mounted) return;
-    if (_locked ||
-        SnapshotTour.pinPlayerControls ||
-        _busy ||
-        _boosting ||
-        _seek.current != null ||
-        _pointerDown ||
-        _hoveringControls ||
-        _openPanels > 0 ||
-        _panel != PlayerPanel.none ||
-        _error != null ||
-        _backend.value.status != PlaybackStatus.playing) {
-      return;
-    }
+    if (!mounted || _controlsHeld) return;
+    if (_desktop && !_desktopExpires) return;
     _hideTimer = Timer(_hideDelay, () {
       if (!mounted) return;
+      if (_desktop) return _desktopTimedOut();
       setState(() => _controlsVisible = false);
       if (_television) _tvControlsTimedOut();
     });
@@ -1619,6 +1647,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (_controlsVisible && _name != null && _error == null) {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
+      if (_edgeControls) _dismissEdges();
     } else {
       _showControls();
     }
@@ -1628,6 +1657,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _cancelSeek();
     _openPanels++;
     _hideTimer?.cancel();
+    if (_edgeControls) setState(() => _controlsVisible = true);
   }
 
   void _panelClosed() {
@@ -1642,7 +1672,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _hideTimer?.cancel();
     setState(() {
       _panel = _panel == panel ? PlayerPanel.none : panel;
-      _controlsVisible = true;
+      // The edge mode holds the bar of the panel, not all controls.
+      if (!_edgeControls) _controlsVisible = true;
     });
     if (const {
       PlayerPanel.more,
@@ -1703,10 +1734,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _scheduleHide();
   }
 
-  /// Fading control layer. [opaque] false lets touches outside the
-  /// controls fall through to the video (full-screen layers); touches on
-  /// the controls still stop here (MouseRegion.opaque false would let them
-  /// reach the video's recognizers too).
+  /// Fading control layer of phones; the desktop has [_desktopLayer].
+  /// [opaque] false lets touches outside the controls fall through to the
+  /// video (full-screen layers); touches on the controls still stop here
+  /// (MouseRegion.opaque false would let them reach the video's recognizers
+  /// too).
   Widget _chrome(Widget child, {bool opaque = true}) => MouseRegion(
     hitTestBehavior: opaque ? null : HitTestBehavior.deferToChild,
     onEnter: (_) {
