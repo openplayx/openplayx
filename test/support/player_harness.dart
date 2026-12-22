@@ -679,6 +679,12 @@ class PlayerHarness extends _Harness {
     return tester.tapAt(at);
   }
 
+  /// A mouse click with [button], e.g. [kSecondaryButton].
+  Future<void> click(Offset at, {int button = kPrimaryButton}) {
+    _input('click $button');
+    return tester.tapAt(at, kind: PointerDeviceKind.mouse, buttons: button);
+  }
+
   /// One wheel or trackpad scroll event.
   Future<void> scroll(Offset at, Offset delta) {
     _input('scroll');
@@ -690,9 +696,12 @@ class PlayerHarness extends _Harness {
   Future<HarnessPointer> pointerDown(
     Offset at, {
     PointerDeviceKind kind = PointerDeviceKind.touch,
+    int buttons = kPrimaryButton,
   }) async {
     _input('pointer down');
-    return HarnessPointer._(this, await tester.startGesture(at, kind: kind));
+    final pointer = tester.nextPointer;
+    final gesture = await tester.startGesture(at, kind: kind, buttons: buttons);
+    return HarnessPointer._(this, gesture, pointer, kind, at, buttons);
   }
 
   Finder get seekBar => find.byKey(const Key('playback-progress'));
@@ -715,14 +724,45 @@ class PlayerHarness extends _Harness {
 
 /// A pointer held down, with every event logged.
 class HarnessPointer {
-  HarnessPointer._(this._harness, this._gesture);
+  HarnessPointer._(
+    this._harness,
+    this._gesture,
+    this._pointer,
+    this._kind,
+    this._at,
+    this._buttons,
+  );
   final PlayerHarness _harness;
   final TestGesture _gesture;
+  final int _pointer;
+  final PointerDeviceKind _kind;
+  Offset _at;
+  int _buttons;
 
   Future<void> moveBy(Offset delta) {
     _harness._input('pointer move');
-    return _gesture.moveBy(delta);
+    return _move(delta);
   }
+
+  /// Presses or releases further mouse buttons. While any button is held the
+  /// engines report that as a move with other [buttons], not a down or up.
+  Future<void> setButtons(int buttons) {
+    _harness._input('pointer buttons $buttons');
+    _buttons = buttons;
+    return _move(Offset.zero);
+  }
+
+  Future<void> _move(Offset delta) => _gesture.updateWithCustomEvent(
+    PointerMoveEvent(
+      viewId: _harness.tester.view.viewId,
+      pointer: _pointer,
+      kind: _kind,
+      device: _kind == PointerDeviceKind.mouse ? 1 : 0,
+      position: _at += delta,
+      delta: delta,
+      buttons: _buttons,
+    ),
+  );
 
   Future<void> up() {
     _harness._input('pointer up');

@@ -310,6 +310,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool get _controlsVisible => controlsVisibility.value;
   set _controlsVisible(bool value) => controlsVisibility.value = value;
   bool _pointerDown = false;
+
+  /// Right-click menu of the desktop video, except on Windows.
+  final _contextMenu = ShadContextMenuController();
   bool _hoveringControls = false;
   int _openPanels = 0;
   bool _locked = false;
@@ -1475,6 +1478,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
     }
     _playerFocus.dispose();
+    _contextMenu.dispose();
     _tvPanelScope.dispose();
     for (final node in _tvFocus.values) {
       node.dispose();

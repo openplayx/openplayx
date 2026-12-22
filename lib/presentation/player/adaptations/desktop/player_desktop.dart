@@ -203,35 +203,45 @@ extension _DesktopPlayer on PlayerPageState {
           );
         }
       },
-      child: GestureDetector(
-        key: const Key('video-gestures'),
-        behavior: HitTestBehavior.opaque,
-        onSecondaryTapUp: _isWindows
-            ? (details) =>
-                  unawaited(_showWindowsPlayerMenu(details.globalPosition))
-            : null,
-        onTap: _locked
-            ? null
-            : () {
-                if (_panel != PlayerPanel.none) {
-                  _closePanel();
-                } else if (_prefs.clickToPause && _enabled) {
-                  _togglePlayback();
-                } else {
-                  _toggleControls();
-                }
-              },
-        onDoubleTap: _locked || _mobileDisplay || !_window.isSupported
-            ? null
-            : () => unawaited(_setFullscreen(!_fullscreen)),
-        onLongPressStart: _locked ? null : (_) => _startBoost(),
-        onLongPressEnd: (_) => _endBoost(),
-        onLongPressCancel: _endBoost,
+      child: ListenableBuilder(
+        listenable: _contextMenu,
+        builder: (context, child) {
+          // A click outside the open menu only closes it, as the barrier of
+          // the Windows menu and of the panels does.
+          final inert = _locked || _contextMenu.isOpen;
+          return GestureDetector(
+            key: const Key('video-gestures'),
+            behavior: HitTestBehavior.opaque,
+            onSecondaryTapUp: _isWindows
+                ? (details) =>
+                      unawaited(_showWindowsPlayerMenu(details.globalPosition))
+                : null,
+            onTap: inert
+                ? null
+                : () {
+                    if (_panel != PlayerPanel.none) {
+                      _closePanel();
+                    } else if (_prefs.clickToPause && _enabled) {
+                      _togglePlayback();
+                    } else {
+                      _toggleControls();
+                    }
+                  },
+            onDoubleTap: inert || _mobileDisplay || !_window.isSupported
+                ? null
+                : () => unawaited(_setFullscreen(!_fullscreen)),
+            onLongPressStart: inert ? null : (_) => _startBoost(),
+            onLongPressEnd: (_) => _endBoost(),
+            onLongPressCancel: _endBoost,
+            child: child,
+          );
+        },
         child: _videoLayer(),
       ),
     );
     if (_isWindows) return video;
     return ShadContextMenuRegion(
+      controller: _contextMenu,
       items: _contextMenuItems(),
       constraints: const BoxConstraints(minWidth: 240),
       child: video,
@@ -469,7 +479,8 @@ extension _DesktopPlayer on PlayerPageState {
 
   /// Volume icon (click mutes) whose slider expands on hover (design D12).
   Widget _desktopVolume(PlayerSnapshot value) => _HoverExpand(
-    builder: (expanded) => Row(
+    enabled: _enabled,
+    builder: (expanded, hold) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         PlayerIconButton(
@@ -479,7 +490,7 @@ extension _DesktopPlayer on PlayerPageState {
         ),
         AnimatedSize(
           duration: AppMotion.duration(context, AppMotion.feedback),
-          child: expanded && _enabled
+          child: expanded
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -489,6 +500,8 @@ extension _DesktopPlayer on PlayerPageState {
                         key: const Key('playback-volume'),
                         initialValue: value.volume.clamp(0, 100).toDouble(),
                         max: 100,
+                        onChangeStart: (_) => hold(true),
+                        onChangeEnd: (_) => hold(false),
                         onChanged: (v) => unawaited(
                           _adjust(() => _backend.setVolume(v.round())),
                         ),
@@ -986,20 +999,33 @@ extension _DesktopPlayer on PlayerPageState {
   }
 }
 
-/// Reports whether the pointer is over [builder]'s child.
+/// Expands [builder]'s child while the pointer is over it, or while the child
+/// holds a drag, which may leave it.
 class _HoverExpand extends StatefulWidget {
-  const _HoverExpand({required this.builder});
-  final Widget Function(bool expanded) builder;
+  const _HoverExpand({required this.enabled, required this.builder});
+  final bool enabled;
+  final Widget Function(bool expanded, ValueChanged<bool> hold) builder;
   @override
   State<_HoverExpand> createState() => _HoverExpandState();
 }
 
 class _HoverExpandState extends State<_HoverExpand> {
-  bool _hover = false;
+  bool _hover = false, _held = false;
+
+  @override
+  void didUpdateWidget(_HoverExpand oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The slider goes away without reporting the end of its drag.
+    if (!widget.enabled) _held = false;
+  }
+
   @override
   Widget build(BuildContext context) => MouseRegion(
     onEnter: (_) => setState(() => _hover = true),
     onExit: (_) => setState(() => _hover = false),
-    child: widget.builder(_hover),
+    child: widget.builder(
+      widget.enabled && (_hover || _held),
+      (held) => setState(() => _held = held),
+    ),
   );
 }

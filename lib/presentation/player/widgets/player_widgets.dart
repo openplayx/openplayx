@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -390,6 +391,22 @@ class PlayerSeekBar extends StatefulWidget {
   State<PlayerSeekBar> createState() => _PlayerSeekBarState();
 }
 
+/// A drag that only the primary button ends. The engine reports another
+/// button pressed or released meanwhile as a move with other buttons, which
+/// Flutter takes for the end of the drag, as if the pointer was released.
+class _PrimaryButtonDragRecognizer extends HorizontalDragGestureRecognizer {
+  _PrimaryButtonDragRecognizer({super.debugOwner});
+
+  @override
+  void handleEvent(PointerEvent event) => super.handleEvent(
+    event is PointerMoveEvent &&
+            event.buttons != kPrimaryButton &&
+            event.buttons & kPrimaryButton != 0
+        ? event.copyWith(buttons: kPrimaryButton)
+        : event,
+  );
+}
+
 class _PlayerSeekBarState extends State<PlayerSeekBar> {
   /// Preview of the current drag; the parent may close it at any time.
   SeekSession? _session;
@@ -403,6 +420,50 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   void _jump(double value) => widget.onSeekStart()
     ?..update(_time(value))
     ..commit();
+
+  /// Tap and drag, set up as [GestureDetector] does. Screen readers use the
+  /// increase and decrease actions of the slider instead of the drag.
+  Map<Type, GestureRecognizerFactory> _gestures(
+    BuildContext context,
+    double width,
+  ) {
+    double at(Offset local) => local.dx.clamp(0, width) / width * _max;
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+    final multitouch = ScrollConfiguration.of(
+      context,
+    ).getMultitouchDragStrategy(context);
+    return {
+      if (widget.enabled)
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              () => TapGestureRecognizer(debugOwner: this),
+              (tap) => tap
+                ..onTapUp = ((event) => _jump(at(event.localPosition)))
+                ..gestureSettings = settings,
+            ),
+      _PrimaryButtonDragRecognizer:
+          GestureRecognizerFactoryWithHandlers<_PrimaryButtonDragRecognizer>(
+            () => _PrimaryButtonDragRecognizer(debugOwner: this),
+            (drag) => drag
+              ..onStart = widget.enabled
+                  ? (event) {
+                      _session = widget.onSeekStart();
+                      _session?.update(_time(at(event.localPosition)));
+                    }
+                  : null
+              ..onUpdate = widget.enabled
+                  ? (event) {
+                      _dragX = event.localPosition.dx.clamp(0, width);
+                      _session?.update(_time(at(event.localPosition)));
+                    }
+                  : null
+              ..onEnd = widget.enabled ? ((_) => _endDrag(commit: true)) : null
+              ..onCancel = (() => _endDrag(commit: false))
+              ..multitouchDragStrategy = multitouch
+              ..gestureSettings = settings,
+          ),
+    };
+  }
 
   void _endDrag({required bool commit}) {
     final session = _session;
@@ -452,7 +513,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                 ? width / 2
                 : (widget.previewing ? _dragX : null) ?? _pointerX;
             final hot = widget.enabled && (hoverX != null || widget.previewing);
-            double at(Offset local) => local.dx.clamp(0, width) / width * _max;
             return MouseRegion(
               cursor: widget.enabled
                   ? SystemMouseCursors.click
@@ -461,27 +521,9 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                   ? (event) => setState(() => _pointerX = event.localPosition.dx)
                   : null,
               onExit: (_) => setState(() => _pointerX = null),
-              child: GestureDetector(
+              child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: widget.enabled
-                    ? (event) => _jump(at(event.localPosition))
-                    : null,
-                onHorizontalDragStart: widget.enabled
-                    ? (event) {
-                        _session = widget.onSeekStart();
-                        _session?.update(_time(at(event.localPosition)));
-                      }
-                    : null,
-                onHorizontalDragUpdate: widget.enabled
-                    ? (event) {
-                        _dragX = event.localPosition.dx.clamp(0, width);
-                        _session?.update(_time(at(event.localPosition)));
-                      }
-                    : null,
-                onHorizontalDragEnd: widget.enabled
-                    ? (_) => _endDrag(commit: true)
-                    : null,
-                onHorizontalDragCancel: () => _endDrag(commit: false),
+                gestures: _gestures(context, width),
                 child: SizedBox(
                   height: widget.lane,
                   child: Stack(
