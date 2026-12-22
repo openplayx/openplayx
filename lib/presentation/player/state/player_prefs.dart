@@ -16,6 +16,7 @@ class PlayerPrefs {
     this.clickToPause = true,
     this.volumeStep = 5,
     this.delayStep = const Duration(milliseconds: 50),
+    this.tvDirectControl = true,
   });
   final Duration extraShortJump, shortJump, mediumJump, longJump;
   final Duration doubleTapJump, desktopHideDelay, mobileHideDelay;
@@ -24,4 +25,8 @@ class PlayerPrefs {
   final bool clickToPause;
   final int volumeStep;
   final Duration delayStep;
+
+  /// TV with hidden controls: left and right jump by [shortJump] and OK
+  /// toggles playback at once. Off, any of these keys first shows the controls.
+  final bool tvDirectControl;
 }

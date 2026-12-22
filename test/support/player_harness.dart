@@ -572,6 +572,7 @@ class PlayerHarness extends _Harness {
     PlayerPrefs prefs = const PlayerPrefs(),
     TargetPlatform? platform,
     Size? size,
+    Widget Function(Widget page)? wrap,
   }) async {
     final desktop = interaction == AppInteraction.desktop;
     debugDefaultTargetPlatformOverride =
@@ -602,19 +603,18 @@ class PlayerHarness extends _Harness {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(_window, null));
 
+    final page = PlayerPage(
+      backend: backend,
+      prefs: prefs,
+      fullscreen: desktop ? WindowFullscreen(channel: _window) : null,
+      onExit: () => harness.exits++,
+      onIntent: log.intent,
+      now: tester.binding.clock.now,
+    );
     await tester.pumpWidget(
       AppExperience(
         television: interaction == AppInteraction.tv,
-        child: TestApp(
-          home: PlayerPage(
-            backend: backend,
-            prefs: prefs,
-            fullscreen: desktop ? WindowFullscreen(channel: _window) : null,
-            onExit: () => harness.exits++,
-            onIntent: log.intent,
-            now: tester.binding.clock.now,
-          ),
-        ),
+        child: TestApp(home: wrap?.call(page) ?? page),
       ),
     );
     await tester.pumpAndSettle();

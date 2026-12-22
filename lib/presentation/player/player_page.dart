@@ -18,6 +18,7 @@ import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
+import '../../platform/input/tvos_remote_input.dart';
 import '../../platform/orientation/player_orientation_session.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
@@ -32,6 +33,7 @@ import 'state/player_prefs.dart';
 import '../../capabilities/playback/models/player_state.dart';
 import 'state/player_ui_state.dart';
 import 'state/seek_session.dart';
+import 'state/tv_input_mode.dart';
 import 'state/video_frame.dart';
 import 'input/player_keymap.dart';
 import 'widgets/player_widgets.dart';
@@ -350,6 +352,20 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     directionalTraversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
   );
   FocusNode? _tvPanelReturn;
+  final _tvErrorScope = FocusScopeNode(
+    debugLabel: 'player-error',
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+    directionalTraversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  );
+
+  /// The key last pressed on the bare video, while it is held: its repeats
+  /// must not reach the controls that the press brought up.
+  LogicalKeyboardKey? _tvHeldKey;
+
+  /// Who gets the remote's keys now. A focused control without the overlay is
+  /// the retry button of a failed seek or the skip prompt.
+  @visibleForTesting
+  TvInputMode get tvInputMode => _tvMode();
 
   // ---- Design v0.2 state -------------------------------------------------
   PlayerPanel _panel = PlayerPanel.none;
@@ -1047,6 +1063,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _syncAutoEnter();
         if (mounted) setState(() => _controlsVisible = true);
         _scheduleHide();
+        // Paused and ended media offer their play button, a failure its card.
+        if (_television && _playerFocus.hasPrimaryFocus) _tvFocusPlay();
       },
       onBoostEnded: _scheduleHide,
       onIntent: widget.onIntent,
@@ -1480,6 +1498,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _playerFocus.dispose();
     _contextMenu.dispose();
     _tvPanelScope.dispose();
+    _tvErrorScope.dispose();
     for (final node in _tvFocus.values) {
       node.dispose();
     }
@@ -1556,7 +1575,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       return;
     }
     _hideTimer = Timer(_hideDelay, () {
-      if (mounted) setState(() => _controlsVisible = false);
+      if (!mounted) return;
+      setState(() => _controlsVisible = false);
+      if (_television) _tvLeaveControls();
     });
   }
 
@@ -2477,7 +2498,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         canBack: canBack,
       );
     }
-    return Center(
+    final card = Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
@@ -2553,6 +2574,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
       ),
     );
+    return _television ? FocusScope(node: _tvErrorScope, child: card) : card;
   }
 
   @override

@@ -1,21 +1,69 @@
 part of '../../player_page.dart';
 
 extension _TvPlayer on PlayerPageState {
+  TvInputMode _tvMode() => resolveTvInputMode(
+    locked: _locked,
+    modal: _hasPlaybackError,
+    panel: _panel != PlayerPanel.none || _openPanels > 0,
+    scrubbing: _seek.current != null,
+    controls: _controlsVisible,
+    controlFocused: _playerFocus.hasFocus && !_playerFocus.hasPrimaryFocus,
+  );
+
   /// Used by Android's system Back as well as remote key events.
   void _tvBack() {
     if (_cancelSeek()) return;
-    if (_panel != PlayerPanel.none) {
+    if (_locked) {
+      _unlock();
+      _tvFocusPlay();
+    } else if (_panel != PlayerPanel.none) {
       _closePanel();
     } else if (_controlsVisible && _name != null) {
       _hideTimer?.cancel();
       _update(() => _controlsVisible = false);
-      _playerFocus.requestFocus();
+      if (!_hasPlaybackError) _playerFocus.requestFocus();
     } else {
       unawaited(_exitPlayback());
     }
   }
 
+  /// Shows the controls with the focus on play, wherever it was.
+  void _tvShowControls() {
+    _showControls();
+    _tvFocusPlay();
+  }
+
+  /// Gives the focus to play, or to the error that covers it.
+  void _tvFocusPlay() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !widget.active) return;
+    switch (_tvMode()) {
+      case TvInputMode.modal:
+        _tvFocusError();
+      case TvInputMode.navigation when _tvFocus['play']!.context != null:
+        _tvFocus['play']!.requestFocus();
+      default:
+        break;
+    }
+  });
+
+  void _tvFocusError() =>
+      _tvErrorScope.traversalDescendants.firstOrNull?.requestFocus();
+
+  /// The player takes the keys over from the controls that disappear. The
+  /// retry button of a failed seek stays, with its focus.
+  void _tvLeaveControls() {
+    if (_tvFocus.entries.any((e) => e.key != 'retry' && e.value.hasFocus)) {
+      _playerFocus.requestFocus();
+    }
+  }
+
+  /// Entry of every remote key. Layers are asked in the order of
+  /// [TvInputMode]; a focused [TvAction] has had its OK before.
   KeyEventResult _handleTvKey(KeyEvent event) {
+    final held = _tvHeldKey == event.logicalKey;
+    if (event is! KeyRepeatEvent && (held || event is KeyDownEvent)) {
+      _tvHeldKey = null;
+    }
     if (!widget.active ||
         ModalRoute.of(context)?.isCurrent != true ||
         event is KeyUpEvent) {
@@ -27,6 +75,7 @@ extension _TvPlayer on PlayerPageState {
       return KeyEventResult.handled;
     }
     if (_openPanels > 0) return KeyEventResult.ignored;
+    if (held && event is KeyRepeatEvent) return KeyEventResult.handled;
     if ({
       LogicalKeyboardKey.mediaPlayPause,
       LogicalKeyboardKey.mediaPlay,
@@ -39,7 +88,7 @@ extension _TvPlayer on PlayerPageState {
           key == LogicalKeyboardKey.mediaPause && playing) {
         _togglePlayback();
       }
-      _showControls();
+      _controlsVisible ? _showControls() : _tvShowControls();
       return KeyEventResult.handled;
     }
     final direction = switch (key) {
@@ -56,12 +105,21 @@ extension _TvPlayer on PlayerPageState {
       LogicalKeyboardKey.gameButtonA,
     }.contains(key);
     if (direction == null && !activate) return KeyEventResult.ignored;
-    if (!_controlsVisible) {
-      _showControls();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.active) _tvFocus['play']!.requestFocus();
-      });
-      return KeyEventResult.handled;
+    final mode = _tvMode();
+    switch (mode) {
+      case TvInputMode.locked:
+        return KeyEventResult.handled;
+      case TvInputMode.modal:
+        return _handleTvErrorKey(event, direction);
+      case TvInputMode.viewing:
+        return _handleTvViewingKey(event, direction);
+      case TvInputMode.navigation when !_controlsVisible:
+        // Only the retry button or the skip prompt is there.
+        if (direction == null) return _tvFocusedOk(event);
+        _tvShowControls();
+        return KeyEventResult.handled;
+      case TvInputMode.panel || TvInputMode.scrubbing || TvInputMode.navigation:
+        break;
     }
     _scheduleHide();
     if (direction != null) {
@@ -80,7 +138,7 @@ extension _TvPlayer on PlayerPageState {
         }
       } else if (_tvFocusRetry(direction)) {
         // Handled.
-      } else if (_seek.current == null) {
+      } else if (mode != TvInputMode.scrubbing) {
         FocusManager.instance.primaryFocus?.focusInDirection(direction);
       }
       return KeyEventResult.handled;
@@ -92,6 +150,62 @@ extension _TvPlayer on PlayerPageState {
     }
     return KeyEventResult.handled;
   }
+
+  /// Keys on the bare video. A null [direction] is OK.
+  ///
+  /// One press is one action: repeats do nothing, here or in controls the
+  /// press brought up.
+  KeyEventResult _handleTvViewingKey(
+    KeyEvent event,
+    TraversalDirection? direction,
+  ) {
+    if (!_prefs.tvDirectControl) {
+      _tvShowControls();
+      return KeyEventResult.handled;
+    }
+    if (event is KeyRepeatEvent) return KeyEventResult.handled;
+    _tvHeldKey = event.logicalKey;
+    final status = _backend.value.status;
+    final playing = status == PlaybackStatus.playing;
+    // Ended or opening media has nothing to jump in or to pause.
+    if (_enabled && (playing || status == PlaybackStatus.paused)) {
+      if (direction == null) {
+        _togglePlayback();
+        // Resuming leaves the picture alone until playback reports it.
+        if (playing) _tvShowControls();
+        return KeyEventResult.handled;
+      }
+      final forward = direction == TraversalDirection.right;
+      if ((forward || direction == TraversalDirection.left) &&
+          _seekable &&
+          // A swipe is meant to navigate, not to leave the scene.
+          remoteKeySource(event) == RemoteKeySource.press) {
+        _jump(forward ? _prefs.shortJump : -_prefs.shortJump);
+        return KeyEventResult.handled;
+      }
+    }
+    _tvShowControls();
+    return KeyEventResult.handled;
+  }
+
+  /// The error card keeps the focus to itself.
+  KeyEventResult _handleTvErrorKey(
+    KeyEvent event,
+    TraversalDirection? direction,
+  ) {
+    if (!_tvErrorScope.hasFocus || _tvErrorScope.hasPrimaryFocus) {
+      _tvFocusError();
+      return KeyEventResult.handled;
+    }
+    if (direction == null) return _tvFocusedOk(event);
+    FocusManager.instance.primaryFocus?.focusInDirection(direction);
+    return KeyEventResult.handled;
+  }
+
+  /// OK on a focused button that is no [TvAction] reaches it through the
+  /// app's shortcuts, once per press.
+  KeyEventResult _tvFocusedOk(KeyEvent event) =>
+      event is KeyRepeatEvent ? KeyEventResult.handled : KeyEventResult.ignored;
 
   /// Up from the controls reaches the button of a failed seek, down leaves
   /// it. The player's own focus node covers the screen between them, where a

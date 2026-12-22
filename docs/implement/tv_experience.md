@@ -37,8 +37,32 @@ toolchain described in [tvos.md](../tvos.md).
 - `presentation/player/adaptations/tv/player_tv.dart`: remote controls and constrained audio,
   subtitle and speed panels. Desktop/mobile presentation files remain separate.
 
-Navigation only activates on confirmation. Player arrows move focus; left/right
-on the focused timeline preview a seek, confirmation commits, and Back cancels.
+Navigation only activates on confirmation. In the player, `TvInputMode`
+(`presentation/player/state/tv_input_mode.dart`) names what owns the remote, the
+upper layer first:
+
+| Mode | Left / right | Up / down | OK | Back |
+| --- | --- | --- | --- | --- |
+| `locked` | nothing | nothing | nothing | unlocks |
+| `modal` (playback error) | focus in the card | focus in the card | focused button | hides controls, then exits |
+| `panel` | focus in the panel | focus in the panel | focused option | closes it |
+| `scrubbing` (timeline preview) | moves the preview | nothing | seeks once | drops the preview |
+| `navigation` (controls shown) | focus; on the timeline starts a preview | focus | focused control | hides controls |
+| `viewing` (only the video) | jumps 10 s, controls stay hidden | shows controls, focus on play | play / pause | exits |
+
+Pausing shows the controls with the focus on play, so OK resumes. One press in
+`viewing` is one action; key repeats are ignored until the key is released.
+`PlayerPrefs.tvDirectControl` (default on) turns the direct actions off: any key
+then first shows the controls. The same happens while media is opening or has
+ended, and for left / right when it cannot seek.
+
+On tvOS a swipe never seeks directly. `TvosRemoteInput` turns finger travel into
+`TouchDirectionEvent`s and stops the engine's own swipe repeater, so every other
+arrow comes from a UIPress; `remoteKeySource` tells them apart. Until the engine
+has acknowledged that configuration the origin is unknown and arrows only show
+the controls. A light tap that a remote reports as a UIPress cannot be told from
+a click; which remotes do that needs a hardware check.
+
 Other Back presses close a panel, hide controls, then exit playback. Android
 system Back follows the same path. Panels exclude underlying controls from focus
 and restore their originating control on close. Exiting playback restores the
@@ -67,6 +91,7 @@ coverage; it does not replace physical Android TV remote acceptance.
 
 ## Validation and remaining acceptance
 
+`test/features/player/player_tv_input_test.dart` covers the player's remote modes.
 `test/features/tv_experience_test.dart` exercises repeat suppression, focus
 restoration after route transitions, seek preview/cancel/commit, panel confinement,
 the real in-memory library-to-player flow and Android system Back dispatch.

@@ -230,10 +230,12 @@ void main() {
           case AppInteraction.mobile:
             await _forward(h, interaction);
           case AppInteraction.tv:
-            // Remote keys of the hidden state are left to OPX-07.
-            await h.tools.seekAbsolute(_s130);
+            await h.press(LogicalKeyboardKey.arrowRight);
+            await tester.pump();
+            expect(_osd, findsOneWidget);
+            expect(h.page.controlsVisibility.value, isFalse);
             h.backend.seekBehavior = SeekBehavior.fails(StateError('x'));
-            await h.tools.seekAbsolute(_s130 * 2);
+            await h.press(LogicalKeyboardKey.arrowRight);
         }
         await tester.pump();
         await tester.pump();

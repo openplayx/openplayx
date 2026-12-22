@@ -9,6 +9,52 @@ import 'tvos_swipe_navigation.dart';
 
 TvosRemoteInput? _remote;
 
+/// What made a direction key of a TV remote.
+enum RemoteKeySource {
+  /// A button: a D-pad, a remote's ring or a click on the edge of the touch
+  /// surface.
+  press,
+
+  /// A finger moving over the touch surface.
+  touch,
+
+  /// tvOS before [TvosRemoteInput] took over the touches: the engine then
+  /// turns them into the same keys as presses.
+  unknown,
+}
+
+/// A direction key that [TvosRemoteInput] made from finger travel.
+class TouchDirectionEvent extends KeyDownEvent {
+  const TouchDirectionEvent({
+    required super.physicalKey,
+    required super.logicalKey,
+    required super.timeStamp,
+  });
+}
+
+/// Overrides whether this is tvOS for [remoteKeySource].
+@visibleForTesting
+bool? debugTvosRemote;
+
+/// Tells swipes from presses.
+///
+/// The pinned engine (`FlutterTvRemotePlugin`) sends direction keys from two
+/// places: UIPress recognizers and its continuous-swipe repeater. The
+/// acknowledged [TvosRemoteInput.configuration] stops the latter, so from then
+/// on every native arrow is a UIPress and every swipe a [TouchDirectionEvent].
+///
+/// Hardware limit: the key carries nothing about how hard the surface was
+/// touched. Should a remote report a light tap on its edge as a UIPress, it is
+/// a [RemoteKeySource.press] here; only a real remote can show that.
+RemoteKeySource remoteKeySource(KeyEvent event) {
+  if (event is TouchDirectionEvent) return RemoteKeySource.touch;
+  final tvos =
+      debugTvosRemote ?? (!kIsWeb && Platform.operatingSystem == 'tvos');
+  return tvos && !TvosRemoteInput._ownsTouches
+      ? RemoteKeySource.unknown
+      : RemoteKeySource.press;
+}
+
 Future<void> initializeTvosRemoteInput() async {
   if (kIsWeb || Platform.operatingSystem != 'tvos') return;
   final remote = _remote ??= TvosRemoteInput();
@@ -44,6 +90,9 @@ class TvosRemoteInput with WidgetsBindingObserver {
   Future<void>? _starting;
   bool _ready = false, _disposed = false, _active = true;
 
+  /// Whether the engine has stopped making keys from touches itself.
+  static bool _ownsTouches = false;
+
   // The pinned FlutterTV engine has no boolean for disabling touch repeat.
   // This unreachable event count disables only its continuous-swipe repeater;
   // all physical button behavior and timings retain the engine defaults.
@@ -62,7 +111,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
       for (var attempt = 0; attempt < 50 && !_disposed; attempt++) {
         try {
           await _configuration.invokeMethod<void>('configure', configuration);
-          if (!_disposed) _ready = true;
+          if (!_disposed) _ready = _ownsTouches = true;
           return;
         } on MissingPluginException {
           if (attempt == 49) rethrow;
@@ -95,7 +144,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _ready = false;
+    _ready = _ownsTouches = false;
     _swipe.reset();
     _touches.setMessageHandler(null);
     WidgetsBinding.instance.removeObserver(this);
@@ -114,7 +163,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
       return;
     }
     for (final event in <KeyEvent>[
-      KeyDownEvent(
+      TouchDirectionEvent(
         logicalKey: key,
         physicalKey: physical,
         timeStamp: Duration.zero,
