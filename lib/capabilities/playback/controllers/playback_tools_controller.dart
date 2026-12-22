@@ -67,42 +67,147 @@ class PlaybackToolsController extends ChangeNotifier {
 
   // ---- Speed ---------------------------------------------------------------
 
-  Future<void> _speedCommands = Future.value();
+  /// The last speed command that waits or runs, null when all are done.
+  Future<void>? _speedQueue;
+
+  /// The speed the engine took last; engines start at 1.
+  double _appliedSpeed = 1;
+  int _speedMedia = 0;
+  bool _speedWorks = true;
+
+  /// False once this media refused a speed, until it takes one again.
+  bool get speedWorks => _speedWorks;
 
   /// Completes once earlier native rate changes are done.
-  Future<void> get speedCommands => _speedCommands;
+  Future<void> get speedCommands => _speedQueue ?? Future.value();
 
   // Serialize native rate changes so a slow press cannot overtake its release.
-  Future<void> _applySpeed(double speed) {
-    return _speedCommands = _speedCommands.then((_) async {
-      if (!_disposed) await attempt(() => backend.setSpeed(speed));
+  Future<T> _queueSpeed<T>(Future<T> Function() action) {
+    final done = _speedQueue?.then((_) => action()) ?? Future.microtask(action);
+    late final Future<void> last;
+    void finish([Object? _]) {
+      if (identical(_speedQueue, last)) _speedQueue = null;
+    }
+
+    _speedQueue = last = done.then<void>(finish, onError: finish);
+    return done;
+  }
+
+  /// Returns the failure, if any.
+  Future<(Object, StackTrace)?> _sendSpeed(double speed) async {
+    try {
+      await backend.setSpeed(speed);
+      _appliedSpeed = speed;
+      return null;
+    } catch (error, stack) {
+      return (error, stack);
+    }
+  }
+
+  /// Whether a failure still concerns the user: the [media] it happened in
+  /// can play. Other media gets its speed when it opens.
+  bool _speedMatters(int media) =>
+      !_disposed &&
+      media == _speedMedia &&
+      switch (backend.value.status) {
+        PlaybackStatus.playing ||
+        PlaybackStatus.paused ||
+        PlaybackStatus.ended => true,
+        _ => false,
+      };
+
+  /// The engine stays at [real]: shows that, and the error.
+  Future<void> _speedFailed(double real, (Object, StackTrace) failure) async {
+    _speedWorks = false;
+    _set(_state.copyWith(speed: real, boosting: false));
+    await attempt(() => Future.error(failure.$1, failure.$2));
+  }
+
+  /// Brings the engine to the speed of the state, whatever it is by the time
+  /// earlier commands are done; steps that are over by then are skipped.
+  Future<void> _followSpeed() => _queueSpeed(() async {
+    final speed = _state.boosting ? boostSpeed(_state.speed) : _state.speed;
+    if (_disposed || speed == _appliedSpeed) return;
+    final before = _appliedSpeed, media = _speedMedia;
+    final restores = speed < before;
+    var failure = await _sendSpeed(speed);
+    if (failure != null && restores && _speedMatters(media)) {
+      // Rather than leaving the viewer with the boost.
+      failure = await _sendSpeed(speed);
+    }
+    if (failure == null) {
+      _speedWorks = true;
+      return;
+    }
+    if (!_speedMatters(media)) return;
+    await _speedFailed(before, failure);
+    // The engine may have taken half of it.
+    if (!restores && !_disposed) await _sendSpeed(before);
+  });
+
+  /// Gives media that was just opened, or whose engine started over, the
+  /// persistent speed. Media that refuses it plays on at 1×.
+  Future<void> restoreSpeed() => _queueSpeed(() async {
+    if (_disposed) return;
+    final speed = _state.speed, media = _speedMedia;
+    final failure = await _sendSpeed(speed);
+    if (failure == null || !_speedMatters(media)) return;
+    _appliedSpeed = 1;
+    if (speed == 1) {
+      _speedWorks = false;
+      return;
+    }
+    await _speedFailed(1, failure);
+    if (!_disposed) await _sendSpeed(1);
+  });
+
+  /// Playback started: an engine that was replaced or opened the media again
+  /// by itself does not know the speed.
+  void playbackStarted(PlayerSnapshot snapshot) {
+    if (!_state.boosting && (snapshot.speed - _state.speed).abs() > .01) {
+      unawaited(restoreSpeed());
+    }
+  }
+
+  /// Sets the persistent speed; returns it once applied, null otherwise. It
+  /// takes the place of a boost.
+  Future<double?> setSpeed(double speed) {
+    speed = clampSpeed(speed);
+    onIntent?.call(PlaybackIntentKind.speed);
+    endBoost();
+    return _queueSpeed(() async {
+      if (_disposed || !canControl()) return null;
+      final failure = await _sendSpeed(speed);
+      if (_disposed) return null;
+      if (failure != null) {
+        _speedWorks = false;
+        await attempt(() => Future.error(failure.$1, failure.$2));
+        return null;
+      }
+      _speedWorks = true;
+      _set(_state.copyWith(speed: speed));
+      return speed;
     });
   }
 
-  /// Sets the persistent speed; returns it once applied, null otherwise.
-  Future<double?> setSpeed(double speed) async {
-    speed = clampSpeed(speed);
-    onIntent?.call(PlaybackIntentKind.speed);
-    await _speedCommands;
-    if (_disposed || !canControl()) return null;
-    if (await attempt(() => backend.setSpeed(speed)) && !_disposed) {
-      _set(_state.copyWith(speed: speed));
-      return speed;
-    }
-    return null;
+  /// Records a speed the player was set to elsewhere (the assistant).
+  void speedChanged(double speed) {
+    _appliedSpeed = speed;
+    _set(_state.copyWith(speed: speed, boosting: false));
   }
 
-  /// Records a speed the player was set to elsewhere (the assistant).
-  void speedChanged(double speed) => _set(_state.copyWith(speed: speed));
+  /// Whether a long press can play faster now.
+  bool get canBoost =>
+      canControl() &&
+      backend.value.status == PlaybackStatus.playing &&
+      boostSpeed(_state.speed) > _state.speed;
 
   /// Starts the long-press boost; false when the player cannot boost now.
   bool startBoost() {
-    if (!canControl() || backend.value.status != PlaybackStatus.playing) {
-      return false;
-    }
+    if (_state.boosting || !canBoost) return false;
     onIntent?.call(PlaybackIntentKind.boostStart);
     _set(_state.copyWith(boosting: true));
-    unawaited(_applySpeed(boostSpeed(_state.speed)));
+    unawaited(_followSpeed());
     return true;
   }
 
@@ -111,8 +216,8 @@ class PlaybackToolsController extends ChangeNotifier {
   double? lockBoost() {
     if (!_state.boosting) return null;
     final speed = boostSpeed(_state.speed);
+    // The command of the boost applies it.
     _set(_state.copyWith(boosting: false, speed: speed));
-    unawaited(_applySpeed(speed));
     return speed;
   }
 
@@ -121,7 +226,7 @@ class PlaybackToolsController extends ChangeNotifier {
     if (!_state.boosting) return false;
     onIntent?.call(PlaybackIntentKind.boostEnd);
     _set(_state.copyWith(boosting: false));
-    unawaited(_applySpeed(_state.speed));
+    unawaited(_followSpeed());
     return true;
   }
 
@@ -384,6 +489,8 @@ class PlaybackToolsController extends ChangeNotifier {
   /// timer and repeat carry over.
   void reset() {
     _seeks.clear();
+    _speedMedia++;
+    _speedWorks = true;
     _set(_state.copyWith(ab: const AbLoop()));
   }
 

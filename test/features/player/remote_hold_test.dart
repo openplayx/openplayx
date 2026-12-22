@@ -123,4 +123,39 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(hold.claims(_ok), isFalse);
   });
+
+  testWidgets('only a real release proves that releases arrive', (
+    tester,
+  ) async {
+    expect(hold.tellsReleases, isFalse, reason: 'no key is down');
+    press();
+    expect(hold.tellsReleases, isTrue);
+    await tester.pump(RemoteHold.limit);
+    // It never came; the system makes it up as the key goes down again.
+    hold.release(_ok, synthesized: true);
+    press();
+    expect(hold.tellsReleases, isFalse);
+    hold.release(_ok);
+    press();
+    expect(hold.tellsReleases, isTrue);
+    // Down again without a release in between.
+    press();
+    expect(hold.tellsReleases, isFalse);
+    // Other keys are not affected.
+    hold.press(_left);
+    expect(hold.tellsReleases, isTrue);
+  });
+
+  testWidgets('a hold may wait longer for its release', (tester) async {
+    hold.press(_ok);
+    hold.claim(
+      onHold: () => true,
+      onEnd: () => log.add('end'),
+      lostAfter: const Duration(seconds: 30),
+    );
+    await tester.pump(const Duration(milliseconds: 29999));
+    expect(log, isEmpty);
+    await tester.pump(ms);
+    expect(log, ['end']);
+  });
 }

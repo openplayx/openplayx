@@ -566,7 +566,7 @@ class PlayerController extends ChangeNotifier {
         _stream = next;
         try {
           await _openBackend(next.uri);
-          await backend.setSpeed(tools.state.speed);
+          await tools.restoreSpeed();
         } finally {
           await previous?.release();
         }
@@ -577,7 +577,7 @@ class PlayerController extends ChangeNotifier {
     }
     await command(() async {
       await _openBackend(media.uri);
-      await backend.setSpeed(tools.state.speed);
+      await tools.restoreSpeed();
       await _stream?.release();
       _stream = null;
     });
@@ -617,7 +617,7 @@ class PlayerController extends ChangeNotifier {
           selection.stream.fallback != null) {
         await _recoverStream(selection.stream);
       }
-      await backend.setSpeed(tools.state.speed);
+      await tools.restoreSpeed();
     });
     _recordLifecycle('open_finished', data: {'failed': _state.error != null});
     await previous?.release();
@@ -728,6 +728,9 @@ class PlayerController extends ChangeNotifier {
           previous != PlaybackStatus.ended) {
         tools.onEnded(hasMedia: _state.hasMedia);
       }
+      if (snapshot.status == PlaybackStatus.playing) {
+        tools.playbackStarted(snapshot);
+      }
       if (!_disposed) onStatusChanged();
     }
     if (!_played && snapshot.status == PlaybackStatus.playing) {
@@ -776,7 +779,7 @@ class PlayerController extends ChangeNotifier {
       if (backend.value.status == PlaybackStatus.error) {
         _analytics.startup?.finish('failed');
       }
-      await backend.setSpeed(tools.state.speed);
+      await tools.restoreSpeed();
       _recordLifecycle('stream_recovery_opened');
       if (_state.background && !_disposed) await backend.pause();
     });

@@ -28,6 +28,13 @@ class RemoteHold {
   Timer? _timer, _lost;
   DateTime? _repeatedAt;
 
+  /// Keys whose last release never came, or was only made up by the system.
+  final _unreleased = <LogicalKeyboardKey>{};
+
+  /// Whether the key that is down can be told to be short or held. After a
+  /// lost release its presses have to act at once, until a release comes.
+  bool get tellsReleases => _key != null && !_unreleased.contains(_key);
+
   /// Whether [key] is down and its press was used up by [claim]. Repeats of
   /// it belong to nobody else, also after [cancel].
   bool claims(LogicalKeyboardKey key) => _claimed && _key == key;
@@ -35,6 +42,7 @@ class RemoteHold {
   /// [key] went down; an earlier key is given up.
   void press(LogicalKeyboardKey key) {
     cancel();
+    if (key == _key) _unreleased.add(key);
     _key = key;
     _claimed = false;
     _repeatedAt = null;
@@ -45,9 +53,11 @@ class RemoteHold {
     if (key == _key && _lost != null) _expect(silence);
   }
 
-  /// [key] went up. Other keys do not matter.
-  void release(LogicalKeyboardKey key) {
+  /// [key] went up. Other keys do not matter. [synthesized]: the system only
+  /// concluded that from a later event.
+  void release(LogicalKeyboardKey key, {bool synthesized = false}) {
     if (key != _key) return;
+    synthesized ? _unreleased.add(key) : _unreleased.remove(key);
     final short = _held ? null : _onShort;
     cancel();
     _key = null;
@@ -61,12 +71,14 @@ class RemoteHold {
   /// [onHold] runs [after] the press and then [every] so often until it
   /// returns false. Once it returned true, [onEnd] runs when the hold is over
   /// for whatever reason. [onShort] runs on a release before [onHold].
+  /// [lostAfter] replaces [limit].
   void claim({
     void Function()? onShort,
     bool Function()? onHold,
     void Function()? onEnd,
     Duration after = threshold,
     Duration? every,
+    Duration lostAfter = limit,
   }) {
     cancel();
     // Released again before its press was handled.
@@ -78,7 +90,7 @@ class RemoteHold {
     _onEnd = onEnd;
     _every = every;
     _timer = Timer(after, _hold);
-    _expect(limit);
+    _expect(lostAfter);
   }
 
   void _hold() {
@@ -95,7 +107,10 @@ class RemoteHold {
 
   void _expect(Duration within) {
     _lost?.cancel();
-    _lost = Timer(within, cancel);
+    _lost = Timer(within, () {
+      _unreleased.add(_key!);
+      cancel();
+    });
   }
 
   /// Ends the hold without an `onShort`: something else took over. The key

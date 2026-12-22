@@ -20,6 +20,7 @@ class PlayerPrefs {
     this.fullscreenControls = DesktopControlsMode.classic,
     this.edgeProgress = true,
     this.clickToPause = true,
+    this.holdToBoost = true,
     this.volumeStep = 5,
     this.delayStep = const Duration(milliseconds: 50),
     this.tvDirectControl = true,
@@ -44,6 +45,10 @@ class PlayerPrefs {
 
   /// Desktop: a single click on the video toggles playback (VLC 3 does not).
   final bool clickToPause;
+
+  /// A long press on the video, or on TV holding OK over it, plays faster
+  /// until it is released. Off, OK on TV acts on the press instead.
+  final bool holdToBoost;
   final int volumeStep;
   final Duration delayStep;
 

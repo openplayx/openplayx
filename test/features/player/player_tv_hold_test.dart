@@ -475,17 +475,18 @@ void main() {
     expect(h.backend.seeks, isEmpty);
   });
 
-  testWidgets('a held OK toggles once, on the press', (tester) async {
+  testWidgets('a held OK boosts once and never toggles', (tester) async {
     final h = await _viewing(tester);
     await h.keyDown(_ok);
     await tester.pump();
-    expect(_toggles(h), 1);
+    expect(_toggles(h), 0);
     await _hold(h, _ok, 3000, every: 50);
     await h.keyUp(_ok);
     await tester.pump(const Duration(seconds: 1));
-    expect(_toggles(h), 1);
-    expect(_status(h), PlaybackStatus.paused);
-    expect(_count(h, PlaybackIntentKind.boostStart), 0);
+    expect(_toggles(h), 0);
+    expect(_status(h), PlaybackStatus.playing);
+    expect(_count(h, PlaybackIntentKind.boostStart), 1);
+    expect(_count(h, PlaybackIntentKind.boostEnd), 1);
     expect(h.backend.seeks, isEmpty);
   });
 

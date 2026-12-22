@@ -98,6 +98,23 @@ void main() {
     expect(find.byTooltip('画中画'), findsNothing);
   });
 
+  testWidgets('entering PiP ends a held speed', (tester) async {
+    messenger.setMockMethodCallHandler(channel, (_) async => true);
+    await open(tester);
+    final tools = tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .controller
+        .tools;
+    final press = await tester.startGesture(const Offset(150, 300));
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(tools.state.boosting, isTrue);
+    await changed(true);
+    await tester.pump();
+    expect(tools.state.boosting, isFalse);
+    await press.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'PiP keeps one video view and preserves playback across background and restore',
     (tester) async {

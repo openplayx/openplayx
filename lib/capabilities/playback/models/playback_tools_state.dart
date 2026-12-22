@@ -21,9 +21,10 @@ double clampSpeed(double speed) =>
     (speed.clamp(minSpeed, maxSpeed) * 100).roundToDouble() / 100;
 
 /// Temporary long-press speed (design MG10): 2×, or one above a persistent
-/// speed of at least 2×, at most 8×.
+/// speed of at least 2×. It never passes [maxSpeed], so that it can be locked
+/// to a speed the menus offer; at [maxSpeed] there is nothing to boost.
 double boostSpeed(double persistent) =>
-    persistent >= 2 ? (persistent + 1).clamp(2, 8).toDouble() : 2;
+    persistent < 2 ? 2 : clampSpeed(persistent + 1);
 
 /// Formats a speed without trailing zeros: 1×, 1.25×, 0.5×.
 String formatSpeed(double speed) {

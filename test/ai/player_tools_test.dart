@@ -66,6 +66,18 @@ void main() {
       throwsStateError,
     );
     expect(backend.seeks.length, 1);
+    // A speed from the assistant takes the place of a held one.
+    final tools = key.currentState!.controller.tools;
+    expect(tools.startBoost(), isTrue);
+    await key.currentState!.assistantControl('set_speed', {
+      'session_id': current,
+      'speed': 1.5,
+    });
+    await tester.pumpAndSettle();
+    expect(tools.state.boosting, isFalse);
+    expect(tools.endBoost(), isFalse);
+    expect(tools.state.speed, 1.5);
+    expect(backend.speeds.last, 1.5);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     library.close();

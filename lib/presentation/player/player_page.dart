@@ -227,7 +227,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       if (_pip.active) {
         await _pip.exit();
       } else {
-        _endBoost();
         _cancelSeek();
         _closePanel();
         final size = _backend.value.videoSize;
@@ -319,6 +318,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool get _controlsVisible => controlsVisibility.value;
   set _controlsVisible(bool value) => controlsVisibility.value = value;
   bool _pointerDown = false;
+
+  /// Desktop: the last press came while another pointer was down.
+  bool _severalPointers = false;
 
   /// Right-click menu of the desktop video, except on Windows.
   final _contextMenu = ShadContextMenuController();
@@ -528,10 +530,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  void _startBoost() {
-    if (!_tools.startBoost()) return;
+  /// Plays faster until [_endBoost], which every layer above the bare video
+  /// calls through [_cancelSeek]. False when that is not possible now.
+  bool _startBoost() {
+    if (!_prefs.holdToBoost ||
+        !widget.active ||
+        _panel != PlayerPanel.none ||
+        _openPanels > 0 ||
+        _menuOpen ||
+        _pipVideoOnly ||
+        _seek.current != null ||
+        !_tools.startBoost()) {
+      return false;
+    }
     _hideTimer?.cancel();
     unawaited(HapticFeedback.selectionClick());
+    return true;
   }
 
   /// Swipe up during a long press keeps the boost speed (design MG10).
@@ -567,13 +581,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (_enabled) unawaited(_tools.retrySeek());
   }
 
-  /// Drops the seek preview, if any, before something else takes over. The
+  /// Drops the seek preview, if any, and a held speed before something else
+  /// takes over. True when there was a preview. The
   /// finger that made it stays without effect until it is lifted, and so does
   /// a held remote key. A burst of taps is over.
   bool _cancelSeek() {
     _taps.reset();
     _gestures.dragStart = null;
     _tvHold.cancel();
+    _endBoost();
     return _seek.cancel();
   }
 
@@ -1299,7 +1315,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     VoidCallback? onPickerError,
     LocalMedia? droppedMedia,
   }) async {
-    _endBoost();
     _cancelSeek();
     await _tools.speedCommands;
     if (!mounted) return;
@@ -1442,7 +1457,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _cancelSeek();
     _osd.clear();
     _player.setClosing(true);
-    _endBoost();
     try {
       if (_pip.keepsPlaying) {
         try {
@@ -1566,6 +1580,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _backend.removeListener(_syncOsd);
     _seek.dispose();
     _taps.reset();
+    // Before a held key is given up, which changes the state once more.
+    _playerListeners.removeListener(_rebuild);
     HardwareKeyboard.instance.removeHandler(_trackTvKey);
     FocusManager.instance.removeEarlyKeyEventHandler(_handleHeldKey);
     _timelineFocus.dispose();
@@ -1599,7 +1615,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       node.dispose();
     }
     if (widget.controlsVisibility == null) controlsVisibility.dispose();
-    _playerListeners.removeListener(_rebuild);
     _player.dispose();
     _hideTimer?.cancel();
     _desktopChrome.cursorTimer?.cancel();
@@ -1751,7 +1766,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _openPanel(PlayerPanel panel) {
     if (_locked) return;
-    _endBoost();
     _cancelSeek();
     _hideTimer?.cancel();
     if (!_television) {
@@ -1804,7 +1818,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _lock() {
-    _endBoost();
     _cancelSeek();
     _osd.clear();
     _hideTimer?.cancel();

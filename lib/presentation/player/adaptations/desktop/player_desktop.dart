@@ -29,6 +29,7 @@ extension _DesktopPlayer on PlayerPageState {
               child: Listener(
                 onPointerDown: (_) {
                   if (_pointerDown) _cancelSeek();
+                  _severalPointers = _pointerDown;
                   _panelTrigger = null;
                   _playerFocus.requestFocus();
                   _pointerDown = true;
@@ -48,7 +49,6 @@ extension _DesktopPlayer on PlayerPageState {
                 onPointerCancel: (_) {
                   _pointerDown = false;
                   _cancelSeek();
-                  _endBoost();
                   _scheduleHide();
                 },
                 child: Stack(
@@ -275,6 +275,7 @@ extension _DesktopPlayer on PlayerPageState {
 
   void _menuChanged() {
     if (!mounted) return;
+    if (_menuOpen) _endBoost();
     _update(() {});
     // What an item opened meanwhile keeps the focus.
     if (!_menuOpen &&
@@ -500,7 +501,11 @@ extension _DesktopPlayer on PlayerPageState {
               onDoubleTap: inert || _mobileDisplay || !_window.isSupported
                   ? null
                   : () => unawaited(_setFullscreen(!_fullscreen)),
-              onLongPressStart: inert ? null : (_) => _startBoost(),
+              onLongPressStart: inert
+                  ? null
+                  : (_) {
+                      if (!_severalPointers) _startBoost();
+                    },
               onLongPressEnd: (_) => _endBoost(),
               onLongPressCancel: _endBoost,
               child: child,

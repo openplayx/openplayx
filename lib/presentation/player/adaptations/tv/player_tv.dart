@@ -3,6 +3,13 @@ part of '../../player_page.dart';
 /// An arrow this soon after the controls left was still meant for them.
 const _tvLatePress = Duration(seconds: 1);
 
+/// How long OK is held before it plays faster.
+const _tvBoostAfter = Duration(milliseconds: 450);
+
+/// Longest boost with a remote that sends no repeats, in case its release got
+/// lost. Longer than for jumps: this is a way of watching.
+const _tvBoostLimit = Duration(seconds: 30);
+
 /// The tvOS engine reports the remote's Play/Pause button as a key and turns
 /// `MPRemoteCommandCenter` commands into the same keys, without telling them
 /// apart. Two of them this close are one press.
@@ -96,7 +103,7 @@ extension _TvPlayer on PlayerPageState {
       case KeyRepeatEvent():
         _tvHold.repeat(key);
       case KeyUpEvent():
-        _tvHold.release(key);
+        _tvHold.release(key, synthesized: event.synthesized);
     }
     return false;
   }
@@ -194,8 +201,8 @@ extension _TvPlayer on PlayerPageState {
 
   /// Keys on the bare video. A null [direction] is OK.
   ///
-  /// One press is one action, taken as the key goes down. Only left and right
-  /// go on while they are held.
+  /// One press is one action, taken as the key goes down, or for OK as it
+  /// goes up: see [_tvOk]. Only left and right repeat while they are held.
   KeyEventResult _handleTvViewingKey(
     KeyEvent event,
     TraversalDirection? direction,
@@ -215,9 +222,7 @@ extension _TvPlayer on PlayerPageState {
         (playing || status == PlaybackStatus.paused) &&
         !(sideways && (_tvJustHidden?.isActive ?? false))) {
       if (direction == null) {
-        _togglePlayback();
-        // Resuming leaves the picture alone until playback reports it.
-        if (playing) _tvShowControls(navigating: false);
+        _tvOk();
         return KeyEventResult.handled;
       }
       if (sideways &&
@@ -230,6 +235,48 @@ extension _TvPlayer on PlayerPageState {
     }
     _tvShowControls();
     return KeyEventResult.handled;
+  }
+
+  /// OK on the video, or on the play button of media that does not play.
+  ///
+  /// A short press toggles playback. Holding it over playing video plays
+  /// faster until the release; over paused media it does nothing. Telling them
+  /// apart takes the release, so where only a short press makes sense, or the
+  /// release cannot be relied on, OK acts as it goes down.
+  void _tvOk() {
+    final playing = _backend.value.status == PlaybackStatus.playing;
+    void toggle() {
+      if (!mounted ||
+          !widget.active ||
+          !_enabled ||
+          playing != (_backend.value.status == PlaybackStatus.playing)) {
+        return;
+      }
+      // Playing on means watching.
+      if (!playing) _tvNavigating = false;
+      _togglePlayback();
+      // Resuming leaves the picture alone until playback reports it.
+      playing ? _tvShowControls(navigating: false) : _scheduleHide();
+    }
+
+    if (!_prefs.tvDirectControl ||
+        !_prefs.holdToBoost ||
+        !_tools.speedWorks ||
+        !_tvHold.tellsReleases ||
+        playing && !_tools.canBoost) {
+      return toggle();
+    }
+    _tvHold.claim(
+      after: _tvBoostAfter,
+      lostAfter: _tvBoostLimit,
+      onShort: toggle,
+      onHold: () =>
+          playing &&
+          mounted &&
+          _tvMode() == TvInputMode.viewing &&
+          _startBoost(),
+      onEnd: _endBoost,
+    );
   }
 
   /// Jumps by [first] now and by [then] for as long as the key is held over
@@ -449,10 +496,9 @@ extension _TvPlayer on PlayerPageState {
                                     : AppIcons.play,
                                 _enabled
                                     ? () {
-                                        // Playing on means watching.
                                         if (value.status !=
                                             PlaybackStatus.playing) {
-                                          _tvNavigating = false;
+                                          return _tvOk();
                                         }
                                         _togglePlayback();
                                         _scheduleHide();

@@ -1,5 +1,9 @@
 part of '../../player_page.dart';
 
+/// A long press this close to the edge of the screen does not boost, also
+/// where the system reports no gesture area of its own (iOS).
+const _edgeGuard = 20.0;
+
 /// Mobile gesture bookkeeping (design §4.3). Lives outside the state class
 /// so the layout extension can update it.
 class _MobileGestures {
@@ -58,7 +62,6 @@ extension _MobilePlayer on PlayerPageState {
         // Runs before the recognizers, which end a cancelled drag like a
         // released one.
         _cancelSeek();
-        _endBoost();
         _scheduleHide();
       },
       child: Stack(
@@ -70,8 +73,11 @@ extension _MobilePlayer on PlayerPageState {
             onTap: _onVideoTap,
             onLongPressStart: _locked
                 ? null
-                : (_) {
+                : (details) {
                     _taps.interrupt();
+                    // Two resting fingers may still pinch.
+                    if (_g.maxPointers > 1) return;
+                    if (_atScreenEdge(details.globalPosition)) return;
                     _startBoost();
                   },
             onLongPressMoveUpdate: _locked
@@ -220,6 +226,16 @@ extension _MobilePlayer on PlayerPageState {
       }
     }
     _scheduleHide();
+  }
+
+  /// Where the system has its own gestures, or the hand holds the device.
+  bool _atScreenEdge(Offset at) {
+    final system = MediaQuery.systemGestureInsetsOf(context);
+    final size = MediaQuery.sizeOf(context);
+    return at.dx < math.max(_edgeGuard, system.left) ||
+        at.dy < math.max(_edgeGuard, system.top) ||
+        at.dx > size.width - math.max(_edgeGuard, system.right) ||
+        at.dy > size.height - math.max(_edgeGuard, system.bottom);
   }
 
   /// Whether a tap belongs to the fingers of a multi-finger gesture.

@@ -230,11 +230,12 @@ void main() {
       expect(formatSpeed(0.5), '0.5×');
     });
 
-    test('long-press boost: 2×, or +1× from 2× up, at most 8×', () {
+    test('long-press boost: 2×, or +1× from 2× up, at most 4×', () {
       expect(boostSpeed(1), 2);
       expect(boostSpeed(1.75), 2);
       expect(boostSpeed(2), 3);
-      expect(boostSpeed(7.5), 8);
+      expect(boostSpeed(3.5), maxSpeed);
+      expect(boostSpeed(7.5), maxSpeed);
     });
 
     test('A-B: set A, set B (ordered), loop back, clear', () {

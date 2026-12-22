@@ -343,8 +343,34 @@ class ControlledBackend extends FakeBackend {
     await super.stop();
   }
 
+  /// Speed commands sent, also those that fail or are still running.
+  final speedRequests = <double>[];
+
+  /// Time each speed command takes on the virtual clock.
+  Duration speedDelay = Duration.zero;
+
+  /// Error of a command for this speed, null when it works.
+  Object? Function(double speed)? speedError;
+
+  /// Speed commands that run now, and their maximum.
+  int speedsInFlight = 0, maxSpeedsInFlight = 0;
+
   @override
   Future<void> setSpeed(double speed) async {
+    speedRequests.add(speed);
+    if (++speedsInFlight > maxSpeedsInFlight) {
+      maxSpeedsInFlight = speedsInFlight;
+    }
+    try {
+      if (speedDelay > Duration.zero) {
+        final done = Completer<void>();
+        _after(speedDelay, done.complete);
+        await done.future;
+      }
+      if (speedError?.call(speed) case final error?) throw error;
+    } finally {
+      speedsInFlight--;
+    }
     await super.setSpeed(speed);
     _emit(speed: speed);
   }

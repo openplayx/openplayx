@@ -97,6 +97,8 @@ class PlayerAssistant {
       case 'set_speed':
         final speed = (args['speed'] as num).toDouble();
         if (!speeds.contains(speed)) throw StateError('unsupportedSpeed');
+        player.tools.endBoost();
+        await player.tools.speedCommands;
         await _backend.setSpeed(speed);
         player.tools.speedChanged(speed);
       case 'set_volume':
