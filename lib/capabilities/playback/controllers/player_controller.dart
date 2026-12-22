@@ -151,7 +151,9 @@ class PlayerController extends ChangeNotifier {
 
   /// As the source or the file lists them.
   List<MediaChapter> _rawChapters = const [];
-  bool _askedFile = false;
+
+  /// Until the new file is open the engine may still tell those of the old.
+  bool _askFile = false;
   ({List<MediaChapter> raw, Duration duration, ChapterList list})? _chapters;
 
   /// Chapters of the current media, checked against its duration.
@@ -168,19 +170,19 @@ class PlayerController extends ChangeNotifier {
 
   void _openChapters(List<MediaChapter> chapters) {
     _rawChapters = chapters;
-    _askedFile = false;
+    _askFile = false;
   }
 
   /// Asks the engine once per opened media, when the source knew none.
   void _readFileChapters(PlayerSnapshot snapshot) {
-    if (_askedFile ||
+    if (!_askFile ||
         _rawChapters.isNotEmpty ||
         snapshot.duration <= Duration.zero ||
         snapshot.status != PlaybackStatus.playing &&
             snapshot.status != PlaybackStatus.paused) {
       return;
     }
-    _askedFile = true;
+    _askFile = false;
     final epoch = _mediaEpoch, before = _rawChapters;
     unawaited(
       readFileChapters(backend).then((chapters) {
@@ -287,6 +289,10 @@ class PlayerController extends ChangeNotifier {
       });
     }
     await backend.open(uri);
+    if (!_disposed && epoch == _mediaEpoch) {
+      _askFile = true;
+      _readFileChapters(backend.value);
+    }
     if (!_disposed &&
         epoch == _mediaEpoch &&
         identical(startup, _analytics.startup)) {

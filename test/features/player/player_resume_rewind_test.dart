@@ -336,6 +336,28 @@ void main() {
       });
     }
 
+    for (final paused in [true, false]) {
+      testWidgets('leaving with a late seek keeps the position, '
+          '${paused ? 'paused' : 'playing'}', (tester) async {
+        final p = await _Player.open(tester, rewind: 0);
+        await p.play();
+        if (paused) await p.h.backend.pause();
+        await p.settle();
+        expect(p.h.tools.confirmedPosition, _s(120));
+        p.h.backend
+          ..seekBehavior = SeekBehavior.after(_s(.05))
+          ..stopTime = _s(.1);
+        unawaited(p.h.tools.seekAbsolute(_s(300)));
+        final stopped = p.h.page.stopPlayback();
+        await p.settle();
+        expect(await stopped, isTrue);
+        await p.settle();
+        expect(p.saved(), 120);
+        expect(p.reports, everyElement(_s(120)));
+        await p.end();
+      });
+    }
+
     testWidgets('a stop that fails goes on saving', (tester) async {
       final p = await _Player.open(tester);
       p.h.backend

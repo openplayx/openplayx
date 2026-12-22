@@ -1506,6 +1506,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Per-media state that must not leak into the next file.
   void _resetMediaState() {
+    // An episode still being asked for no longer blocks the next one.
+    _switching = null;
     _panel = PlayerPanel.none;
     _releaseFocus();
     _tvNavigating = false;

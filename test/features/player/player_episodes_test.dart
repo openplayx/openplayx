@@ -248,6 +248,32 @@ void main() {
     await s.end();
   });
 
+  testWidgets('a request left behind does not block the next title', (
+    tester,
+  ) async {
+    for (final stop in [false, true]) {
+      final s = await _Series.open(tester, AppInteraction.desktop);
+      await s.h.press(_n);
+      await tester.pump();
+      final late = s._replies.single;
+      if (stop) await s.h.page.stopPlayback();
+      await s.h.page.playSelection(s.selection(1));
+      await s.settle();
+      await s.h.press(_n);
+      await tester.pump();
+      expect(s.requests, hasLength(2));
+      // The old one ends without taking the new one with it.
+      late.complete(null);
+      await s.settle();
+      await s.h.press(_n);
+      await tester.pump();
+      expect(s.requests, hasLength(2));
+      await s.reply(2);
+      expect(s.opened, '/e2');
+      await s.end();
+    }
+  });
+
   testWidgets('a request given up leaves no message', (tester) async {
     final s = await _Series.open(tester, AppInteraction.desktop);
     await s.h.press(_n);

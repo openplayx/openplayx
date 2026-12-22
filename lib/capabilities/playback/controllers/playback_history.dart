@@ -85,6 +85,10 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// The media is being stopped, which cancels a resume under way.
   bool _leaving = false;
+
+  /// Position when leaving. The seek state is gone by then, so reports until
+  /// the engine has stopped cannot be told from outdated ones.
+  Duration? _leftAt;
   DateTime? _lastCheckpoint;
   DateTime? _lastCloudCheckpoint;
   PlaybackStatus? _lastCloudStatus;
@@ -124,12 +128,16 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// The media is about to stop. A resume that this cancels never got to the
   /// saved position, so what the player still reports must not replace it.
-  void leave() => _leaving = true;
+  void leave() {
+    _leftAt = _position;
+    _leaving = true;
+  }
 
   /// The stop failed: playback goes on and is saved again.
   void stay() {
     if (_leaving) _resuming = false;
     _leaving = false;
+    _leftAt = null;
   }
 
   /// A retry resumes the in-memory position ahead of saved history.
@@ -140,7 +148,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   void checkpoint({bool force = false, String? event}) {
     final value = backend.value;
-    var position = _position;
+    var position = _leftAt ?? _position;
     final resource = _session.resourceId, session = _session.sessionId;
     if (resource == null ||
         session == null ||
@@ -292,7 +300,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     _generation++;
     _session = const PlaybackSession();
     _resuming = _leaving = false;
-    _resume = _rewoundFrom = null;
+    _resume = _rewoundFrom = _leftAt = null;
     _rewind = Duration.zero;
     _retrying = false;
     _lastCheckpoint = null;
