@@ -459,7 +459,7 @@ abstract class _Harness {
   /// The app's shown position: a pending seek target, else the backend's.
   PlaybackToolsController get tools;
 
-  SourceSelection _nextMedia() {
+  SourceSelection nextSelection() {
     final id = ++_media;
     return SourceSelection(
       'media-$id',
@@ -549,7 +549,7 @@ class ControllerHarness extends _Harness {
 
   /// Switches to another media.
   Future<void> openNext() async {
-    final media = _nextMedia();
+    final media = nextSelection();
     controller.beginMedia(media.name);
     await controller.openSelection(media);
     await tester.pump();
@@ -633,7 +633,7 @@ class PlayerHarness extends _Harness {
 
   /// Switches to another media.
   Future<void> openNext() async {
-    await page.playSelection(_nextMedia());
+    await page.playSelection(nextSelection());
     await tester.pumpAndSettle();
   }
 
@@ -685,7 +685,7 @@ class PlayerHarness extends _Harness {
     return tester.tapAt(at, kind: PointerDeviceKind.mouse, buttons: button);
   }
 
-  /// One wheel or trackpad scroll event.
+  /// One wheel event, or one of a trackpad the system presents as a wheel.
   Future<void> scroll(Offset at, Offset delta) {
     _input('scroll');
     return tester.sendEventToBinding(
@@ -702,6 +702,17 @@ class PlayerHarness extends _Harness {
     final pointer = tester.nextPointer;
     final gesture = await tester.startGesture(at, kind: kind, buttons: buttons);
     return HarnessPointer._(this, gesture, pointer, kind, at, buttons);
+  }
+
+  /// Two fingers on a trackpad: the engines report them as a pan and zoom of
+  /// their own, never as [scroll].
+  Future<HarnessTrackpad> trackpad(Offset at) async {
+    _input('trackpad start');
+    final gesture = await tester.createGesture(
+      kind: PointerDeviceKind.trackpad,
+    );
+    await gesture.panZoomStart(at);
+    return HarnessTrackpad._(this, gesture, at);
   }
 
   Finder get seekBar => find.byKey(const Key('playback-progress'));
@@ -772,5 +783,25 @@ class HarnessPointer {
   Future<void> cancel() {
     _harness._input('pointer cancel');
     return _gesture.cancel();
+  }
+}
+
+/// Fingers on a trackpad, with every event logged. The cursor stays in place.
+class HarnessTrackpad {
+  HarnessTrackpad._(this._harness, this._gesture, this._at);
+  final PlayerHarness _harness;
+  final TestGesture _gesture;
+  final Offset _at;
+  Offset _pan = Offset.zero;
+
+  /// [scale] is the total one since the start.
+  Future<void> moveBy(Offset delta, {double scale = 1}) {
+    _harness._input('trackpad move');
+    return _gesture.panZoomUpdate(_at, pan: _pan += delta, scale: scale);
+  }
+
+  Future<void> up() {
+    _harness._input('trackpad end');
+    return _gesture.panZoomEnd();
   }
 }

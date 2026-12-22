@@ -276,21 +276,75 @@ class PlaybackToolsController extends ChangeNotifier {
 
   // ---- Volume and snapshot ---------------------------------------------------
 
-  /// Sets the volume (0–100); returns it once applied, null otherwise.
+  /// Longest time a volume report may lag behind its command.
+  static const _volumeReportLag = Duration(seconds: 1);
+
+  /// A command that takes longer does not hold back the next one.
+  static const _volumeTimeout = Duration(seconds: 5);
+
+  int? _volumeTarget;
+  int _volumeRequest = 0;
+  Future<bool>? _volumeCommands;
+  DateTime? _volumeSentAt, _volumeSetAt;
+
+  /// Volume to build relative steps on: the one asked for last until the
+  /// backend had time to report it, then the reported one.
+  int get volume {
+    final target = _volumeTarget, setAt = _volumeSetAt;
+    final reported = backend.value.volume;
+    if (target == null || _volumeCommands != null) return target ?? reported;
+    if (reported == target ||
+        setAt == null ||
+        now().difference(setAt).abs() >= _volumeReportLag) {
+      _volumeTarget = null;
+      return reported;
+    }
+    return target;
+  }
+
+  /// Sets the volume (0–100); returns it once applied, null when it failed
+  /// or a newer one took its place. One command runs at a time and only the
+  /// newest volume follows it.
   Future<int?> setVolume(int volume) async {
     volume = volume.clamp(0, 100);
     onIntent?.call(PlaybackIntentKind.volume);
-    return await attempt(() => backend.setVolume(volume)) ? volume : null;
+    _volumeTarget = volume;
+    final request = ++_volumeRequest;
+    final sentAt = _volumeSentAt;
+    final stuck =
+        sentAt != null && now().difference(sentAt).abs() >= _volumeTimeout;
+    var commands = _volumeCommands;
+    if (commands == null || stuck) {
+      commands = _volumeCommands = _sendVolume();
+    }
+    final applied = await commands;
+    return applied && request == _volumeRequest ? volume : null;
+  }
+
+  Future<bool> _sendVolume() async {
+    while (true) {
+      final request = _volumeRequest, volume = _volumeTarget!;
+      final sentAt = _volumeSentAt = now();
+      final applied = await attempt(() => backend.setVolume(volume));
+      // Given up on; a later command took over.
+      if (!identical(sentAt, _volumeSentAt)) return false;
+      if (request != _volumeRequest && !_disposed) continue;
+      _volumeCommands = null;
+      _volumeSentAt = null;
+      _volumeSetAt = now();
+      if (!applied) _volumeTarget = null;
+      return applied;
+    }
   }
 
   /// Mutes, or restores the volume before muting; returns the new volume
   /// once applied, null otherwise.
-  Future<int?> toggleMute() async {
-    onIntent?.call(PlaybackIntentKind.volume);
-    final volume = backend.value.volume;
+  Future<int?> toggleMute() {
+    final volume = _volumeCommands == null
+        ? backend.value.volume
+        : _volumeTarget!;
     if (volume > 0) _volumeBeforeMute = volume.clamp(1, 100);
-    final next = volume == 0 ? _volumeBeforeMute : 0;
-    return await attempt(() => backend.setVolume(next)) ? next : null;
+    return setVolume(volume == 0 ? _volumeBeforeMute : 0);
   }
 
   /// Saves the current frame as a PNG named after [title] and returns the

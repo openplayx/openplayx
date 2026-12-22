@@ -37,6 +37,7 @@ import 'state/tv_input_mode.dart';
 import 'state/video_frame.dart';
 import 'input/player_keymap.dart';
 import 'input/remote_hold.dart';
+import 'input/scroll_region.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';

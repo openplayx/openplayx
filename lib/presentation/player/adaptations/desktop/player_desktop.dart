@@ -128,8 +128,32 @@ extension _DesktopPlayer on PlayerPageState {
     },
   );
 
-  /// Video with mouse handling: click pauses, double click toggles full
-  /// screen, wheel changes volume or seeks, right click opens the menu.
+  /// Scrolling over [child]. It rests while something else has the player:
+  /// the lock, an error, an open menu or a dragged timeline.
+  Widget _scrollRegion({
+    required void Function(Axis axis, int steps) onStep,
+    required Widget child,
+    bool shiftSeeks = false,
+    bool horizontal = false,
+  }) => PlayerScrollRegion(
+    onStep: onStep,
+    allowed: () =>
+        _enabled &&
+        !_hasPlaybackError &&
+        !_contextMenu.isOpen &&
+        _seek.current == null,
+    scope: () => _player.mediaEpoch,
+    now: widget.now,
+    shiftSeeks: shiftSeeks,
+    horizontal: horizontal,
+    child: child,
+  );
+
+  void _scrollSeek(int steps) => _jump(_prefs.extraShortJump * steps);
+
+  void _scrollVolume(int steps) =>
+      unawaited(_setVolume(_tools.volume + _prefs.volumeStep * steps));
+
   Future<void> _showWindowsPlayerMenu(Offset globalPosition) async {
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
@@ -177,66 +201,57 @@ extension _DesktopPlayer on PlayerPageState {
     }
   }
 
+  /// Video with mouse handling: click pauses, double click toggles full
+  /// screen, wheel changes volume or seeks, right click opens the menu.
   Widget _desktopVideoArea() {
-    final video = Listener(
-      // Track queries can stall VLCKit while it starts or pauses, so they
-      // run only on demand: when the menu that lists them opens.
-      onPointerDown: (event) {
-        if (event.buttons == kSecondaryButton && _enabled) {
-          unawaited(_loadTracks());
-        }
-      },
-      onPointerSignal: (event) {
-        if (event is! PointerScrollEvent || !_enabled) return;
-        final dy = event.scrollDelta.dy;
-        final dx = event.scrollDelta.dx;
-        final shift = HardwareKeyboard.instance.isShiftPressed;
-        if (dx.abs() > dy.abs() || shift) {
-          final delta = dx.abs() > dy.abs() ? dx : dy;
-          _jump(delta > 0 ? _prefs.extraShortJump : -_prefs.extraShortJump);
-        } else if (dy != 0) {
-          unawaited(
-            _setVolume(
-              _backend.value.volume +
-                  (dy < 0 ? _prefs.volumeStep : -_prefs.volumeStep),
-            ),
-          );
-        }
-      },
-      child: ListenableBuilder(
-        listenable: _contextMenu,
-        builder: (context, child) {
-          // A click outside the open menu only closes it, as the barrier of
-          // the Windows menu and of the panels does.
-          final inert = _locked || _contextMenu.isOpen;
-          return GestureDetector(
-            key: const Key('video-gestures'),
-            behavior: HitTestBehavior.opaque,
-            onSecondaryTapUp: _isWindows
-                ? (details) =>
-                      unawaited(_showWindowsPlayerMenu(details.globalPosition))
-                : null,
-            onTap: inert
-                ? null
-                : () {
-                    if (_panel != PlayerPanel.none) {
-                      _closePanel();
-                    } else if (_prefs.clickToPause && _enabled) {
-                      _togglePlayback();
-                    } else {
-                      _toggleControls();
-                    }
-                  },
-            onDoubleTap: inert || _mobileDisplay || !_window.isSupported
-                ? null
-                : () => unawaited(_setFullscreen(!_fullscreen)),
-            onLongPressStart: inert ? null : (_) => _startBoost(),
-            onLongPressEnd: (_) => _endBoost(),
-            onLongPressCancel: _endBoost,
-            child: child,
-          );
+    final video = _scrollRegion(
+      shiftSeeks: true,
+      onStep: (axis, steps) =>
+          axis == Axis.horizontal ? _scrollSeek(steps) : _scrollVolume(-steps),
+      child: Listener(
+        // Track queries can stall VLCKit while it starts or pauses, so they
+        // run only on demand: when the menu that lists them opens.
+        onPointerDown: (event) {
+          if (event.buttons == kSecondaryButton && _enabled) {
+            unawaited(_loadTracks());
+          }
         },
-        child: _videoLayer(),
+        child: ListenableBuilder(
+          listenable: _contextMenu,
+          builder: (context, child) {
+            // A click outside the open menu only closes it, as the barrier of
+            // the Windows menu and of the panels does.
+            final inert = _locked || _contextMenu.isOpen;
+            return GestureDetector(
+              key: const Key('video-gestures'),
+              behavior: HitTestBehavior.opaque,
+              onSecondaryTapUp: _isWindows
+                  ? (details) => unawaited(
+                      _showWindowsPlayerMenu(details.globalPosition),
+                    )
+                  : null,
+              onTap: inert
+                  ? null
+                  : () {
+                      if (_panel != PlayerPanel.none) {
+                        _closePanel();
+                      } else if (_prefs.clickToPause && _enabled) {
+                        _togglePlayback();
+                      } else {
+                        _toggleControls();
+                      }
+                    },
+              onDoubleTap: inert || _mobileDisplay || !_window.isSupported
+                  ? null
+                  : () => unawaited(_setFullscreen(!_fullscreen)),
+              onLongPressStart: inert ? null : (_) => _startBoost(),
+              onLongPressEnd: (_) => _endBoost(),
+              onLongPressCancel: _endBoost,
+              child: child,
+            );
+          },
+          child: _videoLayer(),
+        ),
       ),
     );
     if (_isWindows) return video;
@@ -466,11 +481,16 @@ extension _DesktopPlayer on PlayerPageState {
             },
           ),
           const SizedBox(height: 12),
-          PlayerControlSurface(
-            // The seek bar shows the hovered time above the pill.
-            clipChild: false,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: _timelineRow(value),
+          // Everything scrolled here seeks, like Shift and the wheel do.
+          _scrollRegion(
+            horizontal: true,
+            onStep: (_, steps) => _scrollSeek(steps),
+            child: PlayerControlSurface(
+              // The seek bar shows the hovered time above the pill.
+              clipChild: false,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: _timelineRow(value),
+            ),
           ),
         ],
       ),
@@ -478,53 +498,57 @@ extension _DesktopPlayer on PlayerPageState {
   }
 
   /// Volume icon (click mutes) whose slider expands on hover (design D12).
-  Widget _desktopVolume(PlayerSnapshot value) => _HoverExpand(
-    enabled: _enabled,
-    builder: (expanded, hold) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PlayerIconButton(
-          tooltip: l.playerVolume,
-          icon: value.volume == 0 ? AppIcons.muted : AppIcons.volume,
-          onPressed: _enabled ? _toggleMute : null,
-        ),
-        AnimatedSize(
-          duration: AppMotion.duration(context, AppMotion.feedback),
-          child: expanded
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: ShadSlider(
-                        key: const Key('playback-volume'),
-                        initialValue: value.volume.clamp(0, 100).toDouble(),
-                        max: 100,
-                        onChangeStart: (_) => hold(true),
-                        onChangeEnd: (_) => hold(false),
-                        onChanged: (v) => unawaited(
-                          _adjust(() => _backend.setVolume(v.round())),
+  /// Scrolling up or right over it is louder and never seeks.
+  Widget _desktopVolume(PlayerSnapshot value) => _scrollRegion(
+    onStep: (axis, steps) =>
+        _scrollVolume(axis == Axis.horizontal ? steps : -steps),
+    child: _HoverExpand(
+      enabled: _enabled,
+      builder: (expanded, hold) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PlayerIconButton(
+            tooltip: l.playerVolume,
+            icon: value.volume == 0 ? AppIcons.muted : AppIcons.volume,
+            onPressed: _enabled ? _toggleMute : null,
+          ),
+          AnimatedSize(
+            duration: AppMotion.duration(context, AppMotion.feedback),
+            child: expanded
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 96,
+                        child: ShadSlider(
+                          key: const Key('playback-volume'),
+                          initialValue: value.volume.clamp(0, 100).toDouble(),
+                          max: 100,
+                          onChangeStart: (_) => hold(true),
+                          onChangeEnd: (_) => hold(false),
+                          onChanged: (v) =>
+                              unawaited(_tools.setVolume(v.round())),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '${value.volume}%',
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          color: PlayerStyle.fg,
-                          fontSize: 12,
-                          fontFeatures: PlayerStyle.tabular,
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${value.volume}%',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            color: PlayerStyle.fg,
+                            fontSize: 12,
+                            fontFeatures: PlayerStyle.tabular,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                )
-              : const SizedBox.shrink(),
-        ),
-      ],
+                      const SizedBox(width: 6),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
     ),
   );
 
