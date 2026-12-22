@@ -1,6 +1,7 @@
 import 'package:openplayx_playback/playback.dart';
 
 import '../controllers/player_controller.dart';
+import '../models/seek_status.dart';
 import '../models/subtitle_state.dart';
 
 /// The player as the AI assistant sees it: a JSON snapshot of the state and
@@ -89,7 +90,10 @@ class PlayerAssistant {
             position > _backend.value.duration.inMilliseconds) {
           throw StateError('invalidPosition');
         }
-        await _backend.seek(Duration(milliseconds: position));
+        await player.tools.seekAbsolute(Duration(milliseconds: position));
+        if (player.tools.seekStatus.phase == SeekPhase.failed) {
+          throw StateError('seekFailed');
+        }
       case 'set_speed':
         final speed = (args['speed'] as num).toDouble();
         if (!speeds.contains(speed)) throw StateError('unsupportedSpeed');

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
-import 'package:openplayx/capabilities/playback/models/player_state.dart';
+import 'package:openplayx/capabilities/playback/models/seek_status.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
 
@@ -40,7 +40,7 @@ void main() {
       });
     }
 
-    testWidgets('the pending target expires on the virtual clock', (
+    testWidgets('an unconfirmed target times out on the virtual clock', (
       tester,
     ) async {
       final h = await ControllerHarness.open(
@@ -49,15 +49,17 @@ void main() {
         seekBehavior: const SeekBehavior.silent(),
       );
       unawaited(h.tools.seekAbsolute(_s130));
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(h.tools.seekTimeout - const Duration(milliseconds: 1));
       expect(h.tools.position, _s130);
+      expect(h.tools.seekStatus.phase, SeekPhase.confirming);
       await tester.pump(const Duration(milliseconds: 1));
       expect(h.tools.position, _s120);
+      expect(h.tools.seekStatus, const SeekStatus(SeekPhase.timedOut, _s130));
       expect(h.log.of(InteractionEvent.seekAccepted), hasLength(1));
       expect(h.log.of(InteractionEvent.seekConfirmed), isEmpty);
     });
 
-    testWidgets('a failing seek reaches the error handling, later ones work', (
+    testWidgets('a failing seek keeps the player usable, later ones work', (
       tester,
     ) async {
       final h = await ControllerHarness.open(tester, position: _s120);
@@ -69,9 +71,11 @@ void main() {
       );
       unawaited(h.tools.seekAbsolute(_s130));
       await tester.pump(const Duration(milliseconds: 499));
-      expect(h.controller.state.error, isNull);
+      expect(h.tools.seekStatus.phase, SeekPhase.submitting);
       await tester.pump(const Duration(milliseconds: 1));
-      expect(h.controller.state.error, PlayerError.network);
+      expect(h.tools.seekStatus, const SeekStatus(SeekPhase.failed, _s130));
+      expect(h.controller.state.error, isNull);
+      expect(h.controller.canControlMedia, isTrue);
       expect(h.backend.value.position, _s120);
 
       unawaited(h.tools.seekAbsolute(_s140));
@@ -95,8 +99,9 @@ void main() {
           accept: Duration(milliseconds: 500),
         ),
       ]);
-      unawaited(h.tools.seekAbsolute(_s130));
-      unawaited(h.tools.seekAbsolute(_s140));
+      // Straight to the backend: the app itself never overlaps two seeks.
+      unawaited(h.backend.seek(_s130));
+      unawaited(h.backend.seek(_s140));
       expect(h.backend.inFlight, 2);
       await tester.pump(const Duration(milliseconds: 1500));
       expect(

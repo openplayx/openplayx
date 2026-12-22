@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/playback_intent.dart';
 import '../models/playback_tools_state.dart';
+import '../models/seek_status.dart';
 import 'player_attempt.dart';
+import 'seek_dispatcher.dart';
 
 /// Speed and long-press boost, seeking, A-B loop, sleep timer,
 /// repeat, volume and snapshots.
@@ -20,6 +22,8 @@ class PlaybackToolsController extends ChangeNotifier {
     required this.resumeAt,
     required this.onSleepFinished,
     this.onIntent,
+    this.onSeekFailed,
+    this.seekTimeout = const Duration(seconds: 10),
     this.now = DateTime.now,
   });
 
@@ -38,6 +42,13 @@ class PlaybackToolsController extends ChangeNotifier {
 
   /// Observes interactions (tests, diagnostics); null costs nothing.
   final void Function(PlaybackIntentKind kind, {Duration? target})? onIntent;
+
+  /// The latest seek failed, or timed out when `error` is null. Playback
+  /// itself goes on.
+  final void Function(Object? error, StackTrace? stack)? onSeekFailed;
+
+  /// Longest wait for a seek command, and again for its position.
+  final Duration seekTimeout;
 
   /// Wall clock of the seek and sleep deadlines; tests pass a virtual one.
   final DateTime Function() now;
@@ -116,98 +127,97 @@ class PlaybackToolsController extends ChangeNotifier {
 
   // ---- Seeking -------------------------------------------------------------
 
-  /// Target of the last seek until the player reports it. Native position
-  /// events lag a seek, so repeated jumps and the seek bar build on this
-  /// instead of the stale position.
-  Duration? _pendingSeek;
-  DateTime? _pendingSeekAt;
+  late final _seeks = SeekDispatcher(
+    backend: backend,
+    now: now,
+    timeout: seekTimeout,
+    onChanged: () {
+      if (!_disposed) notifyListeners();
+    },
+    onFailed: (error, stack) => onSeekFailed?.call(error, stack),
+    resumeAt: resumeAt,
+    restart: () => command(backend.play),
+  );
 
-  /// Start position and every target of the current chain of quick seeks;
-  /// reports near any of them belong to the chain.
-  final _pendingSeekChain = <Duration>[];
+  /// The latest submitted target: waiting, failed or timed out.
+  SeekStatus get seekStatus => _seeks.status;
 
-  /// Position to show and to build relative seeks on.
-  Duration get position {
-    final pending = _pendingSeek;
-    if (pending != null && !_pendingSeekExpired) return pending;
-    return backend.value.position;
-  }
+  /// Position the current media last reported; never a target.
+  Duration get confirmedPosition => _seeks.confirmed;
 
-  /// A pending target expires after 2 s of playback without confirmation;
-  /// while paused VLCKit reports no new time, so it stays until playback.
-  bool get _pendingSeekExpired =>
-      _pendingSeekAt == null ||
-      (backend.value.status != PlaybackStatus.paused &&
-          now().difference(_pendingSeekAt!) > const Duration(seconds: 2));
+  /// Position to show and to build relative seeks on: the submitted target
+  /// while it is waiting, else the confirmed position.
+  Duration get position => _seeks.position;
 
   /// Absolute seek through the shared path (keys, bar, gestures, menus).
+  /// Completes with the command, or once a newer target replaces it; a
+  /// failure is reported by [seekStatus], not thrown.
   Future<void> seekAbsolute(Duration target) async {
-    final max = backend.value.duration;
-    if (target.isNegative) target = Duration.zero;
-    if (max > Duration.zero && target > max) target = max;
-    onIntent?.call(PlaybackIntentKind.seek, target: target);
-    if (backend.value.status == PlaybackStatus.ended) {
-      // VLC ignores seeks after the end: restart, then continue from the
-      // target once the media plays again (same path as resuming history).
-      resumeAt(target);
-      _pendingSeek = target;
-      _pendingSeekChain
-        ..clear()
-        ..add(backend.value.position)
-        ..add(target);
-      _pendingSeekAt = now();
-      await command(backend.play);
+    final value = backend.value;
+    if (!value.canSeek &&
+        value.status != PlaybackStatus.ended &&
+        !_seeks.status.waiting) {
       return;
     }
-    if (_pendingSeek == null) {
-      _pendingSeekChain
-        ..clear()
-        ..add(backend.value.position);
-    }
-    _pendingSeekChain.add(target);
-    _pendingSeek = target;
-    _pendingSeekAt = now();
-    return command(() => backend.seek(target));
+    if (target.isNegative) target = Duration.zero;
+    final max = value.duration;
+    if (max > Duration.zero && target > max) target = max;
+    onIntent?.call(PlaybackIntentKind.seek, target: target);
+    return _seeks.request(target);
   }
 
-  /// Play/pause toggled: a seek made while paused is confirmed only once
-  /// playback resumes.
-  void playToggled() {
-    onIntent?.call(PlaybackIntentKind.playToggle);
-    if (_pendingSeek != null) _pendingSeekAt = now();
+  /// Submits the target that failed or timed out again.
+  Future<void> retrySeek() async {
+    final status = _seeks.status;
+    if (status.canRetry) await seekAbsolute(status.target!);
   }
 
-  /// Follows a playback change: settles the pending seek and runs the A-B
-  /// loop.
+  /// Seeks to the resume position of the media; completes once it is
+  /// reached (true) or given up.
+  Future<bool> seekToResume(Duration target) => _seeks.resume(target);
+
+  /// Play/pause toggled by the user.
+  void playToggled() => onIntent?.call(PlaybackIntentKind.playToggle);
+
+  /// Follows the position before anything else uses it.
+  void trackPosition(PlayerSnapshot snapshot) => _seeks.observe(snapshot);
+
+  /// Runs the A-B loop after a playback change.
   void onPlayback(PlayerSnapshot snapshot) {
-    final pending = _pendingSeek;
-    if (pending != null &&
-        // Reached the target, moved somewhere else (another seek path), or
-        // the player never confirmed it.
-        ((snapshot.position - pending).abs() < const Duration(seconds: 1) ||
-            !_pendingSeekChain.any(
-              (point) =>
-                  (snapshot.position - point).abs() <
-                  const Duration(milliseconds: 1500),
-            ) ||
-            _pendingSeekExpired)) {
-      _pendingSeek = null;
-    }
     // While a loop jump is in flight the stale position must not re-trigger.
-    final jump = _pendingSeek == null
-        ? _state.ab.jumpFor(snapshot.position)
-        : null;
-    if (jump != null && snapshot.status == PlaybackStatus.playing) {
-      unawaited(seekAbsolute(jump));
+    if (snapshot.status != PlaybackStatus.playing ||
+        _seeks.status.waiting ||
+        _seeks.holding) {
+      return;
     }
+    final jump = _state.ab.jumpFor(_seeks.confirmed);
+    if (jump == null) return;
+    final failedAt = _seeks.failedAt;
+    if (_seeks.status.canRetry &&
+        failedAt != null &&
+        now().difference(failedAt) < _loopRetryDelay) {
+      return;
+    }
+    unawaited(seekAbsolute(jump));
   }
+
+  /// Pause between attempts of a loop jump that does not work.
+  static const _loopRetryDelay = Duration(seconds: 5);
+
+  /// Forgets the submitted targets; the media stops.
+  void clearSeek() => _seeks.clear();
 
   /// Pauses and returns to the start; false when the media cannot seek
   /// (then it is only paused).
   Future<bool> stopToStart({required bool seekable}) async {
     await command(backend.pause);
     if (!seekable) return false;
-    await command(() => backend.seek(Duration.zero));
+    if (backend.value.status == PlaybackStatus.ended) {
+      // Must not restart playback.
+      await command(() => backend.seek(Duration.zero));
+    } else {
+      await _seeks.request(Duration.zero);
+    }
     return true;
   }
 
@@ -313,13 +323,14 @@ class PlaybackToolsController extends ChangeNotifier {
   /// Forgets the previous media's seek and loop; speed, sleep
   /// timer and repeat carry over.
   void reset() {
-    _pendingSeek = null;
+    _seeks.clear();
     _set(_state.copyWith(ab: const AbLoop()));
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _seeks.clear();
     _sleepTimer?.cancel();
     super.dispose();
   }

@@ -21,6 +21,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
     required this.onTitle,
     required this.onTracked,
     this.currentStream,
+    this.seek,
+    this.position,
     LibraryService? library,
   }) : _library = library,
        _ownsLibrary = library == null;
@@ -40,6 +42,14 @@ class PlaybackHistory implements SubtitleChoiceStore {
   /// The stream now playing, which may report progress to its source.
   final PlayableStream? Function()? currentStream;
 
+  /// Seeks to the resume position; completes once it is reached (true) or
+  /// given up. Defaults to the backend's seek.
+  final Future<bool> Function(Duration target)? seek;
+
+  /// Position to save; defaults to the one last reported.
+  final Duration Function()? position;
+  Duration get _position => position?.call() ?? backend.value.position;
+
   LibraryService? _library;
   final bool _ownsLibrary;
   Future<LibraryService>? _openingLibrary;
@@ -50,6 +60,9 @@ class PlaybackHistory implements SubtitleChoiceStore {
   Duration? _resume;
   bool _retrying = false;
   bool _resuming = false;
+
+  /// The resume position is being sought; the player still reports the start.
+  bool get resuming => _resuming;
   DateTime? _lastCheckpoint;
   DateTime? _lastCloudCheckpoint;
   PlaybackStatus? _lastCloudStatus;
@@ -87,7 +100,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
   }
 
   void checkpoint({bool force = false, String? event}) {
-    final value = backend.value;
+    final value = backend.value, position = _position;
     final resource = _session.resourceId, session = _session.sessionId;
     if (resource == null ||
         session == null ||
@@ -116,8 +129,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
               ? 'pause'
               : null);
       final previous = _lastPosition;
-      if (previous != null &&
-          (value.position - previous).abs().inSeconds > 20) {
+      if (previous != null && (position - previous).abs().inSeconds > 20) {
         _library?.space.sample(
           resource,
           session,
@@ -126,7 +138,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
           event: 'seek_before',
         );
       }
-      _lastPosition = value.position;
+      _lastPosition = position;
       final changedStatus = value.status != _lastCloudStatus;
       if (event != null ||
           (cloudEvent != null && changedStatus) ||
@@ -135,7 +147,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
         _library?.space.sample(
           resource,
           session,
-          value.position.inMilliseconds,
+          position.inMilliseconds,
           value.duration.inMilliseconds,
           event: changedStatus || event != null ? cloudEvent : null,
           completed: value.status == PlaybackStatus.ended,
@@ -144,7 +156,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
         _lastCloudStatus = value.status;
         unawaited(
           currentStream?.call()?.report(
-                value.position,
+                position,
                 value.duration,
                 paused: value.status == PlaybackStatus.paused,
                 completed: value.status == PlaybackStatus.ended,
@@ -162,7 +174,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
           .saveProgressAsync(
             resource,
             session,
-            value.position,
+            position,
             value.duration,
             completed: value.status == PlaybackStatus.ended,
           )
@@ -327,16 +339,16 @@ class PlaybackHistory implements SubtitleChoiceStore {
       _resuming = true;
       // Only this exact resource's timeline is eligible for continuation.
       final generation = _generation;
+      final start = target < snapshot.duration ? target : Duration.zero;
       unawaited(
-        attempt(
-          () =>
-              backend.seek(target < snapshot.duration ? target : Duration.zero),
-        ).whenComplete(() {
-          if (generation == _generation) {
-            _resuming = false;
-            checkpoint(force: true);
-          }
-        }),
+        (seek?.call(start) ?? attempt(() => backend.seek(start))).whenComplete(
+          () {
+            if (generation == _generation) {
+              _resuming = false;
+              checkpoint(force: true);
+            }
+          },
+        ),
       );
       return true;
     }

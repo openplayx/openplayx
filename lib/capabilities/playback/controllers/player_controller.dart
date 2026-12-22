@@ -63,6 +63,8 @@ class PlayerController extends ChangeNotifier {
       onSaveFailed: onSaveFailed,
       onTitle: onTitle,
       currentStream: () => _stream,
+      seek: (target) => tools.seekToResume(target),
+      position: () => tools.confirmedPosition,
       onTracked: () {
         onPlayback();
         unawaited(subtitles.reloadSaved());
@@ -77,6 +79,7 @@ class PlayerController extends ChangeNotifier {
       canControl: canControl,
       resumeAt: history.resumeAt,
       onSleepFinished: onSleepFinished,
+      onSeekFailed: _reportSeekFailure,
       now: now,
       onIntent: onIntent == null
           ? null
@@ -466,6 +469,24 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// A failed seek leaves playback running: it is only recorded. Its error
+  /// text can hold a URL and is not logged.
+  void _reportSeekFailure(Object? error, StackTrace? stack) {
+    _recordLifecycle(
+      'seek_failed',
+      data: {'reason': error == null ? 'timeout' : '${error.runtimeType}'},
+    );
+    if (error == null) return;
+    unawaited(
+      reportDiagnostic(
+        error,
+        DiagnosticRole.player,
+        stack ?? StackTrace.empty,
+        playbackId: _analytics.startup?.id,
+      ),
+    );
+  }
+
   void setBusy(bool busy) => _set(_state.copyWith(busy: busy));
   void setClosing(bool closing) => _set(_state.copyWith(closing: closing));
 
@@ -632,6 +653,7 @@ class PlayerController extends ChangeNotifier {
     _recordLifecycle('stop_started');
     _mediaEpoch++;
     history.checkpoint(force: true);
+    tools.clearSeek();
     _presentationTimer?.cancel();
     _analytics.finish();
     await backend.stop();
@@ -662,6 +684,7 @@ class PlayerController extends ChangeNotifier {
   void onPlayback() {
     _syncScreenAwake();
     final snapshot = backend.value;
+    tools.trackPosition(snapshot);
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
         stream?.canRetry == true &&
@@ -686,10 +709,11 @@ class PlayerController extends ChangeNotifier {
     // and background/boost handling must still see this snapshot.
     final resuming = history.onPlayback(snapshot);
     if (!resuming) {
-      if (snapshot.canSeek &&
+      if (!history.resuming &&
+          snapshot.canSeek &&
           (snapshot.status == PlaybackStatus.playing ||
               snapshot.status == PlaybackStatus.paused)) {
-        _lastPlayablePosition = snapshot.position;
+        _lastPlayablePosition = tools.confirmedPosition;
       }
       tools.onPlayback(snapshot);
     }
