@@ -275,21 +275,22 @@ class SourceHttp {
     PluginException stopped() =>
         PluginException('cancelled', appStrings.errConnectionClosed);
     var stop = false;
-    HttpClientRequest? request;
+    void Function()? abortRequest;
     // A request without an answer yet is aborted; the answer itself ends with
     // its subscription, see below.
     final cancel = cancelled.then<Uint8List>((_) {
       stop = true;
-      request?.abort();
+      abortRequest?.call();
       throw stopped();
     });
     Future<Uint8List> load() async {
       final connection = await _connect(preview: true);
       try {
         if (stop) throw stopped();
-        final opened = request = await connection.client.getUrl(
+        final opened = await connection.client.getUrl(
           uri(path, query, connection.address),
         );
+        abortRequest = opened.abort;
         if (stop) {
           opened.abort();
           throw stopped();

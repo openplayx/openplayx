@@ -131,7 +131,18 @@ void main() {
   test('a field with a wrong value falls back alone', () {
     final good = jsonDecode(changed.encode()) as Map<String, dynamic>;
     for (final key in good.keys.where((key) => key != 'version')) {
-      for (final bad in [null, 'x', -5, 0.5, 7, 1e300, {}, [], '5', '10']) {
+      for (final bad in [
+        null,
+        'x',
+        -5,
+        0.5,
+        7,
+        1e300,
+        <String, Object?>{},
+        <Object?>[],
+        '5',
+        '10',
+      ]) {
         final prefs = PlayerPrefs.decode(jsonEncode({...good, key: bad}));
         final reason = '$key: $bad';
         final expected = _all(

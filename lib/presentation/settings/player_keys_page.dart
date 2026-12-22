@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
@@ -94,7 +96,7 @@ class _PlayerKeysPageState extends State<PlayerKeysPage> {
       character: event.character,
     );
     if (keymap != null) {
-      settings.setPlayerKeymap(keymap);
+      unawaited(settings.setPlayerKeymap(keymap));
       _finish();
       return KeyEventResult.handled;
     }
