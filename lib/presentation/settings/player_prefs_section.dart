@@ -8,6 +8,7 @@ import '../shared/adaptive/app_experience.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'app_theme_controller.dart';
+import 'player_keys_page.dart';
 
 /// How the player reacts to input on this device: only what its kind of input
 /// can use.
@@ -162,6 +163,17 @@ class PlayerPrefsSection extends StatelessWidget {
               prefs.clickToPause,
               (value) => prefs.copyWith(clickToPause: value),
               description: l.plPrefClickPauseHint,
+            ),
+            SettingsRow(
+              key: key('shortcuts'),
+              title: l.plShortcuts,
+              chevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'AppPage'),
+                  builder: (_) => const PlayerKeysPage(),
+                ),
+              ),
             ),
           ],
           AppInteraction.tv => [

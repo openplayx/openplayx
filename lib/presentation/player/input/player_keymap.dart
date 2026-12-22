@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../state/player_action.dart';
 
 bool get isApplePlatform =>
@@ -44,9 +47,24 @@ class PlayerKeyBinding {
   ].join();
 }
 
-/// Every player shortcut. Menus and the shortcut help show the first key of
-/// an action, so the usual one comes first.
-const playerKeyBindings = <PlayerKeyBinding>[
+/// Every built-in player shortcut. Menus and the shortcut help show the first
+/// key of an action, so the usual one comes first.
+final playerKeyBindings = <PlayerKeyBinding>[
+  ..._keyboardBindings,
+  for (final (tenth, action) in percentActions.indexed) ...[
+    PlayerKeyBinding(
+      action,
+      LogicalKeyboardKey(LogicalKeyboardKey.digit0.keyId + tenth),
+    ),
+    PlayerKeyBinding(
+      action,
+      LogicalKeyboardKey(LogicalKeyboardKey.numpad0.keyId + tenth),
+    ),
+  ],
+  ..._remoteBindings,
+];
+
+const _keyboardBindings = <PlayerKeyBinding>[
   PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.space),
   PlayerKeyBinding(PlayerAction.stop, LogicalKeyboardKey.keyS),
   PlayerKeyBinding(PlayerAction.toggleFullscreen, LogicalKeyboardKey.keyF),
@@ -186,7 +204,10 @@ const playerKeyBindings = <PlayerKeyBinding>[
   PlayerKeyBinding(PlayerAction.toggleControls, LogicalKeyboardKey.keyI),
   PlayerKeyBinding(PlayerAction.snapshot, LogicalKeyboardKey.keyS, shift: true),
   PlayerKeyBinding(PlayerAction.cycleRepeat, LogicalKeyboardKey.keyL),
-  // TV remote and media keys (D-pad arrows are the arrow keys above).
+];
+
+/// TV remote and media keys (D-pad arrows are the arrow keys above).
+const _remoteBindings = <PlayerKeyBinding>[
   PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.select),
   PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.mediaPlayPause),
   PlayerKeyBinding(PlayerAction.stop, LogicalKeyboardKey.mediaStop),
@@ -212,29 +233,180 @@ const playerKeyBindings = <PlayerKeyBinding>[
   PlayerKeyBinding(PlayerAction.toggleControls, LogicalKeyboardKey.contextMenu),
 ];
 
-/// Maps one key press to a player command, or null when the key is not a
-/// player shortcut. [primary] is Control (Windows/Linux) or Command (Apple);
-/// the other of the two is never part of a player shortcut.
+/// Commands whose keys stay: the arrows also move in lists and on the
+/// timeline, the digits belong together, and the question mark is found by
+/// what it types.
+bool canChangeKey(PlayerAction action) =>
+    !percentActions.contains(action) &&
+    switch (action) {
+      PlayerAction.jumpBackExtraShort ||
+      PlayerAction.jumpForwardExtraShort ||
+      PlayerAction.jumpBackShort ||
+      PlayerAction.jumpForwardShort ||
+      PlayerAction.jumpBackMedium ||
+      PlayerAction.jumpForwardMedium ||
+      PlayerAction.jumpBackLong ||
+      PlayerAction.jumpForwardLong ||
+      PlayerAction.volumeUp ||
+      PlayerAction.volumeDown ||
+      PlayerAction.shortcutHelp => false,
+      _ => true,
+    };
+
+/// The built-in keys with those that the viewer changed.
 ///
-/// [character] is what the key types. The question mark has its own place on
-/// every layout (Shift with "/", "ß", ","…), so it also opens the help by it.
-PlayerAction? resolvePlayerKey(
-  LogicalKeyboardKey key, {
-  required bool shift,
-  required bool alt,
-  required bool primary,
-  required bool otherModifier,
-  String? character,
-}) {
-  if (otherModifier) return null;
-  for (final binding in playerKeyBindings) {
-    if (binding.matches(key, shift: shift, alt: alt, primary: primary)) {
-      return binding.action;
+/// A built-in key only ever means its own command, also while that command
+/// has another key. So a change never takes a key away from another command,
+/// and any of them can be undone.
+@immutable
+class PlayerKeymap {
+  PlayerKeymap._(this._changed)
+    : bindings = List.unmodifiable([
+        ..._changed.values,
+        for (final binding in playerKeyBindings)
+          if (!_changed.containsKey(binding.action) ||
+              _remoteBindings.contains(binding))
+            binding,
+      ]);
+
+  static final standard = PlayerKeymap._(const {});
+
+  /// Reads what [encode] wrote. An entry that is damaged, unknown or no longer
+  /// possible is left out, each for itself.
+  factory PlayerKeymap.decode(String? source) {
+    Object? json;
+    try {
+      json = jsonDecode(source ?? '');
+    } on FormatException {
+      // Nothing saved, or damaged.
     }
+    final keys = json is Map ? json['keys'] : null;
+    if (keys is! Map) return standard;
+    var keymap = standard;
+    for (final MapEntry(key: name, :value) in keys.entries) {
+      final action = PlayerAction.values.asNameMap()[name];
+      if (action == null || value is! Map) continue;
+      if (value['key'] case final int id) {
+        final change = keymap.change(
+          action,
+          LogicalKeyboardKey(id),
+          shift: value['shift'] == true,
+        );
+        keymap = change.keymap ?? keymap;
+      }
+    }
+    return keymap;
   }
-  return character == '?' || character == '？'
-      ? PlayerAction.shortcutHelp
-      : null;
+
+  final Map<PlayerAction, PlayerKeyBinding> _changed;
+
+  /// Everything that works, the shown key of each action first.
+  final List<PlayerKeyBinding> bindings;
+
+  bool get isStandard => _changed.isEmpty;
+
+  String encode() => jsonEncode({
+    'version': 1,
+    'keys': {
+      for (final MapEntry(key: action, value: binding) in _changed.entries)
+        action.name: {
+          'key': binding.key.keyId,
+          if (binding.shift == true) 'shift': true,
+        },
+    },
+  });
+
+  /// Moves [action] to the pressed key, or back when that is its built-in one.
+  /// Without a keymap nothing changes: the key belongs to `owner`, or cannot
+  /// be used at all.
+  ({PlayerKeymap? keymap, PlayerAction? owner}) change(
+    PlayerAction action,
+    LogicalKeyboardKey key, {
+    bool shift = false,
+    bool alt = false,
+    bool primary = false,
+    bool otherModifier = false,
+    String? character,
+  }) {
+    if (!canChangeKey(action)) return (keymap: null, owner: null);
+    PlayerAction? owner(PlayerKeymap keymap) => keymap.resolve(
+      key,
+      shift: shift,
+      alt: alt,
+      primary: primary,
+      otherModifier: otherModifier,
+      character: character,
+    );
+    final builtIn = owner(standard);
+    final taken = builtIn ?? owner(this);
+    if (taken != null && taken != action) return (keymap: null, owner: taken);
+    if (builtIn == null &&
+        (alt || primary || otherModifier || !_isCharacter(key))) {
+      return (keymap: null, owner: null);
+    }
+    return (
+      keymap: PlayerKeymap._({
+        for (final MapEntry(key: other, :value) in _changed.entries)
+          if (other != action) other: value,
+        if (builtIn == null)
+          action: PlayerKeyBinding(action, key, shift: shift),
+      }),
+      owner: null,
+    );
+  }
+
+  /// Letters, digits and signs; not Enter, Tab, Escape, function keys, ….
+  static bool _isCharacter(LogicalKeyboardKey key) =>
+      key.keyId > LogicalKeyboardKey.space.keyId && key.keyId <= 0x10ffff;
+
+  /// Maps one key press to a player command, or null when the key is not a
+  /// player shortcut. [primary] is Control (Windows/Linux) or Command (Apple);
+  /// the other of the two is never part of a player shortcut.
+  ///
+  /// [character] is what the key types. The question mark has its own place on
+  /// every layout (Shift with "/", "ß", ","…), so it also opens the help by it.
+  PlayerAction? resolve(
+    LogicalKeyboardKey key, {
+    required bool shift,
+    required bool alt,
+    required bool primary,
+    required bool otherModifier,
+    String? character,
+  }) {
+    if (otherModifier) return null;
+    for (final binding in bindings) {
+      if (binding.matches(key, shift: shift, alt: alt, primary: primary)) {
+        return binding.action;
+      }
+    }
+    return character == '?' || character == '？'
+        ? PlayerAction.shortcutHelp
+        : null;
+  }
+
+  /// Label of actions shown together, null without a key. Modifiers they
+  /// share are named once, as in "Ctrl+← / →"; more than two are a range.
+  String? label(List<PlayerAction> actions, {bool? apple}) {
+    if (actions.length > 2) {
+      return [
+        for (final action in [actions.first, actions.last])
+          label([action], apple: apple),
+      ].nonNulls.join(' – ');
+    }
+    final mac = apple ?? isApplePlatform;
+    final parts = <String>[];
+    String? last;
+    for (final action in actions) {
+      final binding = bindings.where((b) => b.action == action).firstOrNull;
+      if (binding == null) continue;
+      final modifiers = binding.modifiers(apple: mac);
+      parts.add(
+        '${modifiers == last ? '' : modifiers}${playerKeyName(binding.key)}',
+      );
+      last = modifiers;
+    }
+    return parts.isEmpty ? null : parts.join(' / ');
+  }
 }
 
 /// One press of an arrow in a precise preview.
@@ -264,33 +436,17 @@ String playerKeyName(LogicalKeyboardKey key) => switch (key) {
   _ => key.keyLabel,
 };
 
-PlayerKeyBinding? _shownBinding(PlayerAction action) =>
-    playerKeyBindings.where((binding) => binding.action == action).firstOrNull;
-
-/// Display label of an action's default shortcut, e.g. "⇧S" or "Ctrl+T".
-String? playerShortcutLabel(PlayerAction action, {bool? apple}) =>
-    playerShortcutsLabel([action], apple: apple);
-
-/// Label of actions shown together; modifiers they share are named once, as
-/// in "Ctrl+← / →".
-String? playerShortcutsLabel(List<PlayerAction> actions, {bool? apple}) {
-  final mac = apple ?? isApplePlatform;
-  final parts = <String>[];
-  String? last;
-  for (final action in actions) {
-    final binding = _shownBinding(action);
-    if (binding == null) continue;
-    final modifiers = binding.modifiers(apple: mac);
-    parts.add(
-      '${modifiers == last ? '' : modifiers}${playerKeyName(binding.key)}',
-    );
-    last = modifiers;
-  }
-  return parts.isEmpty ? null : parts.join(' / ');
-}
-
 /// Sections of the shortcut help.
 enum PlayerKeyGroup { playback, audio, subtitles, video, view }
+
+String playerKeyGroupName(AppLocalizations l, PlayerKeyGroup group) =>
+    switch (group) {
+      PlayerKeyGroup.playback => l.plMenuPlayback,
+      PlayerKeyGroup.audio => l.plMenuAudio,
+      PlayerKeyGroup.subtitles => l.plMenuSubtitle,
+      PlayerKeyGroup.video => l.plMenuVideo,
+      PlayerKeyGroup.view => l.plMenuView,
+    };
 
 /// The shortcut help: every action, those of one row together.
 const playerKeyHelp = <PlayerKeyGroup, List<List<PlayerAction>>>{
@@ -301,6 +457,7 @@ const playerKeyHelp = <PlayerKeyGroup, List<List<PlayerAction>>>{
     [PlayerAction.jumpBackShort, PlayerAction.jumpForwardShort],
     [PlayerAction.jumpBackMedium, PlayerAction.jumpForwardMedium],
     [PlayerAction.jumpBackLong, PlayerAction.jumpForwardLong],
+    percentActions,
     [PlayerAction.jumpToTime],
     [PlayerAction.preciseSeek],
     [PlayerAction.previousChapter, PlayerAction.nextChapter],
@@ -336,3 +493,61 @@ const playerKeyHelp = <PlayerKeyGroup, List<List<PlayerAction>>>{
     [PlayerAction.shortcutHelp],
   ],
 };
+
+/// Name of one command, for a list of them or a message.
+String playerActionName(AppLocalizations l, PlayerAction action) =>
+    switch (action) {
+      PlayerAction.togglePlay => '${l.play} / ${l.pause}',
+      PlayerAction.stop => l.plStop,
+      PlayerAction.toggleFullscreen => l.plFullscreen,
+      PlayerAction.previousChapter => l.plPreviousChapter,
+      PlayerAction.nextChapter => l.plNextChapter,
+      PlayerAction.previousEpisode => l.plPreviousEpisode,
+      PlayerAction.nextEpisode => l.plNextEpisode,
+      PlayerAction.faster => l.plFaster,
+      PlayerAction.slower => l.plSlower,
+      PlayerAction.fasterFine => '${l.plSpeedFine} +',
+      PlayerAction.slowerFine => '${l.plSpeedFine} −',
+      PlayerAction.normalSpeed => l.plNormalSpeed,
+      PlayerAction.showPosition => l.plShowPosition,
+      PlayerAction.jumpToTime => l.plJumpToTime,
+      PlayerAction.preciseSeek => l.plPreciseSeek,
+      PlayerAction.volumeUp => '${l.volume} +',
+      PlayerAction.volumeDown => '${l.volume} −',
+      PlayerAction.mute => l.plMute,
+      PlayerAction.nextAudioTrack => l.plNextAudioTrack,
+      PlayerAction.nextSubtitle => l.plNextSubtitle,
+      PlayerAction.previousSubtitle => l.plPreviousSubtitle,
+      PlayerAction.toggleSubtitles => l.plToggleSubtitles,
+      PlayerAction.subtitleDelayUp => '${l.plSubtitleDelay} +',
+      PlayerAction.subtitleDelayDown => '${l.plSubtitleDelay} −',
+      PlayerAction.audioDelayUp => '${l.plAudioDelay} +',
+      PlayerAction.audioDelayDown => '${l.plAudioDelay} −',
+      PlayerAction.cycleAspectRatio => l.plAspectRatio,
+      PlayerAction.cycleZoom => '${l.plZoom} +',
+      PlayerAction.cycleZoomReverse => '${l.plZoom} −',
+      PlayerAction.cycleFitMode => l.plFitMode,
+      PlayerAction.toggleControls => l.plToggleControls,
+      PlayerAction.snapshot => l.plSnapshot,
+      PlayerAction.cycleRepeat => l.plRepeatMode,
+      PlayerAction.openFile => l.openFile,
+      PlayerAction.shortcutHelp => l.plShortcuts,
+      PlayerAction.jumpBackExtraShort ||
+      PlayerAction.jumpBackShort ||
+      PlayerAction.jumpBackMedium ||
+      PlayerAction.jumpBackLong => l.plPrefBack,
+      PlayerAction.jumpForwardExtraShort ||
+      PlayerAction.jumpForwardShort ||
+      PlayerAction.jumpForwardMedium ||
+      PlayerAction.jumpForwardLong => l.plPrefForward,
+      PlayerAction.seek0 ||
+      PlayerAction.seek10 ||
+      PlayerAction.seek20 ||
+      PlayerAction.seek30 ||
+      PlayerAction.seek40 ||
+      PlayerAction.seek50 ||
+      PlayerAction.seek60 ||
+      PlayerAction.seek70 ||
+      PlayerAction.seek80 ||
+      PlayerAction.seek90 => l.plShortcutPercent,
+    };

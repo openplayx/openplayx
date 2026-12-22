@@ -2474,5 +2474,13 @@
   "plNextChapter": "Próximo capítulo",
   "plEpisodes": "Episódios",
   "plPreviousEpisode": "Episódio anterior",
-  "plNextEpisode": "Próximo episódio"
+  "plNextEpisode": "Próximo episódio",
+  "plListSearch": "Pesquisar",
+  "plListNoMatch": "Nenhuma correspondência",
+  "plShortcutPercent": "Ir para 0% – 90%",
+  "plKeyHint": "Selecione um comando e pressione a nova tecla: uma letra ou um sinal, sozinho ou com Shift. Esc cancela. Não é possível usar as teclas de outros comandos.",
+  "plKeyPress": "Pressione uma tecla…",
+  "plKeyTaken": "{key} pertence a “{command}”. A tecla não foi alterada.",
+  "plKeyUnusable": "{key} não pode ser usado aqui. A tecla não foi alterada.",
+  "plKeyResetMessage": "Todos os comandos do player voltam às teclas originais. As outras configurações não mudam."
 }

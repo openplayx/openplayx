@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/app_locale.dart';
+import '../player/input/player_keymap.dart';
 import '../player/state/player_prefs.dart';
 import '../shared/foundations/theme/app_palette.dart';
 
@@ -50,6 +51,10 @@ class AppThemeController extends ChangeNotifier {
   /// How the player reacts to input on this device (not synced either).
   PlayerPrefs _playerPrefs = const PlayerPrefs();
   PlayerPrefs get playerPrefs => _playerPrefs;
+
+  /// Keys of the player on this device; its desktop layout uses them.
+  PlayerKeymap _playerKeymap = PlayerKeymap.standard;
+  PlayerKeymap get playerKeymap => _playerKeymap;
   String? _saveError;
   SpaceModel? _sync;
   String? _syncOwner;
@@ -89,6 +94,13 @@ class AppThemeController extends ChangeNotifier {
     } catch (_) {
       // Damaged beyond its own format; other preferences still load.
       _playerPrefs = const PlayerPrefs();
+    }
+    try {
+      _playerKeymap = PlayerKeymap.decode(
+        _configuration?.appearance(_keymapKey),
+      );
+    } catch (_) {
+      _playerKeymap = PlayerKeymap.standard;
     }
   }
 
@@ -224,7 +236,7 @@ class AppThemeController extends ChangeNotifier {
     await _save('subtitleScale', '$value');
   }
 
-  static const _playerKey = 'playerPrefs';
+  static const _playerKey = 'playerPrefs', _keymapKey = 'playerKeymap';
 
   /// Applies at once, also where they cannot be saved.
   Future<void> setPlayerPrefs(PlayerPrefs value) async {
@@ -236,6 +248,19 @@ class AppThemeController extends ChangeNotifier {
   /// Follows the preferences of the main window without saving them.
   void followPlayerPrefs(String encoded) {
     _playerPrefs = PlayerPrefs.decode(encoded);
+    notifyListeners();
+  }
+
+  /// Like [setPlayerPrefs].
+  Future<void> setPlayerKeymap(PlayerKeymap value) async {
+    _playerKeymap = value;
+    notifyListeners();
+    await _save(_keymapKey, value.encode());
+  }
+
+  /// Like [followPlayerPrefs].
+  void followPlayerKeymap(String encoded) {
+    _playerKeymap = PlayerKeymap.decode(encoded);
     notifyListeners();
   }
 

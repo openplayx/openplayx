@@ -8419,4 +8419,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'الحلقة التالية';
+
+  @override
+  String get plListSearch => 'بحث';
+
+  @override
+  String get plListNoMatch => 'لا توجد نتائج مطابقة';
+
+  @override
+  String get plShortcutPercent => 'الانتقال إلى 0% – 90%';
+
+  @override
+  String get plKeyHint =>
+      'اختر أمرًا ثم اضغط مفتاحه الجديد: حرف أو علامة، وحده أو مع Shift. يلغي Esc العملية. لا يمكن استخدام مفاتيح الأوامر الأخرى.';
+
+  @override
+  String get plKeyPress => 'اضغط مفتاحًا…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return 'المفتاح $key مخصص للأمر «$command». لم يتغير المفتاح.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return 'لا يمكن استخدام $key هنا. لم يتغير المفتاح.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'تستعيد جميع أوامر المشغل مفاتيحها الأصلية. لا تتغير الإعدادات الأخرى.';
 }

@@ -8616,4 +8616,34 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'Nächste Folge';
+
+  @override
+  String get plListSearch => 'Suchen';
+
+  @override
+  String get plListNoMatch => 'Keine Treffer';
+
+  @override
+  String get plShortcutPercent => 'Zu 0 % – 90 % springen';
+
+  @override
+  String get plKeyHint =>
+      'Befehl auswählen, dann die neue Taste drücken: ein Buchstabe oder Zeichen, allein oder mit Umschalt. Esc bricht ab. Tasten anderer Befehle sind nicht verfügbar.';
+
+  @override
+  String get plKeyPress => 'Taste drücken …';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key gehört zu „$command“. Die Taste wurde nicht geändert.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key kann hier nicht verwendet werden. Die Taste wurde nicht geändert.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'Alle Befehle des Players erhalten wieder ihre ursprünglichen Tasten. Andere Einstellungen bleiben unverändert.';
 }

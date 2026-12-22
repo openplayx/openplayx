@@ -202,7 +202,7 @@ void main() {
       (AppInteraction.mobile, {'double-tap', 'swipe'}),
       (
         AppInteraction.desktop,
-        {'window-controls', 'fullscreen-controls', 'click-pause'},
+        {'window-controls', 'fullscreen-controls', 'click-pause', 'shortcuts'},
       ),
       (AppInteraction.tv, {'tv-direct', 'tv-fast-jump'}),
     ]) {

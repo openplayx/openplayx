@@ -285,79 +285,80 @@ extension _PlayerPanels on PlayerPageState {
     );
   }
 
+  /// A list that can be searched on the desktop once it is long.
+  Widget _choiceList(List<PlayerListItem> items) => PlayerSearchList(
+    items: items,
+    rowHeight: _mobileDisplay ? 48 : 36,
+    // The panel with both kinds of tracks has two lists.
+    search: _desktop && _panel != PlayerPanel.tracks ? _listSearch : null,
+    onClose: _closePanel,
+  );
+
   Widget _trackList({required bool audio}) {
-    final children = <Widget>[];
-    if (audio) {
-      final tracks = _audioState.tracks;
-      if (tracks.isEmpty) {
-        children.add(PlayerMenuRow(label: l.noAudioTracks, enabled: false));
-      }
-      for (final track in tracks) {
-        children.add(
-          PlayerMenuRow(
-            label: _audioName(track),
-            subtitle: track.language,
-            height: _mobileDisplay ? 48 : 36,
-            selected: _audioState.current == track.id,
-            onTap: () => _selectAudio(track.id),
-          ),
-        );
-      }
-    } else {
-      children.add(
-        PlayerMenuRow(
-          label: l.subtitleOff,
-          height: _mobileDisplay ? 48 : 36,
-          selected: _subtitleState.isOff,
-          onTap: _subtitleOff,
-        ),
-      );
-      final state = _subtitleState;
-      if (state.options.isEmpty) {
-        children.add(PlayerMenuRow(label: l.noSubtitleTracks, enabled: false));
-      }
-      Widget row(SubtitleOption option) => PlayerMenuRow(
-        key: ValueKey(switch (option.source) {
-          RecognizedSubtitleSource(:final saved) =>
-            'recognized-${saved.bindingId}',
-          _ => 'subtitle-${option.key}',
-        }),
-        label: _subtitleName(option),
-        subtitle: _subtitleDetail(option),
-        height: _mobileDisplay ? 48 : 36,
-        selected: state.isSelected(option),
-        onTap: () => _chooseSubtitle(option),
-      );
-      // Group labels appear once there is more than the media's own tracks.
-      final grouped = state.external.isNotEmpty || state.recognized.isNotEmpty;
-      for (final (label, key, options) in [
-        if (grouped)
-          (l.embeddedSubtitles, 'embedded-subtitles', state.embedded),
-        if (!grouped) (null, null, state.embedded),
-        (l.externalSubtitles, 'external-subtitles', state.external),
-        (l.recognizedSubtitles, 'recognized-subtitles', state.recognized),
-      ]) {
-        if (options.isEmpty) continue;
-        if (label != null) {
-          children.add(PlayerSectionLabel(label, key: ValueKey(key)));
-        }
-        children.addAll(options.map(row));
-      }
-      // Phones offer this in the column header (design M-5).
-      if (_backend.supportsExternalSubtitles && !_mobileDisplay) {
-        children.add(
-          PlayerMenuRow(
-            icon: AppIcons.addSubtitle,
-            label: l.plLoadSubtitle,
-            onTap: _addSubtitleFile,
-          ),
-        );
-      }
-    }
+    final state = _subtitleState;
+    PlayerListItem subtitle(SubtitleOption option) => PlayerListItem(
+      id: switch (option.source) {
+        RecognizedSubtitleSource(:final saved) =>
+          'recognized-${saved.bindingId}',
+        _ => 'subtitle-${option.key}',
+      },
+      label: _subtitleName(option),
+      detail: _subtitleDetail(option),
+      selected: state.isSelected(option),
+      onTap: () => _chooseSubtitle(option),
+    );
+    // Group labels appear once there is more than the media's own tracks.
+    final grouped = state.external.isNotEmpty || state.recognized.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+      children: audio
+          ? [
+              if (_audioState.tracks.isEmpty)
+                PlayerMenuRow(label: l.noAudioTracks, enabled: false),
+              _choiceList([
+                for (final track in _audioState.tracks)
+                  PlayerListItem(
+                    id: 'audio-${track.id}',
+                    label: _audioName(track),
+                    detail: track.language,
+                    selected: _audioState.current == track.id,
+                    onTap: () => _selectAudio(track.id),
+                  ),
+              ]),
+            ]
+          : [
+              _choiceList([
+                PlayerListItem(
+                  id: 'subtitle-off',
+                  label: l.subtitleOff,
+                  selected: state.isOff,
+                  onTap: _subtitleOff,
+                ),
+                for (final (label, key, options) in [
+                  (l.embeddedSubtitles, 'embedded-subtitles', state.embedded),
+                  (l.externalSubtitles, 'external-subtitles', state.external),
+                  (
+                    l.recognizedSubtitles,
+                    'recognized-subtitles',
+                    state.recognized,
+                  ),
+                ])
+                  if (options.isNotEmpty) ...[
+                    if (grouped) PlayerListItem.caption(key, label),
+                    ...options.map(subtitle),
+                  ],
+              ]),
+              if (state.options.isEmpty)
+                PlayerMenuRow(label: l.noSubtitleTracks, enabled: false),
+              // Phones offer this in the column header (design M-5).
+              if (_backend.supportsExternalSubtitles && !_mobileDisplay)
+                PlayerMenuRow(
+                  icon: AppIcons.addSubtitle,
+                  label: l.plLoadSubtitle,
+                  onTap: _addSubtitleFile,
+                ),
+            ],
     );
   }
 
@@ -914,17 +915,11 @@ extension _PlayerPanels on PlayerPageState {
     final groups = <(String, List<(String, String?)>)>[
       for (final MapEntry(key: group, value: rows) in playerKeyHelp.entries)
         (
-          switch (group) {
-            PlayerKeyGroup.playback => l.plMenuPlayback,
-            PlayerKeyGroup.audio => l.plMenuAudio,
-            PlayerKeyGroup.subtitles => l.plMenuSubtitle,
-            PlayerKeyGroup.video => l.plMenuVideo,
-            PlayerKeyGroup.view => l.plMenuView,
-          },
+          playerKeyGroupName(l, group),
           [
             for (final actions in rows)
               if (_actionSupported(actions.first))
-                (_actionsLabel(actions), playerShortcutsLabel(actions)),
+                (_actionsLabel(actions), _keymap.label(actions)),
             if (group == PlayerKeyGroup.view) ...[
               (l.plShortcutFocus, playerKeyName(LogicalKeyboardKey.tab)),
               (l.plShortcutClose, playerKeyName(LogicalKeyboardKey.escape)),
@@ -936,7 +931,7 @@ extension _PlayerPanels on PlayerPageState {
         [
           (
             l.plShortcutPreview,
-            playerShortcutsLabel(const [
+            _keymap.label(const [
               PlayerAction.jumpBackShort,
               PlayerAction.jumpForwardShort,
             ]),
@@ -993,7 +988,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.audioDelayDown ||
     PlayerAction.subtitleDelayUp ||
     PlayerAction.subtitleDelayDown => _backend.supportsDelays,
-    _ => true,
+    _ => _desktop || !percentActions.contains(action),
   };
 
   /// Names a row of [playerKeyHelp]. Jumps that differ by direction are both
@@ -1008,46 +1003,21 @@ extension _PlayerPanels on PlayerPageState {
         : l.plShortcutJump(jumps.join(' / '));
   }
 
+  /// Names a row whose two keys do the opposite.
   String _actionLabel(PlayerAction action) => switch (action) {
-    PlayerAction.togglePlay => '${l.play} / ${l.pause}',
-    PlayerAction.stop => l.plStop,
-    PlayerAction.toggleFullscreen => l.plFullscreen,
-    PlayerAction.jumpBackExtraShort ||
-    PlayerAction.jumpForwardExtraShort ||
-    PlayerAction.jumpBackShort ||
-    PlayerAction.jumpForwardShort ||
-    PlayerAction.jumpBackMedium ||
-    PlayerAction.jumpForwardMedium ||
-    PlayerAction.jumpBackLong ||
-    PlayerAction.jumpForwardLong => _actionsLabel([action]),
     PlayerAction.faster ||
     PlayerAction.slower => '${l.plSlower} / ${l.plFaster}',
     PlayerAction.fasterFine || PlayerAction.slowerFine => l.plSpeedFine,
-    PlayerAction.normalSpeed => l.plNormalSpeed,
-    PlayerAction.showPosition => l.plShowPosition,
-    PlayerAction.jumpToTime => l.plJumpToTime,
-    PlayerAction.preciseSeek => l.plPreciseSeek,
     PlayerAction.previousChapter ||
     PlayerAction.nextChapter => '${l.plPreviousChapter} / ${l.plNextChapter}',
     PlayerAction.previousEpisode ||
     PlayerAction.nextEpisode => '${l.plPreviousEpisode} / ${l.plNextEpisode}',
     PlayerAction.volumeUp || PlayerAction.volumeDown => '${l.volume} − / +',
-    PlayerAction.mute => l.plMute,
-    PlayerAction.nextAudioTrack => l.plNextAudioTrack,
-    PlayerAction.nextSubtitle => l.plNextSubtitle,
-    PlayerAction.previousSubtitle => l.plPreviousSubtitle,
-    PlayerAction.toggleSubtitles => l.plToggleSubtitles,
     PlayerAction.subtitleDelayUp ||
     PlayerAction.subtitleDelayDown => '${l.plSubtitleDelay} − / +',
     PlayerAction.audioDelayUp ||
     PlayerAction.audioDelayDown => '${l.plAudioDelay} − / +',
-    PlayerAction.cycleAspectRatio => l.plAspectRatio,
     PlayerAction.cycleZoom || PlayerAction.cycleZoomReverse => l.plZoom,
-    PlayerAction.cycleFitMode => l.plFitMode,
-    PlayerAction.toggleControls => l.plToggleControls,
-    PlayerAction.snapshot => l.plSnapshot,
-    PlayerAction.cycleRepeat => l.plRepeatMode,
-    PlayerAction.openFile => l.openFile,
-    PlayerAction.shortcutHelp => l.plShortcuts,
+    _ => playerActionName(l, action),
   };
 }

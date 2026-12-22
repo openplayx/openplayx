@@ -11,13 +11,14 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 
 import '../../support/player_harness.dart';
 
-PlayerAction? _resolve(PlayerKeyBinding binding) => resolvePlayerKey(
-  binding.key,
-  shift: binding.shift ?? false,
-  alt: binding.alt ?? false,
-  primary: binding.primary ?? false,
-  otherModifier: false,
-);
+PlayerAction? _resolve(PlayerKeyBinding binding) =>
+    PlayerKeymap.standard.resolve(
+      binding.key,
+      shift: binding.shift ?? false,
+      alt: binding.alt ?? false,
+      primary: binding.primary ?? false,
+      otherModifier: false,
+    );
 
 void main() {
   test('every key does what its entry says', () {
@@ -26,7 +27,7 @@ void main() {
     }
     // A key that types a question mark keeps the command it has.
     expect(
-      resolvePlayerKey(
+      PlayerKeymap.standard.resolve(
         LogicalKeyboardKey.keyM,
         shift: false,
         alt: false,
@@ -37,7 +38,7 @@ void main() {
       PlayerAction.mute,
     );
     expect(
-      resolvePlayerKey(
+      PlayerKeymap.standard.resolve(
         LogicalKeyboardKey.comma,
         shift: true,
         alt: false,
@@ -57,7 +58,11 @@ void main() {
     expect(shown.toSet(), PlayerAction.values.toSet());
     expect(shown, hasLength(PlayerAction.values.length));
     for (final action in shown) {
-      expect(playerShortcutLabel(action), isNotEmpty, reason: action.name);
+      expect(
+        PlayerKeymap.standard.label([action]),
+        isNotEmpty,
+        reason: action.name,
+      );
     }
   });
 
@@ -65,7 +70,7 @@ void main() {
     for (final apple in [true, false]) {
       final labels = [
         for (final action in PlayerAction.values)
-          playerShortcutLabel(action, apple: apple),
+          PlayerKeymap.standard.label([action], apple: apple),
       ];
       expect(labels.toSet(), hasLength(labels.length));
     }
@@ -78,11 +83,11 @@ void main() {
     ];
     const long = [PlayerAction.jumpBackLong, PlayerAction.jumpForwardLong];
     const zoom = [PlayerAction.cycleZoom, PlayerAction.cycleZoomReverse];
-    expect(playerShortcutsLabel(medium, apple: true), '⌘← / →');
-    expect(playerShortcutsLabel(medium, apple: false), 'Ctrl+← / →');
-    expect(playerShortcutsLabel(long, apple: true), '⌘⌥← / →');
-    expect(playerShortcutsLabel(long, apple: false), 'Ctrl+Alt+← / →');
-    expect(playerShortcutsLabel(zoom, apple: false), 'Z / Shift+Z');
+    expect(PlayerKeymap.standard.label(medium, apple: true), '⌘← / →');
+    expect(PlayerKeymap.standard.label(medium, apple: false), 'Ctrl+← / →');
+    expect(PlayerKeymap.standard.label(long, apple: true), '⌘⌥← / →');
+    expect(PlayerKeymap.standard.label(long, apple: false), 'Ctrl+Alt+← / →');
+    expect(PlayerKeymap.standard.label(zoom, apple: false), 'Z / Shift+Z');
   });
 
   /// Reads "Ctrl+Alt+← / →" back into the keys to press.

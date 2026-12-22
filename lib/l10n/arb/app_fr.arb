@@ -2474,5 +2474,13 @@
   "plNextChapter": "Chapitre suivant",
   "plEpisodes": "Épisodes",
   "plPreviousEpisode": "Épisode précédent",
-  "plNextEpisode": "Épisode suivant"
+  "plNextEpisode": "Épisode suivant",
+  "plListSearch": "Rechercher",
+  "plListNoMatch": "Aucun résultat",
+  "plShortcutPercent": "Aller à 0 % – 90 %",
+  "plKeyHint": "Sélectionnez une commande, puis appuyez sur sa nouvelle touche : une lettre ou un signe, seul ou avec Maj. Échap annule. Les touches des autres commandes ne peuvent pas être prises.",
+  "plKeyPress": "Appuyez sur une touche…",
+  "plKeyTaken": "{key} est utilisé par « {command} ». La touche n’a pas été modifiée.",
+  "plKeyUnusable": "{key} ne peut pas être utilisé ici. La touche n’a pas été modifiée.",
+  "plKeyResetMessage": "Toutes les commandes du lecteur retrouvent leurs touches d’origine. Les autres réglages ne changent pas."
 }

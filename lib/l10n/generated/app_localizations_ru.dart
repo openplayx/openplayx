@@ -8612,4 +8612,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'Следующая серия';
+
+  @override
+  String get plListSearch => 'Поиск';
+
+  @override
+  String get plListNoMatch => 'Ничего не найдено';
+
+  @override
+  String get plShortcutPercent => 'Переход к 0–90 %';
+
+  @override
+  String get plKeyHint =>
+      'Выберите команду и нажмите новую клавишу: букву или знак, отдельно или с Shift. Esc отменяет. Клавиши других команд занять нельзя.';
+
+  @override
+  String get plKeyPress => 'Нажмите клавишу…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key уже используется для «$command». Клавиша не изменена.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key здесь использовать нельзя. Клавиша не изменена.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'Всем командам плеера возвращаются исходные клавиши. Остальные настройки не изменятся.';
 }

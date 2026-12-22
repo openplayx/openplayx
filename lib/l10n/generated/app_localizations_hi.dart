@@ -8467,4 +8467,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'अगला एपिसोड';
+
+  @override
+  String get plListSearch => 'खोजें';
+
+  @override
+  String get plListNoMatch => 'कोई मिलान नहीं';
+
+  @override
+  String get plShortcutPercent => '0% – 90% पर जाएँ';
+
+  @override
+  String get plKeyHint =>
+      'कोई कमांड चुनें, फिर उसकी नई कुंजी दबाएँ: कोई अक्षर या चिह्न, अकेले या Shift के साथ। Esc से रद्द करें। दूसरे कमांड की कुंजियाँ नहीं ली जा सकतीं।';
+
+  @override
+  String get plKeyPress => 'कुंजी दबाएँ…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key “$command” के लिए है। कुंजी नहीं बदली गई।';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key का उपयोग यहाँ नहीं हो सकता। कुंजी नहीं बदली गई।';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'प्लेयर के सभी कमांड को उनकी मूल कुंजियाँ वापस मिलेंगी। अन्य सेटिंग नहीं बदलेंगी।';
 }

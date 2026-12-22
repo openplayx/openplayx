@@ -7867,6 +7867,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plNextEpisode => '下一集';
+
+  @override
+  String get plListSearch => '搜索';
+
+  @override
+  String get plListNoMatch => '没有匹配项';
+
+  @override
+  String get plShortcutPercent => '跳转到 0%–90%';
+
+  @override
+  String get plKeyHint => '选择一项操作，再按下新的按键：字母或符号，可加 Shift。按 Esc 取消。其他操作的按键不能占用。';
+
+  @override
+  String get plKeyPress => '请按键…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key 已用于“$command”，按键未更改。';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key 不能用作快捷键，按键未更改。';
+  }
+
+  @override
+  String get plKeyResetMessage => '播放器的所有操作都恢复为内置按键，其他设置不变。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -15731,6 +15759,34 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plNextEpisode => '下一集';
+
+  @override
+  String get plListSearch => '搜索';
+
+  @override
+  String get plListNoMatch => '没有匹配项';
+
+  @override
+  String get plShortcutPercent => '跳转到 0%–90%';
+
+  @override
+  String get plKeyHint => '选择一项操作，再按下新的按键：字母或符号，可加 Shift。按 Esc 取消。其他操作的按键不能占用。';
+
+  @override
+  String get plKeyPress => '请按键…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key 已用于“$command”，按键未更改。';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key 不能用作快捷键，按键未更改。';
+  }
+
+  @override
+  String get plKeyResetMessage => '播放器的所有操作都恢复为内置按键，其他设置不变。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23597,4 +23653,32 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plNextEpisode => '下一集';
+
+  @override
+  String get plListSearch => '搜尋';
+
+  @override
+  String get plListNoMatch => '沒有符合的項目';
+
+  @override
+  String get plShortcutPercent => '跳轉到 0%–90%';
+
+  @override
+  String get plKeyHint => '選擇一項操作，再按下新的按鍵：字母或符號，可加 Shift。按 Esc 取消。其他操作的按鍵不能佔用。';
+
+  @override
+  String get plKeyPress => '請按鍵…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key 已用於「$command」，按鍵未變更。';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key 不能用作快捷鍵，按鍵未變更。';
+  }
+
+  @override
+  String get plKeyResetMessage => '播放器的所有操作都恢復為內建按鍵，其他設定不變。';
 }

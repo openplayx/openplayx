@@ -46,6 +46,7 @@ import 'input/scroll_region.dart';
 import 'input/tap_burst.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/media_preview_image.dart';
+import 'widgets/player_search_list.dart';
 import 'widgets/player_segmented_tabs.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
@@ -169,9 +170,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           ?.playerPrefs ??
       const PlayerPrefs();
 
+  /// Shortcuts; only those of the desktop can be changed.
+  PlayerKeymap _keymap = PlayerKeymap.standard;
+
   /// Takes over changed preferences, also while media plays. What is under
   /// way (a drag, a boost, a held key) ends as it began.
   void _syncPrefs() {
+    if (_desktop) {
+      _keymap =
+          AppAppearance.maybeOf(context)?.playerKeymap ?? PlayerKeymap.standard;
+    }
     final old = _prefs;
     _prefs =
         widget.prefs ??
@@ -523,6 +531,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// continues there.
   FocusNode? _panelTrigger;
   final _helpScroll = ScrollController();
+
+  /// Text that filters the list of the open panel.
+  final _listSearch = TextEditingController();
   final _tvFocus = <String, FocusNode>{
     for (final key in [
       'back',
@@ -1793,6 +1804,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _preciseFocus.dispose();
     _discardFocus.dispose();
     _helpScroll.dispose();
+    _listSearch.dispose();
     _tvHold.cancel();
     _tvJustHidden?.cancel();
     _osd.dispose();
@@ -1982,6 +1994,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _openPanel(PlayerPanel panel) {
     if (_locked) return;
     _cancelSeek();
+    _listSearch.clear();
     _hideTimer?.cancel();
     if (!_television) {
       final focus = FocusManager.instance.primaryFocus;

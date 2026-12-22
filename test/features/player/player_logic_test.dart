@@ -14,7 +14,7 @@ PlayerAction? key(
   bool alt = false,
   bool primary = false,
   bool other = false,
-}) => resolvePlayerKey(
+}) => PlayerKeymap.standard.resolve(
   key,
   shift: shift,
   alt: alt,
@@ -109,13 +109,16 @@ void main() {
     });
 
     test('labels use the platform modifier', () {
-      expect(playerShortcutLabel(PlayerAction.jumpToTime, apple: true), '⌘T');
       expect(
-        playerShortcutLabel(PlayerAction.jumpToTime, apple: false),
+        PlayerKeymap.standard.label([PlayerAction.jumpToTime], apple: true),
+        '⌘T',
+      );
+      expect(
+        PlayerKeymap.standard.label([PlayerAction.jumpToTime], apple: false),
         'Ctrl+T',
       );
       expect(
-        playerShortcutLabel(PlayerAction.snapshot, apple: false),
+        PlayerKeymap.standard.label([PlayerAction.snapshot], apple: false),
         'Shift+S',
       );
     });

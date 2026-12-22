@@ -2474,5 +2474,13 @@
   "plNextChapter": "الفصل التالي",
   "plEpisodes": "الحلقات",
   "plPreviousEpisode": "الحلقة السابقة",
-  "plNextEpisode": "الحلقة التالية"
+  "plNextEpisode": "الحلقة التالية",
+  "plListSearch": "بحث",
+  "plListNoMatch": "لا توجد نتائج مطابقة",
+  "plShortcutPercent": "الانتقال إلى 0% – 90%",
+  "plKeyHint": "اختر أمرًا ثم اضغط مفتاحه الجديد: حرف أو علامة، وحده أو مع Shift. يلغي Esc العملية. لا يمكن استخدام مفاتيح الأوامر الأخرى.",
+  "plKeyPress": "اضغط مفتاحًا…",
+  "plKeyTaken": "المفتاح {key} مخصص للأمر «{command}». لم يتغير المفتاح.",
+  "plKeyUnusable": "لا يمكن استخدام {key} هنا. لم يتغير المفتاح.",
+  "plKeyResetMessage": "تستعيد جميع أوامر المشغل مفاتيحها الأصلية. لا تتغير الإعدادات الأخرى."
 }

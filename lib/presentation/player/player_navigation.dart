@@ -111,19 +111,21 @@ extension _PlayerNavigation on PlayerPageState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!_television) PlayerSectionLabel(l.plChapters),
-        for (final (index, chapter) in _chapters.items.indexed)
-          PlayerMenuRow(
-            key: Key('chapter-$index'),
-            label: _chapterName(index),
-            value: formatClock(chapter.start, _backend.value.duration),
-            height: _mobileDisplay ? 48 : 36,
-            selected: index == current,
-            enabled: _seekable,
-            onTap: () {
-              _closePanel();
-              _openChapter(chapter);
-            },
-          ),
+        _choiceList([
+          for (final (index, chapter) in _chapters.items.indexed)
+            PlayerListItem(
+              // No two of them start at the same time.
+              id: 'chapter-${chapter.start.inMilliseconds}',
+              label: _chapterName(index),
+              value: formatClock(chapter.start, _backend.value.duration),
+              selected: index == current,
+              enabled: _seekable,
+              onTap: () {
+                _closePanel();
+                _openChapter(chapter);
+              },
+            ),
+        ]),
       ],
     );
   }
@@ -133,22 +135,25 @@ extension _PlayerNavigation on PlayerPageState {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (!_television) PlayerSectionLabel(l.plEpisodes),
-      for (final (index, episode) in _episodes.episodes.indexed)
-        PlayerMenuRow(
-          key: Key('episode-$index'),
-          label: _episodeLabel(episode),
-          height: _mobileDisplay ? 48 : 36,
-          selected: index == _episodes.index,
-          enabled: _canSwitch,
-          onTap: () {
-            _closePanel();
-            if (index != _episodes.index) {
-              unawaited(
-                _openEpisode(episode, PlaybackIntentKind.selectEpisode),
-              );
-            }
-          },
-        ),
+      _choiceList([
+        for (final episode in _episodes.episodes)
+          PlayerListItem(
+            // One file may hold several episodes.
+            id: 'episode-${episode.mediaId}',
+            label: _episodeLabel(episode),
+            tieBreak: episode.name,
+            selected: episode.mediaId == _episodes.current?.mediaId,
+            enabled: _canSwitch,
+            onTap: () {
+              _closePanel();
+              if (episode.mediaId != _episodes.current?.mediaId) {
+                unawaited(
+                  _openEpisode(episode, PlaybackIntentKind.selectEpisode),
+                );
+              }
+            },
+          ),
+      ]),
     ],
   );
 }

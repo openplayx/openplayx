@@ -3862,5 +3862,30 @@
   "plNextChapter": "Next chapter",
   "plEpisodes": "Episodes",
   "plPreviousEpisode": "Previous episode",
-  "plNextEpisode": "Next episode"
+  "plNextEpisode": "Next episode",
+  "plListSearch": "Search",
+  "plListNoMatch": "No matches",
+  "plShortcutPercent": "Jump to 0% – 90%",
+  "plKeyHint": "Select a command, then press its new key: a letter or a sign, alone or with Shift. Esc cancels. Keys of other commands cannot be taken.",
+  "plKeyPress": "Press a key…",
+  "plKeyTaken": "{key} belongs to “{command}”. The key was not changed.",
+  "@plKeyTaken": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "plKeyUnusable": "{key} cannot be used here. The key was not changed.",
+  "@plKeyUnusable": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "plKeyResetMessage": "All commands of the player get their built-in keys back. Other settings stay as they are."
 }

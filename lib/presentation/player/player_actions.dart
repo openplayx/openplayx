@@ -48,7 +48,8 @@ extension _PlayerActions on PlayerPageState {
       if (_contextMenu.isOpen) {
         _contextMenu.hide();
       } else if (_panel != PlayerPanel.none) {
-        _closePanel();
+        // A search that a click took the focus from goes first, too.
+        _listSearch.text.isEmpty ? _closePanel() : _listSearch.clear();
       } else if (_locked) {
         _unlock();
       } else if (_desktopChrome.volumeHolds.contains(_VolumeHold.focus)) {
@@ -98,7 +99,7 @@ extension _PlayerActions on PlayerPageState {
     }
     final keyboard = HardwareKeyboard.instance;
     final apple = isApplePlatform;
-    final action = resolvePlayerKey(
+    final pressed = _keymap.resolve(
       key,
       shift: keyboard.isShiftPressed,
       alt: keyboard.isAltPressed,
@@ -106,6 +107,10 @@ extension _PlayerActions on PlayerPageState {
       otherModifier: apple ? keyboard.isControlPressed : keyboard.isMetaPressed,
       character: event.character,
     );
+    // The digits are for the desktop.
+    final action = _desktop || !percentActions.contains(pressed)
+        ? pressed
+        : null;
     if (_handleTimelineKey(event, action)) return KeyEventResult.handled;
     if (action == null) return KeyEventResult.ignored;
     // An open panel keeps arrows and letters for itself; Escape closes it.
@@ -129,8 +134,8 @@ extension _PlayerActions on PlayerPageState {
     return KeyEventResult.handled;
   }
 
-  /// Keys of the focused timeline: they move a preview, which only Enter
-  /// submits. Escape drops it before this, and so does losing the focus. An
+  /// Keys of the focused timeline, the digits included: they move a preview,
+  /// which only Enter submits. Escape drops it before this, and so does losing the focus. An
   /// open precise preview gets them wherever the focus is.
   bool _handleTimelineKey(KeyEvent event, PlayerAction? action) {
     final focused = _timelineFocus.hasPrimaryFocus;
@@ -148,7 +153,8 @@ extension _PlayerActions on PlayerPageState {
         : precise == null
         ? _jumpDelta(action)
         : _preciseDelta(action);
-    if (command == null && delta == null) return false;
+    final percent = action == null ? null : _percentOf(action);
+    if (command == null && delta == null && percent == null) return false;
     var preview = precise ?? _timelinePreview;
     if (command == TimelineCommand.commit) {
       // Enter also presses a focused button, such as the one that discards.
@@ -164,7 +170,7 @@ extension _PlayerActions on PlayerPageState {
     preview?.update(switch (command) {
       TimelineCommand.start => Duration.zero,
       TimelineCommand.end => _backend.value.duration,
-      _ => preview.target + delta!,
+      _ => percent ?? preview.target + delta!,
     });
     return true;
   }
@@ -175,6 +181,12 @@ extension _PlayerActions on PlayerPageState {
     PlayerAction.jumpForwardShort => preciseStep,
     _ => _jumpDelta(action),
   };
+
+  /// Where a digit leads in the current media; null for any other action.
+  Duration? _percentOf(PlayerAction action) {
+    final tenths = percentActions.indexOf(action);
+    return tenths < 0 ? null : _backend.value.duration * (tenths / 10);
+  }
 
   /// Relative seek of a jump action; null for any other.
   Duration? _jumpDelta(PlayerAction action) => switch (action) {
@@ -227,6 +239,17 @@ extension _PlayerActions on PlayerPageState {
           PlayerAction.jumpBackLong ||
           PlayerAction.jumpForwardLong:
         _jump(_jumpDelta(action)!);
+      case PlayerAction.seek0 ||
+          PlayerAction.seek10 ||
+          PlayerAction.seek20 ||
+          PlayerAction.seek30 ||
+          PlayerAction.seek40 ||
+          PlayerAction.seek50 ||
+          PlayerAction.seek60 ||
+          PlayerAction.seek70 ||
+          PlayerAction.seek80 ||
+          PlayerAction.seek90:
+        _seekTo(_percentOf(action)!);
       case PlayerAction.previousChapter:
         _openChapter(_chapters.previous(_position));
       case PlayerAction.nextChapter:

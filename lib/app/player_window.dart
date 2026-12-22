@@ -20,6 +20,7 @@ import '../presentation/player/player_page.dart';
 import '../capabilities/playback/adapters/player_engines.dart';
 import 'app.dart';
 import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/player/input/player_keymap.dart';
 import '../presentation/player/state/player_prefs.dart';
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/playback_startup_reporting.dart';
@@ -334,6 +335,9 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
   if (request['playerPrefs'] case final String prefs) {
     appearance.followPlayerPrefs(prefs);
   }
+  if (request['playerKeymap'] case final String keymap) {
+    appearance.followPlayerKeymap(keymap);
+  }
   runApp(
     OpenPlayXApp(
       appearance: appearance,
@@ -355,16 +359,26 @@ class PlayerWindows {
 
   final _open = <WindowController>{};
   PlayerPrefs? _prefs;
+  PlayerKeymap? _keymap;
 
   /// Hands changed preferences to every open window and those to come.
   void setPrefs(PlayerPrefs prefs) {
     if (identical(prefs, _prefs)) return;
     _prefs = prefs;
+    _tellAll('player_prefs', prefs.encode());
+  }
+
+  /// Like [setPrefs].
+  void setKeymap(PlayerKeymap keymap) {
+    if (identical(keymap, _keymap)) return;
+    _keymap = keymap;
+    _tellAll('player_keymap', keymap.encode());
+  }
+
+  void _tellAll(String method, String data) {
     for (final window in _open) {
       unawaited(
-        window.invokeMethod<void>('player_prefs', prefs.encode()).catchError((
-          Object error,
-        ) {
+        window.invokeMethod<void>(method, data).catchError((Object error) {
           debugPrint('Player window preferences update failed: $error');
         }),
       );
@@ -452,6 +466,7 @@ class PlayerWindows {
               'session': session.key,
             },
             if (_prefs case final prefs?) 'playerPrefs': prefs.encode(),
+            if (_keymap case final keymap?) 'playerKeymap': keymap.encode(),
             ...media,
           }),
         ),
@@ -681,6 +696,14 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
         if (mounted) {
           AppAppearance.maybeOf(context)
               ?.followPlayerPrefs(call.arguments as String);
+        }
+        return null;
+      }
+
+      if (call.method == 'player_keymap') {
+        if (mounted) {
+          AppAppearance.maybeOf(context)
+              ?.followPlayerKeymap(call.arguments as String);
         }
         return null;
       }

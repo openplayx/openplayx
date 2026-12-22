@@ -10,7 +10,9 @@ import 'package:openplayx/app/player_window.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
+import 'package:openplayx/presentation/player/input/player_keymap.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/player_action.dart';
 import 'package:openplayx/presentation/player/state/player_prefs.dart';
 
 import '../../app_test_host.dart';
@@ -23,6 +25,10 @@ final _changed = const PlayerPrefs().copyWith(
   jumpBack: const Duration(seconds: 5),
   jumpForward: const Duration(seconds: 30),
 );
+
+final _keymap = PlayerKeymap.standard
+    .change(PlayerAction.togglePlay, LogicalKeyboardKey.keyU)
+    .keymap!;
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +58,7 @@ void main() {
     });
     messenger.setMockMethodCallHandler(_ipc, (call) async {
       final payload = call.arguments as Map;
-      expect(payload['method'], 'player_prefs');
+      expect(payload['method'], isIn(['player_prefs', 'player_keymap']));
       final window = (payload['channel'] as String).split('/').last;
       sent.add((window, payload['arguments']));
       // One that does not answer must not matter to the other.
@@ -101,6 +107,15 @@ void main() {
     windows.setPrefs(_changed);
     await settle();
     expect(sent, [('window-2', _changed.encode())]);
+
+    // Changed keys go the same way.
+    sent.clear();
+    windows.setKeymap(_keymap);
+    windows.setKeymap(_keymap);
+    await settle();
+    expect(sent, [('window-2', _keymap.encode())]);
+    expect(await windows.open(clip()), isTrue);
+    expect(requests.last['playerKeymap'], _keymap.encode());
   });
 
   testWidgets('an open window takes changed preferences over', (tester) async {
@@ -127,22 +142,34 @@ void main() {
     await tester.pumpAndSettle();
     final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
     expect(find.byTooltip(l.rewind(10)), findsOneWidget);
-    final done = Completer<void>();
-    await messenger.handlePlatformMessage(
-      _ipc.name,
-      const StandardMethodCodec().encodeMethodCall(
-        MethodCall('methodCall', {
-          'channel': 'mixin.one/window_controller/prefs-child',
-          'method': 'player_prefs',
-          'arguments': _changed.encode(),
-        }),
-      ),
-      (_) => done.complete(),
-    );
-    await done.future;
-    await tester.pumpAndSettle();
+    Future<void> tell(String method, String data) async {
+      final done = Completer<void>();
+      await messenger.handlePlatformMessage(
+        _ipc.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('methodCall', {
+            'channel': 'mixin.one/window_controller/prefs-child',
+            'method': method,
+            'arguments': data,
+          }),
+        ),
+        (_) => done.complete(),
+      );
+      await done.future;
+      await tester.pumpAndSettle();
+    }
+
+    await tell('player_prefs', _changed.encode());
     expect(find.byTooltip(l.rewind(5)), findsOneWidget);
     expect(find.byTooltip(l.forward(30)), findsOneWidget);
+    await tell('player_keymap', _keymap.encode());
+    expect(find.byTooltip(l.pause), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(l.pause), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(l.pause), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await WindowController.fromWindowId('prefs-child')
         .setWindowMethodHandler(null);

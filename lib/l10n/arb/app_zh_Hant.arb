@@ -2799,5 +2799,13 @@
   "plNextChapter": "下一章",
   "plEpisodes": "選集",
   "plPreviousEpisode": "上一集",
-  "plNextEpisode": "下一集"
+  "plNextEpisode": "下一集",
+  "plListSearch": "搜尋",
+  "plListNoMatch": "沒有符合的項目",
+  "plShortcutPercent": "跳轉到 0%–90%",
+  "plKeyHint": "選擇一項操作，再按下新的按鍵：字母或符號，可加 Shift。按 Esc 取消。其他操作的按鍵不能佔用。",
+  "plKeyPress": "請按鍵…",
+  "plKeyTaken": "{key} 已用於「{command}」，按鍵未變更。",
+  "plKeyUnusable": "{key} 不能用作快捷鍵，按鍵未變更。",
+  "plKeyResetMessage": "播放器的所有操作都恢復為內建按鍵，其他設定不變。"
 }

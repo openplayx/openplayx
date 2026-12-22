@@ -109,14 +109,14 @@ void main() {
     expect(find.byKey(const Key('panel-chapters')), findsOneWidget);
     expect(
       [
-        for (var i = 0; i < 3; i++)
-          tester.widget<PlayerMenuRow>(find.byKey(Key('chapter-$i'))).selected,
+        for (final ms in [0, 120000, 300000])
+          tester.widget<PlayerMenuRow>(find.byKey(Key('chapter-$ms'))).selected,
       ],
       [false, true, false],
     );
     expect(find.text('The road'), findsOneWidget);
     expect(find.text(h.page.l.plChapterNumber(3)), findsOneWidget);
-    await h.tap(find.byKey(const Key('chapter-2')));
+    await h.tap(find.byKey(const Key('chapter-300000')));
     await tester.pumpAndSettle();
     expect(h.backend.seeks, [const Duration(minutes: 5)]);
     expect(_jumps(h), 1);
@@ -287,9 +287,9 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(h.page.tvInputMode, TvInputMode.panel);
-    expect(row(), const Key('chapter-1'));
+    expect(row(), const Key('chapter-120000'));
     await press(LogicalKeyboardKey.arrowDown);
-    expect(row(), const Key('chapter-2'));
+    expect(row(), const Key('chapter-300000'));
     await press(LogicalKeyboardKey.goBack);
     expect(row(), const Key('playback-menu-chapters'));
     await press(LogicalKeyboardKey.select);

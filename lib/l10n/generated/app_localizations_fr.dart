@@ -8628,4 +8628,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'Épisode suivant';
+
+  @override
+  String get plListSearch => 'Rechercher';
+
+  @override
+  String get plListNoMatch => 'Aucun résultat';
+
+  @override
+  String get plShortcutPercent => 'Aller à 0 % – 90 %';
+
+  @override
+  String get plKeyHint =>
+      'Sélectionnez une commande, puis appuyez sur sa nouvelle touche : une lettre ou un signe, seul ou avec Maj. Échap annule. Les touches des autres commandes ne peuvent pas être prises.';
+
+  @override
+  String get plKeyPress => 'Appuyez sur une touche…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key est utilisé par « $command ». La touche n’a pas été modifiée.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key ne peut pas être utilisé ici. La touche n’a pas été modifiée.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'Toutes les commandes du lecteur retrouvent leurs touches d’origine. Les autres réglages ne changent pas.';
 }

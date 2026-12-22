@@ -2474,5 +2474,13 @@
   "plNextChapter": "Capítulo siguiente",
   "plEpisodes": "Episodios",
   "plPreviousEpisode": "Episodio anterior",
-  "plNextEpisode": "Episodio siguiente"
+  "plNextEpisode": "Episodio siguiente",
+  "plListSearch": "Buscar",
+  "plListNoMatch": "Sin coincidencias",
+  "plShortcutPercent": "Ir al 0 % – 90 %",
+  "plKeyHint": "Selecciona un comando y pulsa su nueva tecla: una letra o un signo, solo o con Mayús. Esc cancela. No se pueden usar las teclas de otros comandos.",
+  "plKeyPress": "Pulsa una tecla…",
+  "plKeyTaken": "{key} pertenece a «{command}». La tecla no se ha cambiado.",
+  "plKeyUnusable": "{key} no se puede usar aquí. La tecla no se ha cambiado.",
+  "plKeyResetMessage": "Todos los comandos del reproductor recuperan sus teclas originales. Los demás ajustes no cambian."
 }

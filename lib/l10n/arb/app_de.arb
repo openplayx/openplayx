@@ -2474,5 +2474,13 @@
   "plNextChapter": "Nächstes Kapitel",
   "plEpisodes": "Folgen",
   "plPreviousEpisode": "Vorherige Folge",
-  "plNextEpisode": "Nächste Folge"
+  "plNextEpisode": "Nächste Folge",
+  "plListSearch": "Suchen",
+  "plListNoMatch": "Keine Treffer",
+  "plShortcutPercent": "Zu 0 % – 90 % springen",
+  "plKeyHint": "Befehl auswählen, dann die neue Taste drücken: ein Buchstabe oder Zeichen, allein oder mit Umschalt. Esc bricht ab. Tasten anderer Befehle sind nicht verfügbar.",
+  "plKeyPress": "Taste drücken …",
+  "plKeyTaken": "{key} gehört zu „{command}“. Die Taste wurde nicht geändert.",
+  "plKeyUnusable": "{key} kann hier nicht verwendet werden. Die Taste wurde nicht geändert.",
+  "plKeyResetMessage": "Alle Befehle des Players erhalten wieder ihre ursprünglichen Tasten. Andere Einstellungen bleiben unverändert."
 }

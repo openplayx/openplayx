@@ -2474,5 +2474,13 @@
   "plNextChapter": "次のチャプター",
   "plEpisodes": "エピソード",
   "plPreviousEpisode": "前のエピソード",
-  "plNextEpisode": "次のエピソード"
+  "plNextEpisode": "次のエピソード",
+  "plListSearch": "検索",
+  "plListNoMatch": "一致する項目がありません",
+  "plShortcutPercent": "0%～90% の位置へ移動",
+  "plKeyHint": "操作を選び、新しいキーを押します。文字または記号キーを単独か Shift と一緒に使えます。Esc でキャンセルします。ほかの操作のキーは使えません。",
+  "plKeyPress": "キーを押してください…",
+  "plKeyTaken": "{key} は「{command}」で使われています。キーは変更されていません。",
+  "plKeyUnusable": "{key} はここでは使えません。キーは変更されていません。",
+  "plKeyResetMessage": "プレーヤーのすべての操作を初期設定のキーに戻します。ほかの設定は変わりません。"
 }

@@ -8071,4 +8071,33 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get plNextEpisode => '次のエピソード';
+
+  @override
+  String get plListSearch => '検索';
+
+  @override
+  String get plListNoMatch => '一致する項目がありません';
+
+  @override
+  String get plShortcutPercent => '0%～90% の位置へ移動';
+
+  @override
+  String get plKeyHint =>
+      '操作を選び、新しいキーを押します。文字または記号キーを単独か Shift と一緒に使えます。Esc でキャンセルします。ほかの操作のキーは使えません。';
+
+  @override
+  String get plKeyPress => 'キーを押してください…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key は「$command」で使われています。キーは変更されていません。';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key はここでは使えません。キーは変更されていません。';
+  }
+
+  @override
+  String get plKeyResetMessage => 'プレーヤーのすべての操作を初期設定のキーに戻します。ほかの設定は変わりません。';
 }

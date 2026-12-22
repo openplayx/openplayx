@@ -294,6 +294,7 @@ extension _DesktopPlayer on PlayerPageState {
     _update(() {});
     // What an item opened meanwhile keeps the focus.
     if (!_menuOpen &&
+        !_typing &&
         _openPanels == 0 &&
         ModalRoute.of(context)?.isCurrent == true) {
       _releaseFocus();
@@ -1139,7 +1140,7 @@ extension _DesktopPlayer on PlayerPageState {
   );
 
   List<Widget> _contextMenuItems() {
-    String? key(PlayerAction action) => playerShortcutLabel(action);
+    String? key(PlayerAction action) => _keymap.label([action]);
     ShadContextMenuItem item(
       String label,
       VoidCallback? onPressed, {
@@ -1303,12 +1304,20 @@ extension _DesktopPlayer on PlayerPageState {
         null,
         icon: AppIcons.audio,
         items: [
-          for (final track in _audioState.tracks)
+          // Its panel can be searched.
+          if (_audioState.tracks.length >= searchableFrom)
             item(
-              _audioName(track),
-              enabled ? () => _selectAudio(track.id) : null,
-              checked: _audioState.current == track.id,
-            ),
+              _currentAudioValue(),
+              enabled ? () => _openPanel(PlayerPanel.audio) : null,
+              checked: true,
+            )
+          else
+            for (final track in _audioState.tracks)
+              item(
+                _audioName(track),
+                enabled ? () => _selectAudio(track.id) : null,
+                checked: _audioState.current == track.id,
+              ),
           if (_audioState.tracks.isEmpty) item(l.noAudioTracks, null),
           item(
             l.plNextAudioTrack,
@@ -1410,26 +1419,36 @@ extension _DesktopPlayer on PlayerPageState {
             enabled ? _subtitleOff : null,
             checked: _subtitleState.isOff,
           ),
-          for (final (index, group) in [
-            _subtitleState.embedded,
-            _subtitleState.external,
-            _subtitleState.recognized,
-          ].indexed)
-            if (group.isNotEmpty) ...[
-              if (index > 0) ...[
-                const Divider(height: 8),
-                item(
-                  index == 1 ? l.externalSubtitles : l.recognizedSubtitles,
-                  null,
-                ),
+          if (_subtitleState.options.length >= searchableFrom)
+            item(
+              switch (_subtitleState.selected) {
+                final option? => _subtitleName(option),
+                null => l.subtitleTrack,
+              },
+              enabled ? () => _openPanel(PlayerPanel.subtitles) : null,
+              checked: _subtitleState.selected != null,
+            )
+          else
+            for (final (index, group) in [
+              _subtitleState.embedded,
+              _subtitleState.external,
+              _subtitleState.recognized,
+            ].indexed)
+              if (group.isNotEmpty) ...[
+                if (index > 0) ...[
+                  const Divider(height: 8),
+                  item(
+                    index == 1 ? l.externalSubtitles : l.recognizedSubtitles,
+                    null,
+                  ),
+                ],
+                for (final option in group)
+                  item(
+                    _subtitleName(option),
+                    enabled ? () => _chooseSubtitle(option) : null,
+                    checked: _subtitleState.isSelected(option),
+                  ),
               ],
-              for (final option in group)
-                item(
-                  _subtitleName(option),
-                  enabled ? () => _chooseSubtitle(option) : null,
-                  checked: _subtitleState.isSelected(option),
-                ),
-            ],
           if (_backend.supportsExternalSubtitles)
             item(
               l.plLoadSubtitle,

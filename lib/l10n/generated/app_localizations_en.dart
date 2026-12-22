@@ -8466,4 +8466,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'Next episode';
+
+  @override
+  String get plListSearch => 'Search';
+
+  @override
+  String get plListNoMatch => 'No matches';
+
+  @override
+  String get plShortcutPercent => 'Jump to 0% – 90%';
+
+  @override
+  String get plKeyHint =>
+      'Select a command, then press its new key: a letter or a sign, alone or with Shift. Esc cancels. Keys of other commands cannot be taken.';
+
+  @override
+  String get plKeyPress => 'Press a key…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key belongs to “$command”. The key was not changed.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key cannot be used here. The key was not changed.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'All commands of the player get their built-in keys back. Other settings stay as they are.';
 }

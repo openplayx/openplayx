@@ -14970,6 +14970,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next episode'**
   String get plNextEpisode;
+
+  /// No description provided for @plListSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get plListSearch;
+
+  /// No description provided for @plListNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get plListNoMatch;
+
+  /// No description provided for @plShortcutPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to 0% – 90%'**
+  String get plShortcutPercent;
+
+  /// No description provided for @plKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a command, then press its new key: a letter or a sign, alone or with Shift. Esc cancels. Keys of other commands cannot be taken.'**
+  String get plKeyHint;
+
+  /// No description provided for @plKeyPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Press a key…'**
+  String get plKeyPress;
+
+  /// No description provided for @plKeyTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} belongs to “{command}”. The key was not changed.'**
+  String plKeyTaken(String key, String command);
+
+  /// No description provided for @plKeyUnusable.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} cannot be used here. The key was not changed.'**
+  String plKeyUnusable(String key);
+
+  /// No description provided for @plKeyResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'All commands of the player get their built-in keys back. Other settings stay as they are.'**
+  String get plKeyResetMessage;
 }
 
 class _AppLocalizationsDelegate

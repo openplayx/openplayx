@@ -97,6 +97,10 @@ class _Series {
     await settle();
   }
 
+  /// Of the episode at [index] in the list.
+  Key row(int index) =>
+      Key('episode-${h.page.controller.episodes.episodes[index].mediaId}');
+
   String get opened => h.backend.opened.last.path;
   int intents(PlaybackIntentKind kind) => h.log.intents(kind).length;
 
@@ -298,18 +302,18 @@ void main() {
     expect(
       [
         for (var i = 0; i < 3; i++)
-          tester.widget<PlayerMenuRow>(find.byKey(Key('episode-$i'))).selected,
+          tester.widget<PlayerMenuRow>(find.byKey(s.row(i))).selected,
       ],
       [false, true, false],
     );
     expect(find.textContaining('Part 3'), findsOneWidget);
     // The playing one is not opened again.
-    await s.h.tap(find.byKey(const Key('episode-1')));
+    await s.h.tap(find.byKey(s.row(1)));
     await tester.pumpAndSettle();
     expect(s.requests, isEmpty);
     await s.h.tap(find.byKey(const Key('player-episodes')));
     await tester.pumpAndSettle();
-    await s.h.tap(find.byKey(const Key('episode-0')));
+    await s.h.tap(find.byKey(s.row(0)));
     await tester.pump();
     expect(s.intents(PlaybackIntentKind.selectEpisode), 1);
     expect(s.intents(PlaybackIntentKind.previousEpisode), 0);
@@ -340,10 +344,7 @@ void main() {
     await tester.ensureVisible(row);
     await s.h.tap(row);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<PlayerMenuRow>(find.byKey(const Key('episode-2'))).selected,
-      isTrue,
-    );
+    expect(tester.widget<PlayerMenuRow>(find.byKey(s.row(2))).selected, isTrue);
     await s.end();
   });
 
@@ -425,7 +426,7 @@ void main() {
       Key? row() => FocusManager.instance.primaryFocus!.context
           ?.findAncestorWidgetOfExactType<PlayerMenuRow>()
           ?.key;
-      expect(row(), const Key('episode-1'));
+      expect(row(), s.row(1));
       await press(s.h, LogicalKeyboardKey.arrowUp);
       await press(s.h, LogicalKeyboardKey.select);
       expect(s.requests.single.$1.id, '/show/s1e1.mkv');

@@ -8598,4 +8598,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get plNextEpisode => 'Episodio siguiente';
+
+  @override
+  String get plListSearch => 'Buscar';
+
+  @override
+  String get plListNoMatch => 'Sin coincidencias';
+
+  @override
+  String get plShortcutPercent => 'Ir al 0 % – 90 %';
+
+  @override
+  String get plKeyHint =>
+      'Selecciona un comando y pulsa su nueva tecla: una letra o un signo, solo o con Mayús. Esc cancela. No se pueden usar las teclas de otros comandos.';
+
+  @override
+  String get plKeyPress => 'Pulsa una tecla…';
+
+  @override
+  String plKeyTaken(String key, String command) {
+    return '$key pertenece a «$command». La tecla no se ha cambiado.';
+  }
+
+  @override
+  String plKeyUnusable(String key) {
+    return '$key no se puede usar aquí. La tecla no se ha cambiado.';
+  }
+
+  @override
+  String get plKeyResetMessage =>
+      'Todos los comandos del reproductor recuperan sus teclas originales. Los demás ajustes no cambian.';
 }
