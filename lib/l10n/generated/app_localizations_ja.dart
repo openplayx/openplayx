@@ -2602,6 +2602,29 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => '移動中…';
+
+  @override
+  String get plSeekBuffering => 'バッファ中…';
+
+  @override
+  String get plSeekFailed => '移動できませんでした';
+
+  @override
+  String get plSeekTimedOut => '移動がタイムアウトしました';
+
+  @override
+  String plSeekDone(String time) {
+    return '$time に移動しました';
+  }
+
+  @override
+  String get plAtStart => 'すでに先頭です';
+
+  @override
+  String get plAtEnd => 'すでに末尾です';
+
+  @override
   String get plSwipeUpToLock => 'Swipe up to lock ロック';
 
   @override

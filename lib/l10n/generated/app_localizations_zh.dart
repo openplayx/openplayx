@@ -2571,6 +2571,29 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => '正在定位…';
+
+  @override
+  String get plSeekBuffering => '正在缓冲…';
+
+  @override
+  String get plSeekFailed => '定位失败';
+
+  @override
+  String get plSeekTimedOut => '定位超时';
+
+  @override
+  String plSeekDone(String time) {
+    return '已定位到 $time';
+  }
+
+  @override
+  String get plAtStart => '已到开头';
+
+  @override
+  String get plAtEnd => '已到结尾';
+
+  @override
   String get plSwipeUpToLock => '上滑锁定';
 
   @override
@@ -10263,6 +10286,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String plBoostingShort(String speed) {
     return '$speed 快进中';
   }
+
+  @override
+  String get plSeekWaiting => '正在定位…';
+
+  @override
+  String get plSeekBuffering => '正在缓冲…';
+
+  @override
+  String get plSeekFailed => '定位失败';
+
+  @override
+  String get plSeekTimedOut => '定位超时';
+
+  @override
+  String plSeekDone(String time) {
+    return '已定位到 $time';
+  }
+
+  @override
+  String get plAtStart => '已到开头';
+
+  @override
+  String get plAtEnd => '已到结尾';
 
   @override
   String get plSwipeUpToLock => '上滑锁定';
@@ -17958,6 +18004,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String plBoostingShort(String speed) {
     return '$speed 快轉中';
   }
+
+  @override
+  String get plSeekWaiting => '正在定位…';
+
+  @override
+  String get plSeekBuffering => '正在緩衝…';
+
+  @override
+  String get plSeekFailed => '定位失敗';
+
+  @override
+  String get plSeekTimedOut => '定位逾時';
+
+  @override
+  String plSeekDone(String time) {
+    return '已定位到 $time';
+  }
+
+  @override
+  String get plAtStart => '已到開頭';
+
+  @override
+  String get plAtEnd => '已到結尾';
 
   @override
   String get plSwipeUpToLock => '上滑鎖定';

@@ -86,7 +86,8 @@ extension _PlayerActions on PlayerPageState {
       _toggleControls();
       return KeyEventResult.handled;
     } else {
-      _showControls();
+      // Hidden controls stay hidden: the action shows its own message.
+      if (_controlsVisible) _scheduleHide();
       unawaited(_perform(action));
     }
     return KeyEventResult.handled;

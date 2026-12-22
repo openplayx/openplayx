@@ -2703,6 +2703,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'Seeking…';
+
+  @override
+  String get plSeekBuffering => 'Buffering…';
+
+  @override
+  String get plSeekFailed => 'Seek failed';
+
+  @override
+  String get plSeekTimedOut => 'Seek timed out';
+
+  @override
+  String plSeekDone(String time) {
+    return 'Moved to $time';
+  }
+
+  @override
+  String get plAtStart => 'Already at the start';
+
+  @override
+  String get plAtEnd => 'Already at the end';
+
+  @override
   String get plSwipeUpToLock => 'Swipe up to lock';
 
   @override

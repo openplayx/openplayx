@@ -2695,6 +2695,29 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'स्थान पर जा रहे हैं…';
+
+  @override
+  String get plSeekBuffering => 'बफ़र हो रहा है…';
+
+  @override
+  String get plSeekFailed => 'स्थान पर नहीं जा सके';
+
+  @override
+  String get plSeekTimedOut => 'स्थान पर जाने का समय समाप्त';
+
+  @override
+  String plSeekDone(String time) {
+    return '$time पर पहुँचे';
+  }
+
+  @override
+  String get plAtStart => 'पहले से शुरुआत पर';
+
+  @override
+  String get plAtEnd => 'पहले से अंत पर';
+
+  @override
   String get plSwipeUpToLock => 'लकड़ी के लिए स्विप अप';
 
   @override

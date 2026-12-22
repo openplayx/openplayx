@@ -182,6 +182,8 @@ void main() {
           h.tester.binding.handleAppLifecycleStateChanged(
             AppLifecycleState.paused,
           );
+          // Frames are off in the background; look at the state anyway.
+          h.tester.binding.scheduleForcedFrame();
           await h.tester.pump();
           _expectNothingPreviewed(h, surface);
           h.tester.binding.handleAppLifecycleStateChanged(

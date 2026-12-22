@@ -1,14 +1,8 @@
 part of '../../player_page.dart';
 
-/// Transient feedback belongs to the touch gesture adaptation.
-enum _Feedback { none, volume, brightness }
-
 /// Mobile gesture bookkeeping (design §4.3). Lives outside the state class
 /// so the layout extension can update it.
 class _MobileGestures {
-  // Double-tap seeking: accumulated jump and the side it happened on.
-  int tapSeekSeconds = 0;
-  int tapSide = 0;
   Offset? doubleTapAt;
 
   // One-finger drag: undecided until it passes the slop.
@@ -31,9 +25,6 @@ class _MobileGestures {
   bool moved = false;
   DateTime? downAt;
   DateTime? multiTouchAt;
-
-  _Feedback feedback = _Feedback.none;
-  double level = 0;
 }
 
 extension _MobilePlayer on PlayerPageState {
@@ -46,10 +37,14 @@ extension _MobilePlayer on PlayerPageState {
     final flatBackground =
         !_pipVideoOnly &&
         (_loading || _backend.value.status == PlaybackStatus.idle);
+    // The centre buttons make room while a gesture shows its result.
     final showGestureFeedback =
-        _g.feedback != _Feedback.none ||
-        _g.tapSeekSeconds != 0 ||
-        (_g.seek?.active ?? false);
+        (_g.seek?.active ?? false) ||
+        switch (_osd.current) {
+          SeekOsd(:final touch) => touch && !_osd.settled,
+          TextOsd(:final touch) => touch,
+          null => false,
+        };
     final topBar = _mobileTopBar(showScrim: landscape && !flatBackground);
     return Listener(
       onPointerDown: _onTouchDown,
@@ -99,7 +94,6 @@ extension _MobilePlayer on PlayerPageState {
           if (!_pipVideoOnly && !showError) ...[
             _skipPromptLayer(),
             ..._statusLayers(),
-            ..._gestureFeedback(),
           ],
           if ((!_locked || showError) && !_pipVideoOnly) ...[
             Positioned(
@@ -248,22 +242,7 @@ extension _MobilePlayer on PlayerPageState {
     }
     if (!_seekable) return;
     final side = third <= 1 / 3 ? -1 : 1;
-    final step = _prefs.doubleTapJump.inSeconds;
-    _update(() {
-      if (_g.tapSide != side) _g.tapSeekSeconds = 0;
-      _g.tapSide = side;
-      _g.tapSeekSeconds += step;
-    });
-    _jump(Duration(seconds: side * step), feedback: false);
-    _tapSeekTimer?.cancel();
-    _tapSeekTimer = Timer(const Duration(milliseconds: 800), () {
-      if (mounted) {
-        _update(() {
-          _g.tapSeekSeconds = 0;
-          _g.tapSide = 0;
-        });
-      }
-    });
+    _jump(_prefs.doubleTapJump * side, touch: true);
   }
 
   // ---- Drag and pinch ----------------------------------------------------
@@ -313,23 +292,32 @@ extension _MobilePlayer on PlayerPageState {
           ? duration
           : const Duration(seconds: 90);
       final offset = span * (delta.dx / size.width);
-      _g.feedback = _Feedback.none;
       final seek = _g.seek ??= _seek.begin(_g.dragFrom);
       seek?.update(seek.origin + offset);
     } else {
       final level = _clamp01(_g.levelFrom - delta.dy / (size.height * 0.7));
+      final percent = (level * 100).round();
+      // Stays until the finger is lifted.
       if (_g.dragLeftHalf) {
-        _update(() {
-          _brightness = math.max(0.15, level);
-          _g.feedback = _Feedback.brightness;
-          _g.level = level;
-        });
+        _update(() => _brightness = math.max(0.15, level));
+        _flash(
+          AppIcons.brightness,
+          '$percent%',
+          kind: OsdKind.brightness,
+          level: level,
+          touch: true,
+          hold: null,
+        );
       } else {
-        _update(() {
-          _g.feedback = _Feedback.volume;
-          _g.level = level;
-        });
-        unawaited(_adjust(() => _backend.setVolume((level * 100).round())));
+        _flash(
+          percent == 0 ? AppIcons.muted : AppIcons.volume,
+          '$percent%',
+          kind: OsdKind.volume,
+          level: level,
+          touch: true,
+          hold: null,
+        );
+        unawaited(_adjust(() => _backend.setVolume(percent)));
       }
     }
   }
@@ -341,123 +329,10 @@ extension _MobilePlayer on PlayerPageState {
       ..dragAxis = null
       ..seek = null
       ..pinching = false;
-    if (_g.feedback != _Feedback.none) {
-      _feedbackTimer?.cancel();
-      _feedbackTimer = Timer(const Duration(milliseconds: 500), () {
-        if (mounted && _g.dragStart == null) {
-          _update(() => _g.feedback = _Feedback.none);
-        }
-      });
+    if (_osd.current case TextOsd(touch: true)) {
+      _osd.release(const Duration(milliseconds: 500));
     }
     _scheduleHide();
-  }
-
-  List<Widget> _gestureFeedback() {
-    final widgets = <Widget>[];
-    if (_g.tapSeekSeconds != 0) {
-      final left = _g.tapSide < 0;
-      widgets.add(
-        Positioned(
-          top: 0,
-          bottom: 0,
-          left: left ? 0 : null,
-          right: left ? null : 0,
-          width: MediaQuery.sizeOf(context).width * 0.36,
-          child: IgnorePointer(
-            child: Container(
-              key: const Key('double-tap-ripple'),
-              decoration: BoxDecoration(
-                color: const Color(0x1FFFFFFF),
-                borderRadius: left
-                    ? const BorderRadius.horizontal(right: Radius.circular(400))
-                    : const BorderRadius.horizontal(left: Radius.circular(400)),
-              ),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    left ? AppIcons.rewindOsd : AppIcons.forwardOsd,
-                    color: PlayerStyle.fg,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l.plJumpSeconds('${left ? '-' : '+'}${_g.tapSeekSeconds}'),
-                    style: const TextStyle(
-                      color: PlayerStyle.fg,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: PlayerStyle.tabular,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    if (_g.seek case final seek? when seek.active) {
-      final target = seek.target;
-      final diff = target - seek.origin;
-      widgets.add(
-        Center(
-          child: IgnorePointer(
-            child: PlayerGlass(
-              key: const Key('seek-feedback'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 12,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formatTime(target),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: PlayerStyle.tabular,
-                    ),
-                  ),
-                  Text(
-                    '${diff.isNegative ? '-' : '+'}${formatTime(diff.abs())}',
-                    style: TextStyle(
-                      color: PlayerStyle.accent(context),
-                      fontFeatures: PlayerStyle.tabular,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    switch (_g.feedback) {
-      case _Feedback.volume:
-      case _Feedback.brightness:
-        final volume = _g.feedback == _Feedback.volume;
-        widgets.add(
-          Positioned(
-            top: 0,
-            bottom: 0,
-            left: volume ? null : 64 + _insets.left,
-            right: volume ? 64 + _insets.right : null,
-            child: IgnorePointer(
-              child: Center(
-                child: PlayerLevelBar(
-                  key: Key(volume ? 'volume-feedback' : 'brightness-feedback'),
-                  icon: volume ? AppIcons.volume : AppIcons.brightness,
-                  level: _g.level,
-                ),
-              ),
-            ),
-          ),
-        );
-      case _Feedback.none:
-        break;
-    }
-    return widgets;
   }
 
   // ---- Chrome ------------------------------------------------------------

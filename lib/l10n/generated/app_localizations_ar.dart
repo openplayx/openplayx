@@ -2692,6 +2692,29 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'جارٍ الانتقال…';
+
+  @override
+  String get plSeekBuffering => 'جارٍ التخزين المؤقت…';
+
+  @override
+  String get plSeekFailed => 'فشل الانتقال';
+
+  @override
+  String get plSeekTimedOut => 'انتهت مهلة الانتقال';
+
+  @override
+  String plSeekDone(String time) {
+    return 'تم الانتقال إلى $time';
+  }
+
+  @override
+  String get plAtStart => 'أنت في البداية بالفعل';
+
+  @override
+  String get plAtEnd => 'أنت في النهاية بالفعل';
+
+  @override
   String get plSwipeUpToLock => 'انقر فوق القفل';
 
   @override

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show EdgeInsets;
 
 /// How the video is placed in the player area (design §5.4).
 enum VideoFitMode {
@@ -169,3 +170,54 @@ double nextZoomStep(double zoom, {bool reverse = false}) {
 
 /// Clamps a pinch zoom to a useful range.
 double clampPinchZoom(double zoom) => math.min(4, math.max(0.25, zoom));
+
+/// Share of the picture kept free for subtitles, at their normal size and
+/// at most. The players draw them and report no position, so this allows for
+/// two lines and their margin at the bottom of the picture.
+const _subtitleShare = 0.2, _maxSubtitleShare = 0.4;
+
+/// Where short messages may be drawn over a [screen] that shows the video in
+/// [frame]: inside the system [insets], below the top controls and clear of
+/// the subtitles, which turn and shrink with the picture.
+Rect osdArea({
+  required Size screen,
+  required Rect frame,
+  required Size? video,
+  required VideoFrameSettings settings,
+  required int quarterTurns,
+  required double subtitleScale,
+  required EdgeInsets insets,
+}) {
+  final area = quarterTurns.isOdd ? frame.size.flipped : frame.size;
+  final layout = layoutVideo(area, video, settings);
+  var picture = layout.size.height * layout.scaleY;
+  if (settings.isDefault && video != null && !video.isEmpty && !area.isEmpty) {
+    picture = _fitted(area, video.width / video.height, cover: false).height;
+  }
+  picture = math.min(picture, area.height);
+  final share = (_subtitleShare * subtitleScale).clamp(
+    _subtitleShare,
+    _maxSubtitleShare,
+  );
+  // From the subtitles to the edge of the frame they sit at.
+  final strip = (area.height - picture) / 2 + picture * share;
+
+  var left = insets.left + 16, right = screen.width - insets.right - 16;
+  var top = insets.top + 64, bottom = screen.height - insets.bottom - 16;
+  switch (quarterTurns % 4) {
+    case 0:
+      bottom = math.min(bottom, frame.bottom - strip);
+    case 1:
+      left = math.max(left, frame.left + strip);
+    case 2:
+      top = math.max(top, frame.top + strip);
+    case 3:
+      right = math.min(right, frame.right - strip);
+  }
+  // Short windows give up the distance to the top controls first.
+  const height = 56.0;
+  if (quarterTurns % 4 != 2 && bottom - top < height) {
+    top = math.max(insets.top + 8, bottom - height);
+  }
+  return Rect.fromLTRB(left, top, math.max(left, right), math.max(top, bottom));
+}

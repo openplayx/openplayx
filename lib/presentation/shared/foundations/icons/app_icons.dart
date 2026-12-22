@@ -80,6 +80,7 @@ abstract final class AppIcons {
   static const pictureInPicture = LucideIcons.pictureInPicture2;
   static const exitPictureInPicture = LucideIcons.maximize2;
   static const clock = LucideIcons.clock;
+  static const waiting = LucideIcons.hourglass;
   static const speed = LucideIcons.gauge;
   static const rewindOsd = LucideIcons.rewind;
   static const forwardOsd = LucideIcons.fastForward;

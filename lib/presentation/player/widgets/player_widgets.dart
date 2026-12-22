@@ -168,95 +168,175 @@ class PlayerChip extends StatelessWidget {
   }
 }
 
-/// One-shot feedback card (jump, speed, track switch...), fades by itself
-/// when the parent removes it.
+/// Feedback card over the video (jump, volume, speed, track switch…); the
+/// parent shows one at a time and removes it. It never takes input or focus,
+/// except for its optional [action].
 class PlayerOsd extends StatelessWidget {
-  const PlayerOsd({super.key, this.icon, required this.text, this.detail});
+  const PlayerOsd({
+    super.key,
+    this.icon,
+    required this.text,
+    this.detail,
+    this.note,
+    this.level,
+    this.status,
+    this.action,
+    this.large = false,
+    this.announce = true,
+    this.semanticLabel,
+  });
   final IconData? icon;
   final String text;
   final String? detail;
 
+  /// What the message still waits for, e.g. "Buffering…".
+  final String? note;
+
+  /// 0–1, drawn as a bar.
+  final double? level;
+
+  /// Small sign after the text, e.g. an hourglass.
+  final Widget? status;
+
+  /// Button of a message that offers one.
+  final Widget? action;
+
+  /// Sizes for a television.
+  final bool large;
+
+  /// False keeps screen readers quiet, e.g. during a burst of input.
+  final bool announce;
+
+  /// What screen readers say; the visible text by default.
+  final String? semanticLabel;
+
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: PlayerGlass(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: large ? 24 : 15,
+      fontWeight: FontWeight.w600,
+      fontFeatures: PlayerStyle.tabular,
+    );
+    final iconSize = large ? 28.0 : 18.0;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      label: announce ? semanticLabel ?? [text, ?detail].join(', ') : '',
+      child: Stack(
         children: [
-          if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              fontFeatures: PlayerStyle.tabular,
-            ),
+          // Behind the content, so that only the action can be hit.
+          const Positioned.fill(
+            child: IgnorePointer(child: PlayerGlass(child: SizedBox.expand())),
           ),
-          if (detail != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              detail!,
-              style: const TextStyle(
-                color: PlayerStyle.muted,
-                fontFeatures: PlayerStyle.tabular,
-              ),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: large ? 24 : 16,
+              vertical: action == null ? 10 : 4,
             ),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-/// Vertical level bar for brightness/volume gestures.
-class PlayerLevelBar extends StatelessWidget {
-  const PlayerLevelBar({super.key, required this.icon, required this.level});
-  final IconData icon;
-
-  /// 0–1.
-  final double level;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: PlayerGlass(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      radius: BorderRadius.circular(14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(height: 8),
-          Container(
-            width: 6,
-            height: 120,
-            decoration: BoxDecoration(
-              color: PlayerStyle.track,
-              borderRadius: BorderRadius.circular(3),
-            ),
-            alignment: Alignment.bottomCenter,
-            child: FractionallySizedBox(
-              heightFactor: level.clamp(0, 1),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: PlayerStyle.fg,
-                  borderRadius: BorderRadius.circular(3),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: PlayerStyle.fg, fontSize: 13),
+              child: IconTheme.merge(
+                data: IconThemeData(color: PlayerStyle.fg, size: iconSize),
+                // Wraps on narrow screens and with large text.
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (icon != null) ...[
+                              Icon(icon),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: style,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (level != null)
+                      IgnorePointer(
+                        child: Container(
+                          width: large ? 160 : 100,
+                          height: 6,
+                          alignment: Alignment.centerLeft,
+                          decoration: BoxDecoration(
+                            color: PlayerStyle.track,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: FractionallySizedBox(
+                            widthFactor: level!.clamp(0, 1),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: PlayerStyle.fg,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (detail != null || status != null)
+                      IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (detail != null)
+                                Flexible(
+                                  child: Text(
+                                    detail!,
+                                    style: TextStyle(
+                                      color: PlayerStyle.muted,
+                                      fontSize: large ? 20 : null,
+                                      fontFeatures: PlayerStyle.tabular,
+                                    ),
+                                  ),
+                                ),
+                              if (detail != null && status != null)
+                                const SizedBox(width: 8),
+                              if (status != null)
+                                SizedBox.square(
+                                  dimension: iconSize - 2,
+                                  child: status,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (note != null)
+                      IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            note!,
+                            style: TextStyle(
+                              color: PlayerStyle.muted,
+                              fontSize: large ? 20 : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ?action,
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${(level * 100).round()}%',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              fontFeatures: PlayerStyle.tabular,
-            ),
-          ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Markers drawn on the seek bar, as fractions of the duration.

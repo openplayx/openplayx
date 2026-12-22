@@ -2740,6 +2740,29 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'Buscando…';
+
+  @override
+  String get plSeekBuffering => 'Carregando…';
+
+  @override
+  String get plSeekFailed => 'Falha ao pular';
+
+  @override
+  String get plSeekTimedOut => 'Tempo esgotado ao pular';
+
+  @override
+  String plSeekDone(String time) {
+    return 'Posição: $time';
+  }
+
+  @override
+  String get plAtStart => 'Já está no início';
+
+  @override
+  String get plAtEnd => 'Já está no fim';
+
+  @override
   String get plSwipeUpToLock => 'Deslize para cima para bloquear';
 
   @override

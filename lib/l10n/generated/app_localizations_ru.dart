@@ -2752,6 +2752,29 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'Переход…';
+
+  @override
+  String get plSeekBuffering => 'Буферизация…';
+
+  @override
+  String get plSeekFailed => 'Не удалось перейти';
+
+  @override
+  String get plSeekTimedOut => 'Время перехода истекло';
+
+  @override
+  String plSeekDone(String time) {
+    return 'Позиция: $time';
+  }
+
+  @override
+  String get plAtStart => 'Уже в начале';
+
+  @override
+  String get plAtEnd => 'Уже в конце';
+
+  @override
   String get plSwipeUpToLock => 'Проведите пальцем вверх, чтобы заблокировать';
 
   @override

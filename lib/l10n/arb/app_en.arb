@@ -1292,6 +1292,20 @@
       }
     }
   },
+  "plSeekWaiting": "Seeking…",
+  "plSeekBuffering": "Buffering…",
+  "plSeekFailed": "Seek failed",
+  "plSeekTimedOut": "Seek timed out",
+  "plSeekDone": "Moved to {time}",
+  "@plSeekDone": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "plAtStart": "Already at the start",
+  "plAtEnd": "Already at the end",
   "plSwipeUpToLock": "Swipe up to lock",
   "plSpeedLocked": "Speed locked at {speed}",
   "@plSpeedLocked": {

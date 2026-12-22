@@ -2758,6 +2758,29 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'Springe…';
+
+  @override
+  String get plSeekBuffering => 'Puffern…';
+
+  @override
+  String get plSeekFailed => 'Sprung fehlgeschlagen';
+
+  @override
+  String get plSeekTimedOut => 'Zeitüberschreitung beim Springen';
+
+  @override
+  String plSeekDone(String time) {
+    return 'Gesprungen zu $time';
+  }
+
+  @override
+  String get plAtStart => 'Bereits am Anfang';
+
+  @override
+  String get plAtEnd => 'Bereits am Ende';
+
+  @override
   String get plSwipeUpToLock => 'Swipe Up zum Lock';
 
   @override

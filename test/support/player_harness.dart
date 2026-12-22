@@ -349,8 +349,12 @@ class ControlledBackend extends FakeBackend {
     _emit(speed: speed);
   }
 
+  /// Holds volume commands back until it completes.
+  Future<void>? volumeGate;
+
   @override
   Future<void> setVolume(int volume) async {
+    await volumeGate;
     await super.setVolume(volume);
     _emit(volume: volume);
   }

@@ -78,6 +78,8 @@ extension _TvPlayer on PlayerPageState {
                 : session.target + step,
           );
         }
+      } else if (_tvFocusRetry(direction)) {
+        // Handled.
       } else if (_seek.current == null) {
         FocusManager.instance.primaryFocus?.focusInDirection(direction);
       }
@@ -89,6 +91,27 @@ extension _TvPlayer on PlayerPageState {
       _tvFocus['play']!.requestFocus();
     }
     return KeyEventResult.handled;
+  }
+
+  /// Up from the controls reaches the button of a failed seek, down leaves
+  /// it. The player's own focus node covers the screen between them, where a
+  /// search by direction would stop.
+  bool _tvFocusRetry(TraversalDirection direction) {
+    if (!_canRetrySeek || _panel != PlayerPanel.none) return false;
+    final retry = _tvFocus['retry']!;
+    if (retry.hasFocus) {
+      if (direction == TraversalDirection.down) {
+        _tvFocus['play']!.requestFocus();
+      }
+      return true;
+    }
+    if (direction != TraversalDirection.up ||
+        _tvFocus['seek']!.hasFocus ||
+        retry.context == null) {
+      return false;
+    }
+    retry.requestFocus();
+    return true;
   }
 
   void _tvOpenPanel(PlayerPanel panel, String control) {

@@ -2749,6 +2749,29 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get plSeekWaiting => 'Déplacement…';
+
+  @override
+  String get plSeekBuffering => 'Mise en mémoire tampon…';
+
+  @override
+  String get plSeekFailed => 'Échec du déplacement';
+
+  @override
+  String get plSeekTimedOut => 'Délai de déplacement dépassé';
+
+  @override
+  String plSeekDone(String time) {
+    return 'Position : $time';
+  }
+
+  @override
+  String get plAtStart => 'Déjà au début';
+
+  @override
+  String get plAtEnd => 'Déjà à la fin';
+
+  @override
   String get plSwipeUpToLock => 'Swipe Up à Lock';
 
   @override

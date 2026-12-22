@@ -559,14 +559,21 @@ void main() {
     final right = videoSpot(tester, dx: 720, dy: 150);
     await doubleTap(right);
     expect(backend.seeks.last, const Duration(seconds: 40));
-    expect(find.byKey(const Key('double-tap-ripple')), findsOneWidget);
+    expect(find.byKey(const Key('player-osd')), findsOneWidget);
     expect(find.text('+10 秒'), findsOneWidget);
     expect(find.byTooltip('暂停'), findsNothing);
     await doubleTap(right);
     expect(find.text('+20 秒'), findsOneWidget);
+    // The message stays until the player reports the target.
+    backend.value = const PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      position: Duration(seconds: 50),
+      duration: Duration(seconds: 120),
+      canSeek: true,
+    );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('double-tap-ripple')), findsNothing);
+    expect(find.byKey(const Key('player-osd')), findsNothing);
     expect(find.byTooltip('暂停'), findsOneWidget);
     await doubleTap(videoSpot(tester, dx: 400, dy: 150));
     await tester.pump(const Duration(seconds: 1));

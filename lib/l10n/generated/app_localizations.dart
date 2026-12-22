@@ -4993,6 +4993,48 @@ abstract class AppLocalizations {
   /// **'{speed} fast forward'**
   String plBoostingShort(String speed);
 
+  /// No description provided for @plSeekWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeking…'**
+  String get plSeekWaiting;
+
+  /// No description provided for @plSeekBuffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffering…'**
+  String get plSeekBuffering;
+
+  /// No description provided for @plSeekFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seek failed'**
+  String get plSeekFailed;
+
+  /// No description provided for @plSeekTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Seek timed out'**
+  String get plSeekTimedOut;
+
+  /// No description provided for @plSeekDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {time}'**
+  String plSeekDone(String time);
+
+  /// No description provided for @plAtStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at the start'**
+  String get plAtStart;
+
+  /// No description provided for @plAtEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at the end'**
+  String get plAtEnd;
+
   /// No description provided for @plSwipeUpToLock.
   ///
   /// In en, this message translates to:

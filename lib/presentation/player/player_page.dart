@@ -26,6 +26,7 @@ import '../../capabilities/playback/models/subtitle_state.dart';
 import '../../capabilities/playback/models/playback_intent.dart';
 import '../../capabilities/playback/models/playback_tools_state.dart';
 import 'state/player_action.dart';
+import 'state/player_osd.dart';
 import '../../platform/orientation/player_orientation.dart';
 import 'state/player_prefs.dart';
 import '../../capabilities/playback/models/player_state.dart';
@@ -336,6 +337,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       'subtitles',
       'speed',
       'more',
+      'retry',
     ])
       key: FocusNode(debugLabel: 'tv-player-$key'),
   };
@@ -361,11 +363,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _invertCompositedVideo = false;
   bool _changingColorInversion = false;
   Timer? _clockTimer;
-  ({IconData? icon, String text, String? detail})? _osd;
-  Timer? _osdTimer;
+  final _osd = PlayerOsdController();
+  int _osdMedia = 0;
   final _gestures = _MobileGestures();
-  Timer? _tapSeekTimer;
-  Timer? _feedbackTimer;
   Timer? _unlockTimer;
   bool _showUnlock = false;
 
@@ -437,16 +437,31 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     } catch (error, stack) {
       debugPrint('Player adjustment failed: $error\n$stack');
       if (mounted) {
-        showAppToast(context, l.adjustFailed, kind: FeedbackKind.error);
+        if (_osdAllowed) {
+          _flash(
+            AppIcons.error,
+            l.adjustFailed,
+            kind: OsdKind.error,
+            hold: PlayerOsdController.errorHold,
+          );
+        } else {
+          showAppToast(context, l.adjustFailed, kind: FeedbackKind.error);
+        }
       }
       return false;
     }
   }
 
   Future<void> _setSpeed(double speed) async {
+    final since = _osd.generation;
     final applied = await _tools.setSpeed(speed);
-    if (applied != null && mounted) {
-      _flash(AppIcons.speed, formatSpeed(applied));
+    if (applied != null) {
+      _flash(
+        AppIcons.speed,
+        formatSpeed(applied),
+        kind: OsdKind.speed,
+        since: since,
+      );
     }
   }
 
@@ -461,7 +476,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final speed = _tools.lockBoost();
     if (speed == null) return;
     unawaited(HapticFeedback.mediumImpact());
-    _flash(AppIcons.speed, l.plSpeedLocked(formatSpeed(speed)));
+    _flash(
+      AppIcons.speed,
+      l.plSpeedLocked(formatSpeed(speed)),
+      kind: OsdKind.speed,
+    );
     _scheduleHide();
   }
 
@@ -469,7 +488,21 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (_tools.endBoost()) _scheduleHide();
   }
 
-  Future<void> _seekAbsolute(Duration target) => _tools.seekAbsolute(target);
+  /// Every absolute seek of the user; shows the target until it is reached.
+  Future<void> _seekAbsolute(Duration target) {
+    if (_seekable && _osdAllowed) {
+      final end = _backend.value.duration;
+      if (target > end) target = end;
+      if (target.isNegative) target = Duration.zero;
+      _osd.seek(target);
+    }
+    return _tools.seekAbsolute(target);
+  }
+
+  /// Submits the seek that failed or timed out again.
+  void _retrySeek() {
+    if (_enabled) unawaited(_tools.retrySeek());
+  }
 
   /// Drops the seek preview, if any, before something else takes over. The
   /// finger that made it stays without effect until it is lifted.
@@ -479,22 +512,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   /// Relative seek with OSD feedback; clamps to the media.
-  void _jump(Duration delta, {bool feedback = true}) {
-    final value = _backend.value;
+  void _jump(Duration delta, {bool touch = false}) {
     if (!_seekable) return;
-    final target = (_position + delta).inMilliseconds.clamp(
-      0,
-      value.duration.inMilliseconds,
-    );
-    unawaited(_seekAbsolute(Duration(milliseconds: target)));
-    if (feedback) {
-      final seconds = delta.inSeconds;
-      _flash(
-        seconds < 0 ? AppIcons.rewindOsd : AppIcons.forwardOsd,
-        l.plJumpSeconds('${seconds > 0 ? '+' : ''}$seconds'),
-        detail: formatTime(Duration(milliseconds: target)),
+    final from = _position, end = _backend.value.duration;
+    var target = from + delta;
+    if (target > end) target = end;
+    if (target.isNegative) target = Duration.zero;
+    final forward = !delta.isNegative;
+    // A position past the reported end must not turn a jump around.
+    if ((target - from).isNegative == forward) target = from;
+    if (_osdAllowed) {
+      _osd.jump(
+        moved: target - from,
+        target: target,
+        forward: forward,
+        touch: touch,
       );
     }
+    // At its end, ended media has nowhere to go; a seek would restart it.
+    if (target == from && _backend.value.status == PlaybackStatus.ended) {
+      return;
+    }
+    unawaited(_tools.seekAbsolute(target));
   }
 
   void _seekTo(Duration position) {
@@ -503,25 +542,35 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   Future<void> _setVolume(int volume) async {
+    final since = _osd.generation;
     final applied = await _tools.setVolume(volume);
-    if (applied != null) {
-      _flash(applied == 0 ? AppIcons.muted : AppIcons.volume, '$applied%');
-    }
+    if (applied != null) _flashVolume(applied, since: since);
   }
 
   Future<void> _toggleMute() async {
+    final since = _osd.generation;
     final next = await _tools.toggleMute();
     if (next != null) {
-      _flash(
-        next == 0 ? AppIcons.muted : AppIcons.volume,
-        next == 0 ? l.plMuted : '$next%',
-      );
+      _flashVolume(next, text: next == 0 ? l.plMuted : null, since: since);
     }
   }
 
+  void _flashVolume(int volume, {String? text, required int since}) => _flash(
+    volume == 0 ? AppIcons.muted : AppIcons.volume,
+    text ?? '$volume%',
+    kind: OsdKind.volume,
+    level: volume / 100,
+    since: since,
+  );
+
   Future<void> _setAudioDelay(Duration delay) async {
+    final since = _osd.generation;
     if (await _audio.setDelay(delay) && mounted) {
-      _flash(AppIcons.audio, '${l.plAudioDelay} ${formatDelay(delay)}');
+      _flash(
+        AppIcons.audio,
+        '${l.plAudioDelay} ${formatDelay(delay)}',
+        since: since,
+      );
     }
   }
 
@@ -541,8 +590,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   Future<void> _setSubtitleDelay(Duration delay) async {
+    final since = _osd.generation;
     if (await _subtitles.setDelay(delay) && mounted) {
-      _flash(AppIcons.captions, '${l.plSubtitleDelay} ${formatDelay(delay)}');
+      _flash(
+        AppIcons.captions,
+        '${l.plSubtitleDelay} ${formatDelay(delay)}',
+        since: since,
+      );
     }
   }
 
@@ -572,8 +626,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> _stopToStart() async {
     _cancelSeek();
-    if (await _tools.stopToStart(seekable: _seekable)) {
-      _flash(AppIcons.stop, l.plStop);
+    _osd.clear();
+    final since = _osd.generation;
+    if (await _tools.stopToStart(seekable: _seekable) && mounted) {
+      _flash(AppIcons.stop, l.plStop, since: since);
     }
   }
 
@@ -640,14 +696,69 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  void _flash(IconData? icon, String text, {String? detail}) {
+  /// Whether messages have a place now; a locked or covered player has none.
+  bool get _osdAllowed => mounted && widget.active && !_locked && !_closing;
+
+  /// Shows a short message in the shared OSD. Results of a slow command pass
+  /// the OSD generation it started in as [since], so that they do not reach
+  /// other media or a locked player.
+  void _flash(
+    IconData? icon,
+    String text, {
+    String? detail,
+    OsdKind kind = OsdKind.message,
+    double? level,
+    bool touch = false,
+    Duration? hold = PlayerOsdController.messageHold,
+    int? since,
+  }) {
+    if (!_osdAllowed || since != null && since != _osd.generation) return;
+    _osd.show(
+      TextOsd(
+        kind,
+        text,
+        icon: icon,
+        detail: detail,
+        level: level,
+        touch: touch,
+      ),
+      hold: hold,
+    );
+  }
+
+  /// Keeps the OSD in step with playback.
+  void _syncOsd() {
     if (!mounted) return;
-    _osdTimer?.cancel();
-    setState(() => _osd = (icon: icon, text: text, detail: detail));
-    _osdTimer = Timer(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => _osd = null);
+    if (_osdMedia != _player.mediaEpoch) {
+      _osdMedia = _player.mediaEpoch;
+      _osd.clear();
+    }
+    // What failed meanwhile is shown once there is a place for it again.
+    if (!_osdAllowed) return;
+    _osd.follow(_tools.seekStatus, _backend.value, _tools.confirmedPosition);
+  }
+
+  void _osdChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final retry = _tvFocus['retry']!;
+    if (!retry.hasFocus || _canRetrySeek) return;
+    // The focused button goes away: keep the remote and keys working.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.active || _canRetrySeek) return;
+      final play = _tvFocus['play']!;
+      (_television && play.context != null ? play : _playerFocus)
+          .requestFocus();
     });
   }
+
+  bool get _canRetrySeek => switch (_osd.current) {
+    SeekOsd(:final phase) => phase.isFailure,
+    _ => false,
+  };
+
+  void _syncOsdHold() => _osd.held =
+      _tvFocus['retry']!.hasFocus || MediaQuery.accessibleNavigationOf(context);
 
   // ---- Tracks ------------------------------------------------------------
 
@@ -724,9 +835,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> _selectAudio(int id) async {
     if (!_enabled) return;
+    final since = _osd.generation;
     if (await _audio.select(id) && mounted) {
       final track = _audioState.tracks.where((t) => t.id == id).firstOrNull;
-      _flash(AppIcons.audio, track == null ? l.audioTrack : _audioName(track));
+      _flash(
+        AppIcons.audio,
+        track == null ? l.audioTrack : _audioName(track),
+        since: since,
+      );
     }
   }
 
@@ -734,6 +850,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// recognised subtitle is loaded only when the user picks it.
   Future<void> _applySubtitle(SubtitleSelection target) async {
     if (!_enabled) return;
+    final since = _osd.generation;
     if (!await _subtitles.apply(target) || !mounted) return;
     try {
       await _history.sharedSubtitleSave;
@@ -753,6 +870,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           : option == null
           ? l.subtitleTrack
           : _subtitleName(option),
+      since: since,
     );
   }
 
@@ -931,6 +1049,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       onIntent: widget.onIntent,
       now: widget.now,
     );
+    _osdMedia = _player.mediaEpoch;
+    _osd.addListener(_osdChanged);
+    _tvFocus['retry']!.addListener(_syncOsdHold);
+    // After the controller, which tracks the position first.
+    _backend.addListener(_syncOsd);
     _assistant = PlayerAssistant(player: _player, stop: stopPlayback);
     _playerListeners = Listenable.merge([
       _player,
@@ -968,6 +1091,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     super.didChangeDependencies();
     // Another route covers the player.
     if (ModalRoute.isCurrentOf(context) == false) _cancelSeek();
+    _syncOsdHold();
     _followSystemOrientation =
         AppAppearance.maybeOf(context)?.followSystemOrientation ?? true;
     _subtitles.defaultLanguage =
@@ -993,7 +1117,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void didUpdateWidget(PlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
-    if (!widget.active) _cancelSeek();
+    if (!widget.active) {
+      _cancelSeek();
+      _osd.clear();
+    }
     _recordViewLifecycle('visibility_changed');
     _syncAutoEnter();
     widget.active ? _enterImmersive() : _exitImmersive();
@@ -1118,17 +1245,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Holds the volume message and the seek bar's hover time for a snapshot.
   void _showSnapshotHints(bool value) {
-    _osdTimer?.cancel();
-    setState(() {
-      _snapshotHints = value;
-      _osd = value
-          ? (
-              icon: AppIcons.volume,
-              text: '${_backend.value.volume}%',
-              detail: null,
-            )
-          : null;
-    });
+    setState(() => _snapshotHints = value);
+    _osd.clear();
+    if (value) {
+      final volume = _backend.value.volume;
+      _flash(
+        AppIcons.volume,
+        '$volume%',
+        kind: OsdKind.volume,
+        level: volume / 100,
+        hold: null,
+      );
+    }
   }
 
   PlayerError? _snapshotError;
@@ -1175,6 +1303,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   Future<void> _exitPlayback() async {
     _cancelSeek();
+    _osd.clear();
     if (_fullscreen) await _setFullscreen(false);
     if (widget.onExit != null) {
       widget.onExit!();
@@ -1201,6 +1330,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<bool> stopPlayback() async {
     if (_closing) return false;
     _cancelSeek();
+    _osd.clear();
     _player.setClosing(true);
     _endBoost();
     try {
@@ -1283,6 +1413,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       return;
     }
     _cancelSeek();
+    _osd.clear();
     if (_pip.keepsPlaying) {
       // A new title opens in the full player, not in the old PiP window.
       try {
@@ -1322,7 +1453,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void dispose() {
     _recordViewLifecycle('disposing');
     _backend.removeListener(_seek.sync);
+    _backend.removeListener(_syncOsd);
     _seek.dispose();
+    _osd.dispose();
     _pip.removeListener(_pipChanged);
     _pip.dispose();
     unawaited(_deviceOrientationSubscription?.cancel());
@@ -1350,10 +1483,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _playerListeners.removeListener(_rebuild);
     _player.dispose();
     _hideTimer?.cancel();
-    _osdTimer?.cancel();
     _clockTimer?.cancel();
-    _tapSeekTimer?.cancel();
-    _feedbackTimer?.cancel();
     _unlockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _backend.removeListener(_syncVideoSize);
@@ -1396,6 +1526,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _alignmentWasRunning = alignment.running;
     _seek.sync();
+    _syncOsd();
     if (mounted) setState(() {});
   }
 
@@ -1497,6 +1628,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _lock() {
     _endBoost();
     _cancelSeek();
+    _osd.clear();
     _hideTimer?.cancel();
     setState(() {
       _locked = true;
@@ -1514,6 +1646,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _showUnlock = false;
       _controlsVisible = true;
     });
+    _syncOsd();
     _scheduleHide();
   }
 
@@ -2026,48 +2159,193 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       backend: _backend,
       ref: _history.session.ref,
       enabled: !_locked && _player.canControlMedia,
-      seek: _tools.seekAbsolute,
+      seek: _seekAbsolute,
     ),
   );
 
-  /// Short-lived messages (volume, speed, seek). Layouts add these after the
-  /// controls, so a message is never hidden behind a button.
-  List<Widget> _osdLayers() => [
-    if (_boosting)
-      Positioned(
-        top: 64 + _insets.top,
-        left: 0,
-        right: 0,
-        child: IgnorePointer(
-          child: Center(
-            child: _mobileDisplay
-                ? PlayerOsd(
-                    icon: AppIcons.forwardOsd,
-                    text: l.plBoostingShort(formatSpeed(boostSpeed(_speed))),
-                    detail: l.plSwipeUpToLock,
-                  )
-                : PlayerOsd(
-                    icon: AppIcons.forwardOsd,
-                    text: l.plBoosting(formatSpeed(boostSpeed(_speed))),
+  /// The one message shown now: a held speed, then the seek preview, then
+  /// what [_osd] holds.
+  PlayerOsdState? get _currentOsd {
+    if (_locked) return null;
+    if (_boosting) {
+      final speed = formatSpeed(boostSpeed(_speed));
+      return TextOsd(
+        OsdKind.boost,
+        _mobileDisplay ? l.plBoostingShort(speed) : l.plBoosting(speed),
+        icon: AppIcons.forwardOsd,
+        detail: _mobileDisplay ? l.plSwipeUpToLock : null,
+      );
+    }
+    if (_seek.current case final seek?) {
+      final moved = seek.target - seek.origin;
+      return TextOsd(
+        OsdKind.preview,
+        formatTime(seek.target),
+        icon: moved.isNegative ? AppIcons.rewindOsd : AppIcons.forwardOsd,
+        detail: '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}',
+      );
+    }
+    return _osd.current;
+  }
+
+  Widget _osdCard(PlayerOsdState osd) => switch (osd) {
+    TextOsd(:final kind) => PlayerOsd(
+      key: const Key('player-osd'),
+      icon: osd.icon,
+      text: osd.text,
+      detail: osd.detail,
+      level: osd.level,
+      large: _television,
+      // The seek bar reads its own preview.
+      announce:
+          kind != OsdKind.preview &&
+          (kind == OsdKind.boost || kind == OsdKind.error || _osd.settled),
+      semanticLabel: switch (kind) {
+        OsdKind.volume => '${l.volume} ${osd.text}',
+        OsdKind.brightness => '${l.brightness} ${osd.text}',
+        _ => null,
+      },
+    ),
+    SeekOsd() => _seekOsdCard(osd),
+  };
+
+  Widget _seekOsdCard(SeekOsd osd) {
+    final phase = osd.phase;
+    final time = formatTime(osd.target);
+    final moved = osd.moved;
+    final seconds = moved == null ? 0 : (moved.inMilliseconds / 1000).round();
+    final jump = moved == null
+        ? null
+        : seconds == 0
+        ? (osd.forward ? l.plAtEnd : l.plAtStart)
+        : l.plJumpSeconds('${seconds > 0 ? '+' : ''}$seconds');
+    final state = switch (phase) {
+      OsdSeekPhase.waiting => l.plSeekWaiting,
+      OsdSeekPhase.buffering => l.plSeekBuffering,
+      OsdSeekPhase.failed => l.plSeekFailed,
+      OsdSeekPhase.timedOut => l.plSeekTimedOut,
+      _ => null,
+    };
+    final text = phase.isFailure ? state! : jump ?? time;
+    return PlayerOsd(
+      key: const Key('player-osd'),
+      icon: phase.isFailure
+          ? AppIcons.error
+          : jump == null
+          ? AppIcons.clock
+          : osd.forward
+          ? AppIcons.forwardOsd
+          : AppIcons.rewindOsd,
+      text: text,
+      detail: text == time ? null : time,
+      // Only a longer wait is spelled out; quick seeks would flicker.
+      note: phase.isWaiting && _osd.settled ? state : null,
+      // Still, so that a long wait neither distracts nor redraws the video.
+      status: phase.isWaiting
+          ? const FittedBox(
+              child: Icon(AppIcons.waiting, key: Key('player-osd-waiting')),
+            )
+          : phase == OsdSeekPhase.confirmed
+          ? const FittedBox(
+              child: Icon(AppIcons.success, key: Key('player-osd-confirmed')),
+            )
+          : null,
+      large: _television,
+      announce: _osd.settled,
+      semanticLabel: phase == OsdSeekPhase.confirmed
+          ? l.plSeekDone(time)
+          : [?state, if (state == null) ?jump, time].join(' '),
+      action: !phase.isFailure
+          ? null
+          : _television
+          ? TvAction(
+              key: const Key('player-osd-retry'),
+              focusNode: _tvFocus['retry'],
+              onPressed: _retrySeek,
+              child: Text(l.retry, style: const TextStyle(fontSize: 20)),
+            )
+          : CallbackShortcuts(
+              // Before the player's own Space and Enter.
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.enter): _retrySeek,
+                const SingleActivator(LogicalKeyboardKey.space): _retrySeek,
+              },
+              child: ShadButton.ghost(
+                key: const Key('player-osd-retry'),
+                focusNode: _tvFocus['retry'],
+                height: _mobileDisplay ? 44 : 32,
+                foregroundColor: PlayerStyle.fg,
+                hoverForegroundColor: PlayerStyle.fg,
+                hoverBackgroundColor: PlayerStyle.hover,
+                onPressed: _retrySeek,
+                child: Text(
+                  l.retry,
+                  style: const TextStyle(decoration: TextDecoration.underline),
+                ),
+              ),
+            ),
+    );
+  }
+
+  /// The current message. Layouts add it after the controls, so it is never
+  /// hidden behind a button. It lets input through and keeps clear of the
+  /// subtitles, shrinking when large text does not fit.
+  List<Widget> _osdLayers() {
+    final osd = _currentOsd;
+    if (osd == null) return const [];
+    return [
+      Positioned.fill(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final screen = box.biggest;
+            final area = osdArea(
+              screen: screen,
+              frame: _portraitPhone
+                  ? _portraitVideoRect(screen)
+                  : Offset.zero & screen,
+              video: _backend.value.videoSize,
+              settings: _frame,
+              quarterTurns: _videoQuarterTurns,
+              subtitleScale: _subtitleScale,
+              insets: _insets,
+            );
+            return Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: area,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: math.min(
+                            area.width,
+                            _television ? 800 : 520,
+                          ),
+                        ),
+                        child: KeyedSubtree(
+                          key: switch (osd.kind) {
+                            OsdKind.preview => const Key('seek-feedback'),
+                            OsdKind.volume => const Key('volume-feedback'),
+                            OsdKind.brightness => const Key(
+                              'brightness-feedback',
+                            ),
+                            _ => null,
+                          },
+                          child: _osdCard(osd),
+                        ),
+                      ),
+                    ),
                   ),
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
-    if (_osd != null && !_boosting)
-      Positioned(
-        top: 64 + _insets.top,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: PlayerOsd(
-            key: const Key('player-osd'),
-            icon: _osd!.icon,
-            text: _osd!.text,
-            detail: _osd!.detail,
-          ),
-        ),
-      ),
-  ];
+    ];
+  }
 
   List<Widget> _statusLayers() => [
     if (_name == null)
