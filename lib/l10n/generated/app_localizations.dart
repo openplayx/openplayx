@@ -4753,6 +4753,66 @@ abstract class AppLocalizations {
   /// **'Keyboard shortcuts'**
   String get plShortcuts;
 
+  /// No description provided for @plShortcutJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump {time}'**
+  String plShortcutJump(String time);
+
+  /// No description provided for @plSpeedFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed, fine steps'**
+  String get plSpeedFine;
+
+  /// No description provided for @plPreviousSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous subtitle'**
+  String get plPreviousSubtitle;
+
+  /// No description provided for @plShortcutFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Next control'**
+  String get plShortcutFocus;
+
+  /// No description provided for @plShortcutClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close or go back one level'**
+  String get plShortcutClose;
+
+  /// No description provided for @plShortcutTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline (Tab to it first)'**
+  String get plShortcutTimeline;
+
+  /// No description provided for @plShortcutPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview a position'**
+  String get plShortcutPreview;
+
+  /// No description provided for @plShortcutEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview the start / end'**
+  String get plShortcutEnds;
+
+  /// No description provided for @plShortcutCommit.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the preview'**
+  String get plShortcutCommit;
+
+  /// No description provided for @plShortcutDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the preview'**
+  String get plShortcutDiscard;
+
   /// No description provided for @plShowPosition.
   ///
   /// In en, this message translates to:

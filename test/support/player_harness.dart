@@ -655,6 +655,7 @@ class PlayerHarness extends _Harness {
   static final _physical = {
     LogicalKeyboardKey.goBack: PhysicalKeyboardKey.escape,
     LogicalKeyboardKey.mediaAudioTrack: PhysicalKeyboardKey.keyB,
+    LogicalKeyboardKey.question: PhysicalKeyboardKey.slash,
   };
 
   Future<void> keyDown(LogicalKeyboardKey key) {

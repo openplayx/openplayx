@@ -228,7 +228,8 @@ void main() {
         const Duration(seconds: 20),
         const Duration(seconds: 30),
       ]);
-      expect(backend.volumes, [45, 35, 0]);
+      // ↑ then ↓ chain from the volume asked for, which was not reported yet.
+      expect(backend.volumes, [45, 40, 0]);
       backend.value = const PlayerSnapshot(
         status: PlaybackStatus.playing,
         volume: 0,
@@ -237,6 +238,11 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
       await tester.pumpAndSettle();
       expect(backend.volumes.last, 40);
+      // The player reports it before something else changes the volume.
+      backend.value = const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        volume: 40,
+      );
       backend.value = const PlayerSnapshot(
         status: PlaybackStatus.playing,
         volume: 100,

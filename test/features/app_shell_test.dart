@@ -919,6 +919,60 @@ void main() {
     });
   }
 
+  testWidgets('a keyboard controls the player before any touch, and only it', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    addTearDown(tester.view.reset);
+    final service = LibraryService(sqlite3.openInMemory());
+    const ref = ResourceRef('s', '/film.mp4');
+    addToLibrary(
+      service,
+      service.register(const SourceEntry(ref, 'Film', isFolder: false)),
+    );
+    final resource = service.resourceFor(ref)!['id'] as String;
+    service.saveProgress(
+      resource,
+      service.beginSession(resource),
+      const Duration(seconds: 20),
+      const Duration(minutes: 1),
+    );
+    final backend = FakeBackend();
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          library: service,
+          sources: ShellSources(),
+          backend: backend,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Film').first);
+    await tester.pumpAndSettle();
+    expect(backend.value.status, PlaybackStatus.playing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(backend.value.status, PlaybackStatus.paused);
+    // Tab never reaches the pages hidden below the player.
+    for (var i = 0; i < 40; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorStateOfType<PlayerPageState>(),
+        isNotNull,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    service.close();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('phones hide the system bars only while the player is shown', (
     tester,
   ) async {

@@ -6,6 +6,27 @@ part of 'player_page.dart';
 extension _PlayerActions on PlayerPageState {
   // ---- Keyboard (design §6) ---------------------------------------------
 
+  bool get _typing {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context?.widget is EditableText ||
+        context?.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  /// Sees keys before the focused control. Held, those that press it or close
+  /// something count once, wherever the focus is.
+  KeyEventResult _handleHeldKey(KeyEvent event) =>
+      event is KeyRepeatEvent &&
+          {
+            LogicalKeyboardKey.space,
+            LogicalKeyboardKey.enter,
+            LogicalKeyboardKey.numpadEnter,
+            LogicalKeyboardKey.escape,
+          }.contains(event.logicalKey) &&
+          _playerFocus.hasFocus &&
+          !_typing
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+
   KeyEventResult _handlePlayerKey(FocusNode node, KeyEvent event) {
     if (_television) return _handleTvKey(event);
     if (event is KeyUpEvent ||
@@ -14,11 +35,7 @@ extension _PlayerActions on PlayerPageState {
         _openPanels > 0) {
       return KeyEventResult.ignored;
     }
-    final focusContext = FocusManager.instance.primaryFocus?.context;
-    if (focusContext?.widget is EditableText ||
-        focusContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
-      return KeyEventResult.ignored;
-    }
+    if (_typing) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.goBack &&
         event is KeyDownEvent &&
@@ -28,19 +45,25 @@ extension _PlayerActions on PlayerPageState {
     if (key == LogicalKeyboardKey.escape) {
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
       if (_cancelSeek()) return KeyEventResult.handled;
-      if (_panel != PlayerPanel.none) {
+      if (_contextMenu.isOpen) {
+        _contextMenu.hide();
+      } else if (_panel != PlayerPanel.none) {
         _closePanel();
       } else if (_locked) {
         _unlock();
       } else if (_pip.active) {
+        _playerFocus.requestFocus();
         unawaited(_pip.exit());
       } else if (_fullscreen) {
+        _playerFocus.requestFocus();
         unawaited(_setFullscreen(false));
       } else {
         unawaited(_exitPlayback());
       }
       return KeyEventResult.handled;
     }
+    // An open menu keeps the keys for itself.
+    if (_contextMenu.isOpen) return KeyEventResult.ignored;
     // Remote Back closes an open panel; otherwise the system handles it.
     if (key == LogicalKeyboardKey.goBack && _panel != PlayerPanel.none) {
       if (event is! KeyRepeatEvent) _closePanel();
@@ -62,6 +85,12 @@ extension _PlayerActions on PlayerPageState {
       }
       return KeyEventResult.handled;
     }
+    if (_panel == PlayerPanel.help && _scrollHelp(key)) {
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.tab && _resumeFocus()) {
+      return KeyEventResult.handled;
+    }
     final keyboard = HardwareKeyboard.instance;
     final apple = isApplePlatform;
     final action = resolvePlayerKey(
@@ -70,7 +99,9 @@ extension _PlayerActions on PlayerPageState {
       alt: keyboard.isAltPressed,
       primary: apple ? keyboard.isMetaPressed : keyboard.isControlPressed,
       otherModifier: apple ? keyboard.isControlPressed : keyboard.isMetaPressed,
+      character: event.character,
     );
+    if (_handleTimelineKey(event, action)) return KeyEventResult.handled;
     if (action == null) return KeyEventResult.ignored;
     // An open panel keeps arrows and letters for itself; Escape closes it.
     if (_panel != PlayerPanel.none) return KeyEventResult.ignored;
@@ -93,6 +124,67 @@ extension _PlayerActions on PlayerPageState {
     return KeyEventResult.handled;
   }
 
+  /// Keys of the focused timeline: they move a preview, which only Enter
+  /// submits. Escape drops it before this, and so does losing the focus.
+  bool _handleTimelineKey(KeyEvent event, PlayerAction? action) {
+    if (!_timelineFocus.hasPrimaryFocus || !_seekable) return false;
+    final keyboard = HardwareKeyboard.instance;
+    final modified =
+        keyboard.isShiftPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed;
+    final command = modified ? null : timelineKeys[event.logicalKey];
+    final delta = action == null ? null : _jumpDelta(action);
+    if (command == null && delta == null) return false;
+    var preview = _timelinePreview;
+    if (command == TimelineCommand.commit) {
+      if (event is! KeyRepeatEvent) preview?.commit();
+      return true;
+    }
+    if (preview == null || !preview.active) {
+      preview = _timelinePreview = _seek.begin(_position);
+    }
+    preview?.update(switch (command) {
+      TimelineCommand.start => Duration.zero,
+      TimelineCommand.end => _backend.value.duration,
+      _ => preview.target + delta!,
+    });
+    return true;
+  }
+
+  /// Relative seek of a jump action; null for any other.
+  Duration? _jumpDelta(PlayerAction action) => switch (action) {
+    PlayerAction.jumpBackExtraShort => -_prefs.extraShortJump,
+    PlayerAction.jumpForwardExtraShort => _prefs.extraShortJump,
+    PlayerAction.jumpBackShort => -_prefs.shortJump,
+    PlayerAction.jumpForwardShort => _prefs.shortJump,
+    PlayerAction.jumpBackMedium => -_prefs.mediumJump,
+    PlayerAction.jumpForwardMedium => _prefs.mediumJump,
+    PlayerAction.jumpBackLong => -_prefs.longJump,
+    PlayerAction.jumpForwardLong => _prefs.longJump,
+    _ => null,
+  };
+
+  /// The help has nothing to focus: these keys scroll it.
+  bool _scrollHelp(LogicalKeyboardKey key) {
+    if (!_helpScroll.hasClients) return false;
+    final position = _helpScroll.position;
+    final page = position.viewportDimension * .8;
+    final delta = switch (key) {
+      LogicalKeyboardKey.arrowUp => -40.0,
+      LogicalKeyboardKey.arrowDown => 40.0,
+      LogicalKeyboardKey.pageUp => -page,
+      LogicalKeyboardKey.pageDown => page,
+      _ => null,
+    };
+    if (delta == null) return false;
+    position.jumpTo(
+      (position.pixels + delta).clamp(0.0, position.maxScrollExtent),
+    );
+    return true;
+  }
+
   /// Runs one player command; shared by keys, menus, buttons and gestures.
   Future<void> _perform(PlayerAction action) async {
     if (!_enabled && action != PlayerAction.openFile) return;
@@ -103,22 +195,15 @@ extension _PlayerActions on PlayerPageState {
         await _stopToStart();
       case PlayerAction.toggleFullscreen:
         await _setFullscreen(!_fullscreen);
-      case PlayerAction.jumpBackExtraShort:
-        _jump(-_prefs.extraShortJump);
-      case PlayerAction.jumpForwardExtraShort:
-        _jump(_prefs.extraShortJump);
-      case PlayerAction.jumpBackShort:
-        _jump(-_prefs.shortJump);
-      case PlayerAction.jumpForwardShort:
-        _jump(_prefs.shortJump);
-      case PlayerAction.jumpBackMedium:
-        _jump(-_prefs.mediumJump);
-      case PlayerAction.jumpForwardMedium:
-        _jump(_prefs.mediumJump);
-      case PlayerAction.jumpBackLong:
-        _jump(-_prefs.longJump);
-      case PlayerAction.jumpForwardLong:
-        _jump(_prefs.longJump);
+      case PlayerAction.jumpBackExtraShort ||
+          PlayerAction.jumpForwardExtraShort ||
+          PlayerAction.jumpBackShort ||
+          PlayerAction.jumpForwardShort ||
+          PlayerAction.jumpBackMedium ||
+          PlayerAction.jumpForwardMedium ||
+          PlayerAction.jumpBackLong ||
+          PlayerAction.jumpForwardLong:
+        _jump(_jumpDelta(action)!);
       case PlayerAction.faster:
         await _setSpeed(nextSpeedPreset(_speed, faster: true));
       case PlayerAction.slower:
@@ -138,9 +223,9 @@ extension _PlayerActions on PlayerPageState {
       case PlayerAction.jumpToTime:
         await _askJumpToTime();
       case PlayerAction.volumeUp:
-        await _setVolume(_backend.value.volume + _prefs.volumeStep);
+        await _setVolume(_tools.volume + _prefs.volumeStep);
       case PlayerAction.volumeDown:
-        await _setVolume(_backend.value.volume - _prefs.volumeStep);
+        await _setVolume(_tools.volume - _prefs.volumeStep);
       case PlayerAction.mute:
         await _toggleMute();
       case PlayerAction.nextAudioTrack:

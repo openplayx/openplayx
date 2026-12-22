@@ -180,7 +180,13 @@ class PlaybackToolsController extends ChangeNotifier {
   void playToggled() => onIntent?.call(PlaybackIntentKind.playToggle);
 
   /// Follows the position before anything else uses it.
-  void trackPosition(PlayerSnapshot snapshot) => _seeks.observe(snapshot);
+  void trackPosition(PlayerSnapshot snapshot) {
+    _seeks.observe(snapshot);
+    // Reported, it is done: a later volume comes from elsewhere.
+    if (_volumeCommands == null && snapshot.volume == _volumeTarget) {
+      _volumeTarget = null;
+    }
+  }
 
   /// Runs the A-B loop after a playback change.
   void onPlayback(PlayerSnapshot snapshot) {

@@ -100,7 +100,7 @@ extension _MobilePlayer on PlayerPageState {
               top: 0,
               left: 0,
               right: 0,
-              child: showError ? topBar : _chrome(topBar),
+              child: showError ? topBar : _chrome(ChromeLayer.top, topBar),
             ),
             if (!showError) ...[
               if (!showGestureFeedback)
@@ -109,6 +109,7 @@ extension _MobilePlayer on PlayerPageState {
                       ? Offset.zero & size
                       : _portraitVideoRect(size),
                   child: _chrome(
+                    ChromeLayer.center,
                     IgnorePointer(
                       ignoring: _name == null,
                       child: Center(
@@ -127,6 +128,7 @@ extension _MobilePlayer on PlayerPageState {
                 left: 0,
                 right: 0,
                 child: _chrome(
+                  ChromeLayer.bottom,
                   ValueListenableBuilder<PlayerSnapshot>(
                     valueListenable: _backend,
                     builder: (context, value, _) =>
@@ -161,6 +163,7 @@ extension _MobilePlayer on PlayerPageState {
   // ---- Raw pointers: multi-finger taps -----------------------------------
 
   void _onTouchDown(PointerDownEvent event) {
+    _panelTrigger = null;
     _playerFocus.requestFocus();
     _pointerDown = true;
     _hideTimer?.cancel();
@@ -404,45 +407,48 @@ extension _MobilePlayer on PlayerPageState {
                     button: true,
                     label: l.aiAssistant,
                     excludeSemantics: true,
-                    child: InkWell(
-                      key: const ValueKey('player-assistant'),
-                      onTap: widget.onAssistantPressed,
-                      borderRadius: const BorderRadius.all(Radius.circular(18)),
-                      child: SizedBox(
-                        height: 44,
-                        child: Center(
-                          child: Container(
-                            height: 34,
-                            padding: const EdgeInsets.symmetric(horizontal: 11),
-                            decoration: BoxDecoration(
-                              color: PlayerStyle.glass,
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(17),
-                              ),
-                              border: Border.all(
-                                color: PlayerStyle.glassStroke,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  AppIcons.assistant,
-                                  size: 16,
-                                  color: PlayerStyle.fg,
+                    child: PlayerFocusRing(
+                      radius: 18,
+                      child: InkWell(
+                        key: const ValueKey('player-assistant'),
+                        onTap: widget.onAssistantPressed,
+                        borderRadius: const BorderRadius.all(Radius.circular(18)),
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Container(
+                              height: 34,
+                              padding: const EdgeInsets.symmetric(horizontal: 11),
+                              decoration: BoxDecoration(
+                                color: PlayerStyle.glass,
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(17),
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  l.aiAssistant,
-                                  maxLines: 1,
-                                  style: const TextStyle(
+                                border: Border.all(
+                                  color: PlayerStyle.glassStroke,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    AppIcons.assistant,
+                                    size: 16,
                                     color: PlayerStyle.fg,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    shadows: PlayerStyle.shadow,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    l.aiAssistant,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: PlayerStyle.fg,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      shadows: PlayerStyle.shadow,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -632,24 +638,27 @@ extension _MobilePlayer on PlayerPageState {
       button: true,
       label: _rotateLabel,
       enabled: _enabled && !_changingDisplay,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: _enabled && !_changingDisplay ? _toggleOrientation : null,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Center(
-            child: RotatedBox(
-              quarterTurns:
-                  _targetOrientation == PlayerScreenOrientation.landscape
-                  ? 1
-                  : 0,
-              child: Icon(
-                AppIcons.screenOrientation,
-                size: 22,
-                color: _enabled && !_changingDisplay
-                    ? PlayerStyle.fg
-                    : PlayerStyle.muted,
+      child: PlayerFocusRing(
+        radius: 10,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: _enabled && !_changingDisplay ? _toggleOrientation : null,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: RotatedBox(
+                quarterTurns:
+                    _targetOrientation == PlayerScreenOrientation.landscape
+                    ? 1
+                    : 0,
+                child: Icon(
+                  AppIcons.screenOrientation,
+                  size: 22,
+                  color: _enabled && !_changingDisplay
+                      ? PlayerStyle.fg
+                      : PlayerStyle.muted,
+                ),
               ),
             ),
           ),
@@ -726,6 +735,7 @@ extension _MobilePlayer on PlayerPageState {
             ),
           Flexible(
             child: SingleChildScrollView(
+              controller: _panel == PlayerPanel.help ? _helpScroll : null,
               // Panels show live values (position, read speed...).
               child: ValueListenableBuilder<PlayerSnapshot>(
                 valueListenable: _backend,
@@ -786,33 +796,36 @@ extension _MobilePlayer on PlayerPageState {
       child: Semantics(
         button: true,
         label: label,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            margin: const EdgeInsets.all(4),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              color: on
-                  ? accent.withValues(alpha: 0.2)
-                  : const Color(0x12FFFFFF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                Icon(icon, size: 22, color: on ? accent : PlayerStyle.fg),
-                const SizedBox(height: 6),
-                Text(label, style: const TextStyle(fontSize: 11.5)),
-                if (value != null)
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: accent,
-                      fontFeatures: PlayerStyle.tabular,
+        child: PlayerFocusRing(
+          radius: 12,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.all(4),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: on
+                    ? accent.withValues(alpha: 0.2)
+                    : const Color(0x12FFFFFF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  Icon(icon, size: 22, color: on ? accent : PlayerStyle.fg),
+                  const SizedBox(height: 6),
+                  Text(label, style: const TextStyle(fontSize: 11.5)),
+                  if (value != null)
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: accent,
+                        fontFeatures: PlayerStyle.tabular,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -12,6 +12,9 @@ extension _DesktopPlayer on PlayerPageState {
       // whole picture); narrow ones float it over the video.
       final docked = box.maxWidth >= 900;
       final panelWidth = math.min(360.0, box.maxWidth);
+      // Nothing under a panel, an error or the lock takes the focus.
+      final covered = _panel != PlayerPanel.none && !(settingsOpen && docked);
+      final focusable = !covered && !_locked && !_hasPlaybackError;
       return Row(
         children: [
           Expanded(
@@ -26,6 +29,7 @@ extension _DesktopPlayer on PlayerPageState {
               child: Listener(
                 onPointerDown: (_) {
                   if (_pointerDown) _cancelSeek();
+                  _panelTrigger = null;
                   _playerFocus.requestFocus();
                   _pointerDown = true;
                   _hideTimer?.cancel();
@@ -57,12 +61,17 @@ extension _DesktopPlayer on PlayerPageState {
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: _desktopLayer(ChromeLayer.top, _desktopTopBar()),
+                      child: _desktopLayer(
+                        ChromeLayer.top,
+                        _desktopTopBar(),
+                        focusable: focusable,
+                      ),
                     ),
                     if (!_pip.active && !_hasPlaybackError)
                       Positioned.fill(
                         child: _desktopLayer(
                           ChromeLayer.center,
+                          focusable: focusable,
                           Center(
                             child: ValueListenableBuilder<PlayerSnapshot>(
                               valueListenable: _backend,
@@ -78,6 +87,7 @@ extension _DesktopPlayer on PlayerPageState {
                       right: 0,
                       child: _desktopLayer(
                         ChromeLayer.bottom,
+                        focusable: focusable,
                         ValueListenableBuilder<PlayerSnapshot>(
                           valueListenable: _backend,
                           builder: (context, value, _) =>
@@ -261,14 +271,17 @@ extension _DesktopPlayer on PlayerPageState {
   }
 
   /// Edge mode: the viewer hid the controls, whatever the mouse is at.
-  void _dismissEdges() {
-    _update(() => _desktopChrome.lit = null);
-    if (_desktopChrome.focused.isNotEmpty) _playerFocus.requestFocus();
-  }
+  void _dismissEdges() => _update(() => _desktopChrome.lit = null);
 
   void _menuChanged() {
     if (!mounted) return;
     _update(() {});
+    // What an item opened meanwhile keeps the focus.
+    if (!_menuOpen &&
+        _openPanels == 0 &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      _releaseFocus();
+    }
     _scheduleHide();
   }
 
@@ -291,7 +304,12 @@ extension _DesktopPlayer on PlayerPageState {
 
   /// One fading part of the controls. Hidden, also while it still fades, it
   /// lets the mouse through to the video.
-  Widget _desktopLayer(ChromeLayer layer, Widget child) {
+  /// Tab leaves it out unless [focusable].
+  Widget _desktopLayer(
+    ChromeLayer layer,
+    Widget child, {
+    required bool focusable,
+  }) {
     final chrome = _desktopChrome;
     final visible = _desktopLayers.contains(layer);
     return IgnorePointer(
@@ -299,20 +317,13 @@ extension _DesktopPlayer on PlayerPageState {
       child: _ChromeRegion(
         // The centre covers the whole player: only its buttons take input.
         opaque: layer != ChromeLayer.center,
+        focusable: focusable,
         onHover: (inside) {
           inside ? chrome.hovered.add(layer) : chrome.hovered.remove(layer);
           _followMouse();
           _scheduleHide();
         },
-        onFocus: (focused) {
-          if (!mounted) return;
-          _update(
-            () => focused
-                ? chrome.focused.add(layer)
-                : chrome.focused.remove(layer),
-          );
-          _scheduleHide();
-        },
+        onFocus: (focused) => _layerFocused(layer, focused),
         onGone: () {
           chrome.hovered.remove(layer);
           chrome.focused.remove(layer);
@@ -687,17 +698,20 @@ extension _DesktopPlayer on PlayerPageState {
                     child: Semantics(
                       button: true,
                       label: l.playbackSpeed,
-                      child: ShadButton.ghost(
-                        enabled: _enabled,
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        foregroundColor: PlayerStyle.fg,
-                        onPressed: () => _openPanel(PlayerPanel.speed),
-                        child: Text(
-                          formatSpeed(_speed),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: PlayerStyle.tabular,
+                      child: PlayerFocusRing(
+                        radius: 8,
+                        child: ShadButton.ghost(
+                          enabled: _enabled,
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          foregroundColor: PlayerStyle.fg,
+                          onPressed: () => _openPanel(PlayerPanel.speed),
+                          child: Text(
+                            formatSpeed(_speed),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: PlayerStyle.tabular,
+                            ),
                           ),
                         ),
                       ),
@@ -765,14 +779,18 @@ extension _DesktopPlayer on PlayerPageState {
                     children: [
                       SizedBox(
                         width: 96,
-                        child: ShadSlider(
-                          key: const Key('playback-volume'),
-                          initialValue: value.volume.clamp(0, 100).toDouble(),
-                          max: 100,
-                          onChangeStart: (_) => hold(true),
-                          onChangeEnd: (_) => hold(false),
-                          onChanged: (v) =>
-                              unawaited(_tools.setVolume(v.round())),
+                        // Only there under the mouse. Keys change the volume
+                        // from the button beside it, or from anywhere.
+                        child: ExcludeFocus(
+                          child: ShadSlider(
+                            key: const Key('playback-volume'),
+                            initialValue: value.volume.clamp(0, 100).toDouble(),
+                            max: 100,
+                            onChangeStart: (_) => hold(true),
+                            onChangeEnd: (_) => hold(false),
+                            onChanged: (v) =>
+                                unawaited(_tools.setVolume(v.round())),
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -826,6 +844,7 @@ extension _DesktopPlayer on PlayerPageState {
           maxHeight: math.max(160, area.height - bottom - 72),
         ),
         child: SingleChildScrollView(
+          controller: _panel == PlayerPanel.help ? _helpScroll : null,
           child: ValueListenableBuilder<PlayerSnapshot>(
             valueListenable: _backend,
             builder: (context, _, _) => content(),
@@ -1288,16 +1307,18 @@ class _DesktopChrome {
   late DesktopControlsMode mode;
 }
 
-/// Reports the mouse over [child] and the focus inside it.
+/// Reports the mouse over [child] and the focus inside it, which it only
+/// takes while [focusable].
 class _ChromeRegion extends StatefulWidget {
   const _ChromeRegion({
     required this.opaque,
+    required this.focusable,
     required this.onHover,
     required this.onFocus,
     required this.onGone,
     required this.child,
   });
-  final bool opaque;
+  final bool opaque, focusable;
   final ValueChanged<bool> onHover, onFocus;
 
   /// The layer left the tree, which reports neither an exit nor a blur.
@@ -1323,6 +1344,7 @@ class _ChromeRegionState extends State<_ChromeRegion> {
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
+      descendantsAreFocusable: widget.focusable,
       onFocusChange: widget.onFocus,
       child: widget.child,
     ),

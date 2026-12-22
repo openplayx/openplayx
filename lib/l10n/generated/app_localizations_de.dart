@@ -2628,7 +2628,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plSettingsAndEffects => 'Einstellungen und Effekte';
 
   @override
-  String get plShortcuts => 'Keyboard Kurzschnitte';
+  String get plShortcuts => 'Tastenkürzel';
+
+  @override
+  String plShortcutJump(String time) {
+    return 'Sprung $time';
+  }
+
+  @override
+  String get plSpeedFine => 'Tempo fein anpassen';
+
+  @override
+  String get plPreviousSubtitle => 'Vorheriger Untertitel';
+
+  @override
+  String get plShortcutFocus => 'Nächstes Bedienelement';
+
+  @override
+  String get plShortcutClose => 'Eine Ebene schließen oder zurück';
+
+  @override
+  String get plShortcutTimeline => 'Zeitleiste (zuerst mit Tab ansteuern)';
+
+  @override
+  String get plShortcutPreview => 'Position ansehen';
+
+  @override
+  String get plShortcutEnds => 'Anfang / Ende ansehen';
+
+  @override
+  String get plShortcutCommit => 'Zur Vorschau springen';
+
+  @override
+  String get plShortcutDiscard => 'Vorschau verwerfen';
 
   @override
   String get plShowPosition => 'Position zeigen';

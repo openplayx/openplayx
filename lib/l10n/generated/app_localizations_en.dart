@@ -2576,6 +2576,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plShortcuts => 'Keyboard shortcuts';
 
   @override
+  String plShortcutJump(String time) {
+    return 'Jump $time';
+  }
+
+  @override
+  String get plSpeedFine => 'Speed, fine steps';
+
+  @override
+  String get plPreviousSubtitle => 'Previous subtitle';
+
+  @override
+  String get plShortcutFocus => 'Next control';
+
+  @override
+  String get plShortcutClose => 'Close or go back one level';
+
+  @override
+  String get plShortcutTimeline => 'Timeline (Tab to it first)';
+
+  @override
+  String get plShortcutPreview => 'Preview a position';
+
+  @override
+  String get plShortcutEnds => 'Preview the start / end';
+
+  @override
+  String get plShortcutCommit => 'Go to the preview';
+
+  @override
+  String get plShortcutDiscard => 'Discard the preview';
+
+  @override
   String get plShowPosition => 'Show position';
 
   @override

@@ -2625,6 +2625,38 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plShortcuts => 'Сочетания клавиш';
 
   @override
+  String plShortcutJump(String time) {
+    return 'Переход $time';
+  }
+
+  @override
+  String get plSpeedFine => 'Точная настройка скорости';
+
+  @override
+  String get plPreviousSubtitle => 'Предыдущие субтитры';
+
+  @override
+  String get plShortcutFocus => 'Следующий элемент';
+
+  @override
+  String get plShortcutClose => 'Закрыть или назад на уровень';
+
+  @override
+  String get plShortcutTimeline => 'Шкала времени (сначала Tab)';
+
+  @override
+  String get plShortcutPreview => 'Предпросмотр позиции';
+
+  @override
+  String get plShortcutEnds => 'Предпросмотр начала / конца';
+
+  @override
+  String get plShortcutCommit => 'Перейти к позиции';
+
+  @override
+  String get plShortcutDiscard => 'Отменить предпросмотр';
+
+  @override
   String get plShowPosition => 'Показать позицию';
 
   @override

@@ -342,7 +342,19 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   AudioTrackState get _audioState => _audio.state;
   SubtitleState get _subtitleState => _subtitles.state;
 
+  /// Has the focus whenever no control was given it with Tab: presses of a
+  /// pointer, closed panels, menus and dialogs, and hidden controls all hand
+  /// it back, so that shortcuts work and the controls can leave.
   final _playerFocus = FocusNode(debugLabel: 'player-keyboard');
+
+  /// The timeline outside TV, and the preview its keys made.
+  final _timelineFocus = FocusNode(debugLabel: 'player-timeline');
+  SeekSession? _timelinePreview;
+
+  /// The control that opened the last panel by keyboard; the next Tab
+  /// continues there.
+  FocusNode? _panelTrigger;
+  final _helpScroll = ScrollController();
   final _tvFocus = <String, FocusNode>{
     for (final key in [
       'back',
@@ -1135,6 +1147,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           );
     }
     WidgetsBinding.instance.addObserver(this);
+    _timelineFocus.addListener(_timelineFocusChanged);
+    if (!_television) {
+      FocusManager.instance.addEarlyKeyEventHandler(_handleHeldKey);
+    }
     if (_television) {
       HardwareKeyboard.instance.addHandler(_trackTvKey);
       _playerFocus.addListener(_tvFocusChanged);
@@ -1181,6 +1197,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (!widget.active) {
       _cancelSeek();
       _osd.clear();
+    }
+    if (widget.active && !_television) {
+      // Shortcuts work before the first touch.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.active && !_typing) _playerFocus.requestFocus();
+      });
     }
     _recordViewLifecycle('visibility_changed');
     _syncAutoEnter();
@@ -1247,6 +1269,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Per-media state that must not leak into the next file.
   void _resetMediaState() {
     _panel = PlayerPanel.none;
+    _releaseFocus();
     _tvNavigating = false;
     if (_mobileDisplay && _name != null) {
       unawaited(
@@ -1522,6 +1545,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _backend.removeListener(_syncOsd);
     _seek.dispose();
     HardwareKeyboard.instance.removeHandler(_trackTvKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleHeldKey);
+    _timelineFocus.dispose();
+    _helpScroll.dispose();
     _tvHold.cancel();
     _tvJustHidden?.cancel();
     _osd.dispose();
@@ -1619,6 +1645,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _seek.current != null ||
       _pointerDown ||
       _hoveringControls ||
+      _mobileDisplay && _desktopChrome.focused.isNotEmpty ||
       _openPanels > 0 ||
       _panel != PlayerPanel.none ||
       _menuOpen ||
@@ -1648,9 +1675,41 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
       if (_edgeControls) _dismissEdges();
+      _releaseFocus();
     } else {
       _showControls();
     }
+  }
+
+  /// Takes the focus back from a control or panel, except on TV.
+  void _releaseFocus() {
+    _panelTrigger = null;
+    if (!_television && _playerFocus.hasFocus) _playerFocus.requestFocus();
+  }
+
+  /// Gives the focus back to the control whose panel was closed.
+  bool _resumeFocus() {
+    final trigger = _panelTrigger;
+    if (trigger == null || _panel != PlayerPanel.none || _locked) return false;
+    _panelTrigger = null;
+    if (trigger.context == null || !trigger.canRequestFocus) return false;
+    trigger.requestFocus();
+    return true;
+  }
+
+  void _timelineFocusChanged() {
+    if (!_timelineFocus.hasFocus) _timelinePreview?.cancel();
+  }
+
+  /// The focus moved into or out of a layer of the controls. It shows them,
+  /// so it is never on something hidden, and keeps them.
+  void _layerFocused(ChromeLayer layer, bool focused) {
+    if (!mounted) return;
+    setState(() {
+      final layers = _desktopChrome.focused;
+      focused ? layers.add(layer) : layers.remove(layer);
+    });
+    focused && !_edgeControls ? _showControls() : _scheduleHide();
   }
 
   void _panelOpened() {
@@ -1662,6 +1721,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _panelClosed() {
     if (_openPanels > 0) _openPanels--;
+    if (mounted && !_television && _panel == PlayerPanel.none) {
+      _playerFocus.requestFocus();
+    }
     _scheduleHide();
   }
 
@@ -1670,6 +1732,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _endBoost();
     _cancelSeek();
     _hideTimer?.cancel();
+    if (!_television) {
+      final focus = FocusManager.instance.primaryFocus;
+      final trigger = _panel != PlayerPanel.none
+          ? _panelTrigger
+          : _desktopChrome.focused.isNotEmpty
+          ? focus
+          : null;
+      _releaseFocus();
+      _panelTrigger = trigger;
+    }
     setState(() {
       _panel = _panel == panel ? PlayerPanel.none : panel;
       // The edge mode holds the bar of the panel, not all controls.
@@ -1720,6 +1792,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _panel = PlayerPanel.none;
       _showUnlock = true;
     });
+    _releaseFocus();
     _armUnlockHint();
   }
 
@@ -1739,28 +1812,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// video (full-screen layers); touches on the controls still stop here
   /// (MouseRegion.opaque false would let them reach the video's recognizers
   /// too).
-  Widget _chrome(Widget child, {bool opaque = true}) => MouseRegion(
-    hitTestBehavior: opaque ? null : HitTestBehavior.deferToChild,
-    onEnter: (_) {
-      _hoveringControls = true;
-      _hideTimer?.cancel();
-    },
-    onExit: (_) {
-      _hoveringControls = false;
-      _scheduleHide();
-    },
-    child: IgnorePointer(
-      ignoring: !_controlsVisible,
-      child: ExcludeSemantics(
-        excluding: !_controlsVisible,
-        child: AnimatedOpacity(
-          opacity: _controlsVisible ? 1 : 0,
-          duration: AppMotion.duration(context, AppMotion.controls),
-          child: child,
+  Widget _chrome(ChromeLayer layer, Widget child, {bool opaque = true}) =>
+      _ChromeRegion(
+        opaque: opaque,
+        focusable: _panel == PlayerPanel.none,
+        onHover: (inside) {
+          _hoveringControls = inside;
+          inside ? _hideTimer?.cancel() : _scheduleHide();
+        },
+        onFocus: (focused) => _layerFocused(layer, focused),
+        onGone: () => _desktopChrome.focused.remove(layer),
+        child: IgnorePointer(
+          ignoring: !_controlsVisible,
+          child: ExcludeSemantics(
+            excluding: !_controlsVisible,
+            child: AnimatedOpacity(
+              opacity: _controlsVisible ? 1 : 0,
+              duration: AppMotion.duration(context, AppMotion.controls),
+              child: child,
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   /// macOS draws the native window buttons over the top-left of the player.
   /// They disappear in native full screen, where no space needs reserving.
@@ -1881,6 +1954,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       max: duration > 0 ? duration : 1,
       enabled: _seekable,
       label: l.playbackPosition,
+      focusNode: _timelineFocus,
       lane: lane,
       alwaysShowThumb: _mobileDisplay,
       snapshotHover: _snapshotHints,
@@ -2355,17 +2429,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                 const SingleActivator(LogicalKeyboardKey.enter): _retrySeek,
                 const SingleActivator(LogicalKeyboardKey.space): _retrySeek,
               },
-              child: ShadButton.ghost(
-                key: const Key('player-osd-retry'),
-                focusNode: _tvFocus['retry'],
-                height: _mobileDisplay ? 44 : 32,
-                foregroundColor: PlayerStyle.fg,
-                hoverForegroundColor: PlayerStyle.fg,
-                hoverBackgroundColor: PlayerStyle.hover,
-                onPressed: _retrySeek,
-                child: Text(
-                  l.retry,
-                  style: const TextStyle(decoration: TextDecoration.underline),
+              child: PlayerFocusRing(
+                radius: 8,
+                child: ShadButton.ghost(
+                  key: const Key('player-osd-retry'),
+                  focusNode: _tvFocus['retry'],
+                  height: _mobileDisplay ? 44 : 32,
+                  foregroundColor: PlayerStyle.fg,
+                  hoverForegroundColor: PlayerStyle.fg,
+                  hoverBackgroundColor: PlayerStyle.hover,
+                  onPressed: _retrySeek,
+                  child: Text(
+                    l.retry,
+                    style: const TextStyle(
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
                 ),
               ),
             ),

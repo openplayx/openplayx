@@ -2566,7 +2566,39 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plSettingsAndEffects => 'सेटिंग और इफ़ेक्ट';
 
   @override
-  String get plShortcuts => 'Keyboard Shortcuts के बारे में';
+  String get plShortcuts => 'कीबोर्ड शॉर्टकट';
+
+  @override
+  String plShortcutJump(String time) {
+    return '$time जंप';
+  }
+
+  @override
+  String get plSpeedFine => 'गति का बारीक समायोजन';
+
+  @override
+  String get plPreviousSubtitle => 'पिछला सबटाइटल';
+
+  @override
+  String get plShortcutFocus => 'अगला नियंत्रण';
+
+  @override
+  String get plShortcutClose => 'एक स्तर बंद करें या वापस जाएँ';
+
+  @override
+  String get plShortcutTimeline => 'टाइमलाइन (पहले Tab से चुनें)';
+
+  @override
+  String get plShortcutPreview => 'स्थिति का पूर्वावलोकन';
+
+  @override
+  String get plShortcutEnds => 'शुरुआत / अंत का पूर्वावलोकन';
+
+  @override
+  String get plShortcutCommit => 'पूर्वावलोकन पर जाएँ';
+
+  @override
+  String get plShortcutDiscard => 'पूर्वावलोकन रद्द करें';
 
   @override
   String get plShowPosition => 'दिखाएं स्थिति';

@@ -7,162 +7,307 @@ bool get isApplePlatform =>
     defaultTargetPlatform == TargetPlatform.macOS ||
     defaultTargetPlatform == TargetPlatform.iOS;
 
+/// One key of a player command. A modifier is held (true), up (false) or
+/// does not matter (null).
+@immutable
+class PlayerKeyBinding {
+  const PlayerKeyBinding(
+    this.action,
+    this.key, {
+    this.shift = false,
+    this.alt = false,
+    this.primary = false,
+  });
+  final PlayerAction action;
+  final LogicalKeyboardKey key;
+  final bool? shift, alt;
+
+  /// Control (Windows/Linux) or Command (Apple).
+  final bool? primary;
+
+  bool matches(
+    LogicalKeyboardKey key, {
+    required bool shift,
+    required bool alt,
+    required bool primary,
+  }) =>
+      key == this.key &&
+      (this.shift ?? shift) == shift &&
+      (this.alt ?? alt) == alt &&
+      (this.primary ?? primary) == primary;
+
+  /// The held modifiers, e.g. "⌘⌥" or "Ctrl+Alt+".
+  String modifiers({required bool apple}) => [
+    if (primary == true) apple ? '⌘' : 'Ctrl+',
+    if (alt == true) apple ? '⌥' : 'Alt+',
+    if (shift == true) apple ? '⇧' : 'Shift+',
+  ].join();
+}
+
+/// Every player shortcut. Menus and the shortcut help show the first key of
+/// an action, so the usual one comes first.
+const playerKeyBindings = <PlayerKeyBinding>[
+  PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.space),
+  PlayerKeyBinding(PlayerAction.stop, LogicalKeyboardKey.keyS),
+  PlayerKeyBinding(PlayerAction.toggleFullscreen, LogicalKeyboardKey.keyF),
+  PlayerKeyBinding(PlayerAction.jumpBackShort, LogicalKeyboardKey.arrowLeft),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardShort,
+    LogicalKeyboardKey.arrowRight,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpBackShort,
+    LogicalKeyboardKey.arrowLeft,
+    alt: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardShort,
+    LogicalKeyboardKey.arrowRight,
+    alt: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpBackExtraShort,
+    LogicalKeyboardKey.arrowLeft,
+    shift: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardExtraShort,
+    LogicalKeyboardKey.arrowRight,
+    shift: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpBackMedium,
+    LogicalKeyboardKey.arrowLeft,
+    primary: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardMedium,
+    LogicalKeyboardKey.arrowRight,
+    primary: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpBackLong,
+    LogicalKeyboardKey.arrowLeft,
+    primary: true,
+    alt: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardLong,
+    LogicalKeyboardKey.arrowRight,
+    primary: true,
+    alt: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.volumeUp,
+    LogicalKeyboardKey.arrowUp,
+    primary: null,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.volumeDown,
+    LogicalKeyboardKey.arrowDown,
+    primary: null,
+  ),
+  PlayerKeyBinding(PlayerAction.faster, LogicalKeyboardKey.add, shift: null),
+  PlayerKeyBinding(
+    PlayerAction.faster,
+    LogicalKeyboardKey.numpadAdd,
+    shift: null,
+  ),
+  // "+" shares the key with "=" on most layouts.
+  PlayerKeyBinding(PlayerAction.faster, LogicalKeyboardKey.equal, shift: true),
+  PlayerKeyBinding(PlayerAction.normalSpeed, LogicalKeyboardKey.equal),
+  PlayerKeyBinding(PlayerAction.slower, LogicalKeyboardKey.minus),
+  PlayerKeyBinding(PlayerAction.slower, LogicalKeyboardKey.numpadSubtract),
+  PlayerKeyBinding(PlayerAction.fasterFine, LogicalKeyboardKey.bracketRight),
+  PlayerKeyBinding(PlayerAction.slowerFine, LogicalKeyboardKey.bracketLeft),
+  PlayerKeyBinding(
+    PlayerAction.shortcutHelp,
+    LogicalKeyboardKey.question,
+    shift: null,
+    alt: null,
+    primary: null,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.shortcutHelp,
+    LogicalKeyboardKey.slash,
+    shift: true,
+    alt: null,
+    primary: null,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.jumpToTime,
+    LogicalKeyboardKey.keyT,
+    primary: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.openFile,
+    LogicalKeyboardKey.keyO,
+    primary: true,
+  ),
+  PlayerKeyBinding(PlayerAction.showPosition, LogicalKeyboardKey.keyT),
+  PlayerKeyBinding(PlayerAction.mute, LogicalKeyboardKey.keyM),
+  PlayerKeyBinding(PlayerAction.nextAudioTrack, LogicalKeyboardKey.keyB),
+  PlayerKeyBinding(PlayerAction.nextSubtitle, LogicalKeyboardKey.keyV),
+  PlayerKeyBinding(
+    PlayerAction.previousSubtitle,
+    LogicalKeyboardKey.keyV,
+    alt: true,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.toggleSubtitles,
+    LogicalKeyboardKey.keyV,
+    shift: true,
+  ),
+  PlayerKeyBinding(PlayerAction.subtitleDelayUp, LogicalKeyboardKey.keyH),
+  PlayerKeyBinding(PlayerAction.subtitleDelayDown, LogicalKeyboardKey.keyG),
+  PlayerKeyBinding(PlayerAction.audioDelayUp, LogicalKeyboardKey.keyK),
+  PlayerKeyBinding(PlayerAction.audioDelayDown, LogicalKeyboardKey.keyJ),
+  PlayerKeyBinding(PlayerAction.cycleAspectRatio, LogicalKeyboardKey.keyA),
+  PlayerKeyBinding(PlayerAction.cycleZoom, LogicalKeyboardKey.keyZ),
+  PlayerKeyBinding(
+    PlayerAction.cycleZoomReverse,
+    LogicalKeyboardKey.keyZ,
+    shift: true,
+  ),
+  PlayerKeyBinding(PlayerAction.cycleFitMode, LogicalKeyboardKey.keyO),
+  PlayerKeyBinding(PlayerAction.toggleControls, LogicalKeyboardKey.keyI),
+  PlayerKeyBinding(PlayerAction.snapshot, LogicalKeyboardKey.keyS, shift: true),
+  PlayerKeyBinding(PlayerAction.cycleRepeat, LogicalKeyboardKey.keyL),
+  // TV remote and media keys (D-pad arrows are the arrow keys above).
+  PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.select),
+  PlayerKeyBinding(PlayerAction.togglePlay, LogicalKeyboardKey.mediaPlayPause),
+  PlayerKeyBinding(PlayerAction.stop, LogicalKeyboardKey.mediaStop),
+  PlayerKeyBinding(
+    PlayerAction.jumpForwardMedium,
+    LogicalKeyboardKey.mediaFastForward,
+  ),
+  PlayerKeyBinding(PlayerAction.jumpBackMedium, LogicalKeyboardKey.mediaRewind),
+  PlayerKeyBinding(
+    PlayerAction.nextSubtitle,
+    LogicalKeyboardKey.closedCaptionToggle,
+  ),
+  PlayerKeyBinding(
+    PlayerAction.nextAudioTrack,
+    LogicalKeyboardKey.mediaAudioTrack,
+  ),
+  PlayerKeyBinding(PlayerAction.showPosition, LogicalKeyboardKey.info),
+  PlayerKeyBinding(PlayerAction.toggleControls, LogicalKeyboardKey.contextMenu),
+];
+
 /// Maps one key press to a player command, or null when the key is not a
 /// player shortcut. [primary] is Control (Windows/Linux) or Command (Apple);
 /// the other of the two is never part of a player shortcut.
+///
+/// [character] is what the key types. The question mark has its own place on
+/// every layout (Shift with "/", "ß", ","…), so it also opens the help by it.
 PlayerAction? resolvePlayerKey(
   LogicalKeyboardKey key, {
   required bool shift,
   required bool alt,
   required bool primary,
   required bool otherModifier,
+  String? character,
 }) {
   if (otherModifier) return null;
-  PlayerAction? action;
-  final plain = !shift && !alt && !primary;
-  // TV remote and media keys (D-pad arrows are the arrow keys below).
-  final remote = switch (key) {
-    LogicalKeyboardKey.select ||
-    LogicalKeyboardKey.mediaPlayPause => PlayerAction.togglePlay,
-    LogicalKeyboardKey.mediaStop => PlayerAction.stop,
-    LogicalKeyboardKey.mediaFastForward => PlayerAction.jumpForwardMedium,
-    LogicalKeyboardKey.mediaRewind => PlayerAction.jumpBackMedium,
-    LogicalKeyboardKey.closedCaptionToggle => PlayerAction.nextSubtitle,
-    LogicalKeyboardKey.mediaAudioTrack => PlayerAction.nextAudioTrack,
-    LogicalKeyboardKey.info => PlayerAction.showPosition,
-    LogicalKeyboardKey.contextMenu => PlayerAction.toggleControls,
-    _ => null,
-  };
-  if (remote != null) return plain ? remote : null;
-  if (key == LogicalKeyboardKey.arrowLeft ||
-      key == LogicalKeyboardKey.arrowRight) {
-    final back = key == LogicalKeyboardKey.arrowLeft;
-    if (shift && !alt && !primary) {
-      action = back
-          ? PlayerAction.jumpBackExtraShort
-          : PlayerAction.jumpForwardExtraShort;
-    } else if (plain || (alt && !shift && !primary)) {
-      action = back
-          ? PlayerAction.jumpBackShort
-          : PlayerAction.jumpForwardShort;
-    } else if (primary && !alt && !shift) {
-      action = back
-          ? PlayerAction.jumpBackMedium
-          : PlayerAction.jumpForwardMedium;
-    } else if (primary && alt && !shift) {
-      action = back ? PlayerAction.jumpBackLong : PlayerAction.jumpForwardLong;
+  for (final binding in playerKeyBindings) {
+    if (binding.matches(key, shift: shift, alt: alt, primary: primary)) {
+      return binding.action;
     }
-  } else if (key == LogicalKeyboardKey.arrowUp ||
-      key == LogicalKeyboardKey.arrowDown) {
-    if (!shift && !alt) {
-      action = key == LogicalKeyboardKey.arrowUp
-          ? PlayerAction.volumeUp
-          : PlayerAction.volumeDown;
-    }
-  } else if (key == LogicalKeyboardKey.add ||
-      key == LogicalKeyboardKey.numpadAdd) {
-    if (!alt && !primary) action = PlayerAction.faster;
-  } else if (key == LogicalKeyboardKey.equal) {
-    if (!alt && !primary) {
-      // "+" shares the key with "=" on most layouts.
-      action = shift ? PlayerAction.faster : PlayerAction.normalSpeed;
-    }
-  } else if (key == LogicalKeyboardKey.minus ||
-      key == LogicalKeyboardKey.numpadSubtract) {
-    if (plain) action = PlayerAction.slower;
-  } else if (key == LogicalKeyboardKey.bracketRight) {
-    if (plain) action = PlayerAction.fasterFine;
-  } else if (key == LogicalKeyboardKey.bracketLeft) {
-    if (plain) action = PlayerAction.slowerFine;
-  } else if (key == LogicalKeyboardKey.slash ||
-      key == LogicalKeyboardKey.question) {
-    if (shift || key == LogicalKeyboardKey.question) {
-      action = PlayerAction.shortcutHelp;
-    }
-  } else if (key == LogicalKeyboardKey.space) {
-    if (plain) action = PlayerAction.togglePlay;
-  } else if (primary && !alt && !shift) {
-    action = switch (key) {
-      LogicalKeyboardKey.keyT => PlayerAction.jumpToTime,
-      LogicalKeyboardKey.keyO => PlayerAction.openFile,
-      _ => null,
-    };
-  } else if (shift && !alt && !primary) {
-    action = switch (key) {
-      LogicalKeyboardKey.keyV => PlayerAction.toggleSubtitles,
-      LogicalKeyboardKey.keyZ => PlayerAction.cycleZoomReverse,
-      LogicalKeyboardKey.keyS => PlayerAction.snapshot,
-      _ => null,
-    };
-  } else if (alt && !shift && !primary) {
-    if (key == LogicalKeyboardKey.keyV) action = PlayerAction.previousSubtitle;
-  } else if (plain) {
-    action = switch (key) {
-      LogicalKeyboardKey.keyS => PlayerAction.stop,
-      LogicalKeyboardKey.keyF => PlayerAction.toggleFullscreen,
-      LogicalKeyboardKey.keyT => PlayerAction.showPosition,
-      LogicalKeyboardKey.keyM => PlayerAction.mute,
-      LogicalKeyboardKey.keyB => PlayerAction.nextAudioTrack,
-      LogicalKeyboardKey.keyV => PlayerAction.nextSubtitle,
-      LogicalKeyboardKey.keyH => PlayerAction.subtitleDelayUp,
-      LogicalKeyboardKey.keyG => PlayerAction.subtitleDelayDown,
-      LogicalKeyboardKey.keyK => PlayerAction.audioDelayUp,
-      LogicalKeyboardKey.keyJ => PlayerAction.audioDelayDown,
-      LogicalKeyboardKey.keyA => PlayerAction.cycleAspectRatio,
-      LogicalKeyboardKey.keyZ => PlayerAction.cycleZoom,
-      LogicalKeyboardKey.keyO => PlayerAction.cycleFitMode,
-      LogicalKeyboardKey.keyI => PlayerAction.toggleControls,
-      LogicalKeyboardKey.keyL => PlayerAction.cycleRepeat,
-      _ => null,
-    };
   }
-  return action;
+  return character == '?' || character == '？'
+      ? PlayerAction.shortcutHelp
+      : null;
 }
 
+/// What the focused timeline does with a key of its own. The jump keys of
+/// [playerKeyBindings] move its preview by their usual lengths.
+enum TimelineCommand { start, end, commit }
+
+final timelineKeys = <LogicalKeyboardKey, TimelineCommand>{
+  LogicalKeyboardKey.home: TimelineCommand.start,
+  LogicalKeyboardKey.end: TimelineCommand.end,
+  LogicalKeyboardKey.enter: TimelineCommand.commit,
+  LogicalKeyboardKey.numpadEnter: TimelineCommand.commit,
+};
+
+/// Name of a key on its cap, e.g. "→", "S" or "Home".
+String playerKeyName(LogicalKeyboardKey key) => switch (key) {
+  LogicalKeyboardKey.arrowLeft => '←',
+  LogicalKeyboardKey.arrowRight => '→',
+  LogicalKeyboardKey.arrowUp => '↑',
+  LogicalKeyboardKey.arrowDown => '↓',
+  LogicalKeyboardKey.space => 'Space',
+  LogicalKeyboardKey.escape => 'Esc',
+  LogicalKeyboardKey.minus => '−',
+  _ => key.keyLabel,
+};
+
+PlayerKeyBinding? _shownBinding(PlayerAction action) =>
+    playerKeyBindings.where((binding) => binding.action == action).firstOrNull;
+
 /// Display label of an action's default shortcut, e.g. "⇧S" or "Ctrl+T".
-String? playerShortcutLabel(PlayerAction action, {bool? apple}) {
+String? playerShortcutLabel(PlayerAction action, {bool? apple}) =>
+    playerShortcutsLabel([action], apple: apple);
+
+/// Label of actions shown together; modifiers they share are named once, as
+/// in "Ctrl+← / →".
+String? playerShortcutsLabel(List<PlayerAction> actions, {bool? apple}) {
   final mac = apple ?? isApplePlatform;
-  final mod = mac ? '⌘' : 'Ctrl+';
-  final alt = mac ? '⌥' : 'Alt+';
-  final shift = mac ? '⇧' : 'Shift+';
-  return switch (action) {
-    PlayerAction.togglePlay => 'Space',
-    PlayerAction.stop => 'S',
-    PlayerAction.toggleFullscreen => 'F',
-    PlayerAction.jumpBackExtraShort => '$shift←',
-    PlayerAction.jumpForwardExtraShort => '$shift→',
-    PlayerAction.jumpBackShort => '←',
-    PlayerAction.jumpForwardShort => '→',
-    PlayerAction.jumpBackMedium => '$mod←',
-    PlayerAction.jumpForwardMedium => '$mod→',
-    PlayerAction.jumpBackLong => '$mod$alt←',
-    PlayerAction.jumpForwardLong => '$mod$alt→',
-    PlayerAction.faster => '+',
-    PlayerAction.slower => '−',
-    PlayerAction.fasterFine => ']',
-    PlayerAction.slowerFine => '[',
-    PlayerAction.normalSpeed => '=',
-    PlayerAction.showPosition => 'T',
-    PlayerAction.jumpToTime => '${mod}T',
-    PlayerAction.volumeUp => '↑',
-    PlayerAction.volumeDown => '↓',
-    PlayerAction.mute => 'M',
-    PlayerAction.nextAudioTrack => 'B',
-    PlayerAction.nextSubtitle => 'V',
-    PlayerAction.previousSubtitle => '${alt}V',
-    PlayerAction.toggleSubtitles => '${shift}V',
-    PlayerAction.subtitleDelayUp => 'H',
-    PlayerAction.subtitleDelayDown => 'G',
-    PlayerAction.audioDelayUp => 'K',
-    PlayerAction.audioDelayDown => 'J',
-    PlayerAction.cycleAspectRatio => 'A',
-    PlayerAction.cycleZoom => 'Z',
-    PlayerAction.cycleZoomReverse => '${shift}Z',
-    PlayerAction.cycleFitMode => 'O',
-    PlayerAction.toggleControls => 'I',
-    PlayerAction.snapshot => '${shift}S',
-    PlayerAction.cycleRepeat => 'L',
-    PlayerAction.openFile => '${mod}O',
-    PlayerAction.shortcutHelp => '?',
-  };
+  final parts = <String>[];
+  String? last;
+  for (final action in actions) {
+    final binding = _shownBinding(action);
+    if (binding == null) continue;
+    final modifiers = binding.modifiers(apple: mac);
+    parts.add(
+      '${modifiers == last ? '' : modifiers}${playerKeyName(binding.key)}',
+    );
+    last = modifiers;
+  }
+  return parts.isEmpty ? null : parts.join(' / ');
 }
+
+/// Sections of the shortcut help.
+enum PlayerKeyGroup { playback, audio, subtitles, video, view }
+
+/// The shortcut help: every action, those of one row together.
+const playerKeyHelp = <PlayerKeyGroup, List<List<PlayerAction>>>{
+  PlayerKeyGroup.playback: [
+    [PlayerAction.togglePlay],
+    [PlayerAction.stop],
+    [PlayerAction.jumpBackExtraShort, PlayerAction.jumpForwardExtraShort],
+    [PlayerAction.jumpBackShort, PlayerAction.jumpForwardShort],
+    [PlayerAction.jumpBackMedium, PlayerAction.jumpForwardMedium],
+    [PlayerAction.jumpBackLong, PlayerAction.jumpForwardLong],
+    [PlayerAction.jumpToTime],
+    [PlayerAction.showPosition],
+    [PlayerAction.slower, PlayerAction.faster],
+    [PlayerAction.slowerFine, PlayerAction.fasterFine],
+    [PlayerAction.normalSpeed],
+    [PlayerAction.cycleRepeat],
+  ],
+  PlayerKeyGroup.audio: [
+    [PlayerAction.volumeDown, PlayerAction.volumeUp],
+    [PlayerAction.mute],
+    [PlayerAction.nextAudioTrack],
+    [PlayerAction.audioDelayDown, PlayerAction.audioDelayUp],
+  ],
+  PlayerKeyGroup.subtitles: [
+    [PlayerAction.nextSubtitle],
+    [PlayerAction.previousSubtitle],
+    [PlayerAction.toggleSubtitles],
+    [PlayerAction.subtitleDelayDown, PlayerAction.subtitleDelayUp],
+  ],
+  PlayerKeyGroup.video: [
+    [PlayerAction.toggleFullscreen],
+    [PlayerAction.cycleAspectRatio],
+    [PlayerAction.cycleFitMode],
+    [PlayerAction.cycleZoom, PlayerAction.cycleZoomReverse],
+    [PlayerAction.snapshot],
+  ],
+  PlayerKeyGroup.view: [
+    [PlayerAction.toggleControls],
+    [PlayerAction.openFile],
+    [PlayerAction.shortcutHelp],
+  ],
+};

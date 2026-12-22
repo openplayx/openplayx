@@ -2445,6 +2445,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plShortcuts => '快捷键';
 
   @override
+  String plShortcutJump(String time) {
+    return '跳转 $time';
+  }
+
+  @override
+  String get plSpeedFine => '倍速微调';
+
+  @override
+  String get plPreviousSubtitle => '上一字幕';
+
+  @override
+  String get plShortcutFocus => '下一个控件';
+
+  @override
+  String get plShortcutClose => '关闭或返回一层';
+
+  @override
+  String get plShortcutTimeline => '时间轴（先用 Tab 聚焦）';
+
+  @override
+  String get plShortcutPreview => '预览位置';
+
+  @override
+  String get plShortcutEnds => '预览开头 / 结尾';
+
+  @override
+  String get plShortcutCommit => '跳到预览位置';
+
+  @override
+  String get plShortcutDiscard => '取消预览';
+
+  @override
   String get plShowPosition => '显示当前位置';
 
   @override
@@ -10160,6 +10192,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plShortcuts => '快捷键';
+
+  @override
+  String plShortcutJump(String time) {
+    return '跳转 $time';
+  }
+
+  @override
+  String get plSpeedFine => '倍速微调';
+
+  @override
+  String get plPreviousSubtitle => '上一字幕';
+
+  @override
+  String get plShortcutFocus => '下一个控件';
+
+  @override
+  String get plShortcutClose => '关闭或返回一层';
+
+  @override
+  String get plShortcutTimeline => '时间轴（先用 Tab 聚焦）';
+
+  @override
+  String get plShortcutPreview => '预览位置';
+
+  @override
+  String get plShortcutEnds => '预览开头 / 结尾';
+
+  @override
+  String get plShortcutCommit => '跳到预览位置';
+
+  @override
+  String get plShortcutDiscard => '取消预览';
 
   @override
   String get plShowPosition => '显示当前位置';
@@ -17878,6 +17942,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plShortcuts => '快捷鍵';
+
+  @override
+  String plShortcutJump(String time) {
+    return '跳轉 $time';
+  }
+
+  @override
+  String get plSpeedFine => '倍速微調';
+
+  @override
+  String get plPreviousSubtitle => '上一字幕';
+
+  @override
+  String get plShortcutFocus => '下一個控制項';
+
+  @override
+  String get plShortcutClose => '關閉或返回一層';
+
+  @override
+  String get plShortcutTimeline => '時間軸（先用 Tab 聚焦）';
+
+  @override
+  String get plShortcutPreview => '預覽位置';
+
+  @override
+  String get plShortcutEnds => '預覽開頭 / 結尾';
+
+  @override
+  String get plShortcutCommit => '跳到預覽位置';
+
+  @override
+  String get plShortcutDiscard => '取消預覽';
 
   @override
   String get plShowPosition => '顯示目前位置';

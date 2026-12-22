@@ -2473,7 +2473,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plSettingsAndEffects => '設定とエフェクト';
 
   @override
-  String get plShortcuts => 'キーボード shortcuts';
+  String get plShortcuts => 'キーボードショートカット';
+
+  @override
+  String plShortcutJump(String time) {
+    return '$time 移動';
+  }
+
+  @override
+  String get plSpeedFine => '速度の微調整';
+
+  @override
+  String get plPreviousSubtitle => '前の字幕';
+
+  @override
+  String get plShortcutFocus => '次のコントロール';
+
+  @override
+  String get plShortcutClose => '1 階層閉じる / 戻る';
+
+  @override
+  String get plShortcutTimeline => 'タイムライン（先に Tab で選択）';
+
+  @override
+  String get plShortcutPreview => '位置をプレビュー';
+
+  @override
+  String get plShortcutEnds => '先頭 / 末尾をプレビュー';
+
+  @override
+  String get plShortcutCommit => 'プレビュー位置へ移動';
+
+  @override
+  String get plShortcutDiscard => 'プレビューを取り消す';
 
   @override
   String get plShowPosition => 'ポジション展示';

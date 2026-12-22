@@ -2618,7 +2618,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plSettingsAndEffects => 'Paramètres & Effets';
 
   @override
-  String get plShortcuts => 'Téléchargement des shortcuts';
+  String get plShortcuts => 'Raccourcis clavier';
+
+  @override
+  String plShortcutJump(String time) {
+    return 'Saut $time';
+  }
+
+  @override
+  String get plSpeedFine => 'Vitesse, réglage fin';
+
+  @override
+  String get plPreviousSubtitle => 'Sous-titre précédent';
+
+  @override
+  String get plShortcutFocus => 'Commande suivante';
+
+  @override
+  String get plShortcutClose => 'Fermer ou revenir d’un niveau';
+
+  @override
+  String get plShortcutTimeline => 'Barre de lecture (Tab d’abord)';
+
+  @override
+  String get plShortcutPreview => 'Prévisualiser une position';
+
+  @override
+  String get plShortcutEnds => 'Prévisualiser début / fin';
+
+  @override
+  String get plShortcutCommit => 'Aller à la position';
+
+  @override
+  String get plShortcutDiscard => 'Abandonner';
 
   @override
   String get plShowPosition => 'Afficher la position';

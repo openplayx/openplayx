@@ -2562,7 +2562,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plSettingsAndEffects => 'الإعدادات والمؤثرات';
 
   @override
-  String get plShortcuts => 'كاميرات قصيرة';
+  String get plShortcuts => 'اختصارات لوحة المفاتيح';
+
+  @override
+  String plShortcutJump(String time) {
+    return 'انتقال $time';
+  }
+
+  @override
+  String get plSpeedFine => 'ضبط السرعة بدقة';
+
+  @override
+  String get plPreviousSubtitle => 'الترجمة السابقة';
+
+  @override
+  String get plShortcutFocus => 'عنصر التحكم التالي';
+
+  @override
+  String get plShortcutClose => 'إغلاق أو رجوع مستوى واحد';
+
+  @override
+  String get plShortcutTimeline => 'شريط التقدم (انتقل إليه بـ Tab)';
+
+  @override
+  String get plShortcutPreview => 'معاينة موضع';
+
+  @override
+  String get plShortcutEnds => 'معاينة البداية / النهاية';
+
+  @override
+  String get plShortcutCommit => 'الانتقال إلى المعاينة';
+
+  @override
+  String get plShortcutDiscard => 'إلغاء المعاينة';
 
   @override
   String get plShowPosition => 'عرض الوضع';

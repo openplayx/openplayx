@@ -2613,6 +2613,38 @@ class AppLocalizationsPt extends AppLocalizations {
   String get plShortcuts => 'Atalhos de teclado';
 
   @override
+  String plShortcutJump(String time) {
+    return 'Pular $time';
+  }
+
+  @override
+  String get plSpeedFine => 'Ajuste fino da velocidade';
+
+  @override
+  String get plPreviousSubtitle => 'Legenda anterior';
+
+  @override
+  String get plShortcutFocus => 'Próximo controle';
+
+  @override
+  String get plShortcutClose => 'Fechar ou voltar um nível';
+
+  @override
+  String get plShortcutTimeline => 'Linha do tempo (primeiro Tab)';
+
+  @override
+  String get plShortcutPreview => 'Pré-visualizar posição';
+
+  @override
+  String get plShortcutEnds => 'Pré-visualizar início / fim';
+
+  @override
+  String get plShortcutCommit => 'Ir para a posição';
+
+  @override
+  String get plShortcutDiscard => 'Descartar';
+
+  @override
   String get plShowPosition => 'Mostrar posição';
 
   @override

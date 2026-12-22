@@ -1378,12 +1378,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       enabled: !_showPlayer,
                       child: television
                           ? _televisionLayout(layout, _shellPages())
-                          : Flex(
-                              direction: Axis.horizontal,
-                              children: [
-                                if (sidebar) _desktopNavigation(layout),
-                                Expanded(child: _shellPages()),
-                              ],
+                          // Tab in the player stays there.
+                          : ExcludeFocus(
+                              excluding: _showPlayer,
+                              child: Flex(
+                                direction: Axis.horizontal,
+                                children: [
+                                  if (sidebar) _desktopNavigation(layout),
+                                  Expanded(child: _shellPages()),
+                                ],
+                              ),
                             ),
                     ),
                   ),

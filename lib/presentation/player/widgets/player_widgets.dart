@@ -27,6 +27,9 @@ abstract final class PlayerStyle {
   static const muted = AppSemanticColors.playerMuted;
   static const radius = BorderRadius.all(Radius.circular(12));
   static const tabular = [FontFeature.tabularFigures()];
+  static const focusBorder = Border.fromBorderSide(
+    BorderSide(color: fg, width: 2),
+  );
   static const shadow = [
     Shadow(color: Color(0x99000000), blurRadius: 3, offset: Offset(0, 1)),
   ];
@@ -359,6 +362,7 @@ class PlayerSeekBar extends StatefulWidget {
     required this.onSeekStart,
     this.marks = const SeekMarks(),
     this.hoverLabel,
+    this.focusNode,
     this.lane = 20,
     this.alwaysShowThumb = false,
     this.snapshotHover = false,
@@ -377,6 +381,10 @@ class PlayerSeekBar extends StatefulWidget {
 
   /// Text shown above the pointer while hovering, for a position in ms.
   final String Function(double value)? hoverLabel;
+
+  /// Lets Tab reach the bar. Its keys belong to the player, which has the
+  /// jump lengths.
+  final FocusNode? focusNode;
 
   /// Height of the interactive lane.
   final double lane;
@@ -497,21 +505,19 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
       onIncrease: widget.enabled ? () => _jump(widget.value + 5000) : null,
       onDecrease: widget.enabled ? () => _jump(widget.value - 5000) : null,
       child: Focus(
-        canRequestFocus: widget.enabled,
-        skipTraversal: true,
+        focusNode: widget.focusNode,
+        canRequestFocus: widget.enabled && widget.focusNode != null,
+        skipTraversal: widget.focusNode == null,
         onFocusChange: (value) => setState(() => _focused = value),
-        onKeyEvent: (_, event) {
-          if (!widget.enabled || event is KeyUpEvent || !_focused) {
-            return KeyEventResult.ignored;
-          }
-          return KeyEventResult.ignored;
-        },
         child: LayoutBuilder(
           builder: (context, box) {
             final width = box.maxWidth;
             final hoverX = widget.snapshotHover
                 ? width / 2
-                : (widget.previewing ? _dragX : null) ?? _pointerX;
+                : (widget.previewing
+                          ? _dragX ?? (_focused ? current * width : null)
+                          : null) ??
+                      _pointerX;
             final hot = widget.enabled && (hoverX != null || widget.previewing);
             return MouseRegion(
               cursor: widget.enabled
@@ -530,6 +536,24 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                     clipBehavior: Clip.none,
                     alignment: Alignment.centerLeft,
                     children: [
+                      if (_focused)
+                        const Positioned(
+                          key: Key('seek-focus'),
+                          left: -10,
+                          right: -10,
+                          top: 2,
+                          bottom: 2,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: PlayerStyle.focusBorder,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 120),
                         height: hot ? 6 : 3,
@@ -646,6 +670,37 @@ class PlayerLoadingSpinner extends StatelessWidget {
   );
 }
 
+/// Outlines [child] while the keyboard focus is in it. A pointer never leaves
+/// the focus on a control of the player, so any focus is worth showing.
+class PlayerFocusRing extends StatefulWidget {
+  const PlayerFocusRing({super.key, required this.child, required this.radius});
+  final Widget child;
+  final double radius;
+
+  @override
+  State<PlayerFocusRing> createState() => _PlayerFocusRingState();
+}
+
+class _PlayerFocusRingState extends State<PlayerFocusRing> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
+    onFocusChange: (focused) => setState(() => _focused = focused),
+    child: DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: _focused ? PlayerStyle.focusBorder : null,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+      child: widget.child,
+    ),
+  );
+}
+
 /// Small icon button on the video with a tooltip and semantic label.
 class PlayerIconButton extends StatelessWidget {
   const PlayerIconButton({
@@ -690,32 +745,35 @@ class PlayerIconButton extends StatelessWidget {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: ShadIconButton.ghost(
-          onPressed: onPressed,
-          onLongPress: onPressed == null ? null : onLongPress,
-          enabled: onPressed != null,
-          width: size,
-          height: size,
-          foregroundColor: foreground,
-          icon: badge == null
-              ? Icon(icon, size: iconSize)
-              : Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(icon, size: iconSize),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        badge!,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: iconSize * 0.4,
-                          fontWeight: FontWeight.w700,
+        child: PlayerFocusRing(
+          radius: 8,
+          child: ShadIconButton.ghost(
+            onPressed: onPressed,
+            onLongPress: onPressed == null ? null : onLongPress,
+            enabled: onPressed != null,
+            width: size,
+            height: size,
+            foregroundColor: foreground,
+            icon: badge == null
+                ? Icon(icon, size: iconSize)
+                : Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(icon, size: iconSize),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          badge!,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: iconSize * 0.4,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -763,88 +821,91 @@ class PlayerMenuRow extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: PlayerStyle.hover,
-        onTap: enabled ? onTap : null,
-        child: Container(
-          constraints: BoxConstraints(minHeight: height),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: selected
-              ? BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                )
-              : null,
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 17,
-                  color: enabled ? PlayerStyle.muted : color,
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: color, fontSize: 13.5),
-                    ),
-                    if (subtitle != null)
+      child: PlayerFocusRing(
+        radius: 8,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: PlayerStyle.hover,
+          onTap: enabled ? onTap : null,
+          child: Container(
+            constraints: BoxConstraints(minHeight: height),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: selected
+                ? BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
+                  )
+                : null,
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 17,
+                    color: enabled ? PlayerStyle.muted : color,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle!,
+                        label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: PlayerStyle.muted,
-                          fontSize: 11.5,
-                        ),
+                        style: TextStyle(color: color, fontSize: 13.5),
                       ),
-                  ],
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: PlayerStyle.muted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (value != null)
-                Flexible(
-                  flex: 0,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Text(
-                        value!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: PlayerStyle.muted,
-                          fontSize: 12,
-                          fontFeatures: PlayerStyle.tabular,
+                if (value != null)
+                  Flexible(
+                    flex: 0,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          value!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: PlayerStyle.muted,
+                            fontSize: 12,
+                            fontFeatures: PlayerStyle.tabular,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              if (selected)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Icon(Icons.check, size: 16, color: accent),
-                ),
-              if (chevron)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(
-                    Icons.chevron_right,
-                    size: 16,
-                    color: PlayerStyle.muted,
+                if (selected)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Icon(Icons.check, size: 16, color: accent),
                   ),
-                ),
-            ],
+                if (chevron)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: PlayerStyle.muted,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -912,31 +973,34 @@ class PlayerChoiceWrap<T> extends StatelessWidget {
             Semantics(
               button: true,
               selected: option == selected,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(7),
-                onTap: () => onSelected(option),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: option == selected
-                        ? accent
-                        : const Color(0x12FFFFFF),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    label(option),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontFeatures: PlayerStyle.tabular,
-                      fontWeight: option == selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
+              child: PlayerFocusRing(
+                radius: 7,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(7),
+                  onTap: () => onSelected(option),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
                       color: option == selected
-                          ? ShadTheme.of(context).colorScheme.primaryForeground
-                          : PlayerStyle.fg,
+                          ? accent
+                          : const Color(0x12FFFFFF),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      label(option),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontFeatures: PlayerStyle.tabular,
+                        fontWeight: option == selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: option == selected
+                            ? ShadTheme.of(context).colorScheme.primaryForeground
+                            : PlayerStyle.fg,
+                      ),
                     ),
                   ),
                 ),

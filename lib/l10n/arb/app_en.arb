@@ -1231,6 +1231,23 @@
   "plReset": "Reset",
   "plSettingsAndEffects": "Settings & effects",
   "plShortcuts": "Keyboard shortcuts",
+  "plShortcutJump": "Jump {time}",
+  "@plShortcutJump": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "plSpeedFine": "Speed, fine steps",
+  "plPreviousSubtitle": "Previous subtitle",
+  "plShortcutFocus": "Next control",
+  "plShortcutClose": "Close or go back one level",
+  "plShortcutTimeline": "Timeline (Tab to it first)",
+  "plShortcutPreview": "Preview a position",
+  "plShortcutEnds": "Preview the start / end",
+  "plShortcutCommit": "Go to the preview",
+  "plShortcutDiscard": "Discard the preview",
   "plShowPosition": "Show position",
   "plSleepEndOfItem": "End of item",
   "plSleepFinished": "Sleep timer paused playback",

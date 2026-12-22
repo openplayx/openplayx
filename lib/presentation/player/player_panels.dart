@@ -388,39 +388,42 @@ extension _PlayerPanels on PlayerPageState {
   Widget _delayCard(IconData icon, String label, Duration value) => Semantics(
     button: true,
     label: label,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: _openSync,
-      child: Container(
-        height: _mobileDisplay ? 46 : 38,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: const Color(0x0FFFFFFF),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: PlayerStyle.muted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13.5),
+    child: PlayerFocusRing(
+      radius: 10,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _openSync,
+        child: Container(
+          height: _mobileDisplay ? 46 : 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: const Color(0x0FFFFFFF),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: PlayerStyle.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5),
+                ),
               ),
-            ),
-            Text(
-              formatDelay(value),
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontFeatures: PlayerStyle.tabular,
-                color: value == Duration.zero
-                    ? PlayerStyle.fg
-                    : PlayerStyle.accent(context),
+              Text(
+                formatDelay(value),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: PlayerStyle.tabular,
+                  color: value == Duration.zero
+                      ? PlayerStyle.fg
+                      : PlayerStyle.accent(context),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -865,55 +868,54 @@ extension _PlayerPanels on PlayerPageState {
     );
   }
 
+  /// What the keys do, from the tables that handle them.
   Widget _helpContent() {
-    final groups = <(String, List<PlayerAction>)>[
+    final groups = <(String, List<(String, String?)>)>[
+      for (final MapEntry(key: group, value: rows) in playerKeyHelp.entries)
+        (
+          switch (group) {
+            PlayerKeyGroup.playback => l.plMenuPlayback,
+            PlayerKeyGroup.audio => l.plMenuAudio,
+            PlayerKeyGroup.subtitles => l.plMenuSubtitle,
+            PlayerKeyGroup.video => l.plMenuVideo,
+            PlayerKeyGroup.view => l.plMenuView,
+          },
+          [
+            for (final actions in rows)
+              if (_actionSupported(actions.first))
+                (_actionLabel(actions.first), playerShortcutsLabel(actions)),
+            if (group == PlayerKeyGroup.view) ...[
+              (l.plShortcutFocus, playerKeyName(LogicalKeyboardKey.tab)),
+              (l.plShortcutClose, playerKeyName(LogicalKeyboardKey.escape)),
+            ],
+          ],
+        ),
       (
-        l.plMenuPlayback,
+        l.plShortcutTimeline,
         [
-          PlayerAction.togglePlay,
-          PlayerAction.stop,
-          PlayerAction.jumpBackShort,
-          PlayerAction.jumpForwardShort,
-          PlayerAction.jumpForwardExtraShort,
-          PlayerAction.jumpForwardMedium,
-          PlayerAction.jumpForwardLong,
-          PlayerAction.faster,
-          PlayerAction.slower,
-          PlayerAction.normalSpeed,
-          PlayerAction.jumpToTime,
-          PlayerAction.showPosition,
-          PlayerAction.cycleRepeat,
-        ],
-      ),
-      (
-        l.plMenuAudio,
-        [
-          PlayerAction.volumeUp,
-          PlayerAction.volumeDown,
-          PlayerAction.mute,
-          PlayerAction.nextAudioTrack,
-          PlayerAction.audioDelayUp,
-          PlayerAction.audioDelayDown,
-        ],
-      ),
-      (
-        l.plMenuSubtitle,
-        [
-          PlayerAction.nextSubtitle,
-          PlayerAction.toggleSubtitles,
-          PlayerAction.subtitleDelayUp,
-          PlayerAction.subtitleDelayDown,
-        ],
-      ),
-      (
-        l.plMenuVideo,
-        [
-          PlayerAction.toggleFullscreen,
-          PlayerAction.cycleAspectRatio,
-          PlayerAction.cycleFitMode,
-          PlayerAction.cycleZoom,
-          PlayerAction.snapshot,
-          PlayerAction.toggleControls,
+          (
+            l.plShortcutPreview,
+            playerShortcutsLabel(const [
+              PlayerAction.jumpBackShort,
+              PlayerAction.jumpForwardShort,
+            ]),
+          ),
+          (
+            l.plShortcutEnds,
+            [
+              for (final MapEntry(:key, :value) in timelineKeys.entries)
+                if (value != TimelineCommand.commit) playerKeyName(key),
+            ].join(' / '),
+          ),
+          (
+            l.plShortcutCommit,
+            playerKeyName(
+              timelineKeys.entries
+                  .firstWhere((entry) => entry.value == TimelineCommand.commit)
+                  .key,
+            ),
+          ),
+          (l.plShortcutDiscard, playerKeyName(LogicalKeyboardKey.escape)),
         ],
       ),
     ];
@@ -924,19 +926,15 @@ extension _PlayerPanels on PlayerPageState {
         PlayerSectionLabel(l.plShortcuts),
         Wrap(
           children: [
-            for (final (title, actions) in groups)
+            for (final (title, rows) in groups)
               SizedBox(
                 width: 270,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PlayerSectionLabel(title),
-                    for (final action in actions)
-                      PlayerMenuRow(
-                        height: 28,
-                        label: _actionLabel(action),
-                        value: playerShortcutLabel(action),
-                      ),
+                    for (final (label, keys) in rows)
+                      PlayerMenuRow(height: 28, label: label, value: keys),
                   ],
                 ),
               ),
@@ -946,33 +944,48 @@ extension _PlayerPanels on PlayerPageState {
     );
   }
 
+  /// Whether the key of [action] can do anything on this device.
+  bool _actionSupported(PlayerAction action) => switch (action) {
+    PlayerAction.toggleFullscreen => !_mobileDisplay && _window.isSupported,
+    PlayerAction.snapshot => _backend.supportsSnapshot,
+    PlayerAction.audioDelayUp ||
+    PlayerAction.audioDelayDown ||
+    PlayerAction.subtitleDelayUp ||
+    PlayerAction.subtitleDelayDown => _backend.supportsDelays,
+    _ => true,
+  };
+
+  /// Names a row of [playerKeyHelp] by its first action.
   String _actionLabel(PlayerAction action) => switch (action) {
     PlayerAction.togglePlay => '${l.play} / ${l.pause}',
     PlayerAction.stop => l.plStop,
     PlayerAction.toggleFullscreen => l.plFullscreen,
-    PlayerAction.jumpBackShort => l.rewind,
-    PlayerAction.jumpForwardShort => l.forward,
     PlayerAction.jumpBackExtraShort ||
-    PlayerAction.jumpForwardExtraShort => l.plJumpExtraShort,
+    PlayerAction.jumpForwardExtraShort ||
+    PlayerAction.jumpBackShort ||
+    PlayerAction.jumpForwardShort ||
     PlayerAction.jumpBackMedium ||
-    PlayerAction.jumpForwardMedium => l.plJumpForwardMedium,
-    PlayerAction.jumpBackLong || PlayerAction.jumpForwardLong => l.plJumpLong,
-    PlayerAction.faster || PlayerAction.fasterFine => l.plFaster,
-    PlayerAction.slower || PlayerAction.slowerFine => l.plSlower,
+    PlayerAction.jumpForwardMedium ||
+    PlayerAction.jumpBackLong ||
+    PlayerAction.jumpForwardLong => l.plShortcutJump(
+      formatTime(_jumpDelta(action)!.abs()),
+    ),
+    PlayerAction.faster ||
+    PlayerAction.slower => '${l.plSlower} / ${l.plFaster}',
+    PlayerAction.fasterFine || PlayerAction.slowerFine => l.plSpeedFine,
     PlayerAction.normalSpeed => l.plNormalSpeed,
     PlayerAction.showPosition => l.plShowPosition,
     PlayerAction.jumpToTime => l.plJumpToTime,
-    PlayerAction.volumeUp => '${l.volume} +',
-    PlayerAction.volumeDown => '${l.volume} −',
+    PlayerAction.volumeUp || PlayerAction.volumeDown => '${l.volume} − / +',
     PlayerAction.mute => l.plMute,
     PlayerAction.nextAudioTrack => l.plNextAudioTrack,
-    PlayerAction.nextSubtitle ||
-    PlayerAction.previousSubtitle => l.plNextSubtitle,
+    PlayerAction.nextSubtitle => l.plNextSubtitle,
+    PlayerAction.previousSubtitle => l.plPreviousSubtitle,
     PlayerAction.toggleSubtitles => l.plToggleSubtitles,
-    PlayerAction.subtitleDelayUp => '${l.plSubtitleDelay} +',
-    PlayerAction.subtitleDelayDown => '${l.plSubtitleDelay} −',
-    PlayerAction.audioDelayUp => '${l.plAudioDelay} +',
-    PlayerAction.audioDelayDown => '${l.plAudioDelay} −',
+    PlayerAction.subtitleDelayUp ||
+    PlayerAction.subtitleDelayDown => '${l.plSubtitleDelay} − / +',
+    PlayerAction.audioDelayUp ||
+    PlayerAction.audioDelayDown => '${l.plAudioDelay} − / +',
     PlayerAction.cycleAspectRatio => l.plAspectRatio,
     PlayerAction.cycleZoom || PlayerAction.cycleZoomReverse => l.plZoom,
     PlayerAction.cycleFitMode => l.plFitMode,
