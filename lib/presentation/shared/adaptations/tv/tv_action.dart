@@ -158,12 +158,7 @@ class _TvActionState extends State<TvAction> {
                               ? colors.muted
                               : _focused
                               ? (widget.quiet
-                                    ? (ShadTheme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? colors.foreground.withValues(
-                                              alpha: .24,
-                                            )
-                                          : colors.background)
+                                    ? colors.accent
                                     : colors.foreground)
                               : widget.selected
                               ? colors.foreground.withValues(alpha: .14)
@@ -182,21 +177,12 @@ class _TvActionState extends State<TvAction> {
                                 ? base.copyWith(
                                     side: BorderSide(
                                       color: colors.foreground,
-                                      width: 3,
+                                      width: 2,
                                     ),
                                   )
                                 : base;
                           }(),
-                          shadows: _focused && widget.quiet
-                              // Small enough to stay inside a list's clip.
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x33000000),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ]
-                              : _focused
+                          shadows: _focused && !widget.quiet
                               ? const [
                                   BoxShadow(
                                     color: Color(0x73000000),
