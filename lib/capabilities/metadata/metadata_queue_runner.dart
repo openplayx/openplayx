@@ -318,6 +318,12 @@ class MetadataQueueRunner {
   static void _release(LibraryWriteScope scope, String owner) =>
       MetadataQueue(scope.library).release(owner);
 
+  static void _retryBlocked(LibraryWriteScope scope, void _) =>
+      MetadataQueue(scope.library).retryBlocked();
+
+  /// [MetadataQueue.retryBlocked] on the library writer.
+  Future<void> retryBlocked() => library.writer.write(_retryBlocked, null);
+
   static bool _finishItem(
     LibraryWriteScope scope,
     (String, String, String, String?, String?, int?, Duration, bool, int?) a,

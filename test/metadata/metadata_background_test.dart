@@ -1141,6 +1141,28 @@ void main() {
       await runtime.dispose();
     }
   });
+
+  test('configuration change retries blocked queue items through library writer', () async {
+    addToLibrary(library, media);
+    final runtime = MetadataRuntime(
+      library,
+      sources,
+      scheduler: TestScheduler(true),
+      runnerFactory: runner,
+    );
+    try {
+      await runtime.start();
+      library.db.execute(
+        "UPDATE metadata_queue SET state='waitingConfiguration' WHERE media_id=?",
+        [media],
+      );
+      library.metadata.setSetting('language', 'en-US');
+      await runtime.refresh();
+      expect(MetadataQueue(library.db).item(media)!['state'], 'queued');
+    } finally {
+      await runtime.dispose();
+    }
+  });
 }
 
 /// TMDB stand-in whose search titles follow the request language.

@@ -102,9 +102,10 @@ class MetadataRuntime with WidgetsBindingObserver {
       if (_configuration != config) {
         final old = _runner;
         _runner = _runnerFactory();
-        if (_configuration != null) _runner!.queue.retryBlocked();
+        if (_configuration != null) await _runner!.retryBlocked();
         _configuration = config;
         await old?.dispose();
+        if (_closed || library.isClosing) return;
       }
       _runner ??= _runnerFactory();
       final inputs = [

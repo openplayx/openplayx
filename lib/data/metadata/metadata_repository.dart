@@ -177,13 +177,26 @@ class MetadataRepository {
   }
 
   MetadataRef? association(String media) {
-    final raw = _state(media)['association'] as String?;
+    final raw =
+        db
+                .select(
+                  'SELECT association FROM metadata_state WHERE media_id=?',
+                  [media],
+                )
+                .firstOrNull?['association']
+            as String?;
     return raw == null
         ? null
         : MetadataRef.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
-  bool confirmed(String media) => _state(media)['confirmed'] == 1;
+  bool confirmed(String media) =>
+      db
+          .select('SELECT confirmed FROM metadata_state WHERE media_id=?', [
+            media,
+          ])
+          .firstOrNull?['confirmed'] ==
+      1;
 
   Map<String, dynamic> fields(String media) {
     final r = db.select(

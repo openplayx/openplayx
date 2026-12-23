@@ -708,6 +708,15 @@ void main() {
         }
       },
     );
+
+    test('association and confirmed return defaults for missing media', () {
+      expect(library.metadata.association('missing-media'), isNull);
+      expect(library.metadata.confirmed('missing-media'), isFalse);
+      expect(
+        () => library.metadata.revision('missing-media'),
+        throwsStateError,
+      );
+    });
   });
 }
 
