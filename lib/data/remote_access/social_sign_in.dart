@@ -49,9 +49,25 @@ abstract final class SocialSignIn {
     return CloudOAuthApp.defaultGoogleClientId;
   }
 
-  static bool get googleAvailable =>
-      googleClientId.isNotEmpty &&
-      (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
+  /// Windows and Linux use a Google "Desktop app" OAuth client with a
+  /// loopback redirect (the iOS-type client only accepts a custom scheme).
+  /// Google documents the desktop client secret as non-confidential; both
+  /// values are public build-time settings and must be set to enable Google
+  /// sign-in there. The API must also list the client ID in
+  /// GOOGLE_OAUTH_CLIENT_IDS.
+  static const googleDesktopClientId = String.fromEnvironment(
+    'GOOGLE_DESKTOP_CLIENT_ID',
+  );
+  static const googleDesktopClientSecret = String.fromEnvironment(
+    'GOOGLE_DESKTOP_CLIENT_SECRET',
+  );
+
+  static bool get _googleDesktop => Platform.isWindows || Platform.isLinux;
+
+  static bool get googleAvailable => _googleDesktop
+      ? googleDesktopClientId.isNotEmpty && googleDesktopClientSecret.isNotEmpty
+      : googleClientId.isNotEmpty &&
+            (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
   /// Apple Web Services ID used for Sign in with Apple on macOS (Developer ID
   /// direct distribution) and Android, where the native applesignin
@@ -200,15 +216,33 @@ abstract final class SocialSignIn {
     );
   }
 
+  static Future<int> _freeLoopbackPort() async {
+    final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = socket.port;
+    await socket.close();
+    return port;
+  }
+
   static Future<SocialCredential?> _google() async {
-    final clientId = googleClientId;
-    if (clientId.isEmpty) {
+    final desktop = _googleDesktop;
+    final clientId = desktop ? googleDesktopClientId : googleClientId;
+    if (clientId.isEmpty || (desktop && googleDesktopClientSecret.isEmpty)) {
       throw const SocialSignInException('oauth_not_configured');
     }
-    final redirect = CloudOAuthApp(
-      SourceKind.googledrive,
-      clientId: clientId,
-    ).redirect;
+    final Uri redirect;
+    if (desktop) {
+      redirect = Uri(
+        scheme: 'http',
+        host: '127.0.0.1',
+        port: await _freeLoopbackPort(),
+        path: '/',
+      );
+    } else {
+      redirect = CloudOAuthApp(
+        SourceKind.googledrive,
+        clientId: clientId,
+      ).redirect;
+    }
     final state = _random(), verifier = _random(), nonce = _random();
     final login = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
       'client_id': clientId,
@@ -227,7 +261,9 @@ abstract final class SocialSignIn {
     try {
       callback = await FlutterWebAuth2.authenticate(
         url: login.toString(),
-        callbackUrlScheme: redirect.scheme,
+        callbackUrlScheme: desktop
+            ? 'http://127.0.0.1:${redirect.port}'
+            : redirect.scheme,
         options: const FlutterWebAuth2Options(
           preferEphemeral: true,
           useWebview: false,
@@ -240,6 +276,7 @@ abstract final class SocialSignIn {
     final uri = Uri.parse(callback);
     if (uri.scheme != redirect.scheme ||
         uri.path != redirect.path ||
+        (desktop && uri.port != redirect.port) ||
         uri.queryParameters['state'] != state) {
       throw const SocialSignInException('oauth_failed');
     }
@@ -253,6 +290,7 @@ abstract final class SocialSignIn {
       'code': code,
       'code_verifier': verifier,
       'redirect_uri': redirect.toString(),
+      if (desktop) 'client_secret': googleDesktopClientSecret,
     });
     return SocialCredential(SocialProvider.google, idToken, nonce: nonce);
   }
