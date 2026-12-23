@@ -377,6 +377,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     return session?.range == null ? null : session;
   }
 
+  /// Whether it stays open without a finger, with buttons that end it.
+  bool get _preciseKept => _precise?.kept ?? false;
+
   bool _wasPrecise = false;
   DateTime? _preciseSwitchedAt;
 
@@ -393,13 +396,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         widget.now().difference(at).abs() < const Duration(milliseconds: 400);
   }
 
+  /// Whether a button opens the precise preview. Others drag up from the
+  /// timeline, or use the key or the menu; a screen reader needs the button.
+  bool get _offersPrecise => MediaQuery.accessibleNavigationOf(context);
+
   void _syncPrecise() {
-    final precise = _precise != null;
+    final precise = _preciseKept;
     if (precise == _wasPrecise) return;
     _wasPrecise = precise;
     _preciseSwitchedAt = widget.now();
     if (!precise && (_discardFocus.hasFocus || _preciseFocus.hasFocus)) {
-      (_seekable ? _preciseFocus : _playerFocus).requestFocus();
+      (_seekable && _offersPrecise ? _preciseFocus : _playerFocus)
+          .requestFocus();
     }
   }
 
@@ -424,7 +432,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Something took the current drag away. An open precise preview stays, as
   /// nothing but its button submits it.
   void _interruptSeek() {
-    if (_precise?.kept ?? false) {
+    if (_preciseKept) {
       _dropInput();
       _seek.current?.interrupt();
     } else {
@@ -2220,10 +2228,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       origin: precise != null && inside(precise.origin)
           ? f(precise.origin)
           : null,
-      chapters: [
-        for (final chapter in _chapters.items)
-          if (chapter.start > start && inside(chapter.start)) f(chapter.start),
-      ],
     );
   }
 
@@ -2270,7 +2274,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       previewing: _seek.current != null,
       precise: _precise,
       held: _seek.current?.atOrigin ?? false,
-      onSeekStart: () => _seek.begin(_position),
+      // The bar may lie where the button that ended a precise preview was.
+      onSeekStart: () => _preciseJustSwitched ? null : _seek.begin(_position),
     );
   }
 
@@ -2675,9 +2680,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                 '${moved.isNegative ? '-' : '+'}${formatTime(moved.abs())}',
                 ?_chapterAt(seek.target),
               ].join(' · ')
-            : _precise == null
-            ? l.plSeekReleaseToCancel
-            : l.plSeekOrigin,
+            : _preciseKept
+            ? l.plSeekOrigin
+            : l.plSeekReleaseToCancel,
       );
     }
     return _osd.current;

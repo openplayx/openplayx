@@ -27,7 +27,7 @@ const _escape = LogicalKeyboardKey.escape;
 const _goBack = LogicalKeyboardKey.goBack;
 const _precise = LogicalKeyboardKey.keyD;
 
-/// Opens the precise preview, and confirms it once it is open.
+/// Confirms the precise preview, and opens it for screen readers.
 final _slot = find.byKey(const Key('seek-precise'));
 final _discard = find.byKey(const Key('seek-discard'));
 final _osd = find.byKey(const Key('player-osd'));
@@ -97,6 +97,13 @@ Future<PlayerHarness> _open(
   wrap: wrap,
 );
 
+/// Shows the button that opens the precise preview.
+void _useScreenReader(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(accessibleNavigation: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 Future<PlayerHarness> _openPrecise(
   WidgetTester tester,
   AppInteraction interaction, {
@@ -122,7 +129,8 @@ Future<PlayerHarness> _openPrecise(
     await h.focusTv('seek');
     await h.press(_select);
   } else {
-    await h.tap(_slot);
+    expect(_slot, findsNothing);
+    await h.press(_precise);
   }
   await _rest(tester);
   expect(h.page.previewTarget, position);
@@ -170,10 +178,12 @@ void main() {
         expect(h.page.previewTarget, _s(150));
         _expectUntouched(h);
 
+        // Once, whatever takes the place of the button.
+        final button = tester.getCenter(_slot);
         await h.tap(_slot);
         await tester.pump();
         expect(_discard, findsNothing);
-        await h.tap(_slot);
+        await h.tapAt(button);
         await tester.pump();
         expect(h.backend.seeks, [_s(150)]);
         expect(h.page.previewTarget, isNull);
@@ -192,7 +202,8 @@ void main() {
     }
 
     testWidgets('a double tap opens it and submits nothing', (tester) async {
-      final h = await _open(tester, AppInteraction.mobile);
+      _useScreenReader(tester);
+      final h = await _open(tester, AppInteraction.desktop);
       await h.tap(_slot);
       await tester.pump(const Duration(milliseconds: 80));
       await h.tap(_slot);
@@ -270,20 +281,19 @@ void main() {
       expect(coarse, _near(300, 2));
       await drag.moveBy(const Offset(0, -80));
       await tester.pump();
-      expect(_discard, findsOneWidget);
+      // Letting go submits it, so there are no buttons to end it.
+      expect(_discard, findsNothing);
       expect(h.page.previewTarget, coarse);
-      // The bar may have become narrower.
       await drag.moveBy(Offset(width / 10, 0));
       await tester.pump();
       expect(h.page.previewTarget! - coarse, _near(6.5, 1));
       // A little lower is still precise.
       await drag.moveBy(const Offset(0, 25));
       await tester.pump();
-      expect(_discard, findsOneWidget);
+      expect(h.page.previewTarget! - coarse, _near(6.5, 1));
       // Back on the timeline the target is under the finger again.
       await drag.moveBy(const Offset(0, 55));
       await tester.pump();
-      expect(_discard, findsNothing);
       expect(h.page.previewTarget, _near(360, 2));
       _expectUntouched(h);
       await drag.up();
@@ -291,20 +301,47 @@ void main() {
       expect(h.backend.seeks, [_near(360, 2)]);
     });
 
-    testWidgets('letting go keeps it open', (tester) async {
+    testWidgets('letting go seeks at once', (tester) async {
       final h = await _open(tester, AppInteraction.mobile);
+      expect(_slot, findsNothing);
       final drag = await _grab(h, .5);
       await drag.moveBy(const Offset(0, -80));
       await drag.moveBy(const Offset(20, 0));
-      await drag.up();
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 10));
-      expect(_discard, findsOneWidget);
+      await tester.pump();
       _expectUntouched(h);
       final target = h.page.previewTarget!;
-      await h.tap(_slot);
-      await tester.pumpAndSettle();
+      expect(_slot, findsNothing);
+      await drag.up();
+      await tester.pump();
       expect(h.backend.seeks, [target]);
+      expect(h.page.previewTarget, isNull);
+      // The next drag may follow at once.
+      final next = await _grab(h, .5);
+      expect(h.page.previewTarget, _near(300, 2));
+      await next.up();
+      await tester.pumpAndSettle();
+      expect(h.backend.seeks, hasLength(2));
+      expect(_discard, findsNothing);
+    });
+
+    testWidgets('back at the origin letting go drops it', (tester) async {
+      final h = await _open(tester, AppInteraction.mobile);
+      final width = tester.getRect(h.seekBar).width;
+      final drag = await _grab(h, .22);
+      await drag.moveBy(const Offset(0, -80));
+      await tester.pump();
+      final target = h.page.previewTarget!;
+      expect(target, _near(132, 2));
+      await drag.moveBy(
+        Offset(-width * (target - _s(120)).inMilliseconds / 60000, 0),
+      );
+      await tester.pump();
+      expect(h.page.previewTarget, _s(120));
+      expect(_hint(tester, _l(tester).plSeekReleaseToCancel), findsOneWidget);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(h.page.previewTarget, isNull);
+      _expectUntouched(h);
     });
 
     testWidgets('a mouse that strays from the bar stays coarse', (
@@ -508,6 +545,7 @@ void main() {
     testWidgets('Tab reaches the button, and it keeps the focus', (
       tester,
     ) async {
+      _useScreenReader(tester);
       final h = await _open(tester, AppInteraction.desktop);
       String? tip() => FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<Tooltip>()
@@ -869,7 +907,7 @@ void main() {
       await tester.pump();
       h.log.entries.clear();
       final status = h.backend.value.status;
-      await h.tap(_slot);
+      await h.press(_precise);
       await _rest(tester);
       // The centre buttons make room.
       expect(_center, findsNothing);
@@ -917,7 +955,7 @@ void main() {
         await _rest(tester);
         expect(h.page.previewTarget, _s(120));
       } else {
-        await h.tap(_slot);
+        await h.press(_precise);
         await _rest(tester);
         final bar = tester.getRect(h.seekBar);
         expect(bar.width, greaterThan(100));

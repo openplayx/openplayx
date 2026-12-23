@@ -374,7 +374,6 @@ void main() {
           l.plSettingsAndEffects,
           l.plFullscreen,
           _timeline,
-          l.plPreciseSeek,
           _player,
         ]);
         await _idle(tester);
@@ -400,8 +399,6 @@ void main() {
 
     testWidgets('back goes the other way', (tester) async {
       final h = await _open(tester);
-      await _chord(h, [LogicalKeyboardKey.shiftLeft], _tab);
-      expect(_focused(), _l(tester).plPreciseSeek);
       await _chord(h, [LogicalKeyboardKey.shiftLeft], _tab);
       expect(_focused(), _timeline);
       await _chord(h, [LogicalKeyboardKey.shiftLeft], _tab);

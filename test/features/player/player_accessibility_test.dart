@@ -241,6 +241,9 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     final h = await _open(
       tester,
       AppInteraction.mobile,

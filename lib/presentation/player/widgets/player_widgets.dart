@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -371,66 +370,19 @@ class PlayerOsd extends StatelessWidget {
 
 /// Markers drawn on the seek bar, as fractions of its range.
 class SeekMarks {
-  const SeekMarks({this.a, this.b, this.origin, this.chapters = const []});
+  const SeekMarks({this.a, this.b, this.origin});
   final double? a, b;
-
-  /// Where chapters begin, except at the very start.
-  final List<double> chapters;
 
   /// Where a precise preview started.
   final double? origin;
 }
 
-/// Where chapters begin, over a timeline of any height.
-class ChapterTicks extends StatelessWidget {
-  const ChapterTicks(this.fractions, {this.color = PlayerStyle.fg})
-    : super(key: const Key('seek-chapters'));
-  final List<double> fractions;
-
-  /// One that shows on the filled and on the empty part.
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: CustomPaint(painter: _ChapterTicksPainter(fractions, color)),
-  );
-}
-
-class _ChapterTicksPainter extends CustomPainter {
-  _ChapterTicksPainter(this.fractions, this.color);
-  final List<double> fractions;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withValues(alpha: .75);
-    var last = double.negativeInfinity;
-    for (final fraction in fractions) {
-      final x = fraction * size.width;
-      // Many of them would become a solid bar.
-      if (x - last < 4) continue;
-      last = x;
-      canvas.drawRect(
-        Rect.fromCenter(
-          center: Offset(x, size.height / 2),
-          width: 2,
-          height: math.min(8, size.height),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ChapterTicksPainter old) =>
-      old.color != color || !listEquals(old.fractions, fractions);
-}
-
 /// Thin seek bar over the video: previews while dragging and commits once
 /// on release; hover shows the target time above the pointer (design D05/D06).
 ///
-/// A finger dragged up, away from the bar, zooms in on the target. That
-/// [precise] preview stays open after the release, and the bar shows its range.
+/// A finger dragged up, away from the bar, zooms in on the target until the
+/// release, which commits as well. In a [precise] preview, which keys and
+/// buttons keep open, the bar shows its range and only moves it.
 class PlayerSeekBar extends StatefulWidget {
   const PlayerSeekBar({
     super.key,
@@ -779,10 +731,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                               ),
                             ),
                           ),
-                        ),
-                      if (widget.marks.chapters.isNotEmpty)
-                        Positioned.fill(
-                          child: ChapterTicks(widget.marks.chapters),
                         ),
                       if (widget.marks.origin case final origin?)
                         Positioned(

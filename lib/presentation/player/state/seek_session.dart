@@ -105,16 +105,13 @@ class SeekSession {
     if (snapped) _owner.onSnap();
   }
 
-  /// The drag ended: a precise preview stays open, a coarse one is submitted,
-  /// or dropped at its [origin].
+  /// The drag ended: a preview that was [kept] open stays, any other is
+  /// submitted, or dropped at its [origin].
   void letGo() {
     if (_grabbed == null) return;
     _grabbed = null;
-    if (_range != null) {
-      _kept = true;
-    } else {
-      _atOrigin ? cancel() : commit();
-    }
+    if (_kept) return;
+    _atOrigin ? cancel() : commit();
   }
 
   /// Something else took the drag away: undone in a preview that was already

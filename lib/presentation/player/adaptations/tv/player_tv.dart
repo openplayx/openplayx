@@ -764,23 +764,11 @@ extension _TvPlayer on PlayerPageState {
                           // Right is later, as its key is.
                           Directionality(
                             textDirection: TextDirection.ltr,
-                            child: Stack(
-                              children: [
-                                LinearProgressIndicator(
-                                  minHeight: focused ? 8 : 4,
-                                  value: _tvTimeline(value),
-                                  color: Colors.white,
-                                  backgroundColor: Colors.white24,
-                                ),
-                                if (_marks(value).chapters case final ticks
-                                    when ticks.isNotEmpty)
-                                  Positioned.fill(
-                                    child: ChapterTicks(
-                                      ticks,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                              ],
+                            child: LinearProgressIndicator(
+                              minHeight: focused ? 8 : 4,
+                              value: _tvTimeline(value),
+                              color: Colors.white,
+                              backgroundColor: Colors.white24,
                             ),
                           ),
                           const SizedBox(height: 12),

@@ -124,7 +124,7 @@ extension _PlayerChrome on PlayerPageState {
       fontFeatures: PlayerStyle.tabular,
       shadows: PlayerStyle.shadow,
     );
-    final precise = _precise != null;
+    final precise = _preciseKept;
     final canSeek = value.canSeek && value.duration > Duration.zero;
     void toggleRemaining() {
       if (!_preciseJustSwitched) {
@@ -183,12 +183,12 @@ extension _PlayerChrome on PlayerPageState {
                   child: _seekBar(value, lane: _mobileDisplay ? 44 : 32),
                 ),
                 if (!apart) ...[const SizedBox(width: 12), end],
-                if (canSeek)
+                if (canSeek && (precise || _offersPrecise))
                   _preciseButton(
                     key: const Key('seek-precise'),
                     focusNode: _preciseFocus,
                     tooltip: precise ? l.plShortcutCommit : l.plPreciseSeek,
-                    icon: precise ? AppIcons.check : AppIcons.scan,
+                    icon: precise ? AppIcons.check : AppIcons.preciseSeek,
                     onPressed: !_seekable
                         ? null
                         : precise

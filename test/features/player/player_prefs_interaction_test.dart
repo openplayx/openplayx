@@ -243,7 +243,7 @@ void main() {
         await tester.pump(_ms * 400);
       }
       // An explicit precise preview still follows the finger.
-      await h.tap(find.byKey(const Key('seek-precise')));
+      await h.press(LogicalKeyboardKey.keyD);
       await tester.pump(_s(1));
       final from = h.page.previewTarget!;
       await swipe(const Offset(200, 0));

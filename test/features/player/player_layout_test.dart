@@ -124,7 +124,6 @@ Map<String, Finder> _main(PlayerHarness h, AppInteraction interaction) {
           }.contains(widget.message),
     ),
     'timeline': h.seekBar,
-    'precise': find.byKey(const Key('seek-precise')),
   };
 }
 
@@ -244,7 +243,6 @@ void main() {
         ),
       )) {
         final message = tip.message!;
-        if (message == l.plPreciseSeek) continue;
         row.add((tester.getCenter(find.byWidget(tip)).dx, message));
       }
       row.sort((a, b) => a.$1.compareTo(b.$1));

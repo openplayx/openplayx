@@ -20,7 +20,6 @@ const _n = LogicalKeyboardKey.keyN;
 const _p = LogicalKeyboardKey.keyP;
 
 final _button = find.byKey(const Key('player-chapters'));
-final _ticks = find.byKey(const Key('seek-chapters'));
 
 Future<void> _end(PlayerHarness h) async {
   await h.tester.pumpWidget(const SizedBox());
@@ -65,7 +64,6 @@ void main() {
         duration: duration,
       );
       expect(_button, findsNothing);
-      expect(_ticks, findsNothing);
       await _shift(h, _n);
       await _shift(h, _p);
       expect(h.backend.seeks, isEmpty);
@@ -81,16 +79,14 @@ void main() {
       chapters: _chapters,
       duration: Duration.zero,
     );
-    expect(_ticks, findsNothing);
+    expect(_button, findsNothing);
     h.backend.report(duration: const Duration(minutes: 10), canSeek: true);
     await tester.pump();
     await tester.pump();
-    expect(_ticks, findsOneWidget);
     expect(_button, findsOneWidget);
     // They belong to their media.
     h.chapters = const [];
     await h.openNext();
-    expect(_ticks, findsNothing);
     expect(_button, findsNothing);
     await _end(h);
   });
@@ -199,11 +195,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(h.backend.seeks, hasLength(1));
     _expectOnlySeeks(h);
-    if (find.byKey(const Key('seek-chapters')).evaluate().isEmpty) {
+    if (find.byTooltip(h.page.l.morePlaybackSettings).evaluate().isEmpty) {
       await h.tapAt(h.videoAt(.5, .2));
       await tester.pumpAndSettle();
     }
-    expect(_ticks, findsOneWidget);
     await h.tap(find.byTooltip(h.page.l.morePlaybackSettings));
     await tester.pumpAndSettle();
     final row = find.byKey(const Key('playback-menu-chapters'));
@@ -236,28 +231,6 @@ void main() {
     await _end(h);
   });
 
-  testWidgets('a precise preview keeps the ticks of its range', (tester) async {
-    final h = await PlayerHarness.open(
-      tester,
-      AppInteraction.desktop,
-      chapters: _chapters,
-      position: const Duration(minutes: 5, seconds: 5),
-      duration: const Duration(hours: 2),
-    );
-    List<double> ticks() => tester
-        .widgetList<PlayerSeekBar>(find.byType(PlayerSeekBar))
-        .single
-        .marks
-        .chapters;
-    expect(ticks(), hasLength(2));
-    expect(ticks().first, closeTo(2 / 120, .001));
-    await h.press(LogicalKeyboardKey.keyD);
-    await tester.pump();
-    expect(ticks(), hasLength(1));
-    expect(ticks().single, inExclusiveRange(.2, .6));
-    await _end(h);
-  });
-
   testWidgets('TV: the list opens at the current one', (tester) async {
     final h = await PlayerHarness.open(
       tester,
@@ -265,7 +238,6 @@ void main() {
       chapters: _chapters,
       position: const Duration(minutes: 3),
     );
-    expect(_ticks, findsOneWidget);
     Future<void> press(LogicalKeyboardKey key) async {
       await h.press(key);
       await tester.pump();
