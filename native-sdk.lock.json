@@ -312,43 +312,43 @@
     "ios": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "d99345a7aba1f27c3ec36e463b33812d2bb44e70544a89d335405e818192640e",
-          "size": 145028312
+          "sha256": "d2ce53330e5f0464c9dfc6337a9dccbe8095d78301cbd737ccedd8d74fca723b",
+          "size": 145026888
         },
         "libvlc.tar.gz": {
-          "sha256": "7fa64c1d31cab7510bfd61021b9fe7d92652e7897edc8de058fe142d0212ae33",
-          "size": 138691389
+          "sha256": "f76d379a17748b348561956f488e137dcdd43b0351a03ef50db278459e9dc492",
+          "size": 138698532
         },
         "mpv.tar.gz": {
-          "sha256": "de5e02129fa160ecbac89bca56f29c76def64936cb7a89c34eb592cf690e7090",
-          "size": 16098714
+          "sha256": "0b34bb2a81afb3a6b4578157accbbb6621bc3af0da160e5e364a68696793088d",
+          "size": 16103992
         },
         "whisper.tar.gz": {
-          "sha256": "6f09f0fc54784f9ddc551abd0605cbbedf84c46cec08029e30965c115a2cc818",
-          "size": 6441689
+          "sha256": "00f1da4eaae174a750ac5c7b820d7c6dee1ae84071ae999321d0546f3a044277",
+          "size": 6441566
         }
       },
-      "build_id": "18c44cfc02b1b797775ce58a7d67f1e9ba8586e486f208de9bcecd8fc42dc75e",
+      "build_id": "b01b63c5e249308b00daea12a757a41098ece6a0d8376ce2c1ce679622b33514",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "cc97577f3f030db2d2a1f0c460114246704bb077eaf9641b1908d6923bc4f729",
-            "sha256": "d99345a7aba1f27c3ec36e463b33812d2bb44e70544a89d335405e818192640e"
+            "build_id": "5abef0f81609376870036e288758df5a060d9eac3d1cab06e35f7d84c323b144",
+            "sha256": "d2ce53330e5f0464c9dfc6337a9dccbe8095d78301cbd737ccedd8d74fca723b"
           },
           "libvlc": {
-            "build_id": "daf8afa12cf71b0a0135bfd4a59c81691559dca69e86398b9b218479b8763615",
-            "sha256": "7fa64c1d31cab7510bfd61021b9fe7d92652e7897edc8de058fe142d0212ae33"
+            "build_id": "f46c8efcbb170bd0a0f3bbfdbe6d395feeb76b27e4ea9de01d643cafd6fe290b",
+            "sha256": "f76d379a17748b348561956f488e137dcdd43b0351a03ef50db278459e9dc492"
           },
           "mpv": {
-            "build_id": "f527894db605cee117953e6a2478efff0d53402089b3d829a46f0b7fb034f5a9",
-            "sha256": "de5e02129fa160ecbac89bca56f29c76def64936cb7a89c34eb592cf690e7090"
+            "build_id": "16d5917461b7bbb00005df8e645f1880ed18e3bd805409a170ea59495bea9980",
+            "sha256": "0b34bb2a81afb3a6b4578157accbbb6621bc3af0da160e5e364a68696793088d"
           },
           "whisper": {
-            "build_id": "6ecbcf266507aef2dcbaab5849aaf864f3df9fa5c4a42dbffd90a7937a08f447",
-            "sha256": "6f09f0fc54784f9ddc551abd0605cbbedf84c46cec08029e30965c115a2cc818"
+            "build_id": "974f63b82a61cca044e983f9d5f7de2e43d21c6a2cf68c7e7ba81cb9831d3ff2",
+            "sha256": "00f1da4eaae174a750ac5c7b820d7c6dee1ae84071ae999321d0546f3a044277"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "3b947168bf86c9212326789977e1641226bf3ffd4d2407198904aa528ddad333",
         "platform": "ios",
         "recipes": {
           "ffmpeg": {
@@ -369,12 +369,13 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "c40852b188dc3ee96115a5aff4a86df20ba65eb30c60bee0897744d677e3d9f9",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
-            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/apple-mobile.patch": "602e61ca986acd19391572bd1281aededf880caab4511678e9adb8c76c0de8aa"
           },
           "whisper": {
             "tool/build_whisper.sh": "961e9fda6fbca37840c2f88c4e9a10334906a9a087e3302a05166ba067fc3b51",
@@ -386,12 +387,12 @@
         "toolchain": {
           "bison": "bison (GNU Bison) 2.3",
           "build-host-architecture": "arm64",
-          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
           "cmake": "cmake version 4.4.0",
           "flex": "flex 2.6.4",
           "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
-          "iphoneos": "24B8118",
-          "iphonesimulator": "24B8118",
+          "iphoneos": "24C60",
+          "iphonesimulator": "24C60",
           "m4": "GNU M4 1.4.6",
           "make": "GNU Make 3.81",
           "meson": "1.12.1",
@@ -399,15 +400,15 @@
           "ninja": "1.13.2",
           "pkg-config": "3.0.11",
           "python3": "Python 3.15.2",
-          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "swift": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
           "vulkan-sdk": "",
-          "xcode": "Xcode 27.2\nBuild version 27B52"
+          "xcode": "Xcode 27.3\nBuild version 27C47"
         }
       },
-      "manifest_sha256": "4c45b17a832d3f91709311e1d5382d35136a090b7d41fe7c78f3229bcd3d929a",
+      "manifest_sha256": "e6de9030d52641401471b16f0c865087e10ee5e76f23a3043a2568fceebe29ed",
       "platform": "ios",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-ios-18c44cfc02b1b797775ce58a7d67f1e9ba8586e486f208de9bcecd8fc42dc75e"
+      "tag": "native-sdk-v1-ios-b01b63c5e249308b00daea12a757a41098ece6a0d8376ce2c1ce679622b33514"
     },
     "linux-x86_64": {
       "assets": {
@@ -611,43 +612,43 @@
     "tvos": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "38e7a96cc0ac5b1cbf9f83e6e50bf5c9828ad095c454947833098b81040df515",
-          "size": 95141871
+          "sha256": "794d4df2b1afb7f985ed929e19d02afa23badafb1356547dfcbf503e6656bfcb",
+          "size": 95142026
         },
         "libvlc.tar.gz": {
-          "sha256": "5d24248a9df20d612717c0f843459fb03e5b63ef7f4db6e13ee6260d7876a527",
-          "size": 89174178
+          "sha256": "80f21ce17b2a1b4d1cd2418ade20ceca1e547c1a0c5bea68297c31d2ca154a6e",
+          "size": 89178271
         },
         "mpv.tar.gz": {
-          "sha256": "4ce24510533f9feaec4a238561afaa9806bc0eb4801ccd359100f60160f8b730",
-          "size": 10408783
+          "sha256": "a5ee135ebeb310a1deff22021e8fac4d4a4fbe85114bc8c34f9eb552009b7b38",
+          "size": 10415500
         },
         "whisper.tar.gz": {
-          "sha256": "b2948332876203ca4ee245695f84c6f3352e53bd3ccfbe6a2584e4442d270608",
-          "size": 4332121
+          "sha256": "5c10cd67dcb60e415112f156ade7c854056a4b54464967586f31c5118acdfd6e",
+          "size": 4332062
         }
       },
-      "build_id": "56167989d4e85a6ec2bd658ec5d5dfbd879a1ac1161d340dbf98c83df7e03518",
+      "build_id": "016b074bf0780f0a015759c5a73db413ce4611dedcf48b53b43f1f59ef702d7b",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "9133f8ddd7570500c35ab7ad023ff550424e288477bafd343ae99743f1062dae",
-            "sha256": "38e7a96cc0ac5b1cbf9f83e6e50bf5c9828ad095c454947833098b81040df515"
+            "build_id": "43b76bed97e129b1563bcea5717286ed11fdc1d496d26056872c1b1bfa57c44b",
+            "sha256": "794d4df2b1afb7f985ed929e19d02afa23badafb1356547dfcbf503e6656bfcb"
           },
           "libvlc": {
-            "build_id": "03c187e782b4eb142d5789e00b966e5fafa379e102cb181ebf84f5dafccaeb5d",
-            "sha256": "5d24248a9df20d612717c0f843459fb03e5b63ef7f4db6e13ee6260d7876a527"
+            "build_id": "c7a701bf68d12f10a7d90a72936c5e13095288dc7ec3556e581478ae240e202b",
+            "sha256": "80f21ce17b2a1b4d1cd2418ade20ceca1e547c1a0c5bea68297c31d2ca154a6e"
           },
           "mpv": {
-            "build_id": "332cfa90936854cf519fd1fbf9fe65cc0a42f170eaf3f392401c2cc28a9a9331",
-            "sha256": "4ce24510533f9feaec4a238561afaa9806bc0eb4801ccd359100f60160f8b730"
+            "build_id": "c00e42edf1307218511e0cd0a837b4241ae90ad82ec1fbb3add7fce4e9397bf1",
+            "sha256": "a5ee135ebeb310a1deff22021e8fac4d4a4fbe85114bc8c34f9eb552009b7b38"
           },
           "whisper": {
-            "build_id": "e0b6d3ccac5df9881d36b07fac4a5afc2130551c024e4c6bd4f008d166b368c5",
-            "sha256": "b2948332876203ca4ee245695f84c6f3352e53bd3ccfbe6a2584e4442d270608"
+            "build_id": "e577149927e11762ada9ad3628b6e455b4bd33779f445fa529a544731f2168b8",
+            "sha256": "5c10cd67dcb60e415112f156ade7c854056a4b54464967586f31c5118acdfd6e"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "3b947168bf86c9212326789977e1641226bf3ffd4d2407198904aa528ddad333",
         "platform": "tvos",
         "recipes": {
           "ffmpeg": {
@@ -668,12 +669,13 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "c40852b188dc3ee96115a5aff4a86df20ba65eb30c60bee0897744d677e3d9f9",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
-            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
+            "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
+            "tool/patches/apple-mobile.patch": "602e61ca986acd19391572bd1281aededf880caab4511678e9adb8c76c0de8aa"
           },
           "whisper": {
             "tool/build_whisper.sh": "961e9fda6fbca37840c2f88c4e9a10334906a9a087e3302a05166ba067fc3b51",
@@ -683,11 +685,11 @@
         },
         "schema_version": 1,
         "toolchain": {
-          "appletvos": "24K122",
-          "appletvsimulator": "24K122",
+          "appletvos": "24K308",
+          "appletvsimulator": "24K308",
           "bison": "bison (GNU Bison) 2.3",
           "build-host-architecture": "arm64",
-          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
           "cmake": "cmake version 4.4.0",
           "flex": "flex 2.6.4",
           "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
@@ -698,15 +700,15 @@
           "ninja": "1.13.2",
           "pkg-config": "3.0.11",
           "python3": "Python 3.15.2",
-          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "swift": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
           "vulkan-sdk": "",
-          "xcode": "Xcode 27.2\nBuild version 27B52"
+          "xcode": "Xcode 27.3\nBuild version 27C47"
         }
       },
-      "manifest_sha256": "2354bab88d967429d00eb64754107c5b691e580141106d35d8f417cafc22a6e2",
+      "manifest_sha256": "606743f35bbc291dcf94aa0e13af7d4533089103c6e4f0a56fa8399a482e284e",
       "platform": "tvos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-tvos-56167989d4e85a6ec2bd658ec5d5dfbd879a1ac1161d340dbf98c83df7e03518"
+      "tag": "native-sdk-v1-tvos-016b074bf0780f0a015759c5a73db413ce4611dedcf48b53b43f1f59ef702d7b"
     },
     "windows-x86_64": {
       "assets": {
