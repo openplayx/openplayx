@@ -8503,4 +8503,75 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get plKeyResetMessage =>
       'प्लेयर के सभी कमांड को उनकी मूल कुंजियाँ वापस मिलेंगी। अन्य सेटिंग नहीं बदलेंगी।';
+
+  @override
+  String get onlineSubtitles => 'ऑनलाइन सबटाइटल';
+
+  @override
+  String get openSubtitlesTitle => 'ऑनलाइन सबटाइटल (OpenSubtitles)';
+
+  @override
+  String get openSubtitlesSummary =>
+      'OpenSubtitles.com से सबटाइटल खोजें और डाउनलोड करें';
+
+  @override
+  String get openSubtitlesCloudHint =>
+      'बिना API कुंजी के तुरंत उपयोग के लिए तैयार। साझा मुफ़्त डाउनलोड सीमा सीमित हो सकती है।';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      'सीधे कनेक्ट करने के लिए अपनी OpenSubtitles.com API कुंजी का उपयोग करें।';
+
+  @override
+  String get openSubtitlesApiKey => 'API कुंजी';
+
+  @override
+  String get openSubtitlesRequestKey => 'OpenSubtitles API कुंजी बनाएँ';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      'opensubtitles.com पर साइन इन करें, API Consumers खोलें और एक कंज्यूमर कुंजी बनाएँ।';
+
+  @override
+  String get openSubtitlesPasteKey => 'अपनी API कुंजी पेस्ट करें';
+
+  @override
+  String get openSubtitlesPasteKeyHint =>
+      'ऊपर API कुंजी पेस्ट करें और सत्यापित करें व सहेजें पर टैप करें।';
+
+  @override
+  String get openSubtitlesForgetKey => 'सहेजी गई API कुंजी हटाएँ';
+
+  @override
+  String get openSubtitlesSearchHint => 'शीर्षक से सबटाइटल खोजें';
+
+  @override
+  String get openSubtitlesAllLanguages => 'सभी';
+
+  @override
+  String get openSubtitlesEmpty => 'कोई मेल खाने वाला सबटाइटल नहीं मिला।';
+
+  @override
+  String get errOpenSubtitlesKeyRequired =>
+      'कृपया पहले OpenSubtitles API कुंजी दर्ज करें।';
+
+  @override
+  String get errOpenSubtitlesAuth =>
+      'OpenSubtitles ने इस API कुंजी को अस्वीकार कर दिया।';
+
+  @override
+  String get errOpenSubtitlesNotFound =>
+      'OpenSubtitles पर यह सबटाइटल नहीं मिला।';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      'OpenSubtitles की दैनिक डाउनलोड सीमा पूरी हो गई है। बाद में प्रयास करें या सेटिंग्स में अपनी API कुंजी जोड़ें।';
+
+  @override
+  String get errOpenSubtitlesRateLimited =>
+      'OpenSubtitles अनुरोधों को सीमित कर रहा है। कृपया थोड़ी देर बाद प्रयास करें।';
+
+  @override
+  String get errOpenSubtitlesUnavailable =>
+      'OpenSubtitles अस्थायी रूप से अनुपलब्ध है।';
 }

@@ -15030,6 +15030,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All commands of the player get their built-in keys back. Other settings stay as they are.'**
   String get plKeyResetMessage;
+
+  /// No description provided for @onlineSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Online subtitles'**
+  String get onlineSubtitles;
+
+  /// No description provided for @openSubtitlesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online subtitles (OpenSubtitles)'**
+  String get openSubtitlesTitle;
+
+  /// No description provided for @openSubtitlesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and download subtitles from OpenSubtitles.com'**
+  String get openSubtitlesSummary;
+
+  /// No description provided for @openSubtitlesCloudHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to use without an API key. Shared free download quota may be limited.'**
+  String get openSubtitlesCloudHint;
+
+  /// No description provided for @openSubtitlesLocalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own OpenSubtitles.com API key to connect directly.'**
+  String get openSubtitlesLocalHint;
+
+  /// No description provided for @openSubtitlesApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get openSubtitlesApiKey;
+
+  /// No description provided for @openSubtitlesRequestKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an OpenSubtitles API key'**
+  String get openSubtitlesRequestKey;
+
+  /// No description provided for @openSubtitlesRequestKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on opensubtitles.com, open API Consumers, and create a consumer key.'**
+  String get openSubtitlesRequestKeyHint;
+
+  /// No description provided for @openSubtitlesPasteKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your API key'**
+  String get openSubtitlesPasteKey;
+
+  /// No description provided for @openSubtitlesPasteKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the consumer API key above and tap Verify & Save.'**
+  String get openSubtitlesPasteKeyHint;
+
+  /// No description provided for @openSubtitlesForgetKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget saved API key'**
+  String get openSubtitlesForgetKey;
+
+  /// No description provided for @openSubtitlesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search subtitles by title'**
+  String get openSubtitlesSearchHint;
+
+  /// No description provided for @openSubtitlesAllLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get openSubtitlesAllLanguages;
+
+  /// No description provided for @openSubtitlesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching subtitles found.'**
+  String get openSubtitlesEmpty;
+
+  /// No description provided for @errOpenSubtitlesKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an OpenSubtitles API key first.'**
+  String get errOpenSubtitlesKeyRequired;
+
+  /// No description provided for @errOpenSubtitlesAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenSubtitles rejected this API key.'**
+  String get errOpenSubtitlesAuth;
+
+  /// No description provided for @errOpenSubtitlesNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle not found on OpenSubtitles.'**
+  String get errOpenSubtitlesNotFound;
+
+  /// No description provided for @errOpenSubtitlesQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily OpenSubtitles download limit reached. Try again later or configure your own API key in Settings.'**
+  String get errOpenSubtitlesQuotaExceeded;
+
+  /// No description provided for @errOpenSubtitlesRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenSubtitles is rate-limiting requests. Try again shortly.'**
+  String get errOpenSubtitlesRateLimited;
+
+  /// No description provided for @errOpenSubtitlesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenSubtitles is temporarily unavailable.'**
+  String get errOpenSubtitlesUnavailable;
 }
 
 class _AppLocalizationsDelegate

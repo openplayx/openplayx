@@ -48,6 +48,7 @@ import 'widgets/player_widgets.dart';
 import 'widgets/media_preview_image.dart';
 import 'widgets/player_search_list.dart';
 import 'widgets/player_segmented_tabs.dart';
+import 'widgets/online_subtitle_panel.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
 import '../../platform/window/window_fullscreen.dart';
@@ -74,6 +75,10 @@ import '../../data/files/local_media_picker.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/library/library_service.dart';
+import '../../capabilities/subtitles/online_subtitle_store.dart';
+import '../../capabilities/subtitles/opensubtitles_credentials.dart';
+import '../../capabilities/subtitles/opensubtitles_service.dart';
+import '../../core/capabilities/metadata_capability.dart' show MediaKind;
 import '../../capabilities/speech/recognized_subtitles.dart';
 import '../shared/components/feedback/app_feedback.dart';
 
@@ -84,6 +89,7 @@ part 'adaptations/mobile/player_mobile.dart';
 part 'player_navigation.dart';
 part 'player_panels.dart';
 part 'player_alignment.dart';
+part 'player_online_subtitles.dart';
 part 'adaptations/tv/player_tv.dart';
 
 /// iOS PiP plays in its own system window, so the host can leave the player
@@ -1223,12 +1229,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   String _recognizedDetail(RecognizedSubtitle s) => [
     if (s.language != null && s.language!.isNotEmpty)
       languageDisplayName(s.language, l.localeName) ?? s.language!,
-    s.partial
-        ? l.recognizedSubtitlePartial(
-            _clock(s.rangeStartMs),
-            _clock(s.rangeEndMs),
-          )
-        : l.recognizedSubtitleFull,
+    if (s.backend == OnlineSubtitleStore.backendId)
+      l.onlineSubtitles
+    else
+      s.partial
+          ? l.recognizedSubtitlePartial(
+              _clock(s.rangeStartMs),
+              _clock(s.rangeEndMs),
+            )
+          : l.recognizedSubtitleFull,
     if (s.modelId != null) s.modelId!,
   ].join(' · ');
 

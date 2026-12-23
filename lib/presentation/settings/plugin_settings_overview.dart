@@ -5,6 +5,7 @@ class _PluginSettingsOverview extends StatefulWidget {
     required this.embedded,
     required this.onOpenGroup,
     required this.onOpenRecognition,
+    required this.onOpenOnlineSubtitles,
     required this.onOpenSources,
     required this.library,
     required this.services,
@@ -14,6 +15,7 @@ class _PluginSettingsOverview extends StatefulWidget {
   final bool embedded;
   final Future<void> Function(PluginGroup)? onOpenGroup;
   final Future<void> Function()? onOpenRecognition;
+  final Future<void> Function()? onOpenOnlineSubtitles;
   final Future<void> Function()? onOpenSources;
   final LibraryService? library;
   final ExternalServiceRegistry? services;
@@ -91,6 +93,18 @@ class _PluginSettingsOverviewState extends State<_PluginSettingsOverview> {
                   description: l.pluginRecognitionSummary,
                   chevron: true,
                   onTap: open,
+                ),
+              if (widget.onOpenOnlineSubtitles case final open?)
+                SettingsRow(
+                  key: const ValueKey('plugin-group-opensubtitles'),
+                  icon: LucideIcons.captions,
+                  title: l.onlineSubtitles,
+                  description: l.openSubtitlesSummary,
+                  chevron: true,
+                  onTap: () async {
+                    await open();
+                    if (mounted) setState(() {});
+                  },
                 ),
             ],
           ),

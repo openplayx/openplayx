@@ -7901,6 +7901,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plKeyResetMessage => '播放器的所有操作都恢复为内置按键，其他设置不变。';
+
+  @override
+  String get onlineSubtitles => '在线字幕';
+
+  @override
+  String get openSubtitlesTitle => '在线字幕（OpenSubtitles）';
+
+  @override
+  String get openSubtitlesSummary => '从 OpenSubtitles.com 搜索并下载字幕';
+
+  @override
+  String get openSubtitlesCloudHint => '无需配置 API Key，开箱即用。免费共享下载额度可能受限。';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      '使用你自己的 OpenSubtitles.com API Key 直连查询与下载。';
+
+  @override
+  String get openSubtitlesApiKey => 'API Key';
+
+  @override
+  String get openSubtitlesRequestKey => '获取 OpenSubtitles API Key';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      '登录 opensubtitles.com，进入 API Consumers 页面创建应用密钥。';
+
+  @override
+  String get openSubtitlesPasteKey => '粘贴 API Key';
+
+  @override
+  String get openSubtitlesPasteKeyHint => '将获取到的 API Key 粘贴到上方并点击验证并保存。';
+
+  @override
+  String get openSubtitlesForgetKey => '清除已保存的 API Key';
+
+  @override
+  String get openSubtitlesSearchHint => '输入片名搜索字幕';
+
+  @override
+  String get openSubtitlesAllLanguages => '全部';
+
+  @override
+  String get openSubtitlesEmpty => '未找到匹配的字幕。';
+
+  @override
+  String get errOpenSubtitlesKeyRequired => '请先输入 OpenSubtitles API Key。';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles 拒绝了此 API Key。';
+
+  @override
+  String get errOpenSubtitlesNotFound => '在 OpenSubtitles 上未找到该字幕。';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      '已达到 OpenSubtitles 每日下载上限，请稍后再试或在设置中配置自己的 API Key。';
+
+  @override
+  String get errOpenSubtitlesRateLimited => 'OpenSubtitles 请求过于频繁，请稍后重试。';
+
+  @override
+  String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服务暂时不可用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -15799,6 +15862,69 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plKeyResetMessage => '播放器的所有操作都恢复为内置按键，其他设置不变。';
+
+  @override
+  String get onlineSubtitles => '在线字幕';
+
+  @override
+  String get openSubtitlesTitle => '在线字幕（OpenSubtitles）';
+
+  @override
+  String get openSubtitlesSummary => '从 OpenSubtitles.com 搜索并下载字幕';
+
+  @override
+  String get openSubtitlesCloudHint => '无需配置 API Key，开箱即用。免费共享下载额度可能受限。';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      '使用你自己的 OpenSubtitles.com API Key 直连查询与下载。';
+
+  @override
+  String get openSubtitlesApiKey => 'API Key';
+
+  @override
+  String get openSubtitlesRequestKey => '获取 OpenSubtitles API Key';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      '登录 opensubtitles.com，进入 API Consumers 页面创建应用密钥。';
+
+  @override
+  String get openSubtitlesPasteKey => '粘贴 API Key';
+
+  @override
+  String get openSubtitlesPasteKeyHint => '将获取到的 API Key 粘贴到上方并点击验证并保存。';
+
+  @override
+  String get openSubtitlesForgetKey => '清除已保存的 API Key';
+
+  @override
+  String get openSubtitlesSearchHint => '输入片名搜索字幕';
+
+  @override
+  String get openSubtitlesAllLanguages => '全部';
+
+  @override
+  String get openSubtitlesEmpty => '未找到匹配的字幕。';
+
+  @override
+  String get errOpenSubtitlesKeyRequired => '请先输入 OpenSubtitles API Key。';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles 拒绝了此 API Key。';
+
+  @override
+  String get errOpenSubtitlesNotFound => '在 OpenSubtitles 上未找到该字幕。';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      '已达到 OpenSubtitles 每日下载上限，请稍后再试或在设置中配置自己的 API Key。';
+
+  @override
+  String get errOpenSubtitlesRateLimited => 'OpenSubtitles 请求过于频繁，请稍后重试。';
+
+  @override
+  String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服务暂时不可用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23699,4 +23825,67 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plKeyResetMessage => '播放器的所有操作都恢復為內建按鍵，其他設定不變。';
+
+  @override
+  String get onlineSubtitles => '線上字幕';
+
+  @override
+  String get openSubtitlesTitle => '線上字幕（OpenSubtitles）';
+
+  @override
+  String get openSubtitlesSummary => '從 OpenSubtitles.com 搜尋並下載字幕';
+
+  @override
+  String get openSubtitlesCloudHint => '無需設定 API Key，開箱即用。免費共享下載額度可能受限。';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      '使用你自己的 OpenSubtitles.com API Key 直連查詢與下載。';
+
+  @override
+  String get openSubtitlesApiKey => 'API Key';
+
+  @override
+  String get openSubtitlesRequestKey => '取得 OpenSubtitles API Key';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      '登入 opensubtitles.com，進入 API Consumers 頁面建立應用程式金鑰。';
+
+  @override
+  String get openSubtitlesPasteKey => '貼上 API Key';
+
+  @override
+  String get openSubtitlesPasteKeyHint => '將取得的 API Key 貼到上方並點擊驗證並儲存。';
+
+  @override
+  String get openSubtitlesForgetKey => '清除已儲存的 API Key';
+
+  @override
+  String get openSubtitlesSearchHint => '輸入片名搜尋字幕';
+
+  @override
+  String get openSubtitlesAllLanguages => '全部';
+
+  @override
+  String get openSubtitlesEmpty => '找不到符合的字幕。';
+
+  @override
+  String get errOpenSubtitlesKeyRequired => '請先輸入 OpenSubtitles API Key。';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles 拒絕了此 API Key。';
+
+  @override
+  String get errOpenSubtitlesNotFound => '在 OpenSubtitles 上找不到該字幕。';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      '已達到 OpenSubtitles 每日下載上限，請稍後再試或在設定中配置自己的 API Key。';
+
+  @override
+  String get errOpenSubtitlesRateLimited => 'OpenSubtitles 請求過於頻繁，請稍後重試。';
+
+  @override
+  String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服務暫時無法使用。';
 }

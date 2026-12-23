@@ -402,6 +402,14 @@ extension _PlayerPanels on PlayerPageState {
         ),
       if (_backend.supportsExternalSubtitles)
         PlayerMenuRow(
+          key: const Key('open-online-subtitles'),
+          icon: AppIcons.search,
+          label: l.onlineSubtitles,
+          height: 48,
+          onTap: () => _openPanel(PlayerPanel.onlineSubtitles),
+        ),
+      if (_backend.supportsExternalSubtitles)
+        PlayerMenuRow(
           key: const Key('open-subtitle-alignment'),
           icon: AppIcons.assistant,
           label: l.alignTitle,

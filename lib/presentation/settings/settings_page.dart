@@ -35,6 +35,7 @@ import 'scan_extensions_row.dart';
 import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
 import 'player_prefs_section.dart';
+import 'opensubtitles_settings_section.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
 import 'asr_http_service_settings_page.dart';
@@ -161,11 +162,23 @@ class SettingsPage extends StatelessWidget {
       ),
     );
 
+    Future<void> openOnlineSubtitles() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'OpenSubtitlesSettingsPage'),
+        builder: (_) => _SettingsSubPage(
+          title: 'OpenSubtitles',
+          showSectionHeaders: true,
+          sections: [OpenSubtitlesSettingsSection(library: library!)],
+        ),
+      ),
+    );
+
     Widget pluginsOverview(BuildContext context, {bool embedded = false}) =>
         _PluginSettingsOverview(
           embedded: embedded,
           onOpenGroup: aiGroupBuilder == null ? null : openAi,
           onOpenRecognition: library == null ? null : openSubtitleRecognition,
+          onOpenOnlineSubtitles: library == null ? null : openOnlineSubtitles,
           onOpenSources:
               (AppExperience.isTelevision(context) ? null : openMediaSources) ??
               (sources == null
@@ -794,6 +807,11 @@ PluginEditorOpener pluginEditorOpener({
           library: library,
           verifyToken: verifyTmdbToken,
         ),
+        showSectionHeaders: true,
+      ),
+      'subtitles.opensubtitles' when library != null => page(
+        'OpenSubtitles',
+        OpenSubtitlesSettingsSection(library: library),
         showSectionHeaders: true,
       ),
       'metadata.nfo' when library != null && sources != null => page(

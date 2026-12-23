@@ -3889,5 +3889,25 @@
       }
     }
   },
-  "plKeyResetMessage": "All commands of the player get their built-in keys back. Other settings stay as they are."
+  "plKeyResetMessage": "All commands of the player get their built-in keys back. Other settings stay as they are.",
+  "onlineSubtitles": "Online subtitles",
+  "openSubtitlesTitle": "Online subtitles (OpenSubtitles)",
+  "openSubtitlesSummary": "Search and download subtitles from OpenSubtitles.com",
+  "openSubtitlesCloudHint": "Ready to use without an API key. Shared free download quota may be limited.",
+  "openSubtitlesLocalHint": "Use your own OpenSubtitles.com API key to connect directly.",
+  "openSubtitlesApiKey": "API Key",
+  "openSubtitlesRequestKey": "Create an OpenSubtitles API key",
+  "openSubtitlesRequestKeyHint": "Sign in on opensubtitles.com, open API Consumers, and create a consumer key.",
+  "openSubtitlesPasteKey": "Paste your API key",
+  "openSubtitlesPasteKeyHint": "Paste the consumer API key above and tap Verify & Save.",
+  "openSubtitlesForgetKey": "Forget saved API key",
+  "openSubtitlesSearchHint": "Search subtitles by title",
+  "openSubtitlesAllLanguages": "All",
+  "openSubtitlesEmpty": "No matching subtitles found.",
+  "errOpenSubtitlesKeyRequired": "Enter an OpenSubtitles API key first.",
+  "errOpenSubtitlesAuth": "OpenSubtitles rejected this API key.",
+  "errOpenSubtitlesNotFound": "Subtitle not found on OpenSubtitles.",
+  "errOpenSubtitlesQuotaExceeded": "Daily OpenSubtitles download limit reached. Try again later or configure your own API key in Settings.",
+  "errOpenSubtitlesRateLimited": "OpenSubtitles is rate-limiting requests. Try again shortly.",
+  "errOpenSubtitlesUnavailable": "OpenSubtitles is temporarily unavailable."
 }

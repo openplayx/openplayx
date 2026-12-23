@@ -8106,4 +8106,69 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get plKeyResetMessage => 'プレーヤーのすべての操作を初期設定のキーに戻します。ほかの設定は変わりません。';
+
+  @override
+  String get onlineSubtitles => 'オンライン字幕';
+
+  @override
+  String get openSubtitlesTitle => 'オンライン字幕（OpenSubtitles）';
+
+  @override
+  String get openSubtitlesSummary => 'OpenSubtitles.com から字幕を検索してダウンロード';
+
+  @override
+  String get openSubtitlesCloudHint =>
+      'API キーなしですぐに利用できます。共有の無料ダウンロード枠には上限がある場合があります。';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      'ご自身の OpenSubtitles.com API キーを使って直接接続します。';
+
+  @override
+  String get openSubtitlesApiKey => 'API キー';
+
+  @override
+  String get openSubtitlesRequestKey => 'OpenSubtitles API キーを作成';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      'opensubtitles.com にサインインし、API Consumers からコンシューマーキーを作成します。';
+
+  @override
+  String get openSubtitlesPasteKey => 'API キーを貼り付け';
+
+  @override
+  String get openSubtitlesPasteKeyHint => '取得した API キーを上に貼り付けて「確認して保存」をタップします。';
+
+  @override
+  String get openSubtitlesForgetKey => '保存済みの API キーを削除';
+
+  @override
+  String get openSubtitlesSearchHint => 'タイトルで字幕を検索';
+
+  @override
+  String get openSubtitlesAllLanguages => 'すべて';
+
+  @override
+  String get openSubtitlesEmpty => '一致する字幕が見つかりませんでした。';
+
+  @override
+  String get errOpenSubtitlesKeyRequired => '先に OpenSubtitles API キーを入力してください。';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles によりこの API キーが拒否されました。';
+
+  @override
+  String get errOpenSubtitlesNotFound => 'OpenSubtitles に字幕が見つかりませんでした。';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      'OpenSubtitles の 1 日のダウンロード上限に達しました。しばらくしてから再試行するか、設定でご自身の API キーを登録してください。';
+
+  @override
+  String get errOpenSubtitlesRateLimited =>
+      'OpenSubtitles のリクエスト制限に達しました。しばらくしてから再試行してください。';
+
+  @override
+  String get errOpenSubtitlesUnavailable => 'OpenSubtitles は一時的に利用できません。';
 }

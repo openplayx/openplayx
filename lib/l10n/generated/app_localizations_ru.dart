@@ -8648,4 +8648,74 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get plKeyResetMessage =>
       'Всем командам плеера возвращаются исходные клавиши. Остальные настройки не изменятся.';
+
+  @override
+  String get onlineSubtitles => 'Онлайн-субтитры';
+
+  @override
+  String get openSubtitlesTitle => 'Онлайн-субтитры (OpenSubtitles)';
+
+  @override
+  String get openSubtitlesSummary =>
+      'Поиск и загрузка субтитров с OpenSubtitles.com';
+
+  @override
+  String get openSubtitlesCloudHint =>
+      'Готово к работе без API-ключа. Общий бесплатный лимит загрузок может быть ограничен.';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      'Используйте собственный API-ключ OpenSubtitles.com для прямого подключения.';
+
+  @override
+  String get openSubtitlesApiKey => 'API-ключ';
+
+  @override
+  String get openSubtitlesRequestKey => 'Создать API-ключ OpenSubtitles';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      'Войдите на opensubtitles.com, откройте API Consumers и создайте ключ приложения.';
+
+  @override
+  String get openSubtitlesPasteKey => 'Вставьте API-ключ';
+
+  @override
+  String get openSubtitlesPasteKeyHint =>
+      'Вставьте ключ выше и нажмите «Проверить и сохранить».';
+
+  @override
+  String get openSubtitlesForgetKey => 'Удалить сохранённый API-ключ';
+
+  @override
+  String get openSubtitlesSearchHint => 'Поиск субтитров по названию';
+
+  @override
+  String get openSubtitlesAllLanguages => 'Все';
+
+  @override
+  String get openSubtitlesEmpty => 'Подходящие субтитры не найдены.';
+
+  @override
+  String get errOpenSubtitlesKeyRequired =>
+      'Сначала введите API-ключ OpenSubtitles.';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles отклонил этот API-ключ.';
+
+  @override
+  String get errOpenSubtitlesNotFound =>
+      'Субтитры не найдены на OpenSubtitles.';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      'Достигнут дневной лимит загрузок OpenSubtitles. Повторите позже или укажите свой API-ключ в настройках.';
+
+  @override
+  String get errOpenSubtitlesRateLimited =>
+      'OpenSubtitles временно ограничивает запросы. Попробуйте позже.';
+
+  @override
+  String get errOpenSubtitlesUnavailable =>
+      'Сервис OpenSubtitles временно недоступен.';
 }

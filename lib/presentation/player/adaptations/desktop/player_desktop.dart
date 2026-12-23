@@ -13,7 +13,9 @@ extension _DesktopPlayer on PlayerPageState {
   Widget _desktopBody() => LayoutBuilder(
     builder: (context, box) {
       final settingsOpen =
-          _panel == PlayerPanel.settings || _panel == PlayerPanel.alignment;
+          _panel == PlayerPanel.settings ||
+          _panel == PlayerPanel.alignment ||
+          _panel == PlayerPanel.onlineSubtitles;
       // Wide windows dock the panel beside the video (it keeps showing the
       // whole picture); narrow ones float it over the video.
       final docked = box.maxWidth >= 900;
@@ -131,6 +133,8 @@ extension _DesktopPlayer on PlayerPageState {
                         width: panelWidth,
                         child: _panel == PlayerPanel.alignment
                             ? _alignmentSurface()
+                            : _panel == PlayerPanel.onlineSubtitles
+                            ? _onlineSubtitlesSurface()
                             : _settingsSidePanel(panelWidth),
                       )
                     else if (_panel != PlayerPanel.none && !settingsOpen)
@@ -152,6 +156,8 @@ extension _DesktopPlayer on PlayerPageState {
                 child: settingsOpen && docked
                     ? (_panel == PlayerPanel.alignment
                           ? _alignmentSurface()
+                          : _panel == PlayerPanel.onlineSubtitles
+                          ? _onlineSubtitlesSurface()
                           : _settingsSidePanel(360))
                     : const SizedBox.shrink(),
               ),
@@ -801,12 +807,15 @@ extension _DesktopPlayer on PlayerPageState {
           active: _panel == PlayerPanel.audio,
           onPressed: _enabled ? () => _openPanel(PlayerPanel.audio) : null,
         ),
-      PlayerIconButton(
-        key: _subtitlesButtonKey,
-        tooltip: l.subtitleTrack,
-        icon: AppIcons.captions,
-        active: _panel == PlayerPanel.subtitles,
-        onPressed: _enabled ? () => _openPanel(PlayerPanel.subtitles) : null,
+      KeyedSubtree(
+        key: const ValueKey('player-subtitles'),
+        child: PlayerIconButton(
+          key: _subtitlesButtonKey,
+          tooltip: l.subtitleTrack,
+          icon: AppIcons.captions,
+          active: _panel == PlayerPanel.subtitles,
+          onPressed: _enabled ? () => _openPanel(PlayerPanel.subtitles) : null,
+        ),
       ),
       Tooltip(
         key: _speedButtonKey,

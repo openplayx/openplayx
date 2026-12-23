@@ -8610,4 +8610,74 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get plKeyResetMessage =>
       'Todos os comandos do player voltam às teclas originais. As outras configurações não mudam.';
+
+  @override
+  String get onlineSubtitles => 'Legendas online';
+
+  @override
+  String get openSubtitlesTitle => 'Legendas online (OpenSubtitles)';
+
+  @override
+  String get openSubtitlesSummary =>
+      'Pesquise e baixe legendas do OpenSubtitles.com';
+
+  @override
+  String get openSubtitlesCloudHint =>
+      'Pronto para usar sem chave API. A cota gratuita compartilhada de downloads pode ser limitada.';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      'Use sua própria chave API do OpenSubtitles.com para conectar-se diretamente.';
+
+  @override
+  String get openSubtitlesApiKey => 'Chave API';
+
+  @override
+  String get openSubtitlesRequestKey => 'Criar uma chave API do OpenSubtitles';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      'Entre em opensubtitles.com, abra API Consumers e crie uma chave.';
+
+  @override
+  String get openSubtitlesPasteKey => 'Cole sua chave API';
+
+  @override
+  String get openSubtitlesPasteKeyHint =>
+      'Cole a chave API acima e toque em Verificar e salvar.';
+
+  @override
+  String get openSubtitlesForgetKey => 'Esquecer chave API salva';
+
+  @override
+  String get openSubtitlesSearchHint => 'Pesquisar legendas por título';
+
+  @override
+  String get openSubtitlesAllLanguages => 'Todos';
+
+  @override
+  String get openSubtitlesEmpty => 'Nenhuma legenda correspondente encontrada.';
+
+  @override
+  String get errOpenSubtitlesKeyRequired =>
+      'Digite primeiro uma chave API do OpenSubtitles.';
+
+  @override
+  String get errOpenSubtitlesAuth => 'O OpenSubtitles rejeitou esta chave API.';
+
+  @override
+  String get errOpenSubtitlesNotFound =>
+      'Legenda não encontrada no OpenSubtitles.';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      'Limite diário de downloads do OpenSubtitles atingido. Tente novamente mais tarde ou configure sua própria chave API em Configurações.';
+
+  @override
+  String get errOpenSubtitlesRateLimited =>
+      'O OpenSubtitles está limitando as solicitações. Tente novamente em breve.';
+
+  @override
+  String get errOpenSubtitlesUnavailable =>
+      'O OpenSubtitles está temporariamente indisponível.';
 }

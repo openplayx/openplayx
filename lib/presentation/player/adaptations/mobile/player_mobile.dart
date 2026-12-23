@@ -769,6 +769,9 @@ extension _MobilePlayer on PlayerPageState {
     if (_panel == PlayerPanel.alignment) {
       return _mobileAlignmentSheet(landscape);
     }
+    if (_panel == PlayerPanel.onlineSubtitles) {
+      return _mobileOnlineSubtitlesSheet(landscape);
+    }
     Widget content() => switch (_panel) {
       PlayerPanel.more => _moreContent(),
       PlayerPanel.tracks => _tracksContent(),

@@ -8502,4 +8502,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plKeyResetMessage =>
       'All commands of the player get their built-in keys back. Other settings stay as they are.';
+
+  @override
+  String get onlineSubtitles => 'Online subtitles';
+
+  @override
+  String get openSubtitlesTitle => 'Online subtitles (OpenSubtitles)';
+
+  @override
+  String get openSubtitlesSummary =>
+      'Search and download subtitles from OpenSubtitles.com';
+
+  @override
+  String get openSubtitlesCloudHint =>
+      'Ready to use without an API key. Shared free download quota may be limited.';
+
+  @override
+  String get openSubtitlesLocalHint =>
+      'Use your own OpenSubtitles.com API key to connect directly.';
+
+  @override
+  String get openSubtitlesApiKey => 'API Key';
+
+  @override
+  String get openSubtitlesRequestKey => 'Create an OpenSubtitles API key';
+
+  @override
+  String get openSubtitlesRequestKeyHint =>
+      'Sign in on opensubtitles.com, open API Consumers, and create a consumer key.';
+
+  @override
+  String get openSubtitlesPasteKey => 'Paste your API key';
+
+  @override
+  String get openSubtitlesPasteKeyHint =>
+      'Paste the consumer API key above and tap Verify & Save.';
+
+  @override
+  String get openSubtitlesForgetKey => 'Forget saved API key';
+
+  @override
+  String get openSubtitlesSearchHint => 'Search subtitles by title';
+
+  @override
+  String get openSubtitlesAllLanguages => 'All';
+
+  @override
+  String get openSubtitlesEmpty => 'No matching subtitles found.';
+
+  @override
+  String get errOpenSubtitlesKeyRequired =>
+      'Enter an OpenSubtitles API key first.';
+
+  @override
+  String get errOpenSubtitlesAuth => 'OpenSubtitles rejected this API key.';
+
+  @override
+  String get errOpenSubtitlesNotFound => 'Subtitle not found on OpenSubtitles.';
+
+  @override
+  String get errOpenSubtitlesQuotaExceeded =>
+      'Daily OpenSubtitles download limit reached. Try again later or configure your own API key in Settings.';
+
+  @override
+  String get errOpenSubtitlesRateLimited =>
+      'OpenSubtitles is rate-limiting requests. Try again shortly.';
+
+  @override
+  String get errOpenSubtitlesUnavailable =>
+      'OpenSubtitles is temporarily unavailable.';
 }
