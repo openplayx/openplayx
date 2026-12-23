@@ -269,6 +269,7 @@ void main() {
         for (final group in [
           'assistant',
           'subtitleRecognition',
+          'opensubtitles',
           'metadataLookup',
           'web',
           'mcp',
@@ -286,25 +287,27 @@ void main() {
         find.byKey(const ValueKey('plugins-built-in-collapse')),
         findsNothing,
       );
-      for (final (first, second) in [
-        ('assistant', 'subtitleRecognition'),
-        ('web', 'mcp'),
-        ('sources', 'mediaProcessing'),
+      for (final (first, others) in [
+        ('assistant', ['subtitleRecognition', 'opensubtitles']),
+        ('web', ['mcp']),
+        ('sources', ['mediaProcessing']),
       ]) {
         final section = find.ancestor(
           of: find.byKey(ValueKey('plugin-group-$first')),
           matching: find.byType(SettingsSection),
         );
-        expect(
-          find.descendant(
-            of: section,
-            matching: find.byKey(ValueKey('plugin-group-$second')),
-          ),
-          findsOneWidget,
-        );
+        for (final other in others) {
+          expect(
+            find.descendant(
+              of: section,
+              matching: find.byKey(ValueKey('plugin-group-$other')),
+            ),
+            findsOneWidget,
+          );
+        }
         expect(
           find.descendant(of: section, matching: find.byType(Divider)),
-          findsOneWidget,
+          findsNWidgets(others.length),
         );
       }
       await openGroup(tester, 'metadataLookup');
