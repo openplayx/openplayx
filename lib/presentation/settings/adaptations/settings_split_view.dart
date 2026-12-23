@@ -103,6 +103,7 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
             child: TvAction(
               key: key,
               selected: active,
+              quiet: true,
               autofocus: index == 0,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               onPressed: () => select(index),

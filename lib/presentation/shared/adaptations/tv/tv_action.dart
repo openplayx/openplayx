@@ -23,6 +23,7 @@ class TvAction extends StatefulWidget {
     this.focusNode,
     this.selected = false,
     this.primary = false,
+    this.quiet = false,
     this.padding = const EdgeInsets.all(12),
     this.shape,
     this.focusScale = 1.06,
@@ -40,6 +41,7 @@ class TvAction extends StatefulWidget {
   }) : child = null,
        selected = false,
        primary = false,
+       quiet = false,
        padding = EdgeInsets.zero,
        shape = null;
 
@@ -50,6 +52,10 @@ class TvAction extends StatefulWidget {
   final VoidCallback? onPressed;
   final String? label;
   final bool autofocus, selected, primary;
+
+  /// List rows: focus is the theme's accent fill with a ring and unchanged
+  /// content colors, like the other platforms, instead of the solid light fill.
+  final bool quiet;
   final FocusNode? focusNode;
   final double focusScale;
   final EdgeInsetsGeometry padding;
@@ -90,7 +96,7 @@ class _TvActionState extends State<TvAction> {
     final enabled = widget.onPressed != null;
     final foreground = !enabled
         ? colors.mutedForeground
-        : _focused
+        : _focused && !widget.quiet
         ? colors.background
         : colors.foreground;
     return MergeSemantics(
@@ -151,20 +157,46 @@ class _TvActionState extends State<TvAction> {
                           color: !enabled
                               ? colors.muted
                               : _focused
-                              ? colors.foreground
+                              ? (widget.quiet
+                                    ? (ShadTheme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? colors.foreground.withValues(
+                                              alpha: .24,
+                                            )
+                                          : colors.background)
+                                    : colors.foreground)
                               : widget.selected
                               ? colors.foreground.withValues(alpha: .14)
                               : widget.primary
                               ? colors.foreground.withValues(alpha: .2)
                               : Colors.transparent,
-                          shape:
-                              widget.shape ??
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  TvStyle.radius,
-                                ),
-                              ),
-                          shadows: _focused
+                          shape: () {
+                            final base =
+                                widget.shape ??
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    TvStyle.radius,
+                                  ),
+                                );
+                            return _focused && widget.quiet
+                                ? base.copyWith(
+                                    side: BorderSide(
+                                      color: colors.foreground,
+                                      width: 3,
+                                    ),
+                                  )
+                                : base;
+                          }(),
+                          shadows: _focused && widget.quiet
+                              // Small enough to stay inside a list's clip.
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x33000000),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ]
+                              : _focused
                               ? const [
                                   BoxShadow(
                                     color: Color(0x73000000),

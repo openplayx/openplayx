@@ -69,6 +69,10 @@ class ContentRow extends StatelessWidget {
           final primary = AppExperience.isTelevision(context) && onTap != null
               ? TvAction(
                   onPressed: onTap,
+                  // Full-width rows must not grow past the page gutters
+                  // and cover neighbouring content when focused.
+                  focusScale: 1,
+                  quiet: true,
                   child: Row(
                     children: [
                       if (leading != null) ...[

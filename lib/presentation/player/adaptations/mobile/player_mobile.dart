@@ -228,8 +228,7 @@ extension _MobilePlayer on PlayerPageState {
     _endBoost();
     final quick =
         _g.downAt != null &&
-        widget.now().difference(_g.downAt!) <
-            const Duration(milliseconds: 350);
+        widget.now().difference(_g.downAt!) < const Duration(milliseconds: 350);
     if (!_locked &&
         quick &&
         !_g.moved &&
@@ -496,6 +495,9 @@ extension _MobilePlayer on PlayerPageState {
                                 child: SizedBox(
                                   height: 44,
                                   child: Center(
+                                    // Hug the pill; a full-width Center would
+                                    // float it mid-bar instead of at the end.
+                                    widthFactor: 1,
                                     child: Container(
                                       height: 34,
                                       padding: const EdgeInsets.symmetric(

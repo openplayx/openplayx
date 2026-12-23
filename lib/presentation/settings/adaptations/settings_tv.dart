@@ -240,6 +240,7 @@ class _TvSettingsMenu extends StatelessWidget {
                                       key: entry.key,
                                       autofocus: i == 0,
                                       focusScale: 1.03,
+                                      quiet: true,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(
                                           13.3,

@@ -50,7 +50,8 @@ class ContentState extends StatelessWidget {
                   padding: EdgeInsets.all(AppSpacing.lg),
                   child: ShadProgress(),
                 ),
-              if (onRetry != null)
+              if (onRetry != null) ...[
+                if (!loading) const SizedBox(height: AppSpacing.lg),
                 ShadButton.outline(
                   onPressed: onRetry,
                   child: Text(
@@ -58,6 +59,7 @@ class ContentState extends StatelessWidget {
                         MaterialLocalizations.of(context).okButtonLabel,
                   ),
                 ),
+              ],
               if (secondaryAction case final action?) ...[
                 const SizedBox(height: AppSpacing.sm),
                 action,
