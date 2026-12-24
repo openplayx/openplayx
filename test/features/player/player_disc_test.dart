@@ -134,6 +134,38 @@ void main() {
     await _end(h);
   });
 
+  for (final menu in [true, false]) {
+    testWidgets(
+      'subtitle settings ${menu ? 'leave a menu alone' : 'apply to '
+                'a film that starts by itself'}',
+      (tester) async {
+        final h = await _open(tester, AppInteraction.desktop, menu: menu);
+        List<PlayerSubtitleTrack> tracks({required bool shown}) => [
+          PlayerSubtitleTrack(
+            id: 1,
+            name: '1',
+            isDefault: false,
+            isForced: false,
+            isSelected: shown,
+          ),
+        ];
+        // The buttons of a menu are a subtitle, which "off" would hide.
+        h.backend.subtitleTracks = tracks(shown: true);
+        final subtitles = h.page.controller.subtitles;
+        h.page.controller.history.onTracked();
+        await _poll(tester);
+        expect(subtitles.state.isOff, !menu);
+        if (menu) {
+          await _disc(h).select(_film);
+          await _poll(tester);
+          await _poll(tester);
+          expect(subtitles.state.selected?.playerId, 1, reason: 'by the menu');
+        }
+        await _end(h);
+      },
+    );
+  }
+
   testWidgets('only the main film counts for the history', (tester) async {
     final h = await _open(tester, AppInteraction.desktop, menu: true);
     expect(_disc(h).tracksPosition, isFalse);

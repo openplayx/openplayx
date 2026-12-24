@@ -138,16 +138,19 @@ class DiscController extends ChangeNotifier {
             ++_misses >= 4) {
           _expected = false;
           _timer?.cancel();
+          notifyListeners();
         }
         return;
       }
       final last = _lastTitle;
       _lastTitle = next.current;
-      final inMenu = menuActive;
-      _set(next);
-      if (last != null && next.current != last) {
+      final changed = last != null && next.current != last;
+      if (changed) {
         _settling = _settlingPolls;
-        _cameFromMenu = inMenu;
+        _cameFromMenu = menuActive;
+      }
+      _set(next);
+      if (changed) {
         onTitleChanged();
       } else if (_settling > 0) {
         _settling--;

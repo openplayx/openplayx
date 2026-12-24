@@ -127,8 +127,10 @@ class PlayerController extends ChangeNotifier {
         if (disc.cameFromMenu && !disc.menuActive) {
           unawaited(subtitles.follow());
         }
+        _restoreSubtitle();
       },
     );
+    disc.addListener(_restoreSubtitle);
     backend.addListener(onPlayback);
   }
 
@@ -411,6 +413,9 @@ class PlayerController extends ChangeNotifier {
 
   void _restoreSubtitle() {
     if (_restored || !_tracked || !_played || _disposed) return;
+    // A disc menu draws its buttons as a subtitle and chooses the one of the
+    // film, which [SubtitleController.follow] takes over.
+    if (!disc.tracksPosition || disc.cameFromMenu) return;
     _restored = true;
     unawaited(subtitles.restore());
   }
