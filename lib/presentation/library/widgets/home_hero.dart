@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../capabilities/artwork/artwork_service.dart';
 import '../../../capabilities/library/library_service.dart';
 import '../../../core/capabilities/metadata_capability.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/foundations/theme/app_palette.dart';
 import '../../shared/foundations/tokens/app_motion.dart';
 import '../media_tiles.dart';
 import '../metadata_artwork.dart';
@@ -162,7 +162,8 @@ class HomeHeroBackdrop extends StatelessWidget {
       artwork: item.backdrop,
       alignment: alignment,
       cacheWidth: cacheWidth,
-      placeholder: ColoredBox(color: ShadTheme.of(context).colorScheme.muted),
+      // The hero's text is white in every theme, as on artwork.
+      placeholder: ColoredBox(color: AppPalette.dark.panel),
     ),
   );
 }

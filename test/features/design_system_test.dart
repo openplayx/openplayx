@@ -35,6 +35,10 @@ void main() {
     },
   );
   test('appearance persists in the existing configuration service', () async {
+    // Checks the default itself, also when the suites run in another theme.
+    final theme = AppThemeController.debugDefaultPalette;
+    AppThemeController.debugDefaultPalette = null;
+    addTearDown(() => AppThemeController.debugDefaultPalette = theme);
     final configuration = SourceConfigurationService(sqlite3.openInMemory());
     final first = AppThemeController(configuration: configuration);
     await first.load();
@@ -132,6 +136,10 @@ void main() {
   test(
     'unreadable preferences do not block startup or hide save failure',
     () async {
+      // Checks the default itself, also when the suites run in another theme.
+      final theme = AppThemeController.debugDefaultPalette;
+      AppThemeController.debugDefaultPalette = null;
+      addTearDown(() => AppThemeController.debugDefaultPalette = theme);
       final configuration = SourceConfigurationService(sqlite3.openInMemory());
       configuration.close();
       final controller = AppThemeController(configuration: configuration);

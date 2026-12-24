@@ -5,9 +5,10 @@ import 'app_palette.dart';
 
 /// Retains the library-generated Material infrastructure and text mappings.
 abstract final class MaterialThemeAdapter {
-  static ThemeData adapt(BuildContext context) {
+  /// [base] supplies what the mapping leaves alone; the ambient theme if null.
+  static ThemeData adapt(BuildContext context, {ThemeData? base}) {
     final shad = ShadTheme.of(context);
-    final base = Theme.of(context);
+    base ??= Theme.of(context);
     final colors = shad.colorScheme;
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(

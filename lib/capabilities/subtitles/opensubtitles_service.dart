@@ -264,7 +264,10 @@ class OpenSubtitlesTransport {
         if (status == 401 || status == 403) {
           throw PluginException('authRequired', appStrings.errOpenSubtitlesAuth);
         }
-        if (status == 404) {
+        // A platform 404 without this code means the server has no such endpoint,
+        // which falls through to the unavailable error below.
+        if (status == 404 &&
+            (!_platform || errorCode == 'opensubtitles_not_found')) {
           throw PluginException('notFound', appStrings.errOpenSubtitlesNotFound);
         }
         if (status == 406 || errorCode == 'opensubtitles_quota_exceeded') {

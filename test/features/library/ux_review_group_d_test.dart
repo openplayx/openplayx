@@ -652,6 +652,8 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           home: Scaffold(
+            // Menu rows only appear on the player's dark panels.
+            backgroundColor: Colors.black,
             body: Center(
               child: SizedBox(
                 width: 260,

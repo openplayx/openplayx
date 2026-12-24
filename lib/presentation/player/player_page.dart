@@ -45,6 +45,7 @@ import 'input/player_keymap.dart';
 import 'input/remote_hold.dart';
 import 'input/scroll_region.dart';
 import 'input/tap_burst.dart';
+import 'widgets/player_theme.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/media_preview_image.dart';
 import 'widgets/player_search_list.dart';
@@ -2417,8 +2418,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     try {
       final target = await showShadDialog<Duration>(
         context: context,
-        builder: (context) => ShadTheme(
-          data: AppTheme.dark,
+        builder: (context) => PlayerTheme(
           child: StatefulBuilder(
             builder: (context, update) {
               void submit() {
@@ -3204,8 +3204,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     // The player is always dark, so bars revealed by an edge swipe need
     // light icons whatever the app theme is.
     value: appSystemUiStyle(Brightness.dark),
-    child: ShadTheme(
-      data: AppTheme.dark,
+    child: PlayerTheme(
       child: Focus(
         focusNode: _playerFocus,
         autofocus: true,

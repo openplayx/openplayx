@@ -4,11 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/controllers/subtitle_alignment_controller.dart';
 import 'package:openplayx/capabilities/playback/controllers/subtitle_controller.dart';
+import 'package:openplayx/presentation/player/widgets/player_theme.dart';
 import 'package:openplayx/presentation/player/widgets/subtitle_alignment_panel.dart';
 
 import '../../app_test_host.dart';
 import '../../capabilities/subtitles/subtitle_alignment_test.dart' show fixture;
 import 'subtitle_alignment_controller_test.dart' show Backend;
+
+/// What the panel sits on in the player.
+class _PlayerSurface extends StatelessWidget {
+  const _PlayerSurface({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => PlayerTheme(
+    child: Scaffold(backgroundColor: Colors.black, body: child),
+  );
+}
 
 void main() {
   testWidgets(
@@ -48,8 +59,8 @@ void main() {
       Duration? sought;
       await tester.pumpWidget(
         TestApp(
-          home: Scaffold(
-            body: Center(
+          home: _PlayerSurface(
+            child: Center(
               child: SizedBox(
                 width: 600,
                 child: SubtitleAlignmentPanel(

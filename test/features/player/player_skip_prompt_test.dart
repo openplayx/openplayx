@@ -6,6 +6,7 @@ import 'package:openplayx_playback/playback.dart';
 import 'package:openplayx/capabilities/media_processing/season_skip_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/player/widgets/player_skip_prompt.dart';
+import 'package:openplayx/presentation/player/widgets/player_theme.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 
 import 'player_page_test.dart' show FakeBackend;
@@ -50,13 +51,15 @@ void main() {
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: PlayerSkipPrompt(
-                backend: backend,
-                ref: ref,
-                enabled: enabled,
-                seek: backend.seek,
-                store: store,
+            home: PlayerTheme(
+              child: Scaffold(
+                body: PlayerSkipPrompt(
+                  backend: backend,
+                  ref: ref,
+                  enabled: enabled,
+                  seek: backend.seek,
+                  store: store,
+                ),
               ),
             ),
           ),

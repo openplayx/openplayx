@@ -18,7 +18,7 @@ class AppThemeController extends ChangeNotifier {
     bool initialDeveloperMode = false,
     bool? initialDeveloperEntryUnlocked,
     Future<String> Function()? appVersion,
-  }) : _palette = initialPalette ?? AppPalette.parse(initialMode?.name),
+  }) : _palette = initialPalette ?? _parse(initialMode?.name),
        _language = initialLanguage,
        _developerMode = initialDeveloperMode,
        _developerEntryUnlocked =
@@ -26,6 +26,13 @@ class AppThemeController extends ChangeNotifier {
        _appVersion =
            appVersion ??
            (() async => (await PackageInfo.fromPlatform()).version);
+
+  /// Theme of an App without a chosen one, so tests can run in every theme.
+  @visibleForTesting
+  static AppPalette? debugDefaultPalette;
+  static AppPalette _parse(String? id) => id == null || id.isEmpty
+      ? debugDefaultPalette ?? AppPalette.parse(id)
+      : AppPalette.parse(id);
   SourceConfigurationService? _configuration;
   bool _ownsConfiguration = false;
   AppPalette _palette;
@@ -71,7 +78,7 @@ class AppThemeController extends ChangeNotifier {
   AppPalette _readPalette(String? legacyMode) {
     final local = _configuration?.appearance('themePalette');
     return AppPalette.values.where((p) => p.name == local).firstOrNull ??
-        AppPalette.parse(legacyMode);
+        _parse(legacyMode);
   }
 
   void _sharedChanged() {

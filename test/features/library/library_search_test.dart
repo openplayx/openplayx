@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -104,7 +105,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LibraryPosterTile), findsNWidgets(2));
     final input = find.byKey(const ValueKey('library-search-input'));
-    expect(ShadTheme.of(tester.element(input)).brightness, Brightness.dark);
+    // The field follows the App theme.
+    expect(
+      ShadTheme.of(tester.element(input)).brightness,
+      (AppThemeController.debugDefaultPalette ?? AppPalette.dark).brightness,
+    );
     final editable = find.descendant(
       of: input,
       matching: find.byType(EditableText),

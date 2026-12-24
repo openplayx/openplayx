@@ -3,14 +3,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/app/app.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/speech/recognized_subtitles.dart';
 import 'package:openplayx/capabilities/subtitles/online_subtitle_store.dart';
 import 'package:openplayx/capabilities/subtitles/opensubtitles_credentials.dart';
 import 'package:openplayx/capabilities/subtitles/opensubtitles_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/player/widgets/online_subtitle_panel.dart';
+import 'package:openplayx/presentation/player/widgets/player_theme.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/presentation/settings/opensubtitles_settings_section.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';
@@ -194,16 +199,18 @@ void main() {
 
     await tester.pumpWidget(
       TestApp(
-        home: Scaffold(
-          backgroundColor: Colors.black,
-          body: OnlineSubtitlePanel(
-            transport: transport,
-            initialQuery: 'Inception',
-            onApplySubtitle: (uri, label) async {
-              appliedUri = uri;
-              return true;
-            },
-            close: () => closed = true,
+        home: PlayerTheme(
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: OnlineSubtitlePanel(
+              transport: transport,
+              initialQuery: 'Inception',
+              onApplySubtitle: (uri, label) async {
+                appliedUri = uri;
+                return true;
+              },
+              close: () => closed = true,
+            ),
           ),
         ),
       ),
@@ -216,6 +223,87 @@ void main() {
 
     expect(appliedUri, Uri.file('/tmp/inception.srt'));
     expect(closed, isTrue);
+  });
+
+  testWidgets('language chips stay readable when the App theme is light', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      OpenPlayXApp(
+        appearance: AppThemeController(
+          initialLanguage: 'zh-Hans',
+          initialPalette: AppPalette.light,
+        ),
+        home: PlayerTheme(
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: OnlineSubtitlePanel(
+              transport: _FakeOpenSubtitlesTransport(),
+              initialQuery: 'Inception',
+              onApplySubtitle: (_, _) async => true,
+              close: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // ContrastGuard reads the rendered colors when this test ends.
+    expect(find.text('English'), findsOneWidget);
+  });
+
+  testWidgets('a failed search is not also reported as no match', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      TestApp(
+        home: PlayerTheme(
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: OnlineSubtitlePanel(
+              transport: _FailingOpenSubtitlesTransport(),
+              initialQuery: 'Inception',
+              onApplySubtitle: (_, _) async => true,
+              close: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(
+      tester.element(find.byType(OnlineSubtitlePanel)),
+    );
+    expect(find.text('service down'), findsOneWidget);
+    expect(find.text(l.openSubtitlesEmpty), findsNothing);
+  });
+
+  test('platform 404 is notFound only when OpenSubtitles reports it', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    var code = 'not_found';
+    server.listen((req) async {
+      req.response
+        ..statusCode = 404
+        ..write(
+          jsonEncode({
+            'error': {'code': code},
+          }),
+        );
+      await req.response.close();
+    });
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final transport = OpenSubtitlesTransport.platform(
+        platformOrigin: Uri.parse('http://127.0.0.1:${server.port}'),
+      );
+      addTearDown(transport.close);
+      Matcher fails(String expected) => throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', expected),
+      );
+      await expectLater(transport.search(query: 'x'), fails('providerError'));
+      code = 'opensubtitles_not_found';
+      await expectLater(transport.search(query: 'x'), fails('notFound'));
+    }, _RealHttpOverrides());
   });
 
   test('OnlineSubtitleStore persists subtitles in library storage and bindings', () async {
@@ -259,6 +347,24 @@ void main() {
     expect(listed.first.bindingId, saved.bindingId);
     expect(listed.first.modelId, 'Inception.2010.BluRay');
   });
+}
+
+class _FailingOpenSubtitlesTransport extends OpenSubtitlesTransport {
+  _FailingOpenSubtitlesTransport() : super('fake-key');
+
+  @override
+  Future<List<OpenSubtitlesResult>> search({
+    String? query,
+    int? tmdbId,
+    int? parentTmdbId,
+    int? imdbId,
+    int? seasonNumber,
+    int? episodeNumber,
+    int? year,
+    String? languages,
+    String? type,
+    int page = 1,
+  }) async => throw const PluginException('providerError', 'service down');
 }
 
 class _FakeOpenSubtitlesTransport extends OpenSubtitlesTransport {

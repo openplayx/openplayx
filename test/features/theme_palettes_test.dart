@@ -27,6 +27,10 @@ void main() {
   test(
     'all palettes restore after restart; unknown preferences default to Dark',
     () async {
+      // Checks the default itself, also when the suites run in another theme.
+      final theme = AppThemeController.debugDefaultPalette;
+      AppThemeController.debugDefaultPalette = null;
+      addTearDown(() => AppThemeController.debugDefaultPalette = theme);
       final config = SourceConfigurationService(sqlite3.openInMemory());
       final controller = AppThemeController(configuration: config);
       await controller.load();

@@ -340,6 +340,8 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              : _results.isEmpty && _error != null
+              ? const SizedBox.shrink()
               : _results.isEmpty
               ? Center(
                   child: Padding(

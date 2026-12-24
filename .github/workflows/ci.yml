@@ -133,6 +133,13 @@ jobs:
         # Opt-in performance suites live outside test/.
         run: flutter test test --coverage --fail-fast
 
+      - name: Run widget tests in the light theme
+        # Every suite also checks that text and icons stay visible
+        # (test/support/contrast_guard.dart); the run above uses the dark theme.
+        env:
+          OPENPLAYX_TEST_THEME: light
+        run: grep -rl 'testWidgets(' test --include='*_test.dart' | sort | xargs flutter test --fail-fast
+
       - name: Test configured analytics lifecycle
         run: |
           flutter test test/analytics_lifecycle_test.dart --dart-define=POSTHOG_PROJECT_TOKEN=fixture --coverage --coverage-path=coverage/analytics.lcov.info --fail-fast

@@ -44,6 +44,16 @@ flutter test
 flutter test test/features/player/player_page_test.dart
 ```
 
+## 文字与图标可见性检查
+
+`flutter_test_config.dart` 给所有 Widget 测试挂上 `support/contrast_guard.dart`。测试中每个稳定的画面（包括随后关闭的弹窗和菜单）都会按渲染像素检查文字和图标与背景的对比度，低于 1.4:1 时测试失败。新测试自动纳入，无需额外代码。
+
+- App 默认主题为深色。用 `OPENPLAYX_TEST_THEME=light flutter test` 换主题运行，CI 会跑深色和浅色。可选值见 `AppPalette`。
+- 播放器组件始终为深色，单独测试时放进 `PlayerTheme` 和黑色背景，与真实播放器一致。
+- 不检查：动画过程中的画面、被遮挡或只露出一部分的文字、不响应点击测试的内容（如 `IgnorePointer`）、带阴影的文字。确有理由时，在测试中调用 `ContrastGuard.instance.skip('原因')`。
+- `OPENPLAYX_CONTRAST_REPORT=<目录>` 只记录全部测量结果，不判失败。
+- 没有任何 Widget 测试打开的页面不在检查范围内。
+
 ## 与其他测试的边界
 
 - 性能基准、压力与性能回归测试集中在 [`test_performance/`](https://github.com/openplayx/test-performance/blob/main/app/README.md)，仅通过显式入口运行，默认单元测试与覆盖率不包含它们。
