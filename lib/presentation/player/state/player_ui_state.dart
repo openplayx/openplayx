@@ -18,6 +18,7 @@ enum PlayerPanel {
   help,
   chapters,
   episodes,
+  titles,
 }
 
 /// Desktop "设置与效果" side panel tabs.

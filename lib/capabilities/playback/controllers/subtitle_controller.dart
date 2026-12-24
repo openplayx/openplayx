@@ -406,6 +406,33 @@ class SubtitleController extends ChangeNotifier {
     return turnOff();
   }
 
+  /// Takes over what the player shows by itself, as after the menu of a disc.
+  /// Not remembered: it is the choice of that disc.
+  Future<void> follow() async {
+    final media = _media, request = _request;
+    final List<PlayerSubtitleTrack> tracks;
+    try {
+      tracks = await backend.getSubtitleTracks();
+    } catch (_) {
+      return;
+    }
+    if (_stale(media) || request != _request) return;
+    _absorb(tracks);
+    final shown = tracks.where((t) => t.isSelected == true).firstOrNull?.id;
+    final key = shown == null
+        ? null
+        : _attachments.where((a) => a.playerId == shown).firstOrNull?.key ??
+              SubtitleOption.embeddedKey(shown);
+    _publish(
+      selection: key != null
+          ? SubtitleChosen(key)
+          : tracks.any((t) => t.isSelected != null)
+          ? const SubtitleOff()
+          : const SubtitleDefault(),
+      lastChosen: key,
+    );
+  }
+
   /// Adds [attachment]'s file to the player, which shows it at once, and
   /// waits briefly for its track.
   Future<bool> _attach(_Attachment attachment, int media) => attempt(() async {

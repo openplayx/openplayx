@@ -73,7 +73,12 @@ extension _MobilePlayer on PlayerPageState {
             GestureDetector(
               key: const Key('video-gestures'),
               behavior: HitTestBehavior.opaque,
-              onTap: _onVideoTap,
+              onTap: _discPointer ? null : _onVideoTap,
+              onTapUp: _discPointer
+                  ? (details) {
+                      if (!_multiTouch) _discTap(details.globalPosition);
+                    }
+                  : null,
               onLongPressStart: _locked
                   ? null
                   : (details) {
@@ -141,7 +146,7 @@ extension _MobilePlayer on PlayerPageState {
                 ),
               ),
               // Above the bar, whose upper padding reaches it on low screens.
-              if (!showGestureFeedback)
+              if (!showGestureFeedback && !_discNeedsPicture)
                 Positioned.fromRect(
                   key: const Key('player-center'),
                   rect: landscape
@@ -688,7 +693,11 @@ extension _MobilePlayer on PlayerPageState {
       children: [
         Row(
           children: [
-            Expanded(child: _playbackHeading(fontSize: 20, facts: !low)),
+            Expanded(
+              child: _discNeedsPicture
+                  ? const SizedBox.shrink()
+                  : _playbackHeading(fontSize: 20, facts: !low),
+            ),
             const SizedBox(width: 12),
             PlayerControlSurface(
               child: Row(
@@ -720,11 +729,13 @@ extension _MobilePlayer on PlayerPageState {
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        PlayerControlSurface(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: _timelineRow(value),
-        ),
+        if (!_discNeedsPicture) ...[
+          const SizedBox(height: 10),
+          PlayerControlSurface(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: _timelineRow(value),
+          ),
+        ],
       ],
     ),
   );
@@ -787,6 +798,7 @@ extension _MobilePlayer on PlayerPageState {
       PlayerPanel.help => _helpContent(),
       PlayerPanel.chapters => _chaptersContent(),
       PlayerPanel.episodes => _episodesContent(),
+      PlayerPanel.titles => _titlesContent(),
       _ => _frameContent(),
     };
     var handleDrag = 0.0;

@@ -36,6 +36,13 @@ void main() {
     },
   );
 
+  test('disc images can be dropped on Windows', () {
+    for (final name in ['film.iso', 'FILM.ISO', 'film.img', 'VIDEO_TS.IFO']) {
+      expect(droppedWindowsMedia('C:\\discs\\$name')?.name, name);
+    }
+    expect(droppedWindowsMedia(r'C:\discs\film.txt'), isNull);
+  });
+
   test('Android cancellation returns no selection', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (_) async => null);

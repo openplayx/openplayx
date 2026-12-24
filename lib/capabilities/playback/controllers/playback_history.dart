@@ -25,6 +25,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
     this.seek,
     this.position,
     this.resumeRewind,
+    this.tracksPosition,
+    this.choseStart,
     LibraryService? library,
   }) : _library = library,
        _ownsLibrary = library == null;
@@ -56,6 +58,14 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// How far before the saved position to resume; asked when a media opens.
   final Duration Function()? resumeRewind;
+
+  /// Whether the position now is one of the media itself, unlike that of a
+  /// disc menu. Nothing is resumed or saved meanwhile.
+  final bool Function()? tracksPosition;
+
+  /// Whether the viewer already chose where the media starts, so that it must
+  /// not go on from the saved position.
+  final bool Function()? choseStart;
   Duration get _position => position?.call() ?? backend.value.position;
 
   LibraryService? _library;
@@ -154,6 +164,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
         session == null ||
         _resume != null ||
         _resuming ||
+        tracksPosition?.call() == false ||
         ![
           PlaybackStatus.playing,
           PlaybackStatus.paused,
@@ -387,6 +398,8 @@ class PlaybackHistory implements SubtitleChoiceStore {
   /// Follows a playback change: seeks to the resume position once the media
   /// can seek (returns true then), otherwise saves progress.
   bool onPlayback(PlayerSnapshot snapshot) {
+    if (tracksPosition?.call() == false) return false;
+    if (_resume != null && choseStart?.call() == true) _resume = null;
     if (_resume != null &&
         snapshot.canSeek &&
         snapshot.duration > Duration.zero &&

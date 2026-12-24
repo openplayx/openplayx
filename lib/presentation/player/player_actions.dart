@@ -75,6 +75,7 @@ extension _PlayerActions on PlayerPageState {
       if (event is! KeyRepeatEvent) _closePanel();
       return KeyEventResult.handled;
     }
+    if (_handleDiscKey(event)) return KeyEventResult.handled;
     // Separate Play and Pause keys (TV remotes) only ever go one way.
     if (key == LogicalKeyboardKey.mediaPlay ||
         key == LogicalKeyboardKey.mediaPause) {

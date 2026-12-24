@@ -58,6 +58,29 @@ extension _PlayerPanels on PlayerPageState {
           enabled: _enabled,
           onTap: () => _openPanel(PlayerPanel.episodes),
         ),
+      if (!_disc.isEmpty)
+        PlayerMenuRow(
+          key: const Key('playback-menu-titles'),
+          icon: AppIcons.disc,
+          label: l.plDiscTitles,
+          value: _currentDiscTitle,
+          chevron: true,
+          height: 44,
+          enabled: _enabled,
+          onTap: () => _openPanel(PlayerPanel.titles),
+        ),
+      if (_disc.menu case final menu?)
+        PlayerMenuRow(
+          key: const Key('playback-menu-disc-menu'),
+          icon: AppIcons.disc,
+          label: l.plDiscMenu,
+          height: 44,
+          enabled: _enabled && !_disc.menuActive,
+          onTap: () {
+            _closePanel();
+            _openDiscTitle(menu);
+          },
+        ),
       if (!_chapters.isEmpty)
         PlayerMenuRow(
           key: const Key('playback-menu-chapters'),
@@ -130,6 +153,7 @@ extension _PlayerPanels on PlayerPageState {
         onTap: () => _openPanel(PlayerPanel.frame),
       ),
       _colorInversionRow(),
+      if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_backend.supportsDelays)
         PlayerMenuRow(
           icon: AppIcons.audio,
@@ -178,6 +202,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.info => l.plMediaInfo,
     PlayerPanel.chapters => l.plChapters,
     PlayerPanel.episodes => l.plEpisodes,
+    PlayerPanel.titles => l.plDiscTitles,
     _ => l.plSettingsAndEffects,
   };
 
@@ -192,6 +217,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.speed => _speedContent(),
     PlayerPanel.chapters => _chaptersContent(),
     PlayerPanel.episodes => _episodesContent(),
+    PlayerPanel.titles => _titlesContent(),
     _ => const SizedBox.shrink(),
   };
 
@@ -672,6 +698,7 @@ extension _PlayerPanels on PlayerPageState {
         onSelected: (zoom) => _setFrame(_frame.copyWith(zoom: zoom)),
       ),
       _colorInversionRow(),
+      if (_backend.supportsDeinterlace) _deinterlaceRow(),
       PlayerSectionLabel(_displayLabel),
       if (_mobileDisplay)
         PlayerMenuRow(
@@ -805,7 +832,8 @@ extension _PlayerPanels on PlayerPageState {
   Widget _statsCard() {
     final value = _backend.value;
     final stats = _stats;
-    String kbps(double v) => v <= 0 ? '--' : '${NumberFormat('0', l.localeName).format(v)} kb/s';
+    String kbps(double v) =>
+        v <= 0 ? '--' : '${NumberFormat('0', l.localeName).format(v)} kb/s';
     final rows = <(String, String)>[
       (l.plStatsDecoding, _videoDecodingLabel(stats)),
       (
@@ -814,10 +842,7 @@ extension _PlayerPanels on PlayerPageState {
             ? '--'
             : '${value.videoSize!.width.round()}×${value.videoSize!.height.round()}',
       ),
-      (
-        l.plStatsRead,
-        _formatReadSpeed(value.readSpeedMBps),
-      ),
+      (l.plStatsRead, _formatReadSpeed(value.readSpeedMBps)),
       (l.plStatsInput, kbps(stats?.inputKbps ?? 0)),
       (l.plStatsDemux, kbps(stats?.demuxKbps ?? 0)),
       (

@@ -8459,6 +8459,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => 'Titles';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return 'Title $number';
+  }
+
+  @override
+  String get plDiscMenu => 'Disc menu';
+
+  @override
+  String get plDeinterlace => 'Deinterlacing';
+
+  @override
+  String get plDeinterlaceAuto => 'Auto';
+
+  @override
   String get plPreviousChapter => 'Previous chapter';
 
   @override

@@ -8064,6 +8064,23 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => 'タイトル';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return 'タイトル $number';
+  }
+
+  @override
+  String get plDiscMenu => 'ディスクメニュー';
+
+  @override
+  String get plDeinterlace => 'インターレース解除';
+
+  @override
+  String get plDeinterlaceAuto => '自動';
+
+  @override
   String get plPreviousChapter => '前のチャプター';
 
   @override

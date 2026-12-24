@@ -14953,6 +14953,36 @@ abstract class AppLocalizations {
   /// **'Chapter {number}'**
   String plChapterNumber(int number);
 
+  /// No description provided for @plDiscTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles'**
+  String get plDiscTitles;
+
+  /// No description provided for @plDiscTitleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Title {number}'**
+  String plDiscTitleNumber(int number);
+
+  /// No description provided for @plDiscMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Disc menu'**
+  String get plDiscMenu;
+
+  /// No description provided for @plDeinterlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Deinterlacing'**
+  String get plDeinterlace;
+
+  /// No description provided for @plDeinterlaceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get plDeinterlaceAuto;
+
   /// No description provided for @plPreviousChapter.
   ///
   /// In en, this message translates to:

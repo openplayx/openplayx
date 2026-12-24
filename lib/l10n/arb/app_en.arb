@@ -3860,6 +3860,18 @@
       }
     }
   },
+  "plDiscTitles": "Titles",
+  "plDiscTitleNumber": "Title {number}",
+  "@plDiscTitleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "plDiscMenu": "Disc menu",
+  "plDeinterlace": "Deinterlacing",
+  "plDeinterlaceAuto": "Auto",
   "plPreviousChapter": "Previous chapter",
   "plNextChapter": "Next chapter",
   "plEpisodes": "Episodes",

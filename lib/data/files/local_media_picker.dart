@@ -30,6 +30,12 @@ const _mediaExtensions = [
   'nmf',
   'sid',
   'ts',
+  // Disc images.
+  'iso',
+  'img',
+  'nrg',
+  'bin',
+  'ifo',
 ];
 const _vvcExtensions = ['266', 'h266', 'vvc'];
 

@@ -92,7 +92,9 @@ extension _DesktopPlayer on PlayerPageState {
                     ),
                     // Above the bottom bar, whose upper padding reaches it in
                     // low windows.
-                    if (!_pip.active && !_hasPlaybackError)
+                    if (!_pip.active &&
+                        !_hasPlaybackError &&
+                        !_discNeedsPicture)
                       Positioned.fill(
                         // Large text makes the bar taller.
                         bottom: low
@@ -241,6 +243,7 @@ extension _DesktopPlayer on PlayerPageState {
 
   void _mouseMoved(PointerHoverEvent event) {
     _mouseAt(event.position);
+    _discHover(event.position);
     if (!_edgeControls) return _showControls();
     if (_backend.value.status != PlaybackStatus.playing || _error != null) {
       return _showControls();
@@ -359,7 +362,7 @@ extension _DesktopPlayer on PlayerPageState {
           child: AnimatedOpacity(
             opacity: visible ? 1 : 0,
             duration: AppMotion.duration(context, AppMotion.controls),
-            child: child,
+            child: layer == ChromeLayer.center ? child : _discBehind(child),
           ),
         ),
       ),
@@ -520,8 +523,15 @@ extension _DesktopPlayer on PlayerPageState {
                       _showWindowsPlayerMenu(details.globalPosition),
                     )
                   : null,
-              onTap: inert ? null : _pictureClicked,
-              onDoubleTap: inert || _mobileDisplay || !_window.isSupported
+              onTap: inert || _discPointer ? null : _pictureClicked,
+              onTapUp: inert || !_discPointer
+                  ? null
+                  : (details) => _discTap(details.globalPosition),
+              onDoubleTap:
+                  inert ||
+                      _discPointer ||
+                      _mobileDisplay ||
+                      !_window.isSupported
                   ? null
                   : () => unawaited(_setFullscreen(!_fullscreen)),
               onLongPressStart: inert
@@ -720,10 +730,12 @@ extension _DesktopPlayer on PlayerPageState {
             ),
           LayoutBuilder(
             builder: (context, box) {
-              final heading = _playbackHeading(
-                fontSize: box.maxWidth >= 720 ? 26 : 20,
-                facts: !low,
-              );
+              final heading = _discNeedsPicture
+                  ? const SizedBox.shrink()
+                  : _playbackHeading(
+                      fontSize: box.maxWidth >= 720 ? 26 : 20,
+                      facts: !low,
+                    );
               // Keeps its focus where the title makes room for it.
               final buttons = Row(
                 key: _desktopChrome.buttons,
@@ -752,19 +764,24 @@ extension _DesktopPlayer on PlayerPageState {
               );
             },
           ),
-          const SizedBox(height: 12),
-          // Everything scrolled here seeks, like Shift and the wheel do.
-          _scrollRegion(
-            horizontal: true,
-            precise: true,
-            onStep: (_, steps) => _scrollSeek(steps),
-            child: PlayerControlSurface(
-              // The seek bar shows the hovered time above the pill.
-              clipChild: false,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: _timelineRow(value),
+          if (!_discNeedsPicture) ...[
+            const SizedBox(height: 12),
+            // Everything scrolled here seeks, like Shift and the wheel do.
+            _scrollRegion(
+              horizontal: true,
+              precise: true,
+              onStep: (_, steps) => _scrollSeek(steps),
+              child: PlayerControlSurface(
+                // The seek bar shows the hovered time above the pill.
+                clipChild: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: _timelineRow(value),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -785,6 +802,17 @@ extension _DesktopPlayer on PlayerPageState {
             icon: AppIcons.playlist,
             active: _panel == PlayerPanel.episodes,
             onPressed: _enabled ? () => _openPanel(PlayerPanel.episodes) : null,
+          ),
+        ),
+      if (roomy && !_disc.isEmpty)
+        KeyedSubtree(
+          key: _titlesButtonKey,
+          child: PlayerIconButton(
+            key: const Key('player-titles'),
+            tooltip: l.plDiscTitles,
+            icon: AppIcons.disc,
+            active: _panel == PlayerPanel.titles,
+            onPressed: _enabled ? () => _openPanel(PlayerPanel.titles) : null,
           ),
         ),
       if (roomy && !_chapters.isEmpty)
@@ -1001,6 +1029,7 @@ extension _DesktopPlayer on PlayerPageState {
       PlayerPanel.sync ||
       PlayerPanel.info ||
       PlayerPanel.chapters ||
+      PlayerPanel.titles ||
       PlayerPanel.episodes => SizedBox(
         width: fit(380),
         child: _sharedPanelContent(),
@@ -1036,6 +1065,7 @@ extension _DesktopPlayer on PlayerPageState {
       PlayerPanel.speed => _speedButtonKey,
       PlayerPanel.chapters => _chaptersButtonKey,
       PlayerPanel.episodes => _episodesButtonKey,
+      PlayerPanel.titles => _titlesButtonKey,
       _ => null,
     };
     final box = anchorKey?.currentContext?.findRenderObject() as RenderBox?;
@@ -1045,6 +1075,7 @@ extension _DesktopPlayer on PlayerPageState {
           PlayerPanel.audio ||
           PlayerPanel.subtitles ||
           PlayerPanel.chapters ||
+          PlayerPanel.titles ||
           PlayerPanel.episodes => fit(380),
           PlayerPanel.speed => fit(300),
           PlayerPanel.sleep => fit(260),
@@ -1220,6 +1251,26 @@ extension _DesktopPlayer on PlayerPageState {
               _episodeLabel(_episodes.current!),
               enabled ? () => _openPanel(PlayerPanel.episodes) : null,
               checked: true,
+            ),
+          ],
+        ),
+      if (!_disc.isEmpty)
+        item(
+          l.plDiscTitles,
+          null,
+          icon: AppIcons.disc,
+          items: [
+            if (_disc.menu case final menu?)
+              item(
+                l.plDiscMenu,
+                _enabled && !_disc.menuActive
+                    ? () => _openDiscTitle(menu)
+                    : null,
+                checked: _disc.menuActive,
+              ),
+            item(
+              _currentDiscTitle ?? l.plDiscTitles,
+              _enabled ? () => _openPanel(PlayerPanel.titles) : null,
             ),
           ],
         ),

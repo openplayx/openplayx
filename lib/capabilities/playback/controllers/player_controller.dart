@@ -35,6 +35,7 @@ import 'media_info_controller.dart';
 import 'media_preview_controller.dart';
 import 'playback_history.dart';
 import 'playback_tools_controller.dart';
+import 'disc_controller.dart';
 import 'player_attempt.dart';
 import 'subtitle_controller.dart';
 import 'subtitle_alignment_controller.dart';
@@ -73,6 +74,8 @@ class PlayerController extends ChangeNotifier {
       seek: (target) => tools.seekToResume(target),
       position: () => tools.confirmedPosition,
       resumeRewind: resumeRewind,
+      tracksPosition: () => disc.tracksPosition,
+      choseStart: () => disc.choseStart,
       onTracked: () {
         onPlayback();
         unawaited(subtitles.reloadSaved());
@@ -115,7 +118,41 @@ class PlayerController extends ChangeNotifier {
     );
     info = MediaInfoController(backend: backend);
     previews = MediaPreviewController(now: now);
+    disc = DiscController(
+      backend: backend,
+      attempt: attempt,
+      onTitleChanged: _discTitleChanged,
+      onTitleSettling: () {
+        unawaited(_readTitleChapters());
+        if (disc.cameFromMenu && !disc.menuActive) {
+          unawaited(subtitles.follow());
+        }
+      },
+    );
     backend.addListener(onPlayback);
+  }
+
+  /// Chapters and the loop belong to the title that was left.
+  void _discTitleChanged() {
+    if (_disposed) return;
+    tools.clearAb();
+    _openChapters(const []);
+    notifyListeners();
+  }
+
+  /// The first answers may still be about the title that was left.
+  Future<void> _readTitleChapters() async {
+    final epoch = _mediaEpoch, title = disc.current;
+    final chapters = await readFileChapters(backend);
+    if (_disposed || epoch != _mediaEpoch || title != disc.current) return;
+    if (listEquals(
+      [for (final chapter in chapters) (chapter.start, chapter.name)],
+      [for (final chapter in _rawChapters) (chapter.start, chapter.name)],
+    )) {
+      return;
+    }
+    _rawChapters = chapters;
+    notifyListeners();
   }
 
   final PlayerBackend backend;
@@ -145,6 +182,7 @@ class PlayerController extends ChangeNotifier {
   late final SubtitleController subtitles;
   late final SubtitleAlignmentController alignment;
   late final MediaInfoController info;
+  late final DiscController disc;
 
   /// Thumbnails of the current stream; they never touch the [backend].
   late final MediaPreviewController previews;
@@ -288,6 +326,7 @@ class PlayerController extends ChangeNotifier {
         unawaited(_samplePresentation());
       });
     }
+    disc.open(uri);
     await backend.open(uri);
     if (!_disposed && epoch == _mediaEpoch) {
       _askFile = true;
@@ -601,6 +640,7 @@ class PlayerController extends ChangeNotifier {
     subtitles.reset();
     info.reset();
     previews.open(null);
+    disc.reset();
     _openChapters(const []);
   }
 
@@ -913,6 +953,7 @@ class PlayerController extends ChangeNotifier {
     subtitles.dispose();
     info.dispose();
     previews.dispose();
+    disc.dispose();
     super.dispose();
   }
 }

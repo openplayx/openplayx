@@ -7860,6 +7860,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => '标题';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return '标题 $number';
+  }
+
+  @override
+  String get plDiscMenu => '光盘菜单';
+
+  @override
+  String get plDeinterlace => '去隔行';
+
+  @override
+  String get plDeinterlaceAuto => '自动';
+
+  @override
   String get plPreviousChapter => '上一章';
 
   @override
@@ -15819,6 +15836,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String plChapterNumber(int number) {
     return '第 $number 章';
   }
+
+  @override
+  String get plDiscTitles => '标题';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return '标题 $number';
+  }
+
+  @override
+  String get plDiscMenu => '光盘菜单';
+
+  @override
+  String get plDeinterlace => '去隔行';
+
+  @override
+  String get plDeinterlaceAuto => '自动';
 
   @override
   String get plPreviousChapter => '上一章';
@@ -23782,6 +23816,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String plChapterNumber(int number) {
     return '第 $number 章';
   }
+
+  @override
+  String get plDiscTitles => '標題';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return '標題 $number';
+  }
+
+  @override
+  String get plDiscMenu => '光碟選單';
+
+  @override
+  String get plDeinterlace => '去交錯';
+
+  @override
+  String get plDeinterlaceAuto => '自動';
 
   @override
   String get plPreviousChapter => '上一章';

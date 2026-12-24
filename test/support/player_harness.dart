@@ -233,6 +233,48 @@ class ControlledBackend extends FakeBackend {
   /// Time from the confirmed position to the first frame.
   Duration frameDelay = Duration.zero;
 
+  /// The disc that plays, if any, and what was asked of it.
+  PlayerDiscState? disc;
+  int discRequests = 0;
+  final discTitles = <int>[];
+  final discActions = <PlayerDiscAction>[];
+  final discPointers = <(Offset, bool)>[];
+  final deinterlaceModes = <PlayerDeinterlace>[];
+
+  @override
+  Future<PlayerDiscState?> getDiscState() async {
+    discRequests++;
+    return disc;
+  }
+
+  @override
+  Future<void> setDiscTitle(int id) async {
+    discTitles.add(id);
+    disc = PlayerDiscState(
+      titles: disc!.titles,
+      current: id,
+      menuActive: id == 0,
+    );
+  }
+
+  @override
+  Future<void> sendDiscAction(PlayerDiscAction action) async =>
+      discActions.add(action);
+
+  @override
+  bool get supportsDiscPointer => true;
+
+  @override
+  Future<void> sendDiscPointer(Offset position, {bool click = false}) async =>
+      discPointers.add((position, click));
+
+  @override
+  bool get supportsDeinterlace => true;
+
+  @override
+  Future<void> setDeinterlace(PlayerDeinterlace mode) async =>
+      deinterlaceModes.add(mode);
+
   /// Media opened so far.
   int session = 0;
   int _displayed = 0;

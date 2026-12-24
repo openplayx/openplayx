@@ -8413,6 +8413,23 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => 'العناوين';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return 'العنوان $number';
+  }
+
+  @override
+  String get plDiscMenu => 'قائمة القرص';
+
+  @override
+  String get plDeinterlace => 'إزالة التشابك';
+
+  @override
+  String get plDeinterlaceAuto => 'تلقائي';
+
+  @override
   String get plPreviousChapter => 'الفصل السابق';
 
   @override

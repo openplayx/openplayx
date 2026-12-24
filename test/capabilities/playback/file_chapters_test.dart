@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/playback/adapters/file_chapters.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
@@ -33,7 +34,35 @@ class _Mpv extends ControlledBackend implements MacOSMpvBackend {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// An engine that lists chapters by itself, like libVLC.
+class _Vlc extends ControlledBackend {
+  _Vlc(super.log);
+  Object? error;
+
+  @override
+  Future<List<PlayerChapter>> getChapters() async => error == null
+      ? const [
+          PlayerChapter(Duration.zero, 'Opening'),
+          PlayerChapter(Duration(minutes: 2)),
+        ]
+      : throw error!;
+}
+
 void main() {
+  test('engines other than libmpv are asked for their chapters', () async {
+    final backend = _Vlc(InteractionLog(DateTime.now));
+    expect(
+      [
+        for (final chapter in await readFileChapters(backend))
+          (chapter.start, chapter.name),
+      ],
+      [(Duration.zero, 'Opening'), (const Duration(minutes: 2), null)],
+    );
+    backend.error = StateError('closed');
+    expect(await readFileChapters(backend), isEmpty);
+    backend.dispose();
+  });
+
   testWidgets('chapters of the file that plays on are not those of the next', (
     tester,
   ) async {

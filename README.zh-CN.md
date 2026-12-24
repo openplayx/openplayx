@@ -71,7 +71,7 @@
 | 常见／无损音频 | MP3、AAC/HE-AAC、FLAC、ALAC、APE、WavPack、TTA、WAV/PCM、AIFF、Ogg/Vorbis、Opus、WMA、MP2、DSF/DSD |
 | 影院音轨 | AC-3/E-AC-3、DTS/DTS-HD MA、TrueHD；覆盖 Atmos、DTS:X 解码素材，不代表普遍支持源码透传／对象音频输出 |
 | 字幕 | SRT、ASS/SSA、WebVTT、SAMI、VobSub、PGS、内嵌字幕和隐藏式字幕素材；SRT 智能对齐是范围更窄的功能 |
-| 光盘／引用 | DVD/BDMV 目录、本地 ISO/IMG/NRG/BIN、IFO、M3U/PLS/ASX/CUE/STRM，以及本地连续 `.001` 分卷媒体 |
+| 光盘／引用 | DVD/BDMV 目录、本地 ISO/IMG/NRG/BIN（桌面端可选择标题、点击 DVD 菜单）、IFO、M3U/PLS/ASX/CUE/STRM，以及本地连续 `.001` 分卷媒体 |
 | 特殊音频 | Musepack MPC/MPP/MP+、ADX/AST/ADP/AFC、MOD/XM/IT/S3M 等 Tracker 模块、NSF/GYM 及已配置的其他 libgme 游戏机音乐格式 |
 | 画面规格 | 8/10-bit、1080p/4K/8K、HDR10/HDR10+/HLG、Dolby Vision P5/P8.1/P8.4 素材；实际输出和性能取决于硬件与构建 |
 

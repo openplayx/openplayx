@@ -5,12 +5,18 @@ import 'package:openplayx_playback/playback.dart';
 import '../../../core/capabilities/media_chapter.dart';
 import 'video_decoding.dart';
 
-/// The chapters of the open file. Only libmpv tells them; the other engines
-/// have no such interface here.
+/// The chapters of the open file, or of the title that plays on a disc.
 Future<List<MediaChapter>> readFileChapters(PlayerBackend backend) async {
   final property = mpvProperties(backend);
-  if (property == null) return const [];
   try {
+    if (property == null) {
+      return [
+        for (final chapter in (await backend.getChapters()).take(
+          MediaChapter.maxCount,
+        ))
+          MediaChapter(chapter.start, chapter.name),
+      ];
+    }
     return mpvChapters(jsonDecode(await property('chapter-list')));
   } catch (_) {
     // Chapters are optional.

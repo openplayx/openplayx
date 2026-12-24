@@ -8605,6 +8605,23 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => 'Части диска';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return 'Часть $number';
+  }
+
+  @override
+  String get plDiscMenu => 'Меню диска';
+
+  @override
+  String get plDeinterlace => 'Деинтерлейсинг';
+
+  @override
+  String get plDeinterlaceAuto => 'Авто';
+
+  @override
   String get plPreviousChapter => 'Предыдущая глава';
 
   @override

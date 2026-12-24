@@ -71,7 +71,7 @@ Start with [your first video](https://openplayx.com/docs/getting-started/first-v
 | Common / lossless audio | MP3, AAC/HE-AAC, FLAC, ALAC, APE, WavPack, TTA, WAV/PCM, AIFF, Ogg/Vorbis, Opus, WMA, MP2, DSF/DSD |
 | Cinema audio | AC-3/E-AC-3, DTS/DTS-HD MA, TrueHD; Atmos and DTS:X decoding samples are covered, without a general passthrough/object-audio guarantee |
 | Subtitles | SRT, ASS/SSA, WebVTT, SAMI, VobSub, PGS, embedded subtitles and caption samples; SRT timing alignment is a narrower feature |
-| Discs / references | DVD/BDMV directories, local ISO/IMG/NRG/BIN, IFO, M3U/PLS/ASX/CUE/STRM and consecutive local `.001` split media |
+| Discs / references | DVD/BDMV directories, local ISO/IMG/NRG/BIN (title selection and clickable DVD menus on desktop), IFO, M3U/PLS/ASX/CUE/STRM and consecutive local `.001` split media |
 | Specialist audio | Musepack MPC/MPP/MP+, ADX/AST/ADP/AFC, tracker modules (MOD/XM/IT/S3M and others), NSF/GYM and other configured libgme console formats |
 | Picture scenarios | 8/10-bit, 1080p/4K/8K, HDR10/HDR10+/HLG and Dolby Vision P5/P8.1/P8.4 samples; output quality and performance depend on hardware/build |
 

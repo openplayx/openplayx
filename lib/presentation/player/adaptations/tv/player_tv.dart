@@ -168,6 +168,7 @@ extension _TvPlayer on PlayerPageState {
       case TvInputMode.modal:
         return _handleTvErrorKey(event, direction);
       case TvInputMode.viewing:
+        if (_handleDiscKey(event)) return KeyEventResult.handled;
         return _handleTvViewingKey(event, direction);
       case TvInputMode.navigation when !_controlsVisible:
         // Only the retry button or the skip prompt is there.

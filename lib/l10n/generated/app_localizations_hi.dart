@@ -8460,6 +8460,23 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get plDiscTitles => 'टाइटल';
+
+  @override
+  String plDiscTitleNumber(int number) {
+    return 'टाइटल $number';
+  }
+
+  @override
+  String get plDiscMenu => 'डिस्क मेन्यू';
+
+  @override
+  String get plDeinterlace => 'डीइंटरलेसिंग';
+
+  @override
+  String get plDeinterlaceAuto => 'स्वचालित';
+
+  @override
   String get plPreviousChapter => 'पिछला अध्याय';
 
   @override

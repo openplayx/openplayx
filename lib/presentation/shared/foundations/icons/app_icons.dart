@@ -98,6 +98,8 @@ abstract final class AppIcons {
   static const stats = LucideIcons.activity;
   static const keyboard = LucideIcons.keyboard;
   static const chapters = LucideIcons.list;
+  static const disc = LucideIcons.disc2;
+  static const deinterlace = LucideIcons.alignJustify;
   static const addSubtitle = LucideIcons.filePlus;
   static const collapsePlayer = LucideIcons.chevronDown;
   static const minus = LucideIcons.minus;

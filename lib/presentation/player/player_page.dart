@@ -24,6 +24,7 @@ import '../../platform/input/tvos_remote_input.dart';
 import '../../platform/orientation/player_orientation_session.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
+import '../../capabilities/playback/controllers/disc_controller.dart';
 import '../../capabilities/playback/models/chapter_list.dart';
 import '../../capabilities/playback/models/episode_queue.dart';
 import '../../capabilities/playback/models/subtitle_language.dart';
@@ -86,6 +87,7 @@ part 'player_actions.dart';
 part 'widgets/player_chrome.dart';
 part 'adaptations/desktop/player_desktop.dart';
 part 'adaptations/mobile/player_mobile.dart';
+part 'player_disc.dart';
 part 'player_navigation.dart';
 part 'player_panels.dart';
 part 'player_alignment.dart';
@@ -621,6 +623,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   final _subtitlesButtonKey = GlobalKey();
   final _speedButtonKey = GlobalKey();
   final _chaptersButtonKey = GlobalKey();
+  final _titlesButtonKey = GlobalKey();
+
+  /// The box the picture fills.
+  final _pictureKey = GlobalKey();
   final _episodesButtonKey = GlobalKey();
   bool _fullscreen = false;
   bool _statsOverlay = false;
@@ -1378,6 +1384,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _player.alignment,
       _info,
       _previews,
+      _player.disc,
     ])..addListener(_rebuild);
     _pip.addListener(_pipChanged);
     unawaited(_pip.initialize());
@@ -2109,7 +2116,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             child: AnimatedOpacity(
               opacity: _controlsVisible ? 1 : 0,
               duration: AppMotion.duration(context, AppMotion.controls),
-              child: child,
+              child: layer == ChromeLayer.center ? child : _discBehind(child),
             ),
           ),
         ),
@@ -2578,6 +2585,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           scaleX: layout.scaleX,
           scaleY: layout.scaleY,
           child: SizedBox.fromSize(
+            key: _pictureKey,
             size: layout.size,
             child: ImageFiltered(
               enabled: _canFilterVideoLayer && _invertCompositedVideo,
