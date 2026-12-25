@@ -52,7 +52,7 @@ Local playback requires neither an OpenPlayX account nor an AI subscription. Onl
 
 ## Install and first use
 
-The [download page](https://openplayx.com/download/) lists available macOS, Windows, Linux, Android, Android TV and experimental Apple TV packages. Use the matching architecture and release instructions; source platform directories do not guarantee an installer.
+The [download page](https://openplayx.com/download/) lists available macOS, Windows, Linux, Android and Android TV packages. For iPhone, iPad and Apple TV, install OpenPlayX from the [App Store](https://apps.apple.com/app/openplayx/id6844934668). Samsung TV (Tizen) is a developer preview. Use the matching architecture and release instructions; source platform directories do not guarantee an installer.
 
 1. Open a local video, or configure a connection under **Sources** and browse it.
 2. Add a folder as a file source and scan it to build **Home**. Scanning indexes media; it does not download a permanent video copy.
@@ -106,7 +106,8 @@ Joining a Space automatically grants access to its managed Relay media services 
 | Client | How it works / current limits |
 | --- | --- |
 | Android TV / Google TV | Dedicated TV APK and remote interface; use the release's installation notes |
-| Apple TV | Experimental tvOS ARM64 build; use TestFlight when active or re-sign the sideload IPA; [installation and limits](docs/tvos.md) |
+| Apple TV | Install from the [App Store](https://apps.apple.com/app/openplayx/id6844934668); requires tvOS 17 or later; [installation and limits](https://openplayx.com/docs/getting-started/apple-tv/) |
+| Samsung TV (Tizen) | Developer preview ARMv7 TPK for compatible TVs; requires Developer Mode and re-signing with your own Samsung certificate; [installation](https://openplayx.com/docs/getting-started/samsung-tv/) |
 | LAN browser | On macOS/Windows/Linux, enable **Settings → Web playback**, select a private IPv4 interface and shared scanned folders, then pair using the six-digit code |
 
 The LAN browser service uses HTTP and Direct Play: codec support comes from the client, with no HLS, remuxing, transcoding or subtitle conversion. The desktop must remain awake/running; service enablement and pairing do not survive a restart. Share only on a trusted LAN. See [LAN Web playback](https://openplayx.com/docs/playback/web-playback/).

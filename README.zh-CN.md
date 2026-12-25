@@ -52,7 +52,7 @@
 
 ## 安装与初次使用
 
-[下载页](https://openplayx.com/zh/download/)列出可用的 macOS、Windows、Linux、Android、Android TV 和实验性 Apple TV 安装包。请选择匹配的架构并阅读版本说明；存在平台源码目录不代表一定提供安装包。
+[下载页](https://openplayx.com/zh/download/)列出可用的 macOS、Windows、Linux、Android 和 Android TV 安装包。iPhone、iPad 和 Apple TV 请从 [App Store](https://apps.apple.com/app/openplayx/id6844934668) 安装；三星电视（Tizen）为开发者预览版。请选择匹配的架构并阅读版本说明；存在平台源码目录不代表一定提供安装包。
 
 1. 打开本机视频，或在**来源**配置连接后浏览播放。
 2. 将目录添加为文件源并扫描，建立**首页**媒体库。扫描建立索引，不会下载永久视频副本。
@@ -106,7 +106,8 @@ SMB 播放可在设备上缓存已下载的数据与 MP4 索引，默认上限 5
 | 客户端 | 使用方式与当前限制 |
 | --- | --- |
 | Android TV / Google TV | 专用电视 APK 与遥控器界面；按对应版本说明安装 |
-| Apple TV | 实验性 tvOS ARM64 构建；有效时使用 TestFlight，或自行重签侧载 IPA；[安装与限制](docs/tvos.md) |
+| Apple TV | 从 [App Store](https://apps.apple.com/app/openplayx/id6844934668) 安装；需要 tvOS 17 或更高版本；[安装与限制](https://openplayx.com/docs/zh/getting-started/apple-tv/) |
+| 三星电视（Tizen） | 面向兼容电视的 ARMv7 TPK 开发者预览版；需开启开发者模式，并用自己的三星证书重新签名；[安装说明](https://openplayx.com/docs/zh/getting-started/samsung-tv/) |
 | 局域网浏览器 | macOS/Windows/Linux 开启**设置 → Web 播放**，选择私有 IPv4 网卡和已扫描的分享目录，用六位码配对 |
 
 局域网浏览器服务使用 HTTP 与 Direct Play，格式支持取决于客户端，无 HLS、重新封装、转码或字幕转换。电脑必须保持运行且不休眠，服务启用与配对不跨重启保留。仅在可信局域网分享。见[局域网网页播放](https://openplayx.com/docs/zh/playback/web-playback/)。
