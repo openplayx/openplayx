@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "Commandes en plein écran",
   "plPrefControlsAnywhere": "Au moindre mouvement de la souris",
   "plPrefControlsEdge": "Près du bord supérieur ou inférieur",
+  "plPrefCenterButtons": "Boutons de lecture au centre de la vidéo",
+  "plPrefCenterButtonsHint": "Si désactivé, lecture, pause et saut se trouvent dans la barre du bas.",
   "plPrefEdgeProgress": "Fine ligne de progression",
   "plPrefEdgeProgressHint": "En bas de la vidéo lorsque les commandes sont masquées.",
   "plPrefClickPause": "Cliquer sur la vidéo pour mettre en pause ou lire",

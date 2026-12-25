@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "पूर्ण स्क्रीन में नियंत्रण",
   "plPrefControlsAnywhere": "माउस हिलाने पर",
   "plPrefControlsEdge": "ऊपरी या निचले किनारे के पास",
+  "plPrefCenterButtons": "वीडियो के बीच में प्लेबैक बटन",
+  "plPrefCenterButtonsHint": "बंद होने पर चलाने, रोकने और आगे-पीछे जाने के बटन नीचे की पट्टी में रहते हैं।",
   "plPrefEdgeProgress": "पतली प्रगति रेखा",
   "plPrefEdgeProgressHint": "नियंत्रण छिपे होने पर वीडियो के नीचे दिखती है।",
   "plPrefClickPause": "रोकने या चलाने के लिए वीडियो पर क्लिक",

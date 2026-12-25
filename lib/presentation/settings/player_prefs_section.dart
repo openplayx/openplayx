@@ -136,6 +136,13 @@ class PlayerPrefsSection extends StatelessWidget {
             ),
           ],
           AppInteraction.desktop => [
+            toggle(
+              'center-buttons',
+              l.plPrefCenterButtons,
+              prefs.centerButtons,
+              (value) => prefs.copyWith(centerButtons: value),
+              description: l.plPrefCenterButtonsHint,
+            ),
             controls(
               'window-controls',
               l.plPrefWindowControls,

@@ -8568,6 +8568,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plPrefControlsEdge => 'У верхнего или нижнего края';
 
   @override
+  String get plPrefCenterButtons => 'Кнопки воспроизведения в центре видео';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'Если выключено, воспроизведение, пауза и перемотка находятся на нижней панели.';
+
+  @override
   String get plPrefEdgeProgress => 'Тонкая линия прогресса';
 
   @override

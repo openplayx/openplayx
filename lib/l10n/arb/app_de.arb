@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "Steuerung im Vollbild",
   "plPrefControlsAnywhere": "Bei jeder Mausbewegung",
   "plPrefControlsEdge": "Nur am oberen oder unteren Rand",
+  "plPrefCenterButtons": "Wiedergabetasten in der Bildmitte",
+  "plPrefCenterButtonsHint": "Wenn aus, sind Wiedergabe, Pause und Springen in der unteren Leiste.",
   "plPrefEdgeProgress": "Schmale Fortschrittslinie",
   "plPrefEdgeProgressHint": "Am unteren Bildrand, solange die Steuerung ausgeblendet ist.",
   "plPrefClickPause": "Klick auf das Video: Pause oder Wiedergabe",

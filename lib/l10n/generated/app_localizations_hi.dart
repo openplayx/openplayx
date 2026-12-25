@@ -8424,6 +8424,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plPrefControlsEdge => 'ऊपरी या निचले किनारे के पास';
 
   @override
+  String get plPrefCenterButtons => 'वीडियो के बीच में प्लेबैक बटन';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'बंद होने पर चलाने, रोकने और आगे-पीछे जाने के बटन नीचे की पट्टी में रहते हैं।';
+
+  @override
   String get plPrefEdgeProgress => 'पतली प्रगति रेखा';
 
   @override

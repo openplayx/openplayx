@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "Управление в полном экране",
   "plPrefControlsAnywhere": "При любом движении мыши",
   "plPrefControlsEdge": "У верхнего или нижнего края",
+  "plPrefCenterButtons": "Кнопки воспроизведения в центре видео",
+  "plPrefCenterButtonsHint": "Если выключено, воспроизведение, пауза и перемотка находятся на нижней панели.",
   "plPrefEdgeProgress": "Тонкая линия прогресса",
   "plPrefEdgeProgressHint": "Внизу видео, пока элементы управления скрыты.",
   "plPrefClickPause": "Щелчок по видео — пауза или воспроизведение",

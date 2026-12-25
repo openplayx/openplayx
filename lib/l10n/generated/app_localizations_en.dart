@@ -8422,6 +8422,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plPrefControlsEdge => 'Near the top or bottom';
 
   @override
+  String get plPrefCenterButtons =>
+      'Playback buttons in the middle of the video';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'When off, play, pause and skip are in the bottom bar.';
+
+  @override
   String get plPrefEdgeProgress => 'Thin progress line';
 
   @override

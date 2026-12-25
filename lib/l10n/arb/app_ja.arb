@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "全画面表示のコントロール",
   "plPrefControlsAnywhere": "マウスを動かすと表示",
   "plPrefControlsEdge": "上下の端に近づくと表示",
+  "plPrefCenterButtons": "画面中央に再生ボタンを表示",
+  "plPrefCenterButtonsHint": "オフにすると、再生・一時停止とスキップのボタンを下部のバーに表示します。",
   "plPrefEdgeProgress": "細い進行状況バー",
   "plPrefEdgeProgressHint": "コントロールが隠れている間、画面の下端に表示します。",
   "plPrefClickPause": "画面のクリックで一時停止・再生",

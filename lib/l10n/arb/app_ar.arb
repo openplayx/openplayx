@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "عناصر التحكم في ملء الشاشة",
   "plPrefControlsAnywhere": "عند أي حركة للماوس",
   "plPrefControlsEdge": "قرب الحافة العلوية أو السفلية",
+  "plPrefCenterButtons": "أزرار التشغيل في وسط الفيديو",
+  "plPrefCenterButtonsHint": "عند الإيقاف، تظهر أزرار التشغيل والإيقاف المؤقت والتخطي في الشريط السفلي.",
   "plPrefEdgeProgress": "خط تقدّم رفيع",
   "plPrefEdgeProgressHint": "يظهر أسفل الفيديو عندما تكون عناصر التحكم مخفية.",
   "plPrefClickPause": "النقر على الفيديو للإيقاف المؤقت أو التشغيل",

@@ -24,6 +24,7 @@ class PlayerPrefs {
     this.mobileHideDelay = const Duration(seconds: 4),
     this.windowControls = DesktopControlsMode.classic,
     this.fullscreenControls = DesktopControlsMode.classic,
+    this.centerButtons = true,
     this.edgeProgress = true,
     this.clickToPause = true,
     this.digitSeek = false,
@@ -69,6 +70,7 @@ class PlayerPrefs {
       mobileHideDelay: seconds('mobileHideDelay', mobileHideDelays),
       windowControls: mode('windowControls'),
       fullscreenControls: mode('fullscreenControls'),
+      centerButtons: flag('centerButtons'),
       edgeProgress: flag('edgeProgress'),
       clickToPause: flag('clickToPause'),
       digitSeek: flag('digitSeek'),
@@ -112,6 +114,10 @@ class PlayerPrefs {
   /// Desktop: how the mouse brings up the controls in a window and in full
   /// screen.
   final DesktopControlsMode windowControls, fullscreenControls;
+
+  /// Desktop: play, pause and the jumps are in the middle of the picture. Off,
+  /// they are in the bottom bar.
+  final bool centerButtons;
 
   /// Desktop: [DesktopControlsMode.edge] draws a thin progress line while the
   /// bottom bar is hidden.
@@ -170,6 +176,7 @@ class PlayerPrefs {
     'mobileHideDelay': mobileHideDelay.inSeconds,
     'windowControls': windowControls.name,
     'fullscreenControls': fullscreenControls.name,
+    'centerButtons': centerButtons,
     'edgeProgress': edgeProgress,
     'clickToPause': clickToPause,
     'digitSeek': digitSeek,
@@ -189,6 +196,7 @@ class PlayerPrefs {
     Duration? mobileHideDelay,
     DesktopControlsMode? windowControls,
     DesktopControlsMode? fullscreenControls,
+    bool? centerButtons,
     bool? edgeProgress,
     bool? clickToPause,
     bool? digitSeek,
@@ -210,6 +218,7 @@ class PlayerPrefs {
     mobileHideDelay: mobileHideDelay ?? this.mobileHideDelay,
     windowControls: windowControls ?? this.windowControls,
     fullscreenControls: fullscreenControls ?? this.fullscreenControls,
+    centerButtons: centerButtons ?? this.centerButtons,
     edgeProgress: edgeProgress ?? this.edgeProgress,
     clickToPause: clickToPause ?? this.clickToPause,
     digitSeek: digitSeek ?? this.digitSeek,

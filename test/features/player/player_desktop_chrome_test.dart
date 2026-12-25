@@ -449,6 +449,44 @@ void main() {
     expect(_shown(tester), _none);
   });
 
+  testWidgets('the centre buttons can move to the bottom bar', (tester) async {
+    final h = await _open(tester);
+    final play = find.byKey(const ValueKey('player-play-pause'));
+    final inBar = find.descendant(
+      of: find.byKey(const Key('player-control-bar')),
+      matching: play,
+    );
+    expect(play, findsOneWidget);
+    expect(inBar, findsNothing);
+    await h.setPrefs(const PlayerPrefs(centerButtons: false));
+    await tester.pump();
+    expect(play, findsOneWidget);
+    expect(inBar, findsOneWidget);
+    final mouse = await h.mouse(h.videoAt(.2, .5));
+    await mouse.moveTo(h.videoAt(.2, .52));
+    await tester.pumpAndSettle();
+    await h.click(tester.getCenter(play));
+    await tester.pump();
+    expect(_count(h, InteractionEvent.pause), 1);
+    await h.click(tester.getCenter(find.byTooltip(_l(tester).forward(10))));
+    await tester.pump();
+    expect(h.backend.seeks, hasLength(1));
+    // The middle still says that it loads.
+    expect(find.byKey(const Key('player-loading')), findsNothing);
+    h.backend.report(status: PlaybackStatus.opening);
+    await tester.pump();
+    final loading = find.byKey(const Key('player-loading'));
+    expect(loading, findsOneWidget);
+    expect(tester.getCenter(loading).dy, lessThan(tester.getTopLeft(inBar).dy));
+    expect(inBar, findsOneWidget);
+    h.backend.report(status: PlaybackStatus.paused);
+    await h.setPrefs(const PlayerPrefs());
+    await tester.pump();
+    expect(inBar, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('picture in picture keeps its few controls together', (
     tester,
   ) async {

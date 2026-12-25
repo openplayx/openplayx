@@ -6,6 +6,7 @@ import 'package:openplayx/core/capabilities/media_chapter.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/player_prefs.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 
 import '../../support/player_harness.dart';
@@ -22,6 +23,7 @@ Future<PlayerHarness> _open(
   double text = 1,
   bool rtl = false,
   EdgeInsets padding = EdgeInsets.zero,
+  PlayerPrefs prefs = const PlayerPrefs(),
 }) async {
   final library = SeriesLibrary.season(3);
   addTearDown(library.service.close);
@@ -35,6 +37,7 @@ Future<PlayerHarness> _open(
     tester,
     interaction,
     size: size,
+    prefs: prefs,
     position: const Duration(minutes: 2),
     duration: const Duration(hours: 2),
     library: library.service,
@@ -219,6 +222,45 @@ void main() {
           try {
             expect(broken, isNull);
             _expectUsable(h, _main(h, interaction), area);
+          } finally {
+            await _end(tester);
+          }
+        });
+      }
+    }
+  }
+
+  for (final size in const [
+    Size(1280, 720),
+    Size(800, 600),
+    Size(640, 320),
+    Size(560, 400),
+    Size(480, 300),
+    Size(400, 500),
+    Size(320, 568),
+  ]) {
+    for (final text in [1.0, 2.0]) {
+      for (final rtl in [false, true]) {
+        testWidgets('desktop ${size.width.round()}×${size.height.round()}, '
+            'buttons in the bar, text ×$text${rtl ? ', rtl' : ''}', (
+          tester,
+        ) async {
+          final h = await _open(
+            tester,
+            AppInteraction.desktop,
+            size,
+            text: text,
+            rtl: rtl,
+            prefs: const PlayerPrefs(centerButtons: false),
+          );
+          try {
+            expect(tester.takeException(), isNull);
+            _expectUsable(
+              h,
+              _main(h, AppInteraction.desktop),
+              Offset.zero & size,
+            );
+            expect(tester.getSize(h.seekBar).width, greaterThan(100));
           } finally {
             await _end(tester);
           }

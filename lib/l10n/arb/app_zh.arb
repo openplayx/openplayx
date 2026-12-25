@@ -2796,6 +2796,8 @@
   "plPrefFullscreenControls": "全屏播放时的控制栏",
   "plPrefControlsAnywhere": "移动鼠标就显示",
   "plPrefControlsEdge": "靠近上下边缘才显示",
+  "plPrefCenterButtons": "在画面中间显示播放按钮",
+  "plPrefCenterButtonsHint": "关闭后，播放、暂停和快进快退按钮移到底部控制栏。",
   "plPrefEdgeProgress": "细进度条",
   "plPrefEdgeProgressHint": "控制栏隐藏时显示在画面底部。",
   "plPrefClickPause": "单击画面暂停或播放",

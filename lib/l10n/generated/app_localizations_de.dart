@@ -8573,6 +8573,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plPrefControlsEdge => 'Nur am oberen oder unteren Rand';
 
   @override
+  String get plPrefCenterButtons => 'Wiedergabetasten in der Bildmitte';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'Wenn aus, sind Wiedergabe, Pause und Springen in der unteren Leiste.';
+
+  @override
   String get plPrefEdgeProgress => 'Schmale Fortschrittslinie';
 
   @override

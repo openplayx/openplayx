@@ -2461,6 +2461,8 @@
   "plPrefFullscreenControls": "Controles em tela cheia",
   "plPrefControlsAnywhere": "Qualquer movimento do mouse",
   "plPrefControlsEdge": "Perto da borda superior ou inferior",
+  "plPrefCenterButtons": "Botões de reprodução no centro do vídeo",
+  "plPrefCenterButtonsHint": "Se desativado, reproduzir, pausar e pular ficam na barra inferior.",
   "plPrefEdgeProgress": "Linha de progresso fina",
   "plPrefEdgeProgressHint": "Na parte inferior do vídeo enquanto os controles estão ocultos.",
   "plPrefClickPause": "Clicar no vídeo para pausar ou reproduzir",

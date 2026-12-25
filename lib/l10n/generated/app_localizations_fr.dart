@@ -8584,6 +8584,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plPrefControlsEdge => 'Près du bord supérieur ou inférieur';
 
   @override
+  String get plPrefCenterButtons => 'Boutons de lecture au centre de la vidéo';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'Si désactivé, lecture, pause et saut se trouvent dans la barre du bas.';
+
+  @override
   String get plPrefEdgeProgress => 'Fine ligne de progression';
 
   @override

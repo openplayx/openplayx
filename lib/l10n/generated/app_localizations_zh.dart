@@ -7825,6 +7825,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPrefControlsEdge => '靠近上下边缘才显示';
 
   @override
+  String get plPrefCenterButtons => '在画面中间显示播放按钮';
+
+  @override
+  String get plPrefCenterButtonsHint => '关闭后，播放、暂停和快进快退按钮移到底部控制栏。';
+
+  @override
   String get plPrefEdgeProgress => '细进度条';
 
   @override
@@ -15843,6 +15849,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPrefControlsEdge => '靠近上下边缘才显示';
+
+  @override
+  String get plPrefCenterButtons => '在画面中间显示播放按钮';
+
+  @override
+  String get plPrefCenterButtonsHint => '关闭后，播放、暂停和快进快退按钮移到底部控制栏。';
 
   @override
   String get plPrefEdgeProgress => '细进度条';
@@ -23865,6 +23877,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPrefControlsEdge => '靠近上下邊緣才顯示';
+
+  @override
+  String get plPrefCenterButtons => '在畫面中間顯示播放按鈕';
+
+  @override
+  String get plPrefCenterButtonsHint => '關閉後，播放、暫停和快轉倒轉按鈕移到底部控制列。';
 
   @override
   String get plPrefEdgeProgress => '細進度條';

@@ -8376,6 +8376,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plPrefControlsEdge => 'قرب الحافة العلوية أو السفلية';
 
   @override
+  String get plPrefCenterButtons => 'أزرار التشغيل في وسط الفيديو';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'عند الإيقاف، تظهر أزرار التشغيل والإيقاف المؤقت والتخطي في الشريط السفلي.';
+
+  @override
   String get plPrefEdgeProgress => 'خط تقدّم رفيع';
 
   @override

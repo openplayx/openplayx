@@ -8030,6 +8030,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plPrefControlsEdge => '上下の端に近づくと表示';
 
   @override
+  String get plPrefCenterButtons => '画面中央に再生ボタンを表示';
+
+  @override
+  String get plPrefCenterButtonsHint => 'オフにすると、再生・一時停止とスキップのボタンを下部のバーに表示します。';
+
+  @override
   String get plPrefEdgeProgress => '細い進行状況バー';
 
   @override

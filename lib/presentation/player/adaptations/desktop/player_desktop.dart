@@ -109,10 +109,17 @@ extension _DesktopPlayer on PlayerPageState {
                             child: ValueListenableBuilder<PlayerSnapshot>(
                               valueListenable: _backend,
                               builder: (context, value, _) =>
-                                  _transportControls(
-                                    value,
-                                    compact: low || box.maxWidth < _narrowBar,
-                                  ),
+                                  _prefs.centerButtons
+                                  ? _transportControls(
+                                      value,
+                                      compact: low || box.maxWidth < _narrowBar,
+                                    )
+                                  : _loading
+                                  ? PlayerLoadingSpinner(
+                                      key: const Key('player-loading'),
+                                      semanticsLabel: l.loading,
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
                           ),
                         ),
@@ -683,6 +690,9 @@ extension _DesktopPlayer on PlayerPageState {
         ),
       );
     }
+    // Beside the timeline they would leave too little of it.
+    final transportLine =
+        !_prefs.centerButtons && MediaQuery.sizeOf(context).width < 560;
     return Container(
       key: const Key('player-control-bar'),
       padding: const EdgeInsets.fromLTRB(
@@ -765,25 +775,102 @@ extension _DesktopPlayer on PlayerPageState {
             },
           ),
           if (!_discNeedsPicture) ...[
-            const SizedBox(height: 12),
-            // Everything scrolled here seeks, like Shift and the wheel do.
-            _scrollRegion(
-              horizontal: true,
-              precise: true,
-              onStep: (_, steps) => _scrollSeek(steps),
-              child: PlayerControlSurface(
-                // The seek bar shows the hovered time above the pill.
-                clipChild: false,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
+            if (transportLine) _barTransport(value),
+            SizedBox(height: transportLine ? 4 : 12),
+            Row(
+              children: [
+                if (!_prefs.centerButtons && !transportLine) ...[
+                  _barTransport(value),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  // Everything scrolled here seeks, like Shift and the wheel
+                  // do.
+                  child: _scrollRegion(
+                    horizontal: true,
+                    precise: true,
+                    onStep: (_, steps) => _scrollSeek(steps),
+                    child: PlayerControlSurface(
+                      // The seek bar shows the hovered time above the pill.
+                      clipChild: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: _timelineRow(value),
+                    ),
+                  ),
                 ),
-                child: _timelineRow(value),
-              ),
+              ],
             ),
           ],
         ],
       ),
+    );
+  }
+
+  /// What [_transportControls] has in the middle of the picture, for a bar
+  /// that takes it over.
+  Widget _barTransport(PlayerSnapshot value) {
+    final playing = value.status == PlaybackStatus.playing;
+    final back = _prefs.jumpBack, forward = _prefs.jumpForward;
+    final queue = !_episodes.isEmpty;
+    Widget episode(
+      Key key,
+      String label,
+      IconData icon,
+      QueueEpisode? target,
+      PlayerAction action,
+    ) => PlayerIconButton(
+      key: key,
+      tooltip: label,
+      icon: icon,
+      onPressed: target != null && _canSwitch
+          ? () => unawaited(_perform(action))
+          : null,
+    );
+    return Row(
+      key: const Key('player-bar-transport'),
+      mainAxisSize: MainAxisSize.min,
+      // As in the middle of the picture.
+      textDirection: queue ? TextDirection.ltr : null,
+      children: [
+        if (queue)
+          episode(
+            const ValueKey('episode-previous'),
+            l.plPreviousEpisode,
+            AppIcons.previousEpisode,
+            _episodes.previous,
+            PlayerAction.previousEpisode,
+          ),
+        PlayerIconButton(
+          tooltip: l.rewind(back.inSeconds),
+          icon: AppIcons.rewind,
+          badge: '${back.inSeconds}',
+          onPressed: _seekable ? () => _jump(-back) : null,
+        ),
+        PlayerIconButton(
+          key: const ValueKey('player-play-pause'),
+          tooltip: playing ? l.pause : l.play,
+          icon: playing ? AppIcons.pause : AppIcons.play,
+          onPressed: _enabled ? _togglePlayback : null,
+          onLongPress: () => unawaited(_perform(PlayerAction.stop)),
+        ),
+        PlayerIconButton(
+          tooltip: l.forward(forward.inSeconds),
+          icon: AppIcons.forward,
+          badge: '${forward.inSeconds}',
+          onPressed: _seekable ? () => _jump(forward) : null,
+        ),
+        if (queue)
+          episode(
+            const ValueKey('episode-next'),
+            l.plNextEpisode,
+            AppIcons.nextEpisode,
+            _episodes.next,
+            PlayerAction.nextEpisode,
+          ),
+      ],
     );
   }
 

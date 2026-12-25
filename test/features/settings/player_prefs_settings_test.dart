@@ -203,6 +203,7 @@ void main() {
       (
         AppInteraction.desktop,
         {
+          'center-buttons',
           'window-controls',
           'fullscreen-controls',
           'click-pause',
@@ -285,6 +286,8 @@ void main() {
       expect(saved().fullscreenControls, DesktopControlsMode.edge);
       expect(saved().windowControls, DesktopControlsMode.classic);
       await toggle(tester, 'edge-progress');
+      await toggle(tester, 'center-buttons');
+      expect(saved().centerButtons, isFalse);
       await toggle(tester, 'click-pause');
       expect(saved().edgeProgress, isFalse);
       expect(saved().clickToPause, isFalse);

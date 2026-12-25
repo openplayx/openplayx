@@ -8531,6 +8531,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get plPrefControlsEdge => 'Perto da borda superior ou inferior';
 
   @override
+  String get plPrefCenterButtons => 'Botões de reprodução no centro do vídeo';
+
+  @override
+  String get plPrefCenterButtonsHint =>
+      'Se desativado, reproduzir, pausar e pular ficam na barra inferior.';
+
+  @override
   String get plPrefEdgeProgress => 'Linha de progresso fina';
 
   @override

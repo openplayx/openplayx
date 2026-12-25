@@ -3842,6 +3842,8 @@
   "plPrefFullscreenControls": "Controls in full screen",
   "plPrefControlsAnywhere": "Any mouse movement",
   "plPrefControlsEdge": "Near the top or bottom",
+  "plPrefCenterButtons": "Playback buttons in the middle of the video",
+  "plPrefCenterButtonsHint": "When off, play, pause and skip are in the bottom bar.",
   "plPrefEdgeProgress": "Thin progress line",
   "plPrefEdgeProgressHint": "At the bottom of the video while the controls are hidden.",
   "plPrefClickPause": "Click the video to pause or play",

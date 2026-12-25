@@ -14884,6 +14884,18 @@ abstract class AppLocalizations {
   /// **'Near the top or bottom'**
   String get plPrefControlsEdge;
 
+  /// No description provided for @plPrefCenterButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback buttons in the middle of the video'**
+  String get plPrefCenterButtons;
+
+  /// No description provided for @plPrefCenterButtonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, play, pause and skip are in the bottom bar.'**
+  String get plPrefCenterButtonsHint;
+
   /// No description provided for @plPrefEdgeProgress.
   ///
   /// In en, this message translates to:
