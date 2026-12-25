@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config autoconf automake libtool nasm python3 python3-pip patchelf file rsync gperf \
     libegl-dev libgles-dev \
     && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir meson==1.9.1
+    && pip3 install --no-cache-dir --only-binary :all: meson==1.9.1
 COPY --from=go /usr/local/go /usr/local/go
 ENV PATH=/usr/local/go/bin:$PATH
 
@@ -24,11 +24,16 @@ RUN tar -xzf /tmp/zlib.tar.gz -C /tmp && cd /tmp/zlib-1.4 \
     && rm "$gcc_dir/libstdc++.so" \
     && echo 'GROUP ( libstdc++.a libgcc_eh.a libgcc.a )' > "$gcc_dir/libgcc_s.so"
 
+# Only the image needs root, not the builds. New volumes take over these owners.
+RUN useradd --create-home build && install -d -o build -g build /work /home/build/go
+USER build
+
 # The same for 32-bit Fire TV sticks. Tools with the usual names build for ARMv7,
 # so the packages' own Linux build scripts take this for a 32-bit machine.
 # x265 asks for the build machine's CPU, which a cross compiler does not know.
 # Test programs of the configure scripts run through Docker's QEMU.
 FROM aarch64 AS armv7
+USER root
 RUN dpkg --add-architecture armhf && apt-get update && apt-get install -y --no-install-recommends \
     g++-arm-linux-gnueabihf libc6:armhf libegl-dev:armhf libgles-dev:armhf \
     && rm -rf /var/lib/apt/lists/* && mkdir -p /opt/armv7/bin \
@@ -50,3 +55,4 @@ RUN tar -xzf /tmp/zlib.tar.gz -C /tmp && cd /tmp/zlib-1.4 \
     && gcc_dir="$(dirname "$(gcc -print-libgcc-file-name)")" \
     && rm "$gcc_dir/libstdc++.so" \
     && echo 'GROUP ( libstdc++.a libgcc_eh.a libgcc.a )' > "$gcc_dir/libgcc_s.so"
+USER build

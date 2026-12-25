@@ -7,6 +7,7 @@
 #include <mutex>
 #include <queue>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -43,13 +44,15 @@ class FlutterHost {
 
   void PlatformThread();
   bool StartEngine();
+  // Waits for the next due task; null when stopping.
+  std::function<void()> NextTask();
   void Post(uint64_t target_nanos, std::function<void()> run);
   bool OnKey(const std::string& key, KeyAction action);
   void SendKey(uint64_t physical, uint64_t logical, uint32_t gtk_key,
                KeyAction action);
   void OnPlatformMessage(const FlutterPlatformMessage* message);
   void Send(const char* channel, const void* data, size_t size);
-  void SendLifecycle(const char* state);
+  void SendLifecycle(std::string_view state);
   void LeaveApp();
 
   apmf::Ptr<apmf::iface::com::amazon::kepler::runtime::IComponentInstance>

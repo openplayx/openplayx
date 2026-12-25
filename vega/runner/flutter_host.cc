@@ -3,7 +3,6 @@
 #include <chrono>
 #include <clocale>
 #include <cstdio>
-#include <cstring>
 #include <cstdlib>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -139,30 +138,32 @@ void FlutterHost::PlatformThread() {
   }
 
   if (StartEngine()) {
-    std::unique_lock<std::mutex> lock(mutex_);
-    while (!stopping_) {
-      if (tasks_.empty()) {
-        wake_.wait(lock);
-        continue;
-      }
-      uint64_t const now = api_.GetCurrentTime();
-      if (tasks_.top().target_nanos > now) {
-        wake_.wait_for(lock,
-                       std::chrono::nanoseconds(tasks_.top().target_nanos - now));
-        continue;
-      }
-      auto const run = tasks_.top().run;
-      tasks_.pop();
-      lock.unlock();
-      run();
-      lock.lock();
-    }
-    lock.unlock();
+    while (auto const run = NextTask()) run();
     api_.Shutdown(engine_);
     engine_ = nullptr;
     video_.reset();
   }
   window_.reset();
+}
+
+std::function<void()> FlutterHost::NextTask() {
+  std::unique_lock<std::mutex> lock(mutex_);
+  while (!stopping_) {
+    if (tasks_.empty()) {
+      wake_.wait(lock, [this] { return stopping_ || !tasks_.empty(); });
+      continue;
+    }
+    uint64_t const now = api_.GetCurrentTime();
+    if (tasks_.top().target_nanos <= now) {
+      auto run = tasks_.top().run;
+      tasks_.pop();
+      return run;
+    }
+    // Ends early for every new task, which may be due before this one.
+    wake_.wait_for(lock,
+                   std::chrono::nanoseconds(tasks_.top().target_nanos - now));
+  }
+  return nullptr;
 }
 
 bool FlutterHost::StartEngine() {
@@ -313,8 +314,8 @@ void FlutterHost::Send(const char* channel, const void* data, size_t size) {
   api_.SendPlatformMessage(engine_, &message);
 }
 
-void FlutterHost::SendLifecycle(const char* state) {
-  Send("flutter/lifecycle", state, std::strlen(state));
+void FlutterHost::SendLifecycle(std::string_view state) {
+  Send("flutter/lifecycle", state.data(), state.size());
 }
 
 void FlutterHost::SetForeground(bool foreground) {

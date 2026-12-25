@@ -95,6 +95,12 @@ class Writer {
     out.insert(out.end(), bytes, bytes + sizeof(T));
   }
 
+  void Put(const std::string& text) {
+    Put(uint8_t{kString});
+    Size(text.size());
+    out.insert(out.end(), text.begin(), text.end());
+  }
+
   void Size(size_t size) {
     if (size < 254) {
       Put(static_cast<uint8_t>(size));
@@ -118,14 +124,12 @@ class Writer {
       while (out.size() % 8 != 0) Put(uint8_t{0});
       Put(*number);
     } else if (auto const* text = std::get_if<std::string>(&value.data)) {
-      Put(uint8_t{kString});
-      Size(text->size());
-      out.insert(out.end(), text->begin(), text->end());
+      Put(*text);
     } else if (auto const* map = std::get_if<Value::Map>(&value.data)) {
       Put(uint8_t{kMap});
       Size(map->size());
       for (auto const& [key, entry] : *map) {
-        Write(Value(key));
+        Put(key);
         Write(entry);
       }
     } else {
@@ -170,7 +174,7 @@ MethodCall DecodeMethodCall(const uint8_t* data, size_t size) {
 std::vector<uint8_t> EncodeMethodCall(const std::string& method,
                                       const Value& arguments) {
   Writer writer;
-  writer.Write(Value(method));
+  writer.Put(method);
   writer.Write(arguments);
   return std::move(writer.out);
 }
@@ -186,9 +190,9 @@ std::vector<uint8_t> EncodeError(const std::string& code,
                                  const std::string& message) {
   Writer writer;
   writer.Put(uint8_t{1});
-  writer.Write(Value(code));
-  writer.Write(Value(message));
-  writer.Write({});
+  writer.Put(code);
+  writer.Put(message);
+  writer.Put(uint8_t{kNull});
   return std::move(writer.out);
 }
 

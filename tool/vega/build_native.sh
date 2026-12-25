@@ -42,7 +42,7 @@ if [[ "${1:-}" != --* ]]; then
   # never touches the sibling packages' own outputs.
   exec docker run --rm --init --platform linux/arm64 --cpuset-cpus "$cores" \
     -v "$workspace:/workspace:ro" -v "$app/build/vega-native:/out" \
-    -v "$volume-$arch:/work" -v "$volume-go:/root/go" ${OPX_SOURCE_MIRROR:+-e OPX_SOURCE_MIRROR} \
+    -v "$volume-$arch:/work" -v "$volume-go:/home/build/go" ${OPX_SOURCE_MIRROR:+-e OPX_SOURCE_MIRROR} \
     "$image" bash /workspace/openplayx/tool/vega/build_native.sh --inside "$arch" "${2:-all}"
 fi
 
