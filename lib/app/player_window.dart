@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
-import 'package:openplayx_playback/playback.dart';
+import 'package:openplayx_media/openplayx_media.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -358,6 +358,35 @@ class PlayerWindows {
   bool get hasActive => _active != null;
 
   final _open = <WindowController>{};
+
+  /// The open windows of all instances, for [closeAll].
+  static final _allOpen = <WindowController>{};
+
+  /// Closes every player window the way its close button does, which saves the
+  /// progress and releases the engine. Gives up after [timeout].
+  static Future<void> closeAll({
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    final asked = <WindowController>{};
+    const interval = Duration(milliseconds: 50);
+    for (
+      var waited = Duration.zero;
+      _allOpen.isNotEmpty && waited < timeout;
+      waited += interval
+    ) {
+      for (final window in _allOpen.difference(asked)) {
+        asked.add(window);
+        unawaited(
+          window.invokeMethod<void>('close_window').catchError((Object _) {
+            // Still starting: ask again.
+            asked.remove(window);
+          }),
+        );
+      }
+      await Future<void>.delayed(interval);
+    }
+  }
+
   PlayerPrefs? _prefs;
   PlayerKeymap? _keymap;
 
@@ -474,6 +503,7 @@ class PlayerWindows {
       startup?.transfer();
       _active = controller;
       _open.add(controller);
+      _allOpen.add(controller);
       lastSnapshot = null;
       session.attach(controller);
       unawaited(_releaseWhenClosed(controller, session));
@@ -498,6 +528,7 @@ class PlayerWindows {
       }
     } finally {
       _open.remove(window);
+      _allOpen.remove(window);
       if (_active?.windowId == window.windowId) {
         _active = null;
         lastSnapshot = null;
@@ -584,6 +615,10 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
   final _player = GlobalKey<PlayerPageState>();
   late final _backend = widget.backend ?? createPlayerBackend();
   bool _closing = false;
+
+  /// The player page is gone, so nothing shows the backend any more.
+  bool _unmounted = false;
+  Future<void>? _closed;
 
   @override
   void initState() {
@@ -708,6 +743,12 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
         return null;
       }
 
+      if (call.method == 'close_window') {
+        // The reply would not outlive the window.
+        unawaited(_close());
+        return null;
+      }
+
       final player = _player.currentState;
       if (player == null || _closing) {
         throw PlatformException(code: 'staleSession');
@@ -738,9 +779,42 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     await _player.currentState?.stopPlayback();
   }
 
-  Future<void> _close() async {
-    await _stop();
+  /// A second request (double click on the close button) must not close the
+  /// window while the first one is still releasing the engine.
+  Future<void> _close() => _closed ??= _releaseAndClose();
+
+  Future<void> _releaseAndClose() async {
+    // Both limits together stay below the one of [PlayerWindows.closeAll].
+    try {
+      await _stop().timeout(const Duration(seconds: 3));
+    } catch (error) {
+      debugPrint('Could not stop playback while closing: $error');
+    }
+    await _releaseBackend();
     await _nativeChannel.invokeMethod<void>('close');
+  }
+
+  /// Closing the window shuts down this isolate without disposing widgets.
+  /// libmpv would keep its wakeup callback into the isolate, and FFmpeg's log
+  /// is shared by the whole process: the next line that any player logs then
+  /// calls the deleted callback, which aborts the app.
+  Future<void> _releaseBackend() async {
+    if (mounted) {
+      setState(() => _unmounted = true);
+      // A hidden or minimized window may not draw another frame.
+      await WidgetsBinding.instance.endOfFrame.timeout(
+        const Duration(milliseconds: 500),
+        onTimeout: () {},
+      );
+    }
+    try {
+      // Never leave a window that cannot be closed.
+      await _backend.close().timeout(const Duration(seconds: 4));
+    } catch (error) {
+      debugPrint('Could not release the player while closing: $error');
+    }
+    // Whatever could not be closed in time must not call back any more.
+    MpvBackend.detachAll();
   }
 
   @override
@@ -750,11 +824,13 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PlayerPage(
-    key: _player,
-    backend: _backend,
-    selectMedia: _select,
-    showBack: false,
-    onExit: () => unawaited(_close()),
-  );
+  Widget build(BuildContext context) => _unmounted
+      ? const ColoredBox(color: Colors.black)
+      : PlayerPage(
+          key: _player,
+          backend: _backend,
+          selectMedia: _select,
+          showBack: false,
+          onExit: () => unawaited(_close()),
+        );
 }

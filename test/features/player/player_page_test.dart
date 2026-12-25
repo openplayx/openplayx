@@ -121,6 +121,8 @@ class FakeBackend extends PlayerBackend {
 
   @override
   void dispose() {
+    // As in the real backends: close() may follow the page's dispose().
+    if (released) return;
     released = true;
     super.dispose();
   }

@@ -14,6 +14,18 @@ const _ipc = MethodChannel('mixin.one/desktop_multi_window/channels');
 const _close = MethodChannel('openplayx/player_window');
 const _codec = StandardMethodCodec();
 
+/// Like libmpv: the native handle outlives dispose() until close() completes.
+class _SlowClosingBackend extends FakeBackend {
+  final native = Completer<void>();
+  int closes = 0;
+  @override
+  Future<void> close() {
+    closes++;
+    dispose();
+    return native.future;
+  }
+}
+
 Future<dynamic> _incoming(
   TestDefaultBinaryMessenger messenger,
   String channel,
@@ -168,4 +180,75 @@ void main() {
       expect(backend.released, isTrue);
     },
   );
+  testWidgets(
+    'the window stays open until the engine released its native callbacks',
+    (tester) async {
+      final backend = _SlowClosingBackend();
+      await tester.pumpWidget(
+        TestApp(
+          home: PlayerWindowPage(
+            request: const {
+              'uri': 'file:///window-fixture.mp4',
+              'name': 'Window fixture',
+            },
+            backend: backend,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The app quits; a click must not overtake the release it started.
+      final first = _incoming(
+        messenger,
+        _ipc.name,
+        const MethodCall('methodCall', {
+          'channel': 'mixin.one/window_controller/child',
+          'method': 'close_window',
+          'arguments': null,
+        }),
+      );
+      final second = _incoming(
+        messenger,
+        _close.name,
+        const MethodCall('windowClosing'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(backend.closes, 1);
+      expect(closed, 0);
+
+      backend.native.complete();
+      await tester.pump();
+      await first;
+      await second;
+      expect(closed, 1);
+    },
+  );
+  testWidgets('an engine that never closes does not keep the window open', (
+    tester,
+  ) async {
+    final backend = _SlowClosingBackend();
+    await tester.pumpWidget(
+      TestApp(
+        home: PlayerWindowPage(
+          request: const {
+            'uri': 'file:///window-fixture.mp4',
+            'name': 'Window fixture',
+          },
+          backend: backend,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final done = _incoming(
+      messenger,
+      _close.name,
+      const MethodCall('windowClosing'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(closed, 0);
+    await tester.pump(const Duration(seconds: 5));
+    await done;
+    expect(closed, 1);
+  });
 }

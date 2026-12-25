@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'app/app.dart';
 import 'app/bootstrap/app_experience_bootstrap.dart';
 import 'app/debug_seed/debug_seed.dart';
+import 'app/app_exit.dart';
 import 'app/player_window.dart';
 import 'app/snapshot_tour.dart';
 import 'presentation/settings/app_theme_controller.dart';
@@ -35,6 +36,7 @@ Future<void> main([List<String> args = const []]) async {
     final appearance = AppThemeController();
     await appearance.load();
     await initializeAnalyticsWindowBridge();
+    AppExit.install();
     runApp(OpenPlayXApp(appearance: appearance));
     // Debug/profile builds only: drives the App for screenshot runs.
     SnapshotTour.startIfRequested(appearance);
