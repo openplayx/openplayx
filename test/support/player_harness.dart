@@ -458,6 +458,15 @@ class ControlledBackend extends FakeBackend {
   @override
   bool get supportsExternalSubtitles => externalSubtitles;
 
+  /// Whether pictures can be saved and subtitles resized.
+  bool snapshots = false, subtitleSizes = false;
+
+  @override
+  bool get supportsSnapshot => snapshots;
+
+  @override
+  bool get supportsSubtitleScale => subtitleSizes;
+
   /// Error of every volume command, null when they work.
   Object? volumeError;
 
@@ -699,6 +708,7 @@ class PlayerHarness extends _Harness {
     List<MediaChapter> chapters = const [],
     LibraryService? library,
     MediaSelector? selectMedia,
+    VoidCallback? onAssistantPressed,
   }) async {
     final desktop = interaction == AppInteraction.desktop;
     debugDefaultTargetPlatformOverride =
@@ -740,6 +750,7 @@ class PlayerHarness extends _Harness {
       now: tester.binding.clock.now,
       libraryService: library,
       selectMedia: selectMedia,
+      onAssistantPressed: onAssistantPressed,
     );
     harness._show = (prefs) => tester.pumpWidget(
       AppExperience(

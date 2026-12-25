@@ -93,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nested editor'), findsNothing);
     expect(
-      find.byKey(const ValueKey('follow-system-orientation')),
+      find.byKey(const ValueKey('player-pref-click-pause')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -131,7 +131,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('follow-system-orientation')),
+          find.byKey(const ValueKey('player-pref-click-pause')),
           findsOneWidget,
         );
         expect(player, findsOneWidget);

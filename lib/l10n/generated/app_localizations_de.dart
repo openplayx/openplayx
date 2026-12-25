@@ -4970,6 +4970,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Genehmigung Callback konnte nicht überprüft werden.';
 
   @override
+  String get cloudBrowserDone =>
+      'Anmeldung empfangen. Sie können diese Seite schließen und zu OpenPlayX zurückkehren.';
+
+  @override
+  String get cloudSignInTimedOut =>
+      'Zeitüberschreitung bei der Anmeldung. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get cloudPortInUse =>
+      'Der für die Anmeldung benötigte Port wird von einem anderen Programm verwendet. Schließen Sie es und versuchen Sie es erneut.';
+
+  @override
   String get cloudRoot => 'Ausgewählte Root-Folder';
 
   @override
@@ -5068,6 +5080,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get voiceUnsupported =>
       'Die Sprachaufzeichnung wird auf dieser Plattform oder Gerät nicht unterstützt.';
+
+  @override
+  String get voiceRecorderMissing =>
+      'Die Spracheingabe benötigt den Befehl parecord. Installieren Sie das Paket pulseaudio-utils und versuchen Sie es erneut.';
 
   @override
   String get voicePermission =>
@@ -5675,6 +5691,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get alignReferenceSaved =>
       'Verwenden Sie gespeicherte Sprach-Erkennung Untertitel';
+
+  @override
+  String get alignTvNoReference =>
+      'Noch kein Referenzuntertitel vorhanden. Laden Sie zuerst eine passende SRT über die Online-Untertitel oder verwenden Sie den manuellen Versatz.';
 
   @override
   String get alignNoSource =>

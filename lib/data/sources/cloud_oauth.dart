@@ -4,11 +4,15 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_platform.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../l10n/l10n.dart';
+import 'oauth_loopback.dart';
 import 'source_config.dart';
 
 /// Public application IDs are supplied by the publisher, never by end users.
@@ -25,7 +29,63 @@ class CloudOAuthApp {
 
   CloudOAuthApp(this.kind, {String? clientId, Uri? redirect})
     : clientId = clientId ?? _clientId(kind),
-      redirect = redirect ?? _redirect(kind, clientId ?? _clientId(kind));
+      redirect = redirect ?? _redirect(kind, clientId ?? _clientId(kind)),
+      clientSecret = '',
+      loopbackRedirects = const [];
+
+  /// Windows and Linux: the redirect leads to this computer. What the
+  /// provider has registered for it is a build setting, see
+  /// `docs/cloud_drive_sources.md`; without it sign-in is not offered.
+  CloudOAuthApp.desktop(
+    this.kind, {
+    String? clientId,
+    String? clientSecret,
+    List<Uri>? redirects,
+  }) : clientId =
+           clientId ??
+           (kind == SourceKind.googledrive
+               ? const String.fromEnvironment('GOOGLE_DRIVE_DESKTOP_CLIENT_ID')
+               : _clientId(kind)),
+       clientSecret =
+           clientSecret ??
+           (kind == SourceKind.googledrive
+               ? const String.fromEnvironment(
+                   'GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET',
+                 )
+               : ''),
+       loopbackRedirects = redirects ?? _desktopRedirects(kind),
+       redirect = Uri();
+
+  CloudOAuthApp._at(CloudOAuthApp app, this.redirect)
+    : kind = app.kind,
+      clientId = app.clientId,
+      clientSecret = app.clientSecret,
+      loopbackRedirects = app.loopbackRedirects;
+
+  /// The app as this device signs in to it and refreshes its tokens.
+  factory CloudOAuthApp.forDevice(SourceKind kind) => CloudOAuth.usesLoopback
+      ? CloudOAuth._desktopApp(kind)
+      : CloudOAuthApp(kind);
+
+  static List<Uri> _desktopRedirects(SourceKind kind) => switch (kind) {
+    // Google accepts any port of a desktop client without registration.
+    SourceKind.googledrive => [Uri.parse('http://127.0.0.1/oauth/googledrive')],
+    SourceKind.onedrive => parseRedirects(
+      const String.fromEnvironment('ONEDRIVE_DESKTOP_REDIRECT_URI'),
+    ),
+    _ => parseRedirects(
+      const String.fromEnvironment('DROPBOX_DESKTOP_REDIRECT_URI'),
+    ),
+  };
+
+  /// Addresses separated by commas; what does not lead to this computer is
+  /// left out.
+  static List<Uri> parseRedirects(String value) => [
+    for (final part in value.split(','))
+      if (Uri.tryParse(part.trim()) case final uri?
+          when OAuthLoopback.accepts(uri))
+        uri,
+  ];
 
   static String _clientId(SourceKind kind) => switch (kind) {
     SourceKind.onedrive =>
@@ -67,8 +127,31 @@ class CloudOAuthApp {
   static const _googleSuffix = '.apps.googleusercontent.com';
 
   bool get configured => clientId.isNotEmpty;
+
+  /// Whether a desktop can sign in with what the build provides.
+  bool get loopbackConfigured =>
+      configured &&
+      loopbackRedirects.isNotEmpty &&
+      switch (kind) {
+        SourceKind.googledrive => clientSecret.isNotEmpty,
+        // Microsoft ignores the port of localhost, but of no other host.
+        SourceKind.onedrive => loopbackRedirects.every(
+          (uri) => uri.hasPort || uri.host == 'localhost',
+        ),
+        // Dropbox compares the whole address, port included.
+        _ => loopbackRedirects.every((uri) => uri.hasPort),
+      };
+
+  /// The app with the address one sign-in listens on.
+  CloudOAuthApp listeningAt(Uri redirect) => CloudOAuthApp._at(this, redirect);
+
   final SourceKind kind;
   final String clientId;
+
+  /// Google's desktop clients have one and document it as not confidential.
+  /// Empty for every other app.
+  final String clientSecret;
+  final List<Uri> loopbackRedirects;
   final Uri redirect;
   Uri get authorize => Uri.parse(switch (kind) {
     SourceKind.onedrive =>
@@ -166,14 +249,41 @@ class CloudOAuthAttempt {
 }
 
 class CloudOAuth {
-  static Future<CloudTokens?> signIn(SourceKind kind) async {
+  /// Windows and Linux receive the browser's answer over a loopback address.
+  /// Smart TV engines can report Linux, but have no browser to sign in with.
+  static bool get usesLoopback =>
+      debugDesktopApp != null ||
+      (Platform.isWindows || Platform.isLinux) && !AppPlatform.isSmartTv;
+
+  /// Makes this device behave like a Windows or Linux one with these apps.
+  @visibleForTesting
+  static CloudOAuthApp Function(SourceKind kind)? debugDesktopApp;
+
+  static CloudOAuthApp _desktopApp(SourceKind kind) =>
+      debugDesktopApp?.call(kind) ?? CloudOAuthApp.desktop(kind);
+
+  /// Whether this build can sign in to [kind] on this device. Drives that are
+  /// already set up do not depend on it.
+  static bool available(SourceKind kind) {
+    if (!kind.oauth) return true;
+    if (usesLoopback) return _desktopApp(kind).loopbackConfigured;
+    return (Platform.isMacOS || Platform.isIOS || Platform.isAndroid) &&
+        CloudOAuthApp(kind).configured;
+  }
+
+  /// Returns null when the user cancels. [cancelled] ends the wait for the
+  /// browser where the system does not report a closed sign-in page.
+  static Future<CloudTokens?> signIn(
+    SourceKind kind, {
+    Future<void>? cancelled,
+  }) async {
+    if (!available(kind)) {
+      throw PluginException('unsupported', appStrings.cloudNotConfigured);
+    }
+    if (usesLoopback) {
+      return signInWithLoopback(_desktopApp(kind), cancelled: cancelled);
+    }
     final app = CloudOAuthApp(kind);
-    if (!Platform.isMacOS && !Platform.isIOS && !Platform.isAndroid) {
-      throw PluginException('unsupported', appStrings.cloudNotConfigured);
-    }
-    if (!app.configured) {
-      throw PluginException('unsupported', appStrings.cloudNotConfigured);
-    }
     final attempt = CloudOAuthAttempt(app);
     try {
       final callback = await FlutterWebAuth2.authenticate(
@@ -198,8 +308,54 @@ class CloudOAuth {
     }
   }
 
+  /// Signs in with the system browser and a redirect to this computer.
+  static Future<CloudTokens?> signInWithLoopback(
+    CloudOAuthApp app, {
+    Future<void>? cancelled,
+    Duration timeout = const Duration(minutes: 5),
+    Future<bool> Function(Uri uri)? openBrowser,
+    Future<CloudTokens> Function(CloudOAuthApp app, Map<String, String> fields)?
+    exchangeCode,
+  }) async {
+    final loopback = await OAuthLoopback.bind(app.loopbackRedirects);
+    final Uri? callback;
+    final CloudOAuthAttempt attempt;
+    try {
+      attempt = CloudOAuthAttempt(app.listeningAt(loopback.redirect));
+      var opened = false;
+      try {
+        opened =
+            await (openBrowser?.call(attempt.loginUri) ??
+                launchUrl(
+                  attempt.loginUri,
+                  mode: LaunchMode.externalApplication,
+                ));
+      } on PlatformException {
+        // Reported like a refused launch.
+      }
+      if (!opened) {
+        throw PluginException('unsupported', appStrings.openBrowserFailed);
+      }
+      callback = await loopback.callback(
+        timeout: timeout,
+        cancelled: cancelled,
+      );
+    } finally {
+      await loopback.close();
+    }
+    if (callback == null) return null;
+    final code = attempt.code(callback);
+    if (code == null) return null;
+    return (exchangeCode ?? exchange)(attempt.app, {
+      'grant_type': 'authorization_code',
+      'code': code,
+      'code_verifier': attempt.verifier,
+      'redirect_uri': attempt.app.redirect.toString(),
+    });
+  }
+
   static Future<CloudTokens> refresh(SourceKind kind, CloudTokens old) =>
-      exchange(CloudOAuthApp(kind), {
+      exchange(CloudOAuthApp.forDevice(kind), {
         'grant_type': 'refresh_token',
         'refresh_token': old.refreshToken,
       }, previous: old);
@@ -227,6 +383,7 @@ class CloudOAuth {
         Uri(
           queryParameters: {
             'client_id': app.clientId,
+            if (app.clientSecret.isNotEmpty) 'client_secret': app.clientSecret,
             ...fields,
             if (app.kind == SourceKind.onedrive) 'scope': app.scope,
           },

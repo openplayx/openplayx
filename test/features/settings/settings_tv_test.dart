@@ -52,8 +52,12 @@ void main() {
       );
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.select);
-      final control = find.byKey(const ValueKey('follow-system-orientation'));
+      final control = find.byKey(const ValueKey('player-pref-tv-direct'));
       expect(control, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('follow-system-orientation')),
+        findsNothing,
+      );
       expect(player, findsNothing);
       final navigator = Navigator.of(tester.element(control));
       expect(navigator.canPop(), isTrue);

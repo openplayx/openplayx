@@ -118,7 +118,9 @@ class PlayerControlSurface extends StatelessWidget {
   }
 }
 
-/// Status pill for a setting that differs from its default (design L3).
+/// Status pill for a setting that differs from its default (design L3). On a
+/// television it only tells: the remote would have to pass every one of them,
+/// and the panels change the same settings.
 class PlayerChip extends StatelessWidget {
   const PlayerChip({
     super.key,
@@ -137,27 +139,33 @@ class PlayerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final television =
+        AppExperience.interactionOf(context) == AppInteraction.tv;
     final pill = Container(
-      constraints: const BoxConstraints(minHeight: 26),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: BoxConstraints(minHeight: television ? 38 : 26),
+      padding: EdgeInsets.symmetric(horizontal: television ? 14 : 10),
       decoration: BoxDecoration(
         color: PlayerStyle.glass,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(television ? 19 : 13),
         border: Border.all(color: PlayerStyle.glassStroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: iconColor ?? PlayerStyle.accent(context)),
-          const SizedBox(width: 5),
+          Icon(
+            icon,
+            size: television ? 20 : 14,
+            color: iconColor ?? PlayerStyle.accent(context),
+          ),
+          SizedBox(width: television ? 8 : 5),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: PlayerStyle.fg,
-                fontSize: 12,
+                fontSize: television ? 18 : 12,
                 fontFeatures: PlayerStyle.tabular,
               ),
             ),
@@ -165,6 +173,15 @@ class PlayerChip extends StatelessWidget {
         ],
       ),
     );
+    if (television) {
+      return Semantics(
+        container: true,
+        label: tooltip ?? label,
+        value: tooltip == null ? null : label,
+        excludeSemantics: true,
+        child: pill,
+      );
+    }
     final phone = _phone(context);
     final chip = MergeSemantics(
       child: Semantics(

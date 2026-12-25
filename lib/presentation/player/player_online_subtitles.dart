@@ -62,11 +62,66 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
     return OpenSubtitlesTransport.fromConfig(config);
   }
 
+  Widget _onlineSubtitlePanel() {
+    final ctx = _resolveOnlineSubtitleContext();
+    return OnlineSubtitlePanel(
+      transport: _createOpenSubtitlesTransport(),
+      initialQuery: ctx.query,
+      tmdbId: ctx.tmdbId,
+      parentTmdbId: ctx.parentTmdbId,
+      seasonNumber: ctx.seasonNumber,
+      episodeNumber: ctx.episodeNumber,
+      initialLanguage: l.localeName,
+      onDownloadAndApply: (transport, item) async {
+        final library = widget.libraryService;
+        final ref = _history.session.ref;
+        if (library != null && ref != null) {
+          var saved = OnlineSubtitleStore.findExisting(
+            library,
+            ref,
+            item.fileId,
+          );
+          if (saved == null) {
+            final download = await transport.requestDownload(item.fileId);
+            final bytes = await transport.downloadBytes(download);
+            saved = await OnlineSubtitleStore.save(
+              library: library,
+              ref: ref,
+              item: item,
+              download: download,
+              bytes: bytes,
+            );
+          }
+          final ok = await _subtitles.chooseRecognized(saved);
+          if (ok && mounted) {
+            _flash(AppIcons.captions, item.displayTitle);
+          }
+          return ok;
+        }
+        final download = await transport.requestDownload(item.fileId);
+        final localUri = await transport.downloadToFile(download);
+        final ok = await _subtitles.addFile(localUri);
+        if (ok && mounted) {
+          _flash(AppIcons.captions, item.displayTitle);
+        }
+        return ok;
+      },
+      onApplySubtitle: (uri, label) async {
+        final ok = await _subtitles.addFile(uri);
+        if (ok && mounted) {
+          _flash(AppIcons.captions, label);
+        }
+        return ok;
+      },
+      close: _closePanel,
+      onTvChanged: _tvToolChanged,
+    );
+  }
+
   Widget _onlineSubtitlesSurface({
     bool landscape = false,
     bool mobile = false,
   }) {
-    final ctx = _resolveOnlineSubtitleContext();
     return PlayerGlass(
       key: const Key('panel-online-subtitles'),
       padding: EdgeInsets.only(
@@ -105,61 +160,7 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
                 ),
               ),
             ),
-          Expanded(
-            child: OnlineSubtitlePanel(
-              transport: _createOpenSubtitlesTransport(),
-              initialQuery: ctx.query,
-              tmdbId: ctx.tmdbId,
-              parentTmdbId: ctx.parentTmdbId,
-              seasonNumber: ctx.seasonNumber,
-              episodeNumber: ctx.episodeNumber,
-              initialLanguage: l.localeName,
-              onDownloadAndApply: (transport, item) async {
-                final library = widget.libraryService;
-                final ref = _history.session.ref;
-                if (library != null && ref != null) {
-                  var saved = OnlineSubtitleStore.findExisting(
-                    library,
-                    ref,
-                    item.fileId,
-                  );
-                  if (saved == null) {
-                    final download = await transport.requestDownload(
-                      item.fileId,
-                    );
-                    final bytes = await transport.downloadBytes(download);
-                    saved = await OnlineSubtitleStore.save(
-                      library: library,
-                      ref: ref,
-                      item: item,
-                      download: download,
-                      bytes: bytes,
-                    );
-                  }
-                  final ok = await _subtitles.chooseRecognized(saved);
-                  if (ok && mounted) {
-                    _flash(AppIcons.captions, item.displayTitle);
-                  }
-                  return ok;
-                }
-                final download = await transport.requestDownload(item.fileId);
-                final localUri = await transport.downloadToFile(download);
-                final ok = await _subtitles.addFile(localUri);
-                if (ok && mounted) {
-                  _flash(AppIcons.captions, item.displayTitle);
-                }
-                return ok;
-              },
-              onApplySubtitle: (uri, label) async {
-                final ok = await _subtitles.addFile(uri);
-                if (ok && mounted) {
-                  _flash(AppIcons.captions, label);
-                }
-                return ok;
-              },
-              close: _closePanel,
-            ),
-          ),
+          Expanded(child: _onlineSubtitlePanel()),
         ],
       ),
     );

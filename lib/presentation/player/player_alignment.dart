@@ -1,6 +1,17 @@
 part of 'player_page.dart';
 
 extension _PlayerAlignment on PlayerPageState {
+  Widget _alignmentPanel() => SubtitleAlignmentPanel(
+    controller: _player.alignment,
+    subtitles: _subtitles,
+    pickReference: widget.pickSubtitle,
+    addSubtitle: () => unawaited(_addSubtitleFile()),
+    seek: _seekAbsolute,
+    close: _closePanel,
+    supportsDelay: _backend.supportsDelays,
+    onTvChanged: _tvToolChanged,
+  );
+
   Widget _alignmentSurface({bool landscape = false, bool mobile = false}) =>
       PlayerGlass(
         key: const Key('panel-alignment'),
@@ -40,17 +51,7 @@ extension _PlayerAlignment on PlayerPageState {
                   ),
                 ),
               ),
-            Expanded(
-              child: SubtitleAlignmentPanel(
-                controller: _player.alignment,
-                subtitles: _subtitles,
-                pickReference: widget.pickSubtitle,
-                addSubtitle: () => unawaited(_addSubtitleFile()),
-                seek: _seekAbsolute,
-                close: _closePanel,
-                supportsDelay: _backend.supportsDelays,
-              ),
-            ),
+            Expanded(child: _alignmentPanel()),
           ],
         ),
       );

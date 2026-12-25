@@ -1,5 +1,8 @@
 part of 'player_page.dart';
 
+const _onlineSubtitlesKey = Key('open-online-subtitles');
+const _alignmentKey = Key('open-subtitle-alignment');
+
 /// Panel contents shared by the desktop popovers/side panel and the mobile
 /// sheets (design §5): the same functions, different containers.
 extension _PlayerPanels on PlayerPageState {
@@ -122,6 +125,19 @@ extension _PlayerPanels on PlayerPageState {
         enabled: _seekable,
         onTap: _advanceAb,
       ),
+      // Elsewhere the status pill clears a loop that has only its start.
+      if (_television && _ab.phase == AbPhase.aSet)
+        PlayerMenuRow(
+          key: const Key('playback-menu-ab-clear'),
+          icon: AppIcons.close,
+          label: l.plAbClear,
+          height: 44,
+          onTap: () {
+            // This row goes away; the one above it keeps the focus.
+            FocusManager.instance.primaryFocus?.previousFocus();
+            _tools.clearAb();
+          },
+        ),
       PlayerMenuRow(
         icon: AppIcons.repeat,
         key: const Key('playback-menu-repeat'),
@@ -195,6 +211,8 @@ extension _PlayerPanels on PlayerPageState {
   String get _panelTitle => switch (_panel) {
     PlayerPanel.audio => l.audioTrack,
     PlayerPanel.subtitles => l.subtitleTrack,
+    PlayerPanel.onlineSubtitles => l.onlineSubtitles,
+    PlayerPanel.alignment => l.alignTitle,
     PlayerPanel.speed => l.playbackSpeed,
     PlayerPanel.sleep => l.plSleepTimer,
     PlayerPanel.frame => l.plPicture,
@@ -320,6 +338,50 @@ extension _PlayerPanels on PlayerPageState {
     onClose: _closePanel,
   );
 
+  /// Subtitles by where they come from.
+  List<(String, List<SubtitleOption>)> get _subtitleGroups => [
+    (l.embeddedSubtitles, _subtitleState.embedded),
+    (l.externalSubtitles, _subtitleState.external),
+    (l.recognizedSubtitles, _subtitleState.recognized),
+  ];
+
+  /// Group labels appear once there is more than the media's own tracks.
+  bool get _subtitlesGrouped =>
+      _subtitleState.external.isNotEmpty ||
+      _subtitleState.recognized.isNotEmpty;
+
+  /// What the subtitle panel of every device offers below the tracks.
+  List<Widget> _subtitleToolRows() => [
+    if (_history.session.resourceId != null)
+      PlayerMenuRow(
+        key: const Key('subtitle-scope'),
+        label: _history.subtitleOnlyThisResource
+            ? l.syncOnlyEpisode
+            : l.syncWholeSeries,
+        height: 48,
+        onTap: () => _update(
+          () => _history.subtitleOnlyThisResource =
+              !_history.subtitleOnlyThisResource,
+        ),
+      ),
+    if (_backend.supportsExternalSubtitles) ...[
+      PlayerMenuRow(
+        key: _onlineSubtitlesKey,
+        icon: AppIcons.search,
+        label: l.onlineSubtitles,
+        height: 48,
+        onTap: () => _openPanel(PlayerPanel.onlineSubtitles),
+      ),
+      PlayerMenuRow(
+        key: _alignmentKey,
+        icon: AppIcons.assistant,
+        label: l.alignTitle,
+        height: 48,
+        onTap: () => _openPanel(PlayerPanel.alignment),
+      ),
+    ],
+  ];
+
   Widget _trackList({required bool audio}) {
     final state = _subtitleState;
     PlayerListItem subtitle(SubtitleOption option) => PlayerListItem(
@@ -334,8 +396,6 @@ extension _PlayerPanels on PlayerPageState {
       selected: state.isSelected(option),
       onTap: () => _chooseSubtitle(option),
     );
-    // Group labels appear once there is more than the media's own tracks.
-    final grouped = state.external.isNotEmpty || state.recognized.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -363,17 +423,17 @@ extension _PlayerPanels on PlayerPageState {
                   selected: state.isOff,
                   onTap: _subtitleOff,
                 ),
-                for (final (label, key, options) in [
-                  (l.embeddedSubtitles, 'embedded-subtitles', state.embedded),
-                  (l.externalSubtitles, 'external-subtitles', state.external),
-                  (
-                    l.recognizedSubtitles,
-                    'recognized-subtitles',
-                    state.recognized,
-                  ),
-                ])
+                for (final (index, (label, options)) in _subtitleGroups.indexed)
                   if (options.isNotEmpty) ...[
-                    if (grouped) PlayerListItem.caption(key, label),
+                    if (_subtitlesGrouped)
+                      PlayerListItem.caption(
+                        const [
+                          'embedded-subtitles',
+                          'external-subtitles',
+                          'recognized-subtitles',
+                        ][index],
+                        label,
+                      ),
                     ...options.map(subtitle),
                   ],
               ]),
@@ -417,33 +477,7 @@ extension _PlayerPanels on PlayerPageState {
             : null,
       ),
       _trackList(audio: false),
-      if (_history.session.resourceId != null)
-        PlayerMenuRow(
-          label: _history.subtitleOnlyThisResource
-              ? l.syncOnlyEpisode
-              : l.syncWholeSeries,
-          height: 48,
-          onTap: () => _update(
-            () => _history.subtitleOnlyThisResource =
-                !_history.subtitleOnlyThisResource,
-          ),
-        ),
-      if (_backend.supportsExternalSubtitles)
-        PlayerMenuRow(
-          key: const Key('open-online-subtitles'),
-          icon: AppIcons.search,
-          label: l.onlineSubtitles,
-          height: 48,
-          onTap: () => _openPanel(PlayerPanel.onlineSubtitles),
-        ),
-      if (_backend.supportsExternalSubtitles)
-        PlayerMenuRow(
-          key: const Key('open-subtitle-alignment'),
-          icon: AppIcons.assistant,
-          label: l.alignTitle,
-          height: 48,
-          onTap: () => _openPanel(PlayerPanel.alignment),
-        ),
+      ..._subtitleToolRows(),
       if (_backend.supportsSubtitleScale) _subtitleSizeContent(),
     ],
   );
@@ -701,21 +735,22 @@ extension _PlayerPanels on PlayerPageState {
       ),
       _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
-      PlayerSectionLabel(_displayLabel),
-      if (_mobileDisplay)
+      if (_mobileDisplay) ...[
+        PlayerSectionLabel(l.screenOrientation),
         PlayerMenuRow(
           icon: AppIcons.screenOrientation,
           label: _rotateLabel,
           onTap: _enabled && !_changingDisplay ? _toggleOrientation : null,
-        )
-      else
-        PlayerChoiceWrap<int>(
-          key: const Key('rotation-choices'),
-          options: const [0, 1, 2, 3],
-          selected: _videoQuarterTurns,
-          label: (turns) => turns == 0 ? l.rotationOriginal : '${turns * 90}°',
-          onSelected: (turns) => _update(() => _videoQuarterTurns = turns),
         ),
+      ],
+      PlayerSectionLabel(l.videoRotation),
+      PlayerChoiceWrap<int>(
+        key: const Key('rotation-choices'),
+        options: const [0, 1, 2, 3],
+        selected: _videoQuarterTurns,
+        label: (turns) => turns == 0 ? l.rotationOriginal : '${turns * 90}°',
+        onSelected: _rotateVideo,
+      ),
     ],
   );
 

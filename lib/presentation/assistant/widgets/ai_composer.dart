@@ -64,6 +64,7 @@ class AiComposer extends StatelessWidget {
             ? null
             : switch (voice.error) {
                 'unsupported' => l.voiceUnsupported,
+                'recorderMissing' => l.voiceRecorderMissing,
                 'permission' => l.voicePermission,
                 'authentication' => l.aiAuthenticationFailed,
                 'rateLimited' => l.aiRateLimited,

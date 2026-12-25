@@ -52,7 +52,8 @@ interrupts current cloud playback. Disabling a source retains its credential.
 ## Publisher setup / 开发者后台配置
 
 Register apps owned by the publisher, rather than asking users to register.
-Never supply a client secret to a native app. Public client IDs are build-time
+Never supply a client secret to a native app (the one exception is Google's
+desktop client, see Windows and Linux). Public client IDs are build-time
 values, not secrets; real account credentials must not be committed.
 
 ### OneDrive
@@ -117,8 +118,30 @@ It never falls back to a password/token or asks users for a developer secret.
 - The project uses Android Gradle Plugin 9. The OAuth plugin is pinned to
   `flutter_web_auth_2 6.0.0-alpha.11`, which supports built-in Kotlin. This is
   a prerelease dependency and requires native platform regression before release.
-- Native cloud sign-in is deliberately unavailable on Linux/Windows/Web in
-  this first implementation. WebDAV retains its existing platform behavior.
+- Windows and Linux open the system browser and receive the redirect on
+  `127.0.0.1` for the duration of one sign-in (see below). A drive whose
+  settings are missing from the build is shown as unavailable in the add page
+  and in the source form; drives already set up stay listed.
+- Web and smart TVs do not offer native cloud sign-in. WebDAV retains its
+  existing platform behavior.
+
+### Windows and Linux
+
+Nothing is enabled by default: a redirect the provider does not know ends on
+an error page in the browser. Register it first, then pass it to the build.
+Redirects must be `http` on `127.0.0.1` or `localhost`; the app always listens
+on `127.0.0.1` only. OneDrive and Dropbox accept several, separated by commas:
+the next one is used when a port is taken.
+
+| Drive | Provider console | Build settings |
+|---|---|---|
+| Google Drive | An OAuth client of type **Desktop app** in the project of the Drive setup above. Any port is accepted | `GOOGLE_DRIVE_DESKTOP_CLIENT_ID`, `GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET` |
+| OneDrive | A **Mobile and desktop applications** redirect in the existing app. The port is ignored for `localhost` only; `http://127.0.0.1` can only be added in the app manifest | `ONEDRIVE_DESKTOP_REDIRECT_URI`, e.g. `http://localhost/oauth/onedrive` |
+| Dropbox | The exact redirect including its port, in the existing app | `DROPBOX_DESKTOP_REDIRECT_URI`, e.g. `http://localhost:47823/oauth/dropbox` |
+
+Google issues a secret even for desktop clients, which cannot keep it
+confidential. It is the only one the app takes, and only from the build.
+None of the three has been tried with a real account yet.
 
 ## Storage, transport and limits
 

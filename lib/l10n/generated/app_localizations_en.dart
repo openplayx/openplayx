@@ -4872,6 +4872,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The authorization callback could not be verified.';
 
   @override
+  String get cloudBrowserDone =>
+      'Sign-in received. You can close this page and return to OpenPlayX.';
+
+  @override
+  String get cloudSignInTimedOut => 'Sign-in timed out. Please try again.';
+
+  @override
+  String get cloudPortInUse =>
+      'The port needed for sign-in is used by another program. Close it and try again.';
+
+  @override
   String get cloudRoot => 'Selected root folder';
 
   @override
@@ -4968,6 +4979,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceUnsupported =>
       'Voice recording is not supported on this platform or device.';
+
+  @override
+  String get voiceRecorderMissing =>
+      'Voice input needs the parecord command. Install the pulseaudio-utils package and try again.';
 
   @override
   String get voicePermission =>
@@ -5568,6 +5583,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alignReferenceSaved => 'Use saved speech-recognition subtitle';
+
+  @override
+  String get alignTvNoReference =>
+      'No reference subtitle yet. Get a matching SRT from Online subtitles first, or use Manual offset.';
 
   @override
   String get alignNoSource =>

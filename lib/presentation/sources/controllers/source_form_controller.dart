@@ -257,6 +257,7 @@ class SourceFormController extends ChangeNotifier {
 
   void changeKind(SourceKind kind) {
     _loginGeneration++;
+    cancelCloudLogin();
     _kind = kind;
     _preset = null;
     _customWebdavDraft = null;
@@ -658,6 +659,35 @@ class SourceFormController extends ChangeNotifier {
     }
   }
 
+  /// Whether this device can sign in to the chosen cloud drive.
+  bool get canSignInCloud => signInCloud != null || CloudOAuth.available(_kind);
+
+  /// Set while the browser is out, on systems that do not tell the app when
+  /// its sign-in page is closed.
+  Completer<void>? _cloudCancel;
+  bool get canCancelCloudLogin => _cloudCancel != null;
+
+  void cancelCloudLogin() {
+    final cancel = _cloudCancel;
+    _cloudCancel = null;
+    if (cancel != null && !cancel.isCompleted) cancel.complete();
+    if (!_disposed) _notify();
+  }
+
+  Future<CloudTokens?> _signInCloud() async {
+    if (signInCloud case final signIn?) return signIn(_kind);
+    if (!CloudOAuth.usesLoopback) return CloudOAuth.signIn(_kind);
+    final cancel = _cloudCancel = Completer<void>();
+    _notify();
+    try {
+      final tokens = await CloudOAuth.signIn(_kind, cancelled: cancel.future);
+      // Cancelled while the code was being exchanged.
+      return cancel.isCompleted ? null : tokens;
+    } finally {
+      if (identical(_cloudCancel, cancel)) _cloudCancel = null;
+    }
+  }
+
   Future<void> loginCloud() async {
     final generation = ++_loginGeneration;
     final previousStatus = _cloudAuthStatus;
@@ -666,8 +696,7 @@ class SourceFormController extends ChangeNotifier {
     _cloudAuthStatus = CloudAuthStatus.authorizing;
     _notify();
     try {
-      final tokens =
-          await (signInCloud?.call(_kind) ?? CloudOAuth.signIn(_kind));
+      final tokens = await _signInCloud();
       if (_disposed || generation != _loginGeneration) return;
       if (tokens == null) {
         _cloudAuthStatus = previousStatus;
@@ -961,6 +990,7 @@ class SourceFormController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _loginGeneration++;
+    cancelCloudLogin();
     if (_ownsSignIn) signIn.close();
     for (final c in [
       name,

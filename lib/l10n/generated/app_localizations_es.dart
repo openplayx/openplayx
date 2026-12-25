@@ -4949,6 +4949,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo verificar el llamado de autorización.';
 
   @override
+  String get cloudBrowserDone =>
+      'Inicio de sesión recibido. Puede cerrar esta página y volver a OpenPlayX.';
+
+  @override
+  String get cloudSignInTimedOut =>
+      'Se agotó el tiempo de inicio de sesión. Inténtelo de nuevo.';
+
+  @override
+  String get cloudPortInUse =>
+      'Otro programa está usando el puerto necesario para iniciar sesión. Ciérrelo e inténtelo de nuevo.';
+
+  @override
   String get cloudRoot => 'Selección de la carpeta root';
 
   @override
@@ -5046,6 +5058,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get voiceUnsupported =>
       'La grabación de voz no es compatible en esta plataforma o dispositivo.';
+
+  @override
+  String get voiceRecorderMissing =>
+      'La entrada de voz necesita el comando parecord. Instale el paquete pulseaudio-utils e inténtelo de nuevo.';
 
   @override
   String get voicePermission =>
@@ -5652,6 +5668,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get alignReferenceSaved =>
       'Usar subtítulos de reconocimiento de habla guardados';
+
+  @override
+  String get alignTvNoReference =>
+      'Aún no hay subtítulos de referencia. Obtén primero un SRT que coincida en los subtítulos en línea o usa el desfase manual.';
 
   @override
   String get alignNoSource =>

@@ -4854,6 +4854,18 @@ class AppLocalizationsHi extends AppLocalizations {
       'अनुमति कॉलबैक की पुष्टि नहीं की जा सकती है।';
 
   @override
+  String get cloudBrowserDone =>
+      'साइन-इन प्राप्त हो गया। आप यह पेज बंद करके OpenPlayX पर लौट सकते हैं।';
+
+  @override
+  String get cloudSignInTimedOut =>
+      'साइन-इन का समय समाप्त हो गया। कृपया फिर से कोशिश करें।';
+
+  @override
+  String get cloudPortInUse =>
+      'साइन-इन के लिए ज़रूरी पोर्ट किसी दूसरे प्रोग्राम में इस्तेमाल हो रहा है। उसे बंद करके फिर से कोशिश करें।';
+
+  @override
   String get cloudRoot => 'चुने गए रॉड फ़ोल्डर';
 
   @override
@@ -4951,6 +4963,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get voiceUnsupported =>
       'इस प्लेटफॉर्म या डिवाइस पर आवाज रिकॉर्डिंग का समर्थन नहीं किया जाता है।';
+
+  @override
+  String get voiceRecorderMissing =>
+      'वॉइस इनपुट के लिए parecord कमांड चाहिए। pulseaudio-utils पैकेज इंस्टॉल करके फिर से कोशिश करें।';
 
   @override
   String get voicePermission =>
@@ -5551,6 +5567,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get alignReferenceSaved => 'Speech-recognition Subtitle का उपयोग करें';
+
+  @override
+  String get alignTvNoReference =>
+      'अभी कोई संदर्भ सबटाइटल नहीं है। पहले ऑनलाइन सबटाइटल से मेल खाता SRT लें, या मैन्युअल ऑफ़सेट का उपयोग करें।';
 
   @override
   String get alignNoSource =>

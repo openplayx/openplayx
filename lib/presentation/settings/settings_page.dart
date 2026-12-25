@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -239,7 +241,8 @@ class SettingsPage extends StatelessWidget {
         HealthArea.playback => (_) => _SettingsSubPage(
             title: l.settingsPlayer,
             sections: [
-              const _PlaybackSection(),
+              if (_PlaybackSection.availableOn(context))
+                const _PlaybackSection(),
               const PlayerPrefsSection(),
               if (sources != null) VideoCacheSection(sources: sources!),
             ],
@@ -327,7 +330,10 @@ class SettingsPage extends StatelessWidget {
           id: 'player',
           icon: AppIcons.playMedia,
           title: l.settingsPlayer,
-          sections: const [_PlaybackSection(), PlayerPrefsSection()],
+          sections: [
+            if (_PlaybackSection.availableOn(context)) const _PlaybackSection(),
+            const PlayerPrefsSection(),
+          ],
         ),
         if (library != null)
           settingsPageCategory(
@@ -686,6 +692,47 @@ class _AboutSectionState extends State<_AboutSection> {
   int _taps = 0;
   DateTime? _lastTap;
 
+  /// Televisions rarely have a browser: a phone opens the address instead.
+  Future<void> _showWebsiteCode() => showShadDialog<void>(
+    context: context,
+    builder: (context) => ShadDialog(
+      key: const ValueKey('about-website-code'),
+      title: Text(AppLocalizations.of(context).aboutWebsite),
+      closeIcon: const SizedBox.shrink(),
+      actions: [
+        TvAction(
+          key: const ValueKey('about-website-close'),
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppLocalizations.of(context).close),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 16),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: QrImageView(
+                data: _website,
+                semanticsLabel: _website,
+                size: 240,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(_website, style: TextStyle(fontSize: 20)),
+          const SizedBox(height: 16),
+        ],
+      ),
+    ),
+  );
+
   Future<void> _openWebsite() async {
     try {
       if (await launchUrl(
@@ -738,29 +785,54 @@ class _AboutSectionState extends State<_AboutSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final television = AppExperience.isTelevision(context);
+    final version = FutureBuilder<PackageInfo>(
+      future: _version,
+      builder: (context, snapshot) => Text(snapshot.data?.version ?? ''),
+    );
     return SettingsSection(
       title: l.about,
       children: [
         SettingsRow(
           title: l.aboutWebsite,
           description: _website,
-          onTap: _openWebsite,
+          onTap: television ? _showWebsiteCode : _openWebsite,
           chevron: true,
         ),
-        SettingsRow(
-          title: 'OpenPlayX',
-          description: l.aboutDescription,
-          control: GestureDetector(
-            key: const ValueKey('about-version'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _tapVersion,
-            child: FutureBuilder<PackageInfo>(
-              future: _version,
-              builder: (context, snapshot) =>
-                  Text(snapshot.data?.version ?? ''),
+        // A remote can only focus the whole row. Holding OK is one press.
+        if (television)
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, event) =>
+                event is KeyRepeatEvent &&
+                    {
+                      LogicalKeyboardKey.select,
+                      LogicalKeyboardKey.enter,
+                      LogicalKeyboardKey.space,
+                      LogicalKeyboardKey.gameButtonA,
+                    }.contains(event.logicalKey)
+                ? KeyEventResult.handled
+                : KeyEventResult.ignored,
+            child: SettingsRow(
+              key: const ValueKey('about-version'),
+              title: 'OpenPlayX',
+              description: l.aboutDescription,
+              control: version,
+              onTap: _tapVersion,
+            ),
+          )
+        else
+          SettingsRow(
+            title: 'OpenPlayX',
+            description: l.aboutDescription,
+            control: GestureDetector(
+              key: const ValueKey('about-version'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _tapVersion,
+              child: version,
             ),
           ),
-        ),
         AppUpdateSettings(service: AppUpdateService.instance),
       ],
     );
@@ -957,6 +1029,10 @@ class _SubtitleSizeRow extends StatelessWidget {
 
 class _PlaybackSection extends StatelessWidget {
   const _PlaybackSection();
+
+  /// Only phones and tablets turn their screen.
+  static bool availableOn(BuildContext context) =>
+      AppExperience.interactionOf(context) == AppInteraction.mobile;
 
   @override
   Widget build(BuildContext context) {

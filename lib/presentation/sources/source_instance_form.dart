@@ -660,9 +660,17 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             icon: status == CloudAuthStatus.unauthorized
                 ? AppIcons.signIn
                 : AppIcons.refresh,
-            accent: true,
-            onTap: _c.busy ? null : _c.loginCloud,
+            accent: _c.canSignInCloud,
+            description: _c.canSignInCloud ? null : l.cloudNotConfigured,
+            onTap: _c.busy || !_c.canSignInCloud ? null : _c.loginCloud,
           ),
+          if (_c.canCancelCloudLogin)
+            SettingsRow(
+              key: const ValueKey('cloud-auth-cancel'),
+              title: l.cancel,
+              icon: AppIcons.close,
+              onTap: _c.cancelCloudLogin,
+            ),
         ],
       ),
       if (status == CloudAuthStatus.expiredOrRevoked)

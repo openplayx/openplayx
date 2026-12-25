@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../capabilities/subtitles/opensubtitles_service.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/adaptations/tv/tv_action.dart';
+import '../../shared/adaptations/tv/tv_text_input.dart';
+import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import 'player_widgets.dart';
 
@@ -22,6 +25,7 @@ class OnlineSubtitlePanel extends StatefulWidget {
     this.episodeNumber,
     this.initialLanguage = '',
     this.ownsTransport = true,
+    this.onTvChanged,
   });
 
   final OpenSubtitlesTransport transport;
@@ -39,6 +43,9 @@ class OnlineSubtitlePanel extends StatefulWidget {
   onDownloadAndApply;
   final VoidCallback close;
   final bool ownsTransport;
+
+  /// On a television the content changed; `fresh` once a new search began.
+  final void Function({bool fresh})? onTvChanged;
 
   @override
   State<OnlineSubtitlePanel> createState() => _OnlineSubtitlePanelState();
@@ -182,8 +189,131 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
     }
   }
 
+  List<String> _tags(OpenSubtitlesResult item) => [
+    if (item.language.isNotEmpty) item.language.toUpperCase(),
+    if (item.downloadCount > 0) '↓ ${item.downloadCount}',
+    if (item.hd) 'HD',
+    if (item.hearingImpaired) 'HI',
+    if (item.fromTrusted) 'Trusted',
+    if (item.aiTranslated || item.machineTranslated) 'AI',
+  ];
+
+  void _selectLanguage(String code) {
+    if (_language == code) return;
+    setState(() => _language = code);
+    unawaited(_search(useIds: _useMetadataIds));
+  }
+
+  void _tvSearch({bool useIds = false}) {
+    widget.onTvChanged?.call(fresh: true);
+    unawaited(_search(useIds: useIds));
+  }
+
+  /// The same search for the remote. The player's panel around it has the
+  /// title and scrolls; every row is built, so that any can be focused.
+  Widget _tvBuild() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTvChanged?.call();
+    });
+    Widget note(String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Text(
+        text,
+        style: const TextStyle(color: PlayerStyle.muted, fontSize: 20),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TvTextInput(
+                child: TextField(
+                  key: const Key('online-subtitles-query'),
+                  controller: _queryController,
+                  style: const TextStyle(color: PlayerStyle.fg, fontSize: 20),
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _tvSearch(),
+                  decoration: InputDecoration(
+                    hintText: l.openSubtitlesSearchHint,
+                    hintStyle: const TextStyle(
+                      color: PlayerStyle.muted,
+                      fontSize: 20,
+                    ),
+                    filled: true,
+                    fillColor: PlayerStyle.hover,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: PlayerStyle.glassStroke,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: PlayerStyle.fg,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            TvAction(
+              key: const Key('online-subtitles-search-btn'),
+              label: l.openSubtitlesSearchHint,
+              shape: const CircleBorder(),
+              onPressed: _tvSearch,
+              child: const Icon(AppIcons.search, size: 26),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PlayerChoiceWrap<String>(
+          options: [for (final (code, _) in _languageFilters) code],
+          selected: _language,
+          label: (code) => code.isEmpty
+              ? l.openSubtitlesAllLanguages
+              : _languageFilters.firstWhere((f) => f.$1 == code).$2,
+          onSelected: _selectLanguage,
+        ),
+        const SizedBox(height: 8),
+        if (_error case final error?) ...[
+          note(error),
+          TvAction(
+            key: const Key('online-subtitles-retry'),
+            onPressed: () => _tvSearch(useIds: _useMetadataIds),
+            child: Text(l.retry, style: const TextStyle(fontSize: 20)),
+          ),
+        ],
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_results.isEmpty && _error == null)
+          note(_searched ? l.openSubtitlesEmpty : l.openSubtitlesSearchHint)
+        else
+          for (final item in _results)
+            // Stays focusable during a download, which takes no other.
+            PlayerMenuRow(
+              key: ValueKey('online-sub-item-${item.fileId}'),
+              icon: Icons.download_rounded,
+              label: item.displayTitle,
+              subtitle: _tags(item).join(' · '),
+              value: _downloadingFileId == item.fileId ? l.loading : null,
+              onTap: () => unawaited(_downloadAndApply(item)),
+            ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (AppExperience.isTelevision(context)) return _tvBuild();
     final accent = PlayerStyle.accent(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -293,11 +423,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
                 side: const BorderSide(color: PlayerStyle.glassStroke),
                 showCheckmark: false,
                 visualDensity: VisualDensity.compact,
-                onSelected: (_) {
-                  if (_language == code) return;
-                  setState(() => _language = code);
-                  unawaited(_search(useIds: _useMetadataIds));
-                },
+                onSelected: (_) => _selectLanguage(code),
               );
             },
           ),
@@ -365,14 +491,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
                   itemBuilder: (_, index) {
                     final item = _results[index];
                     final busy = _downloadingFileId == item.fileId;
-                    final tags = <String>[
-                      if (item.language.isNotEmpty) item.language.toUpperCase(),
-                      if (item.downloadCount > 0) '↓ ${item.downloadCount}',
-                      if (item.hd) 'HD',
-                      if (item.hearingImpaired) 'HI',
-                      if (item.fromTrusted) 'Trusted',
-                      if (item.aiTranslated || item.machineTranslated) 'AI',
-                    ];
+                    final tags = _tags(item);
                     return Material(
                       color: PlayerStyle.hover,
                       borderRadius: BorderRadius.circular(8),

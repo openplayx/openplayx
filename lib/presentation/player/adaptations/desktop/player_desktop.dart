@@ -1453,9 +1453,7 @@ extension _DesktopPlayer on PlayerPageState {
               for (var turns = 0; turns < 4; turns++)
                 item(
                   turns == 0 ? l.rotationOriginal : '${turns * 90}°',
-                  enabled
-                      ? () => _update(() => _videoQuarterTurns = turns)
-                      : null,
+                  enabled ? () => _rotateVideo(turns) : null,
                   checked: _videoQuarterTurns == turns,
                 ),
             ],

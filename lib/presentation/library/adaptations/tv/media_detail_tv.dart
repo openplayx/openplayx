@@ -2,15 +2,20 @@ part of '../../media_detail_page.dart';
 
 /// Television detail page, after tvOS: the artwork fills the screen, the
 /// title, facts and a white focused play button sit at its lower left with
-/// short credits at the right, and the seasons, episode stills and cast
-/// follow below. Shares the controller, summary, resource resolution and
+/// short credits at the right, and the seasons, episode stills, collection,
+/// extras and cast follow below. Files without catalog data keep this layout
+/// and show what is known about the file. Shares the controller, summary, resource resolution and
 /// season selection with phone and desktop.
 extension _TvMediaDetail on _MediaDetailPageState {
   Widget _tvDetail() {
     final colors = ShadTheme.of(context).colorScheme;
     final fields = _fields;
+    final file = _c.usesFileDetails;
     final art =
         service.metadata.selectedArtwork(_id, type: 'backdrop') ??
+        (file
+            ? service.metadata.selectedArtwork(_id, type: 'thumbnail')
+            : null) ??
         service.metadata.selectedArtwork(_id);
     final summary = _summary;
     final target = summary.target;
@@ -18,6 +23,8 @@ extension _TvMediaDetail on _MediaDetailPageState {
     final season = _c.selectedSeason(seasons);
     final episodes = _series ? _c.episodesOf(season) : <MediaItem>[];
     final versions = summary.versions;
+    final collection = _series ? const <MediaItem>[] : _c.collection;
+    final extras = _c.extras;
     final overview = fields['overview']?.toString().trim() ?? '';
     final credits = _credits(summary);
     final versionLabel = _versionLabel2(summary);
@@ -120,40 +127,40 @@ extension _TvMediaDetail on _MediaDetailPageState {
                               child: Align(
                                 alignment: AlignmentDirectional.bottomStart,
                                 child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 580,
+                                  constraints: BoxConstraints(
+                                    maxWidth: file ? 820 : 580,
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 460,
-                                        ),
-                                        child: _heroTitle(
-                                          _c.title,
-                                          maxHeight: 120,
-                                          fontSize: 56,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      _metaLine(summary, fields, fontSize: 18),
-                                      if (overview.isNotEmpty) ...[
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          overview,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            height: 1.45,
-                                            color: colors.foreground.withValues(
-                                              alpha: .8,
-                                            ),
+                                      if (file)
+                                        ..._tvFileFacts()
+                                      else ...[
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 460,
+                                          ),
+                                          child: _heroTitle(
+                                            _c.title,
+                                            maxHeight: 120,
+                                            fontSize: 56,
                                           ),
                                         ),
+                                        const SizedBox(height: 16),
+                                        _metaLine(
+                                          summary,
+                                          fields,
+                                          fontSize: 18,
+                                        ),
+                                        if (overview.isNotEmpty) ...[
+                                          const SizedBox(height: 12),
+                                          _TvOverview(
+                                            title: _c.title,
+                                            overview: overview,
+                                          ),
+                                        ],
                                       ],
                                       const SizedBox(height: 24),
                                       Wrap(
@@ -290,7 +297,8 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                             ),
                                         ],
                                       ),
-                                      if (summary.progressLabel(l) != null) ...[
+                                      if (!file &&
+                                          summary.progressLabel(l) != null) ...[
                                         const SizedBox(height: 14),
                                         _progressLine(summary),
                                       ],
@@ -389,15 +397,46 @@ extension _TvMediaDetail on _MediaDetailPageState {
                     ],
                     if (episodes.isNotEmpty) ...[
                       SizedBox(height: seasons.isEmpty ? 48 : 24),
-                      SizedBox(
+                      _tvShelf(
                         height: 300,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          padding: edge,
-                          itemCount: episodes.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 24),
-                          itemBuilder: (_, i) => _tvEpisode(episodes[i]),
+                        edge: edge,
+                        count: episodes.length,
+                        item: (i) => _tvEpisode(episodes[i]),
+                      ),
+                    ],
+                    if (collection.length > 1) ...[
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 18)),
+                        child: Text(l.detailCollection, style: headline),
+                      ),
+                      _tvShelf(
+                        key: const ValueKey('tv-detail-collection'),
+                        height: 340,
+                        edge: edge,
+                        count: collection.length,
+                        item: (i) => _tvPoster(collection[i]),
+                      ),
+                    ],
+                    if (extras.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 18)),
+                        child: Text(l.detailExtras, style: headline),
+                      ),
+                      _tvShelf(
+                        key: const ValueKey('tv-detail-extras'),
+                        height: 260,
+                        edge: edge,
+                        count: extras.length,
+                        item: (i) => _tvEpisode(
+                          extras[i],
+                          // Without catalog data the title is the file's name.
+                          label: MediaDetailController.extraTitle(
+                            (service.metadata.fields(extras[i].id)['title'] ??
+                                    extras[i].title)
+                                .toString(),
+                          ),
                         ),
                       ),
                     ],
@@ -427,11 +466,16 @@ extension _TvMediaDetail on _MediaDetailPageState {
                         ),
                       ),
                     ],
-                    if (!_series && versions.length > 1) ...[
+                    if (file
+                        ? versions.isNotEmpty
+                        : !_series && versions.length > 1) ...[
                       const SizedBox(height: 28),
                       Padding(
                         padding: edge.add(const EdgeInsets.only(bottom: 14)),
-                        child: Text(l.detailVersions, style: headline),
+                        child: Text(
+                          file ? l.detailFiles : l.detailVersions,
+                          style: headline,
+                        ),
                       ),
                       for (final version in versions)
                         Padding(
@@ -447,13 +491,14 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                     version.name,
                                     style: const TextStyle(fontSize: 20),
                                   ),
-                                  Text(
-                                    _versionLabel(version),
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      color: colors.mutedForeground,
+                                  if (_versionLabel(version).isNotEmpty)
+                                    Text(
+                                      _versionLabel(version),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: colors.mutedForeground,
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -470,13 +515,179 @@ extension _TvMediaDetail on _MediaDetailPageState {
     );
   }
 
+  /// A row of tiles. Its viewport keeps the page's margins, so a tile the
+  /// remote scrolls to never sits against the edge of the screen, where its
+  /// raised state would be cut off; the others run on to the edge.
+  Widget _tvShelf({
+    Key? key,
+    required double height,
+    required EdgeInsets edge,
+    required int count,
+    required Widget Function(int) item,
+  }) => Padding(
+    padding: edge,
+    child: SizedBox(
+      height: height,
+      child: ListView.separated(
+        key: key,
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(width: 24),
+        itemBuilder: (_, i) => item(i),
+      ),
+    ),
+  );
+
+  /// Title block of a file without catalog data.
+  List<Widget> _tvFileFacts() {
+    final progress = _c.latestProgress(_id);
+    final secondary = TextStyle(fontSize: 18, color: _C.secondary(context));
+    return [
+      Text(l.detailVideoFile, style: secondary),
+      const SizedBox(height: 10),
+      // The list of files below has the whole name of an even longer one.
+      Text(
+        _c.title,
+        key: const ValueKey('media-file-title'),
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 36,
+          fontWeight: FontWeight.w700,
+          height: 1.25,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(l.detailNoCatalogInfo, style: secondary),
+      if (progress != null && progress.duration > Duration.zero) ...[
+        const SizedBox(height: 16),
+        SizedBox(
+          width: 420,
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l.detailPlaybackProgress, style: secondary),
+                  ),
+                  Text(
+                    '${_fileTime(progress.position)} / ${_fileTime(progress.duration)}',
+                    style: secondary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value:
+                    (progress.position.inMilliseconds /
+                            progress.duration.inMilliseconds)
+                        .clamp(0.0, 1.0),
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(2),
+                color: _C.text(context),
+                backgroundColor: _C.chip(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// A film of the same collection. The one this page shows has a ring and
+  /// is no target.
+  Widget _tvPoster(MediaItem media) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final id = media.id;
+    final fields = service.metadata.fields(id);
+    final title = (fields['title'] ?? media.title).toString();
+    final poster = service.metadata.displayArtwork(id);
+    final current = id == _id;
+    final year =
+        DateTime.tryParse('${fields['airDate'] ?? ''}')?.year ?? fields['year'];
+    return SizedBox(
+      width: 176,
+      child: Semantics(
+        selected: current,
+        child: TvAction.lift(
+          key: ValueKey('tv-collection-$id'),
+          label: title,
+          onPressed: current ? null : () => _openMedia(media),
+          builder: (focused) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedContainer(
+                duration: AppMotion.duration(context, AppMotion.feedback),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: focused
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x99000000),
+                            blurRadius: 28,
+                            offset: Offset(0, 14),
+                          ),
+                        ]
+                      : const [],
+                ),
+                foregroundDecoration: focused || current
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colors.foreground.withValues(
+                            alpha: current ? 1 : .35,
+                          ),
+                          width: current ? 3 : 1.5,
+                        ),
+                      )
+                    : null,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: AspectRatio(
+                    aspectRatio: 2 / 3,
+                    child: poster == null
+                        ? const _ArtPlaceholder()
+                        : MetadataArtwork(
+                            service: widget.artwork,
+                            artwork: poster,
+                            placeholder: const _ArtPlaceholder(),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: focused || current
+                      ? FontWeight.w700
+                      : FontWeight.w600,
+                ),
+              ),
+              if (year != null)
+                Text(
+                  '$year',
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 15, color: colors.mutedForeground),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// An episode still that lifts when focused, with its number, runtime,
-  /// title and a line of overview under it.
-  Widget _tvEpisode(MediaItem episode) {
+  /// title and a line of overview under it. Extras pass their own [label].
+  Widget _tvEpisode(MediaItem episode, {String? label}) {
     final colors = ShadTheme.of(context).colorScheme;
     final id = episode.id;
     final fields = service.metadata.fields(id);
-    final title = (fields['title'] ?? episode.title).toString();
+    final title = label ?? (fields['title'] ?? episode.title).toString();
     final still =
         service.metadata.selectedArtwork(id, type: 'thumbnail') ??
         service.metadata.displayArtwork(id);
@@ -674,4 +885,142 @@ extension _TvMediaDetail on _MediaDetailPageState {
       ),
     );
   }
+}
+
+/// Two lines of the overview. Only when that is not all of it, the remote can
+/// stop here and OK opens the rest.
+class _TvOverview extends StatelessWidget {
+  const _TvOverview({required this.title, required this.overview});
+  final String title, overview;
+
+  static const _inset = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(
+      TextStyle(
+        fontSize: 18,
+        height: 1.45,
+        color: ShadTheme.of(context).colorScheme.foreground
+            .withValues(alpha: .8),
+      ),
+    );
+    final text = Text(
+      overview,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: overview, style: style),
+          maxLines: 2,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final truncated = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!truncated) return text;
+        // The text stays in line with the title above it.
+        return Transform.translate(
+          offset: Offset(
+            Directionality.of(context) == TextDirection.rtl ? _inset : -_inset,
+            0,
+          ),
+          child: TvAction(
+            key: const ValueKey('tv-detail-overview'),
+            quiet: true,
+            focusScale: 1,
+            padding: const EdgeInsets.symmetric(
+              horizontal: _inset,
+              vertical: 6,
+            ),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) =>
+                  _TvOverviewDialog(title: title, overview: overview),
+            ),
+            child: text,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The whole overview: up and down scroll it, OK and Back close it.
+class _TvOverviewDialog extends StatefulWidget {
+  const _TvOverviewDialog({required this.title, required this.overview});
+  final String title, overview;
+
+  @override
+  State<_TvOverviewDialog> createState() => _TvOverviewDialogState();
+}
+
+class _TvOverviewDialogState extends State<_TvOverviewDialog> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
+    if (!down && event.logicalKey != LogicalKeyboardKey.arrowUp) {
+      return KeyEventResult.ignored;
+    }
+    if (event is! KeyUpEvent && _scroll.hasClients) {
+      final position = _scroll.position;
+      final target = (position.pixels + (down ? 120 : -120)).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      final duration = AppMotion.duration(context, AppMotion.feedback);
+      if (duration == Duration.zero) {
+        position.jumpTo(target);
+      } else {
+        unawaited(
+          position.animateTo(target, duration: duration, curve: Curves.easeOut),
+        );
+      }
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: _key,
+    child: AlertDialog(
+      key: const ValueKey('tv-overview-dialog'),
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 760,
+        child: Scrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsetsDirectional.only(end: 20),
+            child: Text(
+              widget.overview,
+              style: const TextStyle(fontSize: 22, height: 1.5),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TvAction(
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(MaterialLocalizations.of(context).closeButtonTooltip),
+        ),
+      ],
+    ),
+  );
 }

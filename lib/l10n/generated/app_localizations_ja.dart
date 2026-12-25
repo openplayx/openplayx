@@ -4636,6 +4636,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cloudCallbackInvalid => '認証コールバックは確認できませんでした。';
 
   @override
+  String get cloudBrowserDone =>
+      'サインインの結果を受け取りました。このページを閉じて OpenPlayX に戻ってください。';
+
+  @override
+  String get cloudSignInTimedOut => 'サインインがタイムアウトしました。もう一度お試しください。';
+
+  @override
+  String get cloudPortInUse =>
+      'サインインに必要なポートが他のプログラムで使用されています。そのプログラムを終了して、もう一度お試しください。';
+
+  @override
   String get cloudRoot => '選択した root フォルダー';
 
   @override
@@ -4727,6 +4738,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceUnsupported => 'このプラットフォームまたはデバイスでは音声録音はサポートされていません。';
+
+  @override
+  String get voiceRecorderMissing =>
+      '音声入力には parecord コマンドが必要です。pulseaudio-utils パッケージをインストールして、もう一度お試しください。';
 
   @override
   String get voicePermission => 'マイクの許可が拒否されました システム設定でマイクのアクセスを許可し、再度お試しください。';
@@ -5288,6 +5303,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get alignReferenceSaved => '保存されたスピーチ認識サブタイトルを使用する';
+
+  @override
+  String get alignTvNoReference =>
+      '参照できる字幕がまだありません。先にオンライン字幕から一致する SRT を取得するか、手動オフセットを使用してください。';
 
   @override
   String get alignNoSource =>

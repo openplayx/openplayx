@@ -4841,6 +4841,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cloudCallbackInvalid => 'لم يتمكن من التحقق من إرسال الإرشادات.';
 
   @override
+  String get cloudBrowserDone =>
+      'تم استلام تسجيل الدخول. يمكنك إغلاق هذه الصفحة والعودة إلى OpenPlayX.';
+
+  @override
+  String get cloudSignInTimedOut =>
+      'انتهت مهلة تسجيل الدخول. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get cloudPortInUse =>
+      'المنفذ المطلوب لتسجيل الدخول يستخدمه برنامج آخر. أغلقه وحاول مرة أخرى.';
+
+  @override
   String get cloudRoot => 'اختيار ملف root';
 
   @override
@@ -4935,6 +4947,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceUnsupported => 'لا يتم دعم تسجيل الصوت على هذه منصة أو جهاز.';
+
+  @override
+  String get voiceRecorderMissing =>
+      'يتطلب الإدخال الصوتي الأمر parecord. ثبّت الحزمة pulseaudio-utils وحاول مرة أخرى.';
 
   @override
   String get voicePermission =>
@@ -5530,6 +5546,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alignReferenceSaved => 'استخدامه بوصفه نصاً إعلامياً';
+
+  @override
+  String get alignTvNoReference =>
+      'لا توجد ترجمة مرجعية بعد. نزّل أولاً ملف SRT مطابقًا من الترجمات عبر الإنترنت، أو استخدم الإزاحة اليدوية.';
 
   @override
   String get alignNoSource =>

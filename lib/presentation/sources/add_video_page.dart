@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
@@ -24,9 +25,17 @@ import 'widgets/source_kind_icon.dart';
 ///
 /// Without a [library] (no media library yet) it only adds connections.
 class AddVideoPage extends StatefulWidget {
-  const AddVideoPage({super.key, required this.sources, this.library});
+  const AddVideoPage({
+    super.key,
+    required this.sources,
+    this.library,
+    this.canSignIn = CloudOAuth.available,
+  });
   final SourceManager sources;
   final LibraryService? library;
+
+  /// Whether this device can sign in to a cloud drive of this kind.
+  final bool Function(SourceKind kind) canSignIn;
 
   @override
   State<AddVideoPage> createState() => _AddVideoPageState();
@@ -329,9 +338,14 @@ class _AddVideoPageState extends State<AddVideoPage> {
                           key: ValueKey('add-video-${kind.name}'),
                           snapshotPage: 'add-source-${kind.name}',
                           title: kind.label,
+                          description: widget.canSignIn(kind)
+                              ? null
+                              : l.cloudNotConfigured,
                           leading: SourceKindIcon(kind),
-                          chevron: true,
-                          onTap: _busy ? null : () => _selectKind(kind),
+                          chevron: widget.canSignIn(kind),
+                          onTap: _busy || !widget.canSignIn(kind)
+                              ? null
+                              : () => _selectKind(kind),
                         ),
                     ],
                   ),

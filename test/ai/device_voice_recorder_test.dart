@@ -11,6 +11,10 @@ import '../support/temp_paths.dart';
 class _Recorder extends DeviceVoiceRecorder {
   @override
   bool get supported => true;
+
+  // The tests also run on Linux, which records in another way.
+  @override
+  bool get usesParecord => false;
 }
 
 void main() {

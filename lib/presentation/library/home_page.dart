@@ -311,19 +311,76 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       ),
   ];
 
-  bool get _windows => switch (Theme.of(context).platform) {
-    TargetPlatform.windows ||
-    TargetPlatform.macOS ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
+  /// A desktop; televisions may run on one of its systems.
+  bool get _windows =>
+      !_television &&
+      switch (Theme.of(context).platform) {
+        TargetPlatform.windows ||
+        TargetPlatform.macOS ||
+        TargetPlatform.linux => true,
+        _ => false,
+      };
+
+  /// The failure of the last sync of a shared library, if it needs a warning.
+  String? get _shownSyncError {
+    final space = widget.service.space;
+    final error = space.usesSpaceSession ? space.error : null;
+    return error == 'content_confirmation_required' ? null : error;
+  }
+
+  Widget _syncWarning(AppLocalizations l, String error) {
+    final space = widget.service.space;
+    void retry() {
+      if (!space.busy) unawaited(space.refresh());
+    }
+
+    // On TV the button stays enabled during a sync, so it keeps the focus.
+    Widget button(Key key, String label, VoidCallback? onPressed) => _television
+        ? TvAction(
+            key: key,
+            primary: true,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            onPressed: onPressed,
+            child: Text(label, style: const TextStyle(fontSize: 18)),
+          )
+        : ShadButton.ghost(key: key, onPressed: onPressed, child: Text(label));
+    return Padding(
+      padding: _windows
+          ? _padding
+          : _padding.add(const EdgeInsets.only(top: 8, bottom: 20)),
+      child: AppAlert(
+        key: const ValueKey('home-sync-warning'),
+        kind: FeedbackKind.warning,
+        title: syncFailureText(l, error),
+        action: Wrap(
+          spacing: _television ? 16 : 8,
+          children: [
+            button(
+              const ValueKey('home-retry-sync'),
+              l.retry,
+              space.busy && !_television ? null : retry,
+            ),
+            if (widget.onBackToWelcome case final recover?)
+              button(
+                const ValueKey('home-sync-recover'),
+                l.welcomeBack,
+                recover,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildHome(BuildContext context) {
+    // Continuing with local media hides that failure until a sync succeeds.
+    if (widget.service.space.error == null && !widget.service.space.busy) {
+      _dismissedSyncError = null;
+    }
     final content = _buildHomeContent(context);
     if (!_windows) return content;
     final l = AppLocalizations.of(context);
     final space = widget.service.space;
-    final error = space.usesSpaceSession ? space.error : null;
     final syncing = space.usesSpaceSession && space.busy;
     return AppBackground(
       child: SafeArea(
@@ -332,32 +389,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (syncing) const LinearProgressIndicator(),
-            if (error != null && error != 'content_confirmation_required')
-              Padding(
-                padding: _padding,
-                child: AppAlert(
-                  key: const ValueKey('home-sync-warning'),
-                  kind: FeedbackKind.warning,
-                  title: syncFailureText(l, error),
-                  action: Wrap(
-                    spacing: 8,
-                    children: [
-                      ShadButton.ghost(
-                        key: const ValueKey('home-retry-sync'),
-                        onPressed: syncing
-                            ? null
-                            : () => unawaited(space.refresh()),
-                        child: Text(l.retry),
-                      ),
-                      if (widget.onBackToWelcome case final recover?)
-                        ShadButton.ghost(
-                          onPressed: recover,
-                          child: Text(l.welcomeBack),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+            if (_shownSyncError case final shown?) _syncWarning(l, shown),
             Expanded(child: content),
           ],
         ),
@@ -465,6 +497,11 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           },
           SizedBox(height: _television ? 8 : 4),
         ],
+        // Desktops keep it above the page. An empty home shows it in full.
+        if (!_windows && !empty)
+          if (_shownSyncError case final error?
+              when error != _dismissedSyncError)
+            _syncWarning(l, error),
         ...statuses,
         ...shelves,
       ],

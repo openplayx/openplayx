@@ -4556,6 +4556,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudCallbackInvalid => '无法验证授权回调。';
 
   @override
+  String get cloudBrowserDone => '已收到登录结果，可以关闭此页面并返回 OpenPlayX。';
+
+  @override
+  String get cloudSignInTimedOut => '登录超时，请重试。';
+
+  @override
+  String get cloudPortInUse => '登录所需的端口被其他程序占用，请关闭该程序后重试。';
+
+  @override
   String get cloudRoot => '已选根目录';
 
   @override
@@ -4644,6 +4653,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceUnsupported => '当前平台或设备不支持语音录入。';
+
+  @override
+  String get voiceRecorderMissing =>
+      '语音输入需要 parecord 命令，请安装 pulseaudio-utils 软件包后重试。';
 
   @override
   String get voicePermission => '麦克风权限被拒绝，请在系统设置中允许访问麦克风后重试。';
@@ -5184,6 +5197,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get alignReferenceSaved => '使用已保存的语音识别字幕';
+
+  @override
+  String get alignTvNoReference => '还没有可用的参考字幕。请先在“在线字幕”中下载一份匹配的 SRT，或使用手动偏移。';
 
   @override
   String get alignNoSource => '请选择外挂或已保存的 SRT 字幕。此处暂不支持内嵌和图片字幕。';
@@ -12534,6 +12550,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get cloudCallbackInvalid => '无法验证授权回调。';
 
   @override
+  String get cloudBrowserDone => '已收到登录结果，可以关闭此页面并返回 OpenPlayX。';
+
+  @override
+  String get cloudSignInTimedOut => '登录超时，请重试。';
+
+  @override
+  String get cloudPortInUse => '登录所需的端口被其他程序占用，请关闭该程序后重试。';
+
+  @override
   String get cloudRoot => '已选根目录';
 
   @override
@@ -12622,6 +12647,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get voiceUnsupported => '当前平台或设备不支持语音录入。';
+
+  @override
+  String get voiceRecorderMissing =>
+      '语音输入需要 parecord 命令，请安装 pulseaudio-utils 软件包后重试。';
 
   @override
   String get voicePermission => '麦克风权限被拒绝，请在系统设置中允许访问麦克风后重试。';
@@ -13162,6 +13191,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get alignReferenceSaved => '使用已保存的语音识别字幕';
+
+  @override
+  String get alignTvNoReference => '还没有可用的参考字幕。请先在“在线字幕”中下载一份匹配的 SRT，或使用手动偏移。';
 
   @override
   String get alignNoSource => '请选择外挂或已保存的 SRT 字幕。此处暂不支持内嵌和图片字幕。';
@@ -20513,6 +20545,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get cloudCallbackInvalid => '無法驗證授權回呼。';
 
   @override
+  String get cloudBrowserDone => '已收到登入結果，可以關閉此頁面並返回 OpenPlayX。';
+
+  @override
+  String get cloudSignInTimedOut => '登入逾時，請重試。';
+
+  @override
+  String get cloudPortInUse => '登入所需的連接埠被其他程式占用，請關閉該程式後重試。';
+
+  @override
   String get cloudRoot => '已選根目錄';
 
   @override
@@ -20601,6 +20642,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get voiceUnsupported => '目前平台或裝置不支援語音輸入。';
+
+  @override
+  String get voiceRecorderMissing =>
+      '語音輸入需要 parecord 指令，請安裝 pulseaudio-utils 套件後重試。';
 
   @override
   String get voicePermission => '麥克風權限遭拒，請在系統設定中允許存取麥克風後重試。';
@@ -21141,6 +21186,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get alignReferenceSaved => '使用已儲存的語音辨識字幕';
+
+  @override
+  String get alignTvNoReference => '還沒有可用的參考字幕。請先在「線上字幕」中下載一份相符的 SRT，或使用手動偏移。';
 
   @override
   String get alignNoSource => '請選擇外掛或已儲存的 SRT 字幕。此處暫不支援內嵌和圖片字幕。';

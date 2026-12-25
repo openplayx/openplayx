@@ -8725,6 +8725,24 @@ abstract class AppLocalizations {
   /// **'The authorization callback could not be verified.'**
   String get cloudCallbackInvalid;
 
+  /// No description provided for @cloudBrowserDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in received. You can close this page and return to OpenPlayX.'**
+  String get cloudBrowserDone;
+
+  /// No description provided for @cloudSignInTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in timed out. Please try again.'**
+  String get cloudSignInTimedOut;
+
+  /// No description provided for @cloudPortInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'The port needed for sign-in is used by another program. Close it and try again.'**
+  String get cloudPortInUse;
+
   /// No description provided for @cloudRoot.
   ///
   /// In en, this message translates to:
@@ -8898,6 +8916,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice recording is not supported on this platform or device.'**
   String get voiceUnsupported;
+
+  /// No description provided for @voiceRecorderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input needs the parecord command. Install the pulseaudio-utils package and try again.'**
+  String get voiceRecorderMissing;
 
   /// No description provided for @voicePermission.
   ///
@@ -9942,6 +9966,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use saved speech-recognition subtitle'**
   String get alignReferenceSaved;
+
+  /// No description provided for @alignTvNoReference.
+  ///
+  /// In en, this message translates to:
+  /// **'No reference subtitle yet. Get a matching SRT from Online subtitles first, or use Manual offset.'**
+  String get alignTvNoReference;
 
   /// No description provided for @alignNoSource.
   ///

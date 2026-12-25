@@ -4953,6 +4953,17 @@ class AppLocalizationsRu extends AppLocalizations {
       'Обратный вызов авторизации не удалось проверить.';
 
   @override
+  String get cloudBrowserDone =>
+      'Данные входа получены. Закройте эту страницу и вернитесь в OpenPlayX.';
+
+  @override
+  String get cloudSignInTimedOut => 'Время входа истекло. Повторите попытку.';
+
+  @override
+  String get cloudPortInUse =>
+      'Порт, необходимый для входа, занят другой программой. Закройте её и повторите попытку.';
+
+  @override
   String get cloudRoot => 'Выбранная корневая папка';
 
   @override
@@ -5051,6 +5062,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get voiceUnsupported =>
       'Запись голоса не поддерживается на этой платформе или устройстве.';
+
+  @override
+  String get voiceRecorderMissing =>
+      'Для голосового ввода нужна команда parecord. Установите пакет pulseaudio-utils и повторите попытку.';
 
   @override
   String get voicePermission =>
@@ -5658,6 +5673,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get alignReferenceSaved =>
       'Использовать сохраненные субтитры для распознавания речи';
+
+  @override
+  String get alignTvNoReference =>
+      'Пока нет эталонных субтитров. Сначала загрузите подходящий SRT из онлайн-субтитров или используйте ручное смещение.';
 
   @override
   String get alignNoSource =>

@@ -51,7 +51,7 @@ extension _TvPlayer on PlayerPageState {
       _unlock();
       _tvFocusPlay();
     } else if (_panel != PlayerPanel.none) {
-      _tvPanelFromMore ? _openPanel(PlayerPanel.more) : _closePanel();
+      _tvPanelPath.isEmpty ? _closePanel() : _openPanel(_tvPanelPath.last);
     } else if (_controlsVisible && _name != null) {
       _hideTimer?.cancel();
       _tvNavigating = false;
@@ -75,7 +75,7 @@ extension _TvPlayer on PlayerPageState {
   /// them. The player itself keeps it while neither can be used.
   void _tvFocusPlay({FocusNode? first}) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !widget.active) return;
+        if (!mounted || !widget.active || _covered) return;
         switch (_tvMode()) {
           case TvInputMode.modal:
             _tvFocusError();
@@ -90,6 +90,22 @@ extension _TvPlayer on PlayerPageState {
             break;
         }
       });
+
+  /// Another page, such as the assistant, came over the player or went away.
+  /// The controls stay below it, so that Back returns to the button that
+  /// opened it.
+  void _tvCoverChanged() {
+    if (_controlsVisible) _scheduleHide();
+    if (_covered) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The page gave the focus back, unless what had it went away meanwhile.
+      if (!mounted || !widget.active || _covered || _playerFocus.hasFocus) {
+        return;
+      }
+      _playerFocus.requestFocus();
+      _tvFocusPlay();
+    });
+  }
 
   void _tvFocusError() =>
       _tvErrorScope.traversalDescendants.firstOrNull?.requestFocus();
@@ -459,8 +475,15 @@ extension _TvPlayer on PlayerPageState {
   }
 
   void _tvPanelOpening(PlayerPanel panel) {
-    _tvPanelLeft = _tvPanelFromMore ? _panel : null;
-    _tvPanelFromMore = _panel == PlayerPanel.more && panel != PlayerPanel.more;
+    if (_panel == PlayerPanel.none) _tvPanelPath.clear();
+    final back = _tvPanelPath.indexOf(panel);
+    _tvPanelLeft = back < 0 ? null : _panel;
+    if (back >= 0) {
+      _tvPanelPath.length = back;
+    } else if (_panel == PlayerPanel.more || _panel == PlayerPanel.subtitles) {
+      _tvPanelPath.add(_panel);
+    }
+    _tvOnlineSubtitles = null;
     _tvPanelTouched = false;
     _tvPanelPlaced = null;
   }
@@ -496,24 +519,41 @@ extension _TvPlayer on PlayerPageState {
     unawaited(Scrollable.ensureVisible(target.context!, alignment: .5));
   }
 
+  /// The content of a subtitle tool changed by itself. After a [fresh] search
+  /// the focus goes to what it finds, unless the viewer moves it before.
+  void _tvToolChanged({bool fresh = false}) {
+    if (fresh) {
+      _tvPanelTouched = false;
+      _tvPanelPlaced = null;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tvSettlePanel());
+  }
+
   /// The row that opened the panel Back came from, else the option marked as
-  /// current, else the first one, else Close.
+  /// current (the first match of a subtitle search), else the first one, else
+  /// Close.
   FocusNode? _tvPanelTarget() {
-    final left = _tvPanelLeft;
+    final left = switch (_tvPanelLeft) {
+      null => null,
+      PlayerPanel.onlineSubtitles => _onlineSubtitlesKey,
+      PlayerPanel.alignment => _alignmentKey,
+      final panel => Key('playback-menu-${panel.name}'),
+    };
+    final search = _panel == PlayerPanel.onlineSubtitles;
     FocusNode? current, first, close;
     for (final node in _tvPanelScope.traversalDescendants) {
       final action = node.context?.findAncestorWidgetOfExactType<TvAction>();
-      if (left != null &&
-          node.context?.findAncestorWidgetOfExactType<PlayerMenuRow>()?.key ==
-              Key('playback-menu-${left.name}')) {
-        return node;
-      }
+      final row = node.context?.findAncestorWidgetOfExactType<PlayerMenuRow>();
+      if (left != null && row?.key == left) return node;
       if (action?.key == _tvPanelClose) {
         close = node;
         continue;
       }
       first ??= node;
-      if (action != null &&
+      if (search) {
+        // Its rows are the matches; the languages are no choice to start on.
+        if (row != null) current ??= node;
+      } else if (action != null &&
           (action.autofocus ||
               // Rows of the settings menu are no choices.
               _panel != PlayerPanel.more && action.selected)) {
@@ -615,6 +655,7 @@ extension _TvPlayer on PlayerPageState {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _tvControl(
                           'back',
@@ -622,6 +663,20 @@ extension _TvPlayer on PlayerPageState {
                           AppIcons.back,
                           () => unawaited(_exitPlayback()),
                         ),
+                        const Spacer(),
+                        // Clear of the messages in the middle; the picture of
+                        // a seek preview is wider.
+                        if (_seek.current == null && !_hasPlaybackError)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: Wrap(
+                              key: const ValueKey('tv-player-status'),
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _statusChips(),
+                            ),
+                          ),
                       ],
                     ),
                     const Spacer(),
@@ -633,9 +688,15 @@ extension _TvPlayer on PlayerPageState {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Expanded(child: _playbackHeading(fontSize: 34)),
+                        // Every button fits in one line of the 1280 wide
+                        // design, episodes and assistant included.
+                        Expanded(
+                          flex: widget.onAssistantPressed == null ? 1 : 5,
+                          child: _playbackHeading(fontSize: 34),
+                        ),
                         const SizedBox(width: 24),
                         Expanded(
+                          flex: widget.onAssistantPressed == null ? 1 : 6,
                           child: Wrap(
                             alignment: WrapAlignment.end,
                             spacing: 8,
@@ -733,6 +794,13 @@ extension _TvPlayer on PlayerPageState {
                                       )
                                     : null,
                               ),
+                              if (widget.onAssistantPressed != null)
+                                _tvControl(
+                                  'assistant',
+                                  l.aiAssistant,
+                                  AppIcons.assistant,
+                                  widget.onAssistantPressed,
+                                ),
                               _tvControl(
                                 'more',
                                 l.plSettingsAndEffects,
@@ -819,10 +887,51 @@ extension _TvPlayer on PlayerPageState {
     ),
   );
 
+  /// Steps between the fixed speeds. The buttons stay enabled at the ends of
+  /// the range, where a disabled one would drop the focus.
+  Widget _tvFineSpeed() => Padding(
+    key: const ValueKey('tv-speed-fine'),
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(l.plSpeedFine, style: const TextStyle(fontSize: 20)),
+        ),
+        PlayerIconButton(
+          key: const ValueKey('tv-speed-slower'),
+          tooltip: l.plSlower,
+          icon: AppIcons.minus,
+          onPressed: () => unawaited(_setSpeed(_speed - fineSpeedStep)),
+        ),
+        SizedBox(
+          width: 88,
+          child: Text(
+            formatSpeed(_speed),
+            key: const ValueKey('tv-speed-value'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontFeatures: PlayerStyle.tabular,
+            ),
+          ),
+        ),
+        PlayerIconButton(
+          key: const ValueKey('tv-speed-faster'),
+          tooltip: l.plFaster,
+          icon: AppIcons.plus,
+          onPressed: () => unawaited(_setSpeed(_speed + fineSpeedStep)),
+        ),
+      ],
+    ),
+  );
+
   Widget _tvPanel() {
     WidgetsBinding.instance.addPostFrameCallback((_) => _tvSettlePanel());
     final audio = _panel == PlayerPanel.audio;
     final subtitles = _panel == PlayerPanel.subtitles;
+    final tool =
+        _panel == PlayerPanel.onlineSubtitles ||
+        _panel == PlayerPanel.alignment;
     // Autofocus marks what [_tvPanelTarget] looks for.
     Widget option(
       String id,
@@ -859,7 +968,10 @@ extension _TvPlayer on PlayerPageState {
           150,
         ),
         child: SizedBox(
-          width: math.min(400, MediaQuery.sizeOf(context).width - 72),
+          width: math.min(
+            tool ? 620 : 400,
+            MediaQuery.sizeOf(context).width - 72,
+          ),
           child: PlayerGlass(
             radius: BorderRadius.circular(20),
             padding: EdgeInsets.zero,
@@ -949,13 +1061,19 @@ extension _TvPlayer on PlayerPageState {
                           ] else if (subtitles) ...[
                             if (_subtitleState.options.isEmpty)
                               Text(l.noSubtitleTracks),
-                            for (final track in _subtitleState.options)
-                              option(
-                                'subtitle-${track.key}',
-                                _subtitleName(track),
-                                _subtitleState.isSelected(track),
-                                () => unawaited(_chooseSubtitle(track)),
-                              ),
+                            for (final (label, tracks) in _subtitleGroups)
+                              if (tracks.isNotEmpty) ...[
+                                if (_subtitlesGrouped)
+                                  PlayerSectionLabel(label),
+                                for (final track in tracks)
+                                  option(
+                                    'subtitle-${track.key}',
+                                    _subtitleName(track),
+                                    _subtitleState.isSelected(track),
+                                    () => unawaited(_chooseSubtitle(track)),
+                                  ),
+                              ],
+                            ..._subtitleToolRows(),
                             if (_backend.supportsSubtitleScale)
                               _subtitleSizeContent(),
                           ] else if (_panel == PlayerPanel.speed) ...[
@@ -967,6 +1085,7 @@ extension _TvPlayer on PlayerPageState {
                                   style: const TextStyle(fontSize: 20),
                                 ),
                               ),
+                            if (_tools.speedWorks) _tvFineSpeed(),
                             for (final speed in speedPresets)
                               option(
                                 'speed-$speed',
@@ -975,7 +1094,11 @@ extension _TvPlayer on PlayerPageState {
                                 () => unawaited(_setSpeed(speed)),
                                 autofocus: speed == nearestSpeed,
                               ),
-                          ] else
+                          ] else if (_panel == PlayerPanel.onlineSubtitles)
+                            _tvOnlineSubtitles ??= _onlineSubtitlePanel()
+                          else if (_panel == PlayerPanel.alignment)
+                            _alignmentPanel()
+                          else
                             _sharedPanelContent(),
                         ],
                       ),

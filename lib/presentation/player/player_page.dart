@@ -231,7 +231,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Android: Home / recents while a video plays enters PiP on its own.
   void _syncAutoEnter() {
     if (!mounted || !_pip.supportsAutoEnter) return;
-    final size = _backend.value.videoSize;
     unawaited(
       _pip.setAutoEnter(
         enabled:
@@ -239,11 +238,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             _canPictureInPicture &&
             widget.active &&
             _backend.value.status == PlaybackStatus.playing,
-        aspectRatio: size != null && size.height > 0
-            ? size.width / size.height
-            : 16 / 9,
+        aspectRatio: _pipAspectRatio,
       ),
     );
+  }
+
+  /// Shape of the picture in the small window. Android shows the page itself
+  /// there, so a picture turned on its side needs an upright window; iOS shows
+  /// the unturned output of the player.
+  double get _pipAspectRatio {
+    final size = _backend.value.videoSize;
+    if (size == null || size.isEmpty) return 16 / 9;
+    return _mobileDisplay &&
+            !_pip.requiresVideoHandle &&
+            _videoQuarterTurns.isOdd
+        ? size.height / size.width
+        : size.width / size.height;
   }
 
   bool _pipWasActive = false;
@@ -289,10 +299,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       } else {
         _cancelSeek();
         _closePanel();
-        final size = _backend.value.videoSize;
-        final ratio = size != null && size.height > 0
-            ? size.width / size.height
-            : 16 / 9;
+        final ratio = _pipAspectRatio;
         final handle = _mobileDisplay && _pip.requiresVideoHandle
             ? await _backend.pictureInPictureHandle()
             : null;
@@ -523,6 +530,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @visibleForTesting
   Set<ChromeLayer> get desktopLayers => _desktopLayers;
   int _openPanels = 0;
+
+  /// Whether another page, such as the assistant, lies over the player.
+  bool _covered = false;
   bool _locked = false;
   double _brightness = 1;
   PlaybackToolsState get _toolsState => _tools.state;
@@ -564,6 +574,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       'audio',
       'subtitles',
       'speed',
+      'assistant',
       'more',
       'retry',
     ])
@@ -578,10 +589,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
   FocusNode? _tvPanelReturn;
 
-  /// The open panel came from the settings menu, and Back returns there, to
-  /// the row of [_tvPanelLeft].
-  bool _tvPanelFromMore = false;
+  /// The panels the open one was reached through. Back returns to the last of
+  /// them, to the row of [_tvPanelLeft].
+  final _tvPanelPath = <PlayerPanel>[];
   PlayerPanel? _tvPanelLeft;
+
+  /// The open online subtitle search. It owns its transport, so it is built
+  /// once and not again with every playback update.
+  Widget? _tvOnlineSubtitles;
 
   /// A key was pressed in the open panel: its focus is the viewer's now.
   bool _tvPanelTouched = false;
@@ -658,8 +673,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool get _desktop => _interaction == AppInteraction.desktop;
 
   bool get _mobileDisplay => _interaction == AppInteraction.mobile;
-  String get _displayLabel =>
-      _mobileDisplay ? l.screenOrientation : l.videoRotation;
 
   void _togglePlayback() {
     if (!_enabled) return;
@@ -706,6 +719,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   int _videoQuarterTurns = 0;
   bool _changingDisplay = false;
+
+  /// Turns the picture alone; [_toggleOrientation] turns the whole screen.
+  void _rotateVideo(int quarterTurns) {
+    setState(() => _videoQuarterTurns = quarterTurns);
+    _syncAutoEnter();
+  }
 
   bool get _enabled => _player.canControlMedia && !_locked;
 
@@ -1455,7 +1474,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Another route covers the player.
-    if (ModalRoute.isCurrentOf(context) == false) _cancelSeek();
+    final covered = ModalRoute.isCurrentOf(context) == false;
+    if (covered) _cancelSeek();
+    if (covered != _covered) {
+      _covered = covered;
+      if (_television) _tvCoverChanged();
+    }
     _syncPrefs();
     _syncOsdHold();
     final screenReader = MediaQuery.accessibleNavigationOf(context);
@@ -1971,6 +1995,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _hoveringControls ||
       _mobileDisplay && _desktopChrome.focused.isNotEmpty ||
       _openPanels > 0 ||
+      _television && _covered ||
       _panel != PlayerPanel.none ||
       _menuOpen ||
       _error != null ||
@@ -2535,9 +2560,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   double get _portraitMargin =>
       math.max(_insets.top + 56, _insets.bottom + 120);
 
-  /// Use the same centered rectangle for the video and playback controls.
-  Rect _portraitVideoRect(Size screen) =>
-      portraitVideoRect(screen, _portraitMargin, _backend.value.videoSize);
+  /// Use the same centered rectangle for the video and playback controls. It
+  /// has the shape of the picture as it is shown, turned or not.
+  Rect _portraitVideoRect(Size screen) {
+    final video = _backend.value.videoSize;
+    return portraitVideoRect(
+      screen,
+      _portraitMargin,
+      _videoQuarterTurns.isOdd ? video?.flipped ?? const Size(9, 16) : video,
+    );
+  }
 
   PlayerBackend? get _activeVideoBackend => switch (_backend) {
     RoutedPlayerBackend routed => routed.inner,

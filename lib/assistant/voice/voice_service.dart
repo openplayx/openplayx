@@ -2,12 +2,14 @@ import 'package:flutter/services.dart';
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:openai_dart/openai_dart.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../../core/app_platform.dart';
 import 'voice_settings.dart';
 
 const maxVoiceRecordingDuration = Duration(seconds: 60);
@@ -15,6 +17,29 @@ const maxVoiceRecordingDuration = Duration(seconds: 60);
 class VoiceFailure implements Exception {
   const VoiceFailure(this.code);
   final String code;
+}
+
+/// A WAV file of 16 kHz mono 16-bit samples.
+Uint8List pcmToWav(Uint8List pcm) {
+  final audio = Uint8List(44 + pcm.length);
+  final header = ByteData.sublistView(audio);
+  void tag(int offset, String value) =>
+      audio.setRange(offset, offset + value.length, value.codeUnits);
+  tag(0, 'RIFF');
+  header.setUint32(4, audio.length - 8, Endian.little);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little); // PCM
+  header.setUint16(22, 1, Endian.little); // mono
+  header.setUint32(24, 16000, Endian.little);
+  header.setUint32(28, 32000, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  header.setUint32(40, pcm.length, Endian.little);
+  audio.setRange(44, audio.length, pcm);
+  return audio;
 }
 
 abstract interface class VoiceRecorder {
@@ -45,7 +70,71 @@ class DeviceVoiceRecorder implements VoiceRecorder {
       (Platform.isAndroid ||
           Platform.isIOS ||
           Platform.isMacOS ||
-          Platform.isWindows);
+          Platform.isWindows ||
+          usesParecord);
+
+  /// The Linux recorder runs `parecord` of PulseAudio, which PipeWire serves
+  /// as well. Recording to a file would also need `ffmpeg`, whose absence it
+  /// does not report, so the samples are streamed and wrapped here.
+  @visibleForTesting
+  bool get usesParecord => Platform.isLinux && !AppPlatform.isSmartTv;
+
+  @visibleForTesting
+  Future<bool> hasParecord() async {
+    try {
+      final result = await Process.run('parecord', ['--version']);
+      return result.exitCode == 0;
+    } on ProcessException {
+      return false;
+    }
+  }
+
+  /// Longest wait for the first samples; without a sound server or an input
+  /// `parecord` only exits, which the recorder does not report either.
+  @visibleForTesting
+  Duration get firstSamples => const Duration(seconds: 3);
+
+  BytesBuilder? _pcm;
+  StreamSubscription<Uint8List>? _samples;
+
+  Future<void> _startParecord() async {
+    if (!await hasParecord()) throw const VoiceFailure('recorderMissing');
+    final recorder = _recorder ??= AudioRecorder();
+    final pcm = _pcm = BytesBuilder();
+    final first = Completer<void>();
+    final limit = maxVoiceRecordingDuration.inSeconds * 32000;
+    final stream = await recorder.startStream(
+      const RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        numChannels: 1,
+      ),
+    );
+    _samples = stream.listen((data) {
+      if (!first.isCompleted) first.complete();
+      final room = limit - pcm.length;
+      if (room > 0) {
+        pcm.add(data.length > room ? data.sublist(0, room) : data);
+      }
+    });
+    await first.future.timeout(
+      firstSamples,
+      onTimeout: () => throw const VoiceFailure('recording'),
+    );
+    await _followLevels(recorder);
+  }
+
+  Future<Uint8List> _stopParecord() async {
+    await _recorder?.stop();
+    await _samples?.cancel();
+    _samples = null;
+    final pcm = _pcm!.takeBytes();
+    _pcm = null;
+    // A sample has two bytes; the end may cut one in half.
+    final size = pcm.length - pcm.length % 2;
+    if (size == 0) throw const VoiceFailure('empty');
+    return pcmToWav(Uint8List.sublistView(pcm, 0, size));
+  }
 
   @override
   Future<void> start() async {
@@ -55,6 +144,7 @@ class DeviceVoiceRecorder implements VoiceRecorder {
           .invokeMethod<bool>('connectMicrophone');
       if (connected != true) throw const VoiceFailure('permission');
     }
+    if (usesParecord) return _startParecord();
     final recorder = _recorder ??= AudioRecorder();
     if (!await recorder.hasPermission()) throw const VoiceFailure('permission');
     if (!await recorder.isEncoderSupported(AudioEncoder.wav)) {
@@ -69,6 +159,10 @@ class DeviceVoiceRecorder implements VoiceRecorder {
       ),
       path: '${_directory!.path}/voice.wav',
     );
+    await _followLevels(recorder);
+  }
+
+  Future<void> _followLevels(AudioRecorder recorder) async {
     await _amplitude?.cancel();
     _amplitude = recorder
         .onAmplitudeChanged(const Duration(milliseconds: 80))
@@ -81,6 +175,7 @@ class DeviceVoiceRecorder implements VoiceRecorder {
     _directory = null;
     await _amplitude?.cancel();
     _amplitude = null;
+    if (_pcm != null) return _stopParecord();
     try {
       final path = await _recorder!.stop();
       if (path == null) throw const VoiceFailure('empty');
@@ -147,6 +242,9 @@ class DeviceVoiceRecorder implements VoiceRecorder {
     try {
       await _recorder?.cancel();
     } finally {
+      await _samples?.cancel();
+      _samples = null;
+      _pcm = null;
       await _clean(directory);
     }
   }
@@ -178,23 +276,7 @@ class OpenAiVoiceTranscriber implements VoiceTranscriber {
     if (!config.usePlatform && key.trim().isEmpty) {
       throw const VoiceFailure('missingKey');
     }
-    final audio = Uint8List(44 + 32000);
-    final header = ByteData.sublistView(audio);
-    void tag(int offset, String value) =>
-        audio.setRange(offset, offset + value.length, value.codeUnits);
-    tag(0, 'RIFF');
-    header.setUint32(4, audio.length - 8, Endian.little);
-    tag(8, 'WAVE');
-    tag(12, 'fmt ');
-    header.setUint32(16, 16, Endian.little);
-    header.setUint16(20, 1, Endian.little); // PCM
-    header.setUint16(22, 1, Endian.little); // mono
-    header.setUint32(24, 16000, Endian.little);
-    header.setUint32(28, 32000, Endian.little);
-    header.setUint16(32, 2, Endian.little);
-    header.setUint16(34, 16, Endian.little);
-    tag(36, 'data');
-    header.setUint32(40, 32000, Endian.little);
+    final audio = pcmToWav(Uint8List(32000));
     // Silence can return an empty transcript; a successful response is enough.
     await _request(config, key, audio, timeout: const Duration(seconds: 20));
   }
