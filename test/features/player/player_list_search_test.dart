@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_language.dart';
 import 'package:openplayx/capabilities/playback/models/playback_intent.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/media_chapter.dart';
@@ -333,6 +334,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(_field, findsOneWidget);
     expect(_typing(tester), isTrue);
+    await _end(h);
+  });
+
+  testWidgets('tracks of a DVD are named by language and format, never by the '
+      'ids of the player', (tester) async {
+    final h = await _open(
+      tester,
+      audio: const [
+        PlayerAudioTrack(
+          id: 48512,
+          name: 'Track 1 - [English]',
+          language: 'en',
+          format: 'AC-3 5.1',
+        ),
+        PlayerAudioTrack(
+          id: 48513,
+          name: 'Track 2 - [English]',
+          language: 'en',
+          format: 'AC-3 2.0',
+        ),
+        PlayerAudioTrack(id: 48514, name: 'Track 3', format: 'DTS 5.1'),
+        PlayerAudioTrack(id: 48515, name: 'Track 4'),
+      ],
+      subtitles: const [
+        PlayerSubtitleTrack(id: 48416, name: 'Track 1', language: 'fr'),
+        PlayerSubtitleTrack(id: 48417, name: 'Track 2'),
+      ],
+    );
+    final l = _l(tester);
+    final english = languageDisplayName('en', l.localeName);
+    await _panel(h, (l) => l.audioTrack);
+    for (final label in [
+      '$english · AC-3 5.1',
+      '$english · AC-3 2.0',
+      '${l.numberedAudioTrack(3)} · DTS 5.1',
+      l.numberedAudioTrack(4),
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+    expect(find.textContaining('4851'), findsNothing);
+    await _press(h, LogicalKeyboardKey.escape);
+    await _panel(h, (l) => l.subtitleTrack);
+    expect(find.text(languageDisplayName('fr', l.localeName)!), findsWidgets);
+    expect(find.text(l.numberedSubtitleTrack(2)), findsWidgets);
+    expect(find.textContaining('4841'), findsNothing);
+    await _end(h);
+  });
+
+  testWidgets('titled tracks show their language by name, and are found by its '
+      'code too', (tester) async {
+    final h = await _open(
+      tester,
+      audio: const [
+        PlayerAudioTrack(id: 1, name: 'Commentary', language: 'jpn'),
+        PlayerAudioTrack(id: 2, name: 'Stereo', language: 'und'),
+      ],
+      subtitles: [
+        const PlayerSubtitleTrack(id: 1, name: 'SDH', language: 'jpn'),
+        const PlayerSubtitleTrack(id: 2, name: 'Latin', language: 'srp'),
+        const PlayerSubtitleTrack(id: 3, name: 'Brazil', language: 'pt-BR'),
+        const PlayerSubtitleTrack(id: 4, name: 'Odd', language: 'xyz'),
+        for (var i = 5; i < 25; i++)
+          PlayerSubtitleTrack(id: i, name: 'Forced $i', language: 'eng'),
+      ],
+    );
+    final l = _l(tester);
+    String name(String tag) => languageDisplayName(tag, l.localeName)!;
+    await _panel(h, (l) => l.audioTrack);
+    expect(find.text(name('ja')), findsOneWidget);
+    expect(find.text('jpn'), findsNothing);
+    expect(find.text('und'), findsNothing);
+    await _press(h, LogicalKeyboardKey.escape);
+    await _panel(h, (l) => l.subtitleTrack);
+    for (final detail in [
+      name('ja'),
+      name('sr'),
+      '${name('pt')} (pt-BR)',
+      'xyz',
+    ]) {
+      expect(find.text(detail), findsOneWidget, reason: detail);
+    }
+    expect(find.text('srp'), findsNothing);
+    await _type(tester, 'jpn');
+    expect(_labels(tester, _subtitlePanel), ['SDH']);
     await _end(h);
   });
 

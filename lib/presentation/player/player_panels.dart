@@ -330,6 +330,7 @@ extension _PlayerPanels on PlayerPageState {
       },
       label: _subtitleName(option),
       detail: _subtitleDetail(option),
+      keywords: option.language,
       selected: state.isSelected(option),
       onTap: () => _chooseSubtitle(option),
     );
@@ -347,7 +348,8 @@ extension _PlayerPanels on PlayerPageState {
                   PlayerListItem(
                     id: 'audio-${track.id}',
                     label: _audioName(track),
-                    detail: track.language,
+                    detail: _trackLanguage(track.name, track.language),
+                    keywords: track.language,
                     selected: _audioState.current == track.id,
                     onTap: () => _selectAudio(track.id),
                   ),

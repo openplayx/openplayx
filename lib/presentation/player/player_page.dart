@@ -1084,12 +1084,24 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   String _audioName(PlayerAudioTrack track) {
     if (!isCodecTrackName(track.name)) return track.name;
-    final language = languageDisplayName(track.language, l.localeName);
-    if (language == null) return l.numberedAudioTrack(track.id);
-    return _numberedDuplicate(language, track.id, [
+    String? label(PlayerAudioTrack t) {
+      final language = languageDisplayName(t.language, l.localeName);
+      if (language == null) return null;
+      return [language, ?t.format].join(' · ');
+    }
+
+    final name = label(track);
+    if (name == null) {
+      // The player's ids can be far from 1, 2, 3.
+      final number = _audioState.tracks.indexWhere((t) => t.id == track.id) + 1;
+      return [
+        l.numberedAudioTrack(number > 0 ? number : track.id),
+        ?track.format,
+      ].join(' · ');
+    }
+    return _numberedDuplicate(name, track.id, [
       for (final t in _audioState.tracks)
-        if (isCodecTrackName(t.name))
-          (t.id, languageDisplayName(t.language, l.localeName)),
+        if (isCodecTrackName(t.name)) (t.id, label(t)),
     ]);
   }
 
@@ -1122,24 +1134,44 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       ),
                 ],
               ),
-              null => l.numberedSubtitleTrack(option.playerId ?? 0),
+              null => l.numberedSubtitleTrack(
+                [
+                      for (final o in _subtitleState.options)
+                        if (o.source is EmbeddedSubtitle) o.playerId,
+                    ].indexOf(option.playerId) +
+                    1,
+              ),
             },
     ExternalSubtitle() => option.name,
     RecognizedSubtitleSource(:final saved) =>
       '${l.recognizedSubtitleBadge} · ${l.recognizedSubtitleTitle(DateFormat.yMMMd(l.localeName).add_jm().format(saved.created.toLocal()))}',
   };
 
+  /// Second line of a media track: the language a title such as "SDH" or
+  /// "Commentary" leaves out, as a name rather than a code like `jpn`.
+  String? _trackLanguage(String title, String? tag) {
+    if (subtitleLanguageBase(tag) == null) return null;
+    final name = languageDisplayName(tag, l.localeName);
+    if (name == null) return tag;
+    // An untitled track is already named after its language, and a title may
+    // well include it.
+    if (isCodecTrackName(title) ||
+        title.toLowerCase().contains(name.toLowerCase())) {
+      return null;
+    }
+    // Names leave out the region, except for Chinese.
+    final regional = tag!.contains(RegExp('[-_]'));
+    return regional && subtitleLanguageBase(tag) != 'zh'
+        ? '$name ($tag)'
+        : name;
+  }
+
   /// Second line of a subtitle option: loading, language or recognition
   /// details.
   String? _subtitleDetail(SubtitleOption option) => option.loading
       ? l.loading
       : switch (option.source) {
-          // An untitled track is already named after its language.
-          EmbeddedSubtitle() =>
-            isCodecTrackName(option.name) &&
-                    languageDisplayName(option.language, l.localeName) != null
-                ? null
-                : option.language,
+          EmbeddedSubtitle() => _trackLanguage(option.name, option.language),
           ExternalSubtitle() => null,
           RecognizedSubtitleSource(:final saved) => _recognizedDetail(saved),
         };

@@ -26,4 +26,31 @@ void main() {
     expect(languageDisplayName(null, 'zh'), isNull);
     expect(languageDisplayName('xyz', 'zh'), isNull);
   });
+
+  test('less common languages have names in every UI language', () {
+    expect(languageDisplayName('hr', 'zh'), '克罗地亚语');
+    expect(languageDisplayName('hrv', 'en'), 'Croatian');
+    expect(languageDisplayName('scc', 'zh_Hant'), '塞爾維亞語');
+    expect(languageDisplayName('cat', 'es'), 'Catalán');
+    expect(languageDisplayName('ice', 'de'), 'Isländisch');
+    expect(languageDisplayName('nno', 'en'), 'Norwegian');
+    // Withdrawn codes, still found on DVDs.
+    expect(languageDisplayName('iw', 'en'), 'Hebrew');
+    expect(languageDisplayName('in', 'en'), 'Indonesian');
+    const codes = [
+      'bul', 'cat', 'est', 'hrv', 'ice', 'lav', 'lit', 'slo', 'slv', 'srp', //
+      'bos', 'mac', 'alb', 'baq', 'glg', 'ben', 'tam', 'tel', 'urd', 'fil',
+    ];
+    for (final locale in ['es', 'fr', 'de', 'ja', 'pt', 'hi', 'ar']) {
+      for (final code in codes) {
+        final name = languageDisplayName(code, locale);
+        expect(name, isNotNull, reason: '$code in $locale');
+      }
+      expect(
+        languageDisplayName('hrv', locale),
+        isNot('Croatian'),
+        reason: locale,
+      );
+    }
+  });
 }

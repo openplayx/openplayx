@@ -20,6 +20,7 @@ class PlayerListItem {
     this.detail,
     this.value,
     this.tieBreak,
+    this.keywords,
     this.selected = false,
     this.enabled = true,
   }) : isCaption = false;
@@ -28,6 +29,7 @@ class PlayerListItem {
       detail = null,
       value = null,
       tieBreak = null,
+      keywords = null,
       selected = false,
       enabled = false,
       onTap = null;
@@ -41,6 +43,9 @@ class PlayerListItem {
 
   /// Shown besides [detail] where another choice looks the same.
   final String? tieBreak;
+
+  /// Found by the search without being shown.
+  final String? keywords;
   final bool selected, enabled;
   final VoidCallback? onTap;
 }
@@ -269,7 +274,7 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
       if (item.isCaption) {
         caption = item;
       } else if (_matches(
-        [item.label, ?details[item.id], ?item.value].join('\n'),
+        [item.label, ?details[item.id], ?item.value, ?item.keywords].join('\n'),
         words,
       )) {
         if (caption != null) shown.add(caption);
