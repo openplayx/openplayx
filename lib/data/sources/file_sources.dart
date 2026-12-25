@@ -185,7 +185,9 @@ class LocalFolderPlugin
       entries.add(
         SourceEntry(
           ResourceRef(config.id, file.path),
-          file.uri.pathSegments.where((s) => s.isNotEmpty).last,
+          disc != null
+              ? discName(file.path)
+              : file.uri.pathSegments.where((s) => s.isNotEmpty).last,
           isFolder: file is Directory && disc == null,
           isDisc: disc != null,
           size: file is File ? (await file.stat()).size : null,

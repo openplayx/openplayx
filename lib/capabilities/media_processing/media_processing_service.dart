@@ -11,6 +11,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/library/library_task_tables.dart';
 import '../../data/library/library_work_executor.dart';
+import '../../data/sources/disc_directory.dart';
 import '../sources/source_manager.dart';
 import '../capability_switches.dart';
 
@@ -125,8 +126,9 @@ class MediaProcessingService {
 
   static Future<_Input> _openResource(
     SourceManager sources,
-    ResourceRef ref,
-  ) async {
+    ResourceRef ref, {
+    bool disc = false,
+  }) async {
     if (ref.instanceId == '@local') {
       final file = File(ref.id);
       if (!file.isAbsolute || !await file.exists()) {
@@ -142,6 +144,17 @@ class MediaProcessingService {
     }
     final uri = stream.uri;
     if (uri.scheme == 'file') return _Input(uri.toFilePath(), stream);
+    if (disc && const {'dvd', 'bluray'}.contains(uri.scheme)) {
+      File? file;
+      try {
+        file = await discCoverFile(uri);
+      } on FileSystemException {
+        // Reported below.
+      }
+      if (file != null) return _Input(file.path, stream);
+      await stream.release();
+      throw const MediaException(MediaErrorCode.inputUnsupported);
+    }
     if (uri.scheme == 'http' &&
         (uri.host == '127.0.0.1' || uri.host == 'localhost')) {
       return _Input(uri.toString(), stream);
@@ -172,7 +185,7 @@ class MediaProcessingService {
     if (!sources.switches.enabled(providerId) || !engine.available) {
       throw const MediaException(MediaErrorCode.unavailable);
     }
-    final input = await _openResource(sources, ref);
+    final input = await _openResource(sources, ref, disc: true);
     Directory? temporary;
     try {
       final caps = await engine.capabilities();

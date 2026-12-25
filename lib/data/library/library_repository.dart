@@ -916,6 +916,21 @@ class LibraryRepository {
     [size, source, item],
   );
 
+  /// Names a disc found before by its standard folder [old] after [name]. A
+  /// title from metadata or the user stays.
+  void renameDisc(String media, String resource, String old, String name) {
+    db.execute('UPDATE media SET title=? WHERE id=? AND title=?', [
+      name,
+      media,
+      old,
+    ]);
+    db.execute('UPDATE resources SET name=? WHERE id=? AND name=?', [
+      name,
+      resource,
+      old,
+    ]);
+  }
+
   void insertLocator(String source, String item, String resource) => db.execute(
     'INSERT INTO resource_locators VALUES (?,?,?)',
     [source, item, resource],

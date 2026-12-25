@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/sources/disc_directory.dart';
 import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
@@ -105,6 +106,75 @@ void main() {
         ),
         throwsA(isA<PluginException>()),
       );
+    },
+  );
+  test(
+    'a disc found by its standard folder is named after its parent',
+    () async {
+      for (final (title, folder) in [
+        ('DVD title', 'VIDEO_TS'),
+        ('Blu ray title', 'BDMV'),
+      ]) {
+        final plugin = LocalFolderPlugin(
+          SourceConfig(
+            id: 'discs',
+            kind: SourceKind.local,
+            name: 'Disc',
+            address: '${root.path}/$title',
+          ),
+        );
+        addTearDown(plugin.dispose);
+        final page = await plugin.browse(const BrowseRequest(), context);
+        final entry = page.entries.single;
+        expect(entry.name, title);
+        expect(entry.ref.id, endsWith('/$folder'));
+        expect(entry.isDisc, isTrue);
+      }
+      expect(discName('/films/My film/AUDIO_TS'), 'My film');
+      expect(discName('/films/My film'), 'My film');
+      expect(discName('/VIDEO_TS'), 'VIDEO_TS');
+    },
+  );
+  test('a disc scanned before as VIDEO_TS gets its name, a title stays', () {
+    final library = LibraryService(sqlite3.openInMemory());
+    addTearDown(library.close);
+    SourceEntry entry(String film, String name) => SourceEntry(
+      ResourceRef('discs', '/films/$film/VIDEO_TS'),
+      name,
+      isFolder: false,
+      isDisc: true,
+    );
+    final media = library.register(entry('A', 'VIDEO_TS'));
+    final named = library.register(entry('B', 'VIDEO_TS'));
+    library.rename(named, 'My title');
+    expect(library.register(entry('A', 'A')), media);
+    expect(library.register(entry('B', 'B')), named);
+    expect(library.mediaTitle(media), 'A');
+    expect(library.resources(media).single['name'], 'A');
+    expect(library.mediaTitle(named), 'My title');
+  });
+  test(
+    'the cover comes from the main film and not from scrambled video',
+    () async {
+      final folder = Directory('${root.path}/Film/VIDEO_TS');
+      await folder.create(recursive: true);
+      Future<File> vob(String name, int sectors, {bool scrambled = false}) {
+        final bytes = List<int>.filled(sectors * 2048, 0);
+        for (var o = 0; o < bytes.length; o += 2048) {
+          bytes.setAll(o, [0, 0, 1, 0xba]);
+          bytes.setAll(o + 14, [0, 0, 1, 0xe0, 0, 0, scrambled ? 0x90 : 0x80]);
+        }
+        return File('${folder.path}/$name').writeAsBytes(bytes);
+      }
+
+      await vob('VTS_01_0.VOB', 90);
+      await vob('VTS_01_1.VOB', 10);
+      await vob('VTS_02_1.VOB', 10);
+      await vob('VTS_02_2.VOB', 80);
+      final uri = Uri.file('${root.path}/Film').replace(scheme: 'dvd');
+      expect((await discCoverFile(uri))!.path, endsWith('VTS_02_2.VOB'));
+      await vob('VTS_02_2.VOB', 80, scrambled: true);
+      expect(await discCoverFile(uri), isNull);
     },
   );
 }

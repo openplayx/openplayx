@@ -705,6 +705,17 @@ class LibraryService {
         entry.ref.id,
         existing.first['id'] as String,
       );
+      if (entry.isDisc) {
+        final folder = entry.ref.id.split(RegExp(r'[/\\]')).last;
+        if (folder != entry.name) {
+          repository.renameDisc(
+            media,
+            existing.first['id'] as String,
+            folder,
+            entry.name,
+          );
+        }
+      }
       _serverMetadata(media, entry);
       return media;
     }
