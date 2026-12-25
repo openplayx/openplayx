@@ -219,6 +219,8 @@ tool/build_smart_tv.sh webos --release
   Tizen. Audio track selection is not available.
 - Back arrives as Escape. `RemoteBack` leaves one page at a time and asks webOS
   to confirm the exit on the first screen.
+- Jenkins (`openplayx/webos-armv7`) publishes the package with the nightly and
+  every release on GitHub as a developer preview.
 - LG has no simulator for Flutter apps. Playback needs a television in
   Developer Mode. Apps for LG Seller Lounge must use an NDK version `X.0.0`,
   unless LG agreed otherwise.
@@ -242,8 +244,8 @@ vega device install-app -d VirtualDevice --packagePath build/vega/vpkg/openplayx
 - Flutter publishes no release engine for embedders. The packages use the builds
   of the unmodified engine by `ardera/flutter-ci`, pinned in
   `tool/vega/engine.sha256`. Upgrading Flutter needs the new release's checksums.
-- Jenkins builds both packages with the nightly (`openplayx/vega`) and keeps them
-  there. They are not published.
+- Jenkins builds both packages with the nightly and every release
+  (`openplayx/vega`) and publishes them on GitHub as a developer preview.
 - `vega/runner` hosts Flutter's embedder engine: `vega_window` has the window,
   OpenGL ES and keys, `flutter_host` the engine and lifecycle, `video_outputs`
   the native side of media_kit_video, and `audio_output` plays for
