@@ -1026,6 +1026,7 @@ extension _DesktopPlayer on PlayerPageState {
       PlayerPanel.audio ||
       PlayerPanel.subtitles ||
       PlayerPanel.frame ||
+      PlayerPanel.enhancement ||
       PlayerPanel.sync ||
       PlayerPanel.info ||
       PlayerPanel.chapters ||

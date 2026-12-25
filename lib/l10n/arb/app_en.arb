@@ -3875,6 +3875,21 @@
     }
   },
   "plDiscMenu": "Disc menu",
+  "plEnhancement": "Picture enhancement",
+  "plEnhancementStandard": "Standard",
+  "plEnhancementMovie": "Upscaling (film)",
+  "plEnhancementAnime": "Upscaling (animation)",
+  "plEnhancementHint": "For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.",
+  "plHighlights": "HDR highlights",
+  "plHighlightsHint": "Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.",
+  "plEnhancementActive": "In use now: {mode}",
+  "@plEnhancementActive": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "plDeinterlace": "Deinterlacing",
   "plDeinterlaceAuto": "Auto",
   "plPreviousChapter": "Previous chapter",

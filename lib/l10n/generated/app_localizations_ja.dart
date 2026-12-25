@@ -8094,6 +8094,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plDiscMenu => 'ディスクメニュー';
 
   @override
+  String get plEnhancement => '画質補正';
+
+  @override
+  String get plEnhancementStandard => '標準';
+
+  @override
+  String get plEnhancementMovie => '超解像（実写）';
+
+  @override
+  String get plEnhancementAnime => '超解像（アニメ）';
+
+  @override
+  String get plEnhancementHint =>
+      'SDR 動画のみ有効です。超解像は低解像度の動画で特に効果があり、電池の消費が増えます。コマ落ちが続くと自動で軽いモードに切り替わります。';
+
+  @override
+  String get plHighlights => 'HDR ハイライト';
+
+  @override
+  String get plHighlightsHint =>
+      'SDR 動画の照明や太陽、反射をより明るく表示します。画面が明るいほど効果は弱まり、電池の消費が増えます。';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return '現在の適用：$mode';
+  }
+
+  @override
   String get plDeinterlace => 'インターレース解除';
 
   @override

@@ -13,6 +13,7 @@ enum PlayerPanel {
   more,
   sleep,
   frame,
+  enhancement,
   sync,
   info,
   help,

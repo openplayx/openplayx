@@ -722,6 +722,17 @@ extension _MobilePlayer on PlayerPageState {
                         ? () => _openPanel(PlayerPanel.subtitles)
                         : null,
                   ),
+                  if (_backend.supportsEnhancement && _roomForEnhancement)
+                    PlayerIconButton(
+                      key: const ValueKey('player-enhancement'),
+                      tooltip: l.plEnhancement,
+                      icon: AppIcons.enhancement,
+                      active: _enhanced,
+                      size: 44,
+                      onPressed: _enabled
+                          ? () => _openPanel(PlayerPanel.enhancement)
+                          : null,
+                    ),
                   if (_canPictureInPicture) _pictureInPictureButton(size: 44),
                   _rotationButton(),
                 ],
@@ -739,6 +750,12 @@ extension _MobilePlayer on PlayerPageState {
       ],
     ),
   );
+
+  /// With large text on a very low screen the row would reach the buttons in
+  /// the middle; the settings have it as well.
+  bool get _roomForEnhancement =>
+      MediaQuery.sizeOf(context).height >= 360 ||
+      MediaQuery.textScalerOf(context).scale(10) <= 15;
 
   Widget _rotationButton() => Tooltip(
     key: const ValueKey('player-rotation'),
@@ -793,13 +810,19 @@ extension _MobilePlayer on PlayerPageState {
       PlayerPanel.speed => _speedContent(),
       PlayerPanel.sleep => _sleepContent(),
       PlayerPanel.frame => _frameContent(),
+      PlayerPanel.enhancement => _enhancementContent(),
       PlayerPanel.sync => _syncContent(),
       PlayerPanel.info => _infoContent(),
       PlayerPanel.help => _helpContent(),
       PlayerPanel.chapters => _chaptersContent(),
       PlayerPanel.episodes => _episodesContent(),
       PlayerPanel.titles => _titlesContent(),
-      _ => _frameContent(),
+      // Opened above, or never on phones. Without a default, a new panel that
+      // is missing here does not compile.
+      PlayerPanel.none ||
+      PlayerPanel.settings ||
+      PlayerPanel.alignment ||
+      PlayerPanel.onlineSubtitles => _frameContent(),
     };
     var handleDrag = 0.0;
     final sheet = PlayerGlass(

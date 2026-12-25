@@ -8444,6 +8444,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plDiscMenu => 'قائمة القرص';
 
   @override
+  String get plEnhancement => 'تحسين الصورة';
+
+  @override
+  String get plEnhancementStandard => 'قياسي';
+
+  @override
+  String get plEnhancementMovie => 'رفع الدقة (أفلام)';
+
+  @override
+  String get plEnhancementAnime => 'رفع الدقة (رسوم متحركة)';
+
+  @override
+  String get plEnhancementHint =>
+      'لفيديو SDR. يفيد رفع الدقة الفيديو منخفض الدقة أكثر ويستهلك بطارية أكبر. عند فقدان الإطارات يُستخدم وضع أخف.';
+
+  @override
+  String get plHighlights => 'إبراز HDR';
+
+  @override
+  String get plHighlightsHint =>
+      'يعرض المصابيح والشمس والانعكاسات في فيديو SDR بسطوع أعلى. يكون التأثير أضعف عند رفع سطوع الشاشة، ويستهلك بطارية أكبر.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'المستخدم الآن: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'إزالة التشابك';
 
   @override

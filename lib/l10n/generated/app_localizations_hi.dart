@@ -8491,6 +8491,34 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plDiscMenu => 'डिस्क मेन्यू';
 
   @override
+  String get plEnhancement => 'चित्र सुधार';
+
+  @override
+  String get plEnhancementStandard => 'मानक';
+
+  @override
+  String get plEnhancementMovie => 'अपस्केलिंग (फ़िल्म)';
+
+  @override
+  String get plEnhancementAnime => 'अपस्केलिंग (ऐनिमेशन)';
+
+  @override
+  String get plEnhancementHint =>
+      'SDR वीडियो के लिए। अपस्केलिंग कम रिज़ॉल्यूशन पर सबसे उपयोगी है और अधिक बैटरी लेती है। फ़्रेम छूटने पर हल्का मोड इस्तेमाल होता है।';
+
+  @override
+  String get plHighlights => 'HDR हाइलाइट';
+
+  @override
+  String get plHighlightsHint =>
+      'SDR वीडियो में लैंप, सूरज और चमक को अधिक चमकीला दिखाता है। स्क्रीन की चमक ज़्यादा होने पर असर कम होता है; अधिक बैटरी लेता है।';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'अभी उपयोग में: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'डीइंटरलेसिंग';
 
   @override

@@ -168,6 +168,7 @@ extension _PlayerPanels on PlayerPageState {
         height: 44,
         onTap: () => _openPanel(PlayerPanel.frame),
       ),
+      if (_backend.supportsEnhancement) _enhancementRow(),
       _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_backend.supportsDelays)
@@ -208,6 +209,75 @@ extension _PlayerPanels on PlayerPageState {
     onTap: _toggleColorInversion,
   );
 
+  String _enhancementLabel(PlayerEnhancement mode) => switch (mode) {
+    PlayerEnhancement.off => l.plInvertColorsOff,
+    PlayerEnhancement.standard => l.plEnhancementStandard,
+    PlayerEnhancement.movie => l.plEnhancementMovie,
+    PlayerEnhancement.anime => l.plEnhancementAnime,
+  };
+
+  bool get _enhanced => _enhancement != PlayerEnhancement.off || _highlights;
+
+  Widget _enhancementRow() => PlayerMenuRow(
+    icon: AppIcons.enhancement,
+    key: const Key('playback-menu-enhancement'),
+    label: l.plEnhancement,
+    value: [
+      if (_enhancement != PlayerEnhancement.off || !_highlights)
+        _enhancementLabel(_enhancement),
+      if (_highlights) l.plHighlights,
+    ].join(' + '),
+    selected: _enhanced,
+    chevron: true,
+    height: 44,
+    onTap: () => _openPanel(PlayerPanel.enhancement),
+  );
+
+  Widget _enhancementContent() {
+    final active = _backend.activeEnhancement;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final mode in PlayerEnhancement.values)
+          PlayerMenuRow(
+            key: Key('enhancement-${mode.name}'),
+            label: _enhancementLabel(mode),
+            selected: _enhancement == mode,
+            height: 44,
+            onTap: () => _setEnhancement(mode),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+          child: Text(
+            active == _enhancement
+                ? l.plEnhancementHint
+                : '${l.plEnhancementActive(_enhancementLabel(active))}\n'
+                      '${l.plEnhancementHint}',
+            style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+          ),
+        ),
+        if (_backend.supportsHighlights) ...[
+          PlayerMenuRow(
+            key: const Key('enhancement-highlights'),
+            label: l.plHighlights,
+            value: _highlights ? l.plInvertColorsOn : l.plInvertColorsOff,
+            selected: _highlights,
+            height: 44,
+            onTap: () => _setHighlights(!_highlights),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            child: Text(
+              l.plHighlightsHint,
+              style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   String get _panelTitle => switch (_panel) {
     PlayerPanel.audio => l.audioTrack,
     PlayerPanel.subtitles => l.subtitleTrack,
@@ -216,6 +286,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.speed => l.playbackSpeed,
     PlayerPanel.sleep => l.plSleepTimer,
     PlayerPanel.frame => l.plPicture,
+    PlayerPanel.enhancement => l.plEnhancement,
     PlayerPanel.sync => l.plSync,
     PlayerPanel.info => l.plMediaInfo,
     PlayerPanel.chapters => l.plChapters,
@@ -230,6 +301,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.subtitles => _singleTrackContent(audio: false),
     PlayerPanel.sleep => _sleepContent(),
     PlayerPanel.frame => _frameContent(),
+    PlayerPanel.enhancement => _enhancementContent(),
     PlayerPanel.sync => _syncContent(),
     PlayerPanel.info => _infoContent(),
     PlayerPanel.speed => _speedContent(),
@@ -733,6 +805,7 @@ extension _PlayerPanels on PlayerPageState {
         label: _zoomLabel,
         onSelected: (zoom) => _setFrame(_frame.copyWith(zoom: zoom)),
       ),
+      if (_backend.supportsEnhancement) _enhancementRow(),
       _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_mobileDisplay) ...[

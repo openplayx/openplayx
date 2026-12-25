@@ -111,6 +111,7 @@ void main() {
         'playback-menu-repeat',
         'playback-menu-audio',
         'playback-menu-frame',
+        'playback-menu-enhancement',
         'playback-menu-invert-colors',
         'playback-menu-deinterlace',
         'playback-menu-sync',
@@ -230,6 +231,7 @@ final Map<PlayerPanel, Map<AppInteraction, _Entry>> _panels = {
       device: _Way([..._more[device]!, _key('playback-menu-sleep')]),
   },
   PlayerPanel.frame: _menu([_key('playback-menu-frame')]),
+  PlayerPanel.enhancement: _menu([_key('playback-menu-enhancement')]),
   PlayerPanel.sync: _menu([_key('playback-menu-sync')]),
   PlayerPanel.info: _menu([_key('playback-menu-info')]),
   PlayerPanel.help: {
@@ -249,6 +251,14 @@ final Map<String, Map<AppInteraction, _Entry>> _features = {
   'A-B loop': _menu([_key('playback-menu-ab-loop')]),
   'repeat': _menu([_key('playback-menu-repeat')]),
   'invert colors': _menu([_key('playback-menu-invert-colors')]),
+  'picture enhancement': _menu([
+    _key('playback-menu-enhancement'),
+    _key('enhancement-movie'),
+  ]),
+  'HDR highlights': _menu([
+    _key('playback-menu-enhancement'),
+    _key('enhancement-highlights'),
+  ]),
   'deinterlace': _menu([_key('playback-menu-deinterlace')]),
   'fine speed': _all(_speed, [_tip((l) => l.plFaster)]),
   'audio delay': _menu([_key('playback-menu-sync'), _key('audio-delay-plus')]),

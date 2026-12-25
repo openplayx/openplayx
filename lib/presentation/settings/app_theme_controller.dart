@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:openplayx_playback/playback.dart' show PlayerEnhancement;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
@@ -49,6 +50,10 @@ class AppThemeController extends ChangeNotifier {
   /// Subtitle size factor on this device (screens differ, so not synced).
   double _subtitleScale = 1;
   double get subtitleScale => _subtitleScale;
+  PlayerEnhancement _videoEnhancement = PlayerEnhancement.off;
+  PlayerEnhancement get videoEnhancement => _videoEnhancement;
+  bool _videoHighlights = false;
+  bool get videoHighlights => _videoHighlights;
 
   /// Subtitle shown when nothing is remembered for the media: `system`
   /// (the system languages), `off`, or a language code.
@@ -112,6 +117,12 @@ class AppThemeController extends ChangeNotifier {
   }
 
   void _readSubtitlePreferences() {
+    _videoEnhancement =
+        PlayerEnhancement.values.asNameMap()[_configuration?.appearance(
+          'videoEnhancement',
+        )] ??
+        PlayerEnhancement.off;
+    _videoHighlights = _configuration?.appearance('videoHighlights') == 'on';
     _subtitleScale =
         double.tryParse(_configuration?.appearance('subtitleScale') ?? '') ?? 1;
     _subtitleLanguage =
@@ -241,6 +252,18 @@ class AppThemeController extends ChangeNotifier {
     _subtitleScale = value;
     notifyListeners();
     await _save('subtitleScale', '$value');
+  }
+
+  Future<void> setVideoEnhancement(PlayerEnhancement value) async {
+    _videoEnhancement = value;
+    notifyListeners();
+    await _save('videoEnhancement', value.name);
+  }
+
+  Future<void> setVideoHighlights(bool value) async {
+    _videoHighlights = value;
+    notifyListeners();
+    await _save('videoHighlights', value ? 'on' : 'off');
   }
 
   static const _playerKey = 'playerPrefs', _keymapKey = 'playerKeymap';

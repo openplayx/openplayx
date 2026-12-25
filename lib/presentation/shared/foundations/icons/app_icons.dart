@@ -91,6 +91,7 @@ abstract final class AppIcons {
   static const repeatOne = LucideIcons.repeat1;
   static const aspect = LucideIcons.ratio;
   static const invertColors = LucideIcons.contrast;
+  static const enhancement = LucideIcons.wandSparkles;
   static const sleep = LucideIcons.moon;
   static const snapshot = LucideIcons.camera;
   static const effects = LucideIcons.slidersHorizontal;

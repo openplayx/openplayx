@@ -8640,6 +8640,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plDiscMenu => 'Disc-Menü';
 
   @override
+  String get plEnhancement => 'Bildverbesserung';
+
+  @override
+  String get plEnhancementStandard => 'Standard';
+
+  @override
+  String get plEnhancementMovie => 'Hochskalierung (Film)';
+
+  @override
+  String get plEnhancementAnime => 'Hochskalierung (Animation)';
+
+  @override
+  String get plEnhancementHint =>
+      'Für SDR-Videos. Hochskalierung hilft vor allem bei niedriger Auflösung und verbraucht mehr Akku. Bei ausgelassenen Bildern wird ein leichterer Modus verwendet.';
+
+  @override
+  String get plHighlights => 'HDR-Lichter';
+
+  @override
+  String get plHighlightsHint =>
+      'Zeigt Lampen, Sonne und Reflexe in SDR-Videos heller. Bei hoher Bildschirmhelligkeit schwächer; verbraucht mehr Akku.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'Derzeit aktiv: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'Deinterlacing';
 
   @override

@@ -7887,6 +7887,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plDiscMenu => '光盘菜单';
 
   @override
+  String get plEnhancement => '画质增强';
+
+  @override
+  String get plEnhancementStandard => '标准';
+
+  @override
+  String get plEnhancementMovie => '超分（影视）';
+
+  @override
+  String get plEnhancementAnime => '超分（动画）';
+
+  @override
+  String get plEnhancementHint => '仅对 SDR 视频生效。超分对低分辨率视频效果最明显，也更耗电；持续掉帧时会自动降档。';
+
+  @override
+  String get plHighlights => 'HDR 高光';
+
+  @override
+  String get plHighlightsHint => '让 SDR 视频里的灯光、太阳和反光更亮。屏幕亮度越高效果越弱，也更耗电。';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return '当前实际使用：$mode';
+  }
+
+  @override
   String get plDeinterlace => '去隔行';
 
   @override
@@ -15879,6 +15905,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plDiscMenu => '光盘菜单';
+
+  @override
+  String get plEnhancement => '画质增强';
+
+  @override
+  String get plEnhancementStandard => '标准';
+
+  @override
+  String get plEnhancementMovie => '超分（影视）';
+
+  @override
+  String get plEnhancementAnime => '超分（动画）';
+
+  @override
+  String get plEnhancementHint => '仅对 SDR 视频生效。超分对低分辨率视频效果最明显，也更耗电；持续掉帧时会自动降档。';
+
+  @override
+  String get plHighlights => 'HDR 高光';
+
+  @override
+  String get plHighlightsHint => '让 SDR 视频里的灯光、太阳和反光更亮。屏幕亮度越高效果越弱，也更耗电。';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return '当前实际使用：$mode';
+  }
 
   @override
   String get plDeinterlace => '去隔行';
@@ -23875,6 +23927,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plDiscMenu => '光碟選單';
+
+  @override
+  String get plEnhancement => '畫質增強';
+
+  @override
+  String get plEnhancementStandard => '標準';
+
+  @override
+  String get plEnhancementMovie => '超解析（影視）';
+
+  @override
+  String get plEnhancementAnime => '超解析（動畫）';
+
+  @override
+  String get plEnhancementHint =>
+      '僅對 SDR 影片生效。超解析對低解析度影片效果最明顯，也更耗電；持續掉幀時會自動降檔。';
+
+  @override
+  String get plHighlights => 'HDR 高光';
+
+  @override
+  String get plHighlightsHint => '讓 SDR 影片裡的燈光、太陽和反光更亮。螢幕亮度越高效果越弱，也更耗電。';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return '目前實際使用：$mode';
+  }
 
   @override
   String get plDeinterlace => '去交錯';

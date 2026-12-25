@@ -268,6 +268,33 @@ class ControlledBackend extends FakeBackend {
   Future<void> sendDiscPointer(Offset position, {bool click = false}) async =>
       discPointers.add((position, click));
 
+  final enhancements = <PlayerEnhancement>[];
+
+  /// What the engine makes of the chosen mode, if not the same.
+  PlayerEnhancement? limitedEnhancement;
+
+  @override
+  bool get supportsEnhancement => true;
+
+  @override
+  PlayerEnhancement get activeEnhancement =>
+      limitedEnhancement ?? enhancements.lastOrNull ?? PlayerEnhancement.off;
+
+  @override
+  Future<void> setEnhancement(PlayerEnhancement mode) async =>
+      enhancements.add(mode);
+
+  final highlights = <bool>[];
+
+  @override
+  bool get supportsHighlights => true;
+
+  @override
+  bool get activeHighlights => highlights.lastOrNull ?? false;
+
+  @override
+  Future<void> setHighlights(bool enabled) async => highlights.add(enabled);
+
   @override
   bool get supportsDeinterlace => true;
 

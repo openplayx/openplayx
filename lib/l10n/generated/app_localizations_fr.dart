@@ -8652,6 +8652,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plDiscMenu => 'Menu du disque';
 
   @override
+  String get plEnhancement => 'Amélioration de l’image';
+
+  @override
+  String get plEnhancementStandard => 'Standard';
+
+  @override
+  String get plEnhancementMovie => 'Suréchantillonnage (film)';
+
+  @override
+  String get plEnhancementAnime => 'Suréchantillonnage (animation)';
+
+  @override
+  String get plEnhancementHint =>
+      'Pour les vidéos SDR. Le suréchantillonnage aide surtout les basses résolutions et consomme plus de batterie. Un mode plus léger est utilisé si des images sont perdues.';
+
+  @override
+  String get plHighlights => 'Hautes lumières HDR';
+
+  @override
+  String get plHighlightsHint =>
+      'Rend les lampes, le soleil et les reflets plus lumineux dans les vidéos SDR. Effet plus faible à forte luminosité ; consomme plus de batterie.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'Utilisé actuellement : $mode';
+  }
+
+  @override
   String get plDeinterlace => 'Désentrelacement';
 
   @override

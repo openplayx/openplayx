@@ -8635,6 +8635,34 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plDiscMenu => 'Меню диска';
 
   @override
+  String get plEnhancement => 'Улучшение изображения';
+
+  @override
+  String get plEnhancementStandard => 'Стандартное';
+
+  @override
+  String get plEnhancementMovie => 'Апскейлинг (кино)';
+
+  @override
+  String get plEnhancementAnime => 'Апскейлинг (анимация)';
+
+  @override
+  String get plEnhancementHint =>
+      'Для SDR-видео. Апскейлинг заметнее всего при низком разрешении и расходует больше заряда. При пропуске кадров включается более лёгкий режим.';
+
+  @override
+  String get plHighlights => 'HDR-блики';
+
+  @override
+  String get plHighlightsHint =>
+      'Делает лампы, солнце и отражения в SDR-видео ярче. При высокой яркости экрана эффект слабее; расходует больше заряда.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'Сейчас используется: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'Деинтерлейсинг';
 
   @override

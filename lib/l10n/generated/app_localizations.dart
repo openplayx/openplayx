@@ -15001,6 +15001,54 @@ abstract class AppLocalizations {
   /// **'Disc menu'**
   String get plDiscMenu;
 
+  /// No description provided for @plEnhancement.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture enhancement'**
+  String get plEnhancement;
+
+  /// No description provided for @plEnhancementStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get plEnhancementStandard;
+
+  /// No description provided for @plEnhancementMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Upscaling (film)'**
+  String get plEnhancementMovie;
+
+  /// No description provided for @plEnhancementAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Upscaling (animation)'**
+  String get plEnhancementAnime;
+
+  /// No description provided for @plEnhancementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.'**
+  String get plEnhancementHint;
+
+  /// No description provided for @plHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'HDR highlights'**
+  String get plHighlights;
+
+  /// No description provided for @plHighlightsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.'**
+  String get plHighlightsHint;
+
+  /// No description provided for @plEnhancementActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In use now: {mode}'**
+  String plEnhancementActive(String mode);
+
   /// No description provided for @plDeinterlace.
   ///
   /// In en, this message translates to:

@@ -8622,6 +8622,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get plDiscMenu => 'Menú del disco';
 
   @override
+  String get plEnhancement => 'Mejora de imagen';
+
+  @override
+  String get plEnhancementStandard => 'Estándar';
+
+  @override
+  String get plEnhancementMovie => 'Reescalado (cine)';
+
+  @override
+  String get plEnhancementAnime => 'Reescalado (animación)';
+
+  @override
+  String get plEnhancementHint =>
+      'Para vídeo SDR. El reescalado ayuda sobre todo en resoluciones bajas y consume más batería. Si se pierden fotogramas, se usa un modo más ligero.';
+
+  @override
+  String get plHighlights => 'Luces HDR';
+
+  @override
+  String get plHighlightsHint =>
+      'Muestra más brillantes las lámparas, el sol y los reflejos en vídeo SDR. El efecto es menor con el brillo de pantalla alto y consume más batería.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'En uso ahora: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'Desentrelazado';
 
   @override

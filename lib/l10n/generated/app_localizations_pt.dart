@@ -8598,6 +8598,34 @@ class AppLocalizationsPt extends AppLocalizations {
   String get plDiscMenu => 'Menu do disco';
 
   @override
+  String get plEnhancement => 'Melhoria de imagem';
+
+  @override
+  String get plEnhancementStandard => 'Padrão';
+
+  @override
+  String get plEnhancementMovie => 'Upscaling (filme)';
+
+  @override
+  String get plEnhancementAnime => 'Upscaling (animação)';
+
+  @override
+  String get plEnhancementHint =>
+      'Para vídeo SDR. O upscaling ajuda mais em resoluções baixas e consome mais bateria. Se houver perda de quadros, um modo mais leve é usado.';
+
+  @override
+  String get plHighlights => 'Realces HDR';
+
+  @override
+  String get plHighlightsHint =>
+      'Mostra lâmpadas, sol e reflexos mais brilhantes em vídeo SDR. O efeito é menor com o brilho da tela alto e consome mais bateria.';
+
+  @override
+  String plEnhancementActive(String mode) {
+    return 'Em uso agora: $mode';
+  }
+
+  @override
   String get plDeinterlace => 'Desentrelaçamento';
 
   @override

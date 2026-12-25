@@ -693,6 +693,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Last subtitle size given to the player.
   double _subtitleScale = 1;
+  PlayerEnhancement _enhancement = PlayerEnhancement.off;
+  bool _highlights = false;
   PlayerScreenOrientation get _currentOrientation =>
       MediaQuery.orientationOf(context) == Orientation.landscape
       ? PlayerScreenOrientation.landscape
@@ -915,6 +917,43 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _flash(
       AppIcons.captions,
       '${l.subtitleSize} ${formatSubtitleScale(scale)}',
+    );
+  }
+
+  /// Saves the choice for this device; [didChangeDependencies] applies it.
+  void _setEnhancement(PlayerEnhancement mode) {
+    final preferences = AppAppearance.maybeOf(context);
+    if (preferences != null) {
+      unawaited(preferences.setVideoEnhancement(mode));
+    } else {
+      _applyEnhancement(mode);
+    }
+  }
+
+  void _setHighlights(bool enabled) {
+    final preferences = AppAppearance.maybeOf(context);
+    if (preferences != null) {
+      unawaited(preferences.setVideoHighlights(enabled));
+    } else {
+      _applyHighlights(enabled);
+      setState(() {});
+    }
+  }
+
+  void _applyHighlights(bool enabled) {
+    if (enabled == _highlights) return;
+    _highlights = enabled;
+    unawaited(_adjust(() => _backend.setHighlights(enabled)));
+  }
+
+  void _applyEnhancement(PlayerEnhancement mode) {
+    if (mode == _enhancement) return;
+    _enhancement = mode;
+    unawaited(
+      _adjust(() => _backend.setEnhancement(mode)).then((_) {
+        // What the video really gets shows in the settings.
+        if (mounted) setState(() {});
+      }),
     );
   }
 
@@ -1496,6 +1535,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _subtitleScale = subtitleScale;
       unawaited(_adjust(() => _backend.setSubtitleScale(subtitleScale)));
     }
+    _applyHighlights(AppAppearance.maybeOf(context)?.videoHighlights ?? false);
+    _applyEnhancement(
+      AppAppearance.maybeOf(context)?.videoEnhancement ?? PlayerEnhancement.off,
+    );
     if (_mobileDisplay) {
       unawaited(
         _adjust(
