@@ -81,15 +81,38 @@ dependencies:
       ref: 87ee1356eb54ff8fd2a14089f064f29c13ad6aba
   sqlite3: ^3.3.1
   path_provider: ^2.1.6
+  path_provider_platform_interface: ^2.1.2
   path_provider_tizen: ^2.3.3
   video_player: ^2.14.0
   video_player_tizen: ^2.7.0
+  # LG webOS TV implementations; other platforms ignore them.
+  video_player_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins.git
+      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
+      path: packages/video_player
+  path_provider_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins.git
+      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
+      path: packages/path_provider
+  url_launcher_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins.git
+      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
+      path: packages/url_launcher
+  webos_navigation:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins.git
+      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
+      path: packages/webos_navigation
   url_launcher: ^6.3.3
   flutter_secure_storage: ^11.2.0
   # AGP 9 uses built-in Kotlin; 5.x applies the incompatible Kotlin plugin.
   flutter_web_auth_2: 6.0.0-alpha.11
   # App version for 关于 (the --build-name a release builds with).
   package_info_plus: ^10.2.2
+  package_info_plus_platform_interface: ^4.1.0
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.0
   shadcn_ui: ^0.59.0
@@ -133,7 +156,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   # Integration tests redirect the App's data directory to a scratch folder.
-  path_provider_platform_interface: ^2.1.2
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

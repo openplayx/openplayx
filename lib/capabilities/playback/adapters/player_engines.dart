@@ -13,11 +13,13 @@ bool get playbackEngineSupported =>
 /// libVLC for each media and falls back to the other engine when the first
 /// cannot open it.
 PlayerBackend createPlayerBackend() {
-  if (AppPlatform.isSmartTv) return SmartTvPlayerBackend();
+  // Vega OS has no system player for Flutter; its runner bundles libmpv only.
+  final vega = AppPlatform.operatingSystem == 'vega';
+  if (AppPlatform.isSmartTv && !vega) return SmartTvPlayerBackend();
   return RoutedPlayerBackend(
     router: EngineRouter(
       available: {
-        if (LibVlcBackend.isSupported) MediaEngine.vlc,
+        if (!vega && LibVlcBackend.isSupported) MediaEngine.vlc,
         if (MpvBackend.isSupported) MediaEngine.mpv,
       },
     ),

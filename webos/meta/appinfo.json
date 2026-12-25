@@ -1,0 +1,22 @@
+{
+  "id": "com.openplayx.client",
+  "version": "1.0.0",
+  "vendor": "OpenPlayX",
+  "type": "native",
+  "main": "openplayx",
+  "title": "OpenPlayX",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#ffffff",
+  "handlesRelaunch": true,
+  "visible": true,
+  "defaultWindowType": "card",
+  "trustLevel": "default",
+  "locationHint": "none",
+  "noSplashOnLaunch": true,
+  "spinnerOnLaunch": true,
+  "transparent": true,
+  "uiRevision": 2,
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

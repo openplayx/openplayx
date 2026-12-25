@@ -303,7 +303,7 @@ class AnalyticsService with WidgetsBindingObserver {
   }
 
   Future<void>? _initialization;
-  bool _tizenAdapterRegistered = false;
+  bool _tvAdapterRegistered = false;
   Future<void> Function(String, Map<String, Object>)? _forward;
 
   void forwardTo(Future<void> Function(String, Map<String, Object>) callback) {
@@ -321,10 +321,10 @@ class AnalyticsService with WidgetsBindingObserver {
       // Version metadata is optional and must not prevent initialization.
     }
     try {
-      // Tizen has no native PostHog plugin in the generated registrant.
-      if (AppPlatform.isSmartTv && !_tizenAdapterRegistered) {
+      // Tizen, webOS and Vega have no native PostHog plugin.
+      if (AppPlatform.isSmartTv && !_tvAdapterRegistered) {
         PosthogFlutterDart.registerWith();
-        _tizenAdapterRegistered = true;
+        _tvAdapterRegistered = true;
       }
       final config = PostHogConfig(token)
         ..host = host

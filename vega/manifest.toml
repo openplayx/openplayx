@@ -1,0 +1,28 @@
+schema-version = 1
+
+[package]
+title = "OpenPlayX"
+version = "0.0.0" # Set from pubspec.yaml by tool/build_smart_tv.sh.
+id = "com.openplayx.client"
+
+[os.version]
+min = "2.0"
+target = "2.0"
+
+# No runtime-module: the system loads our C++ entry point instead of the
+# React Native runtime.
+[components]
+[[components.interactive]]
+id = "com.openplayx.client.main"
+launch-type = "singleton"
+categories = ["com.amazon.category.main"]
+
+[wants]
+[[wants.service]]
+id = "com.amazon.audio.stream"
+[[wants.service]]
+id = "com.amazon.audio.control"
+
+[needs]
+[[needs.module]]
+id = "/com.amazon.vega.os@IVega_2_0"

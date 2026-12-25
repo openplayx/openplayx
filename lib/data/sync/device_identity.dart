@@ -37,7 +37,9 @@ abstract final class DeviceIdentity {
         AppPlatform.linux ||
         AppPlatform.macos ||
         AppPlatform.tizen ||
+        AppPlatform.vega ||
         AppPlatform.web ||
+        AppPlatform.webos ||
         AppPlatform.windows => DeviceIdentityPersistence.none,
       };
 
@@ -51,7 +53,9 @@ abstract final class DeviceIdentity {
         AppPlatform.macos => DeviceIdentitySource.macosPlatformUuid,
         AppPlatform.tvos => DeviceIdentitySource.tvosVendorId,
         AppPlatform.tizen ||
-        AppPlatform.web => DeviceIdentitySource.localInstallation,
+        AppPlatform.vega ||
+        AppPlatform.web ||
+        AppPlatform.webos => DeviceIdentitySource.localInstallation,
         AppPlatform.windows => DeviceIdentitySource.windowsMachineGuid,
       };
 

@@ -189,3 +189,79 @@ tool/build_smart_tv.sh tizen --release --target-arch arm --security-profile PROF
   generated SRT/WebVTT captions use the same renderer. VLC/mpv and bitmap
   subtitle rendering need Tizen playback adapters. The Tizen media plugin
   requires a physical TV for playback.
+
+## LG TV (webOS)
+
+The webOS runner in `webos/` also selects `AppExperience.tv`. LG's
+[flutter-webos](https://github.com/lg-flutter-webos/flutter-webos) SDK supports
+webOS 26 (Re:New) and later. It uses Flutter 3.47.9, so shared Dart code must
+keep compiling with that version.
+
+Build on x86-64 Linux, for example in LG's
+[Dev Container](https://github.com/lg-flutter-webos/devcontainer), with webOS
+NDK 11.4.0 for webOS 26 and Go on `PATH`. Installing the NDK requires accepting
+the LG SDK License Agreement. Set `WEBOS_FLUTTER_NDK_ENV` to the NDK's
+environment file; the Dev Container already does.
+
+```sh
+tool/build_smart_tv.sh webos --release
+```
+
+- The package is written to `build/webos/arm/release/ipk/`. Its version comes
+  from `pubspec.yaml`.
+- `tool/webos/build_native.sh` builds SQLite, the FFmpeg bridge, CPU Whisper and
+  the remote-access core. It accepts `sqlite`, `ffmpeg`, `whisper` or `remote` to
+  build a single library. flutter-webos leaves out Dart native assets, so
+  `webos/runner/main.cc` loads the bundled SQLite before Dart starts.
+- `WebosVideoPlatform` adapts LG's `video_player`: it scales the video area to
+  the television canvas and ignores the unsupported player volume. The remote
+  controls the television's volume. Text subtitles use the same renderer as
+  Tizen. Audio track selection is not available.
+- Back arrives as Escape. `RemoteBack` leaves one page at a time and asks webOS
+  to confirm the exit on the first screen.
+- LG has no simulator for Flutter apps. Playback needs a television in
+  Developer Mode. Apps for LG Seller Lounge must use an NDK version `X.0.0`,
+  unless LG agreed otherwise.
+
+## Vega OS (Amazon's new Fire TV system)
+
+The app runs on the Vega Virtual Device (64-bit ARM, on a Mac with Apple
+silicon). The 32-bit package for Fire TV sticks builds and passes Amazon's ABI
+validation. Its engine, app code and libmpv ran in a 32-bit container, but the
+package has not been tried on a stick.
+
+```sh
+tool/build_smart_tv.sh vega            # both; or: vega aarch64, vega armv7
+vega virtual-device start
+vega device install-app -d VirtualDevice --packagePath build/vega/vpkg/openplayx_aarch64.vpkg
+```
+
+- The build needs the Vega SDK (`~/vega` by default) and Docker. The first run
+  calls `tool/vega/build_native.sh` for FFmpeg, libmpv, SQLite, the remote-access
+  core and Whisper; armv7 is cross-compiled. Packing runs Amazon's ABI validation.
+- Flutter publishes no release engine for embedders. The packages use the builds
+  of the unmodified engine by `ardera/flutter-ci`, pinned in
+  `tool/vega/engine.sha256`. Upgrading Flutter needs the new release's checksums.
+- Jenkins builds both packages with the nightly (`openplayx/vega`) and keeps them
+  there. They are not published.
+- `vega/runner` hosts Flutter's embedder engine: `vega_window` has the window,
+  OpenGL ES and keys, `flutter_host` the engine and lifecycle, `video_outputs`
+  the native side of media_kit_video, and `audio_output` plays for
+  `tool/vega/ao_vega.c`, libmpv's audio output for Vega.
+- Vega ends an app that loads a system library outside its public list, such as
+  GIO, libstdc++ or PulseAudio. The native libraries therefore link their
+  runtime statically, and `lib/platform/vega` replaces path_provider and
+  package_info_plus.
+- Vega drops stderr. The runner keeps it in `/data/stderr.log` and logs it at the
+  next start; the log of an app's first seconds can be missing.
+- libmpv decodes in software. The virtual device's GPU cannot read 16-bit integer
+  textures, so there, and only there, 10-bit video is converted to 8-bit.
+
+Missing:
+
+- A test on a real stick: graphics, sound, remote, speed and memory. On the virtual
+  device the app takes about 320 MB while playing 1080p.
+- The system keyboard is not connected, so text fields cannot be filled in.
+  Joining a space by QR code needs no typing.
+- Hardware decoding, HDR, surround sound, an app icon, in-app purchases and the
+  store release. The API has no `vega` update channel.

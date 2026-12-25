@@ -4,6 +4,7 @@ import '../presentation/shared/adaptations/tv/tv_style.dart';
 import '../presentation/shared/adaptations/tv/remote_select.dart';
 import '../presentation/shared/adaptive/app_experience.dart';
 
+import '../platform/input/remote_back.dart';
 import 'bootstrap/analytics_bootstrap.dart';
 import 'windows_window_chrome.dart';
 
@@ -41,6 +42,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
   final _analyticsObserver = AnalyticsNavigationObserver(
     fallback: () => AnalyticsService.instance.tabScreen,
   );
+  final _navigator = GlobalKey<NavigatorState>();
   late final _appearance = widget.appearance ?? AppThemeController();
   @override
   void dispose() {
@@ -62,6 +64,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
         themeMode: _appearance.mode,
         appBuilder: (context) => MaterialApp(
           title: 'OpenPlayX',
+          navigatorKey: _navigator,
           navigatorObservers: [_analyticsObserver],
           debugShowCheckedModeBanner: false,
           theme: MaterialThemeAdapter.adapt(context),
@@ -87,7 +90,12 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                     child: child!,
                   );
             final content = AppExperience.isTelevision(context)
-                ? TvViewport(child: TvFocusGuard(child: gated))
+                ? TvViewport(
+                    child: RemoteBack.wrap(
+                      _navigator,
+                      TvFocusGuard(child: gated),
+                    ),
+                  )
                 : gated;
             // Services format messages without a BuildContext.
             setAppStrings(AppLocalizations.of(context));

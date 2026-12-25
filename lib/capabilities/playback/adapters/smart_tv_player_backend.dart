@@ -7,9 +7,12 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/app_platform.dart';
 import 'tizen_subtitles.dart';
+import 'webos_video_platform.dart';
 
 /// Adapts the television's media plugin to the app's shared player controls.
 class SmartTvPlayerBackend extends PlayerBackend {
+  static bool get _webos => AppPlatform.operatingSystem == 'webos';
+
   VideoPlayerController? _controller;
   TizenSubtitles? _subtitles;
   List<VideoAudioTrack> _audioTracks = const [];
@@ -24,13 +27,14 @@ class SmartTvPlayerBackend extends PlayerBackend {
     await _releaseController();
     if (generation != _generation) return;
 
+    if (_webos) WebosVideoPlatform.install();
     final controller = switch (uri.scheme) {
       'file' => VideoPlayerController.file(File.fromUri(uri)),
       'http' || 'https' => VideoPlayerController.networkUrl(uri),
       _ => throw UnsupportedError('Unsupported playback URI: ${uri.scheme}'),
     };
     _controller = controller;
-    if (AppPlatform.operatingSystem == 'tizen') {
+    if (AppPlatform.isSmartTv) {
       _subtitles = TizenSubtitles(uri);
     }
     value = const PlayerSnapshot(status: PlaybackStatus.opening);
@@ -93,8 +97,11 @@ class SmartTvPlayerBackend extends PlayerBackend {
       await _controller?.setPlaybackSpeed(speed);
 
   @override
-  Future<void> setVolume(int volume) async =>
-      await _controller?.setVolume(volume.clamp(0, 100) / 100);
+  Future<void> setVolume(int volume) async {
+    // The remote changes the television's volume; LG's plugin has none.
+    if (_webos) throw UnsupportedError('Player volume');
+    await _controller?.setVolume(volume.clamp(0, 100) / 100);
+  }
 
   @override
   Future<void> stop() async {
@@ -152,7 +159,7 @@ class SmartTvPlayerBackend extends PlayerBackend {
   }
 
   @override
-  bool get supportsExternalSubtitles => AppPlatform.operatingSystem == 'tizen';
+  bool get supportsExternalSubtitles => AppPlatform.isSmartTv;
 
   @override
   Future<List<PlayerSubtitleTrack>> getSubtitleTracks() async =>
@@ -192,6 +199,7 @@ class SmartTvPlayerBackend extends PlayerBackend {
       if (controller == null || !controller.value.isInitialized) {
         return const SizedBox.expand();
       }
+      if (_webos) WebosVideoPlatform.updateScale(context);
       return Stack(
         fit: StackFit.expand,
         children: [

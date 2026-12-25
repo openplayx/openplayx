@@ -250,7 +250,11 @@ class _AppUpdateGateState extends State<AppUpdateGate>
       final release = AppRelease('v${policy.latestVersion}', policy.updateUrl);
       final channel = _policy.installed!.channel;
       final manualTv =
-          channel == 'tvos' || channel == 'tizen' || channel == 'android-tv';
+          channel == 'tvos' ||
+          channel == 'tizen' ||
+          channel == 'vega' ||
+          channel == 'webos' ||
+          channel == 'android-tv';
       return Scaffold(
         body: SafeArea(
           child: Center(

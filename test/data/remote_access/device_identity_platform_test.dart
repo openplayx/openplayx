@@ -120,7 +120,15 @@ final _fixtures = <AppPlatform, _Fixture>{
     '32345678-1234-1234-1234-123456789abc',
     keychain: true,
   ),
+  AppPlatform.vega: const _Fixture(
+    DeviceIdentitySource.localInstallation,
+    null,
+  ),
   AppPlatform.web: const _Fixture(DeviceIdentitySource.localInstallation, null),
+  AppPlatform.webos: const _Fixture(
+    DeviceIdentitySource.localInstallation,
+    null,
+  ),
   AppPlatform.windows: const _Fixture(
     DeviceIdentitySource.windowsMachineGuid,
     '42345678-1234-1234-1234-123456789abc',

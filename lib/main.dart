@@ -11,9 +11,12 @@ import 'app/player_window.dart';
 import 'app/snapshot_tour.dart';
 import 'presentation/settings/app_theme_controller.dart';
 import 'platform/system_ui/system_ui.dart';
+import 'platform/vega/vega_platform.dart';
 export 'app/app.dart' show OpenPlayXApp;
 
-Future<void> main(List<String> args) async {
+// Generated TV entry points call main without arguments.
+Future<void> main([List<String> args = const []]) async {
+  installVegaPlatform();
   final role = args.isNotEmpty && args.first == playerWindowEntryArgument
       ? DiagnosticRole.player
       : DiagnosticRole.main;

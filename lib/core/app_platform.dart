@@ -10,23 +10,25 @@ enum AppPlatform {
   macos,
   tizen,
   tvos,
+  vega,
   web,
+  webos,
   windows;
 
-  // The Tizen engine can report Linux through dart:io. Its build command
-  // sets the TV target explicitly.
+  // The Tizen, webOS and Vega engines can report Linux through dart:io. Their
+  // build commands set the TV target explicitly.
   static String get operatingSystem {
     if (const bool.fromEnvironment('dart.library.js_interop')) return 'web';
     const target = String.fromEnvironment('OPENPLAYX_TV_PLATFORM');
     return switch (target) {
       '' => Platform.operatingSystem,
-      'tizen' => target,
+      'tizen' || 'vega' || 'webos' => target,
       _ => throw UnsupportedError('Unknown TV platform $target'),
     };
   }
 
   static bool get isSmartTv => switch (operatingSystem) {
-    'tizen' => true,
+    'tizen' || 'vega' || 'webos' => true,
     _ => false,
   };
 

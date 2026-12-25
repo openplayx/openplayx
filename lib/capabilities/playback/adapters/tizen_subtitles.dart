@@ -8,7 +8,7 @@ import 'package:video_player/video_player.dart';
 import '../../media_processing/media_processing_service.dart';
 
 /// Uses the existing FFmpeg bridge to provide selectable text captions when
-/// the Tizen video plugin does not expose its subtitle tracks.
+/// the Tizen or webOS video plugin does not expose its subtitle tracks.
 class TizenSubtitles {
   TizenSubtitles(this.uri);
 

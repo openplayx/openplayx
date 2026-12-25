@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+// Flutter 3.47, which the LG and Samsung SDKs use, exports it only from here.
+// ignore: unnecessary_import
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../settings/app_theme_controller.dart';

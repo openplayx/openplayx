@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import '../settings/app_theme_controller.dart';
 import '../settings/diagnostics_page.dart';
 import '../../capabilities/diagnostics/system_health.dart';
+import '../../core/app_platform.dart';
 import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/source_capability.dart' show ResourceRef;
 import '../../capabilities/playback/adapters/player_assistant.dart';
@@ -1546,14 +1547,19 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _cancelSeek();
       _history.checkpoint(force: true);
     }
-    // Phones pause in the background. Desktop windows report "hidden" when
-    // minimised or covered by another window; like VLC they keep playing.
+    // Phones and Vega OS pause in the background. Desktop windows report
+    // "hidden" when minimised or covered by another window; like VLC they keep
+    // playing.
     _appAway = away;
     // Native breadcrumbs already record the app lifecycle; this snapshot adds
     // the player state needed to investigate surface recreation on resume.
     _recordViewLifecycle('app_${state.name}');
     if (state == AppLifecycleState.resumed) _pip.completeRestore();
-    _player.setBackground(away && _mobileDisplay && !_pip.keepsPlaying);
+    _player.setBackground(
+      away &&
+          (_mobileDisplay || AppPlatform.operatingSystem == 'vega') &&
+          !_pip.keepsPlaying,
+    );
     // The OS may restore the bars while the app is away.
     if (state == AppLifecycleState.resumed && widget.active) _enterImmersive();
   }
