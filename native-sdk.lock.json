@@ -11,15 +11,15 @@
           "size": 109754334
         },
         "mpv.tar.gz": {
-          "sha256": "fde5b0a6b35e85df190de9e358a210faccc6dce5fc8fd90f684d280429b03ea1",
-          "size": 10477312
+          "sha256": "6f6fb46302170eb6cf707ca307a23fac21dfb1ed149facb5eba8418c0ea5dec5",
+          "size": 10478562
         },
         "whisper.tar.gz": {
           "sha256": "f7fe90ef04cc6444172531201bf6c1d7f3bd912704d7b34e09681723cbcab7bc",
           "size": 18444337
         }
       },
-      "build_id": "ad4acee9e7d5bf578e42567566e212cdfb0e3b5f61c6a7c5534b1024979af7b5",
+      "build_id": "64834b16914ad11d0758b0b77eb266c2f0f2708b42a5d1901444a89a04b8bd32",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -31,15 +31,15 @@
             "sha256": "d468c69c0f1ce857d955441733827fddeb0d6f39280b3a5827175d61cb8124e8"
           },
           "mpv": {
-            "build_id": "e16b2897324bbe6b20dbc0379879c0f397d386a995a736b05e6692d0b8a847e8",
-            "sha256": "fde5b0a6b35e85df190de9e358a210faccc6dce5fc8fd90f684d280429b03ea1"
+            "build_id": "b26237918d37f3e24b5e50c9fb6ac11d2ceb58ae2d2b8da785631b6317e2fe6c",
+            "sha256": "6f6fb46302170eb6cf707ca307a23fac21dfb1ed149facb5eba8418c0ea5dec5"
           },
           "whisper": {
-            "build_id": "2a4b113ad11cbbff1fb1d4d7f641dd2e3906688234ffbe96b1b885b709def70c",
+            "build_id": "ad4acee9e7d5bf578e42567566e212cdfb0e3b5f61c6a7c5534b1024979af7b5",
             "sha256": "f7fe90ef04cc6444172531201bf6c1d7f3bd912704d7b34e09681723cbcab7bc"
           }
         },
-        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "android-arm64-v8a",
         "recipes": {
           "ffmpeg": {
@@ -61,7 +61,7 @@
           },
           "mpv": {
             "tool/android/mediakitandroidhelper.c": "2f50fb27460df51e33d1f8c8e4c1d3ee46493db6babcc44f9f4c7abf72f89d07",
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "4fc6aa9399f5f0bf75f96cfffa82541498484798060622554143ef052fb15c27",
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
@@ -98,10 +98,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "77c60881050f947ad1f77ff3adce60c494f660829255f88dc6bbeff54ae50807",
+      "manifest_sha256": "ab861415f9db6c2fbf54b5e34bacccc268865dfc8410b37cca5849813dabd8b9",
       "platform": "android-arm64-v8a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-arm64-v8a-ad4acee9e7d5bf578e42567566e212cdfb0e3b5f61c6a7c5534b1024979af7b5"
+      "tag": "native-sdk-v1-android-arm64-v8a-64834b16914ad11d0758b0b77eb266c2f0f2708b42a5d1901444a89a04b8bd32"
     },
     "android-armeabi-v7a": {
       "assets": {
@@ -114,15 +114,15 @@
           "size": 104021339
         },
         "mpv.tar.gz": {
-          "sha256": "ee5bce79ed25afc281df59afc7e0b7654757c98c1986933ed2172a38767bcdce",
-          "size": 10348702
+          "sha256": "6c53ed0f49f91737dc0965706a5ae31d45e2bae7d21424818b1b14322f55d9f3",
+          "size": 10351046
         },
         "whisper.tar.gz": {
           "sha256": "bb6a509886567345ce556bae9ed791c62b4bae3e2a024ff9c3c83244b7f2e8c9",
           "size": 5363184
         }
       },
-      "build_id": "57a6eb679bc2ca583694df7b5ab258e417ceb98fd6839faf2ba5a994901042df",
+      "build_id": "064ba6c7005c0167d42cbf6bcad0ce37f2e391f80277bd2a83c48673b3144c0f",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -134,15 +134,15 @@
             "sha256": "d0493a69bea2ddd5ede987779890dcb8e7d98629625693ffc41077d03dccbbf8"
           },
           "mpv": {
-            "build_id": "b4dcac46df59747109420abee9976e05e05c982a46da24be2ed7312b008f3d6c",
-            "sha256": "ee5bce79ed25afc281df59afc7e0b7654757c98c1986933ed2172a38767bcdce"
+            "build_id": "fa5bf29c4190cd787edff8b0572414a40d87077ec64bf5e7224712151473c82d",
+            "sha256": "6c53ed0f49f91737dc0965706a5ae31d45e2bae7d21424818b1b14322f55d9f3"
           },
           "whisper": {
-            "build_id": "3cf82d1448dc5bea11a69ba8da1d9e2615276a04f4d0ab767f6576c9ff53b970",
+            "build_id": "57a6eb679bc2ca583694df7b5ab258e417ceb98fd6839faf2ba5a994901042df",
             "sha256": "bb6a509886567345ce556bae9ed791c62b4bae3e2a024ff9c3c83244b7f2e8c9"
           }
         },
-        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "android-armeabi-v7a",
         "recipes": {
           "ffmpeg": {
@@ -164,7 +164,7 @@
           },
           "mpv": {
             "tool/android/mediakitandroidhelper.c": "2f50fb27460df51e33d1f8c8e4c1d3ee46493db6babcc44f9f4c7abf72f89d07",
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "4fc6aa9399f5f0bf75f96cfffa82541498484798060622554143ef052fb15c27",
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
@@ -201,10 +201,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "8a4fa839cb194d1c1940ed4ba1e5cc9c063c225cccf788477030df10d985b234",
+      "manifest_sha256": "b03778710efe5521b0f72c3a2e61791f45396a2d983fa93578a8887d8a135baf",
       "platform": "android-armeabi-v7a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-armeabi-v7a-57a6eb679bc2ca583694df7b5ab258e417ceb98fd6839faf2ba5a994901042df"
+      "tag": "native-sdk-v1-android-armeabi-v7a-064ba6c7005c0167d42cbf6bcad0ce37f2e391f80277bd2a83c48673b3144c0f"
     },
     "android-x86_64": {
       "assets": {
@@ -217,15 +217,15 @@
           "size": 109013436
         },
         "mpv.tar.gz": {
-          "sha256": "d064da969f44a5409d924834e7a785734ca02705d7aab014fcffa0b732805e2b",
-          "size": 10695357
+          "sha256": "ea1856b19c93fab08fd69f88dbfebb2c84afb3dbee3f753a11c3d364c4f81bcc",
+          "size": 10696004
         },
         "whisper.tar.gz": {
           "sha256": "4b8f4a4f55adf77a8532eb1be8c1e12a419793d81586c217742d27b329fa48c5",
           "size": 17948644
         }
       },
-      "build_id": "52917d4eb400f9c65e03a9eda802991d35c8a818f0b550d685e9990f5dfd6130",
+      "build_id": "752b3fe6157a476fa5cbccaf68bed4b982ce2ecb31f6f00acbd92d136b7b24b1",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -237,15 +237,15 @@
             "sha256": "690f987aaf585592436427cc43ba642264ac48b03fc2a3238aeeff2034ddadc8"
           },
           "mpv": {
-            "build_id": "d167c64ff274cdd6939ca9bb01d52db261f4ec72f40541a0b55226cbac84a120",
-            "sha256": "d064da969f44a5409d924834e7a785734ca02705d7aab014fcffa0b732805e2b"
+            "build_id": "28eecdc79e016f94346472a7d54a482cc10c1176b092c4b155228e91bb4cba71",
+            "sha256": "ea1856b19c93fab08fd69f88dbfebb2c84afb3dbee3f753a11c3d364c4f81bcc"
           },
           "whisper": {
-            "build_id": "b80202ae0ed17deeef632b8cfc4afa1430a6a9abb3a4e4514e86ea8068599e02",
+            "build_id": "52917d4eb400f9c65e03a9eda802991d35c8a818f0b550d685e9990f5dfd6130",
             "sha256": "4b8f4a4f55adf77a8532eb1be8c1e12a419793d81586c217742d27b329fa48c5"
           }
         },
-        "packager_sha256": "385cdba5342cc312a695f62e7836f4a0d40381c5c6ba2eb3f385878ef84fd34b",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "android-x86_64",
         "recipes": {
           "ffmpeg": {
@@ -267,7 +267,7 @@
           },
           "mpv": {
             "tool/android/mediakitandroidhelper.c": "2f50fb27460df51e33d1f8c8e4c1d3ee46493db6babcc44f9f4c7abf72f89d07",
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "4fc6aa9399f5f0bf75f96cfffa82541498484798060622554143ef052fb15c27",
             "tool/ensure_mpv_android.sh": "1f940634102ab21741213aa7b8763811153990f96cf4e6c72e84ab641bbe531e",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
@@ -304,10 +304,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "ef23491d383dce96ef090b7a3d353e4c439991a2b84940a6b664d15ac66b7972",
+      "manifest_sha256": "5d925e34cdd2cd391d623dbe57c10ee624e9fca472ce02b5b0e4a17484b44c62",
       "platform": "android-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-x86_64-52917d4eb400f9c65e03a9eda802991d35c8a818f0b550d685e9990f5dfd6130"
+      "tag": "native-sdk-v1-android-x86_64-752b3fe6157a476fa5cbccaf68bed4b982ce2ecb31f6f00acbd92d136b7b24b1"
     },
     "ios": {
       "assets": {
@@ -320,15 +320,15 @@
           "size": 138698532
         },
         "mpv.tar.gz": {
-          "sha256": "0b34bb2a81afb3a6b4578157accbbb6621bc3af0da160e5e364a68696793088d",
-          "size": 16103992
+          "sha256": "3377bf776149a03b2b00076c15b5f46772cd1c47351bb4781eccd9a5038fadfe",
+          "size": 16105662
         },
         "whisper.tar.gz": {
           "sha256": "00f1da4eaae174a750ac5c7b820d7c6dee1ae84071ae999321d0546f3a044277",
           "size": 6441566
         }
       },
-      "build_id": "b01b63c5e249308b00daea12a757a41098ece6a0d8376ce2c1ce679622b33514",
+      "build_id": "f4b5d3018a74c2ec09a4b1344bef19cf108e9c1d067184c2bb6c71ea32538634",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -340,15 +340,15 @@
             "sha256": "f76d379a17748b348561956f488e137dcdd43b0351a03ef50db278459e9dc492"
           },
           "mpv": {
-            "build_id": "16d5917461b7bbb00005df8e645f1880ed18e3bd805409a170ea59495bea9980",
-            "sha256": "0b34bb2a81afb3a6b4578157accbbb6621bc3af0da160e5e364a68696793088d"
+            "build_id": "fddf1117bbc42f54e7d271b59eb32801c3416e4d06abb9cd23512d2cf5547ad4",
+            "sha256": "3377bf776149a03b2b00076c15b5f46772cd1c47351bb4781eccd9a5038fadfe"
           },
           "whisper": {
             "build_id": "974f63b82a61cca044e983f9d5f7de2e43d21c6a2cf68c7e7ba81cb9831d3ff2",
             "sha256": "00f1da4eaae174a750ac5c7b820d7c6dee1ae84071ae999321d0546f3a044277"
           }
         },
-        "packager_sha256": "3b947168bf86c9212326789977e1641226bf3ffd4d2407198904aa528ddad333",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "ios",
         "recipes": {
           "ffmpeg": {
@@ -369,7 +369,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "c40852b188dc3ee96115a5aff4a86df20ba65eb30c60bee0897744d677e3d9f9",
+            "tool/build_mpv.sh": "e9efe7197051b029292e1f6be8cbda99dbbdc8702d839e75b1011ed60fe005f0",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
@@ -405,51 +405,51 @@
           "xcode": "Xcode 27.3\nBuild version 27C47"
         }
       },
-      "manifest_sha256": "e6de9030d52641401471b16f0c865087e10ee5e76f23a3043a2568fceebe29ed",
+      "manifest_sha256": "3d4af9407bf2db0e2e0bb5b717df686a1aaed53202dee46126178936266e3820",
       "platform": "ios",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-ios-b01b63c5e249308b00daea12a757a41098ece6a0d8376ce2c1ce679622b33514"
+      "tag": "native-sdk-v1-ios-f4b5d3018a74c2ec09a4b1344bef19cf108e9c1d067184c2bb6c71ea32538634"
     },
     "linux-x86_64": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "ec9de9163be1e57cddbedfc6341b9e508cfb361df4162ee971a1d88a9955eb50",
-          "size": 59285475
+          "sha256": "ffe43f474299ae7e113b396f6267675c50815a2bf9f0aed1279d8cb116aef0a7",
+          "size": 59285465
         },
         "libvlc.tar.gz": {
-          "sha256": "62b765e37327c4d1ea75b42b044a524e198b68565285eee7e265d04d46fded83",
-          "size": 100824185
+          "sha256": "6faaf6346ef0543ffbd9c08ffe74f30bddc8306891033fbbfc5dbd977a7506f8",
+          "size": 100824177
         },
         "mpv.tar.gz": {
-          "sha256": "2c7b1538c047eaa3be3f6659b2d65cdca81fb860b5d00ceae8ce1316a061b5bd",
-          "size": 6691407
+          "sha256": "160b065d33d985173fbc0b33c41e07aa02d6e5837773eab5046ccf0a1c8379a4",
+          "size": 6693331
         },
         "whisper.tar.gz": {
-          "sha256": "f599990427c4f31a9f66890c2bbd5e87bfe586be75d7dc8a84c94d410982f6df",
-          "size": 1242867
+          "sha256": "83fb4c099ba062fe7087625acd9a99aff9f09690d3a0dea5d9d74dcc96280a7e",
+          "size": 1242870
         }
       },
-      "build_id": "6f29cc35bdd1fe2b51ed5f328f1a1458aea4fc580c2c796215145428c934af4f",
+      "build_id": "84f2245371cd51a0a71f9874c2a99dbd7398bf09bbaacb49af541333d6425c3f",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "f5fad8dd814bad5bbdadadf9327596bf94baabd125d7f1c6e4fdadcb3c3bd8f6",
-            "sha256": "ec9de9163be1e57cddbedfc6341b9e508cfb361df4162ee971a1d88a9955eb50"
+            "build_id": "99c1d24fdc49c17c84dd37a2f24821fd11f24be03288db018504d0657e916f50",
+            "sha256": "ffe43f474299ae7e113b396f6267675c50815a2bf9f0aed1279d8cb116aef0a7"
           },
           "libvlc": {
-            "build_id": "70658a092a11b3170275007e7f0e01cf2c455e26547a69902884742a6b4117b4",
-            "sha256": "62b765e37327c4d1ea75b42b044a524e198b68565285eee7e265d04d46fded83"
+            "build_id": "b3eaaef7fbf148e29436ed6fc62e129369927a4c55a40fcbf6b33a359ce92c6e",
+            "sha256": "6faaf6346ef0543ffbd9c08ffe74f30bddc8306891033fbbfc5dbd977a7506f8"
           },
           "mpv": {
-            "build_id": "9ca98c1a3709b5667269e6a6679a18f744976703250c69b3fc132acbed6b664b",
-            "sha256": "2c7b1538c047eaa3be3f6659b2d65cdca81fb860b5d00ceae8ce1316a061b5bd"
+            "build_id": "757362663c13c3ed91dd69c0365e84a10f6aebd4365c7396ff99de2a191ab91a",
+            "sha256": "160b065d33d985173fbc0b33c41e07aa02d6e5837773eab5046ccf0a1c8379a4"
           },
           "whisper": {
-            "build_id": "fb131f97e30badab1001ffd51eb67b646106aea0b9b084241b078cc86f6ba4c6",
-            "sha256": "f599990427c4f31a9f66890c2bbd5e87bfe586be75d7dc8a84c94d410982f6df"
+            "build_id": "c7a809856aceab73756efe08a8d7e81b7b7168c376b970aa790750845df40fc0",
+            "sha256": "83fb4c099ba062fe7087625acd9a99aff9f09690d3a0dea5d9d74dcc96280a7e"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "linux-x86_64",
         "recipes": {
           "ffmpeg": {
@@ -472,7 +472,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "d826113260cc1e51e0c607213955623717bb75f686c6de8576410ce33012fd0d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
@@ -489,9 +489,9 @@
           "build-host-architecture": "x86_64",
           "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
           "cmake": "cmake version 3.28.3",
-          "container": "sha256:5b47a128c5256e1b81a97cc3bdd00e3ae757d2d826ebc36a7c51f865eeb682de",
-          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
-          "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "container": "sha256:68b98ba1c5d95ab619237ca015b7aef239c5368bdb77d4fe2ceb7029f2b1d112",
+          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
           "m4": "m4 (GNU M4) 1.4.19",
           "make": "GNU Make 4.3",
           "meson": "1.3.2",
@@ -499,57 +499,57 @@
           "nasm": "NASM version 2.16.01",
           "ninja": "1.11.1",
           "os-release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
-          "packages": "adduser=3.137ubuntu1\nadwaita-icon-theme=46.0-1\napt=2.8.4ubuntu0.1\nat-spi2-common=2.52.0-1build1\nautoconf=2.71-3\nautomake=1:1.16.5-1.3ubuntu1\nautotools-dev=20220109.1\nbase-files=13ubuntu10.5\nbase-passwd=3.6.3build1\nbash=5.2.21-2ubuntu4\nbinutils=2.42-4ubuntu2.11\nbinutils-common=2.42-4ubuntu2.11\nbinutils-x86-64-linux-gnu=2.42-4ubuntu2.11\nbsdutils=1:2.39.3-9ubuntu6.7\nbubblewrap=0.9.0-1ubuntu0.3\nbuild-essential=12.10ubuntu1\nbzip2=1.0.8-5.1ubuntu0.1\nca-certificates=20261130ubuntu0.24.04.1\nclang=1:18.0-59~exp2\nclang-18=1:18.1.3-1ubuntu1\ncmake=3.28.3-1build7\ncmake-data=3.28.3-1build7\ncoreutils=9.4-3ubuntu6.3\ncpp=4:13.2.0-7ubuntu1\ncpp-13=13.3.0-6ubuntu2~24.04.1\ncpp-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ncpp-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ncurl=8.5.0-2ubuntu10.16\ndash=0.5.12-6ubuntu5\ndbus-bin=1.14.10-4ubuntu4.1\ndbus-daemon=1.14.10-4ubuntu4.1\ndbus-session-bus-common=1.14.10-4ubuntu4.1\ndbus-x11=1.14.10-4ubuntu4.1\ndconf-gsettings-backend=0.40.0-4ubuntu0.1\ndconf-service=0.40.0-4ubuntu0.1\ndebconf=1.5.86ubuntu1\ndebianutils=5.17build1\ndictionaries-common=1.29.7\ndiffutils=1:3.10-1ubuntu0.1\ndpkg=1.22.6ubuntu6.6\ndpkg-dev=1.22.6ubuntu6.6\ne2fsprogs=1.47.0-2.4~exp1ubuntu4.1\nemacsen-common=3.0.5\nffmpeg=7:6.1.1-3ubuntu5\nfile=1:5.45-3build1\nfindutils=4.9.0-5build1\nfontconfig=2.15.0-1.1ubuntu2\nfontconfig-config=2.15.0-1.1ubuntu2\nfonts-dejavu-core=2.37-8\nfonts-dejavu-mono=2.37-8\ng++=4:13.2.0-7ubuntu1\ng++-13=13.3.0-6ubuntu2~24.04.1\ng++-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ng++-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngcc=4:13.2.0-7ubuntu1\ngcc-13=13.3.0-6ubuntu2~24.04.1\ngcc-13-base=13.3.0-6ubuntu2~24.04.1\ngcc-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ngcc-14-base=14.2.0-4ubuntu2~24.04.1\ngcc-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngir1.2-atk-1.0=2.52.0-1build1\ngir1.2-atspi-2.0=2.52.0-1build1\ngir1.2-freedesktop=1.80.1-1\ngir1.2-freedesktop-dev=1.80.1-1\ngir1.2-gdkpixbuf-2.0=2.42.10+dfsg-3ubuntu3.3\ngir1.2-glib-2.0=2.80.0-6ubuntu3.10\ngir1.2-glib-2.0-dev=2.80.0-6ubuntu3.10\ngir1.2-gtk-3.0=3.24.41-4ubuntu1.3\ngir1.2-harfbuzz-0.0=8.3.0-2build2\ngir1.2-javascriptcoregtk-4.1=2.52.6-0ubuntu0.24.04.2\ngir1.2-pango-1.0=1.52.1+ds-1build1\ngir1.2-secret-1=0.21.4-1build3\ngir1.2-soup-3.0=3.4.4-5ubuntu0.11\ngir1.2-webkit2-4.1=2.52.6-0ubuntu0.24.04.2\ngit=1:2.43.0-1ubuntu7.5\ngit-man=1:2.43.0-1ubuntu7.5\nglib-networking=2.80.0-1build1\nglib-networking-common=2.80.0-1build1\nglib-networking-services=2.80.0-1build1\ngpgv=2.4.4-2ubuntu17.6\ngrep=3.11-4build1\ngsettings-desktop-schemas=46.1-0ubuntu1\ngstreamer1.0-plugins-base=1.24.2-1ubuntu0.7\ngstreamer1.0-plugins-good=1.24.2-1ubuntu1.10\ngtk-update-icon-cache=3.24.41-4ubuntu1.3\ngzip=1.12-1ubuntu3.2\nhicolor-icon-theme=0.17-2\nhostname=3.23+nmu2ubuntu2\nhumanity-icon-theme=0.6.16\nhunspell-en-us=1:2020.12.07-2\nicu-devtools=74.2-1ubuntu3.2\ninit-system-helpers=1.66ubuntu1\niso-codes=4.16.0-1\nlib32gcc-s1=14.2.0-4ubuntu2~24.04.1\nlib32stdc++6=14.2.0-4ubuntu2~24.04.1\nlibaa1=1.4p5-51.1\nlibacl1=2.3.2-1build1.1\nlibaom3=3.8.2-2ubuntu0.2\nlibapparmor1=4.0.1really4.0.1-0ubuntu0.24.04.9\nlibapt-pkg6.0t64=2.8.4ubuntu0.1\nlibarchive13t64=3.7.2-2ubuntu0.9\nlibasan8=14.2.0-4ubuntu2~24.04.1\nlibasound2-data=1.2.11-1ubuntu0.6\nlibasound2-dev=1.2.11-1ubuntu0.6\nlibasound2t64=1.2.11-1ubuntu0.6\nlibaspell15=0.60.8.1-1build1\nlibass9=1:0.17.1-2build1\nlibassuan0=2.5.6-1build1\nlibasyncns0=0.8-6build4\nlibatk-bridge2.0-0t64=2.52.0-1build1\nlibatk-bridge2.0-dev=2.52.0-1build1\nlibatk1.0-0t64=2.52.0-1build1\nlibatk1.0-dev=2.52.0-1build1\nlibatomic1=14.2.0-4ubuntu2~24.04.1\nlibatspi2.0-0t64=2.52.0-1build1\nlibatspi2.0-dev=2.52.0-1build1\nlibattr1=1:2.5.2-1ubuntu0.1\nlibaudit-common=1:3.1.2-2.1ubuntu0.1\nlibaudit1=1:3.1.2-2.1ubuntu0.1\nlibavahi-client3=0.8-13ubuntu6.2\nlibavahi-common-data=0.8-13ubuntu6.2\nlibavahi-common3=0.8-13ubuntu6.2\nlibavc1394-0=0.5.4-5build3\nlibavcodec60=7:6.1.1-3ubuntu5\nlibavdevice60=7:6.1.1-3ubuntu5\nlibavfilter9=7:6.1.1-3ubuntu5\nlibavformat60=7:6.1.1-3ubuntu5\nlibavutil58=7:6.1.1-3ubuntu5\nlibbinutils=2.42-4ubuntu2.11\nlibblas3=3.12.0-3build1.1\nlibblkid-dev=2.39.3-9ubuntu6.7\nlibblkid1=2.39.3-9ubuntu6.7\nlibbluray2=1:1.3.4-1build1\nlibbrotli-dev=1.1.0-2ubuntu0.1\nlibbrotli1=1.1.0-2ubuntu0.1\nlibbs2b0=3.1.0+dfsg-7build1\nlibbsd0=0.12.1-1build1.1\nlibbz2-1.0=1.0.8-5.1ubuntu0.1\nlibbz2-dev=1.0.8-5.1ubuntu0.1\nlibc-bin=2.39-0ubuntu8.12\nlibc-dev-bin=2.39-0ubuntu8.12\nlibc6=2.39-0ubuntu8.12\nlibc6-dev=2.39-0ubuntu8.12\nlibc6-i386=2.39-0ubuntu8.12\nlibcaca0=0.99.beta20-4ubuntu0.2\nlibcairo-gobject2=1.18.0-3build1\nlibcairo-script-interpreter2=1.18.0-3build1\nlibcairo2=1.18.0-3build1\nlibcairo2-dev=1.18.0-3build1\nlibcap-ng0=0.8.4-2build2\nlibcap2=1:2.66-5ubuntu2.4\nlibcap2-bin=1:2.66-5ubuntu2.4\nlibcbor0.10=0.10.2-1.2ubuntu2\nlibcc1-0=14.2.0-4ubuntu2~24.04.1\nlibcdio-cdda2t64=10.2+2.0.1-1.1build2\nlibcdio-paranoia2t64=10.2+2.0.1-1.1build2\nlibcdio19t64=2.1.0-4.1ubuntu1.2\nlibcdparanoia0=3.10.2+debian-14build3\nlibchromaprint1=1.5.1-5\nlibcjson1=1.7.17-1\nlibclang-common-18-dev=1:18.1.3-1ubuntu1\nlibclang-cpp18=1:18.1.3-1ubuntu1\nlibclang-rt-18-dev=1:18.1.3-1ubuntu1\nlibclang1-18=1:18.1.3-1ubuntu1\nlibcodec2-1.2=1.2.0-2build1\nlibcolord2=1.4.7-1build2\nlibcom-err2=1.47.0-2.4~exp1ubuntu4.1\nlibcrypt-dev=1:4.4.36-4build1\nlibcrypt1=1:4.4.36-4build1\nlibctf-nobfd0=2.42-4ubuntu2.11\nlibctf0=2.42-4ubuntu2.11\nlibcups2t64=2.4.7-1.2ubuntu7.14\nlibcurl3t64-gnutls=8.5.0-2ubuntu10.16\nlibcurl4-openssl-dev=8.5.0-2ubuntu10.16\nlibcurl4t64=8.5.0-2ubuntu10.16\nlibdatrie-dev=0.2.13-3build1\nlibdatrie1=0.2.13-3build1\nlibdav1d7=1.4.1-1build1\nlibdb5.3t64=5.3.28+dfsg2-7\nlibdbus-1-3=1.14.10-4ubuntu4.1\nlibdbus-1-dev=1.14.10-4ubuntu4.1\nlibdc1394-25=2.2.6-4build1\nlibdconf1=0.40.0-4ubuntu0.1\nlibdebconfclient0=0.271ubuntu3\nlibdecor-0-0=0.2.2-1build2\nlibdeflate-dev=1.19-1build1.1\nlibdeflate0=1.19-1build1.1\nlibdpkg-perl=1.22.6ubuntu6.6\nlibdrm-amdgpu1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-common=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-intel1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm2=2.4.125-1ubuntu0.1~24.04.2\nlibduktape207=2.7.0+tests-0ubuntu3\nlibdv4t64=1.0.0-17.1build1\nlibdw1t64=0.190-1.1ubuntu0.2\nlibedit2=3.1-20230828-1build1\nlibegl-dev=1.7.0-1build1\nlibegl-mesa0=25.2.8-0ubuntu0.24.04.5\nlibegl1=1.7.0-1build1\nlibegl1-mesa-dev=25.2.8-0ubuntu0.24.04.5\nlibelf1t64=0.190-1.1ubuntu0.2\nlibenchant-2-2=2.3.3-2build2\nlibepoxy-dev=1.5.10-1build1\nlibepoxy0=1.5.10-1build1\nliberror-perl=0.17029-2\nlibevdev2=1.13.1+dfsg-1build1\nlibexpat1=2.6.1-2ubuntu0.8\nlibexpat1-dev=2.6.1-2ubuntu0.8\nlibext2fs2t64=1.47.0-2.4~exp1ubuntu4.1\nlibffi-dev=3.4.6-1build1\nlibffi8=3.4.6-1build1\nlibfftw3-double3=3.3.10-1ubuntu3\nlibfido2-1=1.14.0-1build3\nlibflac12t64=1.4.3+ds-2.1ubuntu2\nlibflite1=2.2-6build3\nlibfontconfig-dev=2.15.0-1.1ubuntu2\nlibfontconfig1=2.15.0-1.1ubuntu2\nlibfontenc1=1:1.1.8-1build1\nlibfreetype-dev=2.13.2+dfsg-1ubuntu0.2\nlibfreetype6=2.13.2+dfsg-1ubuntu0.2\nlibfribidi-dev=1.0.13-3build1\nlibfribidi0=1.0.13-3build1\nlibgbm1=25.2.8-0ubuntu0.24.04.5\nlibgc1=1:8.2.6-1build1\nlibgcc-13-dev=13.3.0-6ubuntu2~24.04.1\nlibgcc-s1=14.2.0-4ubuntu2~24.04.1\nlibgcrypt20=1.10.3-2ubuntu0.2\nlibgcrypt20-dev=1.10.3-2ubuntu0.2\nlibgdbm-compat4t64=1.23-5.1build1\nlibgdbm6t64=1.23-5.1build1\nlibgdk-pixbuf-2.0-0=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf-2.0-dev=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf2.0-bin=2.42.10+dfsg-3ubuntu3.3\nlibgdk-pixbuf2.0-common=2.42.10+dfsg-3ubuntu3.3\nlibgfortran5=14.2.0-4ubuntu2~24.04.1\nlibgirepository-2.0-0=2.80.0-6ubuntu3.10\nlibgl-dev=1.7.0-1build1\nlibgl1=1.7.0-1build1\nlibgl1-mesa-dri=25.2.8-0ubuntu0.24.04.5\nlibgles-dev=1.7.0-1build1\nlibgles1=1.7.0-1build1\nlibgles2=1.7.0-1build1\nlibglib2.0-0t64=2.80.0-6ubuntu3.10\nlibglib2.0-bin=2.80.0-6ubuntu3.10\nlibglib2.0-data=2.80.0-6ubuntu3.10\nlibglib2.0-dev=2.80.0-6ubuntu3.10\nlibglib2.0-dev-bin=2.80.0-6ubuntu3.10\nlibglvnd-core-dev=1.7.0-1build1\nlibglvnd-dev=1.7.0-1build1\nlibglvnd0=1.7.0-1build1\nlibglx-dev=1.7.0-1build1\nlibglx-mesa0=25.2.8-0ubuntu0.24.04.5\nlibglx0=1.7.0-1build1\nlibgme0=0.6.3-7build1\nlibgmp10=2:6.3.0+dfsg-2ubuntu6.1\nlibgnutls30t64=3.8.3-1.1ubuntu3.6\nlibgomp1=14.2.0-4ubuntu2~24.04.1\nlibgpg-error-dev=1.47-3build2.1\nlibgpg-error0=1.47-3build2.1\nlibgpm2=1.20.7-11\nlibgprofng0=2.42-4ubuntu2.11\nlibgraphite2-3=1.3.14-2ubuntu0.24.04.1\nlibgraphite2-dev=1.3.14-2ubuntu0.24.04.1\nlibgsm1=1.0.22-1build1\nlibgssapi-krb5-2=1.20.1-6ubuntu2.12\nlibgstreamer-gl1.0-0=1.24.2-1ubuntu0.7\nlibgstreamer-plugins-base1.0-0=1.24.2-1ubuntu0.7\nlibgstreamer-plugins-good1.0-0=1.24.2-1ubuntu1.10\nlibgstreamer1.0-0=1.24.2-1ubuntu0.2\nlibgtk-3-0t64=3.24.41-4ubuntu1.3\nlibgtk-3-common=3.24.41-4ubuntu1.3\nlibgtk-3-dev=3.24.41-4ubuntu1.3\nlibgudev-1.0-0=1:238-5ubuntu1\nlibharfbuzz-cairo0=8.3.0-2build2\nlibharfbuzz-dev=8.3.0-2build2\nlibharfbuzz-gobject0=8.3.0-2build2\nlibharfbuzz-icu0=8.3.0-2build2\nlibharfbuzz-subset0=8.3.0-2build2\nlibharfbuzz0b=8.3.0-2build2\nlibhogweed6t64=3.9.1-2.2build1.1\nlibhunspell-1.7-0=1.7.2+really1.7.2-10build3\nlibhwasan0=14.2.0-4ubuntu2~24.04.1\nlibhwy1t64=1.0.7-8.1build1\nlibhyphen0=2.8.8-7build3\nlibice-dev=2:1.0.10-1build3\nlibice6=2:1.0.10-1build3\nlibicu-dev=74.2-1ubuntu3.2\nlibicu74=74.2-1ubuntu3.2\nlibidn2-0=2.3.7-2build1.1\nlibiec61883-0=1.2.0-6build1\nlibisl23=0.26-3build1.1\nlibitm1=14.2.0-4ubuntu2~24.04.1\nlibjack-jackd2-0=1.9.21~dfsg-3ubuntu3\nlibjansson4=2.14-2build2\nlibjavascriptcoregtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibjavascriptcoregtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibjbig-dev=2.1-6.1ubuntu2\nlibjbig0=2.1-6.1ubuntu2\nlibjpeg-dev=8c-2ubuntu11\nlibjpeg-turbo8=2.1.5-2ubuntu2\nlibjpeg-turbo8-dev=2.1.5-2ubuntu2\nlibjpeg8=8c-2ubuntu11\nlibjpeg8-dev=8c-2ubuntu11\nlibjsoncpp25=1.9.5-6build1\nlibjxl0.7=0.7.0-10.2ubuntu6.1\nlibk5crypto3=1.20.1-6ubuntu2.12\nlibkeyutils1=1.6.3-3build1\nlibkrb5-3=1.20.1-6ubuntu2.12\nlibkrb5support0=1.20.1-6ubuntu2.12\nliblapack3=3.12.0-3build1.1\nliblcms2-2=2.14-2ubuntu0.1\nlibldap2=2.6.10+dfsg-0ubuntu0.24.04.1\nliblerc-dev=4.0.0+ds-4ubuntu2\nliblerc4=4.0.0+ds-4ubuntu2\nliblilv-0-0=0.24.22-1build1\nlibllvm18=1:18.1.3-1ubuntu1\nlibllvm20=1:20.1.2-0ubuntu1~24.04.3\nliblsan0=14.2.0-4ubuntu2~24.04.1\nliblz4-1=1.9.4-1build1.1\nliblzma-dev=5.6.1+really5.4.5-1ubuntu0.4\nliblzma5=5.6.1+really5.4.5-1ubuntu0.4\nliblzo2-2=2.10-2build4\nlibmagic-mgc=1:5.45-3build1\nlibmagic1t64=1:5.45-3build1\nlibmanette-0.2-0=0.2.7-1build2\nlibmbedcrypto7t64=2.28.8-1\nlibmd0=1.1.0-2build1.1\nlibmount-dev=2.39.3-9ubuntu6.7\nlibmount1=2.39.3-9ubuntu6.7\nlibmp3lame0=3.100-6build1\nlibmpc3=1.3.1-1build1.1\nlibmpfr6=4.2.1-1build1.1\nlibmpg123-0t64=1.32.5-1ubuntu1.1\nlibmysofa1=1.3.2+dfsg-2ubuntu2\nlibncurses6=6.4+20240113-1ubuntu2.2\nlibncursesw6=6.4+20240113-1ubuntu2.2\nlibnettle8t64=3.9.1-2.2build1.1\nlibnghttp2-14=1.59.0-1ubuntu0.5\nlibnghttp2-dev=1.59.0-1ubuntu0.5\nlibnorm1t64=1.5.9+dfsg-3.1build1\nlibnpth0t64=1.6-3.1build1\nlibnuma1=2.0.18-1ubuntu0.24.04.1\nlibobjc-13-dev=13.3.0-6ubuntu2~24.04.1\nlibobjc4=14.2.0-4ubuntu2~24.04.1\nlibogg0=1.3.5-3build1\nlibopenal-data=1:1.23.1-4build1\nlibopenal1=1:1.23.1-4build1\nlibopengl-dev=1.7.0-1build1\nlibopengl0=1.7.0-1build1\nlibopenjp2-7=2.5.0-2ubuntu0.6\nlibopenmpt0t64=0.7.3-1.1build3\nlibopus0=1.4-1build1\nliborc-0.4-0t64=1:0.4.38-1ubuntu0.1\nlibp11-kit0=0.25.3-4ubuntu2.2\nlibpam-modules=1.5.3-5ubuntu5.7\nlibpam-modules-bin=1.5.3-5ubuntu5.7\nlibpam-runtime=1.5.3-5ubuntu5.7\nlibpam0g=1.5.3-5ubuntu5.7\nlibpango-1.0-0=1.52.1+ds-1build1\nlibpango1.0-dev=1.52.1+ds-1build1\nlibpangocairo-1.0-0=1.52.1+ds-1build1\nlibpangoft2-1.0-0=1.52.1+ds-1build1\nlibpangoxft-1.0-0=1.52.1+ds-1build1\nlibpciaccess0=0.17-3ubuntu0.24.04.3\nlibpcre2-16-0=10.42-4ubuntu2.2\nlibpcre2-32-0=10.42-4ubuntu2.2\nlibpcre2-8-0=10.42-4ubuntu2.2\nlibpcre2-dev=10.42-4ubuntu2.2\nlibpcre2-posix3=10.42-4ubuntu2.2\nlibperl5.38t64=5.38.2-3.2ubuntu0.7\nlibpfm4=4.13.0+git32-g0d4ed0e-1ubuntu0.1\nlibpgm-5.3-0t64=5.3.128~dfsg-2.1build1\nlibpixman-1-0=0.42.2-1build1\nlibpixman-1-dev=0.42.2-1build1\nlibpkgconf3=1.8.1-2build1\nlibplacebo338=6.338.2-2build1\nlibpng-dev=1.6.43-5ubuntu0.7\nlibpng16-16t64=1.6.43-5ubuntu0.7\nlibpocketsphinx3=0.8.0+real5prealpha+1-15ubuntu5\nlibpostproc57=7:6.1.1-3ubuntu5\nlibproc2-0=2:4.0.4-4ubuntu3.3\nlibproxy1v5=0.5.4-4build1\nlibpsl-dev=0.21.2-1.1build1\nlibpsl5t64=0.21.2-1.1build1\nlibpthread-stubs0-dev=0.4-1build3\nlibpulse-dev=1:16.1+dfsg1-2ubuntu10.1\nlibpulse-mainloop-glib0=1:16.1+dfsg1-2ubuntu10.1\nlibpulse0=1:16.1+dfsg1-2ubuntu10.1\nlibpython3-stdlib=3.12.3-0ubuntu2.1\nlibpython3.12-minimal=3.12.3-1ubuntu0.18\nlibpython3.12-stdlib=3.12.3-1ubuntu0.18\nlibquadmath0=14.2.0-4ubuntu2~24.04.1\nlibrabbitmq4=0.11.0-1ubuntu0.2\nlibrav1e0=0.7.1-2\nlibraw1394-11=2.1.2-2build3\nlibreadline8t64=8.2-4build1\nlibrhash0=1.4.3-3build1\nlibrist4=0.2.10+dfsg-2\nlibrsvg2-2=2.58.0+dfsg-1ubuntu0.1\nlibrsvg2-common=2.58.0+dfsg-1ubuntu0.1\nlibrtmp1=2.4+20151223.gitfa8646d.1-2build7\nlibrubberband2=3.3.0+dfsg-2build1\nlibsamplerate0=0.2.2-4build1\nlibsasl2-2=2.1.28+dfsg1-5ubuntu3.2\nlibsasl2-modules-db=2.1.28+dfsg1-5ubuntu3.2\nlibsdl2-2.0-0=2.30.0+dfsg-1ubuntu3.1\nlibseccomp2=2.5.5-1ubuntu3.1\nlibsecret-1-0=0.21.4-1build3\nlibsecret-1-dev=0.21.4-1build3\nlibsecret-common=0.21.4-1build3\nlibselinux1=3.5-2ubuntu2.1\nlibselinux1-dev=3.5-2ubuntu2.1\nlibsemanage-common=3.5-1build5\nlibsemanage2=3.5-1build5\nlibsensors-config=1:3.6.0-9build1\nlibsensors5=1:3.6.0-9build1\nlibsepol-dev=3.5-2build1\nlibsepol2=3.5-2build1\nlibserd-0-0=0.32.2-1\nlibsframe1=2.42-4ubuntu2.11\nlibsharpyuv-dev=1.3.2-0.4build3\nlibsharpyuv0=1.3.2-0.4build3\nlibshine3=3.1.1-2build1\nlibshout3=2.4.6-1build2\nlibslang2=2.3.3-3ubuntu0.1\nlibsm-dev=2:1.2.3-1build3\nlibsm6=2:1.2.3-1build3\nlibsmartcols1=2.39.3-9ubuntu6.7\nlibsnappy1v5=1.1.10-1build1\nlibsndfile1=1.2.2-1ubuntu5.24.04.2\nlibsndio7.0=1.9.0-0.3build3\nlibsodium23=1.0.18-1ubuntu0.24.04.1\nlibsord-0-0=0.16.16-2build1\nlibsoup-3.0-0=3.4.4-5ubuntu0.11\nlibsoup-3.0-common=3.4.4-5ubuntu0.11\nlibsoup-3.0-dev=3.4.4-5ubuntu0.11\nlibsoxr0=0.1.3-4build3\nlibspeex1=1.2.1-2ubuntu2.24.04.2\nlibsphinxbase3t64=0.8+5prealpha+1-17build2\nlibsqlite3-0=3.45.1-1ubuntu2.12\nlibsqlite3-dev=3.45.1-1ubuntu2.12\nlibsratom-0-0=0.6.16-1build1\nlibsrt1.5-gnutls=1.5.3-1build2\nlibss2=1.47.0-2.4~exp1ubuntu4.1\nlibssh-4=0.10.6-2ubuntu0.6\nlibssh-gcrypt-4=0.10.6-2ubuntu0.6\nlibssl3t64=3.0.13-0ubuntu3.18\nlibstdc++-13-dev=13.3.0-6ubuntu2~24.04.1\nlibstdc++6=14.2.0-4ubuntu2~24.04.1\nlibsvtav1enc1d1=1.7.0+dfsg-2build1\nlibswresample4=7:6.1.1-3ubuntu5\nlibswscale7=7:6.1.1-3ubuntu5\nlibsysprof-capture-4-dev=46.0-1build1\nlibsystemd0=255.4-1ubuntu8.18\nlibtag1v5=1.13.1-1build1\nlibtag1v5-vanilla=1.13.1-1build1\nlibtasn1-6=4.19.0-3ubuntu0.24.04.2\nlibtext-iconv-perl=1.7-8build3\nlibthai-data=0.1.29-2build1\nlibthai-dev=0.1.29-2build1\nlibthai0=0.1.29-2build1\nlibtheora0=1.1.1+dfsg.1-16.1build3\nlibtiff-dev=4.5.1+git230720-4ubuntu2.7\nlibtiff6=4.5.1+git230720-4ubuntu2.7\nlibtiffxx6=4.5.1+git230720-4ubuntu2.7\nlibtinfo6=6.4+20240113-1ubuntu2.2\nlibtool=2.4.7-7build1\nlibtsan2=14.2.0-4ubuntu2~24.04.1\nlibtwolame0=0.4.0-2build3\nlibubsan1=14.2.0-4ubuntu2~24.04.1\nlibudev1=255.4-1ubuntu8.18\nlibudfread0=1.1.2-1build1\nlibunibreak5=5.1-2build1\nlibunistring5=1.1-2build1.1\nlibunwind8=1.6.2-3build1.1\nlibusb-1.0-0=2:1.0.27-1\nlibuuid1=2.39.3-9ubuntu6.7\nlibuv1t64=1.48.0-1.1build1\nlibv4l-0t64=1.26.1-4build3\nlibv4lconvert0t64=1.26.1-4build3\nlibva-drm2=2.20.0-2ubuntu0.2\nlibva-x11-2=2.20.0-2ubuntu0.2\nlibva2=2.20.0-2ubuntu0.2\nlibvdpau1=1.5-2build1\nlibvidstab1.1=1.1.0-2build1\nlibvisual-0.4-0=0.4.2-2build1\nlibvorbis0a=1.3.7-1build3\nlibvorbisenc2=1.3.7-1build3\nlibvorbisfile3=1.3.7-1build3\nlibvpl2=2023.3.0-1build1\nlibvpx9=1.14.0-1ubuntu2.3\nlibvulkan1=1.3.275.0-1build1\nlibwavpack1=5.6.0-1build1\nlibwayland-bin=1.22.0-2.1build1\nlibwayland-client0=1.22.0-2.1build1\nlibwayland-cursor0=1.22.0-2.1build1\nlibwayland-dev=1.22.0-2.1build1\nlibwayland-egl1=1.22.0-2.1build1\nlibwayland-server0=1.22.0-2.1build1\nlibwebkit2gtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibwebkit2gtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibwebp-dev=1.3.2-0.4build3\nlibwebp7=1.3.2-0.4build3\nlibwebpdecoder3=1.3.2-0.4build3\nlibwebpdemux2=1.3.2-0.4build3\nlibwebpmux3=1.3.2-0.4build3\nlibx11-6=2:1.8.7-1ubuntu0.1\nlibx11-data=2:1.8.7-1ubuntu0.1\nlibx11-dev=2:1.8.7-1ubuntu0.1\nlibx11-xcb1=2:1.8.7-1ubuntu0.1\nlibx264-164=2:0.164.3108+git31e19f9-1\nlibx265-199=3.5-2build1\nlibxau-dev=1:1.0.9-1build6\nlibxau6=1:1.0.9-1build6\nlibxaw7=2:1.0.14-1build2\nlibxcb-composite0=1.15-1ubuntu2\nlibxcb-composite0-dev=1.15-1ubuntu2\nlibxcb-dri3-0=1.15-1ubuntu2\nlibxcb-glx0=1.15-1ubuntu2\nlibxcb-keysyms1=0.4.0-1build4\nlibxcb-keysyms1-dev=0.4.0-1build4\nlibxcb-present0=1.15-1ubuntu2\nlibxcb-randr0=1.15-1ubuntu2\nlibxcb-randr0-dev=1.15-1ubuntu2\nlibxcb-render0=1.15-1ubuntu2\nlibxcb-render0-dev=1.15-1ubuntu2\nlibxcb-shape0=1.15-1ubuntu2\nlibxcb-shape0-dev=1.15-1ubuntu2\nlibxcb-shm0=1.15-1ubuntu2\nlibxcb-shm0-dev=1.15-1ubuntu2\nlibxcb-sync1=1.15-1ubuntu2\nlibxcb-xfixes0=1.15-1ubuntu2\nlibxcb-xfixes0-dev=1.15-1ubuntu2\nlibxcb-xkb1=1.15-1ubuntu2\nlibxcb-xv0=1.15-1ubuntu2\nlibxcb-xv0-dev=1.15-1ubuntu2\nlibxcb1=1.15-1ubuntu2\nlibxcb1-dev=1.15-1ubuntu2\nlibxcomposite-dev=1:0.4.5-1build3\nlibxcomposite1=1:0.4.5-1build3\nlibxcursor-dev=1:1.2.1-1build1\nlibxcursor1=1:1.2.1-1build1\nlibxdamage-dev=1:1.1.6-1build1\nlibxdamage1=1:1.1.6-1build1\nlibxdmcp-dev=1:1.1.3-0ubuntu6\nlibxdmcp6=1:1.1.3-0ubuntu6\nlibxext-dev=2:1.3.4-1build2\nlibxext6=2:1.3.4-1build2\nlibxfixes-dev=1:6.0.0-2build1\nlibxfixes3=1:6.0.0-2build1\nlibxfont2=1:2.0.6-1+deb13u1build0.24.04.2\nlibxft-dev=2.3.6-1build1\nlibxft2=2.3.6-1build1\nlibxi-dev=2:1.8.1-1ubuntu0.1\nlibxi6=2:1.8.1-1ubuntu0.1\nlibxinerama-dev=2:1.1.4-3build1\nlibxinerama1=2:1.1.4-3build1\nlibxkbcommon-dev=1.6.0-1build1\nlibxkbcommon-x11-0=1.6.0-1build1\nlibxkbcommon0=1.6.0-1build1\nlibxkbfile1=1:1.1.0-1build4\nlibxml2=2.9.14+dfsg-1.3ubuntu3.10\nlibxmu6=2:1.1.3-3build2\nlibxmuu1=2:1.1.3-3build2\nlibxpm4=1:3.5.17-1ubuntu0.24.04.2\nlibxrandr-dev=2:1.5.2-2build1\nlibxrandr2=2:1.5.2-2build1\nlibxrender-dev=1:0.9.10-1.1ubuntu0.1\nlibxrender1=1:0.9.10-1.1ubuntu0.1\nlibxshmfence1=1.3-1build5\nlibxslt1.1=1.1.39-0exp1ubuntu0.24.04.3\nlibxss1=1:1.2.3-1build3\nlibxt6t64=1:1.2.1-1.2build1\nlibxtst-dev=2:1.2.3-1.1ubuntu0.1\nlibxtst6=2:1.2.3-1.1ubuntu0.1\nlibxv1=2:1.0.11-1.1build1\nlibxvidcore4=2:1.3.7-1build1\nlibxxf86vm1=1:1.1.4-1build4\nlibxxhash0=0.8.2-2build1\nlibzimg2=3.0.5+ds1-1build1\nlibzix-0-0=0.4.2-2build1\nlibzmq5=4.3.5-1build2\nlibzstd-dev=1.5.5+dfsg2-2build1.1\nlibzstd1=1.5.5+dfsg2-2build1.1\nlibzvbi-common=0.2.42-2\nlibzvbi0t64=0.2.42-2\nlinux-libc-dev=6.8.0-151.151\nllvm=1:18.0-59~exp2\nllvm-18=1:18.1.3-1ubuntu1\nllvm-18-linker-tools=1:18.1.3-1ubuntu1\nllvm-18-runtime=1:18.1.3-1ubuntu1\nllvm-runtime=1:18.0-59~exp2\nlogin=1:4.13+dfsg1-4ubuntu3.2\nlogsave=1.47.0-2.4~exp1ubuntu4.1\nlto-disabled-list=47\nm4=1.4.19-4build1\nmake=4.3-4.1build2\nmawk=1.3.4.20240123-1build1\nmedia-types=10.1.0\nmesa-libgallium=25.2.8-0ubuntu0.24.04.5\nmesa-utils=9.0.0-2\nmesa-utils-bin=9.0.0-2\nmeson=1.3.2-1ubuntu1\nmount=2.39.3-9ubuntu6.7\nnasm=2.16.01-1build1\nncurses-base=6.4+20240113-1ubuntu2.2\nncurses-bin=6.4+20240113-1ubuntu2.2\nnetbase=6.4\nninja-build=1.11.1-2\nocl-icd-libopencl1=2.3.2-1build1\nopenssh-client=1:9.6p1-3ubuntu13.20\nopenssl=3.0.13-0ubuntu3.18\npango1.0-tools=1.52.1+ds-1build1\npasswd=1:4.13+dfsg1-4ubuntu3.2\npatch=2.7.6-7build3\npatchelf=0.18.0-1.1build1\nperl=5.38.2-3.2ubuntu0.7\nperl-base=5.38.2-3.2ubuntu0.7\nperl-modules-5.38=5.38.2-3.2ubuntu0.7\npkg-config=1.8.1-2build1\npkgconf=1.8.1-2build1\npkgconf-bin=1.8.1-2build1\nprocps=2:4.0.4-4ubuntu3.3\npython3=3.12.3-0ubuntu2.1\npython3-minimal=3.12.3-0ubuntu2.1\npython3-packaging=24.0-1\npython3-pkg-resources=68.1.2-2ubuntu1.2\npython3-setuptools=68.1.2-2ubuntu1.2\npython3.12=3.12.3-1ubuntu0.18\npython3.12-minimal=3.12.3-1ubuntu0.18\nreadline-common=8.2-4build1\nrpcsvc-proto=1.4.2-0ubuntu7\nsed=4.9-2ubuntu0.24.04.1\nsensible-utils=0.0.22\nsession-migration=0.3.9build1\nsgml-base=1.31\nshared-mime-info=2.4-4\nsquashfs-tools=1:4.6.1-1build1\nsysvinit-utils=3.08-6ubuntu3\ntar=1.35+dfsg-3ubuntu0.4\ntzdata=2026f-0ubuntu0.24.04.1\nubuntu-keyring=2023.11.28.1\nubuntu-mono=24.04-0ubuntu1\nunminimize=0.2.1\nunzip=6.0-28ubuntu4.1\nutil-linux=2.39.3-9ubuntu6.7\nuuid-dev=2.39.3-9ubuntu6.7\nwayland-protocols=1.45-1~ubuntu0.24.04.2\nx11-common=1:7.7+23ubuntu3\nx11-xkb-utils=7.7+8build2\nx11proto-dev=2023.2-1\nxauth=1:1.1.2-1build1\nxdg-dbus-proxy=0.1.5-1ubuntu0.2\nxkb-data=2.41-2ubuntu1.1\nxml-core=0.19\nxorg-sgml-doctools=1:1.11-1.1\nxserver-common=2:21.1.12-1ubuntu1.9\nxtrans-dev=1.4.0-1\nxvfb=2:21.1.12-1ubuntu1.9\nxz-utils=5.6.1+really5.4.5-1ubuntu0.4\nzip=3.0-13ubuntu0.3\nzlib1g=1:1.3.dfsg-3.1ubuntu2.3\nzlib1g-dev=1:1.3.dfsg-3.1ubuntu2.3",
+          "packages": "adduser=3.137ubuntu1\nadwaita-icon-theme=46.0-1\napt=2.8.4ubuntu0.1\nat-spi2-common=2.52.0-1build1\nautoconf=2.71-3\nautomake=1:1.16.5-1.3ubuntu1\nautotools-dev=20220109.1\nbase-files=13ubuntu10.5\nbase-passwd=3.6.3build1\nbash=5.2.21-2ubuntu4\nbinutils=2.42-4ubuntu2.12\nbinutils-common=2.42-4ubuntu2.12\nbinutils-x86-64-linux-gnu=2.42-4ubuntu2.12\nbsdutils=1:2.39.3-9ubuntu6.7\nbubblewrap=0.9.0-1ubuntu0.3\nbuild-essential=12.10ubuntu1\nbzip2=1.0.8-5.1ubuntu0.1\nca-certificates=20261130ubuntu0.24.04.1\nclang=1:18.0-59~exp2\nclang-18=1:18.1.3-1ubuntu1\ncmake=3.28.3-1build7\ncmake-data=3.28.3-1build7\ncoreutils=9.4-3ubuntu6.3\ncpp=4:13.2.0-7ubuntu1\ncpp-13=13.3.0-6ubuntu2~24.04.2\ncpp-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.2\ncpp-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ncurl=8.5.0-2ubuntu10.17\ndash=0.5.12-6ubuntu5\ndbus-bin=1.14.10-4ubuntu4.2\ndbus-daemon=1.14.10-4ubuntu4.2\ndbus-session-bus-common=1.14.10-4ubuntu4.2\ndbus-x11=1.14.10-4ubuntu4.2\ndconf-gsettings-backend=0.40.0-4ubuntu0.1\ndconf-service=0.40.0-4ubuntu0.1\ndebconf=1.5.86ubuntu1\ndebianutils=5.17build1\ndictionaries-common=1.29.7\ndiffutils=1:3.10-1ubuntu0.1\ndpkg=1.22.6ubuntu6.7\ndpkg-dev=1.22.6ubuntu6.7\ne2fsprogs=1.47.0-2.4~exp1ubuntu4.1\nemacsen-common=3.0.5\nffmpeg=7:6.1.1-3ubuntu5\nfile=1:5.45-3build1\nfindutils=4.9.0-5build1\nfontconfig=2.15.0-1.1ubuntu2\nfontconfig-config=2.15.0-1.1ubuntu2\nfonts-dejavu-core=2.37-8\nfonts-dejavu-mono=2.37-8\ng++=4:13.2.0-7ubuntu1\ng++-13=13.3.0-6ubuntu2~24.04.2\ng++-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.2\ng++-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngcc=4:13.2.0-7ubuntu1\ngcc-13=13.3.0-6ubuntu2~24.04.2\ngcc-13-base=13.3.0-6ubuntu2~24.04.2\ngcc-13-x86-64-linux-gnu=13.3.0-6ubuntu2~24.04.2\ngcc-14-base=14.2.0-4ubuntu2~24.04.2\ngcc-x86-64-linux-gnu=4:13.2.0-7ubuntu1\ngir1.2-atk-1.0=2.52.0-1build1\ngir1.2-atspi-2.0=2.52.0-1build1\ngir1.2-freedesktop=1.80.1-1\ngir1.2-freedesktop-dev=1.80.1-1\ngir1.2-gdkpixbuf-2.0=2.42.10+dfsg-3ubuntu3.4\ngir1.2-glib-2.0=2.80.0-6ubuntu3.10\ngir1.2-glib-2.0-dev=2.80.0-6ubuntu3.10\ngir1.2-gtk-3.0=3.24.41-4ubuntu1.3\ngir1.2-harfbuzz-0.0=8.3.0-2ubuntu0.1\ngir1.2-javascriptcoregtk-4.1=2.52.6-0ubuntu0.24.04.2\ngir1.2-pango-1.0=1.52.1+ds-1ubuntu0.24.04.1\ngir1.2-secret-1=0.21.4-1build3\ngir1.2-soup-3.0=3.4.4-5ubuntu0.11\ngir1.2-webkit2-4.1=2.52.6-0ubuntu0.24.04.2\ngit=1:2.43.0-1ubuntu7.5\ngit-man=1:2.43.0-1ubuntu7.5\nglib-networking=2.80.0-1build1\nglib-networking-common=2.80.0-1build1\nglib-networking-services=2.80.0-1build1\ngpgv=2.4.4-2ubuntu17.6\ngrep=3.11-4build1\ngsettings-desktop-schemas=46.1-0ubuntu1\ngstreamer1.0-plugins-base=1.24.2-1ubuntu0.9\ngstreamer1.0-plugins-good=1.24.2-1ubuntu1.11\ngtk-update-icon-cache=3.24.41-4ubuntu1.3\ngzip=1.12-1ubuntu3.2\nhicolor-icon-theme=0.17-2\nhostname=3.23+nmu2ubuntu2\nhumanity-icon-theme=0.6.16\nhunspell-en-us=1:2020.12.07-2\nicu-devtools=74.2-1ubuntu3.3\ninit-system-helpers=1.66ubuntu1\niso-codes=4.16.0-1\nlib32gcc-s1=14.2.0-4ubuntu2~24.04.2\nlib32stdc++6=14.2.0-4ubuntu2~24.04.2\nlibaa1=1.4p5-51.1\nlibacl1=2.3.2-1build1.1\nlibaom3=3.8.2-2ubuntu0.2\nlibapparmor1=4.0.1really4.0.1-0ubuntu0.24.04.9\nlibapt-pkg6.0t64=2.8.4ubuntu0.1\nlibarchive13t64=3.7.2-2ubuntu0.10\nlibasan8=14.2.0-4ubuntu2~24.04.2\nlibasound2-data=1.2.11-1ubuntu0.6\nlibasound2-dev=1.2.11-1ubuntu0.6\nlibasound2t64=1.2.11-1ubuntu0.6\nlibaspell15=0.60.8.1-1build1\nlibass9=1:0.17.1-2build1\nlibassuan0=2.5.6-1build1\nlibasyncns0=0.8-6build4\nlibatk-bridge2.0-0t64=2.52.0-1build1\nlibatk-bridge2.0-dev=2.52.0-1build1\nlibatk1.0-0t64=2.52.0-1build1\nlibatk1.0-dev=2.52.0-1build1\nlibatomic1=14.2.0-4ubuntu2~24.04.2\nlibatspi2.0-0t64=2.52.0-1build1\nlibatspi2.0-dev=2.52.0-1build1\nlibattr1=1:2.5.2-1ubuntu0.1\nlibaudit-common=1:3.1.2-2.1ubuntu0.1\nlibaudit1=1:3.1.2-2.1ubuntu0.1\nlibavahi-client3=0.8-13ubuntu6.3\nlibavahi-common-data=0.8-13ubuntu6.3\nlibavahi-common3=0.8-13ubuntu6.3\nlibavc1394-0=0.5.4-5build3\nlibavcodec60=7:6.1.1-3ubuntu5\nlibavdevice60=7:6.1.1-3ubuntu5\nlibavfilter9=7:6.1.1-3ubuntu5\nlibavformat60=7:6.1.1-3ubuntu5\nlibavutil58=7:6.1.1-3ubuntu5\nlibbinutils=2.42-4ubuntu2.12\nlibblas3=3.12.0-3build1.1\nlibblkid-dev=2.39.3-9ubuntu6.7\nlibblkid1=2.39.3-9ubuntu6.7\nlibbluray2=1:1.3.4-1build1\nlibbrotli-dev=1.1.0-2ubuntu0.1\nlibbrotli1=1.1.0-2ubuntu0.1\nlibbs2b0=3.1.0+dfsg-7build1\nlibbsd0=0.12.1-1build1.1\nlibbz2-1.0=1.0.8-5.1ubuntu0.1\nlibbz2-dev=1.0.8-5.1ubuntu0.1\nlibc-bin=2.39-0ubuntu8.13\nlibc-dev-bin=2.39-0ubuntu8.13\nlibc6=2.39-0ubuntu8.13\nlibc6-dev=2.39-0ubuntu8.13\nlibc6-i386=2.39-0ubuntu8.13\nlibcaca0=0.99.beta20-4ubuntu0.2\nlibcairo-gobject2=1.18.0-3build1\nlibcairo-script-interpreter2=1.18.0-3build1\nlibcairo2=1.18.0-3build1\nlibcairo2-dev=1.18.0-3build1\nlibcap-ng0=0.8.4-2build2\nlibcap2=1:2.66-5ubuntu2.4\nlibcap2-bin=1:2.66-5ubuntu2.4\nlibcbor0.10=0.10.2-1.2ubuntu2\nlibcc1-0=14.2.0-4ubuntu2~24.04.2\nlibcdio-cdda2t64=10.2+2.0.1-1.1build2\nlibcdio-paranoia2t64=10.2+2.0.1-1.1build2\nlibcdio19t64=2.1.0-4.1ubuntu1.2\nlibcdparanoia0=3.10.2+debian-14build3\nlibchromaprint1=1.5.1-5\nlibcjson1=1.7.17-1\nlibclang-common-18-dev=1:18.1.3-1ubuntu1\nlibclang-cpp18=1:18.1.3-1ubuntu1\nlibclang-rt-18-dev=1:18.1.3-1ubuntu1\nlibclang1-18=1:18.1.3-1ubuntu1\nlibcodec2-1.2=1.2.0-2build1\nlibcolord2=1.4.7-1build2\nlibcom-err2=1.47.0-2.4~exp1ubuntu4.1\nlibcrypt-dev=1:4.4.36-4build1\nlibcrypt1=1:4.4.36-4build1\nlibctf-nobfd0=2.42-4ubuntu2.12\nlibctf0=2.42-4ubuntu2.12\nlibcups2t64=2.4.7-1.2ubuntu7.17\nlibcurl3t64-gnutls=8.5.0-2ubuntu10.17\nlibcurl4-openssl-dev=8.5.0-2ubuntu10.17\nlibcurl4t64=8.5.0-2ubuntu10.17\nlibdatrie-dev=0.2.13-3build1\nlibdatrie1=0.2.13-3build1\nlibdav1d7=1.4.1-1build1\nlibdb5.3t64=5.3.28+dfsg2-7\nlibdbus-1-3=1.14.10-4ubuntu4.2\nlibdbus-1-dev=1.14.10-4ubuntu4.2\nlibdc1394-25=2.2.6-4build1\nlibdconf1=0.40.0-4ubuntu0.1\nlibdebconfclient0=0.271ubuntu3\nlibdecor-0-0=0.2.2-1build2\nlibdeflate-dev=1.19-1build1.1\nlibdeflate0=1.19-1build1.1\nlibdpkg-perl=1.22.6ubuntu6.7\nlibdrm-amdgpu1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-common=2.4.125-1ubuntu0.1~24.04.2\nlibdrm-intel1=2.4.125-1ubuntu0.1~24.04.2\nlibdrm2=2.4.125-1ubuntu0.1~24.04.2\nlibduktape207=2.7.0+tests-0ubuntu3\nlibdv4t64=1.0.0-17.1build1\nlibdw1t64=0.190-1.1ubuntu0.2\nlibedit2=3.1-20230828-1build1\nlibegl-dev=1.7.0-1build1\nlibegl-mesa0=25.2.8-0ubuntu0.24.04.5\nlibegl1=1.7.0-1build1\nlibegl1-mesa-dev=25.2.8-0ubuntu0.24.04.5\nlibelf1t64=0.190-1.1ubuntu0.2\nlibenchant-2-2=2.3.3-2build2\nlibepoxy-dev=1.5.10-1build1\nlibepoxy0=1.5.10-1build1\nliberror-perl=0.17029-2\nlibevdev2=1.13.1+dfsg-1build1\nlibexpat1=2.6.1-2ubuntu0.9\nlibexpat1-dev=2.6.1-2ubuntu0.9\nlibext2fs2t64=1.47.0-2.4~exp1ubuntu4.1\nlibffi-dev=3.4.6-1build1\nlibffi8=3.4.6-1build1\nlibfftw3-double3=3.3.10-1ubuntu3\nlibfido2-1=1.14.0-1build3\nlibflac12t64=1.4.3+ds-2.1ubuntu2\nlibflite1=2.2-6build3\nlibfontconfig-dev=2.15.0-1.1ubuntu2\nlibfontconfig1=2.15.0-1.1ubuntu2\nlibfontenc1=1:1.1.8-1build1\nlibfreetype-dev=2.13.2+dfsg-1ubuntu0.2\nlibfreetype6=2.13.2+dfsg-1ubuntu0.2\nlibfribidi-dev=1.0.13-3build1\nlibfribidi0=1.0.13-3build1\nlibgbm1=25.2.8-0ubuntu0.24.04.5\nlibgc1=1:8.2.6-1build1\nlibgcc-13-dev=13.3.0-6ubuntu2~24.04.2\nlibgcc-s1=14.2.0-4ubuntu2~24.04.2\nlibgcrypt20=1.10.3-2ubuntu0.2\nlibgcrypt20-dev=1.10.3-2ubuntu0.2\nlibgdbm-compat4t64=1.23-5.1build1\nlibgdbm6t64=1.23-5.1build1\nlibgdk-pixbuf-2.0-0=2.42.10+dfsg-3ubuntu3.4\nlibgdk-pixbuf-2.0-dev=2.42.10+dfsg-3ubuntu3.4\nlibgdk-pixbuf2.0-bin=2.42.10+dfsg-3ubuntu3.4\nlibgdk-pixbuf2.0-common=2.42.10+dfsg-3ubuntu3.4\nlibgfortran5=14.2.0-4ubuntu2~24.04.2\nlibgirepository-2.0-0=2.80.0-6ubuntu3.10\nlibgl-dev=1.7.0-1build1\nlibgl1=1.7.0-1build1\nlibgl1-mesa-dri=25.2.8-0ubuntu0.24.04.5\nlibgles-dev=1.7.0-1build1\nlibgles1=1.7.0-1build1\nlibgles2=1.7.0-1build1\nlibglib2.0-0t64=2.80.0-6ubuntu3.10\nlibglib2.0-bin=2.80.0-6ubuntu3.10\nlibglib2.0-data=2.80.0-6ubuntu3.10\nlibglib2.0-dev=2.80.0-6ubuntu3.10\nlibglib2.0-dev-bin=2.80.0-6ubuntu3.10\nlibglvnd-core-dev=1.7.0-1build1\nlibglvnd-dev=1.7.0-1build1\nlibglvnd0=1.7.0-1build1\nlibglx-dev=1.7.0-1build1\nlibglx-mesa0=25.2.8-0ubuntu0.24.04.5\nlibglx0=1.7.0-1build1\nlibgme0=0.6.3-7build1\nlibgmp10=2:6.3.0+dfsg-2ubuntu6.1\nlibgnutls30t64=3.8.3-1.1ubuntu3.6\nlibgomp1=14.2.0-4ubuntu2~24.04.2\nlibgpg-error-dev=1.47-3build2.1\nlibgpg-error0=1.47-3build2.1\nlibgpm2=1.20.7-11\nlibgprofng0=2.42-4ubuntu2.12\nlibgraphite2-3=1.3.14-2ubuntu0.24.04.1\nlibgraphite2-dev=1.3.14-2ubuntu0.24.04.1\nlibgsm1=1.0.22-1build1\nlibgssapi-krb5-2=1.20.1-6ubuntu2.12\nlibgstreamer-gl1.0-0=1.24.2-1ubuntu0.9\nlibgstreamer-plugins-base1.0-0=1.24.2-1ubuntu0.9\nlibgstreamer-plugins-good1.0-0=1.24.2-1ubuntu1.11\nlibgstreamer1.0-0=1.24.2-1ubuntu0.3\nlibgtk-3-0t64=3.24.41-4ubuntu1.3\nlibgtk-3-common=3.24.41-4ubuntu1.3\nlibgtk-3-dev=3.24.41-4ubuntu1.3\nlibgudev-1.0-0=1:238-5ubuntu1\nlibharfbuzz-cairo0=8.3.0-2ubuntu0.1\nlibharfbuzz-dev=8.3.0-2ubuntu0.1\nlibharfbuzz-gobject0=8.3.0-2ubuntu0.1\nlibharfbuzz-icu0=8.3.0-2ubuntu0.1\nlibharfbuzz-subset0=8.3.0-2ubuntu0.1\nlibharfbuzz0b=8.3.0-2ubuntu0.1\nlibhogweed6t64=3.9.1-2.2build1.1\nlibhunspell-1.7-0=1.7.2+really1.7.2-10build3\nlibhwasan0=14.2.0-4ubuntu2~24.04.2\nlibhwy1t64=1.0.7-8.1build1\nlibhyphen0=2.8.8-7build3\nlibice-dev=2:1.0.10-1build3\nlibice6=2:1.0.10-1build3\nlibicu-dev=74.2-1ubuntu3.3\nlibicu74=74.2-1ubuntu3.3\nlibidn2-0=2.3.7-2build1.1\nlibiec61883-0=1.2.0-6build1\nlibisl23=0.26-3build1.1\nlibitm1=14.2.0-4ubuntu2~24.04.2\nlibjack-jackd2-0=1.9.21~dfsg-3ubuntu3\nlibjansson4=2.14-2build2\nlibjavascriptcoregtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibjavascriptcoregtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibjbig-dev=2.1-6.1ubuntu2\nlibjbig0=2.1-6.1ubuntu2\nlibjpeg-dev=8c-2ubuntu11\nlibjpeg-turbo8=2.1.5-2ubuntu2\nlibjpeg-turbo8-dev=2.1.5-2ubuntu2\nlibjpeg8=8c-2ubuntu11\nlibjpeg8-dev=8c-2ubuntu11\nlibjsoncpp25=1.9.5-6build1\nlibjxl0.7=0.7.0-10.2ubuntu6.1\nlibk5crypto3=1.20.1-6ubuntu2.12\nlibkeyutils1=1.6.3-3build1\nlibkrb5-3=1.20.1-6ubuntu2.12\nlibkrb5support0=1.20.1-6ubuntu2.12\nliblapack3=3.12.0-3build1.1\nliblcms2-2=2.14-2ubuntu0.1\nlibldap2=2.6.10+dfsg-0ubuntu0.24.04.1\nliblerc-dev=4.0.0+ds-4ubuntu2\nliblerc4=4.0.0+ds-4ubuntu2\nliblilv-0-0=0.24.22-1build1\nlibllvm18=1:18.1.3-1ubuntu1\nlibllvm20=1:20.1.2-0ubuntu1~24.04.3\nliblsan0=14.2.0-4ubuntu2~24.04.2\nliblz4-1=1.9.4-1build1.1\nliblzma-dev=5.6.1+really5.4.5-1ubuntu0.4\nliblzma5=5.6.1+really5.4.5-1ubuntu0.4\nliblzo2-2=2.10-2build4\nlibmagic-mgc=1:5.45-3build1\nlibmagic1t64=1:5.45-3build1\nlibmanette-0.2-0=0.2.7-1build2\nlibmbedcrypto7t64=2.28.8-1\nlibmd0=1.1.0-2build1.1\nlibmount-dev=2.39.3-9ubuntu6.7\nlibmount1=2.39.3-9ubuntu6.7\nlibmp3lame0=3.100-6build1\nlibmpc3=1.3.1-1build1.1\nlibmpfr6=4.2.1-1build1.1\nlibmpg123-0t64=1.32.5-1ubuntu1.1\nlibmysofa1=1.3.2+dfsg-2ubuntu2\nlibncurses6=6.4+20240113-1ubuntu2.2\nlibncursesw6=6.4+20240113-1ubuntu2.2\nlibnettle8t64=3.9.1-2.2build1.1\nlibnghttp2-14=1.59.0-1ubuntu0.5\nlibnghttp2-dev=1.59.0-1ubuntu0.5\nlibnorm1t64=1.5.9+dfsg-3.1build1\nlibnpth0t64=1.6-3.1build1\nlibnuma1=2.0.18-1ubuntu0.24.04.1\nlibobjc-13-dev=13.3.0-6ubuntu2~24.04.2\nlibobjc4=14.2.0-4ubuntu2~24.04.2\nlibogg0=1.3.5-3build1\nlibopenal-data=1:1.23.1-4build1\nlibopenal1=1:1.23.1-4build1\nlibopengl-dev=1.7.0-1build1\nlibopengl0=1.7.0-1build1\nlibopenjp2-7=2.5.0-2ubuntu0.6\nlibopenmpt0t64=0.7.3-1.1build3\nlibopus0=1.4-1build1\nliborc-0.4-0t64=1:0.4.38-1ubuntu0.1\nlibp11-kit0=0.25.3-4ubuntu2.2\nlibpam-modules=1.5.3-5ubuntu5.7\nlibpam-modules-bin=1.5.3-5ubuntu5.7\nlibpam-runtime=1.5.3-5ubuntu5.7\nlibpam0g=1.5.3-5ubuntu5.7\nlibpango-1.0-0=1.52.1+ds-1ubuntu0.24.04.1\nlibpango1.0-dev=1.52.1+ds-1ubuntu0.24.04.1\nlibpangocairo-1.0-0=1.52.1+ds-1ubuntu0.24.04.1\nlibpangoft2-1.0-0=1.52.1+ds-1ubuntu0.24.04.1\nlibpangoxft-1.0-0=1.52.1+ds-1ubuntu0.24.04.1\nlibpciaccess0=0.17-3ubuntu0.24.04.3\nlibpcre2-16-0=10.42-4ubuntu2.2\nlibpcre2-32-0=10.42-4ubuntu2.2\nlibpcre2-8-0=10.42-4ubuntu2.2\nlibpcre2-dev=10.42-4ubuntu2.2\nlibpcre2-posix3=10.42-4ubuntu2.2\nlibperl5.38t64=5.38.2-3.2ubuntu0.9\nlibpfm4=4.13.0+git32-g0d4ed0e-1ubuntu0.1\nlibpgm-5.3-0t64=5.3.128~dfsg-2.1build1\nlibpixman-1-0=0.42.2-1build1\nlibpixman-1-dev=0.42.2-1build1\nlibpkgconf3=1.8.1-2build1\nlibplacebo338=6.338.2-2build1\nlibpng-dev=1.6.43-5ubuntu0.7\nlibpng16-16t64=1.6.43-5ubuntu0.7\nlibpocketsphinx3=0.8.0+real5prealpha+1-15ubuntu5\nlibpostproc57=7:6.1.1-3ubuntu5\nlibproc2-0=2:4.0.4-4ubuntu3.3\nlibproxy1v5=0.5.4-4build1\nlibpsl-dev=0.21.2-1.1build1\nlibpsl5t64=0.21.2-1.1build1\nlibpthread-stubs0-dev=0.4-1build3\nlibpulse-dev=1:16.1+dfsg1-2ubuntu10.1\nlibpulse-mainloop-glib0=1:16.1+dfsg1-2ubuntu10.1\nlibpulse0=1:16.1+dfsg1-2ubuntu10.1\nlibpython3-stdlib=3.12.3-0ubuntu2.1\nlibpython3.12-minimal=3.12.3-1ubuntu0.19\nlibpython3.12-stdlib=3.12.3-1ubuntu0.19\nlibquadmath0=14.2.0-4ubuntu2~24.04.2\nlibrabbitmq4=0.11.0-1ubuntu0.2\nlibrav1e0=0.7.1-2\nlibraw1394-11=2.1.2-2build3\nlibreadline8t64=8.2-4build1\nlibrhash0=1.4.3-3build1\nlibrist4=0.2.10+dfsg-2\nlibrsvg2-2=2.58.0+dfsg-1ubuntu0.1\nlibrsvg2-common=2.58.0+dfsg-1ubuntu0.1\nlibrtmp1=2.4+20151223.gitfa8646d.1-2build7\nlibrubberband2=3.3.0+dfsg-2build1\nlibsamplerate0=0.2.2-4build1\nlibsasl2-2=2.1.28+dfsg1-5ubuntu3.2\nlibsasl2-modules-db=2.1.28+dfsg1-5ubuntu3.2\nlibsdl2-2.0-0=2.30.0+dfsg-1ubuntu3.1\nlibseccomp2=2.5.5-1ubuntu3.1\nlibsecret-1-0=0.21.4-1build3\nlibsecret-1-dev=0.21.4-1build3\nlibsecret-common=0.21.4-1build3\nlibselinux1=3.5-2ubuntu2.1\nlibselinux1-dev=3.5-2ubuntu2.1\nlibsemanage-common=3.5-1build5\nlibsemanage2=3.5-1build5\nlibsensors-config=1:3.6.0-9build1\nlibsensors5=1:3.6.0-9build1\nlibsepol-dev=3.5-2build1\nlibsepol2=3.5-2build1\nlibserd-0-0=0.32.2-1\nlibsframe1=2.42-4ubuntu2.12\nlibsharpyuv-dev=1.3.2-0.4build3\nlibsharpyuv0=1.3.2-0.4build3\nlibshine3=3.1.1-2build1\nlibshout3=2.4.6-1build2\nlibslang2=2.3.3-3ubuntu0.1\nlibsm-dev=2:1.2.3-1build3\nlibsm6=2:1.2.3-1build3\nlibsmartcols1=2.39.3-9ubuntu6.7\nlibsnappy1v5=1.1.10-1build1\nlibsndfile1=1.2.2-1ubuntu5.24.04.3\nlibsndio7.0=1.9.0-0.3build3\nlibsodium23=1.0.18-1ubuntu0.24.04.1\nlibsord-0-0=0.16.16-2build1\nlibsoup-3.0-0=3.4.4-5ubuntu0.11\nlibsoup-3.0-common=3.4.4-5ubuntu0.11\nlibsoup-3.0-dev=3.4.4-5ubuntu0.11\nlibsoxr0=0.1.3-4build3\nlibspeex1=1.2.1-2ubuntu2.24.04.2\nlibsphinxbase3t64=0.8+5prealpha+1-17build2\nlibsqlite3-0=3.45.1-1ubuntu2.12\nlibsqlite3-dev=3.45.1-1ubuntu2.12\nlibsratom-0-0=0.6.16-1build1\nlibsrt1.5-gnutls=1.5.3-1build2\nlibss2=1.47.0-2.4~exp1ubuntu4.1\nlibssh-4=0.10.6-2ubuntu0.6\nlibssh-gcrypt-4=0.10.6-2ubuntu0.6\nlibssl3t64=3.0.13-0ubuntu3.18\nlibstdc++-13-dev=13.3.0-6ubuntu2~24.04.2\nlibstdc++6=14.2.0-4ubuntu2~24.04.2\nlibsvtav1enc1d1=1.7.0+dfsg-2build1\nlibswresample4=7:6.1.1-3ubuntu5\nlibswscale7=7:6.1.1-3ubuntu5\nlibsysprof-capture-4-dev=46.0-1build1\nlibsystemd0=255.4-1ubuntu8.18\nlibtag1v5=1.13.1-1ubuntu0.1\nlibtag1v5-vanilla=1.13.1-1ubuntu0.1\nlibtasn1-6=4.19.0-3ubuntu0.24.04.2\nlibtext-iconv-perl=1.7-8build3\nlibthai-data=0.1.29-2build1\nlibthai-dev=0.1.29-2build1\nlibthai0=0.1.29-2build1\nlibtheora0=1.1.1+dfsg.1-16.1build3\nlibtiff-dev=4.5.1+git230720-4ubuntu2.7\nlibtiff6=4.5.1+git230720-4ubuntu2.7\nlibtiffxx6=4.5.1+git230720-4ubuntu2.7\nlibtinfo6=6.4+20240113-1ubuntu2.2\nlibtool=2.4.7-7build1\nlibtsan2=14.2.0-4ubuntu2~24.04.2\nlibtwolame0=0.4.0-2build3\nlibubsan1=14.2.0-4ubuntu2~24.04.2\nlibudev1=255.4-1ubuntu8.18\nlibudfread0=1.1.2-1build1\nlibunibreak5=5.1-2build1\nlibunistring5=1.1-2build1.1\nlibunwind8=1.6.2-3build1.1\nlibusb-1.0-0=2:1.0.27-1\nlibuuid1=2.39.3-9ubuntu6.7\nlibuv1t64=1.48.0-1.1build1\nlibv4l-0t64=1.26.1-4build3\nlibv4lconvert0t64=1.26.1-4build3\nlibva-drm2=2.20.0-2ubuntu0.2\nlibva-x11-2=2.20.0-2ubuntu0.2\nlibva2=2.20.0-2ubuntu0.2\nlibvdpau1=1.5-2build1\nlibvidstab1.1=1.1.0-2build1\nlibvisual-0.4-0=0.4.2-2build1\nlibvorbis0a=1.3.7-1build3\nlibvorbisenc2=1.3.7-1build3\nlibvorbisfile3=1.3.7-1build3\nlibvpl2=2023.3.0-1build1\nlibvpx9=1.14.0-1ubuntu2.3\nlibvulkan1=1.3.275.0-1build1\nlibwavpack1=5.6.0-1build1\nlibwayland-bin=1.22.0-2.1build1\nlibwayland-client0=1.22.0-2.1build1\nlibwayland-cursor0=1.22.0-2.1build1\nlibwayland-dev=1.22.0-2.1build1\nlibwayland-egl1=1.22.0-2.1build1\nlibwayland-server0=1.22.0-2.1build1\nlibwebkit2gtk-4.1-0=2.52.6-0ubuntu0.24.04.2\nlibwebkit2gtk-4.1-dev=2.52.6-0ubuntu0.24.04.2\nlibwebp-dev=1.3.2-0.4build3\nlibwebp7=1.3.2-0.4build3\nlibwebpdecoder3=1.3.2-0.4build3\nlibwebpdemux2=1.3.2-0.4build3\nlibwebpmux3=1.3.2-0.4build3\nlibx11-6=2:1.8.7-1ubuntu0.1\nlibx11-data=2:1.8.7-1ubuntu0.1\nlibx11-dev=2:1.8.7-1ubuntu0.1\nlibx11-xcb1=2:1.8.7-1ubuntu0.1\nlibx264-164=2:0.164.3108+git31e19f9-1\nlibx265-199=3.5-2build1\nlibxau-dev=1:1.0.9-1build6\nlibxau6=1:1.0.9-1build6\nlibxaw7=2:1.0.14-1build2\nlibxcb-composite0=1.15-1ubuntu2\nlibxcb-composite0-dev=1.15-1ubuntu2\nlibxcb-dri3-0=1.15-1ubuntu2\nlibxcb-glx0=1.15-1ubuntu2\nlibxcb-keysyms1=0.4.0-1build4\nlibxcb-keysyms1-dev=0.4.0-1build4\nlibxcb-present0=1.15-1ubuntu2\nlibxcb-randr0=1.15-1ubuntu2\nlibxcb-randr0-dev=1.15-1ubuntu2\nlibxcb-render0=1.15-1ubuntu2\nlibxcb-render0-dev=1.15-1ubuntu2\nlibxcb-shape0=1.15-1ubuntu2\nlibxcb-shape0-dev=1.15-1ubuntu2\nlibxcb-shm0=1.15-1ubuntu2\nlibxcb-shm0-dev=1.15-1ubuntu2\nlibxcb-sync1=1.15-1ubuntu2\nlibxcb-xfixes0=1.15-1ubuntu2\nlibxcb-xfixes0-dev=1.15-1ubuntu2\nlibxcb-xkb1=1.15-1ubuntu2\nlibxcb-xv0=1.15-1ubuntu2\nlibxcb-xv0-dev=1.15-1ubuntu2\nlibxcb1=1.15-1ubuntu2\nlibxcb1-dev=1.15-1ubuntu2\nlibxcomposite-dev=1:0.4.5-1build3\nlibxcomposite1=1:0.4.5-1build3\nlibxcursor-dev=1:1.2.1-1build1\nlibxcursor1=1:1.2.1-1build1\nlibxdamage-dev=1:1.1.6-1build1\nlibxdamage1=1:1.1.6-1build1\nlibxdmcp-dev=1:1.1.3-0ubuntu6\nlibxdmcp6=1:1.1.3-0ubuntu6\nlibxext-dev=2:1.3.4-1build2\nlibxext6=2:1.3.4-1build2\nlibxfixes-dev=1:6.0.0-2build1\nlibxfixes3=1:6.0.0-2build1\nlibxfont2=1:2.0.6-1+deb13u1build0.24.04.2\nlibxft-dev=2.3.6-1build1\nlibxft2=2.3.6-1build1\nlibxi-dev=2:1.8.1-1ubuntu0.2\nlibxi6=2:1.8.1-1ubuntu0.2\nlibxinerama-dev=2:1.1.4-3build1\nlibxinerama1=2:1.1.4-3build1\nlibxkbcommon-dev=1.6.0-1build1\nlibxkbcommon-x11-0=1.6.0-1build1\nlibxkbcommon0=1.6.0-1build1\nlibxkbfile1=1:1.1.0-1build4\nlibxml2=2.9.14+dfsg-1.3ubuntu3.10\nlibxmu6=2:1.1.3-3build2\nlibxmuu1=2:1.1.3-3build2\nlibxpm4=1:3.5.17-1ubuntu0.24.04.2\nlibxrandr-dev=2:1.5.2-2build1\nlibxrandr2=2:1.5.2-2build1\nlibxrender-dev=1:0.9.10-1.1ubuntu0.1\nlibxrender1=1:0.9.10-1.1ubuntu0.1\nlibxshmfence1=1.3-1build5\nlibxslt1.1=1.1.39-0exp1ubuntu0.24.04.3\nlibxss1=1:1.2.3-1build3\nlibxt6t64=1:1.2.1-1.2build1\nlibxtst-dev=2:1.2.3-1.1ubuntu0.1\nlibxtst6=2:1.2.3-1.1ubuntu0.1\nlibxv1=2:1.0.11-1.1build1\nlibxvidcore4=2:1.3.7-1build1\nlibxxf86vm1=1:1.1.4-1build4\nlibxxhash0=0.8.2-2build1\nlibzimg2=3.0.5+ds1-1build1\nlibzix-0-0=0.4.2-2build1\nlibzmq5=4.3.5-1build2\nlibzstd-dev=1.5.5+dfsg2-2ubuntu0.1\nlibzstd1=1.5.5+dfsg2-2ubuntu0.1\nlibzvbi-common=0.2.42-2\nlibzvbi0t64=0.2.42-2\nlinux-libc-dev=6.8.0-155.155\nllvm=1:18.0-59~exp2\nllvm-18=1:18.1.3-1ubuntu1\nllvm-18-linker-tools=1:18.1.3-1ubuntu1\nllvm-18-runtime=1:18.1.3-1ubuntu1\nllvm-runtime=1:18.0-59~exp2\nlogin=1:4.13+dfsg1-4ubuntu3.2\nlogsave=1.47.0-2.4~exp1ubuntu4.1\nlto-disabled-list=47\nm4=1.4.19-4build1\nmake=4.3-4.1build2\nmawk=1.3.4.20240123-1build1\nmedia-types=10.1.0\nmesa-libgallium=25.2.8-0ubuntu0.24.04.5\nmesa-utils=9.0.0-2\nmesa-utils-bin=9.0.0-2\nmeson=1.3.2-1ubuntu1\nmount=2.39.3-9ubuntu6.7\nnasm=2.16.01-1build1\nncurses-base=6.4+20240113-1ubuntu2.2\nncurses-bin=6.4+20240113-1ubuntu2.2\nnetbase=6.4\nninja-build=1.11.1-2\nocl-icd-libopencl1=2.3.2-1build1\nopenssh-client=1:9.6p1-3ubuntu13.20\nopenssl=3.0.13-0ubuntu3.18\npango1.0-tools=1.52.1+ds-1ubuntu0.24.04.1\npasswd=1:4.13+dfsg1-4ubuntu3.2\npatch=2.7.6-7ubuntu0.24.04.2\npatchelf=0.18.0-1.1build1\nperl=5.38.2-3.2ubuntu0.9\nperl-base=5.38.2-3.2ubuntu0.9\nperl-modules-5.38=5.38.2-3.2ubuntu0.9\npkg-config=1.8.1-2build1\npkgconf=1.8.1-2build1\npkgconf-bin=1.8.1-2build1\nprocps=2:4.0.4-4ubuntu3.3\npython3=3.12.3-0ubuntu2.1\npython3-minimal=3.12.3-0ubuntu2.1\npython3-packaging=24.0-1\npython3-pkg-resources=68.1.2-2ubuntu1.3\npython3-setuptools=68.1.2-2ubuntu1.3\npython3.12=3.12.3-1ubuntu0.19\npython3.12-minimal=3.12.3-1ubuntu0.19\nreadline-common=8.2-4build1\nrpcsvc-proto=1.4.2-0ubuntu7\nsed=4.9-2ubuntu0.24.04.1\nsensible-utils=0.0.22\nsession-migration=0.3.9build1\nsgml-base=1.31\nshared-mime-info=2.4-4\nsquashfs-tools=1:4.6.1-1build1\nsysvinit-utils=3.08-6ubuntu3\ntar=1.35+dfsg-3ubuntu0.4\ntzdata=2026f-0ubuntu0.24.04.1\nubuntu-keyring=2023.11.28.1\nubuntu-mono=24.04-0ubuntu1\nunminimize=0.2.1\nunzip=6.0-28ubuntu4.1\nutil-linux=2.39.3-9ubuntu6.7\nuuid-dev=2.39.3-9ubuntu6.7\nwayland-protocols=1.45-1~ubuntu0.24.04.2\nx11-common=1:7.7+23ubuntu3\nx11-xkb-utils=7.7+8build2\nx11proto-dev=2023.2-1\nxauth=1:1.1.2-1build1\nxdg-dbus-proxy=0.1.5-1ubuntu0.3\nxkb-data=2.41-2ubuntu1.1\nxml-core=0.19\nxorg-sgml-doctools=1:1.11-1.1\nxserver-common=2:21.1.12-1ubuntu1.9\nxtrans-dev=1.4.0-1\nxvfb=2:21.1.12-1ubuntu1.9\nxz-utils=5.6.1+really5.4.5-1ubuntu0.4\nzip=3.0-13ubuntu0.3\nzlib1g=1:1.3.dfsg-3.1ubuntu2.3\nzlib1g-dev=1:1.3.dfsg-3.1ubuntu2.3",
           "pkg-config": "1.8.1",
           "python3": "Python 3.12.3",
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "2815cc25d2f8070b9f5d891684e1a672ce8a49de7617db40e6083dad92f19736",
+      "manifest_sha256": "040d9988992e4f0c614f022115159d6096effb782bebcb062ca709d3b8707ab5",
       "platform": "linux-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-linux-x86_64-6f29cc35bdd1fe2b51ed5f328f1a1458aea4fc580c2c796215145428c934af4f"
+      "tag": "native-sdk-v1-linux-x86_64-84f2245371cd51a0a71f9874c2a99dbd7398bf09bbaacb49af541333d6425c3f"
     },
     "macos": {
       "assets": {
         "ffmpeg.tar.gz": {
-          "sha256": "4fe5b85e88d7bd74cd6c50e7bcbb398a38acc04e8093dd7cde47a302f7acf17c",
-          "size": 99031699
+          "sha256": "72b9da2d27c3742b2b4dd719f17532a325d4f1cb988906e2242034632120cb01",
+          "size": 99031422
         },
         "libvlc.tar.gz": {
-          "sha256": "f02f92e933b29f029be68ffc906e6de97b77ea561991b5a83dc62fd90b9da95c",
-          "size": 95059790
+          "sha256": "8609ef3967a24f3eeb1f72ab8bb3b46dcafa5d28345fc95f036a856fd04e782d",
+          "size": 95061400
         },
         "mpv.tar.gz": {
-          "sha256": "0df81c2121815754d55b236271a9e20174202212db54f7fbc65fe475c465d12b",
-          "size": 17638925
+          "sha256": "ea80b0af78b7629dfcfdf16035188a907c5efd1dbf8bceb37c8ffd191029f1e8",
+          "size": 17639339
         },
         "whisper.tar.gz": {
-          "sha256": "c80fb2bfb17bc0d0dbf03cfd860ac1b38ac6be7b1ae9b5abbfeed5e3847dfc58",
-          "size": 4499676
+          "sha256": "b4f81a84dd8ec36c0a4e6fe4680c7d6605927cf1f2feba18679ffa4911d02a73",
+          "size": 4499593
         }
       },
-      "build_id": "b2130830cb81805c8842bc2d230bc1f248d4b9a1d8c0ca6cdcf27b5dc6897597",
+      "build_id": "453a6119fcad6637b0261b3470edbb585a26b4f28b257856dfe392d82fe62dbb",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "65bce9672291dfe9af97f7dba88a8135f5c2e9692f4e36ba3e255eb6b2dc79a6",
-            "sha256": "4fe5b85e88d7bd74cd6c50e7bcbb398a38acc04e8093dd7cde47a302f7acf17c"
+            "build_id": "123153fa207ccf5a7ebe447bc59a722cb19a32d3a299882620dbfef746a749b9",
+            "sha256": "72b9da2d27c3742b2b4dd719f17532a325d4f1cb988906e2242034632120cb01"
           },
           "libvlc": {
-            "build_id": "90275c384dc2a115258962f3060308411a58e1c5886935fe93422735114576d6",
-            "sha256": "f02f92e933b29f029be68ffc906e6de97b77ea561991b5a83dc62fd90b9da95c"
+            "build_id": "cc44521f7c7b1c167981ec0675f754baf0c221f0ea1317801e0bbd2548d505c2",
+            "sha256": "8609ef3967a24f3eeb1f72ab8bb3b46dcafa5d28345fc95f036a856fd04e782d"
           },
           "mpv": {
-            "build_id": "79ecb01a819d17c8faa7fb5d4e87b432828c94907fa7847bb01108d3dd653c28",
-            "sha256": "0df81c2121815754d55b236271a9e20174202212db54f7fbc65fe475c465d12b"
+            "build_id": "09a98a403426ff4a5742d1c7128c79eb5c4b14f30ea79e5bd9cad236cad9899e",
+            "sha256": "ea80b0af78b7629dfcfdf16035188a907c5efd1dbf8bceb37c8ffd191029f1e8"
           },
           "whisper": {
-            "build_id": "d08b1cf9f4cbc1d51fe7dcf0a9bbbfc8128b27d9ce282335f4820f6b2886f8ee",
-            "sha256": "c80fb2bfb17bc0d0dbf03cfd860ac1b38ac6be7b1ae9b5abbfeed5e3847dfc58"
+            "build_id": "9e4fa4eac6bdaaf4847fb694dc49dd6ef492aeaa34948aa79f7a97db73add5ba",
+            "sha256": "b4f81a84dd8ec36c0a4e6fe4680c7d6605927cf1f2feba18679ffa4911d02a73"
           }
         },
-        "packager_sha256": "36cb741e86278d28594e5bd185559a9297c3e5a00ccf62e70e4ecf6401f6afb4",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "macos",
         "recipes": {
           "ffmpeg": {
@@ -570,7 +570,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "848df7d5d01e77b8f50403ac1bbb327d69922f1951db62f7015cd016f64fb41c",
+            "tool/build_mpv.sh": "4fc6aa9399f5f0bf75f96cfffa82541498484798060622554143ef052fb15c27",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
@@ -587,27 +587,27 @@
         "toolchain": {
           "bison": "bison (GNU Bison) 2.3",
           "build-host-architecture": "arm64",
-          "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+          "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
           "cmake": "cmake version 4.4.0",
           "flex": "flex 2.6.4",
           "glslc": "shaderc v2026.4 unknown hash, 2026-09-11\nspirv-tools v2026.4 v2022.4-1347-gef96ed76\nglslang 11.1.0-1566-ge1b562a8\n\nTarget: SPIR-V 1.0",
           "m4": "GNU M4 1.4.6",
-          "macosx": "26B118",
+          "macosx": "26C57",
           "make": "GNU Make 3.81",
           "meson": "1.12.1",
           "mode": "release; no sanitizers; package recipe defaults",
           "ninja": "1.13.2",
           "pkg-config": "3.0.11",
           "python3": "Python 3.15.2",
-          "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+          "swift": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
           "vulkan-sdk": "",
-          "xcode": "Xcode 27.2\nBuild version 27B52"
+          "xcode": "Xcode 27.3\nBuild version 27C47"
         }
       },
-      "manifest_sha256": "2c89ee8d1e872021d3b810313856d5c3257178b0d34880d0188673ccdefb9ede",
+      "manifest_sha256": "76330152ea5bff59eb88800b30fbe3a7dd246f91269d935c38e069068e69909d",
       "platform": "macos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-macos-b2130830cb81805c8842bc2d230bc1f248d4b9a1d8c0ca6cdcf27b5dc6897597"
+      "tag": "native-sdk-v1-macos-453a6119fcad6637b0261b3470edbb585a26b4f28b257856dfe392d82fe62dbb"
     },
     "tvos": {
       "assets": {
@@ -620,15 +620,15 @@
           "size": 89178271
         },
         "mpv.tar.gz": {
-          "sha256": "a5ee135ebeb310a1deff22021e8fac4d4a4fbe85114bc8c34f9eb552009b7b38",
-          "size": 10415500
+          "sha256": "f32c7405a8eb26ffe784624c5d7321afc09afa980f444e30c530b86c7325695d",
+          "size": 10416970
         },
         "whisper.tar.gz": {
           "sha256": "5c10cd67dcb60e415112f156ade7c854056a4b54464967586f31c5118acdfd6e",
           "size": 4332062
         }
       },
-      "build_id": "016b074bf0780f0a015759c5a73db413ce4611dedcf48b53b43f1f59ef702d7b",
+      "build_id": "d66529899434d728e0acbc31fcf4140b314acd725f48ea4272d0cfb40ad4c642",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -640,15 +640,15 @@
             "sha256": "80f21ce17b2a1b4d1cd2418ade20ceca1e547c1a0c5bea68297c31d2ca154a6e"
           },
           "mpv": {
-            "build_id": "c00e42edf1307218511e0cd0a837b4241ae90ad82ec1fbb3add7fce4e9397bf1",
-            "sha256": "a5ee135ebeb310a1deff22021e8fac4d4a4fbe85114bc8c34f9eb552009b7b38"
+            "build_id": "c24484b398c9d7ce4c8af54f209767b5d91308a48e2f0ff63b8dd8c1797a9362",
+            "sha256": "f32c7405a8eb26ffe784624c5d7321afc09afa980f444e30c530b86c7325695d"
           },
           "whisper": {
             "build_id": "e577149927e11762ada9ad3628b6e455b4bd33779f445fa529a544731f2168b8",
             "sha256": "5c10cd67dcb60e415112f156ade7c854056a4b54464967586f31c5118acdfd6e"
           }
         },
-        "packager_sha256": "3b947168bf86c9212326789977e1641226bf3ffd4d2407198904aa528ddad333",
+        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
         "platform": "tvos",
         "recipes": {
           "ffmpeg": {
@@ -669,7 +669,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "c40852b188dc3ee96115a5aff4a86df20ba65eb30c60bee0897744d677e3d9f9",
+            "tool/build_mpv.sh": "e9efe7197051b029292e1f6be8cbda99dbbdc8702d839e75b1011ed60fe005f0",
             "tool/ensure_mpv_apple.sh": "875cb5a4bdf2612a3b7949e75ac883217ae77a95842c19a3de6d3fff4fe04d04",
             "tool/make_mpv_frameworks.sh": "7e7d3505365ea042cf9dabade1555691e142b2f310acb05926066fe50b45bc5d",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
@@ -705,10 +705,10 @@
           "xcode": "Xcode 27.3\nBuild version 27C47"
         }
       },
-      "manifest_sha256": "606743f35bbc291dcf94aa0e13af7d4533089103c6e4f0a56fa8399a482e284e",
+      "manifest_sha256": "3390aa863ae8c7b86d2dc6589425638e13fbf9f90a81c039b21a12954c42e5d4",
       "platform": "tvos",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-tvos-016b074bf0780f0a015759c5a73db413ce4611dedcf48b53b43f1f59ef702d7b"
+      "tag": "native-sdk-v1-tvos-d66529899434d728e0acbc31fcf4140b314acd725f48ea4272d0cfb40ad4c642"
     },
     "windows-x86_64": {
       "assets": {
@@ -721,15 +721,15 @@
           "size": 213024494
         },
         "mpv.tar.gz": {
-          "sha256": "ce428e6a47912f894eacf690d16b6def3c11ccb668cf61da44eae2a52b4c7a31",
-          "size": 39692906
+          "sha256": "39c10c48a64bf0afea458d0624e44564ae8ec1e22b3825cf855f06f5a8b8eedf",
+          "size": 39692971
         },
         "whisper.tar.gz": {
           "sha256": "812a5a7cc0222a8f57e4f483f879495682eeaa4b1c7dd9627887fdc01eeba429",
           "size": 2024114
         }
       },
-      "build_id": "bcfd635fc9e4adc3fc609dcac993af490e46cda44fe430a3434b909efab4cc25",
+      "build_id": "247bab76800abcb67c7ce776aaddf59dd1d0fb2d225ab1e94528c4ec191f70cc",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
@@ -741,11 +741,11 @@
             "sha256": "4e5440112a7d048d0a8c616a405ea57467a6261d58fb7b1b371a37f52a1956e5"
           },
           "mpv": {
-            "build_id": "a04fc04ff572e3772932222944113133031311cbb0fcc2c521302513ffb7500b",
-            "sha256": "ce428e6a47912f894eacf690d16b6def3c11ccb668cf61da44eae2a52b4c7a31"
+            "build_id": "142ba4f4ec983ce83d11ce9af9c1655fe3d12eb8fa59dcf5d9545cccd955c47d",
+            "sha256": "39c10c48a64bf0afea458d0624e44564ae8ec1e22b3825cf855f06f5a8b8eedf"
           },
           "whisper": {
-            "build_id": "f1af3a814adc49c0b4fcddcfc44b24a07b0a234a42578557dc9c0ffcf9fb157f",
+            "build_id": "bcfd635fc9e4adc3fc609dcac993af490e46cda44fe430a3434b909efab4cc25",
             "sha256": "812a5a7cc0222a8f57e4f483f879495682eeaa4b1c7dd9627887fdc01eeba429"
           }
         },
@@ -772,7 +772,7 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "af0e253cd06fcc1c59fdad5bf96a6f35d9b6ba3289ccfb4c29c0a285726c785d",
+            "tool/build_mpv.sh": "710804ee4335a7ecf5644c89779015e458b27eaa92dd417f1cdb9822e3ffe076",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
@@ -988,36 +988,71 @@
                       "x86_64-w64-mingw32-gcc": "x86_64-w64-mingw32-gcc (GCC) 13-posix"
                     },
                     "msvc": {
-                      "bison": "bison (GNU Bison) 3.8.2",
-                      "build-host-architecture": "AMD64",
-                      "cmake": "cmake version 3.31.6-msvc6",
-                      "flex": "flex 2.6.4",
-                      "g++": "g++ (Rev7, Built by MSYS2 project) 16.2.0",
-                      "gcc": "gcc (Rev7, Built by MSYS2 project) 16.2.0",
-                      "glslc": "2026.4\n3~1.4.363.0\n16.3.0\n\nTarget: SPIR-V 1.0",
-                      "m4": "m4 (GNU M4) 1.4.21",
-                      "make": "GNU Make 4.4.1",
-                      "meson": "1.12.1",
-                      "mingw-packages": "autoconf-wrapper 20260320-3\nautoconf2.69 2.69-4\nautoconf2.71 2.71-4\nautoconf2.72 2.72-4\nautoconf2.73 2.73-1\nautomake-wrapper 20260320-3\nautomake1.15 1.15.1-4\nautomake1.16 1.16.5-1\nautomake1.17 1.17-2\nautomake1.18 1.18.1-2\nautomake1.19 1.19-1\nbase 2022.06-1\nbash 5.3.20-3\nbash-completion 2.18.0-1\nbinutils 2.47-1\nbison 3.8.2-5\nbrotli 1.2.1-1\nbsdtar 3.8.11-3\nbzip2 1.0.8-4\nca-certificates 20260816-5\ncoreutils 9.0-1\ncurl 8.23.0-2\ndash 0.5.13.5-1\ndiffutils 3.12-1\nfile 5.48-2\nfilesystem 2026.10.18-3\nfindutils 4.11.0-2\nflex 2.6.4-5\ngawk 5.4.2-1\ngcc-libs 16.2.0-1\ngetent 2.18.90-6\ngettext 0.22.5-1\ngettext-devel 0.22.5-1\ngmp 6.3.0-2\ngnupg 2.4.9-3\ngperf 3.3-1\ngrep 1~3.0-7\ngzip 1.15-1\niconv 1.19.1-1\ninetutils 2.8-1\ninfo 7.2-4\nless 710-1\nlibargp 20260115-1\nlibasprintf 0.22.5-1\nlibassuan 3.0.2-1\nlibbz2 1.0.8-4\nlibcurl 8.23.0-2\nlibexpat 2.10.0-1\nlibffi 3.8.1-1\nlibgcrypt 1.12.4-1\nlibgettextpo 0.22.5-1\nlibgnutls 3.8.14-1\nlibgpg-error 1.61-1\nlibhogweed 4.0-1\nlibiconv 1.19.1-1\nlibiconv-devel 1.19.1-1\nlibidn2 2.3.8-1\nlibintl 0.22.5-1\nlibksba 1.8.1-1\nlibltdl 2.6.2-2\nliblz4 1.11.1-1\nliblzma 5.8.4-1\nlibnettle 4.0-1\nlibnghttp2 1.71.0-2\nlibnghttp3 1.19.0-1\nlibngtcp2 1.26.0-2\nlibnpth 1.8-1\nlibopenssl 4.1.0-1\nlibp11-kit 0.26.6-1\nlibpcre 8.45-5\nlibpcre2_8 10.49-1\nlibpsl 0.23.2-2\nlibreadline 8.3.006-2\nlibsqlite 3.54.1-1\nlibssh2 1.11.1-2\nlibtasn1 4.21.0-1\nlibtool 2.6.2-2\nlibunistring 1.5-1\nlibutil-linux 2.42.4-1\nlibxcrypt 4.5.2-1\nlibzstd 1.5.7-1\nm4 1.4.21-1\nmake 4.4.1-3\nmingw-w64-x86_64-abseil-cpp 20260817.0-1\nmingw-w64-x86_64-aom 3.15.3-1\nmingw-w64-x86_64-binutils 2.47-5\nmingw-w64-x86_64-brotli 1.2.1-1\nmingw-w64-x86_64-bzip2 1.0.8-4\nmingw-w64-x86_64-ca-certificates 20260816-6\nmingw-w64-x86_64-cairo 1.18.6-2\nmingw-w64-x86_64-cc-libs 16.2.0-7\nmingw-w64-x86_64-crt 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-curl 8.23.0-3\nmingw-w64-x86_64-dav1d 1.5.5-1\nmingw-w64-x86_64-expat 2.10.0-1\nmingw-w64-x86_64-ffmpeg 9.1-1\nmingw-w64-x86_64-fontconfig 2.18.4-1\nmingw-w64-x86_64-freetype 2.15.0-1\nmingw-w64-x86_64-frei0r-plugins 3.7.1-1\nmingw-w64-x86_64-fribidi 1.0.18-1\nmingw-w64-x86_64-gcc 16.2.0-7\nmingw-w64-x86_64-gdk-pixbuf2 2.44.8-1\nmingw-w64-x86_64-gettext-runtime 1.0-1\nmingw-w64-x86_64-ggml 1.0.0-1\nmingw-w64-x86_64-giflib 6.1.3-1\nmingw-w64-x86_64-glib2 2.90.1-1\nmingw-w64-x86_64-glslang 16.6.0-1\nmingw-w64-x86_64-gmp 6.3.0-2\nmingw-w64-x86_64-gnutls 3.8.14-1\nmingw-w64-x86_64-graphite2 1.3.15-1\nmingw-w64-x86_64-gsm 1.0.24-1\nmingw-w64-x86_64-harfbuzz 15.2.0-1\nmingw-w64-x86_64-headers 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-highway 1.4.0-3\nmingw-w64-x86_64-imath 3.2.3-3\nmingw-w64-x86_64-isl 0.28-1\nmingw-w64-x86_64-jbigkit 2.1-6\nmingw-w64-x86_64-lame 4.0-1\nmingw-w64-x86_64-lcms2 2.20-1\nmingw-w64-x86_64-lerc 4.1.1-1\nmingw-w64-x86_64-libass 0.17.5-1\nmingw-w64-x86_64-libbluray 1.5.0-1\nmingw-w64-x86_64-libcaca 0.99.beta20-8\nmingw-w64-x86_64-libdatrie 0.2.14-1\nmingw-w64-x86_64-libdeflate 1.26-1\nmingw-w64-x86_64-libdovi 3.4.0-1\nmingw-w64-x86_64-libexif 0.6.26-1\nmingw-w64-x86_64-libffi 3.8.1-1\nmingw-w64-x86_64-libgcc 16.2.0-7\nmingw-w64-x86_64-libgfortran 16.2.0-7\nmingw-w64-x86_64-libgme 0.6.5-3\nmingw-w64-x86_64-libgomp 16.2.0-7\nmingw-w64-x86_64-libiconv 1.19.1-1\nmingw-w64-x86_64-libidn2 2.3.8-5\nmingw-w64-x86_64-libjpeg-turbo 3.2.1-1\nmingw-w64-x86_64-libjxl 0.13.0-1\nmingw-w64-x86_64-liblc3 1.1.3-1\nmingw-w64-x86_64-libmodplug 0.8.9.2-1\nmingw-w64-x86_64-libmysofa 1.3.5-1\nmingw-w64-x86_64-libogg 1.3.6-1\nmingw-w64-x86_64-libplacebo 7.387.0-1\nmingw-w64-x86_64-libpng 1.6.59-2\nmingw-w64-x86_64-libpsl 0.21.5-3\nmingw-w64-x86_64-libquadmath 16.2.0-7\nmingw-w64-x86_64-librsvg 2.63.4-1\nmingw-w64-x86_64-libsoxr 0.1.3-6\nmingw-w64-x86_64-libssh 0.12.2-2\nmingw-w64-x86_64-libssh2 1.11.1-4\nmingw-w64-x86_64-libstdc++ 16.2.0-7\nmingw-w64-x86_64-libsystre 1.0.2-3\nmingw-w64-x86_64-libtasn1 4.21.0-2\nmingw-w64-x86_64-libthai 0.1.30-1\nmingw-w64-x86_64-libtheora 1.2.0-2\nmingw-w64-x86_64-libtiff 4.7.2-2\nmingw-w64-x86_64-libtre 0.9.0-2\nmingw-w64-x86_64-libunibreak 7.0-1\nmingw-w64-x86_64-libunistring 1.5-1\nmingw-w64-x86_64-libva 2.24.1-1\nmingw-w64-x86_64-libvorbis 1.3.7-3\nmingw-w64-x86_64-libvpl 2.17.0-1\nmingw-w64-x86_64-libvpx 1.17.0-1\nmingw-w64-x86_64-libwebp 1.6.0-1\nmingw-w64-x86_64-libwinpthread 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-libx264 0.165.r3222.b35605a-3\nmingw-w64-x86_64-libxml2 2.15.4-3\nmingw-w64-x86_64-llama.cpp 1~1.0.0-2\nmingw-w64-x86_64-lzo2 2.10-3\nmingw-w64-x86_64-make 4.4.1-7\nmingw-w64-x86_64-meson 1.12.1-2\nmingw-w64-x86_64-mpc 1.4.1-1\nmingw-w64-x86_64-mpdecimal 4.0.1-3\nmingw-w64-x86_64-mpfr 4.2.2-3\nmingw-w64-x86_64-mpg123 1.33.7-1\nmingw-w64-x86_64-nasm 3.02-1\nmingw-w64-x86_64-ncurses 6.6-4\nmingw-w64-x86_64-nettle 4.0-1\nmingw-w64-x86_64-nghttp2 1.71.0-1\nmingw-w64-x86_64-nghttp3 1.19.0-1\nmingw-w64-x86_64-ngtcp2 1.26.0-3\nmingw-w64-x86_64-ninja 1.13.2-1\nmingw-w64-x86_64-openal 1.25.2-1\nmingw-w64-x86_64-openblas 0.3.34-1\nmingw-w64-x86_64-opencl-icd 2026.05.29-1\nmingw-w64-x86_64-opencore-amr 0.1.6-1\nmingw-w64-x86_64-openexr 3.5.4-2\nmingw-w64-x86_64-openjpeg2 2.5.4-2\nmingw-w64-x86_64-openjph 0.33.0-1\nmingw-w64-x86_64-openssl 4.1.0-1\nmingw-w64-x86_64-opus 1.6.1-2\nmingw-w64-x86_64-p11-kit 0.26.6-1\nmingw-w64-x86_64-pango 1.58.2-1\nmingw-w64-x86_64-pcre2 10.49-2\nmingw-w64-x86_64-pixman 0.46.4-3\nmingw-w64-x86_64-pkgconf 1~3.0.11-2\nmingw-w64-x86_64-protobuf 36.2-2\nmingw-w64-x86_64-python 3.14.10-4\nmingw-w64-x86_64-python-packaging 26.3-1\nmingw-w64-x86_64-rav1e 0.8.1-1\nmingw-w64-x86_64-rtmpdump 2.6-2\nmingw-w64-x86_64-sdl2-compat 2.32.74-5\nmingw-w64-x86_64-sdl3 3.4.20-1\nmingw-w64-x86_64-shaderc 2026.4-1\nmingw-w64-x86_64-speex 1.2.1-1\nmingw-w64-x86_64-speexdsp 1.2.1-2\nmingw-w64-x86_64-spirv-cross 1~1.4.363.0-1\nmingw-w64-x86_64-spirv-tools 3~1.4.363.0-1\nmingw-w64-x86_64-sqlite 3.54.1-2\nmingw-w64-x86_64-srt 1.5.7-2\nmingw-w64-x86_64-svt-av1 4.3.0-1\nmingw-w64-x86_64-tcl 8.6.18-1\nmingw-w64-x86_64-tk 8.6.18-1\nmingw-w64-x86_64-tzdata 2026f-1\nmingw-w64-x86_64-vid.stab 1.1.2-1\nmingw-w64-x86_64-vulkan-loader 1~1.4.363.0-1\nmingw-w64-x86_64-whisper.cpp 1~1.9.5.r334.g5922450fb-1\nmingw-w64-x86_64-windows-default-manifest 20260815-1\nmingw-w64-x86_64-wineditline 2.208-1\nmingw-w64-x86_64-winpthreads 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-x265 4.3-1\nmingw-w64-x86_64-xvidcore 1.3.7-5\nmingw-w64-x86_64-xz 5.8.4-1\nmingw-w64-x86_64-zimg 3.0.6-3\nmingw-w64-x86_64-zlib 1.4-2\nmingw-w64-x86_64-zstd 1.5.7-2\nmingw-w64-x86_64-zvbi 0.2.46-1\nmintty 1~3.8.3-1\nmpdecimal 4.0.1-1\nmpfr 4.2.2-1\nmsys2-keyring 1~20260814-1\nmsys2-launcher 1.5-3\nmsys2-runtime 3.6.12-1\nnano 9.3-1\nnasm 3.02-1\nncurses 6.6-2\nnettle 4.0-1\nopenssl 4.1.0-1\np11-kit 0.26.6-1\npacman 6.1.0-30\npacman-contrib 1.13.1-2\npacman-mirrors 20260129-1\npatch 2.8.1-1\nperl 5.44.0-1\npinentry 1.3.3-1\npkgconf 3.0.11-1\npython 3.14.10-3\nrebase 4.6.6-1\nsed 4.10-1\ntar 1.35-3\ntime 1.10-1\ntzcode 2026f-1\nunzip 6.0-7\nutil-linux 2.42.4-1\nwget 1.25.0-6\nwhich 2.25-1\nxz 5.8.4-1\nyasm 1.3.0-3\nzlib 1.4-1\nzstd 1.5.7-1",
-                      "mode": "release; no sanitizers; package recipe defaults",
-                      "msvc": "14.44.35207",
-                      "nasm": "NASM version 3.02 compiled on Jul  4 2026",
-                      "ninja": "1.13.2",
-                      "pkg-config": "3.0.11",
-                      "python3": "Python 3.14.10",
-                      "visual-studio": "17.14.37906.3",
-                      "vlc-build-environment": {
-                        "BUILDCC": "gcc -std=gnu17",
-                        "MSYSTEM": "MINGW64",
-                        "cmake_search": "target-contrib-first",
-                        "ffmpeg_link": "explicit-owner-dll-imports",
-                        "git_core_autocrlf": false,
-                        "midi": "fluidlite-static"
+                      "mingw": {
+                        "autoconf": "autoconf (GNU Autoconf) 2.71",
+                        "automake": "automake (GNU automake) 1.16.5",
+                        "bison": "bison (GNU Bison) 3.8.2",
+                        "build-host-architecture": "aarch64",
+                        "cmake": "cmake version 3.28.3",
+                        "container": "sha256:ebfc16dbeeb8b0e4cfc5a1cc9fb5f71d48b8fcec3b563a8b9cd3272410b3724a",
+                        "flex": "flex 2.6.4",
+                        "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+                        "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+                        "m4": "m4 (GNU M4) 1.4.19",
+                        "make": "GNU Make 4.3",
+                        "meson": "1.3.2",
+                        "mode": "release; no sanitizers; package recipe defaults",
+                        "nasm": "NASM version 2.16.01",
+                        "ninja": "1.11.1",
+                        "os-release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+                        "packages": "7zip=23.01+dfsg-11\nadduser=3.137ubuntu1\napt=2.8.4ubuntu0.1\nautoconf=2.71-3\nautomake=1:1.16.5-1.3ubuntu1\nautopoint=0.21-14ubuntu2\nautotools-dev=20220109.1\nbase-files=13ubuntu10.5\nbase-passwd=3.6.3build1\nbash=5.2.21-2ubuntu4\nbinutils=2.42-4ubuntu2.11\nbinutils-aarch64-linux-gnu=2.42-4ubuntu2.11\nbinutils-common=2.42-4ubuntu2.11\nbinutils-mingw-w64-x86-64=2.41.90.20240122-1ubuntu1+11.4\nbison=2:3.8.2+dfsg-1ubuntu0.24.04.1\nbsdutils=1:2.39.3-9ubuntu6.6\nbuild-essential=12.10ubuntu1\nbzip2=1.0.8-5.1ubuntu0.1\nca-certificates=20261130ubuntu0.24.04.1\ncmake=3.28.3-1build7\ncmake-data=3.28.3-1build7\ncoreutils=9.4-3ubuntu6.3\ncpp=4:13.2.0-7ubuntu1\ncpp-13=13.3.0-6ubuntu2~24.04.1\ncpp-13-aarch64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ncpp-aarch64-linux-gnu=4:13.2.0-7ubuntu1\ncurl=8.5.0-2ubuntu10.16\ndash=0.5.12-6ubuntu5\ndebconf=1.5.86ubuntu1\ndebianutils=5.17build1\ndiffutils=1:3.10-1ubuntu0.1\ndos2unix=7.5.1-1\ndpkg=1.22.6ubuntu6.6\ndpkg-dev=1.22.6ubuntu6.6\ne2fsprogs=1.47.0-2.4~exp1ubuntu4.1\nfile=1:5.45-3build1\nfindutils=4.9.0-5build1\nflex=2.6.4-8.2build1\ng++=4:13.2.0-7ubuntu1\ng++-13=13.3.0-6ubuntu2~24.04.1\ng++-13-aarch64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ng++-aarch64-linux-gnu=4:13.2.0-7ubuntu1\ng++-mingw-w64-x86-64-posix=13.2.0-6ubuntu1+26.1\ngcc=4:13.2.0-7ubuntu1\ngcc-13=13.3.0-6ubuntu2~24.04.1\ngcc-13-aarch64-linux-gnu=13.3.0-6ubuntu2~24.04.1\ngcc-13-base=13.3.0-6ubuntu2~24.04.1\ngcc-14-base=14.2.0-4ubuntu2~24.04.1\ngcc-aarch64-linux-gnu=4:13.2.0-7ubuntu1\ngcc-mingw-w64-base=13.2.0-6ubuntu1+26.1\ngcc-mingw-w64-x86-64-posix=13.2.0-6ubuntu1+26.1\ngcc-mingw-w64-x86-64-posix-runtime=13.2.0-6ubuntu1+26.1\ngettext=0.21-14ubuntu2\ngettext-base=0.21-14ubuntu2\ngit=1:2.43.0-1ubuntu7.5\ngit-man=1:2.43.0-1ubuntu7.5\ngperf=3.1-1build1\ngpgv=2.4.4-2ubuntu17.6\ngrep=3.11-4build1\ngzip=1.12-1ubuntu3.2\nhostname=3.23+nmu2ubuntu2\ninit-system-helpers=1.66ubuntu1\nlibacl1=2.3.2-1build1.1\nlibapt-pkg6.0t64=2.8.4ubuntu0.1\nlibarchive13t64=3.7.2-2ubuntu0.9\nlibasan8=14.2.0-4ubuntu2~24.04.1\nlibassuan0=2.5.6-1build1\nlibatomic1=14.2.0-4ubuntu2~24.04.1\nlibattr1=1:2.5.2-1ubuntu0.1\nlibaudit-common=1:3.1.2-2.1ubuntu0.1\nlibaudit1=1:3.1.2-2.1ubuntu0.1\nlibbinutils=2.42-4ubuntu2.11\nlibblkid1=2.39.3-9ubuntu6.6\nlibbrotli1=1.1.0-2ubuntu0.1\nlibbsd0=0.12.1-1build1.1\nlibbz2-1.0=1.0.8-5.1ubuntu0.1\nlibc-bin=2.39-0ubuntu8.12\nlibc-dev-bin=2.39-0ubuntu8.12\nlibc6=2.39-0ubuntu8.12\nlibc6-dev=2.39-0ubuntu8.12\nlibcap-ng0=0.8.4-2build2\nlibcap2=1:2.66-5ubuntu2.4\nlibcbor0.10=0.10.2-1.2ubuntu2\nlibcc1-0=14.2.0-4ubuntu2~24.04.1\nlibcom-err2=1.47.0-2.4~exp1ubuntu4.1\nlibcrypt-dev=1:4.4.36-4build1\nlibcrypt1=1:4.4.36-4build1\nlibctf-nobfd0=2.42-4ubuntu2.11\nlibctf0=2.42-4ubuntu2.11\nlibcurl3t64-gnutls=8.5.0-2ubuntu10.16\nlibcurl4t64=8.5.0-2ubuntu10.16\nlibdb5.3t64=5.3.28+dfsg2-7\nlibdebconfclient0=0.271ubuntu3\nlibdpkg-perl=1.22.6ubuntu6.6\nlibedit2=3.1-20230828-1build1\nliberror-perl=0.17029-2\nlibexpat1=2.6.1-2ubuntu0.8\nlibext2fs2t64=1.47.0-2.4~exp1ubuntu4.1\nlibffi8=3.4.6-1build1\nlibfido2-1=1.14.0-1build3\nlibgcc-13-dev=13.3.0-6ubuntu2~24.04.1\nlibgcc-s1=14.2.0-4ubuntu2~24.04.1\nlibgcrypt20=1.10.3-2ubuntu0.2\nlibgdbm-compat4t64=1.23-5.1build1\nlibgdbm6t64=1.23-5.1build1\nlibgmp10=2:6.3.0+dfsg-2ubuntu6.1\nlibgnutls30t64=3.8.3-1.1ubuntu3.6\nlibgomp1=14.2.0-4ubuntu2~24.04.1\nlibgpg-error0=1.47-3build2.1\nlibgprofng0=2.42-4ubuntu2.11\nlibgssapi-krb5-2=1.20.1-6ubuntu2.12\nlibhogweed6t64=3.9.1-2.2build1.1\nlibhwasan0=14.2.0-4ubuntu2~24.04.1\nlibicu74=74.2-1ubuntu3.2\nlibidn2-0=2.3.7-2build1.1\nlibisl23=0.26-3build1.1\nlibitm1=14.2.0-4ubuntu2~24.04.1\nlibjansson4=2.14-2build2\nlibjsoncpp25=1.9.5-6build1\nlibk5crypto3=1.20.1-6ubuntu2.12\nlibkeyutils1=1.6.3-3build1\nlibkrb5-3=1.20.1-6ubuntu2.12\nlibkrb5support0=1.20.1-6ubuntu2.12\nlibldap2=2.6.10+dfsg-0ubuntu0.24.04.1\nliblsan0=14.2.0-4ubuntu2~24.04.1\nlibltdl-dev=2.4.7-7build1\nlibltdl7=2.4.7-7build1\nliblz4-1=1.9.4-1build1.1\nliblzma5=5.6.1+really5.4.5-1ubuntu0.4\nlibmagic-mgc=1:5.45-3build1\nlibmagic1t64=1:5.45-3build1\nlibmd0=1.1.0-2build1.1\nlibmount1=2.39.3-9ubuntu6.6\nlibmpc3=1.3.1-1build1.1\nlibmpfr6=4.2.1-1build1.1\nlibncursesw6=6.4+20240113-1ubuntu2.2\nlibnettle8t64=3.9.1-2.2build1.1\nlibnghttp2-14=1.59.0-1ubuntu0.5\nlibnpth0t64=1.6-3.1build1\nlibp11-kit0=0.25.3-4ubuntu2.2\nlibpam-modules=1.5.3-5ubuntu5.7\nlibpam-modules-bin=1.5.3-5ubuntu5.7\nlibpam-runtime=1.5.3-5ubuntu5.7\nlibpam0g=1.5.3-5ubuntu5.7\nlibpcre2-8-0=10.42-4ubuntu2.2\nlibperl5.38t64=5.38.2-3.2ubuntu0.7\nlibpkgconf3=1.8.1-2build1\nlibproc2-0=2:4.0.4-4ubuntu3.3\nlibpsl5t64=0.21.2-1.1build1\nlibpython3-stdlib=3.12.3-0ubuntu2.1\nlibpython3.12-minimal=3.12.3-1ubuntu0.18\nlibpython3.12-stdlib=3.12.3-1ubuntu0.18\nlibreadline8t64=8.2-4build1\nlibrhash0=1.4.3-3build1\nlibrtmp1=2.4+20151223.gitfa8646d.1-2build7\nlibsasl2-2=2.1.28+dfsg1-5ubuntu3.2\nlibsasl2-modules-db=2.1.28+dfsg1-5ubuntu3.2\nlibseccomp2=2.5.5-1ubuntu3.1\nlibselinux1=3.5-2ubuntu2.1\nlibsemanage-common=3.5-1build5\nlibsemanage2=3.5-1build5\nlibsepol2=3.5-2build1\nlibsframe1=2.42-4ubuntu2.11\nlibsmartcols1=2.39.3-9ubuntu6.6\nlibsqlite3-0=3.45.1-1ubuntu2.12\nlibss2=1.47.0-2.4~exp1ubuntu4.1\nlibssh-4=0.10.6-2ubuntu0.6\nlibssl3t64=3.0.13-0ubuntu3.18\nlibstdc++-13-dev=13.3.0-6ubuntu2~24.04.1\nlibstdc++6=14.2.0-4ubuntu2~24.04.1\nlibsystemd0=255.4-1ubuntu8.19\nlibtasn1-6=4.19.0-3ubuntu0.24.04.2\nlibtext-unidecode-perl=1.30-3\nlibtinfo6=6.4+20240113-1ubuntu2.2\nlibtool=2.4.7-7build1\nlibtsan2=14.2.0-4ubuntu2~24.04.1\nlibubsan1=14.2.0-4ubuntu2~24.04.1\nlibudev1=255.4-1ubuntu8.19\nlibunistring5=1.1-2build1.1\nlibuuid1=2.39.3-9ubuntu6.6\nlibuv1t64=1.48.0-1.1build1\nlibxml-libxml-perl=2.0207+dfsg+really+2.0134-1build4\nlibxml-namespacesupport-perl=1.12-2\nlibxml-sax-base-perl=1.09-3\nlibxml-sax-perl=1.02+dfsg-3\nlibxml2=2.9.14+dfsg-1.3ubuntu3.10\nlibxxhash0=0.8.2-2build1\nlibzstd1=1.5.5+dfsg2-2build1.1\nlinux-libc-dev=6.8.0-151.151\nlogin=1:4.13+dfsg1-4ubuntu3.2\nlogsave=1.47.0-2.4~exp1ubuntu4.1\nlto-disabled-list=47\nm4=1.4.19-4build1\nmake=4.3-4.1build2\nmawk=1.3.4.20240123-1build1\nmedia-types=10.1.0\nmeson=1.3.2-1ubuntu1\nmingw-w64-common=11.0.1-3build1\nmingw-w64-tools=11.0.1-3build1\nmingw-w64-x86-64-dev=11.0.1-3build1\nmount=2.39.3-9ubuntu6.6\nnasm=2.16.01-1build1\nncurses-base=6.4+20240113-1ubuntu2.2\nncurses-bin=6.4+20240113-1ubuntu2.2\nnetbase=6.4\nninja-build=1.11.1-2\nopenssh-client=1:9.6p1-3ubuntu13.20\nopenssl=3.0.13-0ubuntu3.18\np7zip-full=16.02+transitional.1\npasswd=1:4.13+dfsg1-4ubuntu3.2\npatch=2.7.6-7build3\nperl=5.38.2-3.2ubuntu0.7\nperl-base=5.38.2-3.2ubuntu0.7\nperl-modules-5.38=5.38.2-3.2ubuntu0.7\npkg-config=1.8.1-2build1\npkgconf=1.8.1-2build1\npkgconf-bin=1.8.1-2build1\nprocps=2:4.0.4-4ubuntu3.3\npython3=3.12.3-0ubuntu2.1\npython3-minimal=3.12.3-0ubuntu2.1\npython3-pkg-resources=68.1.2-2ubuntu1.2\npython3-setuptools=68.1.2-2ubuntu1.2\npython3.12=3.12.3-1ubuntu0.18\npython3.12-minimal=3.12.3-1ubuntu0.18\nragel=6.10-4\nreadline-common=8.2-4build1\nrpcsvc-proto=1.4.2-0ubuntu7\nsed=4.9-2ubuntu0.24.04.1\nsensible-utils=0.0.22\nsysvinit-utils=3.08-6ubuntu3\ntar=1.35+dfsg-3ubuntu0.4\ntex-common=6.18\ntexinfo=7.1-3build2\ntexinfo-lib=7.1-3build2\ntzdata=2026f-0ubuntu0.24.04.1\nubuntu-keyring=2023.11.28.1\nucf=3.0043+nmu1\nunminimize=0.2.1\nunzip=6.0-28ubuntu4.1\nutil-linux=2.39.3-9ubuntu6.6\nxz-utils=5.6.1+really5.4.5-1ubuntu0.4\nyasm=1.3.0-4\nzip=3.0-13ubuntu0.3\nzlib1g=1:1.3.dfsg-3.1ubuntu2.3",
+                        "pkg-config": "1.8.1",
+                        "python3": "Python 3.12.3",
+                        "vlc-build-environment": {
+                          "BUILDCC": "gcc -std=gnu17",
+                          "cmake_search": "target-contrib-first",
+                          "cross_host": "linux-mingw64",
+                          "ffmpeg_link": "explicit-owner-dll-imports",
+                          "git_core_autocrlf": false,
+                          "gme_libs": "-lgme -lstdc++ -lz",
+                          "midi": "fluidlite-static"
+                        },
+                        "vulkan-sdk": "",
+                        "x86_64-w64-mingw32-g++": "x86_64-w64-mingw32-g++ (GCC) 13-posix",
+                        "x86_64-w64-mingw32-gcc": "x86_64-w64-mingw32-gcc (GCC) 13-posix"
                       },
-                      "vulkan-sdk": "",
-                      "windows-sdk": [
-                        "10.0.26100.0"
-                      ]
+                      "msvc": {
+                        "bison": "bison (GNU Bison) 3.8.2",
+                        "build-host-architecture": "AMD64",
+                        "cmake": "cmake version 3.31.6-msvc6",
+                        "flex": "flex 2.6.4",
+                        "g++": "g++ (Rev7, Built by MSYS2 project) 16.2.0",
+                        "gcc": "gcc (Rev7, Built by MSYS2 project) 16.2.0",
+                        "glslc": "2026.4\n3~1.4.363.0\n16.3.0\n\nTarget: SPIR-V 1.0",
+                        "m4": "m4 (GNU M4) 1.4.21",
+                        "make": "GNU Make 4.4.1",
+                        "meson": "1.12.1",
+                        "mingw-packages": "autoconf-wrapper 20260320-3\nautoconf2.69 2.69-4\nautoconf2.71 2.71-4\nautoconf2.72 2.72-4\nautoconf2.73 2.73-1\nautomake-wrapper 20260320-3\nautomake1.15 1.15.1-4\nautomake1.16 1.16.5-1\nautomake1.17 1.17-2\nautomake1.18 1.18.1-2\nautomake1.19 1.19-1\nbase 2022.06-1\nbash 5.3.20-3\nbash-completion 2.18.0-1\nbinutils 2.47-1\nbison 3.8.2-5\nbrotli 1.2.1-1\nbsdtar 3.8.11-3\nbzip2 1.0.8-4\nca-certificates 20260816-5\ncoreutils 9.0-1\ncurl 8.23.0-2\ndash 0.5.13.5-1\ndiffutils 3.12-1\nfile 5.48-2\nfilesystem 2026.10.18-3\nfindutils 4.11.0-2\nflex 2.6.4-5\ngawk 5.4.2-1\ngcc-libs 16.2.0-1\ngetent 2.18.90-6\ngettext 0.22.5-1\ngettext-devel 0.22.5-1\ngmp 6.3.0-2\ngnupg 2.4.9-3\ngperf 3.3-1\ngrep 1~3.0-7\ngzip 1.15-1\niconv 1.19.1-1\ninetutils 2.8-1\ninfo 7.2-4\nless 710-1\nlibargp 20260115-1\nlibasprintf 0.22.5-1\nlibassuan 3.0.2-1\nlibbz2 1.0.8-4\nlibcurl 8.23.0-2\nlibexpat 2.10.0-1\nlibffi 3.8.1-1\nlibgcrypt 1.12.4-1\nlibgettextpo 0.22.5-1\nlibgnutls 3.8.14-1\nlibgpg-error 1.61-1\nlibhogweed 4.0-1\nlibiconv 1.19.1-1\nlibiconv-devel 1.19.1-1\nlibidn2 2.3.8-1\nlibintl 0.22.5-1\nlibksba 1.8.1-1\nlibltdl 2.6.2-2\nliblz4 1.11.1-1\nliblzma 5.8.4-1\nlibnettle 4.0-1\nlibnghttp2 1.71.0-2\nlibnghttp3 1.19.0-1\nlibngtcp2 1.26.0-2\nlibnpth 1.8-1\nlibopenssl 4.1.0-1\nlibp11-kit 0.26.6-1\nlibpcre 8.45-5\nlibpcre2_8 10.49-1\nlibpsl 0.23.2-2\nlibreadline 8.3.006-2\nlibsqlite 3.54.1-1\nlibssh2 1.11.1-2\nlibtasn1 4.21.0-1\nlibtool 2.6.2-2\nlibunistring 1.5-1\nlibutil-linux 2.42.4-1\nlibxcrypt 4.5.2-1\nlibzstd 1.5.7-1\nm4 1.4.21-1\nmake 4.4.1-3\nmingw-w64-x86_64-abseil-cpp 20260817.0-1\nmingw-w64-x86_64-aom 3.15.3-1\nmingw-w64-x86_64-binutils 2.47-5\nmingw-w64-x86_64-brotli 1.2.1-1\nmingw-w64-x86_64-bzip2 1.0.8-4\nmingw-w64-x86_64-ca-certificates 20260816-6\nmingw-w64-x86_64-cairo 1.18.6-2\nmingw-w64-x86_64-cc-libs 16.2.0-7\nmingw-w64-x86_64-crt 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-curl 8.23.0-3\nmingw-w64-x86_64-dav1d 1.5.5-1\nmingw-w64-x86_64-expat 2.10.0-1\nmingw-w64-x86_64-ffmpeg 9.1-1\nmingw-w64-x86_64-fontconfig 2.18.4-1\nmingw-w64-x86_64-freetype 2.15.0-1\nmingw-w64-x86_64-frei0r-plugins 3.7.1-1\nmingw-w64-x86_64-fribidi 1.0.18-1\nmingw-w64-x86_64-gcc 16.2.0-7\nmingw-w64-x86_64-gdk-pixbuf2 2.44.8-1\nmingw-w64-x86_64-gettext-runtime 1.0-1\nmingw-w64-x86_64-ggml 1.0.0-1\nmingw-w64-x86_64-giflib 6.1.3-1\nmingw-w64-x86_64-glib2 2.90.1-1\nmingw-w64-x86_64-glslang 16.6.0-1\nmingw-w64-x86_64-gmp 6.3.0-2\nmingw-w64-x86_64-gnutls 3.8.14-1\nmingw-w64-x86_64-graphite2 1.3.15-1\nmingw-w64-x86_64-gsm 1.0.24-1\nmingw-w64-x86_64-harfbuzz 15.2.0-1\nmingw-w64-x86_64-headers 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-highway 1.4.0-3\nmingw-w64-x86_64-imath 3.2.3-3\nmingw-w64-x86_64-isl 0.28-1\nmingw-w64-x86_64-jbigkit 2.1-6\nmingw-w64-x86_64-lame 4.0-1\nmingw-w64-x86_64-lcms2 2.20-1\nmingw-w64-x86_64-lerc 4.1.1-1\nmingw-w64-x86_64-libass 0.17.5-1\nmingw-w64-x86_64-libbluray 1.5.0-1\nmingw-w64-x86_64-libcaca 0.99.beta20-8\nmingw-w64-x86_64-libdatrie 0.2.14-1\nmingw-w64-x86_64-libdeflate 1.26-1\nmingw-w64-x86_64-libdovi 3.4.0-1\nmingw-w64-x86_64-libexif 0.6.26-1\nmingw-w64-x86_64-libffi 3.8.1-1\nmingw-w64-x86_64-libgcc 16.2.0-7\nmingw-w64-x86_64-libgfortran 16.2.0-7\nmingw-w64-x86_64-libgme 0.6.5-3\nmingw-w64-x86_64-libgomp 16.2.0-7\nmingw-w64-x86_64-libiconv 1.19.1-1\nmingw-w64-x86_64-libidn2 2.3.8-5\nmingw-w64-x86_64-libjpeg-turbo 3.2.1-1\nmingw-w64-x86_64-libjxl 0.13.0-1\nmingw-w64-x86_64-liblc3 1.1.3-1\nmingw-w64-x86_64-libmodplug 0.8.9.2-1\nmingw-w64-x86_64-libmysofa 1.3.5-1\nmingw-w64-x86_64-libogg 1.3.6-1\nmingw-w64-x86_64-libplacebo 7.387.0-1\nmingw-w64-x86_64-libpng 1.6.59-2\nmingw-w64-x86_64-libpsl 0.21.5-3\nmingw-w64-x86_64-libquadmath 16.2.0-7\nmingw-w64-x86_64-librsvg 2.63.4-1\nmingw-w64-x86_64-libsoxr 0.1.3-6\nmingw-w64-x86_64-libssh 0.12.2-2\nmingw-w64-x86_64-libssh2 1.11.1-4\nmingw-w64-x86_64-libstdc++ 16.2.0-7\nmingw-w64-x86_64-libsystre 1.0.2-3\nmingw-w64-x86_64-libtasn1 4.21.0-2\nmingw-w64-x86_64-libthai 0.1.30-1\nmingw-w64-x86_64-libtheora 1.2.0-2\nmingw-w64-x86_64-libtiff 4.7.2-2\nmingw-w64-x86_64-libtre 0.9.0-2\nmingw-w64-x86_64-libunibreak 7.0-1\nmingw-w64-x86_64-libunistring 1.5-1\nmingw-w64-x86_64-libva 2.24.1-1\nmingw-w64-x86_64-libvorbis 1.3.7-3\nmingw-w64-x86_64-libvpl 2.17.0-1\nmingw-w64-x86_64-libvpx 1.17.0-1\nmingw-w64-x86_64-libwebp 1.6.0-1\nmingw-w64-x86_64-libwinpthread 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-libx264 0.165.r3222.b35605a-3\nmingw-w64-x86_64-libxml2 2.15.4-3\nmingw-w64-x86_64-llama.cpp 1~1.0.0-2\nmingw-w64-x86_64-lzo2 2.10-3\nmingw-w64-x86_64-make 4.4.1-7\nmingw-w64-x86_64-meson 1.12.1-2\nmingw-w64-x86_64-mpc 1.4.1-1\nmingw-w64-x86_64-mpdecimal 4.0.1-3\nmingw-w64-x86_64-mpfr 4.2.2-3\nmingw-w64-x86_64-mpg123 1.33.7-1\nmingw-w64-x86_64-nasm 3.02-1\nmingw-w64-x86_64-ncurses 6.6-4\nmingw-w64-x86_64-nettle 4.0-1\nmingw-w64-x86_64-nghttp2 1.71.0-1\nmingw-w64-x86_64-nghttp3 1.19.0-1\nmingw-w64-x86_64-ngtcp2 1.26.0-3\nmingw-w64-x86_64-ninja 1.13.2-1\nmingw-w64-x86_64-openal 1.25.2-1\nmingw-w64-x86_64-openblas 0.3.34-1\nmingw-w64-x86_64-opencl-icd 2026.05.29-1\nmingw-w64-x86_64-opencore-amr 0.1.6-1\nmingw-w64-x86_64-openexr 3.5.4-2\nmingw-w64-x86_64-openjpeg2 2.5.4-2\nmingw-w64-x86_64-openjph 0.33.0-1\nmingw-w64-x86_64-openssl 4.1.0-1\nmingw-w64-x86_64-opus 1.6.1-2\nmingw-w64-x86_64-p11-kit 0.26.6-1\nmingw-w64-x86_64-pango 1.58.2-1\nmingw-w64-x86_64-pcre2 10.49-2\nmingw-w64-x86_64-pixman 0.46.4-3\nmingw-w64-x86_64-pkgconf 1~3.0.11-2\nmingw-w64-x86_64-protobuf 36.2-2\nmingw-w64-x86_64-python 3.14.10-4\nmingw-w64-x86_64-python-packaging 26.3-1\nmingw-w64-x86_64-rav1e 0.8.1-1\nmingw-w64-x86_64-rtmpdump 2.6-2\nmingw-w64-x86_64-sdl2-compat 2.32.74-5\nmingw-w64-x86_64-sdl3 3.4.20-1\nmingw-w64-x86_64-shaderc 2026.4-1\nmingw-w64-x86_64-speex 1.2.1-1\nmingw-w64-x86_64-speexdsp 1.2.1-2\nmingw-w64-x86_64-spirv-cross 1~1.4.363.0-1\nmingw-w64-x86_64-spirv-tools 3~1.4.363.0-1\nmingw-w64-x86_64-sqlite 3.54.1-2\nmingw-w64-x86_64-srt 1.5.7-2\nmingw-w64-x86_64-svt-av1 4.3.0-1\nmingw-w64-x86_64-tcl 8.6.18-1\nmingw-w64-x86_64-tk 8.6.18-1\nmingw-w64-x86_64-tzdata 2026f-1\nmingw-w64-x86_64-vid.stab 1.1.2-1\nmingw-w64-x86_64-vulkan-loader 1~1.4.363.0-1\nmingw-w64-x86_64-whisper.cpp 1~1.9.5.r334.g5922450fb-1\nmingw-w64-x86_64-windows-default-manifest 20260815-1\nmingw-w64-x86_64-wineditline 2.208-1\nmingw-w64-x86_64-winpthreads 14.0.0.r598.ge3d18511f-1\nmingw-w64-x86_64-x265 4.3-1\nmingw-w64-x86_64-xvidcore 1.3.7-5\nmingw-w64-x86_64-xz 5.8.4-1\nmingw-w64-x86_64-zimg 3.0.6-3\nmingw-w64-x86_64-zlib 1.4-2\nmingw-w64-x86_64-zstd 1.5.7-2\nmingw-w64-x86_64-zvbi 0.2.46-1\nmintty 1~3.8.3-1\nmpdecimal 4.0.1-1\nmpfr 4.2.2-1\nmsys2-keyring 1~20260814-1\nmsys2-launcher 1.5-3\nmsys2-runtime 3.6.12-1\nnano 9.3-1\nnasm 3.02-1\nncurses 6.6-2\nnettle 4.0-1\nopenssl 4.1.0-1\np11-kit 0.26.6-1\npacman 6.1.0-30\npacman-contrib 1.13.1-2\npacman-mirrors 20260129-1\npatch 2.8.1-1\nperl 5.44.0-1\npinentry 1.3.3-1\npkgconf 3.0.11-1\npython 3.14.10-3\nrebase 4.6.6-1\nsed 4.10-1\ntar 1.35-3\ntime 1.10-1\ntzcode 2026f-1\nunzip 6.0-7\nutil-linux 2.42.4-1\nwget 1.25.0-6\nwhich 2.25-1\nxz 5.8.4-1\nyasm 1.3.0-3\nzlib 1.4-1\nzstd 1.5.7-1",
+                        "mode": "release; no sanitizers; package recipe defaults",
+                        "msvc": "14.44.35207",
+                        "nasm": "NASM version 3.02 compiled on Jul  4 2026",
+                        "ninja": "1.13.2",
+                        "pkg-config": "3.0.11",
+                        "python3": "Python 3.14.10",
+                        "visual-studio": "17.14.37906.3",
+                        "vlc-build-environment": {
+                          "BUILDCC": "gcc -std=gnu17",
+                          "MSYSTEM": "MINGW64",
+                          "cmake_search": "target-contrib-first",
+                          "ffmpeg_link": "explicit-owner-dll-imports",
+                          "git_core_autocrlf": false,
+                          "midi": "fluidlite-static"
+                        },
+                        "vulkan-sdk": "",
+                        "windows-sdk": [
+                          "10.0.26100.0"
+                        ]
+                      }
                     }
                   }
                 }
@@ -1026,10 +1061,10 @@
           }
         }
       },
-      "manifest_sha256": "1a65f2199054b0a2e0cf8dfff3f3c91d798ffece4f9789b682dde7376ed92180",
+      "manifest_sha256": "1e8b6c124ea151a3a5b636a0ac6037a0fd9adcc53aa524781ad515b0508e9b2d",
       "platform": "windows-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-windows-x86_64-bcfd635fc9e4adc3fc609dcac993af490e46cda44fe430a3434b909efab4cc25"
+      "tag": "native-sdk-v1-windows-x86_64-247bab76800abcb67c7ce776aaddf59dd1d0fb2d225ab1e94528c4ec191f70cc"
     }
   },
   "schema_version": 1
