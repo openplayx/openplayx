@@ -23,6 +23,7 @@ class OpenSubtitlesResult {
     this.aiTranslated = false,
     this.machineTranslated = false,
     this.featureTitle,
+    this.parentTitle,
     this.featureYear,
     this.seasonNumber,
     this.episodeNumber,
@@ -42,6 +43,9 @@ class OpenSubtitlesResult {
   final bool aiTranslated;
   final bool machineTranslated;
   final String? featureTitle;
+
+  /// Title of the series when the result is for an episode.
+  final String? parentTitle;
   final int? featureYear;
   final int? seasonNumber;
   final int? episodeNumber;
@@ -84,6 +88,7 @@ class OpenSubtitlesResult {
       aiTranslated: attrs['ai_translated'] == true,
       machineTranslated: attrs['machine_translated'] == true,
       featureTitle: feature is Map ? feature['title']?.toString() : null,
+      parentTitle: feature is Map ? feature['parent_title']?.toString() : null,
       featureYear: feature is Map ? (feature['year'] as num?)?.toInt() : null,
       seasonNumber: feature is Map
           ? (feature['season_number'] as num?)?.toInt()

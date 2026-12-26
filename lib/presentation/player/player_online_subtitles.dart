@@ -67,6 +67,7 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
     return OnlineSubtitlePanel(
       transport: _createOpenSubtitlesTransport(),
       initialQuery: ctx.query,
+      fileName: _name,
       tmdbId: ctx.tmdbId,
       parentTmdbId: ctx.parentTmdbId,
       seasonNumber: ctx.seasonNumber,

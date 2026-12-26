@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../capabilities/subtitles/online_subtitle_ranking.dart';
 import '../../../capabilities/subtitles/opensubtitles_service.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -19,6 +20,7 @@ class OnlineSubtitlePanel extends StatefulWidget {
     required this.onApplySubtitle,
     required this.close,
     this.onDownloadAndApply,
+    this.fileName,
     this.tmdbId,
     this.parentTmdbId,
     this.seasonNumber,
@@ -30,6 +32,9 @@ class OnlineSubtitlePanel extends StatefulWidget {
 
   final OpenSubtitlesTransport transport;
   final String initialQuery;
+
+  /// Name of the playing file, to prefer subtitles of the same release.
+  final String? fileName;
   final int? tmdbId;
   final int? parentTmdbId;
   final int? seasonNumber;
@@ -131,8 +136,10 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         episodeNumber: canUseIds ? widget.episodeNumber : null,
         languages: _language.isEmpty ? null : _language,
       );
+      var byIds = canUseIds;
       // If TMDB ID search returned nothing, fall back to title query.
       if (canUseIds && list.isEmpty && query.isNotEmpty && mounted && epoch == _searchEpoch) {
+        byIds = false;
         list = await widget.transport.search(
           query: query,
           languages: _language.isEmpty ? null : _language,
@@ -140,7 +147,15 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       }
       if (!mounted || epoch != _searchEpoch) return;
       setState(() {
-        _results = list;
+        _results = rankOnlineSubtitles(
+          list,
+          query: byIds ? null : query,
+          fileName: widget.fileName,
+          queryIsPlaying: query == widget.initialQuery.trim(),
+          season: widget.seasonNumber,
+          episode: widget.episodeNumber,
+          localeName: widget.initialLanguage,
+        );
         _loading = false;
       });
     } on PluginException catch (e) {
