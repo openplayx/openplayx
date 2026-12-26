@@ -423,37 +423,23 @@ void FlutterWindow::SetFullscreen(bool fullscreen) {
     return;
   }
 
-  const HWND hwnd = GetHandle();
+  // Changing the style and the placement resizes the window more than once.
+  // The Flutter engine can miss a resize that arrives while it still replaces
+  // the surface for the one before, and then stretches a small surface over
+  // the whole screen. So the view gets the final size only.
+  changing_fullscreen_ = true;
   if (fullscreen) {
-    MONITORINFO monitor = {sizeof(MONITORINFO)};
-    if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
-                        &monitor) ||
-        !GetWindowPlacement(hwnd, &windowed_placement_)) {
-      return;
-    }
-
-    // Clear the maximized state before resizing, but keep its saved placement.
-    if (IsZoomed(hwnd)) {
-      ShowWindow(hwnd, SW_RESTORE);
-    }
-    windowed_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
-    constexpr LONG_PTR kWindowFrame = WS_OVERLAPPEDWINDOW;
-    if (!SetWindowLongPtr(hwnd, GWL_STYLE,
-                          (windowed_style_ & ~kWindowFrame) | WS_POPUP)) {
-      RestoreWindowPlacement();
-      return;
-    }
-
-    fullscreen_ = true;
-    const RECT& bounds = monitor.rcMonitor;
-    if (!SetWindowPos(hwnd, nullptr, bounds.left, bounds.top,
-                      bounds.right - bounds.left, bounds.bottom - bounds.top,
-                      kFullscreenWindowFlags)) {
-      RestoreWindowPlacement();
-      return;
-    }
+    EnterFullscreen();
   } else {
     RestoreWindowPlacement();
+  }
+  changing_fullscreen_ = false;
+  const RECT client = GetClientArea();
+  MoveWindow(flutter_controller_->view()->GetNativeWindow(), client.left,
+             client.top, client.right - client.left,
+             client.bottom - client.top, TRUE);
+  if (fullscreen_ != fullscreen) {
+    return;
   }
 
   fullscreen_channel_->InvokeMethod(
@@ -462,6 +448,35 @@ void FlutterWindow::SetFullscreen(bool fullscreen) {
   chrome_channel_->InvokeMethod(
       "fullScreenChanged",
       std::make_unique<flutter::EncodableValue>(fullscreen_));
+}
+
+void FlutterWindow::EnterFullscreen() {
+  const HWND hwnd = GetHandle();
+  MONITORINFO monitor = {sizeof(MONITORINFO)};
+  if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                      &monitor) ||
+      !GetWindowPlacement(hwnd, &windowed_placement_)) {
+    return;
+  }
+
+  // Drop the maximized state with the frame instead of restoring the window
+  // first, which would show it at its small size. The saved placement
+  // maximizes it again.
+  windowed_style_ = GetWindowLongPtr(hwnd, GWL_STYLE) & ~WS_MAXIMIZE;
+  constexpr LONG_PTR kWindowFrame = WS_OVERLAPPEDWINDOW;
+  if (!SetWindowLongPtr(hwnd, GWL_STYLE,
+                        (windowed_style_ & ~kWindowFrame) | WS_POPUP)) {
+    RestoreWindowPlacement();
+    return;
+  }
+
+  fullscreen_ = true;
+  const RECT& bounds = monitor.rcMonitor;
+  if (!SetWindowPos(hwnd, nullptr, bounds.left, bounds.top,
+                    bounds.right - bounds.left, bounds.bottom - bounds.top,
+                    kFullscreenWindowFlags)) {
+    RestoreWindowPlacement();
+  }
 }
 
 void FlutterWindow::RestoreWindowPlacement() {
@@ -549,6 +564,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+  }
+
+  // The base class would resize the view; SetFullscreen does it at the end.
+  if (message == WM_SIZE && changing_fullscreen_) {
+    return 0;
   }
 
   const LRESULT result =

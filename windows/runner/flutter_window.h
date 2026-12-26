@@ -26,6 +26,7 @@ class FlutterWindow : public Win32Window {
 
  private:
   void SetFullscreen(bool fullscreen);
+  void EnterFullscreen();
   void RestoreWindowPlacement();
   void ApplyFrameTheme();
 
@@ -41,6 +42,7 @@ class FlutterWindow : public Win32Window {
   std::optional<bool> frame_dark_;
   bool maximized_ = false;
   bool fullscreen_ = false;
+  bool changing_fullscreen_ = false;
   LONG_PTR windowed_style_ = 0;
   WINDOWPLACEMENT windowed_placement_ = {sizeof(WINDOWPLACEMENT)};
 };
