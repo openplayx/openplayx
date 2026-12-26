@@ -1,0 +1,59 @@
+name: Bug report / 问题反馈
+description: Report a reproducible bug in the OpenPlayX App. 反馈可复现的 App 问题。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove passwords, tokens, server addresses, private file paths and personal information from text, logs and screenshots. Never attach a database. Report security vulnerabilities through [SECURITY.md](https://github.com/openplayx/openplayx/blob/main/SECURITY.md).
+
+        Issue 内容公开。请删除文字、日志和截图中的密码、令牌、服务器地址、私有路径和个人信息，不要上传数据库。安全漏洞请按 [SECURITY.md](https://github.com/openplayx/openplayx/blob/main/SECURITY.md) 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: App version / App 版本
+      description: The installed version or commit. 已安装的版本号或提交。
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Device, OS and architecture / 设备、系统与架构
+      description: "For example: MacBook Air M2, macOS 26, arm64. 例如：MacBook Air M2，macOS 26，arm64。"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Media source and format / 媒体来源与格式
+      description: "If relevant: SMB, WebDAV, Emby, local file; container and codecs. 如有关，请填写来源类型、封装和编码。"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: The shortest steps that trigger the bug. 能触发问题的最少步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result / 预期结果
+      description: What should happen. 应该发生什么。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result / 实际结果
+      description: What happens instead, with the exact error if any. 实际发生了什么，如有报错请附原文。
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs and screenshots / 日志与截图
+      description: Redact them first. 请先隐去敏感信息。
+    validations:
+      required: false

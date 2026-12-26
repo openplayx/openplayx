@@ -22,7 +22,7 @@ Built with Flutter, it plays local files and connects to NAS, cloud storage and 
 
 **Keywords:** media player, video player, NAS, SMB, WebDAV, Jellyfin, Plex, Emby, AI subtitles, Whisper, MCP, Android TV, Apple TV.
 
-[Website](https://openplayx.com/) · [Download](https://openplayx.com/download/) · [User guide](https://openplayx.com/docs/) · [Releases](https://github.com/openplayx/openplayx/releases)
+[Website](https://openplayx.com/) · [Download](https://openplayx.com/download/) · [User guide](https://openplayx.com/docs/) · [Releases](https://github.com/openplayx/openplayx/releases) · [Discussions](https://github.com/openplayx/openplayx/discussions)
 
 OpenPlayX is under active development. This overview follows the current source; published installers may predate individual features. Check the assets and notes for your exact release. Native playback, cloud authorization and TV behavior still require validation on the target device.
 
@@ -168,7 +168,7 @@ Read [unit/widget tests](test/README.md), [native integration tests](https://git
 
 Use the [public user guide](https://openplayx.com/docs/) for setup and [repository documentation index](docs/README.md) for implementation notes. Historical validation records may describe earlier designs. Bilingual public guides are maintained in [openplayx/docs](https://github.com/openplayx/docs); the website is maintained separately in [openplayx/web](https://github.com/openplayx/web).
 
-Issues and PRs are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
+Ask questions and suggest ideas in [Discussions](https://github.com/openplayx/openplayx/discussions); report reproducible bugs in [Issues](https://github.com/openplayx/openplayx/issues). PRs are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## License and acknowledgements
 

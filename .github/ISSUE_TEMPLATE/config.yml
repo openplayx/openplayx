@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question / 使用提问
+    url: https://github.com/openplayx/openplayx/discussions/categories/q-a
+    about: Get help with installation, playback, subtitles or media sources. 安装、播放、字幕、媒体来源等使用问题。
+  - name: Suggest an idea / 功能建议
+    url: https://github.com/openplayx/openplayx/discussions/categories/ideas
+    about: Suggest a feature or improvement. 提出新功能或改进建议。

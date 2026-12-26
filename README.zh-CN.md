@@ -22,7 +22,7 @@
 
 **关键词：** 媒体播放器、视频播放器、NAS、SMB、WebDAV、Jellyfin、Plex、Emby、AI 字幕、Whisper、MCP、Android TV、Apple TV。
 
-[官网](https://openplayx.com/zh/) · [下载](https://openplayx.com/zh/download/) · [用户指南](https://openplayx.com/docs/zh/) · [Releases](https://github.com/openplayx/openplayx/releases)
+[官网](https://openplayx.com/zh/) · [下载](https://openplayx.com/zh/download/) · [用户指南](https://openplayx.com/docs/zh/) · [Releases](https://github.com/openplayx/openplayx/releases) · [社区讨论](https://github.com/openplayx/openplayx/discussions)
 
 项目仍在开发。本概览依据当前源码，已发布安装包可能尚未包含个别功能，请以所下载版本的资源和说明为准。原生播放、网盘授权和电视行为仍需在目标设备上验证。
 
@@ -168,7 +168,7 @@ flutter test
 
 使用设置见[公开用户指南](https://openplayx.com/docs/zh/)，实现说明见[仓库文档索引](docs/README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
 
-欢迎 issue 与 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
+使用提问和功能建议请到[社区讨论](https://github.com/openplayx/openplayx/discussions)，可复现的 Bug 请提交 [Issue](https://github.com/openplayx/openplayx/issues)。欢迎 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 许可证与致谢
 
