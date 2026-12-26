@@ -322,6 +322,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiToolsAnimeLookup => 'Посмотрите аниме';
 
   @override
+  String get extCategorySearch => 'Поиск';
+
+  @override
+  String get extCategoryDownload => 'Загрузка';
+
+  @override
+  String get extCategoryWatch => 'Просмотр';
+
+  @override
   String get aiToolsLibrary => 'Библиотека и воспроизведение';
 
   @override

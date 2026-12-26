@@ -309,6 +309,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get aiToolsAnimeLookup => 'ऐनिमे खोजें';
 
   @override
+  String get extCategorySearch => 'खोज';
+
+  @override
+  String get extCategoryDownload => 'डाउनलोड';
+
+  @override
+  String get extCategoryWatch => 'देखें';
+
+  @override
   String get aiToolsLibrary => 'लाइब्रेरी और प्लेबैक';
 
   @override

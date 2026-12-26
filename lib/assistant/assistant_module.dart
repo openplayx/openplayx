@@ -145,6 +145,7 @@ class AssistantModule {
       registry: tools.registry,
       setup: ExternalServiceSetup(registry: externalRegistry),
       canExecute: accepting,
+      issueReference: tools.issueReference,
     );
     // MCP servers published by the Space's Connectors join the external
     // capabilities and follow the Connector directory.

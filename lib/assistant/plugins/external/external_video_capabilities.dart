@@ -2,6 +2,7 @@ import '../../../capabilities/sources/source_manager.dart';
 import '../../../data/sources/source_config.dart';
 import '../../../data/sources/source_schema.dart';
 import '../plugin_access.dart';
+import 'connector_mcp.dart';
 import 'external_service_registry.dart';
 import 'official_provider.dart';
 
@@ -199,21 +200,51 @@ class ExternalVideoCapabilities {
     return true;
   }
 
+  /// Whether the Connector declares [category] for [service]; null when it
+  /// says nothing and the tools have to be inspected.
+  static bool? _declared(ExternalService service, String category) {
+    if (!ConnectorMcpServices.owns(service.id)) return null;
+    final declared =
+        ConnectorMcpServices.current?.categories(service.id) ?? const [];
+    return declared.isEmpty
+        ? null
+        : _isCustomAvailableService(service) && declared.contains(category);
+  }
+
+  static bool _isFor(
+    ExternalService service,
+    String category,
+    bool Function(ExternalService, Map<String, dynamic>) tool,
+  ) =>
+      _declared(service, category) ??
+      _effectiveToolDefs(service).any((def) => tool(service, def));
+
   /// Available custom MCP services that expose a compatible video search tool.
   List<ExternalService> get videoSearchServices {
     final list = services?.services ?? const <ExternalService>[];
     return [
       for (final s in list)
-        if (_effectiveToolDefs(s).any((def) => isVideoSearchTool(s, def))) s,
+        if (_isFor(s, 'search', isVideoSearchTool)) s,
     ];
   }
 
-  /// Available custom MCP services that expose a compatible video download tool.
+  /// The purposes of [service] to show: declared, otherwise from its tools.
+  static List<String> categoriesOf(ExternalService service) => [
+    if (_isFor(service, 'search', isVideoSearchTool)) 'search',
+    if (_isFor(service, 'download', isVideoDownloadTool)) 'download',
+    if (_declared(service, 'watch') ?? false) 'watch',
+  ];
+
+  /// Available custom MCP services that expose a compatible video download
+  /// tool. A library manager is also "for downloading" but takes no links, so
+  /// the tool is required besides the declared purpose.
   List<ExternalService> get videoDownloadServices {
     final list = services?.services ?? const <ExternalService>[];
     return [
       for (final s in list)
-        if (_effectiveToolDefs(s).any((def) => isVideoDownloadTool(s, def))) s,
+        if ((_declared(s, 'download') ?? true) &&
+            _effectiveToolDefs(s).any((def) => isVideoDownloadTool(s, def)))
+          s,
     ];
   }
 

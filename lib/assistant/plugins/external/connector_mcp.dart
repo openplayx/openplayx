@@ -51,6 +51,39 @@ class ConnectorMcpServices {
       .where((s) => s.isMcp && idFor(s) == serviceId)
       .firstOrNull;
 
+  /// What the Connector says [serviceId] is for; empty when unknown.
+  List<String> categories(String serviceId) =>
+      entryFor(serviceId)?.categories ?? const [];
+
+  /// A finished download of [serviceId] as an entry of the source that shares
+  /// its download folder, so it plays without being copied. Null when the
+  /// Connector publishes no location, or this device has no such enabled
+  /// source or may not open that folder.
+  SourceEntry? downloaded(String serviceId, String relativePath, {int? size}) {
+    final entry = entryFor(serviceId);
+    final path = entry?.downloadedPath(relativePath);
+    if (entry == null || path == null) return null;
+    final target = entry.downloadLocation!.serviceId;
+    final source = sources.configs
+        .where(
+          (c) =>
+              c.enabled &&
+              c.isFileSource &&
+              c.remote?.proxy == target &&
+              c.remote?.accountId == entry.accountId &&
+              c.remote?.connectorId == entry.connectorId,
+        )
+        .firstOrNull;
+    if (source == null || !source.allows(path)) return null;
+    final root = source.rootPath;
+    return SourceEntry(
+      ResourceRef(source.id, root == '/' ? '/$path' : '$root/$path'),
+      path.split('/').last,
+      isFolder: false,
+      size: size,
+    );
+  }
+
   /// The endpoints to try for [entry]: its published base path, otherwise
   /// the conventional MCP paths.
   static List<Uri> endpoints(DiscoveredSource entry) {

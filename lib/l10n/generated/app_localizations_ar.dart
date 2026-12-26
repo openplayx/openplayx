@@ -317,6 +317,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiToolsAnimeLookup => 'البحث عن الأنمي';
 
   @override
+  String get extCategorySearch => 'بحث';
+
+  @override
+  String get extCategoryDownload => 'تنزيل';
+
+  @override
+  String get extCategoryWatch => 'مشاهدة';
+
+  @override
   String get aiToolsLibrary => 'المكتبة والتشغيل';
 
   @override

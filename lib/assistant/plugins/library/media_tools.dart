@@ -454,7 +454,7 @@ class MediaTools {
     if (openResource != null) {
       _add(
         'playback_open',
-        'Open an exact resource_id from media_get, or non-folder ref from search/browse. Specify exactly one.',
+        'Open an exact resource_id from media_get, or non-folder ref from search/browse or a finished external download. Specify exactly one.',
         {
           'resource_id': const ToolField('string'),
           'ref': const ToolField('string'),

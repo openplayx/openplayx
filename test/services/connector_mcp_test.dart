@@ -10,8 +10,10 @@ import 'package:openplayx/assistant/plugins/external/connector_mcp.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_setup.dart';
 import 'package:openplayx/assistant/plugins/external/external_tools.dart';
+import 'package:openplayx/assistant/plugins/external/external_video_capabilities.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
@@ -91,6 +93,11 @@ Future<HttpServer> fakeMcp() async {
         ],
         'structuredContent': {
           'titles': [msg['params']['arguments']['query']],
+          if (msg['params']['arguments']['query'] == 'files')
+            'files': [
+              {'relative_path': 'a/film.mkv'},
+              {'relative_path': 'a/film.srt'},
+            ],
         },
       },
       _ => null,
@@ -123,6 +130,8 @@ void main() {
     String name = 'IMDb',
     String basePath = '/api/mcp',
     bool sealed = true,
+    List<Map<String, dynamic>> extraItems = const [],
+    Map<String, dynamic> extra = const {},
   }) async {
     final data = fixtures.profile(readyNode: 'node_a');
     data['services'] = [
@@ -147,6 +156,7 @@ void main() {
           'connectorName': 'Home',
           'type': 'mcp',
           'status': status,
+          ...extra,
           'sourceDescriptor': {
             'schemaVersion': 1,
             'kind': 'mcp',
@@ -163,6 +173,7 @@ void main() {
               },
           },
         },
+        ...extraItems,
       ],
     };
     return data;
@@ -276,6 +287,121 @@ void main() {
     expect(result['service_id'], id);
     external.dispose();
     expect(connector.closed, connector.opened);
+  });
+
+  test('finished downloads open from the source that shares their folder', () async {
+    const shareId = 'service_1f0e0d0c-0b0a-4908-8706-050403020100';
+    final share = {
+      'serviceId': shareId,
+      'connectorId': 'connector_a',
+      'name': 'NAS',
+      'connectorName': 'Home',
+      'type': 'smb',
+      'status': 'enabled',
+      'sourceDescriptor': {
+        'schemaVersion': 1,
+        'kind': 'smb',
+        'application': {'scheme': 'smb'},
+      },
+    };
+    response = await profile(
+      extraItems: [share],
+      extra: {
+        'categories': ['download', 'unknown'],
+        'downloadLocation': {'serviceId': shareId, 'path': 'movie/Downloads'},
+      },
+    );
+    await remote.refreshPlatform();
+    final connector = ConnectorMcpServices(manager);
+    expect(connector.categories(id), ['download']);
+    // The share is known but not added on this device yet.
+    expect(connector.downloaded(id, 'a/b.mkv'), isNull);
+
+    final nas = manager.discoveredSources.firstWhere((s) => s.type == 'smb');
+    await manager.save(nas.draft(), '');
+    final entry = connector.downloaded(id, 'Youtube/1080p/Spring [x].mp4')!;
+    expect(entry.ref.id, '/movie/Downloads/Youtube/1080p/Spring [x].mp4');
+    expect(entry.ref.instanceId, nas.draft().id);
+    expect(entry.name, 'Spring [x].mp4');
+    for (final bad in ['../secret.mkv', '/etc/a.mkv', r'a\b.mkv', 'a//b.mkv', '']) {
+      expect(connector.downloaded(id, bad), isNull, reason: bad);
+    }
+
+    // Malformed hints never break the catalog.
+    response = await profile(
+      extra: {
+        'categories': 'download',
+        'downloadLocation': {'serviceId': shareId, 'path': '../x'},
+      },
+    );
+    await remote.refreshPlatform();
+    expect(connector.entryFor(id), isNotNull);
+    expect(connector.categories(id), isEmpty);
+    expect(connector.entryFor(id)!.downloadLocation, isNull);
+  });
+
+  test('tool results carry a playable ref, and categories replace guessing '
+      'from tool names', () async {
+    const shareId = 'service_1f0e0d0c-0b0a-4908-8706-050403020100';
+    response = await profile(
+      extraItems: [
+        {
+          'serviceId': shareId,
+          'connectorId': 'connector_a',
+          'name': 'NAS',
+          'type': 'smb',
+          'status': 'enabled',
+          'sourceDescriptor': {
+            'schemaVersion': 1,
+            'kind': 'smb',
+            'application': {'scheme': 'smb'},
+          },
+        },
+      ],
+      extra: {
+        'categories': ['download'],
+        'downloadLocation': {'serviceId': shareId, 'path': 'movie'},
+      },
+    );
+    await remote.refreshPlatform();
+    await manager.save(
+      manager.discoveredSources.firstWhere((s) => s.type == 'smb').draft(),
+      '',
+    );
+    final server = await fakeMcp();
+    addTearDown(() => server.close(force: true));
+    final connector = ConnectorMcpServices.current = LoopbackConnector(
+      manager,
+      server.port,
+    );
+    addTearDown(() => ConnectorMcpServices.current = null);
+    final setup = ExternalServiceSetup(registry: registry);
+    final checked = await setup.recheck((await connector.sync(registry)).single);
+    // Its only tool is a search, but the Connector says it downloads.
+    expect(ExternalVideoCapabilities.categoriesOf(checked), ['download']);
+
+    final issued = <SourceEntry>[];
+    final tools = ToolRegistry();
+    final external = ExternalTools(
+      registry: tools,
+      setup: setup,
+      issueReference: (entry) {
+        issued.add(entry);
+        return {'ref': 'ref-1', 'source_id': entry.ref.instanceId};
+      },
+    );
+    addTearDown(external.dispose);
+    await external.start(recheck: false);
+    final result = await ToolExecution.run(
+      () => tools[ExternalTools.alias(checked, 'search_titles')]!
+          .execute({'query': 'files'}),
+      () => true,
+    );
+    final files = result['files'] as List;
+    expect((files[0] as Map)['ref'], 'ref-1');
+    expect((files[1] as Map).containsKey('ref'), isFalse);
+    expect(issued.single.ref.id, '/movie/a/film.mkv');
+    expect(result['_playback'], contains('playback_open'));
   });
 
   test('an unavailable Connector service recovers on the next follow; one '

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../assistant/plugins/external/external_service_registry.dart';
 import '../../assistant/plugins/external/external_tools.dart';
+import '../../assistant/plugins/external/external_video_capabilities.dart';
 import '../../assistant/plugins/external/official_provider.dart';
 import '../../assistant/plugins/plugin_catalog.dart';
 import '../../core/models/text_model.dart';
@@ -170,9 +171,7 @@ class AiToolsPage extends StatelessWidget {
                       _row(
                         context,
                         title: service.displayName,
-                        description: service.label == service.displayName
-                            ? null
-                            : service.label,
+                        description: _serviceSummary(l, service),
                         names: external.registeredNames(service.id),
                         settings: _groupSettings(PluginGroup.mcp),
                       ),
@@ -183,6 +182,20 @@ class AiToolsPage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// The service's own name and what it is for, e.g. "yt-dlp · 搜索 · 下载".
+  static String? _serviceSummary(AppLocalizations l, ExternalService service) {
+    final parts = [
+      if (service.label != service.displayName) service.label,
+      for (final category in ExternalVideoCapabilities.categoriesOf(service))
+        switch (category) {
+          'search' => l.extCategorySearch,
+          'download' => l.extCategoryDownload,
+          _ => l.extCategoryWatch,
+        },
+    ].where((part) => part.isNotEmpty);
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   List<String> _registeredPluginTools(String id) => [

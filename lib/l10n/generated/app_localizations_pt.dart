@@ -322,6 +322,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aiToolsAnimeLookup => 'Buscar animes';
 
   @override
+  String get extCategorySearch => 'Pesquisa';
+
+  @override
+  String get extCategoryDownload => 'Download';
+
+  @override
+  String get extCategoryWatch => 'Assistir';
+
+  @override
   String get aiToolsLibrary => 'Biblioteca e reprodução';
 
   @override

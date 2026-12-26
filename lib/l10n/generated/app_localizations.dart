@@ -677,6 +677,24 @@ abstract class AppLocalizations {
   /// **'Look up anime'**
   String get aiToolsAnimeLookup;
 
+  /// No description provided for @extCategorySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get extCategorySearch;
+
+  /// No description provided for @extCategoryDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get extCategoryDownload;
+
+  /// No description provided for @extCategoryWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get extCategoryWatch;
+
   /// No description provided for @aiToolsLibrary.
   ///
   /// In en, this message translates to:

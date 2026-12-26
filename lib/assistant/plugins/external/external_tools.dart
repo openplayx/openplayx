@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../../core/capabilities/source_capability.dart';
 import '../../../core/models/text_model.dart';
 import '../../../data/analytics/activation_analytics.dart';
 import '../../../data/analytics/analytics_service.dart';
@@ -26,12 +27,16 @@ class ExternalTools {
     required this.registry,
     required this.setup,
     this.canExecute,
+    this.issueReference,
     McpClient Function(Uri endpoint, String token)? client,
   }) : _newClient = client ?? _defaultClient;
 
   final ToolRegistry registry;
   final ExternalServiceSetup setup;
   final bool Function()? canExecute;
+
+  /// Issues a `ref` for playback_open (see MediaTools.issueReference).
+  final Map<String, dynamic> Function(SourceEntry)? issueReference;
   final McpClient Function(Uri endpoint, String token) _newClient;
 
   static McpClient _defaultClient(Uri endpoint, String token) =>
@@ -354,11 +359,62 @@ class ExternalTools {
     final data = structured is Map
         ? Map<String, dynamic>.from(structured)
         : <String, dynamic>{'text': text};
-    final output = {...fit(data), 'service_id': serviceId};
+    final output = {
+      ...fit(_withPlayableFiles(serviceId, data)),
+      'service_id': serviceId,
+    };
     if (ToolExecution.active && services.allowsAi(serviceId)) {
       ActivationAnalytics.mcp.succeed(services.db, serviceId, activationId);
     }
     return output;
+  }
+
+  static const _maxPlayableFiles = 50;
+  static final _playable = RegExp(
+    r'\.(mp4|m4v|mkv|webm|mov|avi|ts|m2ts|wmv|flv|mpg|mpeg|m4a|mp3|flac|opus|aac|ogg|wav)$',
+    caseSensitive: false,
+  );
+
+  /// Finished files of a Connector download service (`relative_path`, below
+  /// its download folder) that are also in a source of this device get a
+  /// `ref`, so they open directly instead of being transferred again.
+  Map<String, dynamic> _withPlayableFiles(
+    String serviceId,
+    Map<String, dynamic> data,
+  ) {
+    final issue = issueReference;
+    final connector = ConnectorMcpServices.current;
+    if (issue == null ||
+        connector?.entryFor(serviceId)?.downloadLocation == null) {
+      return data;
+    }
+    var left = _maxPlayableFiles;
+    Object? walk(Object? node) {
+      if (node is List) return [for (final item in node) walk(item)];
+      if (node is! Map) return node;
+      final out = <String, dynamic>{
+        for (final e in node.entries) '${e.key}': walk(e.value),
+      };
+      final path = node['relative_path'];
+      if (left > 0 && path is String && _playable.hasMatch(path)) {
+        final entry = connector!.downloaded(serviceId, path);
+        if (entry != null) {
+          left--;
+          final reference = issue(entry);
+          out['ref'] = reference['ref'];
+          out['source_id'] = reference['source_id'];
+        }
+      }
+      return out;
+    }
+
+    final out = walk(data)! as Map<String, dynamic>;
+    if (left < _maxPlayableFiles) {
+      out['_playback'] =
+          'A file with a ref is already in a source: open it with '
+          'playback_open(ref). Do not save it to a source again.';
+    }
+    return out;
   }
 
   /// Keeps a result within the gateway's size limit by trimming its longest

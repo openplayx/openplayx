@@ -294,6 +294,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiToolsAnimeLookup => '查动漫资料';
 
   @override
+  String get extCategorySearch => '搜索';
+
+  @override
+  String get extCategoryDownload => '下载';
+
+  @override
+  String get extCategoryWatch => '观看';
+
+  @override
   String get aiToolsLibrary => '媒体库与播放';
 
   @override
@@ -8347,6 +8356,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aiToolsAnimeLookup => '查动漫资料';
 
   @override
+  String get extCategorySearch => '搜索';
+
+  @override
+  String get extCategoryDownload => '下载';
+
+  @override
+  String get extCategoryWatch => '观看';
+
+  @override
   String get aiToolsLibrary => '媒体库与播放';
 
   @override
@@ -16398,6 +16416,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiToolsAnimeLookup => '查詢動漫資料';
+
+  @override
+  String get extCategorySearch => '搜尋';
+
+  @override
+  String get extCategoryDownload => '下載';
+
+  @override
+  String get extCategoryWatch => '觀看';
 
   @override
   String get aiToolsLibrary => '媒體庫與播放';

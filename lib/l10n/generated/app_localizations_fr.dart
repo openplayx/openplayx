@@ -322,6 +322,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiToolsAnimeLookup => 'Regardez l’anime';
 
   @override
+  String get extCategorySearch => 'Recherche';
+
+  @override
+  String get extCategoryDownload => 'Téléchargement';
+
+  @override
+  String get extCategoryWatch => 'Regarder';
+
+  @override
   String get aiToolsLibrary => 'Bibliothèque et lecture';
 
   @override

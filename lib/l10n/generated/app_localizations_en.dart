@@ -315,6 +315,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiToolsAnimeLookup => 'Look up anime';
 
   @override
+  String get extCategorySearch => 'Search';
+
+  @override
+  String get extCategoryDownload => 'Download';
+
+  @override
+  String get extCategoryWatch => 'Watch';
+
+  @override
   String get aiToolsLibrary => 'Library and playback';
 
   @override

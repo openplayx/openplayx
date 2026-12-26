@@ -299,6 +299,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiToolsAnimeLookup => 'アニメを調べる';
 
   @override
+  String get extCategorySearch => '検索';
+
+  @override
+  String get extCategoryDownload => 'ダウンロード';
+
+  @override
+  String get extCategoryWatch => '視聴';
+
+  @override
   String get aiToolsLibrary => 'ライブラリと再生';
 
   @override

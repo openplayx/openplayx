@@ -14,6 +14,8 @@ class DiscoveredSource {
     required this.status,
     this.descriptor,
     this.migratedFromAccountId,
+    this.categories = const [],
+    this.downloadLocation,
   });
   final String accountId,
       connectorId,
@@ -24,6 +26,14 @@ class DiscoveredSource {
       status;
   final Map<String, dynamic>? descriptor;
   final String? migratedFromAccountId;
+
+  /// What the service is for: `search`, `download`, `watch`, `other`. Empty
+  /// when the Connector or the API is too old to say.
+  final List<String> categories;
+
+  /// Where the files of a download service can be watched: a file service of
+  /// the same Connector and the folder in it that holds the download root.
+  final ({String serviceId, String path})? downloadLocation;
   SourceKind? get kind => switch (type) {
     'smb' => SourceKind.smb,
     'jellyfin' => SourceKind.jellyfin,
@@ -174,10 +184,42 @@ class DiscoveredSource {
           descriptor: descriptor == null
               ? null
               : Map<String, dynamic>.from(descriptor as Map),
+          categories: _categories(item['categories']),
+          downloadLocation: _downloadLocation(item['downloadLocation']),
         ),
       );
     }
     return List.unmodifiable(result);
+  }
+
+  // Optional hints: anything unexpected is ignored, never a broken catalog.
+  static List<String> _categories(Object? value) => value is! List
+      ? const []
+      : [
+          for (final c in const ['search', 'download', 'watch', 'other'])
+            if (value.contains(c)) c,
+        ];
+
+  static ({String serviceId, String path})? _downloadLocation(Object? value) {
+    if (value is! Map) return null;
+    final service = value['serviceId'], path = value['path'];
+    if (service is! String || path is! String) return null;
+    if (path.isNotEmpty && !_isRelativePath(path)) return null;
+    return (serviceId: service, path: path);
+  }
+
+  static bool _isRelativePath(String path) =>
+      !path.contains(RegExp(r'[\\\x00-\x1f]')) &&
+      path.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
+
+  /// The path of a finished download inside the watching service, or null
+  /// when no location is published or [relativePath] is not a plain path.
+  String? downloadedPath(String relativePath) {
+    final location = downloadLocation;
+    if (location == null || !_isRelativePath(relativePath)) return null;
+    return location.path.isEmpty
+        ? relativePath
+        : '${location.path}/$relativePath';
   }
 
   static void _validateDescriptor(Object value, String type) {
