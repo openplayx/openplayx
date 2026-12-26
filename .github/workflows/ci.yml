@@ -76,7 +76,8 @@ jobs:
         with:
           repository: openplayx/package-sqlite3
           path: package-sqlite3
-          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+          # The only private dependency: a read-only deploy key of that repository.
+          ssh-key: ${{ secrets.PACKAGE_SQLITE3_DEPLOY_KEY }}
 
       - name: Prepare public recognition mock
         run: |
