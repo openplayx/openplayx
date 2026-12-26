@@ -142,6 +142,7 @@ git clone https://github.com/openplayx/package-media.git
 git clone git@github.com:openplayx/package-media-kit.git
 git clone git@github.com:openplayx/package-media-kit-video.git
 git clone https://github.com/openplayx/package-whisper.git
+git clone git@github.com:openplayx/package-sqlite3.git
 git clone https://github.com/openplayx/package-ffmpeg.git ffmpeg-package
 git clone git@github.com:openplayx/package-recognition.git
 cd openplayx

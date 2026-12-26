@@ -71,6 +71,13 @@ jobs:
           path: package-whisper
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
+      - name: Checkout package-sqlite3
+        uses: actions/checkout@v4
+        with:
+          repository: openplayx/package-sqlite3
+          path: package-sqlite3
+          token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+
       - name: Prepare public recognition mock
         run: |
           mkdir -p "$GITHUB_WORKSPACE/package-recognition"

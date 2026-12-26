@@ -74,6 +74,7 @@ def main():
         for name in [
             'package-libvlc', 'ffmpeg-package', 'package-media',
             'package-media-kit', 'package-media-kit-video', 'package-whisper',
+            'package-sqlite3',
         ]:
             (workspace / name).symlink_to(root.parent / name, target_is_directory=True)
         dep = workspace / 'package-recognition'
