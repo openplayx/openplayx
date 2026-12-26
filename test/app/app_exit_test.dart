@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app_exit.dart';
@@ -88,7 +90,7 @@ void main() {
     await openWindows(1);
     stuck = true;
     var ready = false;
-    AppExit.prepare().then((_) => ready = true);
+    unawaited(AppExit.prepare().then((_) => ready = true));
     await tester.pump(const Duration(seconds: 1));
     expect(ready, isFalse);
     for (var i = 0; i < 200 && !ready; i++) {
