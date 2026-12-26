@@ -7722,6 +7722,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get librarySearchNoResultsHint => '请尝试更换关键词，或清空搜索以浏览当前媒体库。';
 
   @override
+  String get libraryBrowseAllMovies => '所有电影';
+
+  @override
+  String get libraryBrowseAllShows => '所有剧集';
+
+  @override
+  String get libraryBrowseUnwatched => '未观看';
+
+  @override
+  String get libraryBrowseByGenre => '按类型';
+
+  @override
+  String get libraryBrowseByYear => '按年份';
+
+  @override
+  String get libraryBrowseSearch => '搜索';
+
+  @override
+  String get libraryBrowseByScore => '按评分';
+
+  @override
+  String get libraryBrowseByAge => '按年龄分级';
+
+  @override
+  String get libraryBrowseAllAges => '全年龄';
+
+  @override
   String get librarySearchClear => '清空搜索';
 
   @override
@@ -15746,6 +15773,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get librarySearchNoResultsHint => '请尝试更换关键词，或清空搜索以浏览当前媒体库。';
+
+  @override
+  String get libraryBrowseAllMovies => '所有电影';
+
+  @override
+  String get libraryBrowseAllShows => '所有剧集';
+
+  @override
+  String get libraryBrowseUnwatched => '未观看';
+
+  @override
+  String get libraryBrowseByGenre => '按类型';
+
+  @override
+  String get libraryBrowseByYear => '按年份';
+
+  @override
+  String get libraryBrowseSearch => '搜索';
+
+  @override
+  String get libraryBrowseByScore => '按评分';
+
+  @override
+  String get libraryBrowseByAge => '按年龄分级';
+
+  @override
+  String get libraryBrowseAllAges => '全年龄';
 
   @override
   String get librarySearchClear => '清空搜索';
@@ -23774,6 +23828,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get librarySearchNoResultsHint => '請嘗試更換關鍵字，或清空搜尋以瀏覽目前媒體庫。';
+
+  @override
+  String get libraryBrowseAllMovies => '所有電影';
+
+  @override
+  String get libraryBrowseAllShows => '所有劇集';
+
+  @override
+  String get libraryBrowseUnwatched => '未觀看';
+
+  @override
+  String get libraryBrowseByGenre => '依類型';
+
+  @override
+  String get libraryBrowseByYear => '依年份';
+
+  @override
+  String get libraryBrowseSearch => '搜尋';
+
+  @override
+  String get libraryBrowseByScore => '依評分';
+
+  @override
+  String get libraryBrowseByAge => '依年齡分級';
+
+  @override
+  String get libraryBrowseAllAges => '全年齡';
 
   @override
   String get librarySearchClear => '清空搜尋';

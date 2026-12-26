@@ -8313,6 +8313,33 @@ class AppLocalizationsHi extends AppLocalizations {
       'एक अलग कुंजी शब्द की कोशिश करें या अपनी पुस्तकालय को ब्राउज़ करने के लिए खोज को साफ़ करें।';
 
   @override
+  String get libraryBrowseAllMovies => 'सभी फ़िल्में';
+
+  @override
+  String get libraryBrowseAllShows => 'सभी टीवी शो';
+
+  @override
+  String get libraryBrowseUnwatched => 'नहीं देखे गए';
+
+  @override
+  String get libraryBrowseByGenre => 'शैली के अनुसार';
+
+  @override
+  String get libraryBrowseByYear => 'वर्ष के अनुसार';
+
+  @override
+  String get libraryBrowseSearch => 'खोजें';
+
+  @override
+  String get libraryBrowseByScore => 'रेटिंग के अनुसार';
+
+  @override
+  String get libraryBrowseByAge => 'आयु रेटिंग के अनुसार';
+
+  @override
+  String get libraryBrowseAllAges => 'सभी आयु';
+
+  @override
   String get librarySearchClear => 'खोज मिटाएँ';
 
   @override

@@ -13,6 +13,7 @@ import '../settings/app_theme_controller.dart';
 import '../settings/account_sync_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../../core/capabilities/metadata_capability.dart';
+import '../../core/models/media_genres.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -31,6 +32,7 @@ import '../shared/foundations/tokens/app_motion.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'audio_subtitle_debug_page.dart';
 import '../../capabilities/speech/subtitle_generation_service.dart';
+import 'library_browse_page.dart';
 import 'metadata_artwork.dart';
 import 'widgets/person_portrait.dart';
 import 'metadata_page.dart';
@@ -443,6 +445,20 @@ class _MediaDetailPageState extends State<MediaDetailPage>
 
   void _openMedia(MediaItem media) {
     if (media.id == _id) return;
+    _pushDetail(context, media.toRow());
+  }
+
+  /// Library titles of the same genre.
+  void _openGenre(String name) => openLibraryCategory(
+    context,
+    title: name,
+    genre: MediaGenres.keyOf(name),
+    service: service,
+    artwork: widget.artwork,
+    onOpen: _pushDetail,
+  );
+
+  void _pushDetail(BuildContext context, dynamic media) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'MediaDetailPage'),
@@ -450,7 +466,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
           service: service,
           sources: widget.sources,
           artwork: widget.artwork,
-          media: media.toRow(),
+          media: media,
           play: widget.play,
           playFromBeginning: widget.playFromBeginning,
           resourceLabel: widget.resourceLabel,

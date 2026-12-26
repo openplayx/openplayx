@@ -9,6 +9,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/presentation/library/library_browse_page.dart';
 import 'package:openplayx/presentation/library/library_search_page.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
 import 'package:openplayx/presentation/shared/components/surfaces/media_canvas.dart';
@@ -65,6 +66,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('library-search-input')),
+          'bilingual',
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pumpAndSettle();
         expect(
           Localizations.localeOf(
             tester.element(find.byType(LibrarySearchPage)),
@@ -78,7 +85,7 @@ void main() {
     },
   );
 
-  testWidgets('search filters the paged library and clearing restores it', (
+  testWidgets('search filters the paged library and clearing returns to categories', (
     tester,
   ) async {
     final library = LibraryService(sqlite3.openInMemory(), startSync: false);
@@ -103,7 +110,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+    expect(find.byType(LibraryPosterTile), findsNothing);
+    expect(find.byType(LibraryBrowseView), findsOneWidget);
     final input = find.byKey(const ValueKey('library-search-input'));
     // The field follows the App theme.
     expect(
@@ -153,7 +161,8 @@ void main() {
     await tester.enterText(input, '');
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+    expect(find.byType(LibraryPosterTile), findsNothing);
+    expect(find.byType(LibraryBrowseView), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

@@ -14,10 +14,12 @@ import '../assistant/widgets/external_download_tasks_view.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptations/tv/tv_text_input.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import 'library_browse_page.dart';
 import 'media_opener.dart';
 import 'media_tiles.dart';
 
-/// Search uses the same paged poster wall and detail/play flow as home.
+/// Library categories until something is typed, then matching titles on the
+/// same paged poster wall and detail/play flow as home.
 class LibrarySearchPage extends StatefulWidget {
   const LibrarySearchPage({
     super.key,
@@ -121,7 +123,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
           _ => false,
         };
     final title = widget.contentType == null
-        ? l.searchLibrary
+        ? l.libraryBrowseSearch
         : widget.contentType == 'movie'
         ? l.movie
         : l.tvShows;
@@ -196,7 +198,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
                       },
                     ),
                   ),
-                  if (showExternalSearch)
+                  if (showExternalSearch && query.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Align(
@@ -214,57 +216,69 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
               ),
             ),
           Expanded(
-            child: LibraryGridPage(
-              key: ValueKey(query),
-              embedded: true,
-              desktopSearch: windowsSearch,
-              showSearchTotal: windowsSearch && query.isNotEmpty,
-              emptyLabel: l.aiNoResults,
-              emptyState: query.isEmpty
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l.aiNoResults,
-                            textAlign: TextAlign.center,
-                            style: ShadTheme.of(context).textTheme.p,
+            child: widget.contentType == null && query.isEmpty
+                ? LibraryBrowseView(
+                    service: widget.service,
+                    artwork: _artwork,
+                    onExternalSearch: showExternalSearch
+                        ? widget.onExternalSearch
+                        : null,
+                    onOpen: (context, row) =>
+                        unawaited(openDetail(row, from: context)),
+                  )
+                : LibraryGridPage(
+                    key: ValueKey(query),
+                    embedded: true,
+                    desktopSearch: windowsSearch,
+                    showSearchTotal: windowsSearch && query.isNotEmpty,
+                    emptyLabel: l.aiNoResults,
+                    emptyState: query.isEmpty
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  l.aiNoResults,
+                                  textAlign: TextAlign.center,
+                                  style: ShadTheme.of(context).textTheme.p,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  l.librarySearchNoResultsHint,
+                                  textAlign: TextAlign.center,
+                                  style: ShadTheme.of(context).textTheme.muted,
+                                ),
+                                const SizedBox(height: 16),
+                                ShadButton.outline(
+                                  key: const ValueKey(
+                                    'library-search-empty-clear',
+                                  ),
+                                  onPressed: _clearSearch,
+                                  child: Text(l.librarySearchClear),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l.librarySearchNoResultsHint,
-                            textAlign: TextAlign.center,
-                            style: ShadTheme.of(context).textTheme.muted,
-                          ),
-                          const SizedBox(height: 16),
-                          ShadButton.outline(
-                            key: const ValueKey('library-search-empty-clear'),
-                            onPressed: _clearSearch,
-                            child: Text(l.librarySearchClear),
-                          ),
-                        ],
-                      ),
+                    title: title,
+                    contentType: widget.contentType,
+                    posterQuery: true,
+                    service: widget.service,
+                    fetch: (offset, limit) => widget.service.queryAsync(
+                      search: query,
+                      contentType: widget.contentType,
+                      offset: offset,
+                      limit: limit,
                     ),
-              title: title,
-              contentType: widget.contentType,
-              posterQuery: true,
-              service: widget.service,
-              fetch: (offset, limit) => widget.service.queryAsync(
-                search: query,
-                contentType: widget.contentType,
-                offset: offset,
-                limit: limit,
-              ),
-              tileBuilder: (context, row) => LibraryPosterTile(
-                service: widget.service,
-                artwork: _artwork,
-                media: row,
-                titleLines: windowsSearch ? 2 : 1,
-                onTap: () => openDetail(row),
-              ),
-            ),
+                    tileBuilder: (context, row) => LibraryPosterTile(
+                      service: widget.service,
+                      artwork: _artwork,
+                      media: row,
+                      titleLines: windowsSearch ? 2 : 1,
+                      onTap: () => openDetail(row),
+                    ),
+                  ),
           ),
         ],
       ),

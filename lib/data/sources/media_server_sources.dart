@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import '../remote_access/remote_transport.dart';
 
+import '../../core/models/media_age_rating.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/media_preview_capability.dart';
@@ -1366,6 +1367,7 @@ SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item) {
       if (item['Overview'] != null) 'overview': item['Overview'],
       if (item['OriginalTitle'] != null) 'originalTitle': item['OriginalTitle'],
       if (item['Genres'] != null) 'genres': item['Genres'],
+      'certification': ?MediaAgeRating.clean(item['OfficialRating']),
     },
     externalIds: {
       for (final e in (item['ProviderIds'] as Map? ?? {}).entries)
@@ -1399,6 +1401,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item) {
     metadata: {
       if (item['summary'] != null) 'overview': item['summary'],
       if (item['originalTitle'] != null) 'originalTitle': item['originalTitle'],
+      'certification': ?MediaAgeRating.clean(item['contentRating']),
     },
     externalIds: {
       for (final g in item['Guid'] as List? ?? [])

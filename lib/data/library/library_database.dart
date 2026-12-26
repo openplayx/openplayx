@@ -1,6 +1,9 @@
 import 'library_performance_schema.dart';
+import '../../core/models/media_age_rating.dart';
+import '../../core/models/media_score.dart';
 import '../storage/app_directories.dart';
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
@@ -57,16 +60,40 @@ abstract final class LibraryDatabase {
   /// so Cyrillic, Greek or accented titles would match case-sensitively.
   /// Functions belong to the connection, not the file. Compare the result
   /// with text folded by [String.toLowerCase].
-  static void registerFunctions(Database db) => db.createFunction(
-    functionName: 'unicode_lower',
-    argumentCount: const AllowedArgumentCount(1),
-    deterministic: true,
-    directOnly: true,
-    function: (arguments) => switch (arguments.first) {
-      final String text => text.toLowerCase(),
-      final other => other,
-    },
-  );
+  static void registerFunctions(Database db) {
+    db.createFunction(
+      functionName: 'unicode_lower',
+      argumentCount: const AllowedArgumentCount(1),
+      deterministic: true,
+      directOnly: true,
+      function: (arguments) => switch (arguments.first) {
+        final String text => text.toLowerCase(),
+        final other => other,
+      },
+    );
+    db.createFunction(
+      functionName: 'age_group',
+      argumentCount: const AllowedArgumentCount(1),
+      deterministic: true,
+      directOnly: true,
+      function: (arguments) => switch (arguments.first) {
+        final String rating => MediaAgeRating.groupOf(rating),
+        _ => null,
+      },
+    );
+    db.createFunction(
+      functionName: 'score_group',
+      argumentCount: const AllowedArgumentCount(1),
+      deterministic: true,
+      directOnly: true,
+      function: (arguments) {
+        final ratings = arguments.first;
+        if (ratings is! String || !ratings.startsWith('{')) return null;
+        final score = MediaScore.of(jsonDecode(ratings));
+        return score == null ? null : MediaScore.groupOf(score);
+      },
+    );
+  }
 
   /// Runs [action] in a write transaction, or inside the one already open.
   static T transaction<T>(Database db, T Function() action) {

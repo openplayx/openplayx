@@ -227,16 +227,6 @@ extension _DetailSections on _MediaDetailPageState {
       '${l.detailSource}  ${summary.sources.join(' · ')}',
   ];
 
-  static String? _score(dynamic rating) {
-    if (rating is! Map || rating['value'] is! num) return null;
-    final value = (rating['value'] as num).toDouble();
-    final max = rating['max'] is num ? (rating['max'] as num).toDouble() : 10;
-    if (value <= 0) return null;
-    if (max == 100) return '${value.round()}%';
-    final scaled = max == 10 ? value : value / max * 10;
-    return scaled.toStringAsFixed(1);
-  }
-
   void _showOverview(String title, String overview) => showShadDialog<void>(
     context: context,
     builder: (c) => ShadDialog(
@@ -712,10 +702,7 @@ extension _DetailSections on _MediaDetailPageState {
     final fields = service.metadata.fields(id);
     final title = (fields['title'] ?? media.title).toString();
     final poster = service.metadata.displayArtwork(id);
-    final ratings = fields['ratings'];
-    final score = ratings is Map
-        ? _score(ratings['tmdb'] ?? ratings.values.firstOrNull)
-        : null;
+    final score = MediaTileInfo.rating(fields);
     final date = DateTime.tryParse('${fields['airDate'] ?? ''}');
     final current = id == _id;
     return _Pressable(
@@ -924,7 +911,14 @@ extension _DetailSections on _MediaDetailPageState {
             child: Wrap(
               spacing: 11.5,
               runSpacing: AppSpacing.sm,
-              children: [for (final g in genres) _Chip(label: g)],
+              children: [
+                for (final g in genres)
+                  _Chip(
+                    key: ValueKey('detail-genre-$g'),
+                    label: g,
+                    onPressed: () => _openGenre(g),
+                  ),
+              ],
             ),
           ),
         ],

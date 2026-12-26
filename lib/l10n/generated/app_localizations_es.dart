@@ -8442,6 +8442,33 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pruebe una palabra clave diferente o borre la búsqueda para navegar por su biblioteca.';
 
   @override
+  String get libraryBrowseAllMovies => 'Todas las películas';
+
+  @override
+  String get libraryBrowseAllShows => 'Todas las series';
+
+  @override
+  String get libraryBrowseUnwatched => 'Sin ver';
+
+  @override
+  String get libraryBrowseByGenre => 'Por género';
+
+  @override
+  String get libraryBrowseByYear => 'Por año';
+
+  @override
+  String get libraryBrowseSearch => 'Buscar';
+
+  @override
+  String get libraryBrowseByScore => 'Por puntuación';
+
+  @override
+  String get libraryBrowseByAge => 'Por clasificación de edad';
+
+  @override
+  String get libraryBrowseAllAges => 'Todas las edades';
+
+  @override
   String get librarySearchClear => 'Borrar búsqueda';
 
   @override

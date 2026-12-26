@@ -102,3 +102,69 @@ class WatchProgress {
 
   bool get inProgress => !completed && position > Duration.zero;
 }
+
+/// One choice of a browse category and how many titles it holds.
+typedef LibraryFacet<T> = ({T value, String label, int count});
+
+/// What the library can be browsed by; empty choices are left out.
+@immutable
+class LibraryFacets {
+  const LibraryFacets({
+    this.all = 0,
+    this.movies = 0,
+    this.series = 0,
+    this.unwatched = 0,
+    this.genres = const [],
+    this.years = const [],
+    this.scores = const [],
+    this.ages = const [],
+  });
+
+  factory LibraryFacets.fromRows(List<Map<String, Object?>> rows) {
+    Iterable<Map<String, Object?>> of(String facet) =>
+        rows.where((row) => row['facet'] == facet);
+    List<LibraryFacet<int>> numbers(String facet) => [
+      for (final row in of(facet))
+        (
+          value: row['value'] as int,
+          label: '${row['value']}',
+          count: row['count'] as int,
+        ),
+    ];
+    final titles = {
+      for (final row in of('title'))
+        row['value'] as String: row['count'] as int,
+    };
+    return LibraryFacets(
+      all: titles['all'] ?? 0,
+      movies: titles['movie'] ?? 0,
+      series: titles['series'] ?? 0,
+      unwatched: titles['unwatched'] ?? 0,
+      genres: [
+        for (final row in of('genre'))
+          (
+            value: row['value'] as String,
+            label: row['label'] as String,
+            count: row['count'] as int,
+          ),
+      ],
+      years: numbers('year'),
+      scores: numbers('score'),
+      ages: numbers('age'),
+    );
+  }
+
+  final int all, movies, series, unwatched;
+
+  /// By [MediaGenres] key, most titles first; labels are as stored.
+  final List<LibraryFacet<String>> genres;
+
+  /// Newest first.
+  final List<LibraryFacet<int>> years;
+
+  /// By the lowest TMDB score of the group, best first; 0 is below 6.
+  final List<LibraryFacet<int>> scores;
+
+  /// By [MediaAgeRating] group, youngest first.
+  final List<LibraryFacet<int>> ages;
+}

@@ -13,6 +13,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
+import 'package:openplayx/presentation/library/library_browse_page.dart';
 import 'package:openplayx/presentation/library/library_search_page.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
@@ -188,7 +189,7 @@ void main() {
           const ValueKey('library-search-empty-clear'),
         );
 
-        expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+        expect(find.byType(LibraryBrowseView), findsOneWidget);
         expect(clearIcon, findsNothing);
 
         // Enter non-matching search query.
@@ -208,7 +209,7 @@ void main() {
         await tester.tap(emptyClear);
         await tester.pumpAndSettle();
 
-        expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+        expect(find.byType(LibraryBrowseView), findsOneWidget);
         expect(clearIcon, findsNothing);
 
         // Enter matching query and clear via input trailing clear button.
@@ -220,7 +221,7 @@ void main() {
 
         await tester.tap(clearIcon);
         await tester.pumpAndSettle();
-        expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+        expect(find.byType(LibraryBrowseView), findsOneWidget);
         expect(clearIcon, findsNothing);
       },
     );

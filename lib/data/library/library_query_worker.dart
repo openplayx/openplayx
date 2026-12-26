@@ -104,6 +104,8 @@ class LibraryQueryWorker {
                 ))
                   Map<String, Object?>.from(row),
               ];
+            } else if (request['operation'] == 'facets') {
+              extra = repository.browseFacets();
             } else {
               extra = [];
             }
@@ -112,6 +114,12 @@ class LibraryQueryWorker {
                 : repository.query(
                     contentType: request['contentType'] as String?,
                     search: request['search'] as String? ?? '',
+                    genre: request['genre'] as String?,
+                    year: request['year'] as int?,
+                    age: request['age'] as int?,
+                    score: request['score'] as int?,
+                    watched: request['watched'] as bool?,
+                    topLevel: request['topLevel'] as bool? ?? false,
                     onlyGroups: (request['onlyGroups'] as List?)
                         ?.cast<String>()
                         .toSet(),

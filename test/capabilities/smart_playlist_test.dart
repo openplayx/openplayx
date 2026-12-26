@@ -14,6 +14,12 @@ class FixtureLibrary extends LibraryService {
   Future<List<Map<String, Object?>>> queryAsync({
     String? contentType,
     String search = '',
+    String? genre,
+    int? year,
+    int? age,
+    int? score,
+    bool? watched,
+    bool topLevel = false,
     Set<String>? onlyGroups,
     bool includeTotal = true,
     int offset = 0,

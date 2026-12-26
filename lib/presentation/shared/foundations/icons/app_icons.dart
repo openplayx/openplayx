@@ -34,6 +34,11 @@ abstract final class AppIcons {
   static const history = LucideIcons.history;
   static const unlink = LucideIcons.unlink;
   static const movie = LucideIcons.clapperboard;
+  static const tv = LucideIcons.tv;
+  static const genres = LucideIcons.shapes;
+  static const calendar = LucideIcons.calendar;
+  static const score = LucideIcons.star;
+  static const unwatched = LucideIcons.eyeOff;
   static const addToLibrary = LucideIcons.listPlus;
   static const refresh = LucideIcons.refreshCw;
   static const remove = LucideIcons.circleMinus;

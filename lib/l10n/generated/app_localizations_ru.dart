@@ -8455,6 +8455,33 @@ class AppLocalizationsRu extends AppLocalizations {
       'Попробуйте другое ключевое слово или очистите поиск, чтобы просмотреть свою библиотеку.';
 
   @override
+  String get libraryBrowseAllMovies => 'Все фильмы';
+
+  @override
+  String get libraryBrowseAllShows => 'Все сериалы';
+
+  @override
+  String get libraryBrowseUnwatched => 'Непросмотренные';
+
+  @override
+  String get libraryBrowseByGenre => 'По жанру';
+
+  @override
+  String get libraryBrowseByYear => 'По году';
+
+  @override
+  String get libraryBrowseSearch => 'Поиск';
+
+  @override
+  String get libraryBrowseByScore => 'По оценке';
+
+  @override
+  String get libraryBrowseByAge => 'По возрастному рейтингу';
+
+  @override
+  String get libraryBrowseAllAges => 'Для всех возрастов';
+
+  @override
   String get librarySearchClear => 'Очистить поиск';
 
   @override

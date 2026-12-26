@@ -8266,6 +8266,33 @@ class AppLocalizationsAr extends AppLocalizations {
       'حاول كلمة مفتاح مختلفة أو إزالة البحث لتسجيل المكتبة الخاصة بك.';
 
   @override
+  String get libraryBrowseAllMovies => 'كل الأفلام';
+
+  @override
+  String get libraryBrowseAllShows => 'كل المسلسلات';
+
+  @override
+  String get libraryBrowseUnwatched => 'غير المشاهَدة';
+
+  @override
+  String get libraryBrowseByGenre => 'حسب النوع';
+
+  @override
+  String get libraryBrowseByYear => 'حسب السنة';
+
+  @override
+  String get libraryBrowseSearch => 'بحث';
+
+  @override
+  String get libraryBrowseByScore => 'حسب التقييم';
+
+  @override
+  String get libraryBrowseByAge => 'حسب التصنيف العمري';
+
+  @override
+  String get libraryBrowseAllAges => 'كل الأعمار';
+
+  @override
   String get librarySearchClear => 'مسح البحث';
 
   @override

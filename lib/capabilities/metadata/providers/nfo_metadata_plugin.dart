@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:xml/xml.dart';
 
+import '../../../core/models/media_age_rating.dart';
 import '../../../core/capabilities/metadata_capability.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../l10n/l10n.dart';
@@ -135,6 +136,8 @@ class NfoMetadataPlugin implements Plugin, MetadataCapability {
       final v = value(entry.key);
       if (v != null) fields[entry.value] = v;
     }
+    final certification = MediaAgeRating.clean(value('mpaa'));
+    if (certification != null) fields['certification'] = certification;
     final year = int.tryParse(value('year') ?? '');
     if (year != null) fields['year'] = year;
     if (season != null) fields['season'] = season;
@@ -233,6 +236,7 @@ class NfoMetadataPlugin implements Plugin, MetadataCapability {
       'plot',
       'showtitle',
       'premiered',
+      'mpaa',
       'year',
       'season',
       'episode',

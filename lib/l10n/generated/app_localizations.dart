@@ -14686,6 +14686,60 @@ abstract class AppLocalizations {
   /// **'Try a different keyword or clear the search to browse your library.'**
   String get librarySearchNoResultsHint;
 
+  /// No description provided for @libraryBrowseAllMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'All movies'**
+  String get libraryBrowseAllMovies;
+
+  /// No description provided for @libraryBrowseAllShows.
+  ///
+  /// In en, this message translates to:
+  /// **'All TV shows'**
+  String get libraryBrowseAllShows;
+
+  /// No description provided for @libraryBrowseUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Unwatched'**
+  String get libraryBrowseUnwatched;
+
+  /// No description provided for @libraryBrowseByGenre.
+  ///
+  /// In en, this message translates to:
+  /// **'By genre'**
+  String get libraryBrowseByGenre;
+
+  /// No description provided for @libraryBrowseByYear.
+  ///
+  /// In en, this message translates to:
+  /// **'By year'**
+  String get libraryBrowseByYear;
+
+  /// No description provided for @libraryBrowseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get libraryBrowseSearch;
+
+  /// No description provided for @libraryBrowseByScore.
+  ///
+  /// In en, this message translates to:
+  /// **'By score'**
+  String get libraryBrowseByScore;
+
+  /// No description provided for @libraryBrowseByAge.
+  ///
+  /// In en, this message translates to:
+  /// **'By age rating'**
+  String get libraryBrowseByAge;
+
+  /// No description provided for @libraryBrowseAllAges.
+  ///
+  /// In en, this message translates to:
+  /// **'All ages'**
+  String get libraryBrowseAllAges;
+
   /// No description provided for @librarySearchClear.
   ///
   /// In en, this message translates to:

@@ -7924,6 +7924,33 @@ class AppLocalizationsJa extends AppLocalizations {
       '別のキーワードを試してみるか、検索をクリアしてライブラリを閲覧してください。';
 
   @override
+  String get libraryBrowseAllMovies => 'すべての映画';
+
+  @override
+  String get libraryBrowseAllShows => 'すべてのテレビ番組';
+
+  @override
+  String get libraryBrowseUnwatched => '未視聴';
+
+  @override
+  String get libraryBrowseByGenre => 'ジャンル別';
+
+  @override
+  String get libraryBrowseByYear => '年別';
+
+  @override
+  String get libraryBrowseSearch => '検索';
+
+  @override
+  String get libraryBrowseByScore => '評価別';
+
+  @override
+  String get libraryBrowseByAge => '年齢制限別';
+
+  @override
+  String get libraryBrowseAllAges => '全年齢';
+
+  @override
   String get librarySearchClear => '明確な検索';
 
   @override

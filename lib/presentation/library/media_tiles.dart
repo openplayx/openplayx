@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/models/media_score.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
@@ -13,12 +14,8 @@ import 'metadata_artwork.dart';
 
 /// Derives tile captions and badges from projected metadata.
 abstract final class MediaTileInfo {
-  static String? rating(Map<String, dynamic> fields) {
-    final ratings = fields['ratings'];
-    final tmdb = ratings is Map ? ratings['tmdb'] : null;
-    final value = tmdb is Map ? tmdb['value'] : null;
-    return value is num && value > 0 ? value.toStringAsFixed(1) : null;
-  }
+  static String? rating(Map<String, dynamic> fields) =>
+      MediaScore.of(fields['ratings'])?.toStringAsFixed(1);
 
   static bool _series(LibraryService service, String id, Object? kind) {
     if (kind == 'series' || kind == 'season') return true;
@@ -265,6 +262,7 @@ class LibraryGridPage extends StatefulWidget {
     this.emptyState,
     this.landscape = false,
     this.posterQuery = false,
+    this.refreshOnProgress = false,
     this.contentType,
     this.desktopSearch = false,
     this.showSearchTotal = false,
@@ -274,6 +272,9 @@ class LibraryGridPage extends StatefulWidget {
   final FutureOr<List<dynamic>> Function(int offset, int limit) fetch;
   final Widget Function(BuildContext context, dynamic row) tileBuilder;
   final bool landscape, posterQuery;
+
+  /// Loads again when something was watched, for lists that depend on it.
+  final bool refreshOnProgress;
   final bool embedded;
   final bool desktopSearch, showSearchTotal;
   final String? emptyLabel;
@@ -458,7 +459,8 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
       final revision = repository.posterRevision;
       final progressRevision = repository.progressRevision;
       final progressChanged =
-          widget.landscape && progressRevision != _progressRevision;
+          (widget.landscape || widget.refreshOnProgress) &&
+          progressRevision != _progressRevision;
       _progressRevision = progressRevision;
       if (progressChanged) {
         _revision = revision;

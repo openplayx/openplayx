@@ -775,6 +775,12 @@ class LibraryService {
   Future<List<Map<String, Object?>>> queryAsync({
     String? contentType,
     String search = '',
+    String? genre,
+    int? year,
+    int? age,
+    int? score,
+    bool? watched,
+    bool topLevel = false,
     Set<String>? onlyGroups,
     bool includeTotal = true,
     int offset = 0,
@@ -786,12 +792,22 @@ class LibraryService {
     return repository.queryAsync(
       contentType: contentType,
       search: search,
+      genre: genre,
+      year: year,
+      age: age,
+      score: score,
+      watched: watched,
+      topLevel: topLevel,
       onlyGroups: onlyGroups,
       includeTotal: includeTotal,
       offset: offset,
       limit: limit,
     );
   }
+
+  /// The choices for browsing the library without typing a search.
+  Future<LibraryFacets> browseFacetsAsync() async =>
+      LibraryFacets.fromRows(await repository.homeDataAsync('facets'));
 
   List<Row> resources(String media) => repository.resources(media);
 

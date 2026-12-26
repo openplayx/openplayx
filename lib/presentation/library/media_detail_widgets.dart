@@ -307,6 +307,7 @@ class _CircleButton extends StatelessWidget {
 
 class _Chip extends StatelessWidget {
   const _Chip({
+    super.key,
     required this.label,
     this.onPressed,
     this.selected = false,

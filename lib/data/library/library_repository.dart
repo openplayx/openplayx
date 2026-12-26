@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../core/models/media_genres.dart';
 import '../configuration/configuration_database.dart';
 import '../sync/sync_store.dart';
 import '../metadata/metadata_repository.dart';
@@ -136,6 +137,12 @@ class LibraryRepository {
   Future<List<Map<String, Object?>>> queryAsync({
     String? contentType,
     String search = '',
+    String? genre,
+    int? year,
+    int? age,
+    int? score,
+    bool? watched,
+    bool topLevel = false,
     Set<String>? onlyGroups,
     bool includeTotal = true,
     int offset = 0,
@@ -150,6 +157,12 @@ class LibraryRepository {
         for (final row in query(
           contentType: contentType,
           search: search,
+          genre: genre,
+          year: year,
+          age: age,
+          score: score,
+          watched: watched,
+          topLevel: topLevel,
           onlyGroups: onlyGroups,
           includeTotal: includeTotal,
           offset: offset,
@@ -160,9 +173,16 @@ class LibraryRepository {
     }
     final worker = _queryWorker ??= LibraryQueryWorker(libraryPath, configPath);
     final capturedAccount = activeAccount;
+    final progressOwner = ConfigurationDatabase.progressOwner(configuration);
     final rows = await worker.query({
       'contentType': contentType,
       'search': search,
+      'genre': genre,
+      'year': year,
+      'age': age,
+      'score': score,
+      'watched': watched,
+      'topLevel': topLevel,
       'onlyGroups': onlyGroups?.toList(),
       'includeTotal': includeTotal,
       'offset': offset,
@@ -170,7 +190,12 @@ class LibraryRepository {
       'enabled': enabledFileSourceIds(),
       'hidden': (sharedHidden?.call() ?? <String>{}).toList(),
     });
-    return capturedAccount == activeAccount ? rows : [];
+    return capturedAccount == activeAccount &&
+            (watched == null ||
+                progressOwner ==
+                    ConfigurationDatabase.progressOwner(configuration))
+        ? rows
+        : [];
   }
 
   Future<List<Map<String, Object?>>> homeDataAsync(
@@ -184,6 +209,7 @@ class LibraryRepository {
           for (final r in continueWatching(limit, offset))
             Map<String, Object?>.from(r),
         ];
+      if (operation == 'facets') return browseFacets();
       return [
         for (final row in fileSources())
           {
@@ -263,12 +289,165 @@ class LibraryRepository {
   final _queryTotals = <String, int>{};
   final _queryCursors = <String, List<Object?>>{};
 
+  /// [MediaAgeRating] group of the projected metadata [fields].
+  static String _ageGroup(String fields) =>
+      "age_group(json_extract($fields,'\$.certification'))";
+
+  /// [MediaScore.groupOf] the score posters show for [fields].
+  static String _scoreGroup(String fields) =>
+      "score_group(json_extract($fields,'\$.ratings'))";
+
+  /// The `visible` CTE (and those it needs) behind [query], with its
+  /// parameters: every visible media matching the filters, versions included.
+  (String, List<Object?>) _visibleTitles({
+    String search = '',
+    String? source,
+    String? contentType,
+    String? genre,
+    int? year,
+    int? age,
+    int? score,
+    bool? watched,
+    bool topLevel = false,
+  }) {
+    final cte =
+        '''WITH RECURSIVE $_enabledSourcesCte${watched == null ? '' : ', $_watchedCte'}, visible AS NOT MATERIALIZED (
+      SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
+      FROM library_display m
+      WHERE ${search.isEmpty ? '1' : 'instr(unicode_lower(m.title),?)>0'}
+      ${search.runes.length < 3 ? '' : 'AND m.media_id IN (SELECT base.id FROM library_search JOIN media base ON base.rowid=library_search.rowid WHERE library_search MATCH ?)'}
+      AND ${_visibleMedia('m.media_id')}
+      AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
+      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.media_id))
+      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM metadata_relations mr JOIN memberships pm ON pm.media_id=mr.parent_id WHERE mr.child_id=m.media_id))
+      AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.media_id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.media_id AND l.source=?))
+      ${contentType == null ? '' : 'AND m.kind=?'}
+      ${year == null ? '' : 'AND m.year=?'}
+      ${genre == null ? '' : "AND EXISTS (SELECT 1 FROM json_each(m.fields,'\$.genres') g WHERE unicode_lower(trim(g.value)) IN (SELECT value FROM json_each(?)))"}
+      ${age == null ? '' : 'AND ${_ageGroup('m.fields')}=?'}
+      ${score == null ? '' : 'AND ${_scoreGroup('m.fields')}=?'}
+      ${watched == null ? '' : 'AND ${watched ? '' : 'NOT '}(m.media_id IN (SELECT id FROM played) AND m.media_id NOT IN (SELECT id FROM pending))'})''';
+    final parameters = <Object?>[
+      jsonEncode(enabledFileSourceIds()),
+      if (search.isNotEmpty) search.toLowerCase(),
+      if (search.runes.length >= 3) '"${search.replaceAll('"', '""')}"',
+      for (var i = 0; i < 2; i++) ...[
+        search,
+        contentType,
+        topLevel ? null : year,
+      ],
+      source,
+      source,
+      source,
+      ?contentType,
+      ?year,
+      if (genre != null) jsonEncode(MediaGenres.namesOf(genre).toList()),
+      ?age,
+      ?score,
+    ];
+    return (cte, parameters);
+  }
+
+  /// `played` and `pending`: titles with a file watched to the end, and
+  /// titles with one that is not, each including the seasons and series above
+  /// it. A title is watched when it is played and nothing in it is pending.
+  /// Watching one version of a movie or an episode covers its other versions.
+  String get _watchedCte {
+    String withParents(String name, String condition) =>
+        '''$name(id) AS (
+      SELECT d.media_id FROM library_display d
+      WHERE EXISTS (SELECT 1 FROM resources r WHERE r.media_id=d.media_id)
+        AND ${_visibleMedia('d.media_id')}
+        AND d.version_group $condition (SELECT version_group FROM completed)
+      UNION SELECT mr.parent_id FROM $name JOIN metadata_relations mr ON mr.child_id=$name.id
+      UNION SELECT parent.media_id FROM $name JOIN source_media child ON child.media_id=$name.id
+        JOIN source_media parent ON parent.source=child.source AND parent.source_key=child.parent_key)''';
+    return '''completed(version_group) AS MATERIALIZED (
+      SELECT d.version_group FROM $progressRelation p
+      JOIN resources r ON r.id=p.resource_id
+      JOIN library_display d ON d.media_id=r.media_id WHERE p.completed=1),
+      ${withParents('played', 'IN')},
+      ${withParents('pending', 'NOT IN')}''';
+  }
+
+  /// What the library can be browsed by, as `{facet, value, label, count}`
+  /// rows; only choices that lead to a title. Counts match [query].
+  List<Map<String, Object?>> browseFacets() {
+    int total({String? contentType, bool? watched}) =>
+        query(
+              contentType: contentType,
+              watched: watched,
+              limit: 1,
+            ).firstOrNull?['total']
+            as int? ??
+        0;
+    final genres = <String, Set<String>>{}, years = <int, Set<String>>{};
+    final ages = <int, Set<String>>{}, scores = <int, Set<String>>{};
+    final labels = <String, String>{};
+    final (cte, parameters) = _visibleTitles();
+    for (final row in db.select(
+      '''$cte SELECT v.version_group,d.year,json_extract(d.fields,'\$.genres') AS genres,
+        ${_ageGroup('d.fields')} AS age,${_scoreGroup('d.fields')} AS score
+      FROM visible v JOIN library_display d ON d.media_id=v.id''',
+      parameters,
+    )) {
+      final group = row['version_group'] as String;
+      if (row['year'] case final int year) (years[year] ??= {}).add(group);
+      if (row['age'] case final int age) (ages[age] ??= {}).add(group);
+      if (row['score'] case final int score) {
+        (scores[score] ??= {}).add(group);
+      }
+      final raw = row['genres'];
+      if (raw is! String || raw.isEmpty) continue;
+      for (final name in raw.startsWith('[') ? jsonDecode(raw) as List : [raw]) {
+        if (name is! String || name.trim().isEmpty) continue;
+        final key = MediaGenres.keyOf(name);
+        labels[key] ??= name.trim();
+        (genres[key] ??= {}).add(group);
+      }
+    }
+    final byCount = genres.entries.toList()
+      ..sort((a, b) {
+        final order = b.value.length.compareTo(a.value.length);
+        return order != 0 ? order : a.key.compareTo(b.key);
+      });
+    return [
+      for (final (value, count) in [
+        ('all', total()),
+        ('movie', total(contentType: 'movie')),
+        ('series', total(contentType: 'series')),
+        ('unwatched', total(watched: false)),
+      ])
+        if (count > 0) {'facet': 'title', 'value': value, 'count': count},
+      for (final MapEntry(:key, :value) in byCount)
+        {
+          'facet': 'genre',
+          'value': key,
+          'label': labels[key],
+          'count': value.length,
+        },
+      for (final year in years.keys.toList()..sort((a, b) => b.compareTo(a)))
+        {'facet': 'year', 'value': year, 'count': years[year]!.length},
+      for (final score in scores.keys.toList()..sort((a, b) => b.compareTo(a)))
+        {'facet': 'score', 'value': score, 'count': scores[score]!.length},
+      for (final age in ages.keys.toList()..sort())
+        {'facet': 'age', 'value': age, 'count': ages[age]!.length},
+    ];
+  }
+
+  /// [genre] is a [MediaGenres] key, [age] a [MediaAgeRating] group and
+  /// [score] a [_scoreGroup]. [topLevel] keeps episodes under their
+  /// series, which a [year] otherwise lists on their own.
   List<Row> query({
     String search = '',
     String? source,
     String? contentType,
+    String? genre,
     int? year,
+    int? age,
+    int? score,
     bool? watched,
+    bool topLevel = false,
     Set<String>? onlyGroups,
     bool includeTotal = true,
     int offset = 0,
@@ -278,7 +457,7 @@ class LibraryRepository {
     final hidden = sharedHidden?.call() ?? <String>{};
     final revision = db.select(
       'SELECT revision FROM library_revision WHERE domain=?',
-      [search.isEmpty ? 'listing_structure' : 'listing'],
+      [search.isEmpty && genre == null && age == null && score == null ? 'listing_structure' : 'listing'],
     ).single['revision'];
     final progressRevision = watched == null
         ? null
@@ -297,46 +476,29 @@ class LibraryRepository {
       search,
       source,
       contentType,
+      genre,
       year,
+      age,
+      score,
       watched,
+      topLevel,
       onlyGroups?.toList(),
     ]);
-    final cte =
-        '''WITH $_enabledSourcesCte, visible AS NOT MATERIALIZED (
-      SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
-      FROM library_display m
-      WHERE ${search.isEmpty ? '1' : 'instr(unicode_lower(m.title),?)>0'}
-      ${search.runes.length < 3 ? '' : 'AND m.media_id IN (SELECT base.id FROM library_search JOIN media base ON base.rowid=library_search.rowid WHERE library_search MATCH ?)'}
-      AND ${_visibleMedia('m.media_id')}
-      AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
-      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.media_id))
-      AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM metadata_relations mr JOIN memberships pm ON pm.media_id=mr.parent_id WHERE mr.child_id=m.media_id))
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.media_id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.media_id AND l.source=?))
-      ${contentType == null ? '' : 'AND m.kind=?'}
-      ${year == null ? '' : 'AND m.year=?'}
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM $progressRelation p JOIN resources r ON r.id=p.resource_id WHERE r.media_id=m.media_id AND p.completed=1)=?))''';
+    final (cte, parameters) = _visibleTitles(
+      search: search,
+      source: source,
+      contentType: contentType,
+      genre: genre,
+      year: year,
+      age: age,
+      score: score,
+      watched: watched,
+      topLevel: topLevel,
+    );
     // The representative is the earliest visible matching member of its group.
     // NOT MATERIALIZED lets SQLite use group and sort indexes before LIMIT.
     const representatives =
         "SELECT v.*,1 AS version_rank FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible earlier WHERE earlier.version_group=v.version_group AND (earlier.added_at<v.added_at OR (earlier.added_at=v.added_at AND earlier.id<v.id)))";
-    final parameters = <Object?>[
-      enabled,
-      if (search.isNotEmpty) search.toLowerCase(),
-      if (search.runes.length >= 3) '"${search.replaceAll('"', '""')}"',
-      search,
-      contentType,
-      year,
-      search,
-      contentType,
-      year,
-      source,
-      source,
-      source,
-      ?contentType,
-      ?year,
-      watched == null ? null : 1,
-      watched == true ? 1 : 0,
-    ];
 
     var total = includeTotal ? _queryTotals[key] : 0;
     if (total == null) {
