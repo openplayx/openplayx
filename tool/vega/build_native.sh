@@ -137,7 +137,7 @@ build_media() {
   # Wayland in this image it keeps to EGL.
   sed -i -e 's/-Dfontconfig=enabled -Ddirectwrite=disabled/-Dfontconfig=disabled -Ddirectwrite=disabled -Drequire-system-font-provider=false/' \
     -e 's/-Dpulse=enabled -Dalsa=enabled/-Dpulse=disabled -Dalsa=disabled/' \
-    -e '\#apply "$root/tool/patches/libmpv-renderer-capabilities.patch"#a bash /workspace/openplayx/tool/vega/build_native.sh --add-audio-output "$mpv_src"' \
+    -e '\#^git -C "$mpv_src" clean -fdx -q$#a bash /workspace/openplayx/tool/vega/build_native.sh --add-audio-output "$mpv_src"' \
     "$media/tool/build_mpv.sh"
   grep -q add-audio-output "$media/tool/build_mpv.sh"
   changed "$media/third_party/mpv/$target/BUILD_FINGERPRINT" Dockerfile ao_vega.c \
