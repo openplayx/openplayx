@@ -60,7 +60,7 @@ swift tool/generate_tvos_icons.swift
 
 - `onedrive.svg`：2026-12-02 下载自[微软产品图标 CDN](https://static2.sharepointonline.com/files/fabric/assets/brand-icons/product/svg/onedrive_48x1.svg)，保留原始路径和颜色。此品牌素材不受本项目 MIT 授权覆盖；使用遵循[微软商标与品牌指南](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)。
 - `dropbox.svg`：2026-12-02 下载自 [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/dropbox.svg)，路径未修改，仅设置蓝色填充 `#0061FF`。图形文件适用 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)，品牌使用参见 [Dropbox 指南](https://www.dropbox.com/branding)。
-- `googledrive.svg`：2026-12-05 下载自 [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/googledrive.svg)，路径未修改，仅设置绿色填充 `#1FA463`。图形文件适用 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)，Google Drive 是 Google LLC 的商标，品牌使用参见 [Google 品牌指南](https://about.google/brand-resource-center/)。
+- `googledrive.svg`：2026-12-26 下载自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Google_Drive_icon_(2020).svg)，为 Google Drive 2020 年版多彩标志，保留原始路径和颜色。此品牌素材不受本项目 MIT 授权覆盖；Google Drive 是 Google LLC 的商标，品牌使用参见 [Google 品牌指南](https://about.google/brand-resource-center/)。
 
 ## 登录标识
 
