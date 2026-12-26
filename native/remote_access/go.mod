@@ -2,6 +2,8 @@ module github.com/openplayx/openplayx/native/remote_access
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/miekg/dns v1.1.72
 	github.com/sagernet/sing v0.9.7-0.20261125120655-610c8699131b

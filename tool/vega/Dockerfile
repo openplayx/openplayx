@@ -1,6 +1,6 @@
 # Builds the native libraries of the Vega OS app. Vega 2.0 has glibc 2.35 and
 # libstdc++ 6.0.29, so newer distributions make libraries it cannot load.
-FROM golang:1.26-bookworm AS go
+FROM golang:1.26.12-bookworm AS go
 FROM ubuntu:22.04 AS aarch64
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
