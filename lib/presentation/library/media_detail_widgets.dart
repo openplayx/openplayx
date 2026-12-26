@@ -251,22 +251,17 @@ class _GlassButton extends StatelessWidget {
     final button = _Pressable(
       onPressed: onPressed,
       semanticLabel: semanticLabel ?? tooltip,
-      builder: (hover) => ClipRRect(
-        borderRadius: BorderRadius.circular(height),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: width,
-            constraints: BoxConstraints(minHeight: height),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: hover ? _C.glassHover(context) : _C.glass(context),
-              borderRadius: BorderRadius.circular(height),
-              border: Border.all(color: _C.border(context)),
-            ),
-            child: Opacity(opacity: onPressed == null ? 0.45 : 1, child: child),
-          ),
+      builder: (hover) => GlassSurface(
+        onMedia: false,
+        blur: 18,
+        highlighted: hover,
+        color: hover ? _C.glassHover(context) : _C.glass(context),
+        stroke: BorderSide(color: _C.border(context)),
+        child: Container(
+          width: width,
+          constraints: BoxConstraints(minHeight: height),
+          alignment: Alignment.center,
+          child: Opacity(opacity: onPressed == null ? 0.45 : 1, child: child),
         ),
       ),
     );
@@ -293,22 +288,16 @@ class _CircleButton extends StatelessWidget {
     final button = _Pressable(
       onPressed: onPressed,
       semanticLabel: tooltip,
-      builder: (hover) => ClipOval(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _C
-                  .surface(context)
-                  .withValues(alpha: hover ? .92 : .76),
-              border: Border.all(color: _C.border(context)),
-            ),
-            child: Icon(icon, size: iconSize, color: _C.text(context)),
-          ),
+      builder: (hover) => GlassSurface(
+        shape: const CircleBorder(),
+        onMedia: false,
+        blur: 16,
+        highlighted: hover,
+        color: _C.surface(context).withValues(alpha: hover ? .92 : .76),
+        stroke: BorderSide(color: _C.border(context)),
+        child: SizedBox.square(
+          dimension: 36,
+          child: Icon(icon, size: iconSize, color: _C.text(context)),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import '../../shared/adaptations/tv/tv_action.dart';
 import '../../shared/components/surfaces/glass.dart';
 import '../adaptations/tv/player_panel_controls.dart';
 import '../state/seek_session.dart';
+import 'player_picture_probe.dart';
 
 /// Player-only visual constants (design §2.2). The player is always dark.
 abstract final class PlayerStyle {
@@ -84,7 +85,8 @@ class PlayerGlass extends StatelessWidget {
 }
 
 /// Translucent control chrome over video; clipping keeps blur local to the
-/// pill, so the native video surface and its lifecycle stay untouched.
+/// pill, so the native video surface and its lifecycle stay untouched. It
+/// refracts only a picture that [PlayerPictureScope] calls readable.
 class PlayerControlSurface extends StatelessWidget {
   const PlayerControlSurface({
     super.key,
@@ -103,14 +105,26 @@ class PlayerControlSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(borderRadius: radius);
+    final refract = PlayerPictureScope.readableOf(context);
     if (clipChild) {
-      return GlassSurface(shape: shape, padding: padding, child: child);
+      return GlassSurface(
+        shape: shape,
+        padding: padding,
+        refract: refract,
+        clear: true,
+        child: child,
+      );
     }
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: GlassSurface(shape: shape, child: const SizedBox.expand()),
+          child: GlassSurface(
+            shape: shape,
+            refract: refract,
+            clear: true,
+            child: const SizedBox.expand(),
+          ),
         ),
         Padding(padding: padding, child: child),
       ],

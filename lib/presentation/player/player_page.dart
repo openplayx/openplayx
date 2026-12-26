@@ -47,6 +47,7 @@ import 'input/remote_hold.dart';
 import 'input/scroll_region.dart';
 import 'input/tap_burst.dart';
 import 'widgets/player_theme.dart';
+import 'widgets/player_picture_probe.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/media_preview_image.dart';
 import 'widgets/player_search_list.dart';
@@ -211,6 +212,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   late final PlayerBackend _backend;
   final _videoSize = ValueNotifier<Size?>(null);
+  final _pictureReadable = ValueNotifier(false);
   void _syncVideoSize() {
     final size = _backend.value.videoSize;
     if (_videoSize.value != size) _videoSize.value = size;
@@ -1976,6 +1978,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _backend.removeListener(_syncVideoSize);
     _videoSize.dispose();
+    _pictureReadable.dispose();
     _backend.dispose();
     unawaited(
       recordDiagnosticBreadcrumb('player_view', 'backend_dispose_called'),
@@ -2735,7 +2738,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       IgnorePointer(
         child: ValueListenableBuilder<Size?>(
           valueListenable: _videoSize,
-          builder: (context, _, _) => _video(),
+          builder: (context, _, _) => PlayerPictureProbe(
+            listenable: _backend,
+            readable: _pictureReadable,
+            child: _video(),
+          ),
         ),
       ),
       IgnorePointer(
@@ -3332,11 +3339,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             removeBottom: true,
             removeLeft: true,
             removeRight: true,
-            child: _television
-                ? _tvBody()
-                : _mobileDisplay
-                ? _mobileBody()
-                : _desktopBody(),
+            child: PlayerPictureScope(
+              readable: _pictureReadable,
+              child: _television
+                  ? _tvBody()
+                  : _mobileDisplay
+                  ? _mobileBody()
+                  : _desktopBody(),
+            ),
           ),
         ),
       ),

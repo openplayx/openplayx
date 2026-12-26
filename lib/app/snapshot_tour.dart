@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import '../capabilities/space/space_model.dart';
 import '../data/storage/app_directories.dart';
 import '../presentation/settings/app_theme_controller.dart';
+import '../presentation/shared/components/surfaces/glass.dart';
 import '../presentation/shared/foundations/theme/app_palette.dart';
 import '../presentation/shared/adaptive/snapshot_navigation.dart';
 
@@ -555,11 +556,14 @@ class _TourRunner {
     final targetH = (bounds.height * ratio).round();
     // Offscreen OffsetLayer.toImage runs without hardware MSAA; render at 2x
     // supersampling and downsample with FilterQuality.high for smooth edges.
-    const supersample = 2.0;
-    final rawImage = await layer.toImage(
-      bounds,
-      pixelRatio: ratio * supersample,
-    );
+    // Liquid glass shaders compute in the screen's own pixels and draw stripes
+    // at any other scale; the root layer is already in those pixels.
+    final rawRatio =
+        Glass.materialOf(WidgetsBinding.instance.rootElement!) ==
+            GlassMaterial.liquid
+        ? 1.0
+        : ratio * 2;
+    final rawImage = await layer.toImage(bounds, pixelRatio: rawRatio);
     ui.Image? finalImage;
     try {
       final recorder = ui.PictureRecorder();

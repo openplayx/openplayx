@@ -121,6 +121,9 @@ dependencies:
   shadcn_ui: ^0.59.0
   material_ui: ^1.11.0
   lucide_icons_flutter: ^3.1.25
+  # Liquid Glass on iOS and macOS (shared/components/surfaces/glass.dart).
+  # Pinned: it changes rendering in minor releases. Compare on devices first.
+  liquid_glass_widgets: 1.33.0
   flutter_localizations:
     sdk: flutter
 

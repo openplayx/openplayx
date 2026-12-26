@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -58,27 +56,23 @@ class AppBottomBar extends StatelessWidget {
                   ),
                 ],
               ),
-              child: ClipPath(
-                clipper: const ShapeBorderClipper(shape: StadiumBorder()),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    height: height,
+              child: GlassSurface(
+                onMedia: false,
+                blur: 18,
+                // Let the blurred artwork supply the glass's colour.
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colors.card.withValues(alpha: .92),
+                    colors.card.withValues(alpha: .82),
+                  ],
+                ),
+                stroke: BorderSide(color: colors.border, width: 1),
+                child: SizedBox(
+                  height: height,
+                  child: Padding(
                     padding: const EdgeInsets.all(_inset),
-                    decoration: ShapeDecoration(
-                      // Let the blurred artwork supply the glass's colour.
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          colors.card.withValues(alpha: .92),
-                          colors.card.withValues(alpha: .82),
-                        ],
-                      ),
-                      shape: StadiumBorder(
-                        side: BorderSide(color: colors.border, width: 1),
-                      ),
-                    ),
                     child: Row(
                       children: [
                         for (final destination in AppDestination.values)
