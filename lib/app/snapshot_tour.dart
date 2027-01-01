@@ -94,9 +94,19 @@ abstract final class SnapshotTour {
 
   static Future<void> _run(AppThemeController appearance) async {
     try {
-      final source = _encoded.startsWith('@')
-          ? await File(_encoded.substring(1)).readAsString()
-          : utf8.decode(base64.decode(_encoded));
+      final String source;
+      if (_encoded.startsWith('@')) {
+        final file = File(_encoded.substring(1));
+        if (vegaSnapshotBuild) {
+          final deadline = DateTime.now().add(const Duration(seconds: 30));
+          while (!await file.exists() && DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+        }
+        source = await file.readAsString();
+      } else {
+        source = utf8.decode(base64.decode(_encoded));
+      }
       final plan = jsonDecode(source) as Map<String, dynamic>;
       await runPlan(
         appearance,
@@ -117,12 +127,23 @@ abstract final class SnapshotTour {
     Directory acknowledgements,
   ) => _TourRunner(appearance, plan, acknowledgements).run();
 
-  static void _emit(String tag, Map<String, Object?> data) =>
-      // One line per event: the host script parses stdout of `flutter run`.
-      debugPrint(
-        '$tag ${base64.encode(utf8.encode(jsonEncode(data)))}',
-        wrapWidth: null,
-      );
+  static void _emit(String tag, Map<String, Object?> data) {
+    final line = '$tag ${base64.encode(utf8.encode(jsonEncode(data)))}';
+    if (vegaSnapshotBuild) {
+      try {
+        File('/scratch/openplayx-snapshot/events.log')
+            .writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+      } on FileSystemException {
+        debugPrint(line, wrapWidth: null);
+      }
+    } else if (kDebugMode) {
+      debugPrint(line, wrapWidth: null);
+    } else {
+      // Outside debug builds diagnostics turn `debugPrint` into breadcrumbs,
+      // and the capture script would never see the line.
+      Zone.root.print(line);
+    }
+  }
 }
 
 class _TourRunner {
@@ -551,7 +572,7 @@ class _TourRunner {
     if (views.isEmpty) return null;
     final renderView = views.first;
     // ignore: invalid_use_of_protected_member
-    final layer = renderView.debugLayer;
+    final layer = renderView.layer;
     if (layer is! OffsetLayer) return null;
 
     final ratio =
@@ -566,34 +587,39 @@ class _TourRunner {
     // supersampling and downsample with FilterQuality.high for smooth edges.
     // Liquid glass shaders compute in the screen's own pixels and draw stripes
     // at any other scale; the root layer is already in those pixels.
-    final rawRatio =
-        Glass.materialOf(WidgetsBinding.instance.rootElement!) ==
-            GlassMaterial.liquid
+    final rawRatio = vegaSnapshotBuild
+        ? ratio
+        : Glass.materialOf(WidgetsBinding.instance.rootElement!) ==
+              GlassMaterial.liquid
         ? 1.0
         : ratio * 2;
     final rawImage = await layer.toImage(bounds, pixelRatio: rawRatio);
     ui.Image? finalImage;
     try {
-      final recorder = ui.PictureRecorder();
-      final canvas = ui.Canvas(recorder);
-      canvas.drawImageRect(
-        rawImage,
-        ui.Rect.fromLTWH(
-          0,
-          0,
-          rawImage.width.toDouble(),
-          rawImage.height.toDouble(),
-        ),
-        ui.Rect.fromLTWH(0, 0, targetW.toDouble(), targetH.toDouble()),
-        ui.Paint()..filterQuality = ui.FilterQuality.high,
-      );
-      final picture = recorder.endRecording();
-      try {
-        finalImage = await picture.toImage(targetW, targetH);
-      } finally {
-        picture.dispose();
+      if (rawImage.width != targetW || rawImage.height != targetH) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder);
+        canvas.drawImageRect(
+          rawImage,
+          ui.Rect.fromLTWH(
+            0,
+            0,
+            rawImage.width.toDouble(),
+            rawImage.height.toDouble(),
+          ),
+          ui.Rect.fromLTWH(0, 0, targetW.toDouble(), targetH.toDouble()),
+          ui.Paint()..filterQuality = ui.FilterQuality.high,
+        );
+        final picture = recorder.endRecording();
+        try {
+          finalImage = await picture.toImage(targetW, targetH);
+        } finally {
+          picture.dispose();
+        }
       }
-      final bytes = await finalImage.toByteData(format: ui.ImageByteFormat.png);
+      final bytes = await (finalImage ?? rawImage).toByteData(
+        format: ui.ImageByteFormat.png,
+      );
       if (bytes == null) return null;
       final target = outDir.isNotEmpty
           ? File('$outDir/$name.png')

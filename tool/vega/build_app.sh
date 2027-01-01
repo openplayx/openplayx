@@ -16,6 +16,10 @@ VEGA="${VEGA:-$(command -v vega || echo "$HOME/vega/bin/vega")}"
 flutter_root="$(cd "$(dirname "$(readlink -f "$(command -v flutter)")")/.." && pwd)"
 revision="$(cat "$flutter_root/bin/cache/engine.stamp")"
 version="$(sed -n 's/^version: *//p' pubspec.yaml)"
+build_number="${OPX_VEGA_BUILD_NUMBER:-${version#*+}}"
+if [[ ! "$build_number" =~ ^[1-9][0-9]*$ ]]; then
+  build_number=1
+fi
 defines=("--dart-define=OPENPLAYX_TV_PLATFORM=vega"
   "--dart-define=OPENPLAYX_VEGA_VERSION=$version" "$@")
 
@@ -100,6 +104,7 @@ for arch in "${archs[@]}"; do
   cp -R "$assets" "$stage/assets/flutter_assets"
   cp "$universal/icudtl.dat" "$stage/assets/"
   sed "s/^version = .*/version = \"${version%%+*}\"/" vega/manifest.toml > "$stage/manifest.toml"
-  "$("$VEGA" which vpt | tail -1)" pack "$stage" -n "openplayx_$arch" -d "$out" --validate
+  "$("$VEGA" which vpt | tail -1)" pack "$stage" -n "openplayx_$arch" -d "$out" \
+    --build-number "$build_number" --validate
   echo "$app/$out/openplayx_$arch.vpkg"
 done

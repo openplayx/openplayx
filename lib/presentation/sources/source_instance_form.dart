@@ -14,6 +14,7 @@ import 'widgets/source_voice_dialog.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../shared/adaptive/app_page.dart';
+import '../shared/adaptive/snapshot_navigation.dart' show vegaSnapshotBuild;
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/secret_input.dart';
@@ -115,8 +116,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     openBrowser: widget.openBrowser,
     chooseDirectory: widget.chooseDirectory,
     checkLocalFolderHasVideos: widget.checkLocalFolderHasVideos,
-    discoverDlna: widget.discoverDlna,
-    discoverLan: widget.discoverLan,
+    discoverDlna:
+        widget.discoverDlna ?? (vegaSnapshotBuild ? () async => const [] : null),
+    discoverLan:
+        widget.discoverLan ?? (vegaSnapshotBuild ? (_) async => const [] : null),
     signInCloud: widget.signInCloud,
     cloudProviderFactory: widget.cloudProviderFactory,
     confirmReuseSignIn: _confirmReuseSignIn,

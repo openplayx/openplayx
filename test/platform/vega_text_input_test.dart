@@ -124,6 +124,18 @@ void main() {
     expect(runner.editor['type'], 'NORMAL');
   });
 
+  testWidgets('the Vega keyboard can enter a dotted SMB host address', (
+    tester,
+  ) async {
+    await start(tester, type: TextInputType.text);
+    await ok(tester);
+    for (final part in ['192', '.', '168', '.', '1', '.', '10']) {
+      await runner.edit('commit', {'text': part});
+    }
+    expect(first.text, '192.168.1.10');
+    expect(runner.state['text'], first.text);
+  });
+
   testWidgets('types, composes, deletes and moves in characters', (
     tester,
   ) async {

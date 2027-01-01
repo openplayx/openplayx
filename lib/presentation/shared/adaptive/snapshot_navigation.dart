@@ -5,8 +5,12 @@ import 'package:flutter/material.dart' show ExpansionTile, ExpansibleController;
 import 'package:flutter/widgets.dart';
 
 const snapshotTourDefine = String.fromEnvironment('OPENPLAYX_SNAPSHOT_TOUR');
+const vegaSnapshotBuild =
+    String.fromEnvironment('OPENPLAYX_TV_PLATFORM') == 'vega' &&
+    bool.fromEnvironment('OPENPLAYX_VEGA_SNAPSHOT');
+
 bool get snapshotTourRequested =>
-    !kReleaseMode && snapshotTourDefine.isNotEmpty;
+    (!kReleaseMode || vegaSnapshotBuild) && snapshotTourDefine.isNotEmpty;
 
 enum SnapshotState { dialog, error, expanded, menu }
 

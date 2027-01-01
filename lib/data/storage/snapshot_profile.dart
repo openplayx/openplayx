@@ -9,11 +9,15 @@ abstract final class SnapshotProfile {
   static const folder = 'snapshot-tour-profile';
   static const _tour = String.fromEnvironment('OPENPLAYX_SNAPSHOT_TOUR');
   static const _runId = String.fromEnvironment('OPENPLAYX_SNAPSHOT_PROFILE');
+  static const _vega =
+      String.fromEnvironment('OPENPLAYX_TV_PLATFORM') == 'vega' &&
+      bool.fromEnvironment('OPENPLAYX_VEGA_SNAPSHOT');
 
   static bool get active =>
-      !kReleaseMode &&
       _tour.isNotEmpty &&
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+      (_vega ||
+          (!kReleaseMode &&
+              (Platform.isMacOS || Platform.isWindows || Platform.isLinux)));
 
   static Directory within(Directory root) {
     if (!active) return root;
