@@ -1001,6 +1001,21 @@ class JellyfinPlugin
         });
   }
 
+  /// What [item] is. An episode names its series, but only the series itself
+  /// has the ID that catalogs list its episodes under.
+  Future<SourceWork?> _work(Map<String, dynamic> item) async {
+    final info = _jellyfinInfo(item);
+    if (info == null) return null;
+    final seriesId = item['SeriesId'];
+    return _sourceWork(
+      info,
+      seriesTitle: item['SeriesName'],
+      series: () async => seriesId is String && seriesId.isNotEmpty
+          ? await _lookup(seriesId)
+          : null,
+    );
+  }
+
   static const _extrasPrefix = 'extras:';
   static const _partsPrefix = 'parts:';
 
@@ -1429,6 +1444,7 @@ class JellyfinPlugin
         previews: _previews(item, sourceId),
         chapters: _chapters(item, sourceId),
         watchState: _jellyfinWatchState(item),
+        work: () => _work(item),
         subtitles: (_) async => mediaBrowserSubtitles(
           id,
           source,
@@ -1599,6 +1615,7 @@ class JellyfinPlugin
         previews: previews,
         chapters: chapters,
         watchState: item == null ? null : _jellyfinWatchState(item),
+        work: item == null ? null : () => _work(item),
         subtitles: (_) async => mediaBrowserSubtitles(
           id,
           source,
@@ -2470,6 +2487,27 @@ class PlexPlugin
         (throw PluginException('notFound', appStrings.errFileNotFound));
   }
 
+  /// What [item] is, see [JellyfinPlugin._work].
+  Future<SourceWork?> _work(Map<String, dynamic> item) async {
+    final info = _plexInfo(item);
+    if (info == null) return null;
+    final seriesKey = item['grandparentRatingKey']?.toString() ?? '';
+    return _sourceWork(
+      info,
+      seriesTitle: item['grandparentTitle'],
+      series: () async {
+        if (seriesKey.isEmpty) return null;
+        final series = _items(
+          await http.json(
+            '/library/metadata/${Uri.encodeComponent(seriesKey)}',
+            const {'includeGuids': '1'},
+          ),
+        ).firstOrNull;
+        return series == null ? null : _plexInfo(series);
+      },
+    );
+  }
+
   /// Opens a file with its size, for the cache and for reading ahead.
   Future<PlayableStream> _openPart(Map<String, dynamic> part) {
     bool no(Object? value) => value == false || value == 0 || value == '0';
@@ -2529,6 +2567,7 @@ class PlexPlugin
       ),
       chapters: file.chapters,
       watchState: file.watchState,
+      work: () => _work(file.item),
       progress: (at, length, {required paused, required completed}) async {
         if (file.timed) {
           watching
@@ -2791,6 +2830,7 @@ SourceWatchState? _watchState({
 /// up a movie, the player one for each.
 class _PlexFile {
   const _PlexFile({
+    required this.item,
     this.before = Duration.zero,
     this.total,
     this.last = true,
@@ -2815,6 +2855,7 @@ class _PlexFile {
     final state = _plexWatchState(item);
     if (parts.length < 2) {
       return _PlexFile(
+        item: item,
         watchState: state,
         // They are those of the item, so they say nothing about a version
         // from another file.
@@ -2843,6 +2884,7 @@ class _PlexFile {
     final last = partIndex == parts.length - 1;
     if (lengths.any((length) => length <= Duration.zero)) {
       return _PlexFile(
+        item: item,
         last: last,
         timed: false,
         watchState: state?.withoutPosition,
@@ -2852,6 +2894,7 @@ class _PlexFile {
         lengths.fold(Duration.zero, (a, b) => a + b);
     final before = sum(lengths.take(partIndex));
     return _PlexFile(
+      item: item,
       before: before,
       total: sum(lengths),
       last: last,
@@ -2866,6 +2909,8 @@ class _PlexFile {
     );
   }
 
+  final Map<String, dynamic> item;
+
   /// How much of the item comes before this file.
   final Duration before;
 
@@ -2879,6 +2924,34 @@ class _PlexFile {
   final bool timed;
   final List<MediaChapter> chapters;
   final SourceWatchState? watchState;
+}
+
+/// What an item is that the server describes as [info]. Without an answer
+/// about its [series], an episode still has the title and the numbers.
+Future<SourceWork?> _sourceWork(
+  SourceMediaInfo info, {
+  required Object? seriesTitle,
+  required Future<SourceMediaInfo?> Function() series,
+}) async {
+  int? tmdb(SourceMediaInfo? of) => int.tryParse(
+    of?.externalIds['tmdb'] ?? of?.externalIds['themoviedb'] ?? '',
+  );
+  if (info.kind == 'movie') return SourceWork(tmdbId: tmdb(info));
+  if (info.kind != 'episode') return null;
+  SourceMediaInfo? show;
+  try {
+    show = await series();
+  } catch (_) {
+    // The title finds it, too.
+  }
+  final title = (seriesTitle is String ? seriesTitle : show?.title)?.trim();
+  return SourceWork(
+    tmdbId: tmdb(info),
+    seriesTmdbId: tmdb(show),
+    seriesTitle: title == null || title.isEmpty ? null : title,
+    season: info.season,
+    episode: info.episode,
+  );
 }
 
 SourceMediaInfo? _jellyfinInfo(

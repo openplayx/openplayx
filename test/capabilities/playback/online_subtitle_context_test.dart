@@ -96,4 +96,52 @@ void main() {
       seriesTitle: null,
     ));
   });
+
+  const work = SourceWork(
+    tmdbId: 62086,
+    seriesTmdbId: 1396,
+    seriesTitle: 'Show',
+    season: 1,
+    episode: 2,
+  );
+
+  test('the source completes an episode that was not scanned', () {
+    // Played from the folder of its season: the library knows the file only.
+    add(
+      const SourceMediaInfo(
+        id: 'e2',
+        kind: 'episode',
+        title: 'Pilot, Part 2',
+        season: 1,
+        episode: 2,
+        externalIds: {'tmdb': '62086'},
+      ),
+    );
+    final known = context('e2');
+    expect(needsSourceWork(known), isTrue);
+    expect(withSourceWork(known, work), (
+      tmdbId: null,
+      parentTmdbId: 1396,
+      seasonNumber: 1,
+      episodeNumber: 2,
+      seriesTitle: 'Show',
+    ));
+    expect(withSourceWork(null, work).parentTmdbId, 1396);
+  });
+
+  test('the source is not asked for what the library knows', () {
+    show(ids: {'tmdb': '1'});
+    expect(needsSourceWork(context('e2')), isFalse);
+    expect(withSourceWork(context('e2'), work).parentTmdbId, 1);
+    add(
+      const SourceMediaInfo(
+        id: 'm',
+        kind: 'movie',
+        title: 'Film',
+        externalIds: {'tmdb': '27205'},
+      ),
+    );
+    expect(needsSourceWork(context('m')), isFalse);
+    expect(needsSourceWork(context('none')), isTrue);
+  });
 }

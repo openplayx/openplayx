@@ -1160,6 +1160,7 @@ class SourceManager {
       watchState: stream.watchState,
       subtitles:
           stream.subtitles ?? subtitlesBeside(this, config, resource, stream),
+      work: stream.work,
       // Decoding fallback on a direct source may open a compatible version.
       // Do not start a second metered session for a remote source.
       fallback:

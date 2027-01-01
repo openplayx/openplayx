@@ -159,6 +159,7 @@ const _mediaCalls = {
   'media_lighter',
   'media_subtitles',
   'media_subtitle',
+  'media_work',
 };
 final _windowSessions = <String, _WindowSession>{};
 int _windowSessionKeys = 0;
@@ -186,6 +187,8 @@ Future<Object?> _serveMedia(MethodCall call) async {
         return jsonEncode(await session.listSubtitles(args['media'] as String));
       case 'media_subtitle':
         return await session.readSubtitle(args);
+      case 'media_work':
+        return jsonEncode(await session.work(args['media'] as String));
       case 'media_fallback':
         selection = await session.fallback(args['media'] as String);
       case 'media_lighter':
@@ -267,6 +270,7 @@ class _WindowSession {
       if (stream.fallback != null) 'canFallback': true,
       if (stream.lighter != null) 'canLighter': true,
       if (stream.subtitles != null) 'hasSubtitles': true,
+      if (stream.work != null) 'knowsWork': true,
       'playbackMethod': ?stream.playbackMethod,
       if (startup != null) 'startup': startup.snapshot(),
       'name': selection.name,
@@ -347,6 +351,9 @@ class _WindowSession {
     final subtitles = media!.subtitles = await list(media.cancelled.future);
     return [for (final subtitle in subtitles) _describeSubtitle(subtitle)];
   }
+
+  Future<Map<String, Object?>?> work(String id) async =>
+      (await _media[id]?.stream.work?.call())?.toJson();
 
   Future<Uint8List> readSubtitle(Map<String, dynamic> args) async {
     final media = _media[args['media']];
@@ -900,6 +907,11 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
         subtitles: !served || media['hasSubtitles'] != true
             ? null
             : (_) => _askSubtitles(media),
+        work: !served || media['knowsWork'] != true
+            ? null
+            : () async => SourceWork.fromJson(
+                jsonDecode(await _ask<String>('media_work', media) ?? 'null'),
+              ),
         startup: media['startup'] is Map
             ? createPlaybackStartup(
                 snapshot: Map<String, dynamic>.from(media['startup'] as Map),

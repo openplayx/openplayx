@@ -14,6 +14,15 @@ import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import 'player_widgets.dart';
 
+/// What to search for.
+typedef OnlineSubtitleTarget = ({
+  String query,
+  int? tmdbId,
+  int? parentTmdbId,
+  int? seasonNumber,
+  int? episodeNumber,
+});
+
 class OnlineSubtitlePanel extends StatefulWidget {
   const OnlineSubtitlePanel({
     super.key,
@@ -27,6 +36,7 @@ class OnlineSubtitlePanel extends StatefulWidget {
     this.parentTmdbId,
     this.seasonNumber,
     this.episodeNumber,
+    this.complete,
     this.initialLanguage = '',
     this.ownsTransport = true,
     this.onTvChanged,
@@ -41,6 +51,10 @@ class OnlineSubtitlePanel extends StatefulWidget {
   final int? parentTmdbId;
   final int? seasonNumber;
   final int? episodeNumber;
+
+  /// Asks the source of the media for a better target than the one above. The
+  /// first search waits for it, but not for long.
+  final Future<OnlineSubtitleTarget> Function()? complete;
   final String initialLanguage;
   final Future<bool> Function(Uri file, String displayName) onApplySubtitle;
   final Future<bool> Function(
@@ -69,6 +83,20 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
     ('fr', 'Français'),
   ];
 
+  static const _completeTimeout = Duration(seconds: 5);
+
+  late OnlineSubtitleTarget _target = (
+    query: widget.initialQuery,
+    tmdbId: widget.tmdbId,
+    parentTmdbId: widget.parentTmdbId,
+    seasonNumber: widget.seasonNumber,
+    episodeNumber: widget.episodeNumber,
+  );
+
+  /// Under way until [_target] is complete; every search waits for it.
+  Future<void>? _completing;
+  bool get _hasIds => _target.tmdbId != null || _target.parentTmdbId != null;
+
   late final TextEditingController _queryController = TextEditingController(
     text: widget.initialQuery,
   );
@@ -95,9 +123,29 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
   @override
   void initState() {
     super.initState();
-    final hasIds = widget.tmdbId != null || widget.parentTmdbId != null;
-    if (hasIds || widget.initialQuery.trim().isNotEmpty) {
-      unawaited(_search(useIds: hasIds));
+    if (widget.complete case final complete?) {
+      _completing = _complete(complete);
+    }
+    if (_completing != null || _hasIds || _target.query.trim().isNotEmpty) {
+      unawaited(_search(useIds: _completing != null || _hasIds));
+    }
+  }
+
+  Future<void> _complete(
+    Future<OnlineSubtitleTarget> Function() complete,
+  ) async {
+    try {
+      final target = await complete().timeout(_completeTimeout);
+      if (!mounted) return;
+      // Not over what the viewer typed meanwhile.
+      if (_queryController.text == _target.query) {
+        _queryController.text = target.query;
+      }
+      _target = target;
+    } catch (_) {
+      // Search with what is known.
+    } finally {
+      _completing = null;
     }
   }
 
@@ -111,18 +159,28 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
   }
 
   Future<void> _search({required bool useIds}) async {
+    final epoch = ++_searchEpoch;
+    if (_completing case final completing?) {
+      setState(() {
+        _useMetadataIds = useIds;
+        _loading = true;
+        _error = null;
+        _searched = true;
+      });
+      await completing;
+      if (!mounted || epoch != _searchEpoch) return;
+    }
     final query = _queryController.text.trim();
-    final canUseIds =
-        useIds && (widget.tmdbId != null || widget.parentTmdbId != null);
+    final canUseIds = useIds && _hasIds;
     if (!canUseIds && query.isEmpty) {
       setState(() {
         _results = const [];
         _error = null;
+        _loading = false;
         _searched = false;
       });
       return;
     }
-    final epoch = ++_searchEpoch;
     setState(() {
       _useMetadataIds = canUseIds;
       _loading = true;
@@ -130,9 +188,9 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       _searched = true;
     });
     // The numbers belong to what plays, not to another title typed here.
-    final playing = query == widget.initialQuery.trim();
-    final season = canUseIds || playing ? widget.seasonNumber : null;
-    final episode = canUseIds || playing ? widget.episodeNumber : null;
+    final playing = query == _target.query.trim();
+    final season = canUseIds || playing ? _target.seasonNumber : null;
+    final episode = canUseIds || playing ? _target.episodeNumber : null;
     final timer = Stopwatch()..start();
     void report({int? found, Object? error}) => unawaited(
       AnalyticsService.instance.capture('online_subtitle_search_completed', {
@@ -145,8 +203,8 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
     try {
       var list = await widget.transport.search(
         query: canUseIds ? null : query,
-        tmdbId: canUseIds ? widget.tmdbId : null,
-        parentTmdbId: canUseIds ? widget.parentTmdbId : null,
+        tmdbId: canUseIds ? _target.tmdbId : null,
+        parentTmdbId: canUseIds ? _target.parentTmdbId : null,
         seasonNumber: season,
         episodeNumber: episode,
         languages: _language.isEmpty ? null : _language,
@@ -170,8 +228,8 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
           query: byIds ? null : query,
           fileName: widget.fileName,
           queryIsPlaying: playing,
-          season: widget.seasonNumber,
-          episode: widget.episodeNumber,
+          season: _target.seasonNumber,
+          episode: _target.episodeNumber,
           localeName: widget.initialLanguage,
         );
         _loading = false;

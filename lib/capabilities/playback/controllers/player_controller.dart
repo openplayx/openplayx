@@ -424,6 +424,9 @@ class PlayerController extends ChangeNotifier {
   PlayerState get state => _state;
   bool _disposed = false;
   PlayableStream? _stream;
+
+  /// Asks the source what plays; null when it cannot tell.
+  Future<SourceWork?> Function()? get sourceWork => _stream?.work;
   Future<bool>? _streamRecovery;
   int _mediaEpoch = 0;
 

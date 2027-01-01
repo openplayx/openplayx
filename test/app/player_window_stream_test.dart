@@ -284,4 +284,33 @@ void main() {
     );
     await close(tester, page);
   });
+
+  testWidgets('a window asks the source what plays', (tester) async {
+    final answers = <SourceWork?>[
+      const SourceWork(
+        tmdbId: 62086,
+        seriesTmdbId: 1396,
+        seriesTitle: 'Show',
+        season: 1,
+        episode: 2,
+      ),
+      null,
+    ];
+    final page = await show(
+      tester,
+      PlayableStream(
+        Uri.parse('http://127.0.0.1/one'),
+        work: () async => answers.removeAt(0),
+      ),
+      _Backend(),
+    );
+    final ask = page.controller.sourceWork!;
+    // Not before somebody needs it.
+    expect(answers, hasLength(2));
+    final work = (await ask())!;
+    expect((work.tmdbId, work.seriesTmdbId), (62086, 1396));
+    expect((work.seriesTitle, work.season, work.episode), ('Show', 1, 2));
+    expect(await ask(), isNull);
+    await close(tester, page);
+  });
 }

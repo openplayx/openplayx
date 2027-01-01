@@ -199,6 +199,42 @@ class ResolveRequest {
   final PlaybackStartup? startup;
 }
 
+/// What a media server knows about the work that a stream plays, to find it in
+/// a catalog. It does not need the library to have scanned the server.
+class SourceWork {
+  const SourceWork({
+    this.tmdbId,
+    this.seriesTmdbId,
+    this.seriesTitle,
+    this.season,
+    this.episode,
+  });
+
+  /// Of the movie or the episode itself.
+  final int? tmdbId;
+  final int? seriesTmdbId;
+  final String? seriesTitle;
+  final int? season;
+  final int? episode;
+
+  Map<String, Object?> toJson() => {
+    'tmdb': tmdbId,
+    'series_tmdb': seriesTmdbId,
+    'series': seriesTitle,
+    'season': season,
+    'episode': episode,
+  };
+  static SourceWork? fromJson(Object? json) => json is! Map
+      ? null
+      : SourceWork(
+          tmdbId: json['tmdb'] as int?,
+          seriesTmdbId: json['series_tmdb'] as int?,
+          seriesTitle: json['series'] as String?,
+          season: json['season'] as int?,
+          episode: json['episode'] as int?,
+        );
+}
+
 /// A session-owned handle. URI contains no remote credentials and is never
 /// persisted. Release only after the playback backend has stopped using it.
 /// Reports the viewer's position back to a source that keeps its own watch
@@ -233,6 +269,7 @@ class PlayableStream {
     this.chapters = const [],
     this.watchState,
     this.subtitles,
+    this.work,
   })
     // Public named argument describes the resource lifecycle.
     // ignore: prefer_initializing_formals
@@ -264,6 +301,10 @@ class PlayableStream {
   /// Lists the subtitles the source keeps beside the media, null when it has
   /// none to offer. Asked for only once the media plays.
   final SourceSubtitleList? subtitles;
+
+  /// Asks the source what this plays, null when it cannot tell. It may take a
+  /// request, so it is asked for only when somebody needs it.
+  final Future<SourceWork?> Function()? work;
   final Future<void> Function()? _release;
   bool _released = false;
   bool _retried = false;
@@ -294,6 +335,7 @@ class PlayableStream {
     chapters: chapters,
     watchState: watchState,
     subtitles: this.subtitles ?? subtitles,
+    work: work,
   );
 
   /// Passes the position to [progress]. A failed report never affects

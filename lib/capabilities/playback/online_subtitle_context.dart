@@ -79,6 +79,30 @@ OnlineSubtitleContext onlineSubtitleContext(
   );
 }
 
+/// Whether the source may know more than the library: it has not scanned the
+/// media, or not the series of the episode, or found no ID for it.
+bool needsSourceWork(OnlineSubtitleContext? known) =>
+    known == null ||
+    known.parentTmdbId == null &&
+        (known.tmdbId == null || known.episodeNumber != null);
+
+/// [known] with what only the source could tell. The library goes first: it
+/// has what the viewer corrected.
+OnlineSubtitleContext withSourceWork(
+  OnlineSubtitleContext? known,
+  SourceWork work,
+) {
+  final parent = known?.parentTmdbId ?? work.seriesTmdbId;
+  return (
+    // Both ids at once would only find what matches both.
+    tmdbId: parent == null ? known?.tmdbId ?? work.tmdbId : null,
+    parentTmdbId: parent,
+    seasonNumber: known?.seasonNumber ?? work.season,
+    episodeNumber: known?.episodeNumber ?? work.episode,
+    seriesTitle: known?.seriesTitle ?? work.seriesTitle,
+  );
+}
+
 int? _tmdbId(MetadataRecord record) => record.externalIds
     .where((e) => e.provider == 'tmdb' || e.provider == 'themoviedb')
     .map((e) => int.tryParse(e.id))

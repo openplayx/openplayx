@@ -1,13 +1,10 @@
 part of 'player_page.dart';
 
 extension _PlayerOnlineSubtitles on PlayerPageState {
-  ({
-    String query,
-    int? tmdbId,
-    int? parentTmdbId,
-    int? seasonNumber,
-    int? episodeNumber,
-  })
+  /// What the library knows about the media, and a way to ask its source for
+  /// the rest: played from the folders of a media server, an episode is in no
+  /// series yet.
+  (OnlineSubtitleTarget, Future<OnlineSubtitleTarget> Function()?)
   _resolveOnlineSubtitleContext() {
     String cleanName(String raw) => raw
         .replaceFirst(RegExp(r'\.[^./\\]{2,5}$'), '')
@@ -30,12 +27,22 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
       }
     }
 
+    OnlineSubtitleTarget target(OnlineSubtitleContext? context) => (
+      query: context?.seriesTitle ?? query,
+      tmdbId: context?.tmdbId,
+      parentTmdbId: context?.parentTmdbId,
+      seasonNumber: context?.seasonNumber,
+      episodeNumber: context?.episodeNumber,
+    );
+    final ask = needsSourceWork(known) ? _player.sourceWork : null;
     return (
-      query: known?.seriesTitle ?? query,
-      tmdbId: known?.tmdbId,
-      parentTmdbId: known?.parentTmdbId,
-      seasonNumber: known?.seasonNumber,
-      episodeNumber: known?.episodeNumber,
+      target(known),
+      ask == null
+          ? null
+          : () async {
+              final work = await ask();
+              return target(work == null ? known : withSourceWork(known, work));
+            },
     );
   }
 
@@ -47,15 +54,16 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
   }
 
   Widget _onlineSubtitlePanel() {
-    final ctx = _resolveOnlineSubtitleContext();
+    final (target, complete) = _resolveOnlineSubtitleContext();
     return OnlineSubtitlePanel(
       transport: _createOpenSubtitlesTransport(),
-      initialQuery: ctx.query,
+      initialQuery: target.query,
       fileName: _name,
-      tmdbId: ctx.tmdbId,
-      parentTmdbId: ctx.parentTmdbId,
-      seasonNumber: ctx.seasonNumber,
-      episodeNumber: ctx.episodeNumber,
+      tmdbId: target.tmdbId,
+      parentTmdbId: target.parentTmdbId,
+      seasonNumber: target.seasonNumber,
+      episodeNumber: target.episodeNumber,
+      complete: complete,
       initialLanguage: l.localeName,
       onDownloadAndApply: (transport, item) async {
         final library = _history.library;
