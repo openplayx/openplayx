@@ -58,7 +58,7 @@ class _File implements SftpFile {
 class _Sftp implements SftpClient {
   final files = <String, List<int>>{};
   bool failOnceNetwork = false;
-  Object? readFailure;
+  Object? readFailure, folderFailure;
   @override
   Future<List<SftpName>> listdir(String path) async {
     if (readFailure != null) throw readFailure!;
@@ -104,6 +104,7 @@ class _Sftp implements SftpClient {
 
   @override
   Future<void> mkdir(String path, [SftpFileAttrs? attrs]) async {
+    if (folderFailure case final failure?) throw failure;
     folders.add(path);
   }
 
@@ -257,6 +258,42 @@ void main() {
       expect(fs.files.keys.where((p) => p.contains('bad.mp4')), isEmpty);
     },
   );
+  // OPENP-427: the error of the protocol used to come through as it was.
+  test('SFTP says when a folder may not be created', () async {
+    final fs = _Sftp();
+    final plugin = SftpPlugin(
+      const SourceConfig(
+        id: 's',
+        name: 'SFTP',
+        kind: SourceKind.sftp,
+        address: 'sftp://nas',
+        username: 'test',
+      ),
+      '',
+      connector: () async => (_Ssh(), fs),
+    );
+    for (final (status, expected) in [
+      (
+        SftpStatusCode.permissionDenied,
+        isA<PluginException>().having((e) => e.code, 'code', 'permissionDenied'),
+      ),
+      // A full disk, for one, is no matter of permission.
+      (SftpStatusCode.failure, isA<SftpStatusError>()),
+    ]) {
+      fs.folderFailure = SftpStatusError(status, 'refused');
+      await expectLater(
+        plugin.writeNewStream(
+          Stream.value([1]),
+          1,
+          'a.mp4',
+          CallContext.forInstance('s'),
+          folder: 'OpenPlayX',
+        ),
+        throwsA(expected),
+      );
+    }
+    expect(fs.files, isEmpty);
+  });
   test('SFTP reconnects and rewrites only the chunk whose acknowledgement was lost', () async {
     final fs = _Sftp()..failOnceNetwork = true;
     final plugin = SftpPlugin(

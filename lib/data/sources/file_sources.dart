@@ -1136,13 +1136,16 @@ class SmbPlugin
         );
       } on PluginException {
         rethrow;
-      } catch (_) {
+      } catch (error) {
         // Not retried by [SmbAccess.run]: a retry after a rename that did
         // succeed would leave a duplicate copy.
+        final denied =
+            error is SmbException &&
+            _smbFailure(error)?.code == 'permissionDenied';
         throw PluginException(
-          'writeFailed',
+          denied ? 'permissionDenied' : 'writeFailed',
           appStrings.errSmbWrite,
-          retryable: true,
+          retryable: !denied,
         );
       } finally {
         stop?.call();

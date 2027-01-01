@@ -11,6 +11,8 @@ import 'package:smb_connect/smb_connect.dart';
 // SmbTransport is not exported by the package barrel.
 // ignore: implementation_imports
 import 'package:smb_connect/src/connect/smb_transport.dart';
+// ignore: implementation_imports
+import 'package:smb_connect/src/exceptions.dart' show SmbException;
 
 class _Transport implements SmbTransport {
   @override
@@ -47,6 +49,7 @@ class _MemorySmb implements SmbConnect {
   final files = <String, Uint8List>{};
   final folders = <String>{'/movie', '/movie/Film'};
   bool failWrites = false;
+  Object? folderFailure;
   bool failOnceNetwork = false;
   final renames = <(String, String)>[];
 
@@ -66,6 +69,7 @@ class _MemorySmb implements SmbConnect {
 
   @override
   Future<SmbFile> createFolder(String path) async {
+    if (folderFailure case final failure?) throw failure;
     folders.add(path);
     return file(path);
   }
@@ -268,6 +272,24 @@ void main() {
           isA<PluginException>().having((e) => e.code, 'code', 'writeFailed'),
         ),
       );
+      expect(fs.files, isEmpty);
+    },
+  );
+
+  // OPENP-427: both used to be reported as writeFailed.
+  test(
+    'a share without write permission is told from a failed write',
+    () async {
+      for (final (failure, code) in [
+        (SmbException('Access is denied.'), 'permissionDenied'),
+        (SmbException('The disk is full.'), 'writeFailed'),
+      ]) {
+        fs.folderFailure = failure;
+        await expectLater(
+          write('a.mp4'),
+          throwsA(isA<PluginException>().having((e) => e.code, 'code', code)),
+        );
+      }
       expect(fs.files, isEmpty);
     },
   );

@@ -2016,6 +2016,10 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         );
       }
       throw PluginException('conflict', appStrings.errTransferSameNameLimit);
+    } on SftpStatusError catch (error) {
+      // Creating the folder or writing was refused.
+      if (error.code != SftpStatusCode.permissionDenied) rethrow;
+      throw _failure(error);
     } finally {
       stop?.call();
       if (owned != null) {
