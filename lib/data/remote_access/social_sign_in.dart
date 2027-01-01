@@ -76,31 +76,32 @@ abstract final class SocialSignIn {
     secret: String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_SECRET'),
   );
 
-  /// Makes this device behave like a Windows or Linux one with this client.
+  /// Makes this device behave like a Windows or Linux one.
+  @visibleForTesting
+  static bool debugDesktop = false;
   @visibleForTesting
   static ({String id, String secret})? debugGoogleDesktopClient;
 
-  /// Stands in for the browser of the Google sign-in.
+  /// Stands in for the browser.
   @visibleForTesting
   static Future<String> Function(Uri login, String callback)? debugBrowser;
 
   static ({String id, String secret}) get _googleDesktopClient =>
       debugGoogleDesktopClient ?? _googleDesktopBuild;
 
-  static bool get _googleDesktop =>
-      debugGoogleDesktopClient != null ||
-      Platform.isWindows ||
-      Platform.isLinux;
+  /// Windows and Linux receive the browser's answer on a loopback address.
+  static bool get _desktop =>
+      debugDesktop || Platform.isWindows || Platform.isLinux;
 
-  static bool get googleAvailable => _googleDesktop
+  static bool get googleAvailable => _desktop
       ? _googleDesktopClient.id.isNotEmpty &&
             _googleDesktopClient.secret.isNotEmpty
       : googleClientId.isNotEmpty &&
             (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
   /// Apple Web Services ID used for Sign in with Apple on macOS (Developer ID
-  /// direct distribution) and Android, where the native applesignin
-  /// entitlement is unavailable.
+  /// direct distribution), Android, Windows and Linux, where the native
+  /// applesignin entitlement is unavailable.
   static const defaultAppleWebClientId = 'com.openplayx.web';
   static const defaultAppleWebRedirectUri =
       'https://openplayx.com/account/oauth/app-callback';
@@ -116,12 +117,12 @@ abstract final class SocialSignIn {
     defaultValue: defaultAppleWebRedirectUri,
   );
 
-  /// iOS uses native Sign in with Apple; macOS and Android use Apple's Web
-  /// OAuth flow via the `com.openplayx.web` Services ID and the stateless
+  /// iOS uses native Sign in with Apple; the others use Apple's Web OAuth flow
+  /// via the `com.openplayx.web` Services ID and the stateless
   /// `/account/oauth/app-callback` relay. Opt out with APPLE_SIGNIN=false.
   static bool get appleAvailable =>
       const bool.fromEnvironment('APPLE_SIGNIN', defaultValue: true) &&
-      (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
+      (_desktop || Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
   static bool available(SocialProvider provider) => switch (provider) {
     SocialProvider.google => googleAvailable,
@@ -179,7 +180,13 @@ abstract final class SocialSignIn {
     if (clientId.isEmpty) {
       throw const SocialSignInException('oauth_not_configured');
     }
-    final state = _random(), nonce = _random();
+    // Apple only accepts registered https addresses, so the relay learns the
+    // loopback port from the state and redirects to that port on 127.0.0.1.
+    final loopback = _desktop ? await _loopbackRedirect() : null;
+    final state = loopback == null
+        ? _random()
+        : 'loopback-${loopback.port}-${_random()}';
+    final nonce = _random();
     final login = Uri.https('appleid.apple.com', '/auth/authorize', {
       'client_id': clientId,
       'response_type': 'code id_token',
@@ -187,34 +194,59 @@ abstract final class SocialSignIn {
       'scope': 'name email',
       'redirect_uri': appleWebRedirectUri,
       'state': state,
-      'nonce': nonce,
+      // The loopback address, which browsers keep in their history, carries
+      // the ID token. With a hash in it, the token alone cannot sign in.
+      'nonce': loopback == null
+          ? nonce
+          : sha256.convert(utf8.encode(nonce)).toString(),
     });
-    final String callback;
+    final callback = await _browse(
+      login,
+      loopback?.origin ?? appleCallbackScheme,
+    );
+    if (callback == null) return null;
+    return parseAppleWebCallback(
+      callback,
+      expectedState: state,
+      nonce: nonce,
+      loopback: loopback,
+    );
+  }
+
+  /// Opens [login] in the system browser and returns the address it was sent
+  /// back to, or null when the user cancels.
+  static Future<String?> _browse(Uri login, String answerTo) async {
     try {
-      callback = await FlutterWebAuth2.authenticate(
-        url: login.toString(),
-        callbackUrlScheme: appleCallbackScheme,
-        options: const FlutterWebAuth2Options(
-          preferEphemeral: true,
-          useWebview: false,
-        ),
-      );
+      return await (debugBrowser?.call(login, answerTo) ??
+          FlutterWebAuth2.authenticate(
+            url: login.toString(),
+            callbackUrlScheme: answerTo,
+            options: const FlutterWebAuth2Options(
+              preferEphemeral: true,
+              useWebview: false,
+            ),
+          ));
     } on PlatformException catch (e) {
       if (e.code == 'CANCELED' || e.code == 'cancelled') return null;
       throw const SocialSignInException('oauth_failed');
     }
-    return parseAppleWebCallback(callback, expectedState: state, nonce: nonce);
   }
 
   static SocialCredential? parseAppleWebCallback(
     String callback, {
     required String expectedState,
     required String nonce,
+    Uri? loopback,
   }) {
     final uri = Uri.parse(callback);
-    if (uri.scheme != appleCallbackScheme ||
-        uri.host != 'oauth' ||
-        uri.path != '/apple') {
+    if (loopback != null
+        ? uri.scheme != loopback.scheme ||
+              uri.host != loopback.host ||
+              uri.port != loopback.port ||
+              uri.path != loopback.path
+        : uri.scheme != appleCallbackScheme ||
+              uri.host != 'oauth' ||
+              uri.path != '/apple') {
       throw const SocialSignInException('oauth_failed');
     }
     final params = uri.fragment.isNotEmpty
@@ -245,33 +277,22 @@ abstract final class SocialSignIn {
     );
   }
 
-  static Future<int> _freeLoopbackPort() async {
+  static Future<Uri> _loopbackRedirect() async {
     final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = socket.port;
     await socket.close();
-    return port;
+    return Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/');
   }
 
   static Future<SocialCredential?> _google() async {
-    final desktop = _googleDesktop;
+    final desktop = _desktop;
     final clientId = desktop ? _googleDesktopClient.id : googleClientId;
     if (clientId.isEmpty || (desktop && _googleDesktopClient.secret.isEmpty)) {
       throw const SocialSignInException('oauth_not_configured');
     }
-    final Uri redirect;
-    if (desktop) {
-      redirect = Uri(
-        scheme: 'http',
-        host: '127.0.0.1',
-        port: await _freeLoopbackPort(),
-        path: '/',
-      );
-    } else {
-      redirect = CloudOAuthApp(
-        SourceKind.googledrive,
-        clientId: clientId,
-      ).redirect;
-    }
+    final redirect = desktop
+        ? await _loopbackRedirect()
+        : CloudOAuthApp(SourceKind.googledrive, clientId: clientId).redirect;
     final state = _random(), verifier = _random(), nonce = _random();
     final login = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
       'client_id': clientId,
@@ -286,23 +307,11 @@ abstract final class SocialSignIn {
         sha256.convert(ascii.encode(verifier)).bytes,
       ).replaceAll('=', ''),
     });
-    final String callback;
-    try {
-      final answerTo = desktop ? redirect.origin : redirect.scheme;
-      callback =
-          await (debugBrowser?.call(login, answerTo) ??
-              FlutterWebAuth2.authenticate(
-                url: login.toString(),
-                callbackUrlScheme: answerTo,
-                options: const FlutterWebAuth2Options(
-                  preferEphemeral: true,
-                  useWebview: false,
-                ),
-              ));
-    } on PlatformException catch (e) {
-      if (e.code == 'CANCELED' || e.code == 'cancelled') return null;
-      throw const SocialSignInException('oauth_failed');
-    }
+    final callback = await _browse(
+      login,
+      desktop ? redirect.origin : redirect.scheme,
+    );
+    if (callback == null) return null;
     final uri = Uri.parse(callback);
     if (uri.scheme != redirect.scheme ||
         uri.path != redirect.path ||

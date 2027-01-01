@@ -15,13 +15,15 @@ class _PostClient extends Client {
 }
 
 void _desktopGoogleTests() {
-  setUp(
-    () => SocialSignIn.debugGoogleDesktopClient = (
+  setUp(() {
+    SocialSignIn.debugDesktop = true;
+    SocialSignIn.debugGoogleDesktopClient = (
       id: 'desktop-client',
       secret: 'desktop-secret',
-    ),
-  );
+    );
+  });
   tearDown(() {
+    SocialSignIn.debugDesktop = false;
     SocialSignIn.debugGoogleDesktopClient = null;
     SocialSignIn.debugBrowser = null;
   });
@@ -117,8 +119,86 @@ void _desktopGoogleTests() {
   });
 }
 
+void _desktopAppleTests() {
+  setUp(() => SocialSignIn.debugDesktop = true);
+  tearDown(() {
+    SocialSignIn.debugDesktop = false;
+    SocialSignIn.debugBrowser = null;
+  });
+
+  Future<SocialCredential?> signIn(
+    String Function(Uri login, String callback) browser,
+  ) {
+    SocialSignIn.debugBrowser = (login, callback) async =>
+        browser(login, callback);
+    return SocialSignIn.signIn(SocialProvider.apple);
+  }
+
+  test('desktop Apple sign-in returns through the relay to loopback', () async {
+    expect(SocialSignIn.available(SocialProvider.apple), isTrue);
+    late Map<String, String> query;
+    late Uri back;
+    final credential = await signIn((login, callback) {
+      query = login.queryParameters;
+      back = Uri.parse(callback);
+      return '$callback/?state=${query['state']}'
+          '&id_token=tok.abc.def&display_name=Ada+L';
+    });
+    expect((back.scheme, back.host), ('http', '127.0.0.1'));
+    expect(query['client_id'], 'com.openplayx.web');
+    expect(
+      query['redirect_uri'],
+      'https://openplayx.com/account/oauth/app-callback',
+    );
+    // What the relay in web/src/account-session.mjs accepts.
+    expect(
+      query['state'],
+      matches('^loopback-${back.port}-[A-Za-z0-9_-]{32,}\$'),
+    );
+    expect(query['state']!.length, lessThanOrEqualTo(128));
+    expect(credential!.provider, SocialProvider.apple);
+    expect(credential.idToken, 'tok.abc.def');
+    expect(credential.displayName, 'Ada L');
+    expect(
+      query['nonce'],
+      sha256.convert(utf8.encode(credential.nonce!)).toString(),
+      reason: 'the token in the address must not reveal the nonce',
+    );
+  });
+
+  test('cancelling desktop Apple sign-in is not an error', () async {
+    expect(
+      await signIn((_, _) => throw PlatformException(code: 'CANCELED')),
+      isNull,
+    );
+    expect(
+      await signIn(
+        (login, callback) =>
+            '$callback/?error=user_cancelled_authorize'
+            '&state=${login.queryParameters['state']}',
+      ),
+      isNull,
+    );
+  });
+
+  test('desktop Apple sign-in rejects answers to another request', () async {
+    for (final answer in <String Function(Uri, String)>[
+      (_, callback) => '$callback/?state=other&id_token=tok',
+      (login, _) =>
+          'http://127.0.0.1:1/?id_token=tok'
+          '&state=${login.queryParameters['state']}',
+      (login, _) =>
+          'com.openplayx.client://oauth/apple#id_token=tok'
+          '&state=${login.queryParameters['state']}',
+    ]) {
+      await expectLater(signIn(answer), throwsA(isA<SocialSignInException>()));
+    }
+  });
+}
+
 void main() {
   group('desktop Google', _desktopGoogleTests);
+  group('desktop Apple', _desktopAppleTests);
 
   test('parseAppleWebCallback extracts id_token and optional display_name', () {
     final cred = SocialSignIn.parseAppleWebCallback(
