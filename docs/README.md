@@ -25,8 +25,8 @@ See [App code organization](code_structure.md) for source directories and depend
 - Remote access: app settings are stored through the configuration service;
   old notes mentioning app `remote_access.json` describe an earlier design.
 
-The [English README](../README.md), [简体中文 README](../README.zh-CN.md) and
-[繁體中文 README](../README.zh-TW.md) cover installation, build dependencies, current limits and privacy.
+The [English README](../README.md), [简体中文 README](readme/README.zh-CN.md),
+[繁體中文 README](readme/README.zh-TW.md) and [русский README](readme/README.ru.md) cover installation, build dependencies, current limits and privacy.
 
 ## Implementation notes
 

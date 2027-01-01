@@ -1,14 +1,14 @@
 # OpenPlayX
 
-[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文
+[English](../../README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [Русский](README.ru.md)
 
 [![CI](https://github.com/openplayx/openplayx/actions/workflows/ci.yml/badge.svg)](https://github.com/openplayx/openplayx/actions/workflows/ci.yml)
 [![CodeFactor](https://www.codefactor.io/repository/github/openplayx/openplayx/badge)](https://www.codefactor.io/repository/github/openplayx/openplayx)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=openplayx_openplayx&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=openplayx_openplayx)
 [![Coverage](https://img.shields.io/sonar/coverage/openplayx_openplayx?server=https%3A%2F%2Fsonarcloud.io)](https://sonarcloud.io/summary/new_code?id=openplayx_openplayx)
 [![Release](https://badgen.net/github/release/openplayx/openplayx/stable)](https://github.com/openplayx/openplayx/releases)
-[![Dart SDK](https://badgen.net/badge/Dart/%5E3.13.7/0175C2)](pubspec.yaml)
-[![License](https://badgen.net/badge/license/MIT/green)](LICENSE)
+[![Dart SDK](https://badgen.net/badge/Dart/%5E3.13.7/0175C2)](../../pubspec.yaml)
+[![License](https://badgen.net/badge/license/MIT/green)](../../LICENSE)
 [![Docs](https://badgen.net/badge/docs/openplayx.com/blue)](https://openplayx.com/docs/zh-Hant/)
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
@@ -27,9 +27,9 @@
 專案仍在開發。本概覽依據目前原始碼，已發布安裝檔可能尚未包含個別功能，請以所下載版本的資源和說明為準。原生播放、雲端硬碟授權和電視行為仍需在目標裝置上驗證。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-Hant-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-Hant-light.png" />
-  <img alt="OpenPlayX：讓人到內容的路更短——多種來源、Relay 與 Connector、空間同步、AI 和成員裝置" src="docs/assets/architecture/openplayx-ecosystem-zh-Hant-light.png" width="1600" />
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/openplayx-ecosystem-zh-Hant-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="../assets/architecture/openplayx-ecosystem-zh-Hant-light.png" />
+  <img alt="OpenPlayX：讓人到內容的路更短——多種來源、Relay 與 Connector、空間同步、AI 和成員裝置" src="../assets/architecture/openplayx-ecosystem-zh-Hant-light.png" width="1600" />
 </picture>
 
 ## 功能
@@ -81,7 +81,7 @@
 
 ## 播放與字幕
 
-SMB 播放可在裝置上快取已下載的資料與 MP4 索引，並提前讀取目前位置之後的內容；上限預設隨裝置可用空間自動調整（最多 2 GiB），始終為系統保留 1 GiB；在 **設定 → 影片快取** 中固定容量或清除，系統也可能回收快取。遠端詳情頁預準備會依現有存取政策消耗網路流量，見[快取行為與限制](docs/implement/video_cache.md)。啟動診斷區分首次輸出與播放狀態，見[測量邊界](docs/implement/playback_startup_telemetry.md)。
+SMB 播放可在裝置上快取已下載的資料與 MP4 索引，並提前讀取目前位置之後的內容；上限預設隨裝置可用空間自動調整（最多 2 GiB），始終為系統保留 1 GiB；在 **設定 → 影片快取** 中固定容量或清除，系統也可能回收快取。遠端詳情頁預準備會依現有存取政策消耗網路流量，見[快取行為與限制](../implement/video_cache.md)。啟動診斷區分首次輸出與播放狀態，見[測量邊界](../implement/playback_startup_telemetry.md)。
 
 詳情頁在手機、桌面和電視上共用播放、續播進度與版本選擇邏輯，並分別針對觸控、滑鼠和遙控器調整版面配置。手機與桌面播放器採用玻璃質感控制項；電視播放器將控制項集中在底部，支援焦點導覽和確認後跳轉的進度預覽。
 
@@ -89,7 +89,7 @@ SMB 播放可在裝置上快取已下載的資料與 MP4 索引，並提前讀�
 
 引擎路由優先使用已打包的 libmpv；指定格式覆寫、平台未提供 libmpv 或開啟失敗時改用 libVLC。桌面無需額外安裝 VLC 或 mpv。子母畫面行為取決於平台與引擎，見[播放引擎與子母畫面](https://openplayx.com/docs/zh-Hant/playback/engines-and-pip/)。
 
-語音辨識可選擇平台 Groq 代理、本機 whisper.cpp 模型或自訂轉錄 API。線上辨識向所選服務傳送音訊分塊，本機辨識不上傳音訊。完整字幕產生使用可接續的分塊檢查點，支援 SRT/VTT 匯出。可用性取決於建置版本和平台，見[字幕產生](https://openplayx.com/docs/zh-Hant/playback/subtitles/)與[實作說明](docs/implement/full_subtitle_generation.md)。
+語音辨識可選擇平台 Groq 代理、本機 whisper.cpp 模型或自訂轉錄 API。線上辨識向所選服務傳送音訊分塊，本機辨識不上傳音訊。完整字幕產生使用可接續的分塊檢查點，支援 SRT/VTT 匯出。可用性取決於建置版本和平台，見[字幕產生](https://openplayx.com/docs/zh-Hant/playback/subtitles/)與[實作說明](../implement/full_subtitle_generation.md)。
 
 時間軸校準：桌面開啟**音軌與字幕 → 字幕智慧對齊**，行動裝置開啟**字幕 → 字幕智慧對齊**。手動延遲為 0.25 秒步進；參考對齊比較對白語言相同的本機 UTF-8 SRT，推算固定偏移或線性漂移，結果需要手動預覽或套用。產生的副本不修改原件，支援本次播放內撤銷。每份輸入最多 4 MB、12,000 條；內嵌/圖片字幕、跨語言或模糊比對、分段剪輯校正尚不支援。評分閾值未經真實基準校準，不表示正確機率。分析在本機執行，可取消；切換媒體使舊任務失效，關閉面板不會停止分析。模擬版面配置測試不代替原生播放器驗收。
 
@@ -97,7 +97,7 @@ SMB 播放可在裝置上快取已下載的資料與 MP4 索引，並提前讀�
 
 在**設定 → 共享空間**閱讀授權並啟用，可不用電子郵件和密碼就建立空間、用 QR 碼或十位配對碼加入，或使用已儲存的金鑰復原；電子郵件登入仍可選。所有裝置在空間內同步，電子郵件只是空間的可選關聯。關聯後空間 ID、裝置及資料保持不變；舊電子郵件同步快取依伺服器端空間 ID 遷移，並保留復原副本。配對五分鐘有效，需已有裝置核准。首次建立後的金鑰對話框也支援更換金鑰，此時只註冊目前裝置，不啟動資料同步。復原金鑰請私下儲存：所有已配對裝置與金鑰都遺失時，匿名空間無法找回。
 
-將每台裝置的連線關聯到已核對的共享來源和根目錄。同步共享所選目錄中繼資料、偏好、字幕規則及觀看記錄，不上傳憑證、系統授權或媒體位元組。原有本機觀看記錄需要明確匯入；離線佇列持久儲存，衝突需人工處理，還原歷史記錄會啟動新的工作階段。切換身分不會合併歷史。詳見[使用指南](https://openplayx.com/docs/zh-Hant/library/account-sync/)與 [API 及部署要求](docs/implement/account_sync.md)。目前空間身分與裝置 API 位於 `/v1/spaces`，同步資料位於 `/v1/data`，已移除的舊 URL 沒有相容別名，App 與 API 需同步發布。
+將每台裝置的連線關聯到已核對的共享來源和根目錄。同步共享所選目錄中繼資料、偏好、字幕規則及觀看記錄，不上傳憑證、系統授權或媒體位元組。原有本機觀看記錄需要明確匯入；離線佇列持久儲存，衝突需人工處理，還原歷史記錄會啟動新的工作階段。切換身分不會合併歷史。詳見[使用指南](https://openplayx.com/docs/zh-Hant/library/account-sync/)與 [API 及部署要求](../implement/account_sync.md)。目前空間身分與裝置 API 位於 `/v1/spaces`，同步資料位於 `/v1/data`，已移除的舊 URL 沒有相容別名，App 與 API 需同步發布。
 
 加入 Space 後自動獲得空間內託管 Relay 媒體服務的存取權，無需再次以電子郵件登入；每台裝置使用獨立網路憑證，撤銷時同時收回同步與 Relay 權限。空間管理員負責核准加入及綁定 Connector。電子郵件登入、註冊和退出統一在共享空間中管理；遠端存取頁只顯示空間服務、連線狀態與網路設定，並提供空間管理入口。遠端存取統一使用 Space 下發的設定，不再提供 Cloud/Local 模式選擇或手動連線匯入。請先更新 Relay 與 Connector，再部署相配的 API 和 App；空間節點策略要求 schemaVersion 2。見 [Connector 設定](https://openplayx.com/docs/zh-Hant/remote-access/connector/)。
 
@@ -128,8 +128,8 @@ MCP 下載完成後，助手可呼叫 `external_file_save_to_source(service_id, 
 
 - `configuration.sqlite3` 儲存設定、來源憑證、金鑰/權杖與同步佇列。空間復原金鑰及暫時配對證明/私鑰使用本機 SQLite，配對材料在完成、取消或過期後清理。目前業務的鑰匙圈存取僅限裝置 ID。沒有整個資料庫的應用層加密，請保護裝置和備份。
 - `library.sqlite3` 儲存媒體、進度、對話、任務和產物。帳號進度與未認領本機進度分開；版本 5 的同步表以增量方式新增，不支援的舊媒體庫會保留並拒絕開啟，不再自動清空。
-- 模型請求可能包含對話及已授權工具上下文。線上中繼資料、字幕辨識和遠端服務各自傳送資料到對應端點。原生 App 預設啟用 Sentry 錯誤回報，見 [SENTRY.md](SENTRY.md)。
-- 保護 App 資料目錄及備份，不要公開資料庫、復原金鑰、綁定檔案或含憑證的日誌。見[資料、隱私與備份](https://openplayx.com/docs/zh-Hant/help/data-and-privacy/)及[安全性回報](SECURITY.md)。
+- 模型請求可能包含對話及已授權工具上下文。線上中繼資料、字幕辨識和遠端服務各自傳送資料到對應端點。原生 App 預設啟用 Sentry 錯誤回報，見 [SENTRY.md](../../SENTRY.md)。
+- 保護 App 資料目錄及備份，不要公開資料庫、復原金鑰、綁定檔案或含憑證的日誌。見[資料、隱私與備份](https://openplayx.com/docs/zh-Hant/help/data-and-privacy/)及[安全性回報](../../SECURITY.md)。
 
 ## 從原始碼建置
 
@@ -153,7 +153,7 @@ flutter run -d macos
 
 `package-recognition` 是私有儲存庫，Dart 套件名稱為 `openplayx_recognition`；目前從原始碼建置需要該儲存庫的讀取權限，並依上述名稱放在同層目錄。公開 GitHub Actions 尚待接入私有相依套件存取方案。
 
-FFmpeg 本機目錄需保留為 `ffmpeg-package`，與 pubspec path 一致。SMB 透過 HTTPS 從 [package-smb](https://github.com/openplayx/package-smb) 的固定提交取得。相依套件來源與版本見 [pubspec.yaml](pubspec.yaml)、[pubspec.lock](pubspec.lock)。還需準備原生函式庫，`flutter pub get` 不會完成這些編譯。見[原生播放設定](docs/implement/libvlc_basic_player.md)、[遠端存取](docs/implement/remote_access_singbox_frp.md)及[雲端硬碟發布者設定](docs/cloud_drive_sources.md)。涉及私有建置相依套件時仍需另外取得存取權限。
+FFmpeg 本機目錄需保留為 `ffmpeg-package`，與 pubspec path 一致。SMB 透過 HTTPS 從 [package-smb](https://github.com/openplayx/package-smb) 的固定提交取得。相依套件來源與版本見 [pubspec.yaml](../../pubspec.yaml)、[pubspec.lock](../../pubspec.lock)。還需準備原生函式庫，`flutter pub get` 不會完成這些編譯。見[原生播放設定](../implement/libvlc_basic_player.md)、[遠端存取](../implement/remote_access_singbox_frp.md)及[雲端硬碟發布者設定](../cloud_drive_sources.md)。涉及私有建置相依套件時仍需另外取得存取權限。
 
 ## 開發與文件
 
@@ -162,16 +162,16 @@ flutter analyze
 flutter test
 ```
 
-見[單元/Widget 測試](test/README.md)、[原生整合測試](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[效能測試](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[測試服務準備](tool/source_services/README.md)。真實連網整合和效能套件需明確啟用，模擬測試不代表所有裝置和格式均通過驗收。
+見[單元/Widget 測試](../../test/README.md)、[原生整合測試](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[效能測試](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[測試服務準備](../../tool/source_services/README.md)。真實連網整合和效能套件需明確啟用，模擬測試不代表所有裝置和格式均通過驗收。
 
-`lib/presentation/` 集中頁面與公共 UI，`capabilities/` 提供業務能力，`platform/` 封裝系統整合，`app/` 負責應用組裝。詳見[程式碼目錄說明](docs/code_structure.md)，其中列出遷移對應及後續待拆分的組裝邊界；`test/architecture_test.dart` 檢查相依關係。播放引擎及路由位於 [package-media](https://github.com/openplayx/package-media)（`media_kit` 和 `media_kit_video` 分支分別位於 [package-media-kit](https://github.com/openplayx/package-media-kit) 和 [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)），libVLC 橋接位於 [package-libvlc](https://github.com/openplayx/package-libvlc)。
+`lib/presentation/` 集中頁面與公共 UI，`capabilities/` 提供業務能力，`platform/` 封裝系統整合，`app/` 負責應用組裝。詳見[程式碼目錄說明](../code_structure.md)，其中列出遷移對應及後續待拆分的組裝邊界；`test/architecture_test.dart` 檢查相依關係。播放引擎及路由位於 [package-media](https://github.com/openplayx/package-media)（`media_kit` 和 `media_kit_video` 分支分別位於 [package-media-kit](https://github.com/openplayx/package-media-kit) 和 [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)），libVLC 橋接位於 [package-libvlc](https://github.com/openplayx/package-libvlc)。
 
-使用設定見[公開使用指南](https://openplayx.com/docs/zh-Hant/)，實作說明見[儲存庫文件索引](docs/README.md)。過往的驗證記錄可能描述早期設計。公開指南維護在 [openplayx/docs](https://github.com/openplayx/docs)，官網獨立維護在 [openplayx/web](https://github.com/openplayx/web)。
+使用設定見[公開使用指南](https://openplayx.com/docs/zh-Hant/)，實作說明見[儲存庫文件索引](../README.md)。過往的驗證記錄可能描述早期設計。公開指南維護在 [openplayx/docs](https://github.com/openplayx/docs)，官網獨立維護在 [openplayx/web](https://github.com/openplayx/web)。
 
-使用提問和功能建議請到[社群討論](https://github.com/openplayx/openplayx/discussions)，可重現的 Bug 請提交 [Issue](https://github.com/openplayx/openplayx/issues)。歡迎 PR，見 [CONTRIBUTING.md](CONTRIBUTING.md)。安全性漏洞依 [SECURITY.md](SECURITY.md) 私下報告。
+使用提問和功能建議請到[社群討論](https://github.com/openplayx/openplayx/discussions)，可重現的 Bug 請提交 [Issue](https://github.com/openplayx/openplayx/issues)。歡迎 PR，見 [CONTRIBUTING.md](../../CONTRIBUTING.md)。安全性漏洞依 [SECURITY.md](../../SECURITY.md) 私下報告。
 
 ## 授權條款與致謝
 
-原創 App 程式碼及文件採用 **MIT**，見 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)。App 連結了 sing-box 並保留其 GPL 與命名聲明；原創程式碼的 MIT 不替代組合建置的 GPL 義務。第三方程式碼仍適用各自條款，見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 與[遠端存取授權條款](native/remote_access/LICENSE)。私有相依套件不會因本授權自動公開。
+原創 App 程式碼及文件採用 **MIT**，見 [LICENSE](../../LICENSE)、[NOTICE.md](../../NOTICE.md)。App 連結了 sing-box 並保留其 GPL 與命名聲明；原創程式碼的 MIT 不替代組合建置的 GPL 義務。第三方程式碼仍適用各自條款，見 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 與[遠端存取授權條款](../../native/remote_access/LICENSE)。私有相依套件不會因本授權自動公開。
 
 感謝 Flutter、mpv、VideoLAN/libVLC、FFmpeg、whisper.cpp、shadcn_ui、Lucide 等專案；它們的授權條款與分發義務繼續適用。

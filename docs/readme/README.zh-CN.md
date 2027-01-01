@@ -1,14 +1,14 @@
 # OpenPlayX
 
-[English](README.md) | 简体中文 | [繁體中文](README.zh-TW.md)
+[English](../../README.md) | 简体中文 | [繁體中文](README.zh-TW.md) | [Русский](README.ru.md)
 
 [![CI](https://github.com/openplayx/openplayx/actions/workflows/ci.yml/badge.svg)](https://github.com/openplayx/openplayx/actions/workflows/ci.yml)
 [![CodeFactor](https://www.codefactor.io/repository/github/openplayx/openplayx/badge)](https://www.codefactor.io/repository/github/openplayx/openplayx)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=openplayx_openplayx&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=openplayx_openplayx)
 [![Coverage](https://img.shields.io/sonar/coverage/openplayx_openplayx?server=https%3A%2F%2Fsonarcloud.io)](https://sonarcloud.io/summary/new_code?id=openplayx_openplayx)
 [![Release](https://badgen.net/github/release/openplayx/openplayx/stable)](https://github.com/openplayx/openplayx/releases)
-[![Dart SDK](https://badgen.net/badge/Dart/%5E3.13.7/0175C2)](pubspec.yaml)
-[![License](https://badgen.net/badge/license/MIT/green)](LICENSE)
+[![Dart SDK](https://badgen.net/badge/Dart/%5E3.13.7/0175C2)](../../pubspec.yaml)
+[![License](https://badgen.net/badge/license/MIT/green)](../../LICENSE)
 [![Docs](https://badgen.net/badge/docs/openplayx.com/blue)](https://openplayx.com/docs/zh/)
 [![Repo Size](https://img.shields.io/github/repo-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
 [![Code Size](https://img.shields.io/github/languages/code-size/openplayx/openplayx)](https://github.com/openplayx/openplayx)
@@ -27,9 +27,9 @@
 项目仍在开发。本概览依据当前源码，已发布安装包可能尚未包含个别功能，请以所下载版本的资源和说明为准。原生播放、网盘授权和电视行为仍需在目标设备上验证。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture/openplayx-ecosystem-zh-light.png" />
-  <img alt="OpenPlayX：让人到内容的路更短——多种来源、Relay 与 Connector、空间同步、AI 和成员设备" src="docs/assets/architecture/openplayx-ecosystem-zh-light.png" width="1600" />
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/architecture/openplayx-ecosystem-zh-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="../assets/architecture/openplayx-ecosystem-zh-light.png" />
+  <img alt="OpenPlayX：让人到内容的路更短——多种来源、Relay 与 Connector、空间同步、AI 和成员设备" src="../assets/architecture/openplayx-ecosystem-zh-light.png" width="1600" />
 </picture>
 
 ## 功能
@@ -81,7 +81,7 @@
 
 ## 播放与字幕
 
-SMB 播放可在设备上缓存已下载的数据与 MP4 索引，并提前读取当前位置之后的内容；上限默认随设备可用空间自动调整（最多 2 GiB），始终为系统保留 1 GiB；在 **设置 → 视频缓存** 中固定容量或清空，系统也可能回收缓存。远程详情页预准备会按现有访问策略消耗网络流量，见[缓存行为与限制](docs/implement/video_cache.md)。启动诊断区分首次输出与播放状态，见[测量边界](docs/implement/playback_startup_telemetry.md)。
+SMB 播放可在设备上缓存已下载的数据与 MP4 索引，并提前读取当前位置之后的内容；上限默认随设备可用空间自动调整（最多 2 GiB），始终为系统保留 1 GiB；在 **设置 → 视频缓存** 中固定容量或清空，系统也可能回收缓存。远程详情页预准备会按现有访问策略消耗网络流量，见[缓存行为与限制](../implement/video_cache.md)。启动诊断区分首次输出与播放状态，见[测量边界](../implement/playback_startup_telemetry.md)。
 
 详情页在手机、桌面和电视端共用播放、续播进度与版本选择逻辑，并分别适配触摸、鼠标和遥控器布局。手机与桌面播放器采用玻璃质感控件；电视播放器将控件集中在底部，支持焦点导航和确认后跳转的进度预览。
 
@@ -89,7 +89,7 @@ SMB 播放可在设备上缓存已下载的数据与 MP4 索引，并提前读�
 
 引擎路由优先使用已打包的 libmpv；指定格式覆盖、平台未提供 libmpv 或打开失败时回退到 libVLC。桌面无需额外安装 VLC 或 mpv。画中画行为取决于平台与引擎，见[播放引擎与画中画](https://openplayx.com/docs/zh/playback/engines-and-pip/)。
 
-语音识别可选择平台 Groq 代理、本机 whisper.cpp 模型或自定义转录 API。在线识别向所选服务发送音频分块，本机识别不上传音频。完整字幕生成使用可恢复的分块检查点，支持 SRT/VTT 导出。可用性取决于构建和平台，见[字幕生成](https://openplayx.com/docs/zh/playback/subtitles/)与[实现说明](docs/implement/full_subtitle_generation.md)。
+语音识别可选择平台 Groq 代理、本机 whisper.cpp 模型或自定义转录 API。在线识别向所选服务发送音频分块，本机识别不上传音频。完整字幕生成使用可恢复的分块检查点，支持 SRT/VTT 导出。可用性取决于构建和平台，见[字幕生成](https://openplayx.com/docs/zh/playback/subtitles/)与[实现说明](../implement/full_subtitle_generation.md)。
 
 时间轴校准：桌面打开**音轨与字幕 → 字幕智能对齐**，移动端打开**字幕 → 字幕智能对齐**。手动延迟为 0.25 秒步进；参考对齐比较对白语言相同的本地 UTF-8 SRT，拟合固定偏移或线性漂移，结果需要手动预览或应用。生成副本不修改原件，支持本次播放内撤销。每份输入最多 4 MB、12,000 条；内嵌/图片字幕、跨语言或模糊匹配、分段剪辑校正尚不支持。评分阈值未经真实基准校准，不表示正确概率。分析在本机执行，可取消；切换媒体使旧任务失效，关闭面板不会停止分析。模拟布局测试不代替原生播放器验收。
 
@@ -97,7 +97,7 @@ SMB 播放可在设备上缓存已下载的数据与 MP4 索引，并提前读�
 
 在**设置 → 同步空间**阅读授权并启用，可免邮箱和密码创建空间、用二维码或十位配对码加入，或使用已保存密钥恢复；邮箱登录仍可选。所有设备在空间内同步，邮箱只是空间的可选关联。关联后空间 ID、设备及数据保持不变；旧邮箱同步缓存按服务端空间 ID 迁移，并保留恢复副本。配对五分钟有效，需已有设备批准。首次创建后的密钥弹窗也支持更换密钥，此时只注册当前设备，不启动数据同步。恢复密钥请私下保存：全部已配对设备与密钥都丢失时，匿名空间无法找回。
 
-将每台设备的连接关联到已核对的共享来源和根目录。同步共享所选目录元数据、偏好、字幕规则及观看历史，不上传凭据、系统授权或媒体字节。原有本机观看记录需要明确导入；离线队列持久保存，冲突需人工处理，历史恢复会启动新会话。切换身份不会合并历史。详见[用户指南](https://openplayx.com/docs/zh/library/account-sync/)与 [API 及部署要求](docs/implement/account_sync.md)。当前空间身份与设备 API 位于 `/v1/spaces`，同步数据位于 `/v1/data`，已移除的旧 URL 没有兼容别名，App 与 API 需配套发布。
+将每台设备的连接关联到已核对的共享来源和根目录。同步共享所选目录元数据、偏好、字幕规则及观看历史，不上传凭据、系统授权或媒体字节。原有本机观看记录需要明确导入；离线队列持久保存，冲突需人工处理，历史恢复会启动新会话。切换身份不会合并历史。详见[用户指南](https://openplayx.com/docs/zh/library/account-sync/)与 [API 及部署要求](../implement/account_sync.md)。当前空间身份与设备 API 位于 `/v1/spaces`，同步数据位于 `/v1/data`，已移除的旧 URL 没有兼容别名，App 与 API 需配套发布。
 
 加入 Space 后自动获得空间内托管 Relay 媒体服务的访问权，无需再次登录邮箱；每台设备使用独立网络凭据，撤销时同时收回同步与 Relay 权限。空间管理员负责批准加入及绑定 Connector。邮箱登录、注册和退出统一在同步空间管理；远程访问页只显示空间服务、连接状态与网络设置，并提供空间管理入口。远程访问统一使用 Space 下发的配置，不再提供 Cloud/Local 模式选择或手动连接导入。请先更新 Relay 与 Connector，再部署配套 API 和 App；空间节点策略要求 schemaVersion 2。见 [Connector 设置](https://openplayx.com/docs/zh/remote-access/connector/)。
 
@@ -128,8 +128,8 @@ MCP 下载完成后，助手可调用 `external_file_save_to_source(service_id, 
 
 - `configuration.sqlite3` 保存设置、来源凭据、密钥/令牌与同步队列。空间恢复密钥及临时配对证明/私钥使用本地 SQLite，配对材料在完成、取消或过期后清理。当前业务钥匙串访问仅限设备 ID。没有整个数据库的应用层加密，请保护设备和备份。
 - `library.sqlite3` 保存媒体、进度、对话、任务和产物。账号进度与未认领本机进度分开；版本 5 的同步表增量添加，不支持的旧媒体库会保留并拒绝打开，不再自动清空。
-- 模型请求可能包含对话及已授权工具上下文。在线元数据、字幕识别和远程服务各自发送数据到对应端点。原生 App 默认启用 Sentry 错误上报，见 [SENTRY.md](SENTRY.md)。
-- 保护 App 数据目录及备份，不要公开数据库、恢复密钥、绑定文件或含凭据的日志。见[数据、隐私与备份](https://openplayx.com/docs/zh/help/data-and-privacy/)及[安全报告](SECURITY.md)。
+- 模型请求可能包含对话及已授权工具上下文。在线元数据、字幕识别和远程服务各自发送数据到对应端点。原生 App 默认启用 Sentry 错误上报，见 [SENTRY.md](../../SENTRY.md)。
+- 保护 App 数据目录及备份，不要公开数据库、恢复密钥、绑定文件或含凭据的日志。见[数据、隐私与备份](https://openplayx.com/docs/zh/help/data-and-privacy/)及[安全报告](../../SECURITY.md)。
 
 ## 源码构建
 
@@ -153,7 +153,7 @@ flutter run -d macos
 
 `package-recognition` 是私有仓库，Dart 包名为 `openplayx_recognition`；当前源码构建需要该仓库的读取权限，并按上述名称放在同级目录。公开 GitHub Actions 尚待接入私有依赖访问方案。
 
-FFmpeg 本地目录需保留为 `ffmpeg-package`，与 pubspec path 一致。SMB 通过 HTTPS 从 [package-smb](https://github.com/openplayx/package-smb) 的不可变提交获取。依赖来源与版本见 [pubspec.yaml](pubspec.yaml)、[pubspec.lock](pubspec.lock)。还需准备原生库，`flutter pub get` 不会完成这些编译。见[原生播放配置](docs/implement/libvlc_basic_player.md)、[远程访问](docs/implement/remote_access_singbox_frp.md)、[网盘发布者配置](docs/cloud_drive_sources.md)及[百度网盘授权](docs/baidu_netdisk_source.md)。涉及私有构建依赖时仍需单独访问权限。
+FFmpeg 本地目录需保留为 `ffmpeg-package`，与 pubspec path 一致。SMB 通过 HTTPS 从 [package-smb](https://github.com/openplayx/package-smb) 的不可变提交获取。依赖来源与版本见 [pubspec.yaml](../../pubspec.yaml)、[pubspec.lock](../../pubspec.lock)。还需准备原生库，`flutter pub get` 不会完成这些编译。见[原生播放配置](../implement/libvlc_basic_player.md)、[远程访问](../implement/remote_access_singbox_frp.md)、[网盘发布者配置](../cloud_drive_sources.md)及[百度网盘授权](../baidu_netdisk_source.md)。涉及私有构建依赖时仍需单独访问权限。
 
 ## 开发与文档
 
@@ -162,16 +162,16 @@ flutter analyze
 flutter test
 ```
 
-见[单元/Widget 测试](test/README.md)、[原生集成测试](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[性能测试](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[测试服务准备](tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
+见[单元/Widget 测试](../../test/README.md)、[原生集成测试](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)、[性能测试](https://github.com/openplayx/test-performance/blob/main/app/README.md)及[测试服务准备](../../tool/source_services/README.md)。真实联网集成和性能套件需显式启用，模拟测试不代表所有设备和格式均通过验收。
 
-`lib/presentation/` 集中页面与公共 UI，`capabilities/` 提供业务能力，`platform/` 封装系统适配，`app/` 负责应用组装。详见[代码目录说明](docs/code_structure.md)，其中列出迁移对应及后续待拆分的组装边界；`test/architecture_test.dart` 检查依赖关系。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)（`media_kit` 和 `media_kit_video` 分支分别位于 [package-media-kit](https://github.com/openplayx/package-media-kit) 和 [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)），libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
+`lib/presentation/` 集中页面与公共 UI，`capabilities/` 提供业务能力，`platform/` 封装系统适配，`app/` 负责应用组装。详见[代码目录说明](../code_structure.md)，其中列出迁移对应及后续待拆分的组装边界；`test/architecture_test.dart` 检查依赖关系。播放引擎及路由位于 [package-media](https://github.com/openplayx/package-media)（`media_kit` 和 `media_kit_video` 分支分别位于 [package-media-kit](https://github.com/openplayx/package-media-kit) 和 [package-media-kit-video](https://github.com/openplayx/package-media-kit-video)），libVLC 桥接位于 [package-libvlc](https://github.com/openplayx/package-libvlc)。
 
-使用设置见[公开用户指南](https://openplayx.com/docs/zh/)，实现说明见[仓库文档索引](docs/README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
+使用设置见[公开用户指南](https://openplayx.com/docs/zh/)，实现说明见[仓库文档索引](../README.md)。历史验证记录可能描述早期设计。双语公开指南维护在 [openplayx/docs](https://github.com/openplayx/docs)，官网独立维护在 [openplayx/web](https://github.com/openplayx/web)。
 
-使用提问和功能建议请到[社区讨论](https://github.com/openplayx/openplayx/discussions)，可复现的 Bug 请提交 [Issue](https://github.com/openplayx/openplayx/issues)。欢迎 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
+使用提问和功能建议请到[社区讨论](https://github.com/openplayx/openplayx/discussions)，可复现的 Bug 请提交 [Issue](https://github.com/openplayx/openplayx/issues)。欢迎 PR，见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](../../SECURITY.md) 私下报告。
 
 ## 许可证与致谢
 
-原创 App 代码及文档采用 **MIT**，见 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)。App 链接 sing-box 并保留其 GPL 与命名声明；原创代码的 MIT 不替代组合构建的 GPL 义务。第三方代码仍适用各自条款，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与[远程访问许可证](native/remote_access/LICENSE)。私有依赖不会因本许可自动公开。
+原创 App 代码及文档采用 **MIT**，见 [LICENSE](../../LICENSE)、[NOTICE.md](../../NOTICE.md)。App 链接 sing-box 并保留其 GPL 与命名声明；原创代码的 MIT 不替代组合构建的 GPL 义务。第三方代码仍适用各自条款，见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 与[远程访问许可证](../../native/remote_access/LICENSE)。私有依赖不会因本许可自动公开。
 
 感谢 Flutter、mpv、VideoLAN/libVLC、FFmpeg、whisper.cpp、shadcn_ui、Lucide 等项目；它们的许可证与分发义务继续适用。
