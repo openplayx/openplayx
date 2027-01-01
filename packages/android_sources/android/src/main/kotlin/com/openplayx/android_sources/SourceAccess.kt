@@ -1,6 +1,7 @@
-package com.openplayx.openplayx
+package com.openplayx.android_sources
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -9,6 +10,7 @@ import android.provider.DocumentsContract
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -25,10 +27,12 @@ import java.util.concurrent.Executors
  * read sidecar subtitles/artwork, and stream arbitrary byte ranges without
  * requesting broad storage permissions.
  */
-class SourceAccess(
-    private val activity: Activity,
+internal class SourceAccess(
+    private val context: Context,
     messenger: BinaryMessenger,
-) : MethodChannel.MethodCallHandler {
+) : MethodChannel.MethodCallHandler, PluginRegistry.ActivityResultListener {
+    /** Shows the folder picker; null in an engine without a page. */
+    var activity: Activity? = null
     private val channel = MethodChannel(messenger, "openplayx/source_access")
     private val worker = Executors.newCachedThreadPool()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -126,6 +130,11 @@ class SourceAccess(
     }
 
     private fun pickDirectory(result: MethodChannel.Result) {
+        val activity = activity
+        if (activity == null) {
+            result.error("picker_unavailable", "Choosing a folder needs an open page", null)
+            return
+        }
         if (pendingPick != null) {
             result.error("busy", "A folder selection is already in progress", null)
             return
@@ -146,7 +155,7 @@ class SourceAccess(
         }
     }
 
-    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != PICK_DIRECTORY) return false
         val result = pendingPick ?: return true
         pendingPick = null
@@ -158,7 +167,7 @@ class SourceAccess(
         try {
             val flags = (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .let { if (it == 0) Intent.FLAG_GRANT_READ_URI_PERMISSION else it }
-            activity.contentResolver.takePersistableUriPermission(uri, flags)
+            context.contentResolver.takePersistableUriPermission(uri, flags)
         } catch (_: SecurityException) {
             // Some providers do not support persistable grants; session read still works
             // until the app restarts, and verifyTree will catch revocation later.
@@ -170,7 +179,7 @@ class SourceAccess(
     private fun verifyTreeUri(treeUri: Uri) {
         val docId = DocumentsContract.getTreeDocumentId(treeUri)
         val rootDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-        val cursor = activity.contentResolver.query(
+        val cursor = context.contentResolver.query(
             rootDocUri,
             arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
             null,
@@ -189,7 +198,7 @@ class SourceAccess(
             DocumentsContract.getTreeDocumentId(treeUri)
         } else {
             val parsed = Uri.parse(documentUriStr)
-            if (DocumentsContract.isDocumentUri(activity, parsed)) {
+            if (DocumentsContract.isDocumentUri(context, parsed)) {
                 DocumentsContract.getDocumentId(parsed)
             } else {
                 DocumentsContract.getTreeDocumentId(parsed)
@@ -202,7 +211,7 @@ class SourceAccess(
             DocumentsContract.Document.COLUMN_MIME_TYPE,
             DocumentsContract.Document.COLUMN_SIZE,
         )
-        val cursor = activity.contentResolver.query(childrenUri, projection, null, null, null)
+        val cursor = context.contentResolver.query(childrenUri, projection, null, null, null)
             ?: throw SecurityException("Unable to query folder children")
         val entries = ArrayList<Map<String, Any?>>()
         cursor.use { c ->
@@ -243,7 +252,7 @@ class SourceAccess(
             DocumentsContract.Document.COLUMN_MIME_TYPE,
             DocumentsContract.Document.COLUMN_SIZE,
         )
-        val cursor = activity.contentResolver.query(docUri, projection, null, null, null)
+        val cursor = context.contentResolver.query(docUri, projection, null, null, null)
             ?: throw SecurityException("Unable to inspect document")
         cursor.use { c ->
             if (!c.moveToFirst()) {
@@ -261,7 +270,7 @@ class SourceAccess(
                 null
             }
             if (!isFolder && (size == null || size < 0)) {
-                size = activity.contentResolver.openFileDescriptor(docUri, "r")?.use { pfd ->
+                size = context.contentResolver.openFileDescriptor(docUri, "r")?.use { pfd ->
                     pfd.statSize.takeIf { it >= 0 }
                 }
             }
@@ -277,7 +286,7 @@ class SourceAccess(
         if (length == 0) return ByteArray(0)
         // Prefer positional FileChannel read for O(1) seeking on large videos.
         try {
-            activity.contentResolver.openFileDescriptor(docUri, "r")?.use { pfd ->
+            context.contentResolver.openFileDescriptor(docUri, "r")?.use { pfd ->
                 FileInputStream(pfd.fileDescriptor).use { fis ->
                     val channel = fis.channel
                     val buffer = ByteBuffer.allocate(length)
@@ -298,7 +307,7 @@ class SourceAccess(
         } catch (_: IOException) {
             // Fall through to stream-based skip for non-seekable document providers.
         }
-        val input = activity.contentResolver.openInputStream(docUri)
+        val input = context.contentResolver.openInputStream(docUri)
             ?: throw IOException("Unable to open document stream")
         input.use { stream ->
             var toSkip = offset

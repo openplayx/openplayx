@@ -1,0 +1,15 @@
+name: android_sources
+description: Android services media sources need in every Flutter engine, also the one WorkManager runs without an activity.
+version: 0.0.1
+publish_to: none
+environment:
+  sdk: ^3.13.7
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.openplayx.android_sources
+        pluginClass: AndroidSourcesPlugin

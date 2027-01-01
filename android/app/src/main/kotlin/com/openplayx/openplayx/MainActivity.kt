@@ -9,11 +9,6 @@ import android.graphics.Rect
 import android.os.Build
 import android.util.Rational
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.LinkProperties
-import android.net.NetworkCapabilities
-import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
@@ -27,12 +22,10 @@ import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var orientationListener: OrientationEventListener? = null
     private var pendingPick: MethodChannel.Result? = null
     private val fileWorker = Executors.newSingleThreadExecutor()
     private var pipChannel: MethodChannel? = null
-    private var sourceAccess: SourceAccess? = null
 
     private fun supportsPip(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -204,31 +197,7 @@ class MainActivity : FlutterActivity() {
                 if (call.method != "availableBytes") result.notImplemented()
                 else result.success(android.os.StatFs(cacheDir.absolutePath).availableBytes)
             }
-        val networkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/network_policy")
-        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        networkCallback?.let { connectivity.unregisterNetworkCallback(it) }
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
-            private fun changed() { runOnUiThread { networkChannel.invokeMethod("networkChanged", null) } }
-            override fun onAvailable(network: Network) = changed()
-            override fun onLost(network: Network) = changed()
-            override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = changed()
-        }.also { connectivity.registerDefaultNetworkCallback(it) }
-        networkChannel.setMethodCallHandler { call, result ->
-                if (call.method != "usingCellular") { result.notImplemented() }
-                else {
-                    val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                    val caps = manager.getNetworkCapabilities(manager.activeNetwork)
-                    if (caps == null || (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
-                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) {
-                        result.error("network_unknown", "Unable to determine the active network", null)
-                    } else { result.success(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) }
-                }
-            }
         PhotoLibrary(applicationContext.contentResolver, flutterEngine.dartExecutor.binaryMessenger)
-        sourceAccess?.dispose()
-        sourceAccess = SourceAccess(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/local_media")
             .setMethodCallHandler { call, result ->
                 if (call.method != "pickMedia") {
@@ -253,7 +222,6 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (sourceAccess?.onActivityResult(requestCode, resultCode, data) == true) return
         if (requestCode != PICK_MEDIA) return
         val result = pendingPick ?: return
         val uri = data?.data
@@ -290,12 +258,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        networkCallback?.let { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) }
-        networkCallback = null
         orientationListener?.disable()
         orientationListener = null
-        sourceAccess?.dispose()
-        sourceAccess = null
         super.onDestroy()
     }
 

@@ -40,6 +40,9 @@ dependencies:
     path: packages/sentry_flutter_tvos
   record_tvos:
     path: packages/record_tvos
+  # Channels every Android engine needs, also the one of WorkManager.
+  android_sources:
+    path: packages/android_sources
   tvos_services:
     path: packages/tvos_services
   vlc_player_tvos:
