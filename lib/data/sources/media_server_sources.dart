@@ -2080,6 +2080,7 @@ class PlexPlugin
     Map<String, dynamic> item, {
     bool root = false,
     bool forLibraryScan = false,
+    bool hasExtras = false,
   }) {
     if (!root) _rememberPlexItem(item);
     final folder =
@@ -2113,16 +2114,6 @@ class PlexPlugin
               (n, m) => n + (m['Part'] as List? ?? const []).length,
             ) >
             1;
-    final hasExtras =
-        !folder &&
-        forLibraryScan &&
-        item['type'] == 'movie' &&
-        ratingKey != null &&
-        ratingKey.isNotEmpty &&
-        (((item['Extras'] as Map?)?['size'] as int? ?? 0) > 0 ||
-            ((item['Extras'] as Map?)?['Metadata'] as List? ?? const [])
-                .isNotEmpty ||
-            (item['extraCount'] as int? ?? 0) > 0);
     final relatedScanNodes = <String>[
       if (hasExtras) '$_extrasPrefix$ratingKey',
       if (isMultipartMovie) '$_partsPrefix$ratingKey',
@@ -2198,29 +2189,12 @@ class PlexPlugin
       final metadata = (json['MediaContainer']['Metadata'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .firstOrNull;
-      final extras =
-          ((metadata?['Extras'] as Map?)?['Metadata'] as List? ?? const [])
-              .whereType<Map<String, dynamic>>();
       final entries = <SourceEntry>[];
-      for (final extra in extras) {
-        final extraKey = extra['ratingKey']?.toString();
-        final mediaList = (extra['Media'] as List? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .toList();
-        final part = mediaList.isEmpty
-            ? null
-            : (mediaList.first['Part'] as List? ?? const [])
-                  .whereType<Map<String, dynamic>>()
-                  .firstOrNull;
-        final partKey = part?['key'] as String?;
-        if (extraKey == null ||
-            extraKey.isEmpty ||
-            partKey == null ||
-            partKey.isEmpty) {
-          continue;
-        }
+      for (final (extra, part) in _extraFiles(metadata)) {
+        final extraKey = extra['ratingKey'].toString();
+        final partKey = part['key'] as String;
         final fileName =
-            JellyfinPlugin._fileNameFromPath(part?['file']) ??
+            JellyfinPlugin._fileNameFromPath(part['file']) ??
             extra['title'] as String? ??
             appStrings.untitled;
         entries.add(
@@ -2228,7 +2202,7 @@ class PlexPlugin
             ResourceRef(config.id, 'part:$extraKey:0:0:$partKey'),
             fileName,
             isFolder: false,
-            size: part?['size'] is num ? (part!['size'] as num).toInt() : null,
+            size: part['size'] is num ? (part['size'] as num).toInt() : null,
             media: SourceMediaInfo(
               id: extraKey,
               kind: 'video',
@@ -2337,13 +2311,15 @@ class PlexPlugin
     final json = await http.json(path, {
       if (request.search != null) 'title': request.search!,
       if (!root) 'includeGuids': '1',
-      if (!root && request.forLibraryScan) 'includeExtras': '1',
       'X-Plex-Container-Start': '${request.offset}',
       'X-Plex-Container-Size': '${request.limit}',
     });
     final container = json['MediaContainer'] as Map<String, dynamic>;
     final items = (container[root ? 'Directory' : 'Metadata'] as List? ?? [])
         .cast<Map<String, dynamic>>();
+    final withExtras = !root && request.forLibraryScan
+        ? await _withExtras(items)
+        : const <String>{};
     final entries = items
         .where(
           (item) =>
@@ -2352,8 +2328,12 @@ class PlexPlugin
                   !_isExcludedFromVideoScan(item, root: root)),
         )
         .map(
-          (item) =>
-              _entry(item, root: root, forLibraryScan: request.forLibraryScan),
+          (item) => _entry(
+            item,
+            root: root,
+            forLibraryScan: request.forLibraryScan,
+            hasExtras: withExtras.contains('${item['ratingKey']}'),
+          ),
         )
         .toList();
     final next = request.offset + items.length;
@@ -2364,6 +2344,46 @@ class PlexPlugin
       nextOffset: items.isNotEmpty && next < total ? next : null,
     );
   }
+
+  /// The rating keys of the movies among [items] that have extras. Plex leaves
+  /// that out of every listing, also when asked for it, and tells it only with
+  /// the details, which it gives for a whole page at once.
+  Future<Set<String>> _withExtras(List<Map<String, dynamic>> items) async {
+    final movies = {
+      for (final item in items)
+        if (item['type'] == 'movie')
+          if (item['ratingKey']?.toString() case final id? when id.isNotEmpty)
+            Uri.encodeComponent(id),
+    };
+    if (movies.isEmpty) return const {};
+    final details = await http.json(
+      '/library/metadata/${movies.join(',')}',
+      const {
+        'includeExtras': '1',
+        'excludeElements':
+            'Stream,Role,Director,Writer,Producer,Genre,Country,Guid,Image,'
+            'Rating',
+      },
+    );
+    return {
+      for (final item in _items(details))
+        if (_extraFiles(item).isNotEmpty) '${item['ratingKey']}',
+    };
+  }
+
+  /// The extras of [item] with the file of each. Trailers that Plex streams
+  /// from the internet are not files of the library.
+  static List<(Map<String, dynamic> extra, Map<String, dynamic> part)>
+  _extraFiles(Map<String, dynamic>? item) => [
+    for (final extra
+        in ((item?['Extras'] as Map?)?['Metadata'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>())
+      if ('${extra['ratingKey'] ?? ''}'.isNotEmpty)
+        if (((extra['Media'] as List?)?.firstOrNull as Map?)?['Part']
+            case [final Map<String, dynamic> part, ...]
+            when '${part['key']}'.startsWith('/library/parts/'))
+          (extra, part),
+  ];
 
   @override
   Future<BrowseResult> search(

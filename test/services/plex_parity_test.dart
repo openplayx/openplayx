@@ -74,7 +74,6 @@ class _PlexCatalog extends SourceHttp {
       {'id': 'tmdb://101'},
       {'id': 'imdb://tt0101010'},
     ],
-    'Extras': {'size': 1},
     'Media': [
       {
         'Part': [
@@ -89,6 +88,23 @@ class _PlexCatalog extends SourceHttp {
       },
     ],
   };
+
+  static const _onlineTrailer = <String, dynamic>{
+    'ratingKey': '1018',
+    'key': '/library/metadata/1018',
+    'type': 'clip',
+    'title': 'Online Trailer',
+    'Media': [
+      {
+        'Part': [
+          {'key': '/services/iva/assets/1/video.mp4'},
+        ],
+      },
+    ],
+  };
+
+  /// Whether the extras are not found, as in an App before OPENP-409.
+  bool asBefore = false;
 
   static const _multipartMovie = <String, dynamic>{
     'ratingKey': '202',
@@ -188,6 +204,48 @@ class _PlexCatalog extends SourceHttp {
     ],
   };
 
+  Map<String, dynamic> _harborLights(Map<String, String> query) {
+    if (!asBefore && query['includeExtras'] == '1') {
+      return {
+        'MediaContainer': {
+          'Metadata': [
+            {
+              ..._movie,
+              'Extras': {
+                'size': 1,
+                'Metadata': [
+                  _onlineTrailer,
+                  {
+                    'ratingKey': '1019',
+                    'key': '/library/metadata/1019',
+                    'type': 'clip',
+                    'title': 'Making Of',
+                    'Media': [
+                      {
+                        'Part': [
+                          {
+                            'key': '/library/parts/1019/extra.mkv',
+                            'file': '/movies/Harbor Lights (2024)/Extras/Harbor Lights (2024) - Making Of.mkv',
+                            'size': 900,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      };
+    }
+    return {
+      'MediaContainer': {
+        'Metadata': [_movie],
+      },
+    };
+  }
+
   @override
   Future<Map<String, dynamic>> json(
     String path, [
@@ -218,45 +276,25 @@ class _PlexCatalog extends SourceHttp {
             'totalSize': 4,
           },
         };
-      case '/library/metadata/101':
-        if (query['includeExtras'] == '1') {
-          return {
-            'MediaContainer': {
-              'Metadata': [
-                {
-                  ..._movie,
-                  'Extras': {
-                    'size': 1,
-                    'Metadata': [
-                      {
-                        'ratingKey': '1019',
-                        'key': '/library/metadata/1019',
-                        'type': 'clip',
-                        'title': 'Making Of',
-                        'Media': [
-                          {
-                            'Part': [
-                              {
-                                'key': '/library/parts/1019/extra.mkv',
-                                'file': '/movies/Harbor Lights (2024)/Extras/Harbor Lights (2024) - Making Of.mkv',
-                                'size': 900,
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          };
-        }
+      case '/library/metadata/101,202,303':
+        // As a real server: no listing says anything about extras.
+        final movie = _harborLights(query);
         return {
           'MediaContainer': {
-            'Metadata': [_movie],
+            'Metadata': [
+              ...(movie['MediaContainer'] as Map)['Metadata'] as List,
+              {
+                ..._multipartMovie,
+                'Extras': {
+                  'Metadata': [_onlineTrailer],
+                },
+              },
+              _multiVersionMovie,
+            ],
           },
         };
+      case '/library/metadata/101':
+        return _harborLights(query);
       case '/library/metadata/202':
         return {
           'MediaContainer': {
@@ -300,6 +338,7 @@ class _PlexCatalog extends SourceHttp {
             'totalSize': 2,
           },
         };
+      case '/library/metadata/901':
       case '/library/sections/9/all':
         return {
           'MediaContainer': {
@@ -380,12 +419,20 @@ void main() {
     final scope = library.addFileSource(_plex.id);
     await library.scan(scope, sources);
 
-    // 1. Section scan passes includeGuids=1 and includeExtras=1, skips Music section and Audio tracks.
+    // 1. Section scan passes includeGuids=1, asks for the extras of a page at once, skips Music section and Audio tracks.
     final sectionCall = catalog.jsonCalls.firstWhere(
       (c) => c.$1 == '/library/sections/1/all',
     );
     expect(sectionCall.$2['includeGuids'], '1');
-    expect(sectionCall.$2['includeExtras'], '1');
+    expect(
+      catalog.jsonCalls.where((c) => c.$1.contains(',')).map((c) => c.$1),
+      ['/library/metadata/101,202,303'],
+    );
+    // Only the movie with a file as an extra is asked for again.
+    expect(
+      catalog.jsonCalls.where((c) => c.$1.startsWith('/library/metadata/10')),
+      hasLength(2),
+    );
     expect(
       catalog.jsonCalls.any((c) => c.$1 == '/library/sections/2/all'),
       isFalse,
@@ -508,6 +555,34 @@ void main() {
     final recent = await plugin.recent(10, CallContext.forInstance(_plex.id));
     expect(recent, hasLength(1));
     expect(recent.single.name, 'Harbor Lights (2024).1080p.mkv');
+  });
+
+  test('a Plex library from before gets the extras, a rescan nothing twice', () async {
+    final catalog = _PlexCatalog()..asBefore = true;
+    final plugin = PlexPlugin(_plex, catalog);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = _Sources(plugin);
+    addTearDown(plugin.dispose);
+    addTearDown(sources.dispose);
+    addTearDown(library.close);
+    final scope = library.addFileSource(_plex.id);
+    Future<Map<Object?, Object?>> wall() async {
+      await library.scan(scope, sources);
+      return {
+        for (final row in await library.queryAsync(topLevel: true))
+          row['title']: row['id'],
+      };
+    }
+
+    final before = await wall();
+    final movie = before['Harbor Lights'] as String;
+    expect(before, hasLength(3));
+    expect(library.childItems(movie), isEmpty);
+    catalog.asBefore = false;
+    for (var i = 0; i < 2; i++) {
+      expect(await wall(), before);
+      expect(library.childItems(movie).map((e) => e.title), ['Making Of']);
+    }
   });
 
   test('Plex Episode maps thumb to thumbnail artwork and readAttachment fetches /thumb', () async {
