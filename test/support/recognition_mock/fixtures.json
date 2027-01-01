@@ -246,6 +246,8 @@
   "[\"hostFolder\",\"/torrents/Harbor Lights (2024)/Featurettes/Harbor Lights (2024) - Making Of.mkv\"]": "/torrents/Harbor Lights (2024)",
   "[\"hostFolder\",\"Arrival (2016)/Extras/Interview.mkv\"]": "Arrival (2016)",
   "[\"hostFolder\",\"Breaking Bad/Season 1/Extras/Making Of.mkv\"]": "Breaking Bad",
+  "[\"hostFolder\",\"Folders/Breaking Bad/Season 1/Extras/Making Of\"]": "Folders/Breaking Bad",
+  "[\"hostFolder\",\"Video/View/Breaking Bad/Season 1/Extras/Making Of\"]": "Video/View/Breaking Bad",
   "[\"hostFolder\",\"other\"]": null,
   "[\"parse\",[\"/a/show.s01e01.mp4\",null,null,\"/a/\"]]": {
     "original": "/a/show.s01e01.mp4",
@@ -1072,6 +1074,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Film\",null,null,\"files/Film\"]]": {
+    "original": "Film",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Film\",null,null,\"i:files/1\"]]": {
     "original": "Film",
     "title": "Film",
@@ -1700,7 +1714,61 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Making Of\",null,null,\"Folders/Breaking Bad/Season 1/Extras/Making Of\"]]": {
+    "original": "Making Of",
+    "title": "Breaking Bad",
+    "kind": "movie",
+    "year": null,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "folder:Breaking Bad",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Making Of\",null,null,\"Video/View/Breaking Bad/Season 1/Extras/Making Of\"]]": {
+    "original": "Making Of",
+    "title": "Breaking Bad",
+    "kind": "movie",
+    "year": null,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "folder:Breaking Bad",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Making Of\",null,null,\"feature\"]]": {
+    "original": "Making Of",
+    "title": "Making Of",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Making Of\",null,null,\"i:64-2\"]]": {
+    "original": "Making Of",
+    "title": "Making Of",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Making Of\",null,null,null]]": {
     "original": "Making Of",
     "title": "Making Of",
     "kind": "movie",
@@ -1949,6 +2017,30 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Other\",null,null,\"all/Other\"]]": {
+    "original": "Other",
+    "title": "Other",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Other\",null,null,\"files/Other\"]]": {
+    "original": "Other",
+    "title": "Other",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Other\",null,null,\"i:all/2\"]]": {
     "original": "Other",
     "title": "Other",
@@ -2131,6 +2223,90 @@
     "tags": [],
     "evidence": [
       "year:2020"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"S01E01\",null,null,\"Folders/Breaking Bad/Season 1/S01E01\"]]": {
+    "original": "S01E01",
+    "title": "Breaking Bad",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:Breaking Bad"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"S01E01\",null,null,\"Video/View/Breaking Bad/Season 1/S01E01\"]]": {
+    "original": "S01E01",
+    "title": "Breaking Bad",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:Breaking Bad"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"S01E01\",null,null,\"i:64-1\"]]": {
+    "original": "S01E01",
+    "title": "i:64-1",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:i:64-1"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"S01E01\",null,null,\"i:v/1\"]]": {
+    "original": "S01E01",
+    "title": "1",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:1"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"S01E01\",null,null,null]]": {
+    "original": "S01E01",
+    "title": "S01E01",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01"
     ],
     "extra": false,
     "episodeTitle": null
