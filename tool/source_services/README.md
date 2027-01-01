@@ -81,6 +81,14 @@ tool/source_services/restricted_folders.sh
 tool/source_services/sidecar_subtitles.sh
 ```
 
+## 蓝光和 DVD 目录
+
+`disc_folders.sh` 检查来源里解开的蓝光和 DVD 目录能否以正片或剧集入库，而不是拆成一堆碎片文件。光盘是合成的，文件大小用空洞撑出来，不占磁盘空间。它同样使用临时容器和单独的端口，覆盖 SMB、WebDAV、FTP、SFTP、S3 和 DLNA，需要本机有 `ffmpeg`：
+
+```sh
+tool/source_services/disc_folders.sh
+```
+
 ## SMB 自动封面诊断
 
 `cover_probe_test.dart` 验证 SMB 视频探测与自动封面生成，需要真实 SMB 服务及本机 FFmpeg 动态库。

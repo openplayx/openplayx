@@ -32,6 +32,7 @@ class Drive {
     'x1': ('Making Of.mkv', 'extras', false),
   };
   final denied = <String>{};
+  final sizes = <String, int>{};
 
   Map<String, Object?> _json(String id) => {
     'id': id,
@@ -39,7 +40,7 @@ class Drive {
     'mimeType': files[id]!.$3
         ? 'application/vnd.google-apps.folder'
         : 'video/x-matroska',
-    'size': '100',
+    'size': '${sizes[id] ?? 100}',
     if (files[id]!.$2.isNotEmpty) 'parents': [files[id]!.$2],
   };
 
@@ -505,6 +506,37 @@ void main() {
     library.close();
   });
 
+  test('a disc in a cloud drive is named after its folder', () async {
+    await withDrive((drive, library, manager) async {
+      drive.files
+        ..clear()
+        ..addAll({
+          'top': ('My Drive', '', true),
+          'film': ('Arrival (2016)', 'top', true),
+          'bd': ('BDMV', 'film', true),
+          'streams': ('STREAM', 'bd', true),
+          'menu': ('00001.m2ts', 'streams', false),
+          'main': ('00800.m2ts', 'streams', false),
+          'heat': ('Heat (1995)', 'top', true),
+          'dvd': ('VIDEO_TS', 'heat', true),
+          'top menu': ('VIDEO_TS.VOB', 'dvd', false),
+          'part 2': ('VTS_01_2.VOB', 'dvd', false),
+          'part 1': ('VTS_01_1.VOB', 'dvd', false),
+        });
+      drive.sizes.addAll({'main': 30 * gb, 'menu': 40 * mb});
+      await library.scan(library.addFileSource('g'), manager);
+      expect(available(library), ['main', 'part 1', 'part 2']);
+      expect(
+        row(library, 'main'),
+        containsPair('path', 'Arrival (2016)/Arrival (2016).m2ts'),
+      );
+      expect(
+        (await library.queryAsync(topLevel: true)).map((r) => r['title']),
+        unorderedEquals(['Arrival (2016).m2ts', 'Heat (1995).VOB']),
+      );
+    });
+  });
+
   test('camera clips in a BDMV folder are not a film', () async {
     final library = LibraryService(sqlite3.openInMemory());
     final sources = PathSources();
@@ -544,6 +576,30 @@ void main() {
     final service = MetadataService(library, sources);
     expect(service.evidence(mediaOf(library, episode)).title, 'Breaking Bad');
     await service.dispose();
+    library.close();
+  });
+
+  test('a disc in an Android folder is named after its folder', () async {
+    final library = LibraryService(sqlite3.openInMemory());
+    final sources = PathSources(kind: SourceKind.local, address: tree);
+    const film = '/Arrival (2016)', stream = '$film/BDMV/STREAM';
+    SourceEntry clip(String name, int size) => SourceEntry(
+      ResourceRef('s', doc('$stream/$name')),
+      name,
+      isFolder: false,
+      size: size,
+    );
+    sources.tree
+      ..[''] = [dir(doc(film), 'Arrival (2016)')]
+      ..[doc(film)] = [dir(doc('$film/BDMV'), 'BDMV')]
+      ..[doc('$film/BDMV')] = [dir(doc(stream), 'STREAM')]
+      ..[doc(stream)] = [
+        clip('00001.m2ts', 40 * mb),
+        clip('00800.m2ts', 30 * gb),
+      ];
+    await library.scan(library.addFileSource('s'), sources);
+    expect(available(library), [doc('$stream/00800.m2ts')]);
+    expect(library.query().single['title'], 'Arrival (2016).m2ts');
     library.close();
   });
 

@@ -32,6 +32,9 @@ class _Dlna {
   /// Children of a folder: (id, refID, title); without a title, a folder
   /// named by its id after the last colon.
   Map<String, List<(String, String?, String?)>> folders = {};
+
+  /// Sizes by item ID, other than that of the film.
+  final sizes = <String, int>{};
   bool totals = true, ignoresStart = false;
   int browses = 0;
 
@@ -74,7 +77,7 @@ class _Dlna {
             : '<item id="$id"${ref == null ? '' : ' refID="$ref"'}>'
                   '<dc:title>$title</dc:title>'
                   '<res protocolInfo="http-get:*:video/x-matroska:*" '
-                  'size="${_film.length}">$base/film.mkv</res></item>',
+                  'size="${sizes[id] ?? _film.length}">$base/film.mkv</res></item>',
     ].join();
     final result = const HtmlEscape().convert(
       '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/">$didl</DIDL-Lite>',
@@ -257,6 +260,100 @@ void main() {
   test('a server without ranges plays from the start', () async {
     server.ranges = false;
     expect(await play(), _film);
+  });
+
+  test('a disc enters as its titles, whatever the views list', () async {
+    const mb = 1024 * 1024;
+    // As MiniDLNA lists them: no extensions, and every file also in views.
+    final discs = {
+      'Arrival (2016):BDMV:STREAM': {
+        '00000': 2 * mb,
+        '00001': 40 * mb,
+        '00800': 30720 * mb,
+      },
+      'Heat (1995):VIDEO_TS': {
+        'VIDEO_TS': 5 * mb,
+        'VTS_01_1': 30 * mb,
+        'VTS_02_0': 600 * mb,
+        'VTS_02_1': 1024 * mb,
+        'VTS_02_2': 100 * mb,
+      },
+      // The clips of a camera are no disc.
+      'AVCHD:BDMV:STREAM': {'00000': mb, '00001': 900 * mb},
+      // Nor are these, and no folder but a view lists the last one.
+      'Clips': {'00007': mb},
+    };
+    final folders = <String, List<(String, String?, String?)>>{
+      '0': [('video', null, null), ('files', null, null)],
+      'video': [('video:all', null, null), ('video:tree', null, null)],
+      'video:all': [('video:all:x', 'lost', '00009')],
+    };
+    void folder(String parent, String id) {
+      final list = folders[parent] ??= [];
+      if (!list.any((e) => e.$1 == id)) list.add((id, null, null));
+    }
+
+    var n = 0;
+    for (final MapEntry(key: path, value: clips) in discs.entries) {
+      for (final root in ['files', 'video:tree']) {
+        var at = root;
+        for (final name in path.split(':')) {
+          folder(at, '$at:$name');
+          at = '$at:$name';
+        }
+        for (final MapEntry(key: name, value: size) in clips.entries) {
+          final original = 'files:$path:$name';
+          final view = root != 'files';
+          (folders[at] ??= []).add(('$at:$name', view ? original : null, name));
+          server.sizes['$at:$name'] = size;
+          if (!view) continue;
+          folders['video:all']!.add(('video:all:${n++}', original, name));
+        }
+      }
+    }
+    server.folders = folders;
+
+    Future<(List<String>, List<String>)> scan(String root) async {
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(library.close);
+      final sources = _Sources(config, plugin);
+      addTearDown(sources.dispose);
+      // From an earlier version: a view of a menu, and one of the film.
+      for (final (id, name) in [
+        ('video:tree:Heat (1995):VIDEO_TS:VTS_02_0', 'VTS_02_0'),
+        ('files:Arrival (2016):BDMV:STREAM:00001', '00001'),
+      ]) {
+        library.register(
+          SourceEntry(ResourceRef('tv', 'i:$id'), name, isFolder: false),
+        );
+      }
+      final scope = await library.addFileSourceAsync('tv', root: root);
+      late List<String> files, cards;
+      for (var i = 0; i < 2; i++) {
+        await library.scan(scope, sources);
+        files = [
+          for (final r in library.db.select(
+            'SELECT r.name FROM evidence e JOIN resources r '
+            'ON r.id=e.resource_id WHERE e.available=1 ORDER BY r.name',
+          ))
+            r['name'] as String,
+        ];
+        cards = [
+          for (final r in await library.queryAsync(topLevel: true))
+            r['title'] as String,
+        ]..sort();
+      }
+      return (files, cards);
+    }
+
+    const films = ['Arrival (2016)', 'Heat (1995)'];
+    const clips = ['00000', '00001', '00007'];
+    final (files, cards) = await scan('c:0');
+    expect(files, [...clips, '00009', ...films, 'Heat (1995) part 2']);
+    expect(cards, [...clips, '00009', ...films]);
+    // Without the folders themselves, a view that shows them does as well.
+    final (_, viewed) = await scan('c:video:tree');
+    expect(viewed, [...clips, ...films]);
   });
 
   test('a file listed in several folders is kept once', () async {

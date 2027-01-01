@@ -1360,10 +1360,75 @@ class LibraryService {
       ));
       var requests = 0;
       final opaque = usesOpaqueIds(config);
+      final dlna = config.kind == SourceKind.dlna;
       final folders = <String, String>{};
       // What a media server lists in its folder, and the deepest folder of
       // other listings of a file: "Folders/Show" says more than "All Video".
       final placed = <String>{}, views = <String, String>{};
+      // "All Video" also lists the menus and scraps of a disc. What such views
+      // show of discs waits for the folders, which tell what to keep of them.
+      final judged = <String>{};
+      final clipViews = <SourceEntry>[];
+      final discViews = <(List<SourceEntry>, String folder, Set<String>)>[];
+      Future<void> ingest(List<SourceEntry> listed, String? folder) async {
+        if (dlna && folder != null) {
+          int depth(String path) => '/'.allMatches(path).length;
+          for (final entry in listed.where((e) => !e.isFolder)) {
+            final original = entry.sameAs;
+            if (original == null) {
+              placed.add(entry.ref.id);
+              continue;
+            }
+            final path = joinPath(folder, entry.name);
+            // An earlier version may have kept the listing itself.
+            for (final id in [original, entry.ref.id]) {
+              final known = views[id];
+              if (known == null || depth(path) > depth(known)) views[id] = path;
+            }
+          }
+        }
+        for (var start = 0; start < listed.length; start += 200) {
+          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+          await _waitWhileScansPaused();
+          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+          if (!repository.fileSourceExists(fileSource) ||
+              !sources.configs.any(
+                (c) => c.id == source && c.enabled && c.revision == revision,
+              )) {
+            throw StateError(appStrings.errScanBindingChanged);
+          }
+          final end = min(start + 200, listed.length);
+          final entries = listed.sublist(start, end);
+          final extensions = sources.scanExtensionsFor(source).toList();
+          final executor = repository.workExecutor;
+          if (executor == null) {
+            analyticsCount += await write(_ingestScanBatch, (
+              entries,
+              config,
+              scanRoot,
+              fileSource,
+              batch,
+              extensions,
+              folder,
+            ));
+          } else {
+            analyticsCount += await executor.request('scanBatch', {
+              'entries': entries,
+              'config': config,
+              'root': scanRoot,
+              'scope': fileSource,
+              'batch': batch,
+              'extensions': extensions,
+              'folder': folder,
+            }) as int;
+            notifyChanged();
+          }
+          if (end < listed.length) {
+            await Future<void>.delayed(Duration.zero);
+          }
+        }
+      }
+
       while (true) {
         final work = repository.nextScanNode(fileSource).firstOrNull;
         if (work == null) break;
@@ -1377,6 +1442,7 @@ class LibraryService {
         BrowseResult page;
         String? folder;
         DiscFolder? disc;
+        List<SourceEntry>? selectedDisc;
         try {
           if (opaque) {
             // Queued by its parent with a path; the scan root, and folders
@@ -1400,9 +1466,10 @@ class LibraryService {
             };
           }
           // A local folder plays a disc as a whole and lists it as one title.
-          if (config.isFileSource &&
-              (opaque || config.kind != SourceKind.local)) {
-            disc = DiscFolder.of(folder ?? nodeId);
+          if (dlna ||
+              config.isFileSource &&
+                  (opaque || config.kind != SourceKind.local)) {
+            disc = DiscFolder.of(folder ?? nodeId, bareNames: dlna);
           }
           page = await sources.browse(
             source,
@@ -1433,7 +1500,10 @@ class LibraryService {
             }
             final selected = disc.select(listed);
             page = BrowseResult(selected.entries);
-            if (selected.disc) folder = disc.outer;
+            if (selected.disc) {
+              folder = disc.outer;
+              selectedDisc = listed;
+            }
           }
         } on PluginException catch (error) {
           // A single unreadable or vanished child folder (e.g. a restricted
@@ -1466,62 +1536,30 @@ class LibraryService {
             !repository.fileSourceExists(fileSource)) {
           throw StateError(appStrings.errScanBindingChanged);
         }
-        if (config.kind == SourceKind.dlna && folder != null) {
-          int depth(String path) => '/'.allMatches(path).length;
-          for (final entry in page.entries.where((e) => !e.isFolder)) {
-            final original = entry.sameAs;
-            if (original == null) {
-              placed.add(entry.ref.id);
-              continue;
+        if (dlna) {
+          final files = page.entries.where((e) => !e.isFolder).toList();
+          if (selectedDisc != null) {
+            final ids = {for (final e in selectedDisc) e.sameAs ?? e.ref.id};
+            // The same disc in a view such as "Folders" waits for its own.
+            if (files.isNotEmpty && files.every((e) => e.sameAs != null)) {
+              discViews.add((files, folder ?? '', ids));
+              page = BrowseResult(const []);
+            } else {
+              judged.addAll(ids);
             }
-            final path = joinPath(folder, entry.name);
-            // An earlier version may have kept the listing itself.
-            for (final id in [original, entry.ref.id]) {
-              final known = views[id];
-              if (known == null || depth(path) > depth(known)) views[id] = path;
-            }
-          }
-        }
-        for (var start = 0; start < page.entries.length; start += 200) {
-          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
-          await _waitWhileScansPaused();
-          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
-          if (!repository.fileSourceExists(fileSource) ||
-              !sources.configs.any(
-                (c) => c.id == source && c.enabled && c.revision == revision,
-              )) {
-            throw StateError(appStrings.errScanBindingChanged);
-          }
-          final end = min(start + 200, page.entries.length);
-          final entries = page.entries.sublist(start, end);
-          final extensions = sources.scanExtensionsFor(source).toList();
-          final executor = repository.workExecutor;
-          if (executor == null) {
-            analyticsCount += await write(_ingestScanBatch, (
-              entries,
-              config,
-              scanRoot,
-              fileSource,
-              batch,
-              extensions,
-              folder,
-            ));
           } else {
-            analyticsCount += await executor.request('scanBatch', {
-              'entries': entries,
-              'config': config,
-              'root': scanRoot,
-              'scope': fileSource,
-              'batch': batch,
-              'extensions': extensions,
-              'folder': folder,
-            }) as int;
-            notifyChanged();
-          }
-          if (end < page.entries.length) {
-            await Future<void>.delayed(Duration.zero);
+            bool clip(SourceEntry e) =>
+                !e.isFolder &&
+                e.sameAs != null &&
+                DiscFolder.isClip(e.name);
+            clipViews.addAll(files.where(clip));
+            page = BrowseResult(
+              page.entries.where((e) => !clip(e)).toList(),
+              nextOffset: page.nextOffset,
+            );
           }
         }
+        await ingest(page.entries, folder);
         final next = page.nextOffset;
         if (next != null && next <= offset) {
           throw StateError(appStrings.errSourceCursorStuck);
@@ -1533,6 +1571,15 @@ class LibraryService {
           nodeId,
         ));
       }
+      for (final (titles, folder, ids) in discViews) {
+        if (judged.containsAll(ids)) continue;
+        judged.addAll(ids);
+        await ingest(titles, folder);
+      }
+      await ingest([
+        for (final clip in clipViews)
+          if (!judged.contains(clip.sameAs)) clip,
+      ], null);
       views.removeWhere((id, _) => placed.contains(id));
       final viewed = views.entries.map((e) => (e.key, e.value)).toList();
       for (var start = 0; start < viewed.length; start += 200) {
@@ -1754,7 +1801,8 @@ class LibraryService {
         // The folders a server lists a file in may title it differently.
         if (listed.sameAs == null) _followSource(entry, path);
         // The files of a disc title, also those an earlier scan added alone.
-        if (config.isFileSource && entry.media != null) {
+        if ((config.isFileSource || config.kind == SourceKind.dlna) &&
+            entry.media != null) {
           repository.updateMoviePart(source, entry.media!, media);
         }
         transaction(() {

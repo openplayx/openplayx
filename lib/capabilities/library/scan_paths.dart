@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_scan_paths.dart';
 
@@ -28,14 +30,16 @@ String joinPath(String folder, String name) =>
 /// as a whole. Menus and other scraps among its files stay out of the library;
 /// the films or episodes enter it, named after the folder of the disc.
 class DiscFolder {
-  const DiscFolder._(this.outer, this._part);
+  const DiscFolder._(this.outer, this._part, this._bareNames);
 
   /// Folder that holds `BDMV` or `VIDEO_TS`; empty when it is unknown.
   final String outer;
   final String _part;
+  final bool _bareNames;
 
-  /// The disc part at [path], null for any other folder.
-  static DiscFolder? of(String path) {
+  /// The disc part at [path], null for any other folder. With [bareNames] the
+  /// source may list files without their extensions, as DLNA servers do.
+  static DiscFolder? of(String path, {bool bareNames = false}) {
     final parts = path
         .replaceAll('\\', '/')
         .replaceFirst(RegExp(r'/+$'), '')
@@ -44,19 +48,41 @@ class DiscFolder {
         parts.sublist(0, parts.length - levels).join('/');
     final last = parts.last.toUpperCase();
     if (last == 'BDMV' || last == 'VIDEO_TS') {
-      return DiscFolder._(outer(1), last);
+      return DiscFolder._(outer(1), last, bareNames);
     }
     if (last == 'STREAM' &&
         parts.length > 1 &&
         parts[parts.length - 2].toUpperCase() == 'BDMV') {
-      return DiscFolder._(outer(2), last);
+      // Without extensions the clips of a camera look like those of a disc;
+      // cameras keep them in this folder.
+      if (bareNames &&
+          parts[max(0, parts.length - 3)].toUpperCase() == 'AVCHD') {
+        return null;
+      }
+      return DiscFolder._(outer(2), last, bareNames);
     }
     return null;
   }
 
+  /// Whether [name], with or without its extension, is like that of a file
+  /// inside a disc: a clip, a menu or a part of a title.
+  static bool isClip(String name) => _clip.hasMatch(name);
+  static final _clip = RegExp(
+    r'^(?:\d{5}(?:\.m2ts)?|(?:VIDEO_TS|VTS_\d\d_\d)(?:\.VOB)?)$',
+    caseSensitive: false,
+  );
+
   static final _bluray = RegExp(r'^(\d{5})\.m2ts$', caseSensitive: false);
   // VTS_01_1.VOB to VTS_01_9.VOB hold title set 01; VTS_01_0.VOB its menu.
   static final _dvd = RegExp(r'^VTS_(\d\d)_[1-9]\.VOB$', caseSensitive: false);
+  static final _bareBluray = RegExp(
+    r'^(\d{5})(?:\.m2ts)?$',
+    caseSensitive: false,
+  );
+  static final _bareDvd = RegExp(
+    r'^VTS_(\d\d)_[1-9](?:\.VOB)?$',
+    caseSensitive: false,
+  );
 
   /// A title is left out only when it is below both limits: menus, logos and
   /// warnings are. Losing a film or an episode without a word is worse than
@@ -85,7 +111,12 @@ class DiscFolder {
           .toList();
       return (entries: streams.isEmpty ? entries : streams, disc: false);
     }
-    final pattern = _part == 'STREAM' ? _bluray : _dvd;
+    final pattern = switch ((_part == 'STREAM', _bareNames)) {
+      (true, false) => _bluray,
+      (false, false) => _dvd,
+      (true, true) => _bareBluray,
+      (false, true) => _bareDvd,
+    };
     final titles = <String, List<SourceEntry>>{};
     for (final entry in entries) {
       final title = entry.isFolder ? null : pattern.firstMatch(entry.name)?[1];
@@ -153,13 +184,15 @@ class DiscFolder {
     files.sort((a, b) => a.name.toUpperCase().compareTo(b.name.toUpperCase()));
     final first = files.first.ref.id;
     for (final (i, file) in files.indexed) {
-      final extension = file.name.substring(file.name.lastIndexOf('.'));
+      final dot = file.name.lastIndexOf('.');
+      final extension = dot < 0 ? '' : file.name.substring(dot);
       final title = '${i == 0 ? name : '$name part ${i + 1}'}$extension';
       yield SourceEntry(
         file.ref,
         title,
         isFolder: false,
         size: file.size,
+        sameAs: file.sameAs,
         media: SourceMediaInfo(
           id: file.ref.id,
           title: title,
