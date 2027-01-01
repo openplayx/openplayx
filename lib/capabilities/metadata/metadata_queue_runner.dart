@@ -596,8 +596,32 @@ class MetadataQueueRunner {
     String provider = 'tmdb',
   }) async {
     final input = jsonDecode(library.metadata.job(job)['input'] as String);
-    final complete = input['nextPage'] == null;
-    var candidates = _candidates(job);
+    return _matchAmong(
+      _candidates(job),
+      evidence,
+      service,
+      complete: input['nextPage'] == null,
+      query: input['query'] as String,
+      kind: MediaKind.values.byName(input['kind'] as String),
+      year: input['year'] as int?,
+      nearYear: nearYear,
+      provider: provider,
+    );
+  }
+
+  /// [_match] among the results of a search for [query], [complete] when there
+  /// is no further page of them.
+  Future<MetadataRecord?> _matchAmong(
+    List<MetadataRecord> candidates,
+    MediaNameEvidence evidence,
+    MetadataService service, {
+    required bool complete,
+    required String query,
+    required MediaKind kind,
+    int? year,
+    int? nearYear,
+    String provider = 'tmdb',
+  }) async {
     if (nearYear != null) {
       // Year-less retry: only titles released within a year of the file's.
       candidates = [
@@ -630,9 +654,9 @@ class MetadataQueueRunner {
       return null;
     }
     final english = await service.searchTitles(
-      input['query'] as String,
-      kind: MediaKind.values.byName(input['kind'] as String),
-      year: input['year'] as int?,
+      query,
+      kind: kind,
+      year: year,
       provider: provider,
     );
     final byKey = {for (final c in candidates) c.ref.key: c};
@@ -1069,6 +1093,81 @@ class MetadataQueueRunner {
     await _finish(media, owner, 'unmatched', phase: 1, error: 'extraNoHost');
   }
 
+  /// The title on TMDB that a media server knows little about: the one with the
+  /// IMDb or TVDB ID that the server has, else the one that automatic matching
+  /// would take for a file. Null when neither is certain.
+  Future<MetadataRef?> _serverTitleOnTmdb(
+    String media,
+    MediaNameEvidence evidence,
+    MetadataService service,
+  ) async {
+    final ids = {
+      for (final record in library.metadata.observations(media))
+        if (record.ref.provider.startsWith('server:'))
+          for (final id in record.externalIds)
+            if (const {'imdb', 'tvdb'}.contains(id.provider) &&
+                id.id.isNotEmpty)
+              id.provider: id.id,
+    };
+    final others = <String>{}, looked = <String>{};
+    // The year of a server may be that of a festival, or of the file.
+    for (final year in {evidence.year, null}) {
+      final found = await service.registry.lookup(
+        'tmdb',
+        MetadataRequest(
+          action: MetadataAction.search,
+          kind: evidence.kind,
+          query: evidence.title,
+          year: year,
+          language: service.language,
+        ),
+      );
+      if (ids.isNotEmpty) {
+        // A search does not tell these IDs, the details of a title do.
+        for (final candidate in found.records.take(_idCandidates)) {
+          if (!looked.add(candidate.ref.key)) continue;
+          final details = await service.registry.lookup(
+            'tmdb',
+            MetadataRequest(
+              action: MetadataAction.details,
+              kind: evidence.kind,
+              ref: candidate.ref,
+              language: service.language,
+            ),
+          );
+          final known = [
+            for (final id
+                in details.records.firstOrNull?.externalIds ??
+                    const <MetadataRef>[])
+              if (ids.containsKey(id.provider)) id,
+          ];
+          if (known.any((id) => ids[id.provider] == id.id)) {
+            return candidate.ref;
+          }
+          if (known.isNotEmpty) others.add(candidate.ref.key);
+        }
+      }
+      final match = await _matchAmong(
+        [
+          for (final candidate in found.records)
+            if (!others.contains(candidate.ref.key)) candidate,
+        ],
+        evidence,
+        service,
+        complete: found.nextPage == null,
+        query: evidence.title,
+        kind: evidence.kind,
+        year: year,
+        nearYear: year == null ? evidence.year : null,
+      );
+      if (match != null) return match.ref;
+    }
+    return null;
+  }
+
+  /// How many results are asked for their IDs.
+  static const _idCandidates = 5;
+
   Future<void> _enrichServerFromTmdb(
     String media,
     MetadataRef selected,
@@ -1104,26 +1203,18 @@ class MetadataQueueRunner {
         // Prefer the year parsed from the filename (e.g. Yojimbo.1961...) over
         // server file-mtime year (e.g. 2013) when the server didn't scrape it.
         final year = parsed.year ?? (fields['year'] as int?);
-        final searchRes = await service.registry.lookup(
-          'tmdb',
-          MetadataRequest(
-            action: MetadataAction.search,
+        tmdbRef = await _serverTitleOnTmdb(
+          media,
+          MediaNameEvidence(
+            original: rawTitle,
+            title: query,
             kind: selected.kind,
-            query: query,
             year: year,
-            language: service.language,
           ),
+          service,
         );
-        if (searchRes.records.isEmpty) return;
-        if (searchRes.records.length == 1) {
-          tmdbRef = searchRes.records.single.ref;
-        } else {
-          final norm = query.toLowerCase();
-          final exact = searchRes.records
-              .where((r) => r.title.toLowerCase() == norm)
-              .firstOrNull;
-          tmdbRef = exact?.ref ?? searchRes.records.first.ref;
-        }
+        // Nothing certain: what the server says stays as it is.
+        if (tmdbRef == null) return;
       }
 
       final detailRes = await service.registry.lookup(
