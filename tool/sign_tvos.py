@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Automatically archive/export a signed tvOS IPA using an ASC API bundle."""
-import argparse,json,plistlib,re,subprocess,tempfile,zipfile
+import argparse,plistlib,re,subprocess,tempfile,zipfile
 from pathlib import Path
 from check_model_assets import check_model_assets
 p=argparse.ArgumentParser();p.add_argument('--credentials',required=True);p.add_argument('--output',required=True)
