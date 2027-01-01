@@ -31,6 +31,9 @@ class _Drive {
   final SourceKind kind;
   final int pageSize;
   final files = <String, _File>{};
+
+  /// Sizes by ID, 100 for other files.
+  final sizes = <String, int>{};
   final lists = <String>[], lookups = <String>[], reads = <Uri>[];
   int links = 0;
 
@@ -62,14 +65,14 @@ class _Drive {
         'id': id,
         'name': root ? 'My Drive' : file!.name,
         'mimeType': folder ? GoogleDriveSource.folderType : 'video/mp4',
-        'size': '100',
+        'size': '${sizes[id] ?? 100}',
         if (!root) 'parents': [file!.parent],
       },
       SourceKind.onedrive => {
         'id': id,
         'name': root ? 'root' : file!.name,
         if (folder) 'folder': <String, Object?>{},
-        'size': 100,
+        'size': sizes[id] ?? 100,
         if (!root) 'parentReference': {'driveId': 'd', 'id': file!.parent},
         if (!folder && !listed)
           '@microsoft.graph.downloadUrl': 'https://cdn.example/${++links}/$id',
@@ -79,7 +82,7 @@ class _Drive {
         'id': 'id:$id',
         'name': file!.name,
         'path_lower': path(id),
-        'size': 100,
+        'size': sizes[id] ?? 100,
       },
     };
   }
@@ -277,6 +280,39 @@ void main() {
         // Only the root itself may be looked up.
         expect(drive.lookups.where((id) => id != 'root'), isEmpty);
         expect(drive.requests, lessThanOrEqualTo(10));
+      });
+
+      test('a Blu-ray and a DVD enter as their titles', () async {
+        final drive = _Drive(kind, pageSize: 2)
+          ..add('film', 'Arrival (2016)', 'root', folder: true)
+          ..add('bd', 'BDMV', 'film', folder: true)
+          ..add('streams', 'STREAM', 'bd', folder: true)
+          ..add('menu', '00000.m2ts', 'streams')
+          ..add('logo', '00001.m2ts', 'streams')
+          ..add('main', '00800.m2ts', 'streams')
+          ..add('heat', 'Heat (1995)', 'root', folder: true)
+          ..add('dvd', 'VIDEO_TS', 'heat', folder: true)
+          ..add('top', 'VIDEO_TS.VOB', 'dvd')
+          ..add('part2', 'VTS_01_2.VOB', 'dvd')
+          ..add('part1', 'VTS_01_1.VOB', 'dvd');
+        drive.sizes['main'] = 30 * 1024 * 1024 * 1024;
+        final manager = await manage(drive);
+        final library = LibraryService(sqlite3.openInMemory());
+        addTearDown(library.close);
+        await library.scan(library.addFileSource('account-a'), manager);
+        final files = library.db.select('SELECT item,name FROM resources');
+        expect(
+          {for (final r in files) r['item']: r['name']},
+          {
+            drive.ref('main'): 'Arrival (2016).m2ts',
+            drive.ref('part1'): 'Heat (1995).VOB',
+            drive.ref('part2'): 'Heat (1995) part 2.VOB',
+          },
+        );
+        expect(
+          (await library.queryAsync(topLevel: true)).map((r) => r['title']),
+          unorderedEquals(['Arrival (2016).m2ts', 'Heat (1995).VOB']),
+        );
       });
 
       test('looking around each episode reads its folder once', () async {
