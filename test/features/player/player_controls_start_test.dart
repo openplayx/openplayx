@@ -79,6 +79,44 @@ void main() {
         expect(shown(h), isFalse);
       });
 
+      testWidgets('nor while an engine that took the media is still idle', (
+        tester,
+      ) async {
+        final h = await open(tester);
+        final seen = changes(h);
+        h.backend.startsLate = true;
+        await h.page.playSelection(h.nextSelection());
+        await tester.pump(const Duration(seconds: 30));
+        expect(h.backend.value.status, PlaybackStatus.idle);
+        expect(seen, isEmpty);
+        h.backend.report(status: PlaybackStatus.opening);
+        await tester.pump(const Duration(seconds: 1));
+        h.backend.report(status: PlaybackStatus.playing);
+        await tester.pump(const Duration(seconds: 1));
+        expect(seen, isEmpty);
+      });
+
+      for (final late in [false, true]) {
+        final engine = late ? 'an engine that is still idle' : 'an engine';
+        testWidgets('media that $engine gives up shows them to stay', (
+          tester,
+        ) async {
+          final h = await open(tester);
+          h.backend.startsLate = late;
+          if (!late) h.backend.fail = true;
+          await h.page.playSelection(h.nextSelection());
+          await tester.pump();
+          if (late) {
+            expect(shown(h), isFalse);
+            h.backend.report(status: PlaybackStatus.error);
+            await tester.pump();
+          }
+          expect(shown(h), isTrue);
+          await tester.pump(const Duration(minutes: 1));
+          expect(shown(h), isTrue);
+        });
+      }
+
       testWidgets('controls on screen leave at once for other media', (
         tester,
       ) async {
@@ -135,6 +173,8 @@ void main() {
         PlaybackStatus.paused,
         PlaybackStatus.ended,
         PlaybackStatus.error,
+        // The engine stopped or was closed.
+        PlaybackStatus.idle,
       ]) {
         testWidgets('${status.name} shows them to stay', (tester) async {
           final h = await open(tester);

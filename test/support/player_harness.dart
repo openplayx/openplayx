@@ -427,6 +427,9 @@ class ControlledBackend extends FakeBackend {
   List<PlaybackStatus> opening = const [];
   Future<void>? openGate;
 
+  /// Takes media and stays idle, like libVLC until its player exists.
+  bool startsLate = false;
+
   @override
   Future<void> open(Uri uri) async {
     if (this.fail) throw StateError('test failure');
@@ -438,6 +441,10 @@ class ControlledBackend extends FakeBackend {
       value = PlayerSnapshot(status: status);
     }
     await openGate;
+    if (startsLate) {
+      value = const PlayerSnapshot();
+      return;
+    }
     value = PlayerSnapshot(
       status: PlaybackStatus.playing,
       position: startPosition,

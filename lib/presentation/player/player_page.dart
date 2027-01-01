@@ -2327,6 +2327,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _controlsPinned() =>
       SnapshotTour.pinPlayerControls ? _showControls() : _scheduleHide();
 
+  /// Media was handed to the engine and nothing came of it yet. libVLC stays
+  /// idle until its player exists, long after it took the media.
+  bool _starting = false;
+
   /// Shows the controls when playback stops: paused, at its end or with an
   /// error. Neither its start nor its return after buffering does, so that the
   /// viewer sees the picture alone until they ask for the controls.
@@ -2335,8 +2339,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final stopped = switch (_backend.value.status) {
       PlaybackStatus.opening || PlaybackStatus.playing => _error != null,
       // Media that is being opened may report these on its way.
+      PlaybackStatus.idle => _error != null || !_busy && !_starting,
       _ => !_busy,
     };
+    if (!_busy && _backend.value.status != PlaybackStatus.idle) {
+      _starting = false;
+    }
     if (stopped) setState(() => _controlsVisible = true);
     _scheduleHide();
   }
@@ -2348,6 +2356,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// Media opens without the controls, unless the viewer is using them.
   void _hideForOpening() {
+    _starting = true;
     if (!_controlsVisible ||
         _name == null ||
         _screenReader ||
