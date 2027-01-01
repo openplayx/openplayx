@@ -600,63 +600,63 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     return files.values.toList();
   }
 
-  /// Follows redirects (common for cloud-drive gateways such as Alist) to
-  /// where the server keeps [path], without passing credentials to another
-  /// host, and asks for one byte there.
-  Future<_DavTarget> _follow(String path) async {
+  /// Asks for [path] where the server keeps it: follows redirects (common for
+  /// cloud-drive gateways such as Alist) without passing credentials to
+  /// another host. Returns the last answer, its address and what was sent.
+  Future<(HttpClientResponse, Uri, Map<String, String>)> _get(
+    String path, [
+    Map<String, String> extra = const {},
+  ]) async {
     await _ensureTransport();
     var uri = _uri(path);
     var headers = _headers;
     for (var hop = 0; hop < 5; hop++) {
-      final response = await _send(
-        'GET',
-        uri,
-        headers: {...headers, 'Range': 'bytes=0-0'},
-      );
-      final status = response.statusCode;
+      final response = await _send('GET', uri, headers: {...headers, ...extra});
       final location = response.headers.value('location');
-      final range = response.headers.value(HttpHeaders.contentRangeHeader);
-      final etag = response.headers.value(HttpHeaders.etagHeader);
-      final modified = response.headers.value(HttpHeaders.lastModifiedHeader);
-      if (status == HttpStatus.partialContent) {
-        await response.drain<void>().catchError((_) {});
-      } else {
-        // A server without ranges is sending the whole film.
-        await discardResponse(response);
+      if (!response.isRedirect || location == null) {
+        return (response, uri, headers);
       }
-      if (response.isRedirect && location != null) {
-        uri = uri.resolve(location);
-        if (config.remoteAccess != null && !_sameOrigin(uri)) {
-          throw PluginException(
-            'permissionDenied',
-            appStrings.errRemoteRedirectElsewhere,
-          );
-        }
-        if (!_sameOrigin(uri)) headers = const {};
-        continue;
-      }
-      if (status >= 400) {
-        throw RateLimitedException.from(
-          _httpFailure(status, 'WebDAV'),
-          response,
+      await discardResponse(response);
+      uri = uri.resolve(location);
+      if (_sameOrigin(uri)) continue;
+      if (config.remoteAccess != null) {
+        throw PluginException(
+          'permissionDenied',
+          appStrings.errRemoteRedirectElsewhere,
         );
       }
-      return _DavTarget(
-        uri,
-        headers,
-        // A link to another host is signed anew each time, so the address
-        // says nothing about the version.
-        elsewhere: !_sameOrigin(uri),
-        length: status == HttpStatus.partialContent
-            ? _totalLength(range)
-            : null,
-        etag: etag,
-        modified: modified,
-      );
+      headers = const {};
     }
     throw PluginException(
       'networkUnavailable',
       appStrings.errCannotConnectService,
+    );
+  }
+
+  /// Finds where the server keeps [path] and asks for one byte there.
+  Future<_DavTarget> _follow(String path) async {
+    final (response, uri, headers) = await _get(path, {'Range': 'bytes=0-0'});
+    final status = response.statusCode;
+    if (status == HttpStatus.partialContent) {
+      await response.drain<void>().catchError((_) {});
+    } else {
+      // A server without ranges is sending the whole film.
+      await discardResponse(response);
+    }
+    if (status >= 400) {
+      throw RateLimitedException.from(_httpFailure(status, 'WebDAV'), response);
+    }
+    return _DavTarget(
+      uri,
+      headers,
+      // A link to another host is signed anew each time, so the address
+      // says nothing about the version.
+      elsewhere: !_sameOrigin(uri),
+      length: status == HttpStatus.partialContent
+          ? _totalLength(response.headers.value(HttpHeaders.contentRangeHeader))
+          : null,
+      etag: response.headers.value(HttpHeaders.etagHeader),
+      modified: response.headers.value(HttpHeaders.lastModifiedHeader),
     );
   }
 
@@ -671,9 +671,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       if (!identical(target, refused)) return;
       await (following ??= () async {
         final next = await _follow(path);
-        // Mirrors of one host may tag the same file differently.
-        if (next.length != length ||
-            next.etag != found.etag && next.modified != found.modified) {
+        if (next.length != length || !next.sameVersion(found)) {
           throw const RangeStatusException('The file changed at its source');
         }
         target = next;
@@ -745,10 +743,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     String name, {
     PlaybackStartup? startup,
   }) async {
-    final target = await askWhileLimited(
-      () => _follow(path),
-      timeout: timeout,
-    );
+    final target = await askWhileLimited(() => _follow(path), timeout: timeout);
     final media = await _media(path, target);
     if (media != null) return play(media, name, startup);
     return StreamGateway.http(
@@ -761,9 +756,9 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
 
   @override
   Future<List<int>> read(String path, int maxBytes) async {
-    final response = await _send('GET', _uri(path));
+    final (response, _, _) = await _get(path);
     if (response.statusCode != 200) {
-      await response.drain<void>();
+      await discardResponse(response);
       throw _httpFailure(response.statusCode, 'WebDAV');
     }
     return readCapped(response, maxBytes);
@@ -887,6 +882,13 @@ class _DavTarget {
   /// Null when the server does not send ranges.
   final int? length;
   final String? etag, modified;
+
+  /// Whether nothing says that this is another version than [other]. One sign
+  /// is enough: mirrors of one host may tag the same file differently.
+  bool sameVersion(_DavTarget other) =>
+      other.etag == null && other.modified == null ||
+      etag != null && etag == other.etag ||
+      modified != null && modified == other.modified;
 }
 
 /// The length of the whole file in a `Content-Range` such as `bytes 0-0/5`.

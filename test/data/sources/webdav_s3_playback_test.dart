@@ -74,16 +74,16 @@ void main() {
   }
 
   /// Answers [request] for [payload] with ranges.
-  void range(HttpRequest request, List<int> payload, {String etag = '"v"'}) {
+  void range(HttpRequest request, List<int> payload, {String? etag = '"v"'}) {
     final asked = RegExp(r'bytes=(\d+)-(\d*)')
         .firstMatch(request.headers.value('range') ?? 'bytes=0-')!;
     final start = int.parse(asked[1]!);
     final end = asked[2]!.isEmpty
         ? payload.length - 1
         : int.parse(asked[2]!).clamp(start, payload.length - 1);
+    if (etag != null) request.response.headers.set('etag', etag);
     request.response
       ..statusCode = 206
-      ..headers.set('etag', etag)
       ..headers.set('content-range', 'bytes $start-$end/${payload.length}')
       ..contentLength = end - start + 1
       ..add(payload.sublist(start, end + 1));
@@ -208,6 +208,89 @@ void main() {
       expect(credentials, everyElement(isNull));
     },
   );
+
+  test('a renewed link to another version of the film is refused', () async {
+    for (final (etag, modified, same) in [
+      ('"v2"', null, false),
+      (null, null, false),
+      ('"v2"', 'Thu, 31 Dec 2026 07:00:00 GMT', false),
+      // A mirror with tags of its own.
+      ('"v2"', 'Wed, 30 Dec 2026 07:00:00 GMT', true),
+    ]) {
+      var links = 0;
+      final cdn = await serve((r) {
+        final link = int.parse(r.uri.queryParameters['t']!);
+        if (link != links) {
+          r.response.statusCode = 403;
+          return;
+        }
+        final first = link == 1;
+        final date = first && modified != null
+            ? 'Wed, 30 Dec 2026 07:00:00 GMT'
+            : modified;
+        // Headers first: they are fixed once the body is added.
+        if (date != null) r.response.headers.set('last-modified', date);
+        range(r, payload, etag: first ? '"v1"' : etag);
+      });
+      final dav = await serve(
+        (r) => r.response
+          ..statusCode = 302
+          ..headers.set('location', 'http://127.0.0.1:${cdn.port}/f?t=$links'),
+      );
+      final plugin = WebDavPlugin(
+        SourceConfig(
+          id: 'x',
+          kind: SourceKind.webdav,
+          name: 'X',
+          address: 'http://127.0.0.1:${dav.port}',
+        ),
+        '',
+        cachePool: pool,
+      );
+      links = 1;
+      final media = (await plugin.locate('/a.mkv'))!;
+      final first = await media.open();
+      expect(await first.read(1000), payload.sublist(0, 1000));
+      await first.close();
+      links = 2;
+      // A transfer of its own, which meets the expired link.
+      final reader = await media.open();
+      await reader.setPosition(290000);
+      if (same) {
+        expect(await reader.read(1000), payload.sublist(290000, 291000));
+      } else {
+        await expectLater(
+          reader.read(1000),
+          throwsA(isA<HttpException>()),
+          reason: '$etag, $modified',
+        );
+      }
+      await reader.close();
+      await plugin.dispose();
+    }
+  });
+
+  test('a small file is read from another host without credentials', () async {
+    final credentials = <String?>[];
+    final cdn = await serve((r) {
+      credentials.add(r.headers.value('authorization'));
+      r.response.write('subtitle');
+    });
+    final asked = <String?>[];
+    final dav = await serve((r) {
+      asked.add(r.headers.value('authorization'));
+      r.response
+        ..statusCode = 302
+        ..headers.set('location', 'http://127.0.0.1:${cdn.port}/a.srt?t=1');
+    });
+    add(SourceKind.webdav, 'http://127.0.0.1:${dav.port}', username: 'me');
+    final bytes = await sources.readAttachment(
+      const ResourceRef('x', '/a.srt'),
+    );
+    expect(utf8.decode(bytes), 'subtitle');
+    expect(asked, [isNotNull]);
+    expect(credentials, [isNull]);
+  });
 
   test('a remote source names the reason for refusing another host', () async {
     final server = await serve(
