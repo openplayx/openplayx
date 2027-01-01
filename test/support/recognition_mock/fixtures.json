@@ -380,6 +380,54 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"00000\",null,null,\"files/AVCHD/BDMV/STREAM/00000\"]]": {
+    "original": "00000",
+    "title": "00000",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00000\",null,null,\"i:files:AVCHD:BDMV:STREAM:00000\"]]": {
+    "original": "00000",
+    "title": "00000",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00001\",null,null,\"files/AVCHD/BDMV/STREAM/00001\"]]": {
+    "original": "00001",
+    "title": "00001",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00001\",null,null,\"i:files:AVCHD:BDMV:STREAM:00001\"]]": {
+    "original": "00001",
+    "title": "00001",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"00001.MTS\",null,null,\"/BDMV/STREAM/00001.MTS\"]]": {
     "original": "00001.MTS",
     "title": "00001",
@@ -431,6 +479,42 @@
   "[\"parse\",[\"00004.m2ts\",null,null,\"/share/Friends S01 Disc 1/BDMV/STREAM/00004.m2ts\"]]": {
     "original": "00004.m2ts",
     "title": "00004",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00007\",null,null,\"files/Clips/00007\"]]": {
+    "original": "00007",
+    "title": "00007",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00007\",null,null,\"i:files:Clips:00007\"]]": {
+    "original": "00007",
+    "title": "00007",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"00009\",null,null,\"i:lost\"]]": {
+    "original": "00009",
+    "title": "00009",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -664,6 +748,76 @@
   },
   "[\"parse\",[\"Arrival (2016) - 2.m2ts\",null,null,\"/share/Arrival (2016)/Arrival (2016) - 2.m2ts\"]]": {
     "original": "Arrival (2016) - 2.m2ts",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016)\",null,null,\"Arrival (2016)/Arrival (2016)\"]]": {
+    "original": "Arrival (2016)",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016)\",null,null,\"files/Arrival (2016)/Arrival (2016)\"]]": {
+    "original": "Arrival (2016)",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016)\",null,null,\"i:files:Arrival (2016):BDMV:STREAM:00800\"]]": {
+    "original": "Arrival (2016)",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016)\",null,null,\"tree/Arrival (2016)/Arrival (2016)\"]]": {
+    "original": "Arrival (2016)",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016)\",null,null,null]]": {
+    "original": "Arrival (2016)",
     "title": "Arrival",
     "kind": "movie",
     "year": 2016,
@@ -1794,6 +1948,76 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Heat (1995) part 2\",null,null,\"Heat (1995)/Heat (1995) part 2\"]]": {
+    "original": "Heat (1995) part 2",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995) part 2\",null,null,\"files/Heat (1995)/Heat (1995) part 2\"]]": {
+    "original": "Heat (1995) part 2",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995) part 2\",null,null,\"i:files:Heat (1995):VIDEO_TS:VTS_02_2\"]]": {
+    "original": "Heat (1995) part 2",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995) part 2\",null,null,\"tree/Heat (1995)/Heat (1995) part 2\"]]": {
+    "original": "Heat (1995) part 2",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995) part 2\",null,null,null]]": {
+    "original": "Heat (1995) part 2",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Heat (1995) part 2.VOB\",null,null,\"/share/Heat (1995)/Heat (1995) part 2.VOB\"]]": {
     "original": "Heat (1995) part 2.VOB",
     "title": "Heat",
@@ -1824,6 +2048,76 @@
   },
   "[\"parse\",[\"Heat (1995) part 3.VOB\",null,null,\"/share/Heat (1995)/Heat (1995) part 3.VOB\"]]": {
     "original": "Heat (1995) part 3.VOB",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995)\",null,null,\"Heat (1995)/Heat (1995)\"]]": {
+    "original": "Heat (1995)",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995)\",null,null,\"files/Heat (1995)/Heat (1995)\"]]": {
+    "original": "Heat (1995)",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995)\",null,null,\"i:files:Heat (1995):VIDEO_TS:VTS_02_1\"]]": {
+    "original": "Heat (1995)",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995)\",null,null,\"tree/Heat (1995)/Heat (1995)\"]]": {
+    "original": "Heat (1995)",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995)\",null,null,null]]": {
+    "original": "Heat (1995)",
     "title": "Heat",
     "kind": "movie",
     "year": 1995,
