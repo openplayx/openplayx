@@ -78,7 +78,7 @@ dependencies:
   smb_connect:
     git:
       url: https://github.com/openplayx/package-smb.git
-      ref: a0ccc4851f095ffabcab0a2026137a0bca5905d7
+      ref: 41936aeada68696d02ab7579a0f5b15e0bbfe3fc
   # Fork of sqlite3.dart that compiles its own SQLite: sibling checkout of the
   # private openplayx/package-sqlite3.
   sqlite3:
