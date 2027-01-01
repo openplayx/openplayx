@@ -543,7 +543,10 @@ abstract class CloudFileSource
         final status = response.statusCode;
         if (token != null && status == 403) {
           // The API says why, unlike a link that has expired.
-          throw failure(status, await _errorBody(response));
+          throw RateLimitedException.from(
+            failure(status, await _errorBody(response)),
+            response,
+          );
         }
         if ((status == 401 || status == 403 || status == 410) && attempt == 0) {
           rejected = token;
@@ -596,7 +599,7 @@ abstract class CloudFileSource
     if (file.folder) {
       throw PluginException('invalidInput', appStrings.errChooseFolder);
     }
-    final media = await _media(file);
+    final media = await askWhileLimited(() => _media(file), timeout: timeout);
     if (media != null) {
       request.startup?.context({
         'cache_status': media.disk == null ? 'disabled' : 'unknown',
@@ -720,7 +723,10 @@ abstract class CloudFileSource
     final status = res.statusCode;
     if (status != HttpStatus.partialContent) {
       if (status >= 400 && status != 416) {
-        throw failure(status, await _errorBody(res));
+        throw RateLimitedException.from(
+          failure(status, await _errorBody(res)),
+          res,
+        );
       }
       // The whole file may follow.
       await discardResponse(res);

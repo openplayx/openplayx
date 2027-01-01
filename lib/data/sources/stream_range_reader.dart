@@ -34,14 +34,6 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
        _path = path,
        _openStream = openStream;
 
-  /// Waits before reopening a broken transfer. Received bytes start the list
-  /// over; without any progress the last error reaches the player.
-  static const _retryDelays = [
-    Duration(milliseconds: 200),
-    Duration(milliseconds: 800),
-    Duration(seconds: 2),
-  ];
-
   /// Longest silence while the reader waits for bytes; opening a transfer,
   /// which can take several requests, may last twice as long. A paused player
   /// asks for nothing, so its pause never counts.
@@ -80,7 +72,7 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   /// The open transfer has sent something.
   bool _flowing = false;
   bool _closed = false;
-  int _failures = 0;
+  final _retries = RetryWaits();
 
   void _check() {
     if (_closed) {
@@ -116,17 +108,12 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   /// False when the retries are used up, the reader was closed, or the server
   /// asks for a longer wait than a viewer would accept.
   Future<bool> _waitToRetry([Object? error]) async {
-    if (_closed || _failures >= _retryDelays.length) return false;
-    var delay = _retryDelays[_failures++];
-    if (error is RangeStatusException && error.retryAfter != null) {
-      if (error.retryAfter! > maxRetryAfter) return false;
-      if (error.retryAfter! > delay) delay = error.retryAfter!;
-    }
+    if (_closed) return false;
+    final delay = _retries.next(error);
+    if (delay == null) return false;
     await Future<void>.delayed(delay);
     return !_closed;
   }
-
-  static const maxRetryAfter = Duration(seconds: 30);
 
   /// Refusals (missing file, denied access) are final; a lost connection and a
   /// server that is busy for the moment are not.
@@ -204,7 +191,7 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
       }
       final chunk = it.current;
       if (chunk.isEmpty) continue;
-      _failures = 0;
+      _retries.reset();
       _flowing = true;
       if (_skip >= chunk.length) {
         _skip -= chunk.length;
@@ -312,6 +299,97 @@ RangeStatusException rangeStatusFailure(
     retryAfter: wait,
   );
 }
+
+/// How long to wait before a request that failed for the moment is sent again:
+/// a few times with growing pauses, or as long as the server asks.
+class RetryWaits {
+  static const _delays = [
+    Duration(milliseconds: 200),
+    Duration(milliseconds: 800),
+    Duration(seconds: 2),
+  ];
+  static const maxRetryAfter = Duration(seconds: 30);
+  int _failures = 0;
+
+  /// After progress the pauses start over; without any, the last error is
+  /// final.
+  void reset() => _failures = 0;
+
+  /// The wait after [error]; null when it is final, because the attempts are
+  /// used up or the server asks for more than a viewer would accept.
+  Duration? next([Object? error]) {
+    if (_failures >= _delays.length) return null;
+    final delay = _delays[_failures++];
+    final asked = switch (error) {
+      RangeStatusException() => error.retryAfter,
+      RateLimitedException() => error.retryAfter,
+      _ => null,
+    };
+    if (asked == null || asked <= delay) return delay;
+    return asked > maxRetryAfter ? null : asked;
+  }
+}
+
+/// A server limits requests, and may have said for how long.
+class RateLimitedException extends PluginException {
+  RateLimitedException._(PluginException error, this.retryAfter)
+    : super(
+        error.code,
+        error.message,
+        retryable: error.retryable,
+        reason: error.reason,
+      );
+
+  /// [error], which is about [response], with the wait that it names.
+  static PluginException from(
+    PluginException error,
+    HttpClientResponse response,
+  ) => error.code == 'rateLimited' && error.retryable
+      ? RateLimitedException._(
+          error,
+          rangeStatusFailure(response, 0).retryAfter,
+        )
+      : error;
+  final Duration? retryAfter;
+}
+
+/// Under this key of a [Zone], a `bool Function()` says whether the viewer
+/// still wants the film that is being opened there.
+const openingWantedKey = #openplayxOpeningWanted;
+
+/// Runs [ask], the first request for a film that is opened, again while the
+/// server limits requests, as a playback does. Other failures are final here.
+///
+/// The waits end within half of [timeout], the time there is for opening the
+/// film, so that a lasting limit is reported as one. They end at once when the
+/// viewer leaves.
+Future<T> askWhileLimited<T>(
+  Future<T> Function() ask, {
+  required Duration timeout,
+}) async {
+  final wanted = Zone.current[openingWantedKey] as bool Function()?;
+  final retries = RetryWaits();
+  final clock = Stopwatch()..start();
+  while (true) {
+    try {
+      return await ask();
+    } on RateLimitedException catch (error) {
+      final wait = retries.next(error);
+      if (wait == null || clock.elapsed + wait > timeout ~/ 2) rethrow;
+      final until = clock.elapsed + wait;
+      while (true) {
+        if (wanted?.call() == false) {
+          throw PluginException('cancelled', error.message);
+        }
+        final left = until - clock.elapsed;
+        if (left <= Duration.zero) break;
+        await Future<void>.delayed(left < _wantedCheck ? left : _wantedCheck);
+      }
+    }
+  }
+}
+
+const _wantedCheck = Duration(milliseconds: 100);
 
 /// Ends [response] without reading its body, which can be a whole film. Does
 /// nothing once somebody listened to it.

@@ -95,6 +95,10 @@ SMB and local files:
   at the current position after 0.2, 0.8 and 2 seconds, or after `Retry-After`
   when that is longer. More than 30 seconds, 403, 404 and other refusals are
   final. Received bytes start the count over.
+- **Opening**: the question for the length and version of a file follows the
+  same rules when it is answered with 429 or 503, within half the request timeout
+  of the source. A longer wait is reported as a busy source at once, and leaving
+  ends the wait. Listings and scans do not wait.
 
 The numbers are first values. `playback_cache_finished` (see `POSTHOG.md`) reports
 hits, transferred and unused bytes to tune them.

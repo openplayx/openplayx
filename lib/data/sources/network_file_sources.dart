@@ -635,7 +635,12 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         if (!_sameOrigin(uri)) headers = const {};
         continue;
       }
-      if (status >= 400) throw _httpFailure(status, 'WebDAV');
+      if (status >= 400) {
+        throw RateLimitedException.from(
+          _httpFailure(status, 'WebDAV'),
+          response,
+        );
+      }
       return _DavTarget(
         uri,
         headers,
@@ -740,7 +745,10 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     String name, {
     PlaybackStartup? startup,
   }) async {
-    final target = await _follow(path);
+    final target = await askWhileLimited(
+      () => _follow(path),
+      timeout: timeout,
+    );
     final media = await _media(path, target);
     if (media != null) return play(media, name, startup);
     return StreamGateway.http(
@@ -2324,7 +2332,7 @@ class S3Plugin extends RemoteFilePlugin {
         await discardResponse(response);
         return null;
       }
-      throw await _failure(response);
+      throw RateLimitedException.from(await _failure(response), response);
     }
     final length = response.statusCode == HttpStatus.partialContent
         ? _totalLength(response.headers.value(HttpHeaders.contentRangeHeader))
@@ -2368,7 +2376,7 @@ class S3Plugin extends RemoteFilePlugin {
     String name, {
     PlaybackStartup? startup,
   }) async {
-    final media = await locate(path);
+    final media = await askWhileLimited(() => locate(path), timeout: timeout);
     if (media != null) return play(media, name, startup);
     return StreamGateway.http(
       _mediaUrl(path),

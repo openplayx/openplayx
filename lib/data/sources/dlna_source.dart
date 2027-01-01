@@ -450,7 +450,10 @@ class DlnaPlugin implements Plugin, SourceCapability {
     ({Uri uri, int? size, String protocolInfo}) resource,
     ResolveRequest request,
   ) async {
-    final probe = await _probe(resource.uri, resource.size);
+    final probe = await askWhileLimited(
+      () => _probe(resource.uri, resource.size),
+      timeout: _timeout,
+    );
     final media = probe.uri;
     final filename =
         media.pathSegments.where((s) => s.isNotEmpty).lastOrNull ??
@@ -503,8 +506,9 @@ class DlnaPlugin implements Plugin, SourceCapability {
   /// Whether [uri] serves byte ranges: `length` is null when it does not, or
   /// when the server does not tell. HEAD first; servers that refuse it or say
   /// nothing about ranges are asked for one byte. `uri` is where redirects
-  /// lead.
+  /// lead. A server that limits requests is not taken for one without ranges.
   Future<_DlnaProbe> _probe(Uri uri, int? didlSize) async {
+    PluginException? limited;
     for (final method in ['HEAD', 'GET']) {
       try {
         final opening = _client.openUrl(method, uri);
@@ -528,6 +532,20 @@ class DlnaPlugin implements Plugin, SourceCapability {
           },
         );
         final headers = response.headers;
+        if (response.statusCode == HttpStatus.tooManyRequests ||
+            response.statusCode == HttpStatus.serviceUnavailable) {
+          await discardResponse(response);
+          limited = RateLimitedException.from(
+            PluginException(
+              'rateLimited',
+              appStrings.errSourceBusy,
+              retryable: true,
+            ),
+            response,
+          );
+          continue;
+        }
+        limited = null;
         int? length;
         if (method == 'HEAD') {
           await response.drain<void>();
@@ -570,6 +588,7 @@ class DlnaPlugin implements Plugin, SourceCapability {
         // Some servers do not answer HEAD at all.
       }
     }
+    if (limited != null) throw limited;
     return (uri: uri, length: null, etag: null, lastModified: null);
   }
 

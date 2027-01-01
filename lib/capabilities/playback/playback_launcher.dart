@@ -6,6 +6,7 @@ import '../../data/analytics/failure_reason.dart';
 import '../../data/analytics/playback_startup_reporting.dart';
 import '../../data/remote_access/remote_transport.dart';
 import '../../data/sources/sibling_subtitles.dart';
+import '../../data/sources/stream_range_reader.dart' show openingWantedKey;
 
 import '../../core/capabilities/source_capability.dart';
 import '../sources/source_manager.dart';
@@ -53,6 +54,7 @@ class PlaybackLauncher {
   Future<PlayableStream> open(
     ResourceRef ref, {
     PlaybackStartup? startup,
+    bool Function()? wanted,
   }) async {
     if (ref.instanceId == '@local') {
       if (!await File(ref.id).exists()) throw MediaUnavailable(ref);
@@ -61,7 +63,10 @@ class PlaybackLauncher {
     }
     return runZoned(
       () => sources.resolve(ref),
-      zoneValues: {PlaybackStartup.zoneKey: startup},
+      zoneValues: {
+        PlaybackStartup.zoneKey: startup,
+        openingWantedKey: wanted,
+      },
     );
   }
 
@@ -87,7 +92,7 @@ class PlaybackLauncher {
         'remote_source': config?.remote != null,
         'startup_stage': 'source_resolution',
       });
-      final stream = await open(ref, startup: startup);
+      final stream = await open(ref, startup: startup, wanted: wanted);
       stream.startup = startup;
       startup.mark('resolve_ms');
       startup.context({'playback_method': ?playbackMethodName(stream)});
@@ -127,6 +132,12 @@ class PlaybackLauncher {
         startFromBeginning: startFromBeginning,
       );
     } catch (error) {
+      if (error is PluginException &&
+          error.code == 'cancelled' &&
+          wanted?.call() == false) {
+        startup.finish('cancelled');
+        return null;
+      }
       if (startup.pending) {
         startup.context({
           'error_category': error is MediaUnavailable
