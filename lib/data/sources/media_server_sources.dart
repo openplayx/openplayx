@@ -702,7 +702,18 @@ class JellyfinPlugin
       'MediaSourceCount,MediaSources,ParentId,Overview,Genres,ProviderIds,'
       'OriginalTitle,'
       'OfficialRating,PremiereDate,RunTimeTicks,CommunityRating,CriticRating,'
-      'ProductionLocations,People';
+      'ProductionLocations,People,Taglines';
+
+  /// [_fields] for a list. Emby leaves the year and all versions but one out
+  /// unless asked; Jellyfin always sends them and does not know the names.
+  String get _listFields => config.kind == SourceKind.emby
+      ? '$_fields,ProductionYear,AlternateMediaSources'
+      : _fields;
+
+  /// Emby describes extras and further parts without their file unless asked.
+  Map<String, String> get _fileFields => {
+    if (config.kind == SourceKind.emby) 'Fields': 'MediaSources',
+  };
   static const _collectionsTtl = Duration(minutes: 2);
   static const _collectionsPageSize = 200;
   static const _maxBoxSets = 500;
@@ -845,7 +856,9 @@ class JellyfinPlugin
               'EnableTotalRecordCount': 'false',
               'EnableUserData': 'false',
               'ImageTypeLimit': '0',
-              'Fields': 'MediaSources',
+              'Fields': config.kind == SourceKind.emby
+                  ? 'MediaSources,AlternateMediaSources'
+                  : 'MediaSources',
             },
           );
           final raw = children['Items'] as List? ?? const [];
@@ -858,6 +871,14 @@ class JellyfinPlugin
             if (item['Type'] != 'Movie') continue;
             final movieId = item['Id'];
             if (movieId is String && movieId.isNotEmpty) movies.add(movieId);
+            // Every version is an item of its own on Emby, and a collection
+            // may name another one than the folder of the movie does.
+            for (final source in item['MediaSources'] as List? ?? const []) {
+              if (source case {'ItemId': final String version}
+                  when version.isNotEmpty && version != movieId) {
+                movies.add(version);
+              }
+            }
           }
           if (count == 0 || raw.length <= _collectionsPageSize) break;
           childOffset += count;
@@ -999,6 +1020,13 @@ class JellyfinPlugin
     ];
   }
 
+  /// Whether [source] is the file of the item [id] itself and not of another
+  /// version, which only Emby tells. Such a file goes by the ID of the item,
+  /// as it does without other versions: the library keeps it, and with it the
+  /// progress, when a version is added or found later.
+  static bool _isOwnFile(Map<String, dynamic> source, Object? id) =>
+      source['ItemId'] is String && source['ItemId'] == id;
+
   static String? _fileNameFromPath(Object? path) => path is String
       ? path
             .replaceAll('\\', '/')
@@ -1078,7 +1106,7 @@ class JellyfinPlugin
       'Users/${Uri.encodeComponent(config.userId)}/Items/Latest',
       {
         'Limit': '$limit',
-        'Fields': _fields,
+        'Fields': _listFields,
         'IncludeItemTypes': 'Movie,Series,Episode,Video,MusicVideo',
       },
     );
@@ -1629,7 +1657,7 @@ class JellyfinPlugin
       final parent = node.substring(_partsPrefix.length);
       final response = await http.json(
         'Videos/${Uri.encodeComponent(parent)}/AdditionalParts',
-        {'userId': config.userId},
+        {'userId': config.userId, ..._fileFields},
       );
       final parts = (response['Items'] as List)
           .whereType<Map<String, dynamic>>()
@@ -1667,6 +1695,7 @@ class JellyfinPlugin
       final parent = node.substring(_extrasPrefix.length);
       final items = await http.jsonList(
         'Users/${Uri.encodeComponent(config.userId)}/Items/${Uri.encodeComponent(parent)}/SpecialFeatures',
+        _fileFields,
       );
       return pageEntries([
         for (final item in items.whereType<Map<String, dynamic>>())
@@ -1696,7 +1725,10 @@ class JellyfinPlugin
         sources
             .map(
               (source) => SourceEntry(
-                ResourceRef(config.id, 'version:$id:${source['Id']}'),
+                ResourceRef(
+                  config.id,
+                  _isOwnFile(source, id) ? id : 'version:$id:${source['Id']}',
+                ),
                 _fileNameFromPath(source['Path']) ??
                     source['Name'] as String? ??
                     '${source['Id']}',
@@ -1728,7 +1760,7 @@ class JellyfinPlugin
         'EnableUserData': '${request.forLibraryScan}',
         'ImageTypeLimit': '1',
         'Fields': [
-          _fields,
+          _listFields,
           if (request.forLibraryScan && _isJellyfinOrEmby)
             'SpecialFeatureCount,PartCount',
           // Emby leaves the date out of a list unless asked. Without it a
@@ -1813,10 +1845,11 @@ class JellyfinPlugin
       throw PluginException('notFound', appStrings.errNoPlayableVersion);
     }
     final selected = selection == null
-        ? sources.firstWhere(
-            (s) => s['Id'] is String && (s['Id'] as String).isNotEmpty,
-            orElse: () => sources.first,
-          )
+        ? sources.where((s) => _isOwnFile(s, item['Id'])).firstOrNull ??
+              sources.firstWhere(
+                (s) => s['Id'] is String && (s['Id'] as String).isNotEmpty,
+                orElse: () => sources.first,
+              )
         : sources.where((s) => s['Id'] == selection[2]).firstOrNull;
     if (selected == null) {
       throw PluginException('invalidInput', appStrings.errReselectVersion);
