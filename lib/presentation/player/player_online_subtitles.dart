@@ -19,7 +19,8 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
       query = cleanName(_name!);
     }
     OnlineSubtitleContext? known;
-    final library = widget.libraryService;
+    // A separate window is given no library and opens it by itself.
+    final library = _history.library;
     final ref = _history.session.ref;
     if (library != null && ref != null) {
       try {
@@ -39,7 +40,7 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
   }
 
   OpenSubtitlesTransport _createOpenSubtitlesTransport() {
-    final library = widget.libraryService;
+    final library = _history.library;
     if (library == null) return OpenSubtitlesTransport.platform();
     final config = OpenSubtitlesConfig.fromSettings(library.metadata.setting);
     return OpenSubtitlesTransport.fromConfig(config);
@@ -57,7 +58,7 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
       episodeNumber: ctx.episodeNumber,
       initialLanguage: l.localeName,
       onDownloadAndApply: (transport, item) async {
-        final library = widget.libraryService;
+        final library = _history.library;
         final ref = _history.session.ref;
         if (library != null && ref != null) {
           var saved = OnlineSubtitleStore.findExisting(
