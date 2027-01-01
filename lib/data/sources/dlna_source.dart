@@ -188,8 +188,8 @@ class DlnaPlugin implements Plugin, SourceCapability {
   late final HttpClient _client = HttpClient()..connectionTimeout = _timeout;
   Future<(Uri, String)>? _service;
 
-  /// The next offset and the ids of the last page of a folder.
-  final _pages = <String, (int, String)>{};
+  /// The next offset, the ids and the total of the last page of a folder.
+  final _pages = <String, ({int next, String ids, int total})>{};
   Duration get _timeout => Duration(seconds: config.requestTimeoutSeconds);
   Uri get _location => Uri.parse(config.address);
 
@@ -329,9 +329,12 @@ class DlnaPlugin implements Plugin, SourceCapability {
     final folder = node ?? '';
     final ids = elements.map((e) => e.getAttribute('id')).join('\n');
     final before = _pages.remove(folder);
-    if (request.offset > 0 && before == (request.offset, ids)) {
-      return const BrowseResult([]);
-    }
+    final follows = request.offset > 0 && before?.next == request.offset;
+    if (follows && before!.ids == ids) return const BrowseResult([]);
+    // In "Recently Added", MiniDLNA counts only what is left from the offset.
+    final total = follows && before!.total > page.total
+        ? before.total
+        : page.total;
     final entries = <SourceEntry>[];
     for (final element in elements) {
       final id = element.getAttribute('id');
@@ -372,9 +375,9 @@ class DlnaPlugin implements Plugin, SourceCapability {
     }
     final returned = page.returned ?? elements.length;
     final next = request.offset + returned;
-    final more = returned > 0 && (page.total <= 0 || next < page.total);
+    final more = returned > 0 && (total <= 0 || next < total);
     if (more) {
-      _pages[folder] = (next, ids);
+      _pages[folder] = (next: next, ids: ids, total: total);
       if (_pages.length > 32) _pages.remove(_pages.keys.first);
     }
     return BrowseResult(entries, nextOffset: more ? next : null);

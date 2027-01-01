@@ -36,6 +36,9 @@ class _Dlna {
   /// Sizes by item ID, other than that of the film.
   final sizes = <String, int>{};
   bool totals = true, ignoresStart = false;
+
+  /// The total is what is left from the starting index.
+  bool countsDown = false;
   int browses = 0;
 
   int headStatus = 200;
@@ -86,7 +89,7 @@ class _Dlna {
 <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>
 <u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">
 <Result>$result</Result><NumberReturned>${page.length}</NumberReturned>
-${totals ? '<TotalMatches>${all.length}</TotalMatches>' : ''}
+${totals ? '<TotalMatches>${all.length - (countsDown ? from : 0)}</TotalMatches>' : ''}
 </u:BrowseResponse></s:Body></s:Envelope>''');
   }
 
@@ -225,6 +228,16 @@ void main() {
         '0': [for (var i = 0; i < 5; i++) ('$i', null, 'Film $i')],
       };
     expect(await listAll(), ['i:0', 'i:1', 'i:2', 'i:3', 'i:4']);
+  });
+
+  test('a total that counts down does not end the listing early', () async {
+    server
+      ..countsDown = true
+      ..folders = {
+        '0': [for (var i = 0; i < 7; i++) ('$i', null, 'Film $i')],
+      };
+    expect(await listAll(), [for (var i = 0; i < 7; i++) 'i:$i']);
+    expect(server.browses, 4);
   });
 
   test('a server that repeats its first page does not loop', () async {
