@@ -138,6 +138,14 @@ class _Sources extends SourceManager {
   _Sources(this.config, this.plugin);
   final SourceConfig config;
   final DlnaPlugin plugin;
+
+  /// Folders that may not be opened.
+  final denied = <String>{};
+  int? pageSize;
+
+  /// Pages until the connection fails once.
+  int? pagesLeft;
+  var pages = 0;
   @override
   Future<void> load() async {}
   @override
@@ -145,8 +153,25 @@ class _Sources extends SourceManager {
   @override
   List<SourceConfig> get configs => [config];
   @override
-  Future<BrowseResult> browse(String id, BrowseRequest request) =>
-      plugin.browse(request, CallContext.forInstance(id));
+  Future<BrowseResult> browse(String id, BrowseRequest request) async {
+    if (pagesLeft case final left?) {
+      pagesLeft = left == 0 ? null : left - 1;
+      if (left == 0) throw const PluginException('networkUnavailable', 'gone');
+    }
+    if (denied.contains(request.node?.id)) {
+      throw const PluginException('permissionDenied', 'denied');
+    }
+    pages++;
+    return plugin.browse(
+      BrowseRequest(
+        node: request.node,
+        offset: request.offset,
+        limit: pageSize ?? request.limit,
+        forLibraryScan: request.forLibraryScan,
+      ),
+      CallContext.forInstance(id),
+    );
+  }
 }
 
 void main() {
@@ -262,9 +287,10 @@ void main() {
     expect(await play(), _film);
   });
 
-  test('a disc enters as its titles, whatever the views list', () async {
+  /// Discs as MiniDLNA lists them: no extensions, and every file also in
+  /// views below the folder [views]. Folders are read in the order of names.
+  void serveDiscs({String views = 'video'}) {
     const mb = 1024 * 1024;
-    // As MiniDLNA lists them: no extensions, and every file also in views.
     final discs = {
       'Arrival (2016):BDMV:STREAM': {
         '00000': 2 * mb,
@@ -284,9 +310,9 @@ void main() {
       'Clips': {'00007': mb},
     };
     final folders = <String, List<(String, String?, String?)>>{
-      '0': [('video', null, null), ('files', null, null)],
-      'video': [('video:all', null, null), ('video:tree', null, null)],
-      'video:all': [('video:all:x', 'lost', '00009')],
+      '0': [(views, null, null), ('files', null, null)],
+      views: [('$views:all', null, null), ('$views:tree', null, null)],
+      '$views:all': [('$views:all:x', 'lost', '00009')],
     };
     void folder(String parent, String id) {
       final list = folders[parent] ??= [];
@@ -295,7 +321,7 @@ void main() {
 
     var n = 0;
     for (final MapEntry(key: path, value: clips) in discs.entries) {
-      for (final root in ['files', 'video:tree']) {
+      for (final root in ['files', '$views:tree']) {
         var at = root;
         for (final name in path.split(':')) {
           folder(at, '$at:$name');
@@ -307,12 +333,15 @@ void main() {
           (folders[at] ??= []).add(('$at:$name', view ? original : null, name));
           server.sizes['$at:$name'] = size;
           if (!view) continue;
-          folders['video:all']!.add(('video:all:${n++}', original, name));
+          folders['$views:all']!.add(('$views:all:${n++}', original, name));
         }
       }
     }
     server.folders = folders;
+  }
 
+  test('a disc enters as its titles, whatever the views list', () async {
+    serveDiscs();
     Future<(List<String>, List<String>)> scan(String root) async {
       final library = LibraryService(sqlite3.openInMemory(), startSync: false);
       addTearDown(library.close);
@@ -355,6 +384,125 @@ void main() {
     final (_, viewed) = await scan('c:video:tree');
     expect(viewed, [...clips, ...films]);
   });
+
+  /// What a scan leaves in the library.
+  Future<List<String>> shelf(LibraryService library) async => [
+    for (final r in library.db.select(
+      'SELECT r.item,r.name,r.path,s.parent_key FROM evidence e '
+      'JOIN resources r ON r.id=e.resource_id '
+      'LEFT JOIN source_media s ON s.media_id=r.media_id '
+      'WHERE e.available=1 ORDER BY r.item,s.parent_key',
+    ))
+      r.values.join(' | '),
+    for (final title in [
+      for (final r in await library.queryAsync(topLevel: true))
+        r['title'] as String,
+    ]..sort())
+      'card $title',
+  ];
+
+  for (final (order, views) in [
+    ('views first', 'all'),
+    ('folders first', 'video'),
+  ]) {
+    for (final root in ['c:0', 'c:$views']) {
+      test(
+        'an interrupted scan ends like a whole one ($order, $root)',
+        () async {
+          serveDiscs(views: views);
+          Future<(LibraryService, _Sources, String)> open() async {
+            final library = LibraryService(
+              sqlite3.openInMemory(),
+              startSync: false,
+            );
+            addTearDown(library.close);
+            final sources = _Sources(config, plugin)..pageSize = 3;
+            addTearDown(sources.dispose);
+            final scope = await library.addFileSourceAsync('tv', root: root);
+            return (library, sources, scope);
+          }
+
+          final (library, sources, scope) = await open();
+          await library.scan(scope, sources);
+          final whole = await shelf(library), pages = sources.pages;
+          expect(whole, contains('card Arrival (2016)'));
+          expect(pages, greaterThan(10));
+
+          // Lost once, after any number of pages.
+          for (var after = 0; after < pages; after++) {
+            final (library, sources, scope) = await open();
+            sources.pagesLeft = after;
+            await expectLater(library.scan(scope, sources), throwsA(anything));
+            await library.scan(scope, sources);
+            expect(await shelf(library), whole, reason: 'lost after $after');
+            // What was read stays read, but for the pages of one disc folder.
+            expect(sources.pages, lessThan(pages + 3));
+            expect(library.db.select('SELECT * FROM scan_notes'), isEmpty);
+          }
+          // Lost again and again.
+          final (again, flaky, all) = await open();
+          for (var tries = 0; ; tries++) {
+            expect(tries, lessThan(pages));
+            flaky.pagesLeft = 4;
+            try {
+              await again.scan(all, flaky);
+              break;
+            } on PluginException catch (error) {
+              expect(error.code, 'networkUnavailable');
+            }
+          }
+          expect(await shelf(again), whole);
+        },
+      );
+    }
+  }
+
+  test('a scan an earlier version left unfinished starts again', () async {
+    serveDiscs(views: 'all');
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(library.close);
+    final sources = _Sources(config, plugin)..pagesLeft = 8;
+    addTearDown(sources.dispose);
+    final scope = await library.addFileSourceAsync('tv', root: 'c:0');
+    await expectLater(library.scan(scope, sources), throwsA(anything));
+    library.db.execute('DELETE FROM scan_notes');
+    await library.scan(scope, sources);
+    final resumed = await shelf(library);
+    await library.scan(scope, sources);
+    expect(resumed, await shelf(library));
+    expect(resumed, contains('i:lost | 00009 | null | null'));
+  });
+
+  for (final views in ['all', 'video']) {
+    test('a disc that cannot be read leaves no scraps ($views)', () async {
+      serveDiscs(views: views);
+      // Only "All Video" shows its files now.
+      server.folders[views]!.removeWhere((e) => e.$1 == '$views:tree');
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(library.close);
+      final sources = _Sources(config, plugin);
+      addTearDown(sources.dispose);
+      const disc = 'c:files:Arrival (2016):BDMV:STREAM';
+      final scope = await library.addFileSourceAsync('tv', root: 'c:0');
+      await library.scan(scope, sources);
+      final before = await shelf(library);
+      sources.denied.add(disc);
+      await library.scan(scope, sources);
+      expect(await shelf(library), before);
+
+      final fresh = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(fresh.close);
+      final all = await fresh.addFileSourceAsync('tv', root: 'c:0');
+      await fresh.scan(all, sources);
+      final without = (await shelf(fresh)).join('\n');
+      expect(without, isNot(contains('Arrival')));
+      expect(without, contains('card Heat (1995)'));
+      // It enters once it can be read.
+      sources.denied.clear();
+      await fresh.scan(all, sources);
+      expect(await shelf(fresh), before);
+    });
+  }
 
   test('a file listed in several folders is kept once', () async {
     server.folders = {

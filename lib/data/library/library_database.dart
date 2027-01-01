@@ -270,6 +270,11 @@ abstract final class LibraryDatabase {
     _addColumn(db, 'scan_queue', 'path', 'TEXT');
     // A folder the scan could not read: what it held is still there.
     _addColumn(db, 'scan_queue', 'skipped', 'INTEGER NOT NULL DEFAULT 0');
+    // What a running scan has to remember of the pages it has read.
+    db.execute('''CREATE TABLE IF NOT EXISTS scan_notes (
+      file_source_id TEXT NOT NULL REFERENCES scan_tasks(file_source_id) ON DELETE CASCADE,
+      node TEXT NOT NULL, offset INTEGER NOT NULL, note TEXT NOT NULL,
+      PRIMARY KEY(file_source_id,node,offset))''');
     db.execute(
       '''CREATE TABLE IF NOT EXISTS local_identity (
       path TEXT PRIMARY KEY, resource_id TEXT NOT NULL REFERENCES resources(id))''',

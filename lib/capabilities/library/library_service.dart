@@ -32,6 +32,7 @@ import '../sources/source_space_sync.dart';
 import 'file_source.dart';
 import 'media_models.dart';
 import 'scan_paths.dart';
+import 'view_notes.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/sources/source_scan_paths.dart';
 import '../../l10n/l10n.dart';
@@ -1357,36 +1358,13 @@ class LibraryService {
         batch,
         revision,
         rootNode,
+        config.kind == SourceKind.dlna,
       ));
       var requests = 0;
       final opaque = usesOpaqueIds(config);
       final dlna = config.kind == SourceKind.dlna;
       final folders = <String, String>{};
-      // What a media server lists in its folder, and the deepest folder of
-      // other listings of a file: "Folders/Show" says more than "All Video".
-      final placed = <String>{}, views = <String, String>{};
-      // "All Video" also lists the menus and scraps of a disc. What such views
-      // show of discs waits for the folders, which tell what to keep of them.
-      final judged = <String>{};
-      final clipViews = <SourceEntry>[];
-      final discViews = <(List<SourceEntry>, String folder, Set<String>)>[];
       Future<void> ingest(List<SourceEntry> listed, String? folder) async {
-        if (dlna && folder != null) {
-          int depth(String path) => '/'.allMatches(path).length;
-          for (final entry in listed.where((e) => !e.isFolder)) {
-            final original = entry.sameAs;
-            if (original == null) {
-              placed.add(entry.ref.id);
-              continue;
-            }
-            final path = joinPath(folder, entry.name);
-            // An earlier version may have kept the listing itself.
-            for (final id in [original, entry.ref.id]) {
-              final known = views[id];
-              if (known == null || depth(path) > depth(known)) views[id] = path;
-            }
-          }
-        }
         for (var start = 0; start < listed.length; start += 200) {
           if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
           await _waitWhileScansPaused();
@@ -1442,7 +1420,8 @@ class LibraryService {
         BrowseResult page;
         String? folder;
         DiscFolder? disc;
-        List<SourceEntry>? selectedDisc;
+        final notes = dlna ? ViewNotes() : null;
+        (String path, List<SourceEntry> files)? wholeDisc;
         try {
           if (opaque) {
             // Queued by its parent with a path; the scan root, and folders
@@ -1501,8 +1480,9 @@ class LibraryService {
             final selected = disc.select(listed);
             page = BrowseResult(selected.entries);
             if (selected.disc) {
+              final files = listed.where((e) => !e.isFolder).toList();
+              wholeDisc = (folder ?? nodeId, files);
               folder = disc.outer;
-              selectedDisc = listed;
             }
           }
         } on PluginException catch (error) {
@@ -1536,28 +1516,25 @@ class LibraryService {
             !repository.fileSourceExists(fileSource)) {
           throw StateError(appStrings.errScanBindingChanged);
         }
-        if (dlna) {
-          final files = page.entries.where((e) => !e.isFolder).toList();
-          if (selectedDisc != null) {
-            final ids = {for (final e in selectedDisc) e.sameAs ?? e.ref.id};
+        if (notes != null) {
+          if (wholeDisc case (final _, final files)?) {
             // The same disc in a view such as "Folders" waits for its own.
-            if (files.isNotEmpty && files.every((e) => e.sameAs != null)) {
-              discViews.add((files, folder ?? '', ids));
+            if (files.every((e) => e.sameAs != null)) {
+              notes.discs.add(wholeDisc);
               page = BrowseResult(const []);
             } else {
-              judged.addAll(ids);
+              notes.judged.addAll(files.map(ViewNotes.original));
             }
           } else {
             bool clip(SourceEntry e) =>
-                !e.isFolder &&
-                e.sameAs != null &&
-                DiscFolder.isClip(e.name);
-            clipViews.addAll(files.where(clip));
+                !e.isFolder && e.sameAs != null && DiscFolder.isClip(e.name);
+            notes.clips.addAll(page.entries.where(clip));
             page = BrowseResult(
               page.entries.where((e) => !clip(e)).toList(),
               nextOffset: page.nextOffset,
             );
           }
+          if (folder != null) notes.place(page.entries, folder);
         }
         await ingest(page.entries, folder);
         final next = page.nextOffset;
@@ -1569,18 +1546,33 @@ class LibraryService {
           next == null ? 1 : 0,
           fileSource,
           nodeId,
+          offset,
+          notes?.encode(),
         ));
       }
-      for (final (titles, folder, ids) in discViews) {
-        if (judged.containsAll(ids)) continue;
-        judged.addAll(ids);
-        await ingest(titles, folder);
+      final notes = ViewNotes();
+      for (final row in repository.scanNotes(fileSource)) {
+        notes.add(source, row['note'] as String);
       }
-      await ingest([
-        for (final clip in clipViews)
-          if (!judged.contains(clip.sameAs)) clip,
-      ], null);
-      views.removeWhere((id, _) => placed.contains(id));
+      for (final (path, files) in notes.discs) {
+        final ids = files.map(ViewNotes.original).toList();
+        if (notes.judged.containsAll(ids)) continue;
+        notes.judged.addAll(ids);
+        final disc = DiscFolder.of(path, bareNames: true)!;
+        final titles = disc.select(files).entries;
+        notes.place(titles, disc.outer);
+        await ingest(titles, disc.outer);
+      }
+      // A folder that could not be read may be that of a disc. Its menus stay
+      // out until it can; files the library has are kept by [finishScan].
+      if (!repository.scanSkippedFolders(fileSource)) {
+        await ingest([
+          for (final clip in notes.clips)
+            if (!notes.judged.contains(clip.sameAs)) clip,
+        ], null);
+      }
+      final views = notes.views
+        ..removeWhere((id, _) => notes.placed.contains(id));
       final viewed = views.entries.map((e) => (e.key, e.value)).toList();
       for (var start = 0; start < viewed.length; start += 200) {
         if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
@@ -1633,13 +1625,16 @@ class LibraryService {
 
   static String _beginScan(
     LibraryWriteScope scope,
-    (String fileSource, String batch, int revision, String root) a,
+    (String fileSource, String batch, int revision, String root, bool notes) a,
   ) {
     final repository = scope.get<LibraryService>().repository;
-    final (fileSource, batch, revision, root) = a;
+    final (fileSource, batch, revision, root, notes) = a;
     repository.markScanRunning(fileSource);
     final prior = repository.scanTask(fileSource).firstOrNull;
-    if (prior != null && prior['revision'] == revision) {
+    // An earlier version kept no notes of what it had read.
+    if (prior != null &&
+        prior['revision'] == revision &&
+        !(notes && repository.scanLacksNotes(fileSource))) {
       return prior['batch'] as String;
     }
     repository.removeScanTask(fileSource);
@@ -1704,13 +1699,25 @@ class LibraryService {
 
   static void _advanceScanNode(
     LibraryWriteScope scope,
-    (int offset, int done, String fileSource, String node) a,
-  ) => scope.get<LibraryService>().repository.advanceScanNode(
-    a.$1,
-    a.$2,
-    a.$3,
-    a.$4,
-  );
+    (
+      int offset,
+      int done,
+      String fileSource,
+      String node,
+      int from,
+      String? note,
+    )
+    a,
+  ) {
+    final library = scope.get<LibraryService>();
+    final (offset, done, fileSource, node, from, note) = a;
+    library.transaction(() {
+      if (note != null) {
+        library.repository.insertScanNote(fileSource, node, from, note);
+      }
+      library.repository.advanceScanNode(offset, done, fileSource, node);
+    });
+  }
 
   static void _finishScan(LibraryWriteScope scope, (String, String) a) =>
       scope.get<LibraryService>().finishScan(a.$1, a.$2);

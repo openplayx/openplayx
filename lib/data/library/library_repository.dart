@@ -1012,6 +1012,7 @@ class LibraryRepository {
         [id],
       );
       for (final table in [
+        'scan_notes',
         'scan_queue',
         'scan_tasks',
         'evidence',
@@ -1572,6 +1573,38 @@ class LibraryRepository {
     'UPDATE scan_queue SET offset=?,done=? WHERE file_source_id=? AND node=?',
     [offset, done, fileSource, node],
   );
+
+  /// Keeps [note] on the page of [node] at [offset] until the scan is over.
+  void insertScanNote(
+    String fileSource,
+    String node,
+    int offset,
+    String note,
+  ) => db.execute('INSERT OR REPLACE INTO scan_notes VALUES (?,?,?,?)', [
+    fileSource,
+    node,
+    offset,
+    note,
+  ]);
+
+  ResultSet scanNotes(String fileSource) => db.select(
+    'SELECT note FROM scan_notes WHERE file_source_id=? ORDER BY rowid',
+    [fileSource],
+  );
+
+  /// Whether the scan has read pages without a note on them.
+  bool scanLacksNotes(String fileSource) => db.select(
+    '''SELECT 1 FROM scan_queue q WHERE file_source_id=?
+    AND (offset>0 OR done=1 AND skipped=0)
+    AND NOT EXISTS (SELECT 1 FROM scan_notes n
+      WHERE n.file_source_id=q.file_source_id AND n.node=q.node) LIMIT 1''',
+    [fileSource],
+  ).isNotEmpty;
+
+  bool scanSkippedFolders(String fileSource) => db.select(
+    'SELECT 1 FROM scan_queue WHERE file_source_id=? AND skipped>0 LIMIT 1',
+    [fileSource],
+  ).isNotEmpty;
 
   /// Reconciles only a successfully completed traversal, inside its transaction.
   /// Keep file identities and progress so returning files reuse them, but drop
