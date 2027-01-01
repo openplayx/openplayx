@@ -29,11 +29,23 @@ jobs:
           path: openplayx
           fetch-depth: 0
 
+      # A release branch tests the dependency commits it will be built from
+      # (release-pins.json). main and pull requests leave ref empty: latest.
+      - name: Read release dependency commits
+        id: pins
+        if: startsWith(github.ref, 'refs/heads/release/v')
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          pins="$(python3 tool/release_pins.py outputs --branch "$BRANCH")"
+          echo "$pins" >> "$GITHUB_OUTPUT"
+
       - name: Checkout package-libvlc
         uses: actions/checkout@v4
         with:
           repository: openplayx/package-libvlc
           path: package-libvlc
+          ref: ${{ steps.pins.outputs.package-libvlc }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-ffmpeg
@@ -41,6 +53,7 @@ jobs:
         with:
           repository: openplayx/package-ffmpeg
           path: ffmpeg-package
+          ref: ${{ steps.pins.outputs.ffmpeg-package }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-media
@@ -48,6 +61,7 @@ jobs:
         with:
           repository: openplayx/package-media
           path: package-media
+          ref: ${{ steps.pins.outputs.package-media }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-media-kit
@@ -55,6 +69,7 @@ jobs:
         with:
           repository: openplayx/package-media-kit
           path: package-media-kit
+          ref: ${{ steps.pins.outputs.package-media-kit }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-media-kit-video
@@ -62,6 +77,7 @@ jobs:
         with:
           repository: openplayx/package-media-kit-video
           path: package-media-kit-video
+          ref: ${{ steps.pins.outputs.package-media-kit-video }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-whisper
@@ -69,6 +85,7 @@ jobs:
         with:
           repository: openplayx/package-whisper
           path: package-whisper
+          ref: ${{ steps.pins.outputs.package-whisper }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
 
       - name: Checkout package-sqlite3
@@ -76,7 +93,18 @@ jobs:
         with:
           repository: openplayx/package-sqlite3
           path: package-sqlite3
+          ref: ${{ steps.pins.outputs.package-sqlite3 }}
           token: ${{ secrets.OPENPLAYX_DEPS_TOKEN || github.token }}
+
+      - name: Check release dependency commits
+        if: startsWith(github.ref, 'refs/heads/release/v')
+        run: |
+          {
+            echo '### Release dependency commits'
+            echo '```'
+            python3 tool/release_pins.py verify "$GITHUB_WORKSPACE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare public recognition mock
         run: |
