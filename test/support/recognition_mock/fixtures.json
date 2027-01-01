@@ -690,6 +690,34 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Arrival (2016).m2ts\",null,null,\"Arrival (2016)/Arrival (2016).m2ts\"]]": {
+    "original": "Arrival (2016).m2ts",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival (2016).m2ts\",null,null,\"Video/Arrival (2016)/Arrival (2016).m2ts\"]]": {
+    "original": "Arrival (2016).m2ts",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Arrival (2016).mkv\",null,\"movie\",null]]": {
     "original": "Arrival (2016).mkv",
     "title": "Arrival",
@@ -1780,6 +1808,20 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Heat (1995) part 2.VOB\",null,null,\"Heat (1995)/Heat (1995) part 2.VOB\"]]": {
+    "original": "Heat (1995) part 2.VOB",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Heat (1995) part 3.VOB\",null,null,\"/share/Heat (1995)/Heat (1995) part 3.VOB\"]]": {
     "original": "Heat (1995) part 3.VOB",
     "title": "Heat",
@@ -1795,6 +1837,20 @@
     "episodeTitle": null
   },
   "[\"parse\",[\"Heat (1995).VOB\",null,null,\"/share/Heat (1995)/Heat (1995).VOB\"]]": {
+    "original": "Heat (1995).VOB",
+    "title": "Heat",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Heat (1995).VOB\",null,null,\"Heat (1995)/Heat (1995).VOB\"]]": {
     "original": "Heat (1995).VOB",
     "title": "Heat",
     "kind": "movie",
