@@ -44,6 +44,39 @@ void main() {
     expect(config().configured, isFalse);
   });
 
+  test('OpenSubtitlesTransport keeps its key from another port', () async {
+    final keys = <String?>[];
+    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => other.close(force: true));
+    other.listen((req) async {
+      keys.add(req.headers.value('api-key'));
+      req.response.write('{"data":[]}');
+      await req.response.close();
+    });
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((req) async {
+      req.response
+        ..statusCode = 301
+        ..headers.set(
+          'location',
+          'http://127.0.0.1:${other.port}/api/v1/subtitles?query=film',
+        );
+      await req.response.close();
+    });
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final transport = OpenSubtitlesTransport(
+        'test-key',
+        directBase: Uri.parse('http://127.0.0.1:${server.port}/api/v1'),
+      );
+      await expectLater(
+        transport.search(query: 'film'),
+        throwsA(isA<PluginException>()),
+      );
+    }, _RealHttpOverrides());
+    expect(keys, isEmpty);
+  });
+
   test('OpenSubtitlesTransport searches, downloads, and maps quota errors', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

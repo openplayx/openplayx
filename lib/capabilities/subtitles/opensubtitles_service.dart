@@ -237,7 +237,10 @@ class OpenSubtitlesTransport {
             final loc = Uri.tryParse(headers.value('location')!);
             if (loc != null) {
               final resolved = uri.resolveUri(loc);
-              if (resolved.host == uri.host &&
+              // The key goes along: not in the clear, nor to another port.
+              if (resolved.isScheme(uri.scheme) &&
+                  resolved.host == uri.host &&
+                  resolved.port == uri.port &&
                   resolved.path.startsWith('/api/v1/subtitles')) {
                 (status, headers, bytes) = await send(resolved);
               }

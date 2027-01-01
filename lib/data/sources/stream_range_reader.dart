@@ -426,7 +426,23 @@ StreamRangeRandomAccessFile httpRangeRandomAccessFile({
   ),
 );
 
+/// Whether [a] and [b] are the same server to browsers and dart:io, the only
+/// case in which a redirect keeps credentials: the same scheme, host and port
+/// (RFC 6454). So https to http on one host loses them, which would send them
+/// in the clear, and another port too, which may belong to somebody else.
+bool sameOrigin(Uri a, Uri b) =>
+    a.isScheme(b.scheme) && a.host == b.host && a.port == b.port;
+
+/// As many as dart:io follows by itself.
+const _maxRedirects = 5;
+
 /// The bytes of [uri] from [start] to [end], from one request.
+///
+/// Redirects are followed here, because dart:io withholds `Authorization` and
+/// `Cookie` from another origin but not headers such as `X-Emby-Token`. None
+/// of [headers] leaves the origin of [uri], see [sameOrigin], nor do they come
+/// back when a later redirect returns to it. The query of [uri] stays behind
+/// too, and no `Referer` is sent.
 Stream<List<int>> httpRangeStream({
   required HttpClient client,
   required Uri uri,
@@ -436,6 +452,57 @@ Stream<List<int>> httpRangeStream({
   Map<String, String> headers = const {},
   bool followRedirects = true,
 }) async* {
+  var target = uri;
+  var sent = headers;
+  var hops = 0;
+  while (true) {
+    final res = await _askForRange(client, target, start, end, timeout, sent);
+    try {
+      final next = followRedirects ? _redirectTarget(res, target) : null;
+      if (next == null) {
+        if (res.statusCode != HttpStatus.partialContent &&
+            !(res.statusCode == HttpStatus.ok && start == 0)) {
+          throw rangeStatusFailure(res, start, uri: uri);
+        }
+        yield* res;
+        return;
+      }
+      if (++hops > _maxRedirects) {
+        throw const RedirectException('Redirect limit exceeded', []);
+      }
+      // Read to its end, the connection serves the next request.
+      await res.drain<void>().timeout(timeout);
+      if (!sameOrigin(target, next)) sent = const {};
+      target = next;
+    } finally {
+      // Refused, or the reader left before the body was listened to.
+      await discardResponse(res);
+    }
+  }
+}
+
+/// Where [response] to a request for [from] leads; null when it does not.
+Uri? _redirectTarget(HttpClientResponse response, Uri from) {
+  if (!response.isRedirect) return null;
+  final location = Uri.tryParse(
+    response.headers.value(HttpHeaders.locationHeader) ?? '',
+  );
+  if (location == null) return null;
+  final target = from.resolveUri(location);
+  return target.host.isNotEmpty &&
+          (target.isScheme('http') || target.isScheme('https'))
+      ? target
+      : null;
+}
+
+Future<HttpClientResponse> _askForRange(
+  HttpClient client,
+  Uri uri,
+  int start,
+  int end,
+  Duration timeout,
+  Map<String, String> headers,
+) async {
   final opening = client.getUrl(uri);
   final HttpClientRequest req;
   try {
@@ -445,28 +512,16 @@ Stream<List<int>> httpRangeStream({
     unawaited(opening.then((late) => late.abort(), onError: (Object _) {}));
     rethrow;
   }
-  req.followRedirects = followRedirects;
-  for (final entry in headers.entries) {
-    req.headers.set(entry.key, entry.value);
-  }
+  req.followRedirects = false;
+  headers.forEach(req.headers.set);
   req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
-  final res = await req.close().timeout(
+  return req.close().timeout(
     timeout,
     onTimeout: () {
       req.abort();
       throw TimeoutException('Range request', timeout);
     },
   );
-  try {
-    if (res.statusCode != HttpStatus.partialContent &&
-        !(res.statusCode == HttpStatus.ok && start == 0)) {
-      throw rangeStatusFailure(res, start, uri: uri);
-    }
-    yield* res;
-  } finally {
-    // Refused, or the reader left before the body was listened to.
-    await discardResponse(res);
-  }
 }
 
 /// Resolves the live network route (LAN, internet, or Relay) for [config].
