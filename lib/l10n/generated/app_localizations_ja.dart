@@ -8689,4 +8689,244 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => '自動一致オフ';
+
+  @override
+  String get cloudPhoneSignIn => 'スマートフォンでログイン';
+
+  @override
+  String get cloudPhoneSignInHint => 'スマートフォンでスキャンしてログイン';
+
+  @override
+  String get cloudPhoneFooter =>
+      'ファイルの読み取りのみ行います。ログイン情報は暗号化してこのテレビだけに渡され、スマートフォンやスペースには残りません。';
+
+  @override
+  String get cloudPhoneBadgeScan => 'スキャン待ち';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'ログイン待ち';
+
+  @override
+  String get cloudPhoneBadgePreparing => '準備中';
+
+  @override
+  String get cloudPhoneTitle => 'スマートフォンでログインを完了';
+
+  @override
+  String get cloudPhoneStepOpen => 'スマートフォンの OpenPlayX で「設定」を開く';
+
+  @override
+  String get cloudPhoneStepScan => '上部のスキャンアイコンをタップし、この QR コードをスキャン';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return '画面の案内に従って $service にログイン';
+  }
+
+  @override
+  String get cloudPhoneCodeHint => 'スキャン画面の「ペアリングコードを入力」も使えます';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'QR コードの有効期限はあと $remaining';
+  }
+
+  @override
+  String get cloudPhoneConnected => 'スマートフォンが接続されました。スマートフォンで続けてください';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return 'スマートフォンに同じセキュリティコードが表示されていることを確認してから $service にログインしてください。完了すると自動的に進みます。';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'QR コードを作成中…';
+
+  @override
+  String get cloudPhonePreparingHint => '数秒で完了します。';
+
+  @override
+  String get cloudPhoneSpaceTitle => 'まずテレビとスマートフォンを同じスペースに入れてください';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return '参加後は自動的にここへ戻り、$service のログインを続けます。';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'スマートフォンのスペースに参加';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      'スペースがない場合は、スマートフォンの「設定 → 共有と同期」で作成できます。メールアドレスは不要です。';
+
+  @override
+  String get cloudPhoneExpired => 'QR コードの有効期限が切れました';
+
+  @override
+  String get cloudPhoneExpiredHint => '安全のため、QR コードの有効期間は 10 分です。';
+
+  @override
+  String get cloudPhoneRegenerate => 'QR コードを再作成';
+
+  @override
+  String get cloudPhoneRejected => 'スマートフォンでログインが拒否されました';
+
+  @override
+  String get cloudPhoneRejectedHint => '誤操作の場合は、QR コードを再作成してもう一度お試しください。';
+
+  @override
+  String get cloudPhoneFailed => '現在 QR コードを作成できません';
+
+  @override
+  String get cloudPhoneFailedHint => 'テレビのネットワーク接続を確認して、もう一度お試しください。';
+
+  @override
+  String get cloudSourceSignInNeeded => 'ログインが必要';
+
+  @override
+  String get cloudSourceSignInNeededHint => 'スペースから追加されました。このテレビでログインすると視聴できます';
+
+  @override
+  String get cloudSourceReauthorize => '再認証が必要';
+
+  @override
+  String get cloudSourceReauthorizeHint => '認証の有効期限が切れたか、取り消されました';
+
+  @override
+  String get tvSignInTitle => 'テレビのクラウドドライブにログイン';
+
+  @override
+  String get tvSignInScanHint =>
+      'テレビの QR コードに合わせてください。テレビで Google Drive または Dropbox を選び、「スマートフォンでログイン」を選択します。';
+
+  @override
+  String get tvSignInEnterCode => 'ペアリングコードを入力';
+
+  @override
+  String get tvSignInCodeHelp => 'テレビに表示された 10 文字のコードを入力してください。大文字と小文字は区別しません。';
+
+  @override
+  String get tvSignInCodeNext => '次へ：内容を確認';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'コードが正しくないか、有効期限が切れています。テレビのコードを確認し、期限切れの場合はテレビで再作成してください。';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return '$brand テレビ';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'このデバイスと同じスペース';
+
+  @override
+  String get tvSignInDrive => 'ログインするクラウドドライブ';
+
+  @override
+  String get tvSignInSafety => 'セキュリティコード';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'テレビにも $code と表示されている場合のみ続けてください。異なる場合は拒否してください。';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'このテレビ専用';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'ログイン情報は暗号化して$nameに渡され、このデバイスにもスペースにも残りません。';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'ファイルの読み取りのみ';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'OpenPlayX がクラウドドライブの内容を変更または削除することはありません。';
+
+  @override
+  String tvSignInAction(String service) {
+    return '$service にログイン';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return '$nameに渡しています…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'OpenPlayX を開いたままにしてください。';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$nameで $service にログインしました';
+  }
+
+  @override
+  String get tvSignInDoneHint => 'テレビで視聴するフォルダーを選択できます。';
+
+  @override
+  String get tvSignInFinish => '完了';
+
+  @override
+  String get tvSignInOtherSpace => 'このデバイスとテレビは別のスペースにあります';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'テレビと同じスペースにあるスマートフォンでスキャンするか、先にこのデバイスをそのスペースに参加させてください。';
+
+  @override
+  String get tvSignInOpenSpace => '共有と同期を開く';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return '$service のログインが完了していません';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint => 'テレビはまだ待機中です。もう一度お試しください。';
+
+  @override
+  String get tvSignInAgain => 'もう一度ログイン';
+
+  @override
+  String get tvSignInExpired => 'テレビの QR コードの有効期限が切れました';
+
+  @override
+  String get tvSignInExpiredHint => 'テレビで「QR コードを再作成」を選び、もう一度スキャンしてください。';
+
+  @override
+  String get tvSignInRescan => 'もう一度スキャン';
+
+  @override
+  String get tvSignInOtherAccount => '別のアカウントでログインしました';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'テレビでは $previous を使用していましたが、今回は $current です。アカウントを変更すると、テレビでフォルダーを選び直す必要があります。';
+  }
+
+  @override
+  String get tvSignInKeepAccount => '元のアカウントに戻す';
+
+  @override
+  String get tvSignInUseAccount => '新しいアカウントを使用';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return '$nameに渡せませんでした';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'このデバイスとテレビのネットワークを確認してください。再試行時に再度ログインする必要はありません。';
+
+  @override
+  String get tvSignInLookupFailed => '現在テレビに接続できません';
+
+  @override
+  String get tvSignInLookupFailedHint => 'このデバイスのネットワーク接続を確認して、もう一度お試しください。';
 }

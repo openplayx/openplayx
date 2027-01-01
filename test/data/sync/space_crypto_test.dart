@@ -1,5 +1,6 @@
 import '../../support/space_key_fixture.dart';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sync/space_crypto.dart';
 
@@ -79,7 +80,22 @@ void main() {
   test('both screens derive the same six-digit safety code', () async {
     final pair = await SpaceCrypto.newPairingKeyPair();
     final code = await SpaceCrypto.safetyCode(pair.publicKey);
-    expect(code, matches(RegExp(r'^\d{3} \d{3}$')));
     expect(await SpaceCrypto.safetyCode(pair.publicKey), code);
+
+    // An Arabic television and a German phone must show the same order.
+    final text = TextPainter(
+      text: TextSpan(text: 'رمز الأمان $code'),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    double left(int offset) => text
+        .getBoxesForSelection(
+          TextSelection(baseOffset: offset, extentOffset: offset + 1),
+        )
+        .single
+        .left;
+    final start = text.plainText.length - code.length;
+    expect(left(start), lessThan(left(start + code.length - 1)));
+    text.dispose();
+    expect(code, matches(RegExp(r'^\d{3}\u00a0\d{3}$')));
   });
 }

@@ -16017,6 +16017,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto-match off'**
   String get autoMatchOffStatus;
+
+  /// No description provided for @cloudPhoneSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your phone'**
+  String get cloudPhoneSignIn;
+
+  /// No description provided for @cloudPhoneSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with your phone to sign in'**
+  String get cloudPhoneSignInHint;
+
+  /// No description provided for @cloudPhoneFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Files are only read. The sign-in is encrypted for this TV alone and is not kept on the phone or in the Space.'**
+  String get cloudPhoneFooter;
+
+  /// No description provided for @cloudPhoneBadgeScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for scan'**
+  String get cloudPhoneBadgeScan;
+
+  /// No description provided for @cloudPhoneBadgeSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for sign-in'**
+  String get cloudPhoneBadgeSignIn;
+
+  /// No description provided for @cloudPhoneBadgePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing'**
+  String get cloudPhoneBadgePreparing;
+
+  /// No description provided for @cloudPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in on your phone'**
+  String get cloudPhoneTitle;
+
+  /// No description provided for @cloudPhoneStepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Settings” in OpenPlayX on your phone'**
+  String get cloudPhoneStepOpen;
+
+  /// No description provided for @cloudPhoneStepScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the scan icon at the top and scan this QR code'**
+  String get cloudPhoneStepScan;
+
+  /// No description provided for @cloudPhoneStepSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the phone to sign in to {service}'**
+  String cloudPhoneStepSignIn(String service);
+
+  /// No description provided for @cloudPhoneCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or tap “Enter pairing code” on the scan page'**
+  String get cloudPhoneCodeHint;
+
+  /// No description provided for @cloudPhoneExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code expires in {remaining}'**
+  String cloudPhoneExpiresIn(String remaining);
+
+  /// No description provided for @cloudPhoneConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone connected. Continue on your phone'**
+  String get cloudPhoneConnected;
+
+  /// No description provided for @cloudPhoneConnectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {service} only if your phone shows the same safety code. This screen then continues by itself.'**
+  String cloudPhoneConnectedHint(String service);
+
+  /// No description provided for @cloudPhonePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating QR code…'**
+  String get cloudPhonePreparing;
+
+  /// No description provided for @cloudPhonePreparingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes only a few seconds.'**
+  String get cloudPhonePreparingHint;
+
+  /// No description provided for @cloudPhoneSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First, put the TV and your phone in the same Space'**
+  String get cloudPhoneSpaceTitle;
+
+  /// No description provided for @cloudPhoneSpaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After joining, you return here to sign in to {service}.'**
+  String cloudPhoneSpaceHint(String service);
+
+  /// No description provided for @cloudPhoneSpaceJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the phone’s Space'**
+  String get cloudPhoneSpaceJoin;
+
+  /// No description provided for @cloudPhoneSpaceFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'No Space yet? Create one on your phone in “Settings → Sharing & Sync”. No email needed.'**
+  String get cloudPhoneSpaceFooter;
+
+  /// No description provided for @cloudPhoneExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code expired'**
+  String get cloudPhoneExpired;
+
+  /// No description provided for @cloudPhoneExpiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, the QR code works for 10 minutes only.'**
+  String get cloudPhoneExpiredHint;
+
+  /// No description provided for @cloudPhoneRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new QR code'**
+  String get cloudPhoneRegenerate;
+
+  /// No description provided for @cloudPhoneRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in was rejected on the phone'**
+  String get cloudPhoneRejected;
+
+  /// No description provided for @cloudPhoneRejectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If that was a mistake, create a new QR code and try again.'**
+  String get cloudPhoneRejectedHint;
+
+  /// No description provided for @cloudPhoneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t create a QR code right now'**
+  String get cloudPhoneFailed;
+
+  /// No description provided for @cloudPhoneFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the TV’s network connection, then try again.'**
+  String get cloudPhoneFailedHint;
+
+  /// No description provided for @cloudSourceSignInNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in needed'**
+  String get cloudSourceSignInNeeded;
+
+  /// No description provided for @cloudSourceSignInNeededHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From your Space. Sign in on this TV to watch'**
+  String get cloudSourceSignInNeededHint;
+
+  /// No description provided for @cloudSourceReauthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Reauthorize'**
+  String get cloudSourceReauthorize;
+
+  /// No description provided for @cloudSourceReauthorizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The authorization expired or was revoked'**
+  String get cloudSourceReauthorizeHint;
+
+  /// No description provided for @tvSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to a cloud drive for your TV'**
+  String get tvSignInTitle;
+
+  /// No description provided for @tvSignInScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the QR code on the TV. On the TV, choose Google Drive or Dropbox, then “Sign in with your phone”.'**
+  String get tvSignInScanHint;
+
+  /// No description provided for @tvSignInEnterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter pairing code'**
+  String get tvSignInEnterCode;
+
+  /// No description provided for @tvSignInCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 10-character code shown on the TV. Upper or lower case both work.'**
+  String get tvSignInCodeHelp;
+
+  /// No description provided for @tvSignInCodeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: check the details'**
+  String get tvSignInCodeNext;
+
+  /// No description provided for @tvSignInCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is wrong or has expired. Check it against the TV, or create a new one there.'**
+  String get tvSignInCodeInvalid;
+
+  /// No description provided for @tvSignInBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} TV'**
+  String tvSignInBrand(String brand);
+
+  /// No description provided for @tvSignInSameSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'In the same Space as this device'**
+  String get tvSignInSameSpace;
+
+  /// No description provided for @tvSignInDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud drive'**
+  String get tvSignInDrive;
+
+  /// No description provided for @tvSignInSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety code'**
+  String get tvSignInSafety;
+
+  /// No description provided for @tvSignInSafetyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue only if the TV also shows {code}. Otherwise, reject.'**
+  String tvSignInSafetyHint(String code);
+
+  /// No description provided for @tvSignInOnlyTv.
+  ///
+  /// In en, this message translates to:
+  /// **'For this TV only'**
+  String get tvSignInOnlyTv;
+
+  /// No description provided for @tvSignInOnlyTvHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in is encrypted and handed to {name}. Neither this device nor the Space keeps it.'**
+  String tvSignInOnlyTvHint(String name);
+
+  /// No description provided for @tvSignInReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access'**
+  String get tvSignInReadOnly;
+
+  /// No description provided for @tvSignInReadOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenPlayX never changes or deletes anything in the drive.'**
+  String get tvSignInReadOnlyHint;
+
+  /// No description provided for @tvSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {service}'**
+  String tvSignInAction(String service);
+
+  /// No description provided for @tvSignInDelivering.
+  ///
+  /// In en, this message translates to:
+  /// **'Handing over to {name}…'**
+  String tvSignInDelivering(String name);
+
+  /// No description provided for @tvSignInDeliveringHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep OpenPlayX open.'**
+  String get tvSignInDeliveringHint;
+
+  /// No description provided for @tvSignInDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is signed in to {service}'**
+  String tvSignInDone(String name, String service);
+
+  /// No description provided for @tvSignInDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Now choose the folder to watch on the TV.'**
+  String get tvSignInDoneHint;
+
+  /// No description provided for @tvSignInFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tvSignInFinish;
+
+  /// No description provided for @tvSignInOtherSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'This device and the TV are in different Spaces'**
+  String get tvSignInOtherSpace;
+
+  /// No description provided for @tvSignInOtherSpaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with a phone in the TV’s Space, or join that Space with this device first.'**
+  String get tvSignInOtherSpaceHint;
+
+  /// No description provided for @tvSignInOpenSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Sharing & Sync'**
+  String get tvSignInOpenSpace;
+
+  /// No description provided for @tvSignInUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} sign-in not finished'**
+  String tvSignInUnfinished(String service);
+
+  /// No description provided for @tvSignInUnfinishedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The TV is still waiting, so you can try again.'**
+  String get tvSignInUnfinishedHint;
+
+  /// No description provided for @tvSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get tvSignInAgain;
+
+  /// No description provided for @tvSignInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR code on the TV has expired'**
+  String get tvSignInExpired;
+
+  /// No description provided for @tvSignInExpiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Create a new QR code” on the TV, then scan again.'**
+  String get tvSignInExpiredHint;
+
+  /// No description provided for @tvSignInRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get tvSignInRescan;
+
+  /// No description provided for @tvSignInOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in with a different account'**
+  String get tvSignInOtherAccount;
+
+  /// No description provided for @tvSignInOtherAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The TV used {previous}; this is {current}. With the new account, choose the folder on the TV again.'**
+  String tvSignInOtherAccountHint(String current, String previous);
+
+  /// No description provided for @tvSignInKeepAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the previous account'**
+  String get tvSignInKeepAccount;
+
+  /// No description provided for @tvSignInUseAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the new account'**
+  String get tvSignInUseAccount;
+
+  /// No description provided for @tvSignInUndelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t hand over to {name}'**
+  String tvSignInUndelivered(String name);
+
+  /// No description provided for @tvSignInUndeliveredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the network of this device and the TV. Retrying needs no new sign-in.'**
+  String get tvSignInUndeliveredHint;
+
+  /// No description provided for @tvSignInLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach the TV right now'**
+  String get tvSignInLookupFailed;
+
+  /// No description provided for @tvSignInLookupFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this device’s network connection, then try again.'**
+  String get tvSignInLookupFailedHint;
 }
 
 class _AppLocalizationsDelegate

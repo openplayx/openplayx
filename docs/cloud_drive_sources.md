@@ -129,8 +129,20 @@ It never falls back to a password/token or asks users for a developer secret.
 - Tizen, webOS and Vega have no browser to return from. OneDrive shows a code
   and QR code there, entered on another device (device authorization grant),
   with the same client ID and scopes. Android uses it too when it reports that
-  no browser is installed. Google does not allow `drive.readonly` in its device
-  flow and Dropbox documents none, so those two say that the TV cannot sign in.
+  no browser is installed.
+- Google does not allow `drive.readonly` in its device flow and Dropbox
+  documents none. On every television, including Android TV and Apple TV, these
+  two are signed in from an iPhone, iPad, Android phone or Mac of the same
+  Space: the television shows a QR code and a pairing code, and the other
+  device opens the scan icon at the top right of Settings, signs in once for
+  that television and hands the tokens over. They are sealed for a one-time key
+  that stays in the memory of the television (X25519, HKDF, AES-256-GCM), so
+  neither the API nor the Space can read them, and the other device keeps
+  nothing. A request lives ten minutes. Windows and Linux use another OAuth
+  client, whose tokens a television could not refresh, and therefore cannot
+  help. The API routes are `/v1/spaces/devices/sign-ins` (`api/docs/sync.md`);
+  while the API does not offer them, both entries stay hidden and the
+  television says that it cannot sign in.
 - Web does not offer native cloud sign-in. WebDAV retains its existing platform
   behavior.
 

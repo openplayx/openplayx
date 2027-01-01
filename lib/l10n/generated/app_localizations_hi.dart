@@ -9141,4 +9141,256 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => 'ऑटो-मैच बंद';
+
+  @override
+  String get cloudPhoneSignIn => 'फ़ोन से साइन इन करें';
+
+  @override
+  String get cloudPhoneSignInHint => 'साइन इन करने के लिए फ़ोन से स्कैन करें';
+
+  @override
+  String get cloudPhoneFooter =>
+      'फ़ाइलें सिर्फ़ पढ़ी जाती हैं। साइन-इन की जानकारी सिर्फ़ इस टीवी के लिए एन्क्रिप्ट होती है और फ़ोन या स्पेस में नहीं रखी जाती।';
+
+  @override
+  String get cloudPhoneBadgeScan => 'स्कैन का इंतज़ार';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'साइन-इन का इंतज़ार';
+
+  @override
+  String get cloudPhoneBadgePreparing => 'तैयारी हो रही है';
+
+  @override
+  String get cloudPhoneTitle => 'फ़ोन पर साइन-इन पूरा करें';
+
+  @override
+  String get cloudPhoneStepOpen => 'फ़ोन पर OpenPlayX में “सेटिंग” खोलें';
+
+  @override
+  String get cloudPhoneStepScan =>
+      'ऊपर दिए स्कैन आइकॉन पर टैप करके यह QR कोड स्कैन करें';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return 'फ़ोन पर दिए निर्देशों से $service में साइन इन करें';
+  }
+
+  @override
+  String get cloudPhoneCodeHint =>
+      'या स्कैन पेज पर “पेयरिंग कोड डालें” पर टैप करें';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'QR कोड $remaining में खत्म होगा';
+  }
+
+  @override
+  String get cloudPhoneConnected => 'फ़ोन जुड़ गया है। फ़ोन पर आगे बढ़ें';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return '$service में तभी साइन इन करें जब फ़ोन पर यही सुरक्षा कोड दिखे। इसके बाद यह स्क्रीन अपने-आप आगे बढ़ेगी।';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'QR कोड बनाया जा रहा है…';
+
+  @override
+  String get cloudPhonePreparingHint => 'इसमें बस कुछ सेकंड लगेंगे।';
+
+  @override
+  String get cloudPhoneSpaceTitle =>
+      'पहले टीवी और फ़ोन को एक ही स्पेस में जोड़ें';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return 'जुड़ने के बाद आप $service में साइन इन करने के लिए यहीं लौटेंगे।';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'फ़ोन के स्पेस से जुड़ें';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      'अभी कोई स्पेस नहीं है? फ़ोन पर “सेटिंग → शेयरिंग और सिंक” में बनाएँ। ईमेल की ज़रूरत नहीं।';
+
+  @override
+  String get cloudPhoneExpired => 'QR कोड की समय-सीमा खत्म हो गई';
+
+  @override
+  String get cloudPhoneExpiredHint =>
+      'सुरक्षा के लिए QR कोड सिर्फ़ 10 मिनट तक काम करता है।';
+
+  @override
+  String get cloudPhoneRegenerate => 'नया QR कोड बनाएँ';
+
+  @override
+  String get cloudPhoneRejected => 'फ़ोन पर यह साइन-इन अस्वीकार किया गया';
+
+  @override
+  String get cloudPhoneRejectedHint =>
+      'अगर यह गलती से हुआ, तो नया QR कोड बनाकर फिर कोशिश करें।';
+
+  @override
+  String get cloudPhoneFailed => 'अभी QR कोड नहीं बन सका';
+
+  @override
+  String get cloudPhoneFailedHint =>
+      'टीवी का नेटवर्क कनेक्शन जाँचें, फिर दोबारा कोशिश करें।';
+
+  @override
+  String get cloudSourceSignInNeeded => 'साइन-इन ज़रूरी';
+
+  @override
+  String get cloudSourceSignInNeededHint =>
+      'आपके स्पेस से। देखने के लिए इस टीवी पर साइन इन करें';
+
+  @override
+  String get cloudSourceReauthorize => 'फिर से अनुमति ज़रूरी';
+
+  @override
+  String get cloudSourceReauthorizeHint =>
+      'अनुमति खत्म हो गई है या वापस ले ली गई है';
+
+  @override
+  String get tvSignInTitle => 'टीवी के लिए क्लाउड ड्राइव में साइन इन करें';
+
+  @override
+  String get tvSignInScanHint =>
+      'कैमरा टीवी के QR कोड पर रखें। टीवी पर Google Drive या Dropbox चुनें, फिर “फ़ोन से साइन इन करें” चुनें।';
+
+  @override
+  String get tvSignInEnterCode => 'पेयरिंग कोड डालें';
+
+  @override
+  String get tvSignInCodeHelp =>
+      'टीवी पर दिख रहा 10 अक्षरों का कोड डालें। बड़े-छोटे अक्षर से फ़र्क नहीं पड़ता।';
+
+  @override
+  String get tvSignInCodeNext => 'आगे: जानकारी जाँचें';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'कोड गलत है या उसकी समय-सीमा खत्म हो गई है। टीवी से मिलाएँ या वहाँ नया कोड बनाएँ।';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return '$brand टीवी';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'इस डिवाइस वाले स्पेस में';
+
+  @override
+  String get tvSignInDrive => 'क्लाउड ड्राइव';
+
+  @override
+  String get tvSignInSafety => 'सुरक्षा कोड';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'तभी आगे बढ़ें जब टीवी पर भी $code दिखे, वरना अस्वीकार करें।';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'सिर्फ़ इस टीवी के लिए';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'साइन-इन की जानकारी एन्क्रिप्ट होकर $name को मिलती है। इसे न यह डिवाइस रखता है, न स्पेस।';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'सिर्फ़ फ़ाइलें पढ़ना';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'OpenPlayX ड्राइव में कुछ भी बदलता या मिटाता नहीं है।';
+
+  @override
+  String tvSignInAction(String service) {
+    return '$service में साइन इन करें';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return '$name को भेजा जा रहा है…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'OpenPlayX खुला रखें।';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name पर $service में साइन-इन हो गया';
+  }
+
+  @override
+  String get tvSignInDoneHint => 'अब टीवी पर वह फ़ोल्डर चुनें जिसे देखना है।';
+
+  @override
+  String get tvSignInFinish => 'हो गया';
+
+  @override
+  String get tvSignInOtherSpace => 'यह डिवाइस और टीवी एक ही स्पेस में नहीं हैं';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'टीवी वाले स्पेस के फ़ोन से स्कैन करें, या पहले इस डिवाइस को उस स्पेस में जोड़ें।';
+
+  @override
+  String get tvSignInOpenSpace => 'शेयरिंग और सिंक खोलें';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return '$service में साइन-इन पूरा नहीं हुआ';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint =>
+      'टीवी अब भी इंतज़ार कर रहा है, आप फिर कोशिश कर सकते हैं।';
+
+  @override
+  String get tvSignInAgain => 'फिर से साइन इन करें';
+
+  @override
+  String get tvSignInExpired => 'टीवी के QR कोड की समय-सीमा खत्म हो गई';
+
+  @override
+  String get tvSignInExpiredHint =>
+      'टीवी पर “नया QR कोड बनाएँ” चुनें, फिर दोबारा स्कैन करें।';
+
+  @override
+  String get tvSignInRescan => 'फिर से स्कैन करें';
+
+  @override
+  String get tvSignInOtherAccount => 'आपने दूसरे खाते से साइन इन किया है';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'टीवी पर $previous था, इस बार $current है। नए खाते के साथ टीवी पर फ़ोल्डर फिर से चुनना होगा।';
+  }
+
+  @override
+  String get tvSignInKeepAccount => 'पुराना खाता इस्तेमाल करें';
+
+  @override
+  String get tvSignInUseAccount => 'नया खाता इस्तेमाल करें';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return '$name को नहीं भेजा जा सका';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'इस डिवाइस और टीवी का नेटवर्क जाँचें। दोबारा कोशिश करने पर फिर साइन इन नहीं करना होगा।';
+
+  @override
+  String get tvSignInLookupFailed => 'अभी टीवी से कनेक्ट नहीं हो सका';
+
+  @override
+  String get tvSignInLookupFailedHint =>
+      'इस डिवाइस का नेटवर्क कनेक्शन जाँचें, फिर दोबारा कोशिश करें।';
 }

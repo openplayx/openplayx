@@ -318,6 +318,8 @@ const analyticsScreens = {
   'BillingPlansPage',
   'BillingPage',
   'AccountSyncPage',
+  'TelevisionSignInCodePage',
+  'TelevisionSignInPage',
   'sync_coverage',
   'sync_space_join',
 };

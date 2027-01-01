@@ -7,6 +7,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../platform/network/local_network_access.dart';
 import '../shared/adaptive/app_experience.dart';
+import '../settings/sync_space_page.dart' show openSyncSpaceJoin;
+import 'widgets/cloud_handoff_card.dart';
 import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_kind_icon.dart';
 import 'widgets/source_voice_dialog.dart';
@@ -37,8 +39,10 @@ import '../../data/remote_access/remote_config.dart';
 import '../../data/sources/dlna_source.dart';
 import '../../data/sources/lan_service_discovery.dart';
 import '../../capabilities/sources/source_manager.dart';
+import '../../capabilities/space/space_model.dart';
 import '../../data/sources/source_sign_in.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import 'controllers/cloud_handoff_controller.dart';
 import 'controllers/source_form_controller.dart';
 import 'controllers/source_voice_controller.dart';
 
@@ -56,6 +60,7 @@ class SourceInstanceForm extends StatefulWidget {
     this.discoverDlna,
     this.discoverLan,
     this.signInCloud,
+    this.space,
     this.cloudProviderFactory,
     this.onAddToHome,
     this.fileSources = 0,
@@ -95,6 +100,9 @@ class SourceInstanceForm extends StatefulWidget {
   final Future<List<DiscoveredLanService>> Function(SourceKind kind)?
   discoverLan;
   final Future<CloudTokens?> Function(SourceKind kind)? signInCloud;
+
+  /// The Space whose phones can sign in to a cloud drive for a television.
+  final SpaceModel? space;
   final CloudFileSource Function(
     SourceConfig config,
     CloudTokenSession session, {
@@ -121,6 +129,9 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     discoverLan:
         widget.discoverLan ?? (vegaSnapshotBuild ? (_) async => const [] : null),
     signInCloud: widget.signInCloud,
+    cloudHandoff: widget.space != null && AppExperience.isTelevision(context)
+        ? CloudHandoffController(widget.space!)
+        : null,
     cloudProviderFactory: widget.cloudProviderFactory,
     confirmReuseSignIn: _confirmReuseSignIn,
     onFailure: (message) {
@@ -171,6 +182,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     _requestLocalNetworkAfterFrame();
     _maybeAutoSearchLan();
     unawaited(_c.loadSavedCloudFolder());
+    unawaited(_c.cloudHandoff?.refresh());
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_c.pickDirectory());
@@ -883,10 +895,27 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     _ => l.cloudDisconnectHelp,
   };
 
-  Widget _cloudStatusBadge(CloudAuthStatus status) {
+  Future<void> _joinPhoneSpace() async {
+    final joined = await openSyncSpaceJoin(context, widget.space!);
+    if (joined && mounted) _c.cloudHandoff?.retry();
+  }
+
+  Widget _cloudStatusBadge(
+    CloudAuthStatus status, [
+    CloudHandoffStep step = CloudHandoffStep.idle,
+  ]) {
     final theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
     final semantic = AppSemanticColors.of(context);
+    final waiting = switch (step) {
+      CloudHandoffStep.preparing => l.cloudPhoneBadgePreparing,
+      CloudHandoffStep.waiting => l.cloudPhoneBadgeScan,
+      CloudHandoffStep.scanned => l.cloudPhoneBadgeSignIn,
+      _ => null,
+    };
+    if (waiting == null && step != CloudHandoffStep.idle) {
+      status = CloudAuthStatus.unauthorized;
+    }
     final (label, bg, fg) = switch (status) {
       CloudAuthStatus.unauthorized => (
         l.cloudAuthStatusUnauthorized,
@@ -894,7 +923,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         colors.mutedForeground,
       ),
       CloudAuthStatus.authorizing => (
-        l.cloudAuthStatusAuthorizing,
+        waiting ?? l.cloudAuthStatusAuthorizing,
         semantic.infoSurface,
         semantic.info,
       ),
@@ -974,14 +1003,24 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     final accountName = _c.cloudAccountName;
     final actionLabel = switch (status) {
       CloudAuthStatus.unauthorized =>
-        AppPlatform.isSmartTv ? l.syncSpaceEmailLoginAction : l.cloudSignIn,
+        _c.usesCloudHandoff
+            ? l.cloudPhoneSignIn
+            : AppPlatform.isSmartTv
+            ? l.syncSpaceEmailLoginAction
+            : l.cloudSignIn,
       CloudAuthStatus.authorizing => l.cloudAuthStatusAuthorizing,
       CloudAuthStatus.authorized ||
       CloudAuthStatus.expiredOrRevoked => l.cloudReauthorizeAction,
     };
+    final handoff = _c.cloudHandoff;
+    final step = handoff?.step ?? CloudHandoffStep.idle;
     return [
       SettingsSection(
-        footer: _cloudSignInHelp,
+        footer: step == CloudHandoffStep.needsSpace
+            ? l.cloudPhoneSpaceFooter
+            : _c.usesCloudHandoff && !_c.cloudConnected
+            ? l.cloudPhoneFooter
+            : _cloudSignInHelp,
         children: [
           Padding(
             key: const ValueKey('cloud-provider-header'),
@@ -1018,22 +1057,30 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                _cloudStatusBadge(status),
+                _cloudStatusBadge(status, step),
               ],
             ),
           ),
-          SettingsRow(
-            key: const ValueKey('cloud-auth-action'),
-            title: actionLabel,
-            icon: status == CloudAuthStatus.unauthorized
-                ? AppIcons.signIn
-                : AppIcons.refresh,
-            accent: _c.canSignInCloud,
-            description: _c.canSignInCloud
-                ? null
-                : CloudOAuth.unavailableMessage(_c.kind),
-            onTap: _c.busy || !_c.canSignInCloud ? null : _c.loginCloud,
-          ),
+          if (step != CloudHandoffStep.idle)
+            ...cloudHandoffRows(
+              context,
+              handoff: handoff!,
+              service: _c.kind.label,
+              onJoinSpace: _joinPhoneSpace,
+            )
+          else
+            SettingsRow(
+              key: const ValueKey('cloud-auth-action'),
+              title: actionLabel,
+              icon: status == CloudAuthStatus.unauthorized
+                  ? (_c.usesCloudHandoff ? AppIcons.phone : AppIcons.signIn)
+                  : AppIcons.refresh,
+              accent: _c.canSignInCloud,
+              description: _c.canSignInCloud
+                  ? null
+                  : CloudOAuth.unavailableMessage(_c.kind),
+              onTap: _c.busy || !_c.canSignInCloud ? null : _c.loginCloud,
+            ),
           if (_c.cloudDeviceCode case final code?) _cloudDeviceCode(code),
           if (_c.canCancelCloudLogin)
             SettingsRow(

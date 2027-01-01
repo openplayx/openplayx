@@ -2,7 +2,10 @@ part of '../settings_page.dart';
 
 /// Wide settings keep category navigation beside the current editor.
 class _SettingsSplitView extends StatefulWidget {
-  const _SettingsSplitView({required this.groupsBuilder});
+  const _SettingsSplitView({required this.groupsBuilder, this.action});
+
+  /// Shown at the top, at the end of the page.
+  final Widget? action;
   final List<_SettingsGroup> Function(BuildContext) groupsBuilder;
 
   @override
@@ -150,81 +153,88 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
     return PageContextScope(
       data: PageContextData(pageType: 'settings', title: current.title),
       child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            television ? 32 : 40,
-            television ? 78 : 44,
-            television ? 32 : 40,
-            24,
-          ),
-          child: Row(
-            key: const ValueKey('settings-split-view'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: television ? 232 : 210,
-                child: FocusTraversalGroup(
-                  child: SingleChildScrollView(
-                    key: const PageStorageKey('settings-categories'),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < categories.length; i++) entry(i),
-                      ],
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                television ? 32 : 40,
+                television ? 78 : 44,
+                television ? 32 : 40,
+                24,
+              ),
+              child: Row(
+                key: const ValueKey('settings-split-view'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: television ? 232 : 210,
+                    child: FocusTraversalGroup(
+                      child: SingleChildScrollView(
+                        key: const PageStorageKey('settings-categories'),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < categories.length; i++)
+                              entry(i),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              SizedBox(width: television ? 44 : 40),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: FocusTraversalGroup(
-                      child: Navigator(
-                        key: _editor,
-                        observers: [_analytics],
-                        // Reported as the category it shows.
-                        onGenerateRoute: (_) => MaterialPageRoute<void>(
-                          settings: const RouteSettings(
-                            name: Navigator.defaultRouteName,
-                          ),
-                          builder: (context) => ValueListenableBuilder<int>(
-                            valueListenable: _selection,
-                            builder: (context, selected, _) {
-                              _editorContext = context;
-                              final entries = [
-                                for (final group in widget.groupsBuilder(
-                                  context,
-                                ))
-                                  ...group.categories,
-                              ];
-                              final item =
-                                  entries[selected.clamp(
-                                    0,
-                                    entries.length - 1,
-                                  )];
-                              return SnapshotPageContent(
-                                key: ValueKey('settings-content-$selected'),
-                                id: item.id,
-                                child:
-                                    item.detailBuilder?.call(context) ??
-                                    _SettingsSubPage(
-                                      title: item.title,
-                                      sections: item.sections,
-                                      embedded: true,
-                                    ),
-                              );
-                            },
+                  SizedBox(width: television ? 44 : 40),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: FocusTraversalGroup(
+                          child: Navigator(
+                            key: _editor,
+                            observers: [_analytics],
+                            // Reported as the category it shows.
+                            onGenerateRoute: (_) => MaterialPageRoute<void>(
+                              settings: const RouteSettings(
+                                name: Navigator.defaultRouteName,
+                              ),
+                              builder: (context) => ValueListenableBuilder<int>(
+                                valueListenable: _selection,
+                                builder: (context, selected, _) {
+                                  _editorContext = context;
+                                  final entries = [
+                                    for (final group in widget.groupsBuilder(
+                                      context,
+                                    ))
+                                      ...group.categories,
+                                  ];
+                                  final item =
+                                      entries[selected.clamp(
+                                        0,
+                                        entries.length - 1,
+                                      )];
+                                  return SnapshotPageContent(
+                                    key: ValueKey('settings-content-$selected'),
+                                    id: item.id,
+                                    child:
+                                        item.detailBuilder?.call(context) ??
+                                        _SettingsSubPage(
+                                          title: item.title,
+                                          sections: item.sections,
+                                          embedded: true,
+                                        ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            if (widget.action case final action?)
+              PositionedDirectional(top: 0, end: 40, child: action),
+          ],
         ),
       ),
     );

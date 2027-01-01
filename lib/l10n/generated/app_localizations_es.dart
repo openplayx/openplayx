@@ -9349,4 +9349,262 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => 'Coincidencia auto desactivada';
+
+  @override
+  String get cloudPhoneSignIn => 'Iniciar sesión con el teléfono';
+
+  @override
+  String get cloudPhoneSignInHint =>
+      'Escanee con el teléfono para iniciar sesión';
+
+  @override
+  String get cloudPhoneFooter =>
+      'Los archivos solo se leen. El inicio de sesión se cifra solo para este televisor y no se guarda en el teléfono ni en el espacio.';
+
+  @override
+  String get cloudPhoneBadgeScan => 'Esperando el escaneo';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'Esperando el inicio de sesión';
+
+  @override
+  String get cloudPhoneBadgePreparing => 'Preparando';
+
+  @override
+  String get cloudPhoneTitle => 'Termine el inicio de sesión en el teléfono';
+
+  @override
+  String get cloudPhoneStepOpen => 'Abra «Ajustes» en OpenPlayX en el teléfono';
+
+  @override
+  String get cloudPhoneStepScan =>
+      'Toque el icono de escaneo de arriba y escanee este código QR';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return 'Siga las indicaciones del teléfono para iniciar sesión en $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint =>
+      'O toque «Introducir código de vinculación» en la página de escaneo';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'El código QR caduca en $remaining';
+  }
+
+  @override
+  String get cloudPhoneConnected =>
+      'Teléfono conectado. Continúe en el teléfono';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return 'Inicie sesión en $service solo si el teléfono muestra el mismo código de seguridad. Después, esta pantalla continuará sola.';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'Creando el código QR…';
+
+  @override
+  String get cloudPhonePreparingHint => 'Solo tardará unos segundos.';
+
+  @override
+  String get cloudPhoneSpaceTitle =>
+      'Primero, ponga el televisor y el teléfono en el mismo espacio';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return 'Después volverá aquí para iniciar sesión en $service.';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'Unirse al espacio del teléfono';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      '¿Aún no tiene un espacio? Créelo en el teléfono en «Ajustes → Compartir y sincronizar». No necesita correo.';
+
+  @override
+  String get cloudPhoneExpired => 'El código QR ha caducado';
+
+  @override
+  String get cloudPhoneExpiredHint =>
+      'Por seguridad, el código QR solo es válido durante 10 minutos.';
+
+  @override
+  String get cloudPhoneRegenerate => 'Crear un código QR nuevo';
+
+  @override
+  String get cloudPhoneRejected =>
+      'El inicio de sesión se rechazó en el teléfono';
+
+  @override
+  String get cloudPhoneRejectedHint =>
+      'Si fue un error, cree un código QR nuevo e inténtelo de nuevo.';
+
+  @override
+  String get cloudPhoneFailed =>
+      'No se puede crear un código QR en este momento';
+
+  @override
+  String get cloudPhoneFailedHint =>
+      'Compruebe la conexión de red del televisor e inténtelo de nuevo.';
+
+  @override
+  String get cloudSourceSignInNeeded => 'Requiere iniciar sesión';
+
+  @override
+  String get cloudSourceSignInNeededHint =>
+      'De su espacio. Inicie sesión en este televisor para ver el contenido';
+
+  @override
+  String get cloudSourceReauthorize => 'Requiere nueva autorización';
+
+  @override
+  String get cloudSourceReauthorizeHint => 'La autorización caducó o se revocó';
+
+  @override
+  String get tvSignInTitle => 'Iniciar sesión en la nube para el televisor';
+
+  @override
+  String get tvSignInScanHint =>
+      'Apunte al código QR del televisor. En él, elija Google Drive o Dropbox y luego «Iniciar sesión con el teléfono».';
+
+  @override
+  String get tvSignInEnterCode => 'Introducir código de vinculación';
+
+  @override
+  String get tvSignInCodeHelp =>
+      'Introduzca el código de 10 caracteres que muestra el televisor, en mayúsculas o minúsculas.';
+
+  @override
+  String get tvSignInCodeNext => 'Siguiente: comprobar los datos';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'El código es incorrecto o ha caducado. Compruébelo en el televisor o cree uno nuevo allí.';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return 'Televisor $brand';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'En el mismo espacio que este dispositivo';
+
+  @override
+  String get tvSignInDrive => 'Servicio en la nube';
+
+  @override
+  String get tvSignInSafety => 'Código de seguridad';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'Continúe solo si el televisor también muestra $code. Si no, rechace.';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'Solo para este televisor';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'El inicio de sesión se cifra y se entrega a $name. Ni este dispositivo ni el espacio lo guardan.';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'Solo lectura';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'OpenPlayX no modifica ni elimina nada en la nube.';
+
+  @override
+  String tvSignInAction(String service) {
+    return 'Iniciar sesión en $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return 'Entregando a $name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'Mantenga OpenPlayX abierto.';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name ha iniciado sesión en $service';
+  }
+
+  @override
+  String get tvSignInDoneHint =>
+      'Ahora elija en el televisor la carpeta que quiere ver.';
+
+  @override
+  String get tvSignInFinish => 'Listo';
+
+  @override
+  String get tvSignInOtherSpace =>
+      'Este dispositivo y el televisor no están en el mismo espacio';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'Escanee con un teléfono del espacio del televisor o una primero este dispositivo a ese espacio.';
+
+  @override
+  String get tvSignInOpenSpace => 'Abrir Compartir y sincronizar';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return 'Inicio de sesión en $service sin terminar';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint =>
+      'El televisor sigue esperando. Puede intentarlo de nuevo.';
+
+  @override
+  String get tvSignInAgain => 'Iniciar sesión de nuevo';
+
+  @override
+  String get tvSignInExpired => 'El código QR del televisor ha caducado';
+
+  @override
+  String get tvSignInExpiredHint =>
+      'Elija «Crear un código QR nuevo» en el televisor y escanee otra vez.';
+
+  @override
+  String get tvSignInRescan => 'Escanear de nuevo';
+
+  @override
+  String get tvSignInOtherAccount => 'Ha iniciado sesión con otra cuenta';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'El televisor usaba $previous; esta vez es $current. Con la cuenta nueva, elija de nuevo la carpeta en el televisor.';
+  }
+
+  @override
+  String get tvSignInKeepAccount => 'Usar la cuenta anterior';
+
+  @override
+  String get tvSignInUseAccount => 'Usar la cuenta nueva';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return 'No se pudo entregar a $name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'Compruebe la red de este dispositivo y del televisor. Al reintentar no hace falta iniciar sesión de nuevo.';
+
+  @override
+  String get tvSignInLookupFailed =>
+      'No se puede conectar con el televisor en este momento';
+
+  @override
+  String get tvSignInLookupFailedHint =>
+      'Compruebe la conexión de red de este dispositivo e inténtelo de nuevo.';
 }

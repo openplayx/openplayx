@@ -9363,4 +9363,263 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => 'Association auto désactivée';
+
+  @override
+  String get cloudPhoneSignIn => 'Se connecter avec le téléphone';
+
+  @override
+  String get cloudPhoneSignInHint =>
+      'Scannez avec votre téléphone pour vous connecter';
+
+  @override
+  String get cloudPhoneFooter =>
+      'Les fichiers sont uniquement lus. La connexion est chiffrée pour ce téléviseur seul et n’est conservée ni sur le téléphone ni dans l’espace.';
+
+  @override
+  String get cloudPhoneBadgeScan => 'En attente du scan';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'En attente de connexion';
+
+  @override
+  String get cloudPhoneBadgePreparing => 'Préparation';
+
+  @override
+  String get cloudPhoneTitle => 'Terminez la connexion sur votre téléphone';
+
+  @override
+  String get cloudPhoneStepOpen =>
+      'Ouvrez « Réglages » dans OpenPlayX sur votre téléphone';
+
+  @override
+  String get cloudPhoneStepScan =>
+      'Touchez l’icône de scan en haut, puis scannez ce code QR';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return 'Suivez les indications du téléphone pour vous connecter à $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint =>
+      'Ou touchez « Saisir le code d’association » sur la page de scan';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'Le code QR expire dans $remaining';
+  }
+
+  @override
+  String get cloudPhoneConnected =>
+      'Téléphone connecté. Continuez sur le téléphone';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return 'Connectez-vous à $service seulement si le téléphone affiche le même code de sécurité. Cet écran continuera ensuite tout seul.';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'Création du code QR…';
+
+  @override
+  String get cloudPhonePreparingHint => 'Cela ne prend que quelques secondes.';
+
+  @override
+  String get cloudPhoneSpaceTitle =>
+      'Placez d’abord le téléviseur et le téléphone dans le même espace';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return 'Ensuite, vous reviendrez ici pour vous connecter à $service.';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'Rejoindre l’espace du téléphone';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      'Pas encore d’espace ? Créez-en un sur le téléphone dans « Réglages → Partage et synchronisation ». Aucun e-mail requis.';
+
+  @override
+  String get cloudPhoneExpired => 'Code QR expiré';
+
+  @override
+  String get cloudPhoneExpiredHint =>
+      'Par sécurité, le code QR n’est valable que 10 minutes.';
+
+  @override
+  String get cloudPhoneRegenerate => 'Créer un nouveau code QR';
+
+  @override
+  String get cloudPhoneRejected => 'Connexion refusée sur le téléphone';
+
+  @override
+  String get cloudPhoneRejectedHint =>
+      'En cas d’erreur, créez un nouveau code QR et réessayez.';
+
+  @override
+  String get cloudPhoneFailed =>
+      'Impossible de créer un code QR pour le moment';
+
+  @override
+  String get cloudPhoneFailedHint =>
+      'Vérifiez la connexion réseau du téléviseur, puis réessayez.';
+
+  @override
+  String get cloudSourceSignInNeeded => 'Connexion requise';
+
+  @override
+  String get cloudSourceSignInNeededHint =>
+      'Depuis votre espace. Connectez-vous sur ce téléviseur pour regarder';
+
+  @override
+  String get cloudSourceReauthorize => 'Nouvelle autorisation requise';
+
+  @override
+  String get cloudSourceReauthorizeHint =>
+      'L’autorisation a expiré ou a été révoquée';
+
+  @override
+  String get tvSignInTitle => 'Connecter un cloud pour le téléviseur';
+
+  @override
+  String get tvSignInScanHint =>
+      'Visez le code QR du téléviseur. Sur celui-ci, choisissez Google Drive ou Dropbox, puis « Se connecter avec le téléphone ».';
+
+  @override
+  String get tvSignInEnterCode => 'Saisir le code d’association';
+
+  @override
+  String get tvSignInCodeHelp =>
+      'Saisissez le code à 10 caractères affiché sur le téléviseur, en majuscules ou en minuscules.';
+
+  @override
+  String get tvSignInCodeNext => 'Suivant : vérifier les informations';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'Le code est incorrect ou a expiré. Vérifiez-le sur le téléviseur ou créez-en un nouveau.';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return 'Téléviseur $brand';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'Dans le même espace que cet appareil';
+
+  @override
+  String get tvSignInDrive => 'Service cloud';
+
+  @override
+  String get tvSignInSafety => 'Code de sécurité';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'Continuez seulement si le téléviseur affiche aussi $code. Sinon, refusez.';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'Pour ce téléviseur uniquement';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'La connexion est chiffrée et remise à $name. Ni cet appareil ni l’espace ne la conserve.';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'Lecture seule';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'OpenPlayX ne modifie et ne supprime rien dans le cloud.';
+
+  @override
+  String tvSignInAction(String service) {
+    return 'Se connecter à $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return 'Transmission à $name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'Gardez OpenPlayX ouvert.';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name est connecté à $service';
+  }
+
+  @override
+  String get tvSignInDoneHint =>
+      'Choisissez maintenant le dossier à regarder sur le téléviseur.';
+
+  @override
+  String get tvSignInFinish => 'Terminé';
+
+  @override
+  String get tvSignInOtherSpace =>
+      'Cet appareil et le téléviseur ne sont pas dans le même espace';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'Scannez avec un téléphone de l’espace du téléviseur, ou ajoutez d’abord cet appareil à cet espace.';
+
+  @override
+  String get tvSignInOpenSpace => 'Ouvrir Partage et synchronisation';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return 'Connexion à $service non terminée';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint =>
+      'Le téléviseur attend toujours. Vous pouvez réessayer.';
+
+  @override
+  String get tvSignInAgain => 'Se reconnecter';
+
+  @override
+  String get tvSignInExpired => 'Le code QR du téléviseur a expiré';
+
+  @override
+  String get tvSignInExpiredHint =>
+      'Choisissez « Créer un nouveau code QR » sur le téléviseur, puis scannez à nouveau.';
+
+  @override
+  String get tvSignInRescan => 'Scanner à nouveau';
+
+  @override
+  String get tvSignInOtherAccount => 'Vous avez utilisé un autre compte';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'Le téléviseur utilisait $previous ; il s’agit ici de $current. Avec le nouveau compte, choisissez à nouveau le dossier sur le téléviseur.';
+  }
+
+  @override
+  String get tvSignInKeepAccount => 'Reprendre l’ancien compte';
+
+  @override
+  String get tvSignInUseAccount => 'Utiliser le nouveau compte';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return 'Échec de la transmission à $name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'Vérifiez le réseau de cet appareil et du téléviseur. Inutile de vous reconnecter pour réessayer.';
+
+  @override
+  String get tvSignInLookupFailed =>
+      'Impossible de joindre le téléviseur pour le moment';
+
+  @override
+  String get tvSignInLookupFailedHint =>
+      'Vérifiez la connexion réseau de cet appareil, puis réessayez.';
 }

@@ -7,8 +7,10 @@ import '../../l10n/generated/app_localizations.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../data/configuration/source_credential_broker.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/media/content_row.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -136,6 +138,13 @@ class _SourcePageState extends State<SourcePage> {
       // File sources are the children of their connection in the tree.
       _files = FileSourceController(library, widget.manager)
         ..addListener(_refresh);
+      if (AppExperience.isTelevision(context)) {
+        unawaited(
+          library.space.cloudSignIn.refresh().then((_) {
+            if (mounted) setState(() {});
+          }),
+        );
+      }
     }
     // Opening the page picks up connector changes without a manual refresh.
     unawaited(
@@ -215,6 +224,7 @@ class _SourcePageState extends State<SourcePage> {
         builder: (_) => SourceInstanceForm(
           manager: widget.manager,
           initial: source,
+          space: widget.library?.space,
           fileSources: _controller.impact(source.id).fileSources,
         ),
       ),
@@ -659,14 +669,33 @@ class _SourcePageState extends State<SourcePage> {
     final authorization = widget.manager
         .credentialStatus(source.id)
         .authorization;
-    final statusKind = SourcePresentation.statusKind(
-      appStatus,
-      authorization,
-      discoveredStatus: discovered?.status,
-      localPath: localPath,
-    );
+    // A drive a phone signs in to for this television says what to do next.
+    final byPhone =
+        source.enabled &&
+        discovered == null &&
+        AppExperience.isTelevision(context) &&
+        (widget.library?.space.cloudSignIn.supports(source.kind) ?? false);
+    final needsSignIn = byPhone && authorization == SourceAuthorization.missing;
+    final needsReauthorization =
+        byPhone &&
+        const {
+          SourceAuthorization.expired,
+          SourceAuthorization.rejected,
+        }.contains(authorization);
+    final statusKind = needsSignIn
+        ? SourceStatusKind.awaitingVerification
+        : SourcePresentation.statusKind(
+            appStatus,
+            authorization,
+            discoveredStatus: discovered?.status,
+            localPath: localPath,
+          );
     final statusColor = SourcePresentation.statusColor(context, statusKind);
-    final status = discovered?.status == 'removed'
+    final status = needsSignIn
+        ? l.cloudSourceSignInNeeded
+        : needsReauthorization
+        ? l.cloudSourceReauthorize
+        : discovered?.status == 'removed'
         ? l.connectorSourceRemoved
         : discovered?.status == 'disabled'
         ? l.connectorSourceDisabled
@@ -674,8 +703,21 @@ class _SourcePageState extends State<SourcePage> {
         ? (localPath ? l.connectorSourceLan : l.connectorSourceRemote)
         : SourcePresentation.summary(l, appStatus, authorization);
     final verifying = _verifying.contains(source.id);
-    final Widget? inlineAction =
-        statusKind == SourceStatusKind.awaitingVerification && source.enabled
+    final Widget? inlineAction = needsSignIn || needsReauthorization
+        ? ShadButton.outline(
+            key: ValueKey('source-sign-in-${source.id}'),
+            size: ShadButtonSize.sm,
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            enabled: !_busy,
+            onPressed: _busy ? null : () => _edit(source),
+            child: Text(
+              needsSignIn
+                  ? l.syncSpaceEmailLoginAction
+                  : l.cloudReauthorizeAction,
+            ),
+          )
+        : statusKind == SourceStatusKind.awaitingVerification && source.enabled
         ? ShadButton.outline(
             key: ValueKey('source-verify-${source.id}'),
             size: ShadButtonSize.sm,
@@ -713,14 +755,19 @@ class _SourcePageState extends State<SourcePage> {
             expanded: expanded,
             leading: SourceKindIcon(source.kind),
             subtitle: Text(
-              [
-                source.kind == SourceKind.local
-                    ? l.localSource
-                    : source.typeLabel,
-                if (_sourceEndpointLabel(source) case final endpoint?) endpoint,
-                if (discovered != null) discovered.connectorName,
-                if (files != null) l.sourceFileCount(bindings.length),
-              ].join(' · '),
+              needsSignIn
+                  ? l.cloudSourceSignInNeededHint
+                  : needsReauthorization
+                  ? l.cloudSourceReauthorizeHint
+                  : [
+                      source.kind == SourceKind.local
+                          ? l.localSource
+                          : source.typeLabel,
+                      if (_sourceEndpointLabel(source) case final endpoint?)
+                        endpoint,
+                      if (discovered != null) discovered.connectorName,
+                      if (files != null) l.sourceFileCount(bindings.length),
+                    ].join(' · '),
             ),
             status: Row(
               mainAxisSize: MainAxisSize.min,
@@ -958,215 +1005,217 @@ class _SourcePageState extends State<SourcePage> {
         ),
         trailing: [if (_source == null) _addSourceButton()],
         body: Column(
-        children: [
-          ...[
-            if (_source != null &&
-                switch (Theme.of(context).platform) {
-                  TargetPlatform.windows ||
-                  TargetPlatform.macOS ||
-                  TargetPlatform.linux => true,
-                  _ => false,
-                })
-              Padding(
-                padding: AppSpacing.page(context).copyWith(bottom: 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(
-                      children: [
-                        ShadButton.ghost(
-                          key: const ValueKey('source-breadcrumb-root'),
-                          size: ShadButtonSize.sm,
-                          onPressed: _busy ? null : _back,
-                          child: Text(l.sources),
-                        ),
-                        const Icon(AppIcons.next, size: 16),
-                        if (_state.path.isEmpty)
-                          Text(
-                            browsingSource?.displayName ?? l.sources,
-                            style: ShadTheme.of(context).textTheme.small,
-                          )
-                        else ...[
+          children: [
+            ...[
+              if (_source != null &&
+                  switch (Theme.of(context).platform) {
+                    TargetPlatform.windows ||
+                    TargetPlatform.macOS ||
+                    TargetPlatform.linux => true,
+                    _ => false,
+                  })
+                Padding(
+                  padding: AppSpacing.page(context).copyWith(bottom: 8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: Row(
+                        children: [
                           ShadButton.ghost(
+                            key: const ValueKey('source-breadcrumb-root'),
                             size: ShadButtonSize.sm,
                             onPressed: _busy ? null : _back,
-                            child: Text(
-                              browsingSource?.displayName ?? l.sources,
-                            ),
+                            child: Text(l.sources),
                           ),
-                          for (var i = 0; i < _state.path.length; i++) ...[
-                            const Icon(AppIcons.next, size: 16),
+                          const Icon(AppIcons.next, size: 16),
+                          if (_state.path.isEmpty)
                             Text(
-                              _state.path[i].name,
+                              browsingSource?.displayName ?? l.sources,
                               style: ShadTheme.of(context).textTheme.small,
+                            )
+                          else ...[
+                            ShadButton.ghost(
+                              size: ShadButtonSize.sm,
+                              onPressed: _busy ? null : _back,
+                              child: Text(
+                                browsingSource?.displayName ?? l.sources,
+                              ),
                             ),
+                            for (var i = 0; i < _state.path.length; i++) ...[
+                              const Icon(AppIcons.next, size: 16),
+                              Text(
+                                _state.path[i].name,
+                                style: ShadTheme.of(context).textTheme.small,
+                              ),
+                            ],
                           ],
                         ],
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            else if (_source != null)
-              ContentRow(
-                leading: Icon(AppIcons.parent),
-                title: Text(l.backToParent),
-                onTap: _busy ? null : _back,
-              ),
-            if (_busy) ShadProgress(),
-            if (_files?.failure case final failure?)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: AppAlert.error(
-                  title: switch (failure) {
-                    FileSourceFailure.scan => l.scanFailedRetained,
-                    FileSourceFailure.bind => l.bindFailed,
-                  },
-                ),
-              ),
-            for (final issue in widget.manager.configurationIssues)
-              ContentRow(
-                leading: Icon(AppIcons.warning),
-                title: Text(issue.message),
-                subtitle:
-                    (AppAppearance.maybeOf(context)?.developerMode ?? false)
-                    ? Text(issue.instanceId)
-                    : null,
-              ),
-            if (_error != null)
-              Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    AppAlert.error(title: _error!),
-                    ShadButton.ghost(
-                      onPressed: _busy ? null : _load,
-                      enabled: !(_busy),
-                      child: Text(l.retry),
-                    ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: _source == null
-                  ? (!_busy &&
-                            _visible.isEmpty &&
-                            !_showConnectorSection &&
-                            _orphanFileSources().isEmpty)
-                        ? _emptySources()
-                        // Your own sources first; connector sources waiting
-                        // to be set up are an optional section at the end.
-                        : RefreshIndicator(
-                            onRefresh: _syncDirectory,
-                            child: ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: AppSpacing.page(context),
-                              children: [
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: ShadTheme.of(context)
-                                        .colorScheme
-                                        .card,
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      for (
-                                        var i = 0;
-                                        i < _visible.length;
-                                        i++
-                                      ) ...[
-                                        if (i > 0) const Divider(height: 1),
-                                        _connectionGroup(_visible[i]),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                ..._orphanFileSources(),
-                                ..._connectorSection(),
-                              ],
-                            ),
-                          )
-                  : ListView(
-                      controller: _browseScrollController,
-                      padding: AppSpacing.page(context),
-                      children: [
-                        if (!_busy &&
-                            _error == null &&
-                            _state.entries.isEmpty &&
-                            _state.nextOffset == null)
-                          ContentRow(title: Text(l.folderEmpty)),
-                        for (final entry in _state.entries)
-                          if (entry.isFolder ||
-                              isPlayableEntry(
-                                browsingSource,
-                                entry,
-                                extensions,
-                              ))
-                            ContentRow(
-                              leading: Icon(
-                                entry.isFolder
-                                    ? AppIcons.folder
-                                    : AppIcons.playMedia,
-                              ),
-                              title: Text(entry.name),
-                              onTap: _busy ? null : () => _select(entry),
-                            )
-                          else
-                            // Not a media file: listed, but not playable.
-                            Opacity(
-                              opacity: .5,
-                              child: ContentRow(
-                                leading: Icon(AppIcons.otherFile),
-                                title: Text(entry.name),
-                              ),
-                            ),
-                        if (_state.nextOffset != null)
-                          ShadButton.ghost(
-                            onPressed: _busy ? null : () => _load(more: true),
-                            enabled: !(_busy),
-                            child: Text(l.loadMore),
-                          ),
-                      ],
-                    ),
-            ),
-          ],
-        ],
-      ),
-      title: browsingSource == null
-          ? Text(l.sources)
-          : Tooltip(
-              message: l.browseViewFullPath,
-              child: InkWell(
-                key: const ValueKey('browser-title-path-trigger'),
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => _showBrowseFullPathDialog(browsingSource),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        leafTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Icon(
-                      AppIcons.info,
-                      size: 16,
-                      color: ShadTheme.of(context).colorScheme.mutedForeground,
-                    ),
-                  ],
+                  ),
+                )
+              else if (_source != null)
+                ContentRow(
+                  leading: Icon(AppIcons.parent),
+                  title: Text(l.backToParent),
+                  onTap: _busy ? null : _back,
+                ),
+              if (_busy) ShadProgress(),
+              if (_files?.failure case final failure?)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: AppAlert.error(
+                    title: switch (failure) {
+                      FileSourceFailure.scan => l.scanFailedRetained,
+                      FileSourceFailure.bind => l.bindFailed,
+                    },
+                  ),
+                ),
+              for (final issue in widget.manager.configurationIssues)
+                ContentRow(
+                  leading: Icon(AppIcons.warning),
+                  title: Text(issue.message),
+                  subtitle:
+                      (AppAppearance.maybeOf(context)?.developerMode ?? false)
+                      ? Text(issue.instanceId)
+                      : null,
+                ),
+              if (_error != null)
+                Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      AppAlert.error(title: _error!),
+                      ShadButton.ghost(
+                        onPressed: _busy ? null : _load,
+                        enabled: !(_busy),
+                        child: Text(l.retry),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: _source == null
+                    ? (!_busy &&
+                              _visible.isEmpty &&
+                              !_showConnectorSection &&
+                              _orphanFileSources().isEmpty)
+                          ? _emptySources()
+                          // Your own sources first; connector sources waiting
+                          // to be set up are an optional section at the end.
+                          : RefreshIndicator(
+                              onRefresh: _syncDirectory,
+                              child: ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: AppSpacing.page(context),
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: ShadTheme.of(context)
+                                          .colorScheme
+                                          .card,
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        for (
+                                          var i = 0;
+                                          i < _visible.length;
+                                          i++
+                                        ) ...[
+                                          if (i > 0) const Divider(height: 1),
+                                          _connectionGroup(_visible[i]),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  ..._orphanFileSources(),
+                                  ..._connectorSection(),
+                                ],
+                              ),
+                            )
+                    : ListView(
+                        controller: _browseScrollController,
+                        padding: AppSpacing.page(context),
+                        children: [
+                          if (!_busy &&
+                              _error == null &&
+                              _state.entries.isEmpty &&
+                              _state.nextOffset == null)
+                            ContentRow(title: Text(l.folderEmpty)),
+                          for (final entry in _state.entries)
+                            if (entry.isFolder ||
+                                isPlayableEntry(
+                                  browsingSource,
+                                  entry,
+                                  extensions,
+                                ))
+                              ContentRow(
+                                leading: Icon(
+                                  entry.isFolder
+                                      ? AppIcons.folder
+                                      : AppIcons.playMedia,
+                                ),
+                                title: Text(entry.name),
+                                onTap: _busy ? null : () => _select(entry),
+                              )
+                            else
+                              // Not a media file: listed, but not playable.
+                              Opacity(
+                                opacity: .5,
+                                child: ContentRow(
+                                  leading: Icon(AppIcons.otherFile),
+                                  title: Text(entry.name),
+                                ),
+                              ),
+                          if (_state.nextOffset != null)
+                            ShadButton.ghost(
+                              onPressed: _busy ? null : () => _load(more: true),
+                              enabled: !(_busy),
+                              child: Text(l.loadMore),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ],
+        ),
+        title: browsingSource == null
+            ? Text(l.sources)
+            : Tooltip(
+                message: l.browseViewFullPath,
+                child: InkWell(
+                  key: const ValueKey('browser-title-path-trigger'),
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => _showBrowseFullPathDialog(browsingSource),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          leafTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Icon(
+                        AppIcons.info,
+                        size: 16,
+                        color: ShadTheme.of(context)
+                            .colorScheme
+                            .mutedForeground,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-    ),
-  );
+      ),
+    );
   }
 }

@@ -230,6 +230,11 @@ class RelaySubscription {
     );
   }
 
+  /// The cloud drives a phone can sign in to for a television. Needs no
+  /// session; an API without this feature answers 404.
+  Future<Map<String, dynamic>> requestSignInKinds() =>
+      _request(SyncRoutes.space('/sign-ins'));
+
   void adoptSpaceSession(Map<String, dynamic> value) {
     if (namespace != 'sync_space' ||
         value['identityType'] != 'sync-space' ||

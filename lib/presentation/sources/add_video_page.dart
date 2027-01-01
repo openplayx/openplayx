@@ -69,7 +69,21 @@ class _AddVideoPageState extends State<AddVideoPage> {
       if (mounted) setState(() {});
     });
     unawaited(_load());
+    if (AppExperience.isTelevision(context)) {
+      unawaited(
+        widget.library?.space.cloudSignIn.refresh().then((_) {
+          if (mounted) setState(() {});
+        }),
+      );
+    }
   }
+
+  /// A phone signs in to this drive for the television.
+  bool _byPhone(SourceKind kind) =>
+      AppExperience.isTelevision(context) &&
+      (widget.library?.space.cloudSignIn.supports(kind) ?? false);
+
+  bool _canSignIn(SourceKind kind) => _byPhone(kind) || widget.canSignIn(kind);
 
   @override
   void dispose() {
@@ -176,6 +190,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
           providerSelected: true,
           voice: widget.voice,
           voiceDraft: voiceDraft,
+          space: widget.library?.space,
           onAddToHome: widget.library == null ? null : (id) => _bind(id),
         ),
       ),
@@ -206,7 +221,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
     setState(() => _voiceDraft = draft.hasFields ? draft : null);
     final kind = draft.kind;
     if (kind == null || !_offered(kind)) return;
-    if (widget.canSignIn(kind)) return _selectKind(kind);
+    if (_canSignIn(kind)) return _selectKind(kind);
     showAppToast(context, CloudOAuth.unavailableMessage(kind));
   }
 
@@ -357,12 +372,14 @@ class _AddVideoPageState extends State<AddVideoPage> {
                                   key: ValueKey('add-video-${kind.name}'),
                                   snapshotPage: 'add-source-${kind.name}',
                                   title: _kindLabel(l, kind),
-                                  description: widget.canSignIn(kind)
+                                  description: _byPhone(kind)
+                                      ? l.cloudPhoneSignInHint
+                                      : widget.canSignIn(kind)
                                       ? null
                                       : CloudOAuth.unavailableMessage(kind),
                                   leading: SourceKindIcon(kind),
-                                  chevron: widget.canSignIn(kind),
-                                  onTap: _busy || !widget.canSignIn(kind)
+                                  chevron: _canSignIn(kind),
+                                  onTap: _busy || !_canSignIn(kind)
                                       ? null
                                       : () => _selectKind(kind),
                                 ),

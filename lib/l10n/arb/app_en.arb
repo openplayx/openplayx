@@ -4124,5 +4124,171 @@
   "autoMatchMedia": "Auto-match media",
   "autoMatchOffInSettings": "Off in Settings",
   "autoMatchOffForServer": "Off for this server",
-  "autoMatchOffStatus": "Auto-match off"
+  "autoMatchOffStatus": "Auto-match off",
+  "cloudPhoneSignIn": "Sign in with your phone",
+  "cloudPhoneSignInHint": "Scan with your phone to sign in",
+  "cloudPhoneFooter": "Files are only read. The sign-in is encrypted for this TV alone and is not kept on the phone or in the Space.",
+  "cloudPhoneBadgeScan": "Waiting for scan",
+  "cloudPhoneBadgeSignIn": "Waiting for sign-in",
+  "cloudPhoneBadgePreparing": "Preparing",
+  "cloudPhoneTitle": "Finish signing in on your phone",
+  "cloudPhoneStepOpen": "Open “Settings” in OpenPlayX on your phone",
+  "cloudPhoneStepScan": "Tap the scan icon at the top and scan this QR code",
+  "cloudPhoneStepSignIn": "Follow the phone to sign in to {service}",
+  "@cloudPhoneStepSignIn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhoneCodeHint": "Or tap “Enter pairing code” on the scan page",
+  "cloudPhoneExpiresIn": "QR code expires in {remaining}",
+  "@cloudPhoneExpiresIn": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhoneConnected": "Phone connected. Continue on your phone",
+  "cloudPhoneConnectedHint": "Sign in to {service} only if your phone shows the same safety code. This screen then continues by itself.",
+  "@cloudPhoneConnectedHint": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhonePreparing": "Creating QR code…",
+  "cloudPhonePreparingHint": "This takes only a few seconds.",
+  "cloudPhoneSpaceTitle": "First, put the TV and your phone in the same Space",
+  "cloudPhoneSpaceHint": "After joining, you return here to sign in to {service}.",
+  "@cloudPhoneSpaceHint": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudPhoneSpaceJoin": "Join the phone’s Space",
+  "cloudPhoneSpaceFooter": "No Space yet? Create one on your phone in “Settings → Sharing & Sync”. No email needed.",
+  "cloudPhoneExpired": "QR code expired",
+  "cloudPhoneExpiredHint": "For your security, the QR code works for 10 minutes only.",
+  "cloudPhoneRegenerate": "Create a new QR code",
+  "cloudPhoneRejected": "This sign-in was rejected on the phone",
+  "cloudPhoneRejectedHint": "If that was a mistake, create a new QR code and try again.",
+  "cloudPhoneFailed": "Can’t create a QR code right now",
+  "cloudPhoneFailedHint": "Check the TV’s network connection, then try again.",
+  "cloudSourceSignInNeeded": "Sign-in needed",
+  "cloudSourceSignInNeededHint": "From your Space. Sign in on this TV to watch",
+  "cloudSourceReauthorize": "Reauthorize",
+  "cloudSourceReauthorizeHint": "The authorization expired or was revoked",
+  "tvSignInTitle": "Sign in to a cloud drive for your TV",
+  "tvSignInScanHint": "Point at the QR code on the TV. On the TV, choose Google Drive or Dropbox, then “Sign in with your phone”.",
+  "tvSignInEnterCode": "Enter pairing code",
+  "tvSignInCodeHelp": "Enter the 10-character code shown on the TV. Upper or lower case both work.",
+  "tvSignInCodeNext": "Next: check the details",
+  "tvSignInCodeInvalid": "The code is wrong or has expired. Check it against the TV, or create a new one there.",
+  "tvSignInBrand": "{brand} TV",
+  "@tvSignInBrand": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInSameSpace": "In the same Space as this device",
+  "tvSignInDrive": "Cloud drive",
+  "tvSignInSafety": "Safety code",
+  "tvSignInSafetyHint": "Continue only if the TV also shows {code}. Otherwise, reject.",
+  "@tvSignInSafetyHint": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInOnlyTv": "For this TV only",
+  "tvSignInOnlyTvHint": "The sign-in is encrypted and handed to {name}. Neither this device nor the Space keeps it.",
+  "@tvSignInOnlyTvHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInReadOnly": "Read-only access",
+  "tvSignInReadOnlyHint": "OpenPlayX never changes or deletes anything in the drive.",
+  "tvSignInAction": "Sign in to {service}",
+  "@tvSignInAction": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInDelivering": "Handing over to {name}…",
+  "@tvSignInDelivering": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInDeliveringHint": "Keep OpenPlayX open.",
+  "tvSignInDone": "{name} is signed in to {service}",
+  "@tvSignInDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInDoneHint": "Now choose the folder to watch on the TV.",
+  "tvSignInFinish": "Done",
+  "tvSignInOtherSpace": "This device and the TV are in different Spaces",
+  "tvSignInOtherSpaceHint": "Scan with a phone in the TV’s Space, or join that Space with this device first.",
+  "tvSignInOpenSpace": "Open Sharing & Sync",
+  "tvSignInUnfinished": "{service} sign-in not finished",
+  "@tvSignInUnfinished": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInUnfinishedHint": "The TV is still waiting, so you can try again.",
+  "tvSignInAgain": "Sign in again",
+  "tvSignInExpired": "The QR code on the TV has expired",
+  "tvSignInExpiredHint": "Choose “Create a new QR code” on the TV, then scan again.",
+  "tvSignInRescan": "Scan again",
+  "tvSignInOtherAccount": "You signed in with a different account",
+  "tvSignInOtherAccountHint": "The TV used {previous}; this is {current}. With the new account, choose the folder on the TV again.",
+  "@tvSignInOtherAccountHint": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInKeepAccount": "Use the previous account",
+  "tvSignInUseAccount": "Use the new account",
+  "tvSignInUndelivered": "Couldn’t hand over to {name}",
+  "@tvSignInUndelivered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSignInUndeliveredHint": "Check the network of this device and the TV. Retrying needs no new sign-in.",
+  "tvSignInLookupFailed": "Can’t reach the TV right now",
+  "tvSignInLookupFailedHint": "Check this device’s network connection, then try again."
 }

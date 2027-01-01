@@ -39,6 +39,7 @@ import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
 import 'player_prefs_section.dart';
 import 'opensubtitles_settings_section.dart';
+import 'television_sign_in_page.dart';
 import 'tmdb_settings_section.dart';
 import 'asr_settings_section.dart';
 import 'asr_http_service_settings_page.dart';
@@ -460,7 +461,25 @@ class SettingsPage extends StatelessWidget {
     final wide =
         AppExperience.interactionOf(context) == AppInteraction.desktop &&
         MediaQuery.sizeOf(context).width >= 1000;
-    if (wide) return _SettingsSplitView(groupsBuilder: _groups);
+    final signInForTv = library == null || sources == null
+        ? null
+        : TelevisionSignInButton(
+            space: library!.space,
+            sources: sources!,
+            openSpace: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'AccountSyncPage'),
+                builder: (_) => AccountSyncPage(
+                  library: library!,
+                  sources: sources!,
+                  onResume: onSyncResume,
+                ),
+              ),
+            ),
+          );
+    if (wide) {
+      return _SettingsSplitView(groupsBuilder: _groups, action: signInForTv);
+    }
     final children = [
       for (final group in groups)
         SettingsSection(
@@ -491,6 +510,7 @@ class SettingsPage extends StatelessWidget {
     return AppPage(
       pageContext: const PageContextData(pageType: 'settings'),
       title: Text(l.settings),
+      trailing: [?signInForTv],
       body: SettingsListView(children: children),
     );
   }

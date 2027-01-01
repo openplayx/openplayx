@@ -67,6 +67,9 @@ abstract final class AppIcons {
   static const hidePassword = LucideIcons.eyeOff;
   static const parent = LucideIcons.arrowUp;
   static const scan = LucideIcons.scanSearch;
+  static const scanCode = LucideIcons.scanQrCode;
+  static const phone = LucideIcons.smartphone;
+  static const secure = LucideIcons.shieldCheck;
   static const preciseSeek = LucideIcons.unfoldHorizontal;
   static const warning = LucideIcons.triangleAlert;
   static const connection = LucideIcons.wifi;

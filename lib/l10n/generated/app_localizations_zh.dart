@@ -8439,6 +8439,240 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => '已关闭自动匹配';
+
+  @override
+  String get cloudPhoneSignIn => '用手机登录';
+
+  @override
+  String get cloudPhoneSignInHint => '用手机扫码登录';
+
+  @override
+  String get cloudPhoneFooter => '仅读取文件。登录信息加密后只交给这台电视，不会留在手机或空间里。';
+
+  @override
+  String get cloudPhoneBadgeScan => '等待手机扫码';
+
+  @override
+  String get cloudPhoneBadgeSignIn => '等待手机登录';
+
+  @override
+  String get cloudPhoneBadgePreparing => '准备中';
+
+  @override
+  String get cloudPhoneTitle => '用手机完成登录';
+
+  @override
+  String get cloudPhoneStepOpen => '在手机上打开 OpenPlayX 的「设置」';
+
+  @override
+  String get cloudPhoneStepScan => '点右上角的扫码图标，扫描这里的二维码';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return '按手机提示登录 $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint => '也可在扫码页点「输入配对码」';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return '二维码 $remaining 后过期';
+  }
+
+  @override
+  String get cloudPhoneConnected => '手机已连接，请在手机上继续';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return '手机上显示的安全码一致时，再登录 $service。完成后这里会自动继续。';
+  }
+
+  @override
+  String get cloudPhonePreparing => '正在生成二维码…';
+
+  @override
+  String get cloudPhonePreparingHint => '只需几秒钟。';
+
+  @override
+  String get cloudPhoneSpaceTitle => '先让电视和手机在同一个空间';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return '加入后会自动回到这里，继续登录 $service。';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => '加入手机所在的空间';
+
+  @override
+  String get cloudPhoneSpaceFooter => '还没有空间？先在手机的「设置 → 共享与同步」中创建，无需邮箱。';
+
+  @override
+  String get cloudPhoneExpired => '二维码已过期';
+
+  @override
+  String get cloudPhoneExpiredHint => '为了安全，二维码只在 10 分钟内有效。';
+
+  @override
+  String get cloudPhoneRegenerate => '重新生成二维码';
+
+  @override
+  String get cloudPhoneRejected => '手机上拒绝了这次登录';
+
+  @override
+  String get cloudPhoneRejectedHint => '如果是误操作，可以重新生成二维码再试。';
+
+  @override
+  String get cloudPhoneFailed => '暂时无法生成二维码';
+
+  @override
+  String get cloudPhoneFailedHint => '请检查电视的网络连接，然后重试。';
+
+  @override
+  String get cloudSourceSignInNeeded => '待登录';
+
+  @override
+  String get cloudSourceSignInNeededHint => '来自空间，在这台电视上登录后即可观看';
+
+  @override
+  String get cloudSourceReauthorize => '需重新授权';
+
+  @override
+  String get cloudSourceReauthorizeHint => '授权已过期或已撤销';
+
+  @override
+  String get tvSignInTitle => '为电视登录云盘';
+
+  @override
+  String get tvSignInScanHint =>
+      '对准电视上的二维码。电视上先选 Google Drive 或 Dropbox，再选「用手机登录」。';
+
+  @override
+  String get tvSignInEnterCode => '输入配对码';
+
+  @override
+  String get tvSignInCodeHelp => '输入电视上显示的 10 位配对码，不区分大小写。';
+
+  @override
+  String get tvSignInCodeNext => '下一步：核对信息';
+
+  @override
+  String get tvSignInCodeInvalid => '配对码不正确或已过期。请核对电视上的配对码，过期时在电视上重新生成。';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return '$brand 电视';
+  }
+
+  @override
+  String get tvSignInSameSpace => '与这台设备在同一空间';
+
+  @override
+  String get tvSignInDrive => '要登录的云盘';
+
+  @override
+  String get tvSignInSafety => '安全码';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return '电视上也显示 $code 时再继续，不一致请拒绝。';
+  }
+
+  @override
+  String get tvSignInOnlyTv => '只给这台电视';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return '登录信息加密后交给$name，这台设备和空间都不保留。';
+  }
+
+  @override
+  String get tvSignInReadOnly => '仅读取文件';
+
+  @override
+  String get tvSignInReadOnlyHint => 'OpenPlayX 不会修改或删除云盘里的内容。';
+
+  @override
+  String tvSignInAction(String service) {
+    return '登录 $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return '正在交给$name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => '请保持 OpenPlayX 打开。';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name已登录 $service';
+  }
+
+  @override
+  String get tvSignInDoneHint => '现在可以在电视上选择要观看的文件夹。';
+
+  @override
+  String get tvSignInFinish => '完成';
+
+  @override
+  String get tvSignInOtherSpace => '这台设备和电视不在同一个空间';
+
+  @override
+  String get tvSignInOtherSpaceHint => '请用电视所在空间里的手机扫码，或先让这台设备加入那个空间。';
+
+  @override
+  String get tvSignInOpenSpace => '打开共享与同步';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return '$service 登录未完成';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint => '电视仍在等待，可以再试一次。';
+
+  @override
+  String get tvSignInAgain => '重新登录';
+
+  @override
+  String get tvSignInExpired => '电视上的二维码已过期';
+
+  @override
+  String get tvSignInExpiredHint => '在电视上选「重新生成二维码」，然后再扫一次。';
+
+  @override
+  String get tvSignInRescan => '重新扫码';
+
+  @override
+  String get tvSignInOtherAccount => '这次登录的是另一个账号';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return '电视上原来用的是 $previous，这次是 $current。换账号后，需要在电视上重新选择文件夹。';
+  }
+
+  @override
+  String get tvSignInKeepAccount => '换回原账号';
+
+  @override
+  String get tvSignInUseAccount => '使用新账号';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return '没能交给$name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint => '请检查这台设备和电视的网络。重试时不用重新登录。';
+
+  @override
+  String get tvSignInLookupFailed => '暂时无法连接电视';
+
+  @override
+  String get tvSignInLookupFailedHint => '请检查这台设备的网络连接，然后重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -16875,6 +17109,240 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get autoMatchOffStatus => '已关闭自动匹配';
+
+  @override
+  String get cloudPhoneSignIn => '用手机登录';
+
+  @override
+  String get cloudPhoneSignInHint => '用手机扫码登录';
+
+  @override
+  String get cloudPhoneFooter => '仅读取文件。登录信息加密后只交给这台电视，不会留在手机或空间里。';
+
+  @override
+  String get cloudPhoneBadgeScan => '等待手机扫码';
+
+  @override
+  String get cloudPhoneBadgeSignIn => '等待手机登录';
+
+  @override
+  String get cloudPhoneBadgePreparing => '准备中';
+
+  @override
+  String get cloudPhoneTitle => '用手机完成登录';
+
+  @override
+  String get cloudPhoneStepOpen => '在手机上打开 OpenPlayX 的「设置」';
+
+  @override
+  String get cloudPhoneStepScan => '点右上角的扫码图标，扫描这里的二维码';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return '按手机提示登录 $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint => '也可在扫码页点「输入配对码」';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return '二维码 $remaining 后过期';
+  }
+
+  @override
+  String get cloudPhoneConnected => '手机已连接，请在手机上继续';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return '手机上显示的安全码一致时，再登录 $service。完成后这里会自动继续。';
+  }
+
+  @override
+  String get cloudPhonePreparing => '正在生成二维码…';
+
+  @override
+  String get cloudPhonePreparingHint => '只需几秒钟。';
+
+  @override
+  String get cloudPhoneSpaceTitle => '先让电视和手机在同一个空间';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return '加入后会自动回到这里，继续登录 $service。';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => '加入手机所在的空间';
+
+  @override
+  String get cloudPhoneSpaceFooter => '还没有空间？先在手机的「设置 → 共享与同步」中创建，无需邮箱。';
+
+  @override
+  String get cloudPhoneExpired => '二维码已过期';
+
+  @override
+  String get cloudPhoneExpiredHint => '为了安全，二维码只在 10 分钟内有效。';
+
+  @override
+  String get cloudPhoneRegenerate => '重新生成二维码';
+
+  @override
+  String get cloudPhoneRejected => '手机上拒绝了这次登录';
+
+  @override
+  String get cloudPhoneRejectedHint => '如果是误操作，可以重新生成二维码再试。';
+
+  @override
+  String get cloudPhoneFailed => '暂时无法生成二维码';
+
+  @override
+  String get cloudPhoneFailedHint => '请检查电视的网络连接，然后重试。';
+
+  @override
+  String get cloudSourceSignInNeeded => '待登录';
+
+  @override
+  String get cloudSourceSignInNeededHint => '来自空间，在这台电视上登录后即可观看';
+
+  @override
+  String get cloudSourceReauthorize => '需重新授权';
+
+  @override
+  String get cloudSourceReauthorizeHint => '授权已过期或已撤销';
+
+  @override
+  String get tvSignInTitle => '为电视登录云盘';
+
+  @override
+  String get tvSignInScanHint =>
+      '对准电视上的二维码。电视上先选 Google Drive 或 Dropbox，再选「用手机登录」。';
+
+  @override
+  String get tvSignInEnterCode => '输入配对码';
+
+  @override
+  String get tvSignInCodeHelp => '输入电视上显示的 10 位配对码，不区分大小写。';
+
+  @override
+  String get tvSignInCodeNext => '下一步：核对信息';
+
+  @override
+  String get tvSignInCodeInvalid => '配对码不正确或已过期。请核对电视上的配对码，过期时在电视上重新生成。';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return '$brand 电视';
+  }
+
+  @override
+  String get tvSignInSameSpace => '与这台设备在同一空间';
+
+  @override
+  String get tvSignInDrive => '要登录的云盘';
+
+  @override
+  String get tvSignInSafety => '安全码';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return '电视上也显示 $code 时再继续，不一致请拒绝。';
+  }
+
+  @override
+  String get tvSignInOnlyTv => '只给这台电视';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return '登录信息加密后交给$name，这台设备和空间都不保留。';
+  }
+
+  @override
+  String get tvSignInReadOnly => '仅读取文件';
+
+  @override
+  String get tvSignInReadOnlyHint => 'OpenPlayX 不会修改或删除云盘里的内容。';
+
+  @override
+  String tvSignInAction(String service) {
+    return '登录 $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return '正在交给$name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => '请保持 OpenPlayX 打开。';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name已登录 $service';
+  }
+
+  @override
+  String get tvSignInDoneHint => '现在可以在电视上选择要观看的文件夹。';
+
+  @override
+  String get tvSignInFinish => '完成';
+
+  @override
+  String get tvSignInOtherSpace => '这台设备和电视不在同一个空间';
+
+  @override
+  String get tvSignInOtherSpaceHint => '请用电视所在空间里的手机扫码，或先让这台设备加入那个空间。';
+
+  @override
+  String get tvSignInOpenSpace => '打开共享与同步';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return '$service 登录未完成';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint => '电视仍在等待，可以再试一次。';
+
+  @override
+  String get tvSignInAgain => '重新登录';
+
+  @override
+  String get tvSignInExpired => '电视上的二维码已过期';
+
+  @override
+  String get tvSignInExpiredHint => '在电视上选「重新生成二维码」，然后再扫一次。';
+
+  @override
+  String get tvSignInRescan => '重新扫码';
+
+  @override
+  String get tvSignInOtherAccount => '这次登录的是另一个账号';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return '电视上原来用的是 $previous，这次是 $current。换账号后，需要在电视上重新选择文件夹。';
+  }
+
+  @override
+  String get tvSignInKeepAccount => '换回原账号';
+
+  @override
+  String get tvSignInUseAccount => '使用新账号';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return '没能交给$name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint => '请检查这台设备和电视的网络。重试时不用重新登录。';
+
+  @override
+  String get tvSignInLookupFailed => '暂时无法连接电视';
+
+  @override
+  String get tvSignInLookupFailedHint => '请检查这台设备的网络连接，然后重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -25316,4 +25784,238 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get autoMatchOffStatus => '已關閉自動比對';
+
+  @override
+  String get cloudPhoneSignIn => '用手機登入';
+
+  @override
+  String get cloudPhoneSignInHint => '用手機掃碼登入';
+
+  @override
+  String get cloudPhoneFooter => '僅讀取檔案。登入資訊加密後只交給這台電視，不會留在手機或空間裡。';
+
+  @override
+  String get cloudPhoneBadgeScan => '等待手機掃碼';
+
+  @override
+  String get cloudPhoneBadgeSignIn => '等待手機登入';
+
+  @override
+  String get cloudPhoneBadgePreparing => '準備中';
+
+  @override
+  String get cloudPhoneTitle => '用手機完成登入';
+
+  @override
+  String get cloudPhoneStepOpen => '在手機上開啟 OpenPlayX 的「設定」';
+
+  @override
+  String get cloudPhoneStepScan => '點右上角的掃碼圖示，掃描這裡的 QR Code';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return '按手機提示登入 $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint => '也可在掃碼頁點「輸入配對碼」';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'QR Code $remaining 後過期';
+  }
+
+  @override
+  String get cloudPhoneConnected => '手機已連線，請在手機上繼續';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return '手機上顯示的安全碼一致時，再登入 $service。完成後這裡會自動繼續。';
+  }
+
+  @override
+  String get cloudPhonePreparing => '正在產生 QR Code…';
+
+  @override
+  String get cloudPhonePreparingHint => '只需幾秒鐘。';
+
+  @override
+  String get cloudPhoneSpaceTitle => '先讓電視和手機在同一個空間';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return '加入後會自動回到這裡，繼續登入 $service。';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => '加入手機所在的空間';
+
+  @override
+  String get cloudPhoneSpaceFooter => '還沒有空間？先在手機的「設定 → 共享與同步」中建立，無需電子郵件。';
+
+  @override
+  String get cloudPhoneExpired => 'QR Code 已過期';
+
+  @override
+  String get cloudPhoneExpiredHint => '為了安全，QR Code 只在 10 分鐘內有效。';
+
+  @override
+  String get cloudPhoneRegenerate => '重新產生 QR Code';
+
+  @override
+  String get cloudPhoneRejected => '手機上拒絕了這次登入';
+
+  @override
+  String get cloudPhoneRejectedHint => '如果是誤操作，可以重新產生 QR Code 再試。';
+
+  @override
+  String get cloudPhoneFailed => '暫時無法產生 QR Code';
+
+  @override
+  String get cloudPhoneFailedHint => '請檢查電視的網路連線，然後重試。';
+
+  @override
+  String get cloudSourceSignInNeeded => '待登入';
+
+  @override
+  String get cloudSourceSignInNeededHint => '來自空間，在這台電視上登入後即可觀看';
+
+  @override
+  String get cloudSourceReauthorize => '需重新授權';
+
+  @override
+  String get cloudSourceReauthorizeHint => '授權已過期或已撤銷';
+
+  @override
+  String get tvSignInTitle => '為電視登入雲端硬碟';
+
+  @override
+  String get tvSignInScanHint =>
+      '對準電視上的 QR Code。電視上先選 Google Drive 或 Dropbox，再選「用手機登入」。';
+
+  @override
+  String get tvSignInEnterCode => '輸入配對碼';
+
+  @override
+  String get tvSignInCodeHelp => '輸入電視上顯示的 10 位配對碼，不區分大小寫。';
+
+  @override
+  String get tvSignInCodeNext => '下一步：核對資訊';
+
+  @override
+  String get tvSignInCodeInvalid => '配對碼不正確或已過期。請核對電視上的配對碼，過期時在電視上重新產生。';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return '$brand 電視';
+  }
+
+  @override
+  String get tvSignInSameSpace => '與這台裝置在同一空間';
+
+  @override
+  String get tvSignInDrive => '要登入的雲端硬碟';
+
+  @override
+  String get tvSignInSafety => '安全碼';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return '電視上也顯示 $code 時再繼續，不一致請拒絕。';
+  }
+
+  @override
+  String get tvSignInOnlyTv => '只給這台電視';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return '登入資訊加密後交給$name，這台裝置和空間都不保留。';
+  }
+
+  @override
+  String get tvSignInReadOnly => '僅讀取檔案';
+
+  @override
+  String get tvSignInReadOnlyHint => 'OpenPlayX 不會修改或刪除雲端硬碟裡的內容。';
+
+  @override
+  String tvSignInAction(String service) {
+    return '登入 $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return '正在交給$name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => '請保持 OpenPlayX 開啟。';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return '$name已登入 $service';
+  }
+
+  @override
+  String get tvSignInDoneHint => '現在可以在電視上選擇要觀看的資料夾。';
+
+  @override
+  String get tvSignInFinish => '完成';
+
+  @override
+  String get tvSignInOtherSpace => '這台裝置和電視不在同一個空間';
+
+  @override
+  String get tvSignInOtherSpaceHint => '請用電視所在空間裡的手機掃碼，或先讓這台裝置加入那個空間。';
+
+  @override
+  String get tvSignInOpenSpace => '開啟共享與同步';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return '$service 登入未完成';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint => '電視仍在等待，可以再試一次。';
+
+  @override
+  String get tvSignInAgain => '重新登入';
+
+  @override
+  String get tvSignInExpired => '電視上的 QR Code 已過期';
+
+  @override
+  String get tvSignInExpiredHint => '在電視上選「重新產生 QR Code」，然後再掃一次。';
+
+  @override
+  String get tvSignInRescan => '重新掃碼';
+
+  @override
+  String get tvSignInOtherAccount => '這次登入的是另一個帳號';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return '電視上原來用的是 $previous，這次是 $current。換帳號後，需要在電視上重新選擇資料夾。';
+  }
+
+  @override
+  String get tvSignInKeepAccount => '換回原帳號';
+
+  @override
+  String get tvSignInUseAccount => '使用新帳號';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return '沒能交給$name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint => '請檢查這台裝置和電視的網路。重試時不用重新登入。';
+
+  @override
+  String get tvSignInLookupFailed => '暫時無法連線電視';
+
+  @override
+  String get tvSignInLookupFailedHint => '請檢查這台裝置的網路連線，然後重試。';
 }

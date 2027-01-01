@@ -20,6 +20,7 @@ import '../../../data/sources/cloud_oauth.dart';
 import '../../../data/sources/cloud_file_source.dart';
 import '../../../l10n/l10n.dart';
 import '../../shared/components/forms/secret_input.dart';
+import 'cloud_handoff_controller.dart';
 
 /// Outcome of the most recent local folder pick attempt.
 enum LocalFolderPickStatus {
@@ -65,6 +66,7 @@ class SourceFormController extends ChangeNotifier {
     this.discoverDlna,
     this.discoverLan,
     this.signInCloud,
+    this.cloudHandoff,
     this.cloudProviderFactory,
     this.confirmReuseSignIn,
     required this.onFailure,
@@ -134,6 +136,7 @@ class SourceFormController extends ChangeNotifier {
     }
     // DLNA validates the address live; the name hint follows the address.
     // S3 credential mode validates username/password live for canSave.
+    cloudHandoff?.addListener(_notify);
     address.addListener(_notify);
     port.addListener(_notify);
     username.addListener(_notify);
@@ -190,6 +193,10 @@ class SourceFormController extends ChangeNotifier {
   final Future<List<DiscoveredLanService>> Function(SourceKind kind)?
   discoverLan;
   final Future<CloudTokens?> Function(SourceKind kind)? signInCloud;
+
+  /// On a television: lets a phone sign in to the drives that do not allow it
+  /// here. Owned by this controller.
+  final CloudHandoffController? cloudHandoff;
   final CloudFileSource Function(
     SourceConfig config,
     CloudTokenSession session, {
@@ -930,7 +937,11 @@ class SourceFormController extends ChangeNotifier {
   }
 
   /// Whether this device can sign in to the chosen cloud drive.
-  bool get canSignInCloud => signInCloud != null || CloudOAuth.available(_kind);
+  bool get canSignInCloud =>
+      signInCloud != null || usesCloudHandoff || CloudOAuth.available(_kind);
+
+  /// Whether a phone signs in to the chosen drive for this television.
+  bool get usesCloudHandoff => cloudHandoff?.supports(_kind) ?? false;
 
   /// The code to enter on another device while this one waits for it.
   CloudDeviceCode? get cloudDeviceCode => _cloudDeviceCode;
@@ -942,6 +953,7 @@ class SourceFormController extends ChangeNotifier {
   bool get canCancelCloudLogin => _cloudCancel != null;
 
   void cancelCloudLogin() {
+    cloudHandoff?.cancel();
     final cancel = _cloudCancel;
     _cloudCancel = null;
     if (cancel != null && !cancel.isCompleted) cancel.complete();
@@ -950,6 +962,9 @@ class SourceFormController extends ChangeNotifier {
 
   Future<CloudTokens?> _signInCloud() async {
     if (signInCloud case final signIn?) return signIn(_kind);
+    if (usesCloudHandoff) {
+      return cloudHandoff!.run(_kind, account: _cloudAccountName);
+    }
     final cancel = Completer<void>();
     if (CloudOAuth.usesLoopback) {
       _cloudCancel = cancel;
@@ -1600,6 +1615,7 @@ class SourceFormController extends ChangeNotifier {
     _disposed = true;
     _loginGeneration++;
     cancelCloudLogin();
+    cloudHandoff?.dispose();
     if (_ownsSignIn) signIn.close();
     for (final c in [
       name,

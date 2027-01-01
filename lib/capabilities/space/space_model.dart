@@ -9,6 +9,7 @@ import '../../data/sync/sync_space_identity.dart';
 import '../../data/sync/sync_store.dart';
 import '../../data/remote_access/relay_subscription.dart';
 import '../../data/remote_access/social_sign_in.dart';
+import 'cloud_sign_in_handoff.dart';
 
 /// The application's Space boundary. Screens observe this model and submit
 /// business operations; transport, sync tables and key handling stay in this layer.
@@ -21,6 +22,9 @@ class SpaceModel extends ChangeNotifier {
 
   final AccountSyncService _service;
   void _changed() => notifyListeners();
+
+  /// Cloud drive sign-ins a phone of this Space makes for a television.
+  late final cloudSignIn = CloudSignInHandoff(() => _service.account);
 
   /// Display values a snapshot tour substitutes to capture states a single
   /// device cannot reach (member role, missing key, revoked device, errors).

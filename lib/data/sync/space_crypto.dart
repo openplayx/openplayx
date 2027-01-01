@@ -226,15 +226,16 @@ abstract final class SpaceCrypto {
     SimpleKeyPair own,
     List<int> peer,
     List<int> sender,
-    List<int> recipient,
-  ) async {
+    List<int> recipient, {
+    String info = 'opx-pairing-wrap-v1',
+  }) async {
     final shared = await _x25519.sharedSecretKey(
       keyPair: own,
       remotePublicKey: SimplePublicKey(peer, type: KeyPairType.x25519),
     );
     return _derive(
       await shared.extractBytes(),
-      'opx-pairing-wrap-v1',
+      info,
       salt: [...sender, ...recipient],
     );
   }
@@ -268,6 +269,54 @@ abstract final class SpaceCrypto {
     final wrap = await _pairingWrap(own, sender, sender, recipient);
     final kid = envelope['kid'] as String;
     return SpaceKey(kid, await _open(wrap, envelope, _keyAad(space, kid)));
+  }
+
+  static const _signInInfo = 'opx-cloud-sign-in-v1';
+  static String _signInAad(String request, String kind) =>
+      '$_signInInfo|$request|$kind';
+
+  /// Seals a cloud drive sign-in so only the television that made [request]
+  /// with [recipient]'s private half can read it.
+  static Future<Map<String, dynamic>> sealSignIn(
+    String clear,
+    String recipient, {
+    required String request,
+    required String kind,
+  }) async {
+    final ephemeral = await _x25519.newKeyPair();
+    final sender = (await ephemeral.extractPublicKey()).bytes;
+    final peer = decode(recipient);
+    final wrap = await _pairingWrap(
+      ephemeral,
+      peer,
+      sender,
+      peer,
+      info: _signInInfo,
+    );
+    return {
+      'v': 1,
+      'epk': encode(sender),
+      ...await _seal(wrap, utf8.encode(clear), _signInAad(request, kind)),
+    };
+  }
+
+  static Future<String> openSignIn(
+    Map<String, dynamic> envelope,
+    List<int> seed, {
+    required String request,
+    required String kind,
+  }) async {
+    final own = await _x25519.newKeyPairFromSeed(seed);
+    final recipient = (await own.extractPublicKey()).bytes;
+    final sender = decode(envelope['epk'] as String);
+    final wrap = await _pairingWrap(
+      own,
+      sender,
+      sender,
+      recipient,
+      info: _signInInfo,
+    );
+    return utf8.decode(await _open(wrap, envelope, _signInAad(request, kind)));
   }
 
   static String _secretAad(String space, String source) =>
@@ -323,6 +372,8 @@ abstract final class SpaceCrypto {
         ((hash[0] << 24) | (hash[1] << 16) | (hash[2] << 8) | hash[3]) %
         1000000;
     final digits = value.toString().padLeft(6, '0');
-    return '${digits.substring(0, 3)} ${digits.substring(3)}';
+    // A no-break space keeps the halves in order in right-to-left text, where
+    // a plain one swaps them and the two devices seem to differ.
+    return '${digits.substring(0, 3)}\u00a0${digits.substring(3)}';
   }
 }

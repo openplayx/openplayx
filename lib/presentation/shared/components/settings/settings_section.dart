@@ -214,8 +214,12 @@ class SettingsRow extends StatelessWidget {
     this.stacked = false,
     this.destructive = false,
     this.accent = false,
+    this.autofocus = false,
     this.radioSelected,
   });
+
+  /// Takes the remote's focus when it appears and nothing else has it.
+  final bool autofocus;
   final String title;
   final Widget? titlePrefix;
   final String? description;
@@ -360,7 +364,7 @@ class SettingsRow extends StatelessWidget {
       button: radioSelected == null ? true : null,
       checked: radioSelected,
       inMutuallyExclusiveGroup: radioSelected == null ? null : true,
-      child: InkWell(onTap: onTap, child: content),
+      child: InkWell(autofocus: autofocus, onTap: onTap, child: content),
     );
     final pageId = snapshotPage;
     return pageId == null

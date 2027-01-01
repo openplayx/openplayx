@@ -24,7 +24,11 @@ abstract final class SyncRoutes {
     '/keys/establish': '/keys/establish',
   };
   static String space(String path) {
-    if (path.startsWith('/pairings/')) return '/v1/spaces/devices$path';
+    if (path.startsWith('/pairings/') ||
+        path == '/sign-ins' ||
+        path.startsWith('/sign-ins/')) {
+      return '/v1/spaces/devices$path';
+    }
     final route = _space[path];
     if (route == null) throw ArgumentError('Unsupported space route');
     return '/v1/spaces$route';

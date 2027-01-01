@@ -9364,4 +9364,260 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => 'Автоподбор выкл.';
+
+  @override
+  String get cloudPhoneSignIn => 'Войти с телефона';
+
+  @override
+  String get cloudPhoneSignInHint => 'Отсканируйте телефоном, чтобы войти';
+
+  @override
+  String get cloudPhoneFooter =>
+      'Файлы только читаются. Данные входа шифруются только для этого телевизора и не остаются на телефоне или в пространстве.';
+
+  @override
+  String get cloudPhoneBadgeScan => 'Ожидание сканирования';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'Ожидание входа';
+
+  @override
+  String get cloudPhoneBadgePreparing => 'Подготовка';
+
+  @override
+  String get cloudPhoneTitle => 'Завершите вход на телефоне';
+
+  @override
+  String get cloudPhoneStepOpen =>
+      'Откройте «Настройки» в OpenPlayX на телефоне';
+
+  @override
+  String get cloudPhoneStepScan =>
+      'Нажмите значок сканирования вверху и отсканируйте этот QR-код';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return 'Следуйте указаниям на телефоне, чтобы войти в $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint =>
+      'Или нажмите «Ввести код сопряжения» на странице сканирования';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'QR-код истекает через $remaining';
+  }
+
+  @override
+  String get cloudPhoneConnected => 'Телефон подключен. Продолжите на телефоне';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return 'Входите в $service, только если на телефоне тот же код безопасности. Затем этот экран продолжит сам.';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'Создание QR-кода…';
+
+  @override
+  String get cloudPhonePreparingHint => 'Это займет несколько секунд.';
+
+  @override
+  String get cloudPhoneSpaceTitle =>
+      'Сначала добавьте телевизор и телефон в одно пространство';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return 'После присоединения вы вернетесь сюда, чтобы войти в $service.';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'Присоединиться к пространству телефона';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      'Еще нет пространства? Создайте его на телефоне: «Настройки → Общий доступ и синхронизация». Почта не нужна.';
+
+  @override
+  String get cloudPhoneExpired => 'Срок действия QR-кода истек';
+
+  @override
+  String get cloudPhoneExpiredHint =>
+      'В целях безопасности QR-код действует только 10 минут.';
+
+  @override
+  String get cloudPhoneRegenerate => 'Создать новый QR-код';
+
+  @override
+  String get cloudPhoneRejected => 'Вход отклонен на телефоне';
+
+  @override
+  String get cloudPhoneRejectedHint =>
+      'Если это ошибка, создайте новый QR-код и повторите попытку.';
+
+  @override
+  String get cloudPhoneFailed => 'Сейчас не удается создать QR-код';
+
+  @override
+  String get cloudPhoneFailedHint =>
+      'Проверьте подключение телевизора к сети и повторите попытку.';
+
+  @override
+  String get cloudSourceSignInNeeded => 'Требуется вход';
+
+  @override
+  String get cloudSourceSignInNeededHint =>
+      'Из вашего пространства. Войдите на этом телевизоре, чтобы смотреть';
+
+  @override
+  String get cloudSourceReauthorize => 'Требуется повторная авторизация';
+
+  @override
+  String get cloudSourceReauthorizeHint =>
+      'Срок авторизации истек, или она отозвана';
+
+  @override
+  String get tvSignInTitle => 'Вход в облако для телевизора';
+
+  @override
+  String get tvSignInScanHint =>
+      'Наведите камеру на QR-код на телевизоре. Там выберите Google Drive или Dropbox, затем «Войти с телефона».';
+
+  @override
+  String get tvSignInEnterCode => 'Ввести код сопряжения';
+
+  @override
+  String get tvSignInCodeHelp =>
+      'Введите код из 10 символов с экрана телевизора. Регистр не важен.';
+
+  @override
+  String get tvSignInCodeNext => 'Далее: проверка данных';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'Код неверен или истек. Сверьте его с телевизором или создайте там новый.';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return 'Телевизор $brand';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'В одном пространстве с этим устройством';
+
+  @override
+  String get tvSignInDrive => 'Облачный диск';
+
+  @override
+  String get tvSignInSafety => 'Код безопасности';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'Продолжайте, только если на телевизоре тоже $code. Иначе отклоните.';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'Только для этого телевизора';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'Данные входа шифруются и передаются на $name. Ни это устройство, ни пространство их не хранят.';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'Только чтение файлов';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'OpenPlayX ничего не меняет и не удаляет в облаке.';
+
+  @override
+  String tvSignInAction(String service) {
+    return 'Войти в $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return 'Передача на $name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'Не закрывайте OpenPlayX.';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return 'На $name выполнен вход в $service';
+  }
+
+  @override
+  String get tvSignInDoneHint =>
+      'Теперь выберите на телевизоре папку для просмотра.';
+
+  @override
+  String get tvSignInFinish => 'Готово';
+
+  @override
+  String get tvSignInOtherSpace =>
+      'Это устройство и телевизор в разных пространствах';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'Отсканируйте телефоном из пространства телевизора или сначала добавьте туда это устройство.';
+
+  @override
+  String get tvSignInOpenSpace => 'Открыть общий доступ и синхронизацию';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return 'Вход в $service не завершен';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint =>
+      'Телевизор все еще ждет. Можно попробовать еще раз.';
+
+  @override
+  String get tvSignInAgain => 'Войти снова';
+
+  @override
+  String get tvSignInExpired => 'Срок действия QR-кода на телевизоре истек';
+
+  @override
+  String get tvSignInExpiredHint =>
+      'Выберите на телевизоре «Создать новый QR-код» и отсканируйте снова.';
+
+  @override
+  String get tvSignInRescan => 'Сканировать снова';
+
+  @override
+  String get tvSignInOtherAccount => 'Вы вошли с другим аккаунтом';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'На телевизоре был $previous, сейчас — $current. С новым аккаунтом папку на телевизоре нужно выбрать заново.';
+  }
+
+  @override
+  String get tvSignInKeepAccount => 'Вернуть прежний аккаунт';
+
+  @override
+  String get tvSignInUseAccount => 'Использовать новый аккаунт';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return 'Не удалось передать на $name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'Проверьте сеть этого устройства и телевизора. Повторно входить не нужно.';
+
+  @override
+  String get tvSignInLookupFailed =>
+      'Сейчас не удается связаться с телевизором';
+
+  @override
+  String get tvSignInLookupFailedHint =>
+      'Проверьте подключение этого устройства к сети и повторите попытку.';
 }

@@ -9255,4 +9255,255 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get autoMatchOffStatus => 'المطابقة التلقائية متوقفة';
+
+  @override
+  String get cloudPhoneSignIn => 'تسجيل الدخول بالهاتف';
+
+  @override
+  String get cloudPhoneSignInHint => 'امسح الرمز بهاتفك لتسجيل الدخول';
+
+  @override
+  String get cloudPhoneFooter =>
+      'تُقرأ الملفات فقط. تُشفَّر بيانات الدخول لهذا التلفاز وحده ولا تبقى على الهاتف أو في المساحة.';
+
+  @override
+  String get cloudPhoneBadgeScan => 'بانتظار المسح';
+
+  @override
+  String get cloudPhoneBadgeSignIn => 'بانتظار تسجيل الدخول';
+
+  @override
+  String get cloudPhoneBadgePreparing => 'جارٍ التحضير';
+
+  @override
+  String get cloudPhoneTitle => 'أكمل تسجيل الدخول على هاتفك';
+
+  @override
+  String get cloudPhoneStepOpen => 'افتح «الإعدادات» في OpenPlayX على هاتفك';
+
+  @override
+  String get cloudPhoneStepScan =>
+      'اضغط أيقونة المسح في الأعلى وامسح رمز QR هذا';
+
+  @override
+  String cloudPhoneStepSignIn(String service) {
+    return 'اتبع تعليمات الهاتف لتسجيل الدخول إلى $service';
+  }
+
+  @override
+  String get cloudPhoneCodeHint => 'أو اضغط «إدخال رمز الإقران» في صفحة المسح';
+
+  @override
+  String cloudPhoneExpiresIn(String remaining) {
+    return 'تنتهي صلاحية رمز QR خلال $remaining';
+  }
+
+  @override
+  String get cloudPhoneConnected => 'تم توصيل الهاتف. تابع على هاتفك';
+
+  @override
+  String cloudPhoneConnectedHint(String service) {
+    return 'سجّل الدخول إلى $service فقط إذا عرض هاتفك رمز الأمان نفسه. ستتابع هذه الشاشة تلقائيًا بعد ذلك.';
+  }
+
+  @override
+  String get cloudPhonePreparing => 'جارٍ إنشاء رمز QR…';
+
+  @override
+  String get cloudPhonePreparingHint => 'لن يستغرق ذلك سوى بضع ثوانٍ.';
+
+  @override
+  String get cloudPhoneSpaceTitle =>
+      'ضع التلفاز والهاتف في المساحة نفسها أولًا';
+
+  @override
+  String cloudPhoneSpaceHint(String service) {
+    return 'بعد الانضمام ستعود إلى هنا لتسجيل الدخول إلى $service.';
+  }
+
+  @override
+  String get cloudPhoneSpaceJoin => 'الانضمام إلى مساحة الهاتف';
+
+  @override
+  String get cloudPhoneSpaceFooter =>
+      'ليست لديك مساحة؟ أنشئ واحدة على هاتفك من «الإعدادات ← المشاركة والمزامنة». لا حاجة إلى بريد إلكتروني.';
+
+  @override
+  String get cloudPhoneExpired => 'انتهت صلاحية رمز QR';
+
+  @override
+  String get cloudPhoneExpiredHint =>
+      'حفاظًا على أمانك، يعمل رمز QR لمدة 10 دقائق فقط.';
+
+  @override
+  String get cloudPhoneRegenerate => 'إنشاء رمز QR جديد';
+
+  @override
+  String get cloudPhoneRejected => 'رُفض تسجيل الدخول على الهاتف';
+
+  @override
+  String get cloudPhoneRejectedHint =>
+      'إذا كان ذلك خطأً، فأنشئ رمز QR جديدًا وحاول مرة أخرى.';
+
+  @override
+  String get cloudPhoneFailed => 'يتعذر إنشاء رمز QR حاليًا';
+
+  @override
+  String get cloudPhoneFailedHint =>
+      'تحقق من اتصال التلفاز بالشبكة ثم حاول مرة أخرى.';
+
+  @override
+  String get cloudSourceSignInNeeded => 'يلزم تسجيل الدخول';
+
+  @override
+  String get cloudSourceSignInNeededHint =>
+      'من مساحتك. سجّل الدخول على هذا التلفاز للمشاهدة';
+
+  @override
+  String get cloudSourceReauthorize => 'يلزم إعادة التفويض';
+
+  @override
+  String get cloudSourceReauthorizeHint => 'انتهت صلاحية التفويض أو أُلغي';
+
+  @override
+  String get tvSignInTitle => 'تسجيل الدخول إلى التخزين السحابي للتلفاز';
+
+  @override
+  String get tvSignInScanHint =>
+      'وجّه الكاميرا إلى رمز QR على التلفاز. على التلفاز اختر Google Drive أو Dropbox ثم «تسجيل الدخول بالهاتف».';
+
+  @override
+  String get tvSignInEnterCode => 'إدخال رمز الإقران';
+
+  @override
+  String get tvSignInCodeHelp =>
+      'أدخل الرمز المكوّن من 10 خانات الظاهر على التلفاز، بأحرف كبيرة أو صغيرة.';
+
+  @override
+  String get tvSignInCodeNext => 'التالي: مراجعة التفاصيل';
+
+  @override
+  String get tvSignInCodeInvalid =>
+      'الرمز غير صحيح أو انتهت صلاحيته. طابقه مع التلفاز أو أنشئ رمزًا جديدًا عليه.';
+
+  @override
+  String tvSignInBrand(String brand) {
+    return 'تلفاز $brand';
+  }
+
+  @override
+  String get tvSignInSameSpace => 'في المساحة نفسها مع هذا الجهاز';
+
+  @override
+  String get tvSignInDrive => 'خدمة التخزين السحابي';
+
+  @override
+  String get tvSignInSafety => 'رمز الأمان';
+
+  @override
+  String tvSignInSafetyHint(String code) {
+    return 'تابع فقط إذا عرض التلفاز أيضًا $code، وإلا فارفض.';
+  }
+
+  @override
+  String get tvSignInOnlyTv => 'لهذا التلفاز فقط';
+
+  @override
+  String tvSignInOnlyTvHint(String name) {
+    return 'تُشفَّر بيانات الدخول وتُسلَّم إلى $name، ولا يحتفظ بها هذا الجهاز ولا المساحة.';
+  }
+
+  @override
+  String get tvSignInReadOnly => 'قراءة الملفات فقط';
+
+  @override
+  String get tvSignInReadOnlyHint =>
+      'لا يغيّر OpenPlayX أي شيء في التخزين السحابي ولا يحذفه.';
+
+  @override
+  String tvSignInAction(String service) {
+    return 'تسجيل الدخول إلى $service';
+  }
+
+  @override
+  String tvSignInDelivering(String name) {
+    return 'جارٍ التسليم إلى $name…';
+  }
+
+  @override
+  String get tvSignInDeliveringHint => 'أبقِ OpenPlayX مفتوحًا.';
+
+  @override
+  String tvSignInDone(String name, String service) {
+    return 'تم تسجيل دخول $name إلى $service';
+  }
+
+  @override
+  String get tvSignInDoneHint =>
+      'يمكنك الآن اختيار المجلد الذي تريد مشاهدته على التلفاز.';
+
+  @override
+  String get tvSignInFinish => 'تم';
+
+  @override
+  String get tvSignInOtherSpace => 'هذا الجهاز والتلفاز ليسا في المساحة نفسها';
+
+  @override
+  String get tvSignInOtherSpaceHint =>
+      'امسح الرمز بهاتف موجود في مساحة التلفاز، أو أضف هذا الجهاز إلى تلك المساحة أولًا.';
+
+  @override
+  String get tvSignInOpenSpace => 'فتح المشاركة والمزامنة';
+
+  @override
+  String tvSignInUnfinished(String service) {
+    return 'لم يكتمل تسجيل الدخول إلى $service';
+  }
+
+  @override
+  String get tvSignInUnfinishedHint =>
+      'ما زال التلفاز ينتظر، ويمكنك المحاولة مرة أخرى.';
+
+  @override
+  String get tvSignInAgain => 'تسجيل الدخول مجددًا';
+
+  @override
+  String get tvSignInExpired => 'انتهت صلاحية رمز QR على التلفاز';
+
+  @override
+  String get tvSignInExpiredHint =>
+      'اختر «إنشاء رمز QR جديد» على التلفاز ثم امسحه مرة أخرى.';
+
+  @override
+  String get tvSignInRescan => 'المسح مرة أخرى';
+
+  @override
+  String get tvSignInOtherAccount => 'سجّلت الدخول بحساب مختلف';
+
+  @override
+  String tvSignInOtherAccountHint(String current, String previous) {
+    return 'كان التلفاز يستخدم $previous، وهذه المرة $current. مع الحساب الجديد يجب اختيار المجلد على التلفاز من جديد.';
+  }
+
+  @override
+  String get tvSignInKeepAccount => 'استخدام الحساب السابق';
+
+  @override
+  String get tvSignInUseAccount => 'استخدام الحساب الجديد';
+
+  @override
+  String tvSignInUndelivered(String name) {
+    return 'تعذر التسليم إلى $name';
+  }
+
+  @override
+  String get tvSignInUndeliveredHint =>
+      'تحقق من شبكة هذا الجهاز والتلفاز. لن تحتاج إلى تسجيل الدخول مجددًا عند إعادة المحاولة.';
+
+  @override
+  String get tvSignInLookupFailed => 'يتعذر الاتصال بالتلفاز حاليًا';
+
+  @override
+  String get tvSignInLookupFailedHint =>
+      'تحقق من اتصال هذا الجهاز بالشبكة ثم حاول مرة أخرى.';
 }

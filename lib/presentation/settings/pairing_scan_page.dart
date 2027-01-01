@@ -12,7 +12,14 @@ class PairingScanPage extends StatefulWidget {
     required this.validate,
     this.title,
     this.instruction,
+    this.manualLabel,
   });
+
+  /// Returned instead of a code when the user wants to type it.
+  static const manual = '';
+
+  /// Names the button for typing the code; none without it.
+  final String? manualLabel;
   final String? title, instruction;
   final String Function(String) validate;
   @override
@@ -37,6 +44,11 @@ class PairingScanPageState extends State<PairingScanPage>
         continue;
       }
     }
+  }
+
+  void _enterManually() {
+    _done = true;
+    Navigator.pop(context, PairingScanPage.manual);
   }
 
   Future<void> _pickImage() async {
@@ -107,6 +119,15 @@ class PairingScanPageState extends State<PairingScanPage>
                 icon: const Icon(Icons.photo_library_outlined),
                 label: Text(l.syncScanImage),
               ),
+              if (widget.manualLabel case final label?) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('pairing-scan-manual'),
+                  onPressed: _done ? null : _enterManually,
+                  icon: const Icon(Icons.keyboard_outlined),
+                  label: Text(label),
+                ),
+              ],
             ],
           ),
         ),
@@ -127,12 +148,14 @@ class PairingScanPageState extends State<PairingScanPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(reason, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    key: const ValueKey('pairing-scan-back-manual'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l.pairingScanBackToManual),
-                  ),
+                  if (widget.manualLabel == null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      key: const ValueKey('pairing-scan-back-manual'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l.pairingScanBackToManual),
+                    ),
+                  ],
                 ],
               ),
             ),
