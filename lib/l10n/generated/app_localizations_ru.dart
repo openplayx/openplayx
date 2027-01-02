@@ -9044,7 +9044,58 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'Для SDR-видео. Апскейлинг заметнее всего при низком разрешении и расходует больше заряда. При пропуске кадров включается более лёгкий режим.';
+      'Для SDR-видео. Апскейлинг расходует больше заряда. Если видео идёт неплавно, включается более лёгкий режим.';
+
+  @override
+  String get plEnhancementHintTv =>
+      'Для SDR-видео. Если видео идёт неплавно, включается более лёгкий режим.';
+
+  @override
+  String get plEnhancementOffNote => 'Исходное изображение';
+
+  @override
+  String get plEnhancementStandardNote =>
+      'Чётче картинка, меньше цветных полос';
+
+  @override
+  String get plEnhancementMovieNote =>
+      'Фильмы и сериалы низкого разрешения чётче';
+
+  @override
+  String get plEnhancementAnimeNote => 'Чёткие линии, подходит для анимации';
+
+  @override
+  String get plEnhancementInUse => 'Используется';
+
+  @override
+  String get plEnhancementHdr =>
+      'Это HDR-видео, изображение оставлено исходным.';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return 'Используется «$mode», так как видео шло неплавно. Выберите ещё раз, чтобы повторить.';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'Выключено, так как видео шло неплавно. Выберите ещё раз, чтобы повторить.';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'Видео шло неплавно. Улучшение изображения: теперь «$mode»';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'Видео шло неплавно. Улучшение изображения выключено';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen, снижено до «$active»';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'Недоступно для этого видео';
 
   @override
   String get plHighlights => 'HDR-блики';
@@ -9105,11 +9156,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'Плавное движение будет выключено. При повторном включении модель загрузится снова.';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'Сейчас используется: $mode';
-  }
 
   @override
   String get plDeinterlace => 'Деинтерлейсинг';

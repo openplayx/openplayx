@@ -8148,7 +8148,52 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plEnhancementAnime => '超分（动画）';
 
   @override
-  String get plEnhancementHint => '仅对 SDR 视频生效。超分对低分辨率视频效果最明显，也更耗电；持续掉帧时会自动降档。';
+  String get plEnhancementHint => '仅对 SDR 视频生效。超分更耗电，播放不流畅时自动降档。';
+
+  @override
+  String get plEnhancementHintTv => '仅对 SDR 视频生效，播放不流畅时自动降档。';
+
+  @override
+  String get plEnhancementOffNote => '保持原画';
+
+  @override
+  String get plEnhancementStandardNote => '锐化画面，减少色带';
+
+  @override
+  String get plEnhancementMovieNote => '低清电影和剧集更清晰';
+
+  @override
+  String get plEnhancementAnimeNote => '线条更锐利，适合动画';
+
+  @override
+  String get plEnhancementInUse => '正在使用';
+
+  @override
+  String get plEnhancementHdr => '这是 HDR 视频，已保持原画。';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return '因播放不流畅改用「$mode」，再选一次可重试。';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff => '因播放不流畅已关闭，再选一次可重试。';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return '播放不够流畅，画质增强已降为「$mode」';
+  }
+
+  @override
+  String get plEnhancementLoweredOff => '播放不够流畅，已关闭画质增强';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen，已降为$active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => '此视频不支持';
 
   @override
   String get plHighlights => 'HDR 高光';
@@ -8204,11 +8249,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plSmoothMotionModelRemove => '删除后会关闭流畅补帧，再次开启时需要重新下载。';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return '当前实际使用：$mode';
-  }
 
   @override
   String get plDeinterlace => '去隔行';
@@ -16818,7 +16858,52 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plEnhancementAnime => '超分（动画）';
 
   @override
-  String get plEnhancementHint => '仅对 SDR 视频生效。超分对低分辨率视频效果最明显，也更耗电；持续掉帧时会自动降档。';
+  String get plEnhancementHint => '仅对 SDR 视频生效。超分更耗电，播放不流畅时自动降档。';
+
+  @override
+  String get plEnhancementHintTv => '仅对 SDR 视频生效，播放不流畅时自动降档。';
+
+  @override
+  String get plEnhancementOffNote => '保持原画';
+
+  @override
+  String get plEnhancementStandardNote => '锐化画面，减少色带';
+
+  @override
+  String get plEnhancementMovieNote => '低清电影和剧集更清晰';
+
+  @override
+  String get plEnhancementAnimeNote => '线条更锐利，适合动画';
+
+  @override
+  String get plEnhancementInUse => '正在使用';
+
+  @override
+  String get plEnhancementHdr => '这是 HDR 视频，已保持原画。';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return '因播放不流畅改用「$mode」，再选一次可重试。';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff => '因播放不流畅已关闭，再选一次可重试。';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return '播放不够流畅，画质增强已降为「$mode」';
+  }
+
+  @override
+  String get plEnhancementLoweredOff => '播放不够流畅，已关闭画质增强';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen，已降为$active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => '此视频不支持';
 
   @override
   String get plHighlights => 'HDR 高光';
@@ -16874,11 +16959,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plSmoothMotionModelRemove => '删除后会关闭流畅补帧，再次开启时需要重新下载。';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return '当前实际使用：$mode';
-  }
 
   @override
   String get plDeinterlace => '去隔行';
@@ -25491,8 +25571,52 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get plEnhancementAnime => '超解析（動畫）';
 
   @override
-  String get plEnhancementHint =>
-      '僅對 SDR 影片生效。超解析對低解析度影片效果最明顯，也更耗電；持續掉幀時會自動切換到較輕量的模式。';
+  String get plEnhancementHint => '僅對 SDR 影片生效。超解析更耗電，播放不流暢時自動切換到較輕量的模式。';
+
+  @override
+  String get plEnhancementHintTv => '僅對 SDR 影片生效，播放不流暢時自動切換到較輕量的模式。';
+
+  @override
+  String get plEnhancementOffNote => '保持原畫面';
+
+  @override
+  String get plEnhancementStandardNote => '銳化畫面，減少色帶';
+
+  @override
+  String get plEnhancementMovieNote => '低解析度電影和影集更清晰';
+
+  @override
+  String get plEnhancementAnimeNote => '線條更銳利，適合動畫';
+
+  @override
+  String get plEnhancementInUse => '正在使用';
+
+  @override
+  String get plEnhancementHdr => '這是 HDR 影片，已保持原畫面。';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return '因播放不流暢改用「$mode」，再選一次可重試。';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff => '因播放不流暢已關閉，再選一次可重試。';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return '播放不夠流暢，畫質增強已改為「$mode」';
+  }
+
+  @override
+  String get plEnhancementLoweredOff => '播放不夠流暢，已關閉畫質增強';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen，已改為$active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => '不支援此影片';
 
   @override
   String get plHighlights => 'HDR 高光';
@@ -25549,11 +25673,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plSmoothMotionModelRemove => '刪除後會關閉流暢補幀，再次開啟時需要重新下載。';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return '目前實際使用：$mode';
-  }
 
   @override
   String get plDeinterlace => '去交錯';

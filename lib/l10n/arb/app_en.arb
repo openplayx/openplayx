@@ -3995,7 +3995,44 @@
   "plEnhancementStandard": "Standard",
   "plEnhancementMovie": "Upscaling (film)",
   "plEnhancementAnime": "Upscaling (animation)",
-  "plEnhancementHint": "For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.",
+  "plEnhancementHint": "For SDR video. Upscaling uses more battery. Switches to a lighter mode when playback is not smooth.",
+  "plEnhancementHintTv": "For SDR video. Switches to a lighter mode when playback is not smooth.",
+  "plEnhancementOffNote": "Original picture",
+  "plEnhancementStandardNote": "Sharper picture, less banding",
+  "plEnhancementMovieNote": "Clearer low-resolution films and series",
+  "plEnhancementAnimeNote": "Crisper lines, made for animation",
+  "plEnhancementInUse": "In use",
+  "plEnhancementHdr": "This is HDR video, shown as it is.",
+  "plEnhancementTooSlow": "Using “{mode}” because playback was not smooth. Choose again to retry.",
+  "@plEnhancementTooSlow": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "plEnhancementTooSlowOff": "Turned off because playback was not smooth. Choose again to retry.",
+  "plEnhancementLowered": "Playback was not smooth. Picture enhancement is now “{mode}”",
+  "@plEnhancementLowered": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "plEnhancementLoweredOff": "Playback was not smooth. Picture enhancement is now off",
+  "plEnhancementReduced": "{chosen}, reduced to {active}",
+  "@plEnhancementReduced": {
+    "placeholders": {
+      "chosen": {
+        "type": "String"
+      },
+      "active": {
+        "type": "String"
+      }
+    }
+  },
+  "plEnhancementUnsupported": "Not available for this video",
   "plHighlights": "HDR highlights",
   "plHighlightsHint": "Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.",
   "plSmoothMotion": "Smooth motion",
@@ -4027,14 +4064,6 @@
   "plSmoothMotionFailed": "Could not start",
   "plSmoothMotionModel": "Smooth motion model",
   "plSmoothMotionModelRemove": "This turns smooth motion off. Turning it on again downloads the model again.",
-  "plEnhancementActive": "In use now: {mode}",
-  "@plEnhancementActive": {
-    "placeholders": {
-      "mode": {
-        "type": "String"
-      }
-    }
-  },
   "plDeinterlace": "Deinterlacing",
   "plDeinterlaceAuto": "Auto",
   "plPreviousChapter": "Previous chapter",

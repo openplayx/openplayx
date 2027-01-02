@@ -743,9 +743,9 @@ extension _MobilePlayer on PlayerPageState {
                         key: const ValueKey('player-enhancement'),
                         tooltip: l.plEnhancement,
                         icon: AppIcons.enhancement,
-                        active: _enhanced,
+                        active: _enhancementWorks && _enhanced,
                         size: 44,
-                        onPressed: _enabled
+                        onPressed: _enabled && _enhancementWorks
                             ? () => _openPanel(PlayerPanel.enhancement)
                             : null,
                       ),

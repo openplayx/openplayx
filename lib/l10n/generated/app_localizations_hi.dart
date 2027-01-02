@@ -8823,7 +8823,57 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'SDR वीडियो के लिए। अपस्केलिंग कम रिज़ॉल्यूशन पर सबसे ज़्यादा असर करती है और ज़्यादा बैटरी लेती है। फ़्रेम छूटने पर हल्का मोड इस्तेमाल होता है।';
+      'SDR वीडियो के लिए। अपस्केलिंग ज़्यादा बैटरी लेती है। वीडियो रुक-रुक कर चलने पर हल्का मोड इस्तेमाल होता है।';
+
+  @override
+  String get plEnhancementHintTv =>
+      'SDR वीडियो के लिए। वीडियो रुक-रुक कर चलने पर हल्का मोड इस्तेमाल होता है।';
+
+  @override
+  String get plEnhancementOffNote => 'मूल तस्वीर';
+
+  @override
+  String get plEnhancementStandardNote =>
+      'ज़्यादा साफ़ तस्वीर, रंगों की धारियाँ कम';
+
+  @override
+  String get plEnhancementMovieNote =>
+      'कम रिज़ॉल्यूशन वाली फ़िल्में और सीरीज़ ज़्यादा साफ़';
+
+  @override
+  String get plEnhancementAnimeNote => 'साफ़ रेखाएँ, ऐनिमेशन के लिए सही';
+
+  @override
+  String get plEnhancementInUse => 'इस्तेमाल में';
+
+  @override
+  String get plEnhancementHdr => 'यह HDR वीडियो है, इसकी मूल तस्वीर रखी गई है।';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return 'वीडियो रुक-रुक कर चल रहा था, इसलिए “$mode” इस्तेमाल में है। फिर से आज़माने के लिए दोबारा चुनें।';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'वीडियो रुक-रुक कर चल रहा था, इसलिए बंद किया गया। फिर से आज़माने के लिए दोबारा चुनें।';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'वीडियो रुक-रुक कर चल रहा था। पिक्चर क्वालिटी अब “$mode” पर है';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'वीडियो रुक-रुक कर चल रहा था। पिक्चर क्वालिटी सुधार बंद किया गया';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen, घटाकर $active किया गया';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'इस वीडियो के लिए उपलब्ध नहीं';
 
   @override
   String get plHighlights => 'HDR हाइलाइट';
@@ -8882,11 +8932,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'इससे स्मूद मोशन बंद हो जाएगा। दोबारा चालू करने पर मॉडल फिर से डाउनलोड होगा।';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'अभी इस्तेमाल में: $mode';
-  }
 
   @override
   String get plDeinterlace => 'डीइंटरलेसिंग';

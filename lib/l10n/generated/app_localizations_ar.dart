@@ -8937,7 +8937,55 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'لفيديو SDR. يفيد رفع الدقة الفيديو منخفض الدقة أكثر ويستهلك بطارية أكبر. عند فقدان الإطارات يُستخدم وضع أخف.';
+      'لفيديو SDR. يستهلك رفع الدقة بطارية أكبر. يُستخدم وضع أخف إذا لم يكن التشغيل سلسًا.';
+
+  @override
+  String get plEnhancementHintTv =>
+      'لفيديو SDR. يُستخدم وضع أخف إذا لم يكن التشغيل سلسًا.';
+
+  @override
+  String get plEnhancementOffNote => 'الصورة الأصلية';
+
+  @override
+  String get plEnhancementStandardNote => 'صورة أوضح وتدرّج ألوان أنعم';
+
+  @override
+  String get plEnhancementMovieNote => 'أفلام ومسلسلات منخفضة الدقة بوضوح أكبر';
+
+  @override
+  String get plEnhancementAnimeNote => 'خطوط أوضح، مناسب للرسوم المتحركة';
+
+  @override
+  String get plEnhancementInUse => 'قيد الاستخدام';
+
+  @override
+  String get plEnhancementHdr => 'هذا فيديو HDR، وتُعرض صورته الأصلية.';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return 'يُستخدم «$mode» لأن التشغيل لم يكن سلسًا. اختر مرة أخرى لإعادة المحاولة.';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'تم الإيقاف لأن التشغيل لم يكن سلسًا. اختر مرة أخرى لإعادة المحاولة.';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'التشغيل غير سلس. تحسين الصورة الآن: «$mode»';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'التشغيل غير سلس. تم إيقاف تحسين الصورة';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen، خُفّض إلى $active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'غير متاح لهذا الفيديو';
 
   @override
   String get plHighlights => 'إبراز HDR';
@@ -8996,11 +9044,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'سيؤدي هذا إلى إيقاف الحركة السلسة. وعند تشغيلها مجددًا سيُنزَّل النموذج من جديد.';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'المستخدم الآن: $mode';
-  }
 
   @override
   String get plDeinterlace => 'إزالة التشابك';

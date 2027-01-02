@@ -8857,7 +8857,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.';
+      'For SDR video. Upscaling uses more battery. Switches to a lighter mode when playback is not smooth.';
+
+  @override
+  String get plEnhancementHintTv =>
+      'For SDR video. Switches to a lighter mode when playback is not smooth.';
+
+  @override
+  String get plEnhancementOffNote => 'Original picture';
+
+  @override
+  String get plEnhancementStandardNote => 'Sharper picture, less banding';
+
+  @override
+  String get plEnhancementMovieNote =>
+      'Clearer low-resolution films and series';
+
+  @override
+  String get plEnhancementAnimeNote => 'Crisper lines, made for animation';
+
+  @override
+  String get plEnhancementInUse => 'In use';
+
+  @override
+  String get plEnhancementHdr => 'This is HDR video, shown as it is.';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return 'Using “$mode” because playback was not smooth. Choose again to retry.';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'Turned off because playback was not smooth. Choose again to retry.';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'Playback was not smooth. Picture enhancement is now “$mode”';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'Playback was not smooth. Picture enhancement is now off';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen, reduced to $active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'Not available for this video';
 
   @override
   String get plHighlights => 'HDR highlights';
@@ -8916,11 +8965,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'This turns smooth motion off. Turning it on again downloads the model again.';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'In use now: $mode';
-  }
 
   @override
   String get plDeinterlace => 'Deinterlacing';

@@ -8986,7 +8986,58 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'Para vídeo SDR. O upscaling ajuda mais em resoluções baixas e consome mais bateria. Se houver perda de quadros, um modo mais leve é usado.';
+      'Para vídeo SDR. O upscaling consome mais bateria. Se a reprodução não estiver fluida, um modo mais leve é usado.';
+
+  @override
+  String get plEnhancementHintTv =>
+      'Para vídeo SDR. Se a reprodução não estiver fluida, um modo mais leve é usado.';
+
+  @override
+  String get plEnhancementOffNote => 'Imagem original';
+
+  @override
+  String get plEnhancementStandardNote =>
+      'Imagem mais nítida, menos faixas de cor';
+
+  @override
+  String get plEnhancementMovieNote =>
+      'Filmes e séries em baixa resolução mais nítidos';
+
+  @override
+  String get plEnhancementAnimeNote =>
+      'Linhas mais definidas, ideal para animação';
+
+  @override
+  String get plEnhancementInUse => 'Em uso';
+
+  @override
+  String get plEnhancementHdr => 'Este vídeo é HDR e mantém a imagem original.';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return 'Usando “$mode” porque a reprodução não estava fluida. Escolha de novo para tentar outra vez.';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'Desativada porque a reprodução não estava fluida. Escolha de novo para tentar outra vez.';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'Reprodução pouco fluida. Melhoria de imagem agora em “$mode”';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'Reprodução pouco fluida. Melhoria de imagem desativada';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen, reduzido para $active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'Indisponível para este vídeo';
 
   @override
   String get plHighlights => 'Realces HDR';
@@ -9045,11 +9096,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'O movimento fluido será desativado. Ao ativá-lo de novo, o modelo será baixado novamente.';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'Em uso agora: $mode';
-  }
 
   @override
   String get plDeinterlace => 'Desentrelaçamento';

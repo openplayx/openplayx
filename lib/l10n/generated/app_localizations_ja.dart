@@ -8387,7 +8387,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'SDR動画のみ有効です。超解像は低解像度の動画で特に効果があり、電池の消費が増えます。コマ落ちが続くと自動で軽いモードに切り替わります。';
+      'SDR動画のみ有効です。超解像は電池の消費が増えます。再生が滑らかでないときは自動で軽いモードに切り替わります。';
+
+  @override
+  String get plEnhancementHintTv => 'SDR動画のみ有効です。再生が滑らかでないときは自動で軽いモードに切り替わります。';
+
+  @override
+  String get plEnhancementOffNote => '元の画質のまま';
+
+  @override
+  String get plEnhancementStandardNote => '輪郭をくっきりさせ、色の縞を低減';
+
+  @override
+  String get plEnhancementMovieNote => '低解像度の映画やドラマを鮮明に';
+
+  @override
+  String get plEnhancementAnimeNote => '線をくっきり表示、アニメ向け';
+
+  @override
+  String get plEnhancementInUse => '使用中';
+
+  @override
+  String get plEnhancementHdr => 'HDR動画のため、元の画質で表示しています。';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return '再生が滑らかでないため「$mode」を使用中です。もう一度選ぶと再試行します。';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff => '再生が滑らかでないためオフになりました。もう一度選ぶと再試行します。';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return '再生が滑らかでないため、画質補正を「$mode」に変更しました';
+  }
+
+  @override
+  String get plEnhancementLoweredOff => '再生が滑らかでないため、画質補正をオフにしました';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen（$activeに変更中）';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'この動画には対応していません';
 
   @override
   String get plHighlights => 'HDRハイライト';
@@ -8446,11 +8491,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       '削除するとなめらか補間がオフになります。再度オンにするにはダウンロードし直す必要があります。';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return '現在の適用：$mode';
-  }
 
   @override
   String get plDeinterlace => 'インターレース解除';

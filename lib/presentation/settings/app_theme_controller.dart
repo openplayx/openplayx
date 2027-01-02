@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:openplayx_playback/playback.dart' show PlayerEnhancement;
+import 'package:openplayx_playback/playback.dart'
+    show PlayerBackend, PlayerEnhancement;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/configuration/source_configuration_service.dart';
@@ -52,6 +53,10 @@ class AppThemeController extends ChangeNotifier {
   double get subtitleScale => _subtitleScale;
   PlayerEnhancement _videoEnhancement = PlayerEnhancement.off;
   PlayerEnhancement get videoEnhancement => _videoEnhancement;
+
+  /// What this device keeps up with, see [PlayerBackend.enhancementLimits].
+  Map<String, PlayerEnhancement> _enhancementLimits = const {};
+  Map<String, PlayerEnhancement> get enhancementLimits => _enhancementLimits;
   bool _videoHighlights = false;
   bool get videoHighlights => _videoHighlights;
   bool _smoothMotion = false;
@@ -118,12 +123,25 @@ class AppThemeController extends ChangeNotifier {
     }
   }
 
+  Map<String, PlayerEnhancement> _readEnhancementLimits() {
+    final modes = PlayerEnhancement.values.asNameMap();
+    return {
+      // `1080p=standard,2160p=off`
+      for (final entry in (_configuration?.appearance(_limitsKey) ?? '').split(
+        ',',
+      ))
+        if (entry.split('=') case [final resolution, final mode])
+          resolution: ?modes[mode],
+    };
+  }
+
   void _readSubtitlePreferences() {
     _videoEnhancement =
         PlayerEnhancement.values.asNameMap()[_configuration?.appearance(
           'videoEnhancement',
         )] ??
         PlayerEnhancement.off;
+    _enhancementLimits = _readEnhancementLimits();
     _videoHighlights = _configuration?.appearance('videoHighlights') == 'on';
     _smoothMotion = _configuration?.appearance('smoothMotion') == 'on';
     _subtitleScale =
@@ -261,6 +279,20 @@ class AppThemeController extends ChangeNotifier {
     _videoEnhancement = value;
     notifyListeners();
     await _save('videoEnhancement', value.name);
+  }
+
+  static const _limitsKey = 'videoEnhancementLimits';
+
+  /// Found out by the player, so no one has to be told.
+  Future<void> setEnhancementLimits(
+    Map<String, PlayerEnhancement> value,
+  ) async {
+    _enhancementLimits = value;
+    await _save(
+      _limitsKey,
+      [for (final MapEntry(:key, :value) in value.entries) '$key=${value.name}']
+          .join(','),
+    );
   }
 
   Future<void> setVideoHighlights(bool value) async {

@@ -15469,8 +15469,86 @@ abstract class AppLocalizations {
   /// No description provided for @plEnhancementHint.
   ///
   /// In en, this message translates to:
-  /// **'For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.'**
+  /// **'For SDR video. Upscaling uses more battery. Switches to a lighter mode when playback is not smooth.'**
   String get plEnhancementHint;
+
+  /// No description provided for @plEnhancementHintTv.
+  ///
+  /// In en, this message translates to:
+  /// **'For SDR video. Switches to a lighter mode when playback is not smooth.'**
+  String get plEnhancementHintTv;
+
+  /// No description provided for @plEnhancementOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Original picture'**
+  String get plEnhancementOffNote;
+
+  /// No description provided for @plEnhancementStandardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharper picture, less banding'**
+  String get plEnhancementStandardNote;
+
+  /// No description provided for @plEnhancementMovieNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearer low-resolution films and series'**
+  String get plEnhancementMovieNote;
+
+  /// No description provided for @plEnhancementAnimeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisper lines, made for animation'**
+  String get plEnhancementAnimeNote;
+
+  /// No description provided for @plEnhancementInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get plEnhancementInUse;
+
+  /// No description provided for @plEnhancementHdr.
+  ///
+  /// In en, this message translates to:
+  /// **'This is HDR video, shown as it is.'**
+  String get plEnhancementHdr;
+
+  /// No description provided for @plEnhancementTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Using “{mode}” because playback was not smooth. Choose again to retry.'**
+  String plEnhancementTooSlow(String mode);
+
+  /// No description provided for @plEnhancementTooSlowOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off because playback was not smooth. Choose again to retry.'**
+  String get plEnhancementTooSlowOff;
+
+  /// No description provided for @plEnhancementLowered.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback was not smooth. Picture enhancement is now “{mode}”'**
+  String plEnhancementLowered(String mode);
+
+  /// No description provided for @plEnhancementLoweredOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback was not smooth. Picture enhancement is now off'**
+  String get plEnhancementLoweredOff;
+
+  /// No description provided for @plEnhancementReduced.
+  ///
+  /// In en, this message translates to:
+  /// **'{chosen}, reduced to {active}'**
+  String plEnhancementReduced(String chosen, String active);
+
+  /// No description provided for @plEnhancementUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for this video'**
+  String get plEnhancementUnsupported;
 
   /// No description provided for @plHighlights.
   ///
@@ -15573,12 +15651,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This turns smooth motion off. Turning it on again downloads the model again.'**
   String get plSmoothMotionModelRemove;
-
-  /// No description provided for @plEnhancementActive.
-  ///
-  /// In en, this message translates to:
-  /// **'In use now: {mode}'**
-  String plEnhancementActive(String mode);
 
   /// No description provided for @plDeinterlace.
   ///

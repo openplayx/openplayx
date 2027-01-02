@@ -9028,7 +9028,57 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get plEnhancementHint =>
-      'Für SDR-Videos. Hochskalierung hilft vor allem bei niedriger Auflösung und verbraucht mehr Akku. Bei ausgelassenen Bildern wird ein leichterer Modus verwendet.';
+      'Für SDR-Videos. Hochskalierung verbraucht mehr Akku. Läuft das Video nicht flüssig, wird ein leichterer Modus verwendet.';
+
+  @override
+  String get plEnhancementHintTv =>
+      'Für SDR-Videos. Läuft das Video nicht flüssig, wird ein leichterer Modus verwendet.';
+
+  @override
+  String get plEnhancementOffNote => 'Originalbild';
+
+  @override
+  String get plEnhancementStandardNote => 'Schärferes Bild, weniger Farbstufen';
+
+  @override
+  String get plEnhancementMovieNote =>
+      'Filme und Serien in niedriger Auflösung klarer';
+
+  @override
+  String get plEnhancementAnimeNote => 'Klarere Linien, ideal für Animation';
+
+  @override
+  String get plEnhancementInUse => 'In Verwendung';
+
+  @override
+  String get plEnhancementHdr =>
+      'Dies ist ein HDR-Video, das Originalbild bleibt erhalten.';
+
+  @override
+  String plEnhancementTooSlow(String mode) {
+    return '„$mode“ wird verwendet, weil das Video nicht flüssig lief. Zum Wiederholen erneut auswählen.';
+  }
+
+  @override
+  String get plEnhancementTooSlowOff =>
+      'Ausgeschaltet, weil das Video nicht flüssig lief. Zum Wiederholen erneut auswählen.';
+
+  @override
+  String plEnhancementLowered(String mode) {
+    return 'Wiedergabe nicht flüssig. Bildverbesserung jetzt: „$mode“';
+  }
+
+  @override
+  String get plEnhancementLoweredOff =>
+      'Wiedergabe nicht flüssig. Bildverbesserung ausgeschaltet';
+
+  @override
+  String plEnhancementReduced(String chosen, String active) {
+    return '$chosen, reduziert auf $active';
+  }
+
+  @override
+  String get plEnhancementUnsupported => 'Für dieses Video nicht verfügbar';
 
   @override
   String get plHighlights => 'HDR-Lichter';
@@ -9087,11 +9137,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get plSmoothMotionModelRemove =>
       'Flüssige Bewegung wird ausgeschaltet. Beim erneuten Einschalten wird das Modell wieder geladen.';
-
-  @override
-  String plEnhancementActive(String mode) {
-    return 'Derzeit aktiv: $mode';
-  }
 
   @override
   String get plDeinterlace => 'Deinterlacing';

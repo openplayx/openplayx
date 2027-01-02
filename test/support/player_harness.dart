@@ -278,6 +278,41 @@ class ControlledBackend extends FakeBackend {
   bool get supportsEnhancement => true;
 
   @override
+  bool enhancementAvailable = true;
+
+  @override
+  PlayerEnhancementLimit? enhancementLimit;
+
+  @override
+  Map<String, PlayerEnhancement> enhancementLimits = const {};
+
+  @override
+  void restoreEnhancementLimits(Map<String, PlayerEnhancement> limits) =>
+      enhancementLimits = limits;
+
+  int enhancementRetries = 0;
+
+  @override
+  Future<void> retryEnhancement() async {
+    enhancementRetries++;
+    changeEnhancement();
+  }
+
+  /// What the engine makes of the chosen mode changes while it plays.
+  void changeEnhancement({
+    PlayerEnhancement? active,
+    PlayerEnhancementLimit? limit,
+    Map<String, PlayerEnhancement> limits = const {},
+    bool available = true,
+  }) {
+    limitedEnhancement = active;
+    enhancementLimit = limit;
+    enhancementLimits = limits;
+    enhancementAvailable = available;
+    notifyListeners();
+  }
+
+  @override
   PlayerEnhancement get activeEnhancement =>
       limitedEnhancement ?? enhancements.lastOrNull ?? PlayerEnhancement.off;
 

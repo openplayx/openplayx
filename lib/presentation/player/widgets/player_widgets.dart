@@ -1018,6 +1018,24 @@ class PlayerIconButton extends StatelessWidget {
   }
 }
 
+/// [text] after a [mark] in a color that stands out.
+TextSpan markedText(
+  String text, {
+  String? mark,
+  Color markColor = PlayerStyle.remote,
+}) => TextSpan(
+  children: [
+    if (mark != null) ...[
+      TextSpan(
+        text: mark,
+        style: TextStyle(color: markColor, fontWeight: FontWeight.w600),
+      ),
+      const TextSpan(text: ' · '),
+    ],
+    TextSpan(text: text),
+  ],
+);
+
 /// A row in a player menu/panel: icon, label, value and optional check.
 class PlayerMenuRow extends StatelessWidget {
   const PlayerMenuRow({
@@ -1031,10 +1049,14 @@ class PlayerMenuRow extends StatelessWidget {
     this.chevron = false,
     this.height = 36,
     this.subtitle,
+    this.subtitleMark,
   });
   final String label;
   final IconData? icon;
   final String? value, subtitle;
+
+  /// Stands out in front of [subtitle]; not on a television.
+  final String? subtitleMark;
   final bool selected, enabled, chevron;
   final VoidCallback? onTap;
   final double height;
@@ -1100,8 +1122,8 @@ class PlayerMenuRow extends StatelessWidget {
                         style: TextStyle(color: color, fontSize: 13.5),
                       ),
                       if (subtitle != null)
-                        Text(
-                          subtitle!,
+                        Text.rich(
+                          markedText(subtitle!, mark: subtitleMark),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

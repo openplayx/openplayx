@@ -315,6 +315,18 @@ extension _PlayerPanels on PlayerPageState {
     PlayerEnhancement.anime => l.plEnhancementAnime,
   };
 
+  String _enhancementNote(PlayerEnhancement mode) => switch (mode) {
+    PlayerEnhancement.off => l.plEnhancementOffNote,
+    PlayerEnhancement.standard => l.plEnhancementStandardNote,
+    PlayerEnhancement.movie => l.plEnhancementMovieNote,
+    PlayerEnhancement.anime => l.plEnhancementAnimeNote,
+  };
+
+  /// False while a format plays in an engine that cannot change the picture.
+  bool get _enhancementWorks =>
+      _backend.supportsEnhancement && _backend.enhancementAvailable ||
+      _supportsSmoothMotion;
+
   bool get _enhanced =>
       _enhancement != PlayerEnhancement.off || _highlights || _smoothMotion;
 
@@ -322,43 +334,67 @@ extension _PlayerPanels on PlayerPageState {
     icon: AppIcons.enhancement,
     key: const Key('playback-menu-enhancement'),
     label: l.plEnhancement,
-    value: [
-      if (_enhancement != PlayerEnhancement.off || !_enhanced)
-        _enhancementLabel(_enhancement),
-      if (_highlights) l.plHighlights,
-      if (_smoothMotion) l.plSmoothMotion,
-    ].join(' + '),
-    selected: _enhanced,
-    chevron: true,
+    value: !_enhancementWorks
+        ? l.plEnhancementUnsupported
+        : [
+            if (_backend.enhancementLimit == PlayerEnhancementLimit.tooSlow)
+              l.plEnhancementReduced(
+                _enhancementLabel(_enhancement),
+                _enhancementLabel(_backend.activeEnhancement),
+              )
+            else if (_enhancement != PlayerEnhancement.off || !_enhanced)
+              _enhancementLabel(_enhancement),
+            if (_highlights) l.plHighlights,
+            if (_smoothMotion) l.plSmoothMotion,
+          ].join(' + '),
+    selected: _enhancementWorks && _enhanced,
+    enabled: _enhancementWorks,
+    chevron: _enhancementWorks,
     height: 44,
     onTap: () => _openPanel(PlayerPanel.enhancement),
   );
 
   Widget _enhancementContent() {
     final active = _backend.activeEnhancement;
+    final limit = _backend.enhancementLimit;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_backend.supportsEnhancement) ...[
-          for (final mode in PlayerEnhancement.values)
-            PlayerMenuRow(
-              key: Key('enhancement-${mode.name}'),
-              label: _enhancementLabel(mode),
-              selected: _enhancement == mode,
-              height: 44,
-              onTap: () => _setEnhancement(mode),
-            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            padding: _television
+                ? const EdgeInsets.only(bottom: 8)
+                : const EdgeInsets.fromLTRB(10, 8, 10, 6),
             child: Text(
-              active == _enhancement
-                  ? l.plEnhancementHint
-                  : '${l.plEnhancementActive(_enhancementLabel(active))}\n'
-                        '${l.plEnhancementHint}',
-              style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+              switch (limit) {
+                PlayerEnhancementLimit.hdr => l.plEnhancementHdr,
+                PlayerEnhancementLimit.tooSlow =>
+                  active == PlayerEnhancement.off
+                      ? l.plEnhancementTooSlowOff
+                      : l.plEnhancementTooSlow(_enhancementLabel(active)),
+                // Television sets have no battery.
+                null =>
+                  _television ? l.plEnhancementHintTv : l.plEnhancementHint,
+              },
+              key: const Key('enhancement-hint'),
+              style: TextStyle(
+                color: limit == null ? PlayerStyle.muted : PlayerStyle.remote,
+                fontSize: _television ? 16 : 12,
+              ),
             ),
           ),
+          for (final mode in PlayerEnhancement.values)
+            PlayerEnhancementRow(
+              key: Key('enhancement-${mode.name}'),
+              label: _enhancementLabel(mode),
+              note: _enhancementNote(mode),
+              inUse: limit != null && mode == active
+                  ? l.plEnhancementInUse
+                  : null,
+              selected: _enhancement == mode,
+              onTap: () => _setEnhancement(mode),
+            ),
         ],
         if (_backend.supportsHighlights) ...[
           PlayerMenuRow(

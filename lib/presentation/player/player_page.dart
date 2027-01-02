@@ -52,6 +52,7 @@ import 'input/tap_burst.dart';
 import 'widgets/controls_top_marker.dart';
 import 'widgets/player_theme.dart';
 import 'widgets/player_picture_probe.dart';
+import 'widgets/player_enhancement_row.dart';
 import 'widgets/player_widgets.dart';
 import 'widgets/media_preview_image.dart';
 import 'widgets/player_search_list.dart';
@@ -993,15 +994,66 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     );
   }
 
-  /// Saves the choice for this device; [didChangeDependencies] applies it.
+  /// Saves the choice for this device. Choosing a mode the device was too slow
+  /// for, also the same one again, gives it another try.
   void _setEnhancement(PlayerEnhancement mode) {
     final preferences = AppAppearance.maybeOf(context);
-    if (preferences != null) {
-      unawaited(preferences.setVideoEnhancement(mode));
-    } else {
-      _applyEnhancement(mode);
-    }
+    if (preferences != null) unawaited(preferences.setVideoEnhancement(mode));
+    unawaited(() async {
+      await _applyEnhancement(mode);
+      if (!mounted ||
+          mode != _enhancement ||
+          _backend.enhancementLimit != PlayerEnhancementLimit.tooSlow) {
+        return;
+      }
+      await _adjust(_backend.retryEnhancement);
+      if (mounted) setState(() {});
+    }());
   }
+
+  /// What the panel shows of the engine.
+  Object? _enhancementShown;
+  Map<String, PlayerEnhancement> _enhancementLimits = const {};
+
+  void _syncEnhancement() {
+    if (!mounted) return;
+    final limits = _backend.enhancementLimits;
+    if (!mapEquals(limits, _enhancementLimits)) {
+      final lowered = limits.entries.any((limit) {
+        final before = _enhancementLimits[limit.key];
+        return before == null || limit.value.index < before.index;
+      });
+      _enhancementLimits = limits;
+      if (AppAppearance.maybeOf(context) case final preferences?) {
+        unawaited(preferences.setEnhancementLimits(limits));
+      }
+      _enhancementLowered = lowered;
+    }
+    final now = (
+      _backend.supportsEnhancement,
+      _backend.enhancementAvailable,
+      _backend.activeEnhancement,
+      _backend.enhancementLimit,
+    );
+    if (now == _enhancementShown) return;
+    setState(() => _enhancementShown = now);
+    // The lighter mode is in use now.
+    if (!_enhancementLowered ||
+        _backend.enhancementLimit != PlayerEnhancementLimit.tooSlow) {
+      return;
+    }
+    _enhancementLowered = false;
+    final active = _backend.activeEnhancement;
+    _flash(
+      AppIcons.enhancement,
+      active == PlayerEnhancement.off
+          ? l.plEnhancementLoweredOff
+          : l.plEnhancementLowered(_enhancementLabel(active)),
+      hold: const Duration(milliseconds: 2500),
+    );
+  }
+
+  bool _enhancementLowered = false;
 
   void _setHighlights(bool enabled) {
     final preferences = AppAppearance.maybeOf(context);
@@ -1173,15 +1225,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       ) ??
       false;
 
-  void _applyEnhancement(PlayerEnhancement mode) {
+  Future<void> _applyEnhancement(PlayerEnhancement mode) async {
     if (mode == _enhancement) return;
     _enhancement = mode;
-    unawaited(
-      _adjust(() => _backend.setEnhancement(mode)).then((_) {
-        // What the video really gets shows in the settings.
-        if (mounted) setState(() {});
-      }),
-    );
+    await _adjust(() => _backend.setEnhancement(mode));
+    // What the video really gets shows in the settings.
+    if (mounted) setState(() {});
   }
 
   Future<void> _setSubtitleDelay(Duration delay) async {
@@ -1646,6 +1695,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _videoSize.value = _backend.value.videoSize;
     _backend.addListener(_syncVideoSize);
     _backend.addListener(_seek.sync);
+    _backend.restoreEnhancementLimits(
+      context
+              .getInheritedWidgetOfExactType<AppAppearance>()
+              ?.notifier
+              ?.enhancementLimits ??
+          const {},
+    );
+    _enhancementLimits = _backend.enhancementLimits;
+    _backend.addListener(_syncEnhancement);
     _backend.addListener(_syncSmoothMotion);
     _smoothMotionModel.addListener(_smoothMotionModelChanged);
     _sources = widget.sourceManager ?? SourceManager();
@@ -1798,8 +1856,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _applyHighlights(AppAppearance.maybeOf(context)?.videoHighlights ?? false);
     _applySmoothMotion();
-    _applyEnhancement(
-      AppAppearance.maybeOf(context)?.videoEnhancement ?? PlayerEnhancement.off,
+    unawaited(
+      _applyEnhancement(
+        AppAppearance.maybeOf(context)?.videoEnhancement ??
+            PlayerEnhancement.off,
+      ),
     );
     if (_mobileDisplay) {
       unawaited(
@@ -2183,6 +2244,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void dispose() {
     _recordViewLifecycle('disposing');
     _backend.removeListener(_seek.sync);
+    _backend.removeListener(_syncEnhancement);
     _backend.removeListener(_syncSmoothMotion);
     _smoothMotionModel.removeListener(_smoothMotionModelChanged);
     _backend.removeListener(_syncOsd);
