@@ -33,7 +33,7 @@ class PlayerPrefs {
     this.swipeGestures = true,
     this.volumeStep = 5,
     this.normalizeLoudness = true,
-    this.volumeLeveling = PlayerVolumeLeveling.off,
+    this.volumeLeveling = PlayerVolumeLeveling.standard,
     this.delayStep = const Duration(milliseconds: 50),
     this.tvDirectControl = true,
     this.tvFastJump = const Duration(seconds: 30),

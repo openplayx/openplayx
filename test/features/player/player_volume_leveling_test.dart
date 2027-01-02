@@ -19,7 +19,8 @@ void main() {
       SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
     );
     await tester.pump(const Duration(milliseconds: 700));
-    expect(h.backend.volumeLevelings, isEmpty);
+    // On without the viewer having chosen anything.
+    expect(h.backend.volumeLevelings, [PlayerVolumeLeveling.standard]);
 
     await h.tap(find.byIcon(AppIcons.effects));
     await tester.pumpAndSettle();
@@ -32,10 +33,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('panel-volumeLeveling')), findsOneWidget);
-    await h.tap(find.byKey(const Key('volume-leveling-standard')));
-    await tester.pumpAndSettle();
-    expect(h.backend.volumeLevelings, [PlayerVolumeLeveling.standard]);
-
     await h.tap(find.byKey(const Key('volume-leveling-strong')));
     await tester.pumpAndSettle();
     expect(h.backend.volumeLevelings, [

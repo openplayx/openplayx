@@ -82,7 +82,7 @@ void main() {
       true,
       5,
       true,
-      PlayerVolumeLeveling.off,
+      PlayerVolumeLeveling.standard,
       const Duration(milliseconds: 50),
       true,
       _s(30),
@@ -151,20 +151,22 @@ void main() {
     expect(PlayerPrefs.decode(disabled.encode()).normalizeLoudness, isFalse);
   });
 
-  test('volume leveling defaults off and survives saving', () {
-    expect(PlayerPrefs.decode('{"version":1}').volumeLeveling, PlayerVolumeLeveling.off);
-    final standard = initial.copyWith(volumeLeveling: PlayerVolumeLeveling.standard);
-    expect(jsonDecode(standard.encode()), {
-      'version': 1,
-      'volumeLeveling': 'standard',
-    });
+  test('volume leveling defaults to standard, and off survives saving', () {
     expect(
-      PlayerPrefs.decode(standard.encode()).volumeLeveling,
+      PlayerPrefs.decode('{"version":1}').volumeLeveling,
       PlayerVolumeLeveling.standard,
     );
+    final off = initial.copyWith(volumeLeveling: PlayerVolumeLeveling.off);
+    expect(jsonDecode(off.encode()), {'version': 1, 'volumeLeveling': 'off'});
     expect(
-      PlayerPrefs.decode('{"version":1,"volumeLeveling":"unknown"}').volumeLeveling,
+      PlayerPrefs.decode(off.encode()).volumeLeveling,
       PlayerVolumeLeveling.off,
+    );
+    expect(
+      PlayerPrefs.decode(
+        '{"version":1,"volumeLeveling":"unknown"}',
+      ).volumeLeveling,
+      PlayerVolumeLeveling.standard,
     );
   });
 
