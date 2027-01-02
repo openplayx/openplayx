@@ -2699,6 +2699,32 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plTooSlowSwitchLighter => '低ビットレート版に切り替え';
 
   @override
+  String get plLayerNotice =>
+      'この動画にはドルビービジョンのエンハンスメントレイヤー（FEL）が含まれています。このデバイスでは合成されず、ベース映像を再生しています。';
+
+  @override
+  String get plLayerNoticeNever => '今後表示しない';
+
+  @override
+  String get plLayerNoticeOff => 'この通知をオフにしました。「設定 > プレーヤー」でオンに戻せます。';
+
+  @override
+  String get plStatsLayer => 'ドルビービジョン エンハンスメントレイヤー';
+
+  @override
+  String get plStatsLayerCombined => '合成済み';
+
+  @override
+  String get plStatsLayerMissing => '未合成';
+
+  @override
+  String get plPrefLayerNotice => 'ドルビービジョン エンハンスメントレイヤーの通知';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'エンハンスメントレイヤー（FEL）が合成されないとき、動画ごとに一度お知らせします。';
+
+  @override
   String get plTooSlowDismiss => 'OK';
 
   @override

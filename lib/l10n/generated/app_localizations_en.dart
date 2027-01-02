@@ -2835,6 +2835,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'Switch to a lower bit rate';
 
   @override
+  String get plLayerNotice =>
+      'This video has a Dolby Vision enhancement layer (FEL). This device is not combining it and is playing the base picture.';
+
+  @override
+  String get plLayerNoticeNever => 'Don\'t remind me';
+
+  @override
+  String get plLayerNoticeOff =>
+      'Reminder turned off. You can turn it back on in Settings > Player.';
+
+  @override
+  String get plStatsLayer => 'Dolby Vision enhancement layer';
+
+  @override
+  String get plStatsLayerCombined => 'Combined';
+
+  @override
+  String get plStatsLayerMissing => 'Not combined';
+
+  @override
+  String get plPrefLayerNotice => 'Dolby Vision enhancement layer reminder';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'Tells you once per video when its enhancement layer (FEL) is not combined.';
+
+  @override
   String get plTooSlowDismiss => 'Got it';
 
   @override

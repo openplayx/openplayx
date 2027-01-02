@@ -1,8 +1,13 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:openplayx_playback/playback.dart'
     show PlayerBackend, PlayerEnhancement;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/capabilities/source_capability.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../l10n/app_locale.dart';
@@ -309,11 +314,44 @@ class AppThemeController extends ChangeNotifier {
 
   static const _playerKey = 'playerPrefs', _keymapKey = 'playerKeymap';
 
+  /// Of a player window: hands a choice to the main window, which saves it
+  /// and tells the other windows. Throws when that is not possible.
+  Future<void> Function(PlayerPrefs value)? sharePlayerPrefs;
+
   /// Applies at once, also where they cannot be saved.
   Future<void> setPlayerPrefs(PlayerPrefs value) async {
     _playerPrefs = value;
     notifyListeners();
+    try {
+      if (sharePlayerPrefs case final share?) return await share(value);
+    } catch (_) {
+      // Without the main window the choice is saved here.
+    }
     await _save(_playerKey, value.encode());
+  }
+
+  static const _layerKey = 'enhancementLayerNotices';
+  List<String> _layerNotices = const [];
+
+  /// Whether the viewer was told about the enhancement layer of [video], and
+  /// remembers it. Only a digest is kept, of the latest 200 videos.
+  Future<bool> enhancementLayerNoticed(ResourceRef video) async {
+    final digest = sha256
+        .convert(utf8.encode(jsonEncode([video.instanceId, video.id])))
+        .toString()
+        .substring(0, 16);
+    var known = _layerNotices;
+    try {
+      // Player windows save theirs on their own.
+      final saved = _configuration?.appearance(_layerKey) ?? '';
+      if (saved.isNotEmpty) known = saved.split(',');
+    } catch (_) {
+      // Unreadable: what this window knows has to do.
+    }
+    if (known.contains(digest)) return true;
+    _layerNotices = [...known.skip(max(0, known.length - 199)), digest];
+    await _save(_layerKey, _layerNotices.join(','));
+    return false;
   }
 
   /// Follows the preferences of the main window without saving them.

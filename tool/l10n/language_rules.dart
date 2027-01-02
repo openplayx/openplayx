@@ -9,7 +9,7 @@ final _names =
   tavily imdb webdav smb ftp sftp dlna nfs nas nfo ffmpeg libmpv libvlc vlc mpv
   onedrive dropbox microsoft azure openai google play apple app store android
   windows macos linux web github jianguoyun cloud drive amazon s3 iam minio
-  api url qr lan wi fi https http tls sha json oauth id ids os tv ai ok pin
+  dolby vision api url qr lan wi fi https http tls sha json oauth id ids os tv ai ok pin
   mcp vless reality sing box iso srt ass utf gb mb kb fps hdr dvd ms mm ss
   localhost bucket optional prefix auto outbound sf am pm ru
 '''

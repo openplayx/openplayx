@@ -2663,6 +2663,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plTooSlowSwitchLighter => '切换到更低码率版本';
 
   @override
+  String get plLayerNotice => '这部影片带有杜比视界增强层（FEL），这台设备没有合成它，正在播放主画面。';
+
+  @override
+  String get plLayerNoticeNever => '不再提醒';
+
+  @override
+  String get plLayerNoticeOff => '已关闭这项提醒，可在“设置 > 播放器”中重新打开';
+
+  @override
+  String get plStatsLayer => '杜比视界增强层';
+
+  @override
+  String get plStatsLayerCombined => '已合成';
+
+  @override
+  String get plStatsLayerMissing => '未合成';
+
+  @override
+  String get plPrefLayerNotice => '杜比视界增强层提醒';
+
+  @override
+  String get plPrefLayerNoticeHint => '影片的增强层（FEL）没有合成时，提示一次。';
+
+  @override
   String get plTooSlowDismiss => '知道了';
 
   @override
@@ -11787,6 +11811,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plTooSlowSwitchLighter => '切换到更低码率版本';
+
+  @override
+  String get plLayerNotice => '这部影片带有杜比视界增强层（FEL），这台设备没有合成它，正在播放主画面。';
+
+  @override
+  String get plLayerNoticeNever => '不再提醒';
+
+  @override
+  String get plLayerNoticeOff => '已关闭这项提醒，可在“设置 > 播放器”中重新打开';
+
+  @override
+  String get plStatsLayer => '杜比视界增强层';
+
+  @override
+  String get plStatsLayerCombined => '已合成';
+
+  @override
+  String get plStatsLayerMissing => '未合成';
+
+  @override
+  String get plPrefLayerNotice => '杜比视界增强层提醒';
+
+  @override
+  String get plPrefLayerNoticeHint => '影片的增强层（FEL）没有合成时，提示一次。';
 
   @override
   String get plTooSlowDismiss => '知道了';
@@ -20914,6 +20962,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plTooSlowSwitchLighter => '切換至較低位元率版本';
+
+  @override
+  String get plLayerNotice => '這部影片帶有杜比視界增強層（FEL），這台裝置沒有合成它，正在播放主畫面。';
+
+  @override
+  String get plLayerNoticeNever => '不再提醒';
+
+  @override
+  String get plLayerNoticeOff => '已關閉這項提醒，可在「設定 > 播放器」中重新開啟';
+
+  @override
+  String get plStatsLayer => '杜比視界增強層';
+
+  @override
+  String get plStatsLayerCombined => '已合成';
+
+  @override
+  String get plStatsLayerMissing => '未合成';
+
+  @override
+  String get plPrefLayerNotice => '杜比視界增強層提醒';
+
+  @override
+  String get plPrefLayerNoticeHint => '影片的增強層（FEL）沒有合成時，提示一次。';
 
   @override
   String get plTooSlowDismiss => '知道了';

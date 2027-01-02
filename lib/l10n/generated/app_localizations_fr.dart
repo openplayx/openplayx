@@ -2887,6 +2887,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'Passer à un débit plus faible';
 
   @override
+  String get plLayerNotice =>
+      'Cette vidéo contient une couche d’amélioration Dolby Vision (FEL). Cet appareil ne la combine pas et lit l’image de base.';
+
+  @override
+  String get plLayerNoticeNever => 'Ne plus me le rappeler';
+
+  @override
+  String get plLayerNoticeOff =>
+      'Rappel désactivé. Vous pouvez le réactiver dans Réglages > Lecteur.';
+
+  @override
+  String get plStatsLayer => 'Couche d’amélioration Dolby Vision';
+
+  @override
+  String get plStatsLayerCombined => 'Combinée';
+
+  @override
+  String get plStatsLayerMissing => 'Non combinée';
+
+  @override
+  String get plPrefLayerNotice =>
+      'Rappel sur la couche d’amélioration Dolby Vision';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'Vous prévient une fois par vidéo lorsque la couche d’amélioration (FEL) n’est pas combinée.';
+
+  @override
   String get plTooSlowDismiss => 'Compris';
 
   @override

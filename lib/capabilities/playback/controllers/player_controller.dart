@@ -40,6 +40,7 @@ import 'media_preview_controller.dart';
 import 'playback_history.dart';
 import 'playback_tools_controller.dart';
 import 'disc_controller.dart';
+import 'enhancement_layer_watch.dart';
 import 'playback_strain.dart';
 import 'player_attempt.dart';
 import 'subtitle_controller.dart';
@@ -265,6 +266,22 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  late final _layer = EnhancementLayerWatch(
+    sample: () async => (await backend.getStats())?.enhancementLayer,
+    ready: () =>
+        pictureVisible &&
+        !_state.background &&
+        !_state.busy &&
+        !disc.menuActive,
+    onChanged: () {
+      if (!_disposed) notifyListeners();
+    },
+  );
+
+  /// What happens to the Dolby Vision enhancement layer of the video; null
+  /// when it has none (FEL) or that is not known.
+  PlayerEnhancementLayer? get enhancementLayer => _layer.state;
+
   final _strain = PlaybackStrainDetector();
   Timer? _strainTimer;
   bool _strainFound = false, _strained = false, _strainBusy = false;
@@ -294,6 +311,7 @@ class PlayerController extends ChangeNotifier {
     _strainTimer = null;
     _strain.reset();
     _strainFound = _strained = false;
+    _layer.reset();
   }
 
   /// Watches high definition video while it plays, until the first finding.
@@ -1052,6 +1070,7 @@ class PlayerController extends ChangeNotifier {
     tools.trackPosition(snapshot);
     _readFileChapters(snapshot);
     _watchStrain(snapshot);
+    if (!_disposed) _layer.follow(snapshot);
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
         stream?.canRetry == true &&

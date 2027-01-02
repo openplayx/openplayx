@@ -302,6 +302,13 @@ class PlayerPrefsSection extends StatelessWidget {
             (value) => prefs.copyWith(tvNavigationHideDelay: value),
           ),
         },
+        toggle(
+          'enhancement-layer',
+          l.plPrefLayerNotice,
+          prefs.enhancementLayerNotice,
+          (value) => prefs.copyWith(enhancementLayerNotice: value),
+          description: l.plPrefLayerNoticeHint,
+        ),
         if (model.path != null)
           SettingsRow(
             key: key('smooth-motion-model'),

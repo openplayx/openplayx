@@ -2884,6 +2884,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'Cambiar a una tasa de bits menor';
 
   @override
+  String get plLayerNotice =>
+      'Este vídeo incluye una capa de mejora Dolby Vision (FEL). Este dispositivo no la combina y reproduce la imagen base.';
+
+  @override
+  String get plLayerNoticeNever => 'No volver a avisar';
+
+  @override
+  String get plLayerNoticeOff =>
+      'Aviso desactivado. Puede volver a activarlo en Ajustes > Reproductor.';
+
+  @override
+  String get plStatsLayer => 'Capa de mejora Dolby Vision';
+
+  @override
+  String get plStatsLayerCombined => 'Combinada';
+
+  @override
+  String get plStatsLayerMissing => 'Sin combinar';
+
+  @override
+  String get plPrefLayerNotice => 'Aviso de la capa de mejora Dolby Vision';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'Avisa una vez por vídeo cuando la capa de mejora (FEL) no se combina.';
+
+  @override
   String get plTooSlowDismiss => 'Entendido';
 
   @override

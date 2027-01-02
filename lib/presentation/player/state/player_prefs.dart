@@ -34,6 +34,7 @@ class PlayerPrefs {
     this.volumeStep = 5,
     this.normalizeLoudness = true,
     this.volumeLeveling = PlayerVolumeLeveling.standard,
+    this.enhancementLayerNotice = true,
     this.delayStep = const Duration(milliseconds: 50),
     this.tvDirectControl = true,
     this.tvFastJump = const Duration(seconds: 30),
@@ -80,8 +81,9 @@ class PlayerPrefs {
       holdToBoost: flag('holdToBoost'),
       swipeGestures: flag('swipeGestures'),
       normalizeLoudness: flag('normalizeLoudness'),
-      volumeLeveling:
-          PlayerVolumeLeveling.values.asNameMap()[values['volumeLeveling']],
+      volumeLeveling: PlayerVolumeLeveling.values
+          .asNameMap()[values['volumeLeveling']],
+      enhancementLayerNotice: flag('enhancementLayerNotice'),
       tvDirectControl: flag('tvDirectControl'),
       tvFastJump: seconds('tvFastJump', tvFastJumps),
       tvNavigationHideDelay: seconds('tvNavigationHideDelay', tvHideDelays),
@@ -145,6 +147,10 @@ class PlayerPrefs {
   final int volumeStep;
   final bool normalizeLoudness;
   final PlayerVolumeLeveling volumeLeveling;
+
+  /// Says once per video when its Dolby Vision enhancement layer (FEL) is not
+  /// part of the picture.
+  final bool enhancementLayerNotice;
   final Duration delayStep;
 
   /// TV with hidden controls: left and right jump and OK toggles playback at
@@ -192,6 +198,7 @@ class PlayerPrefs {
     'swipeGestures': swipeGestures,
     'normalizeLoudness': normalizeLoudness,
     'volumeLeveling': volumeLeveling.name,
+    'enhancementLayerNotice': enhancementLayerNotice,
     'tvDirectControl': tvDirectControl,
     'tvFastJump': tvFastJump.inSeconds,
     'tvNavigationHideDelay': tvNavigationHideDelay.inSeconds,
@@ -214,6 +221,7 @@ class PlayerPrefs {
     bool? swipeGestures,
     bool? normalizeLoudness,
     PlayerVolumeLeveling? volumeLeveling,
+    bool? enhancementLayerNotice,
     bool? tvDirectControl,
     Duration? tvFastJump,
     Duration? tvNavigationHideDelay,
@@ -239,6 +247,8 @@ class PlayerPrefs {
     volumeStep: volumeStep,
     normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
     volumeLeveling: volumeLeveling ?? this.volumeLeveling,
+    enhancementLayerNotice:
+        enhancementLayerNotice ?? this.enhancementLayerNotice,
     delayStep: delayStep,
     tvDirectControl: tvDirectControl ?? this.tvDirectControl,
     tvFastJump: tvFastJump ?? this.tvFastJump,

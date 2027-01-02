@@ -44,6 +44,13 @@ Future<void> initializeAnalyticsWindowBridge() async {
     await owner.setWindowMethodHandler((call) async {
       if (_previewCalls.contains(call.method)) return _servePreview(call);
       if (_mediaCalls.contains(call.method)) return _serveMedia(call);
+      if (call.method == 'player_prefs') {
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        final save = _windowSessions[args['session']]?.savePrefs;
+        if (save == null) throw PlatformException(code: 'unavailable');
+        save(PlayerPrefs.decode(args['prefs'] as String));
+        return null;
+      }
       if (call.method == 'assistant_open') {
         await _windowSessions[call.arguments]?.openAssistant?.call();
         return null;
@@ -235,6 +242,9 @@ class _WindowSession {
 
   /// Shows the assistant of the main window; null without an assistant.
   Future<void> Function()? openAssistant;
+
+  /// Saves what the viewer chose in the window.
+  void Function(PlayerPrefs prefs)? savePrefs;
   final _media = <String, _WindowMedia>{};
 
   /// The media released last while it could still be retried: the window
@@ -510,6 +520,13 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
   if (request['playerPrefs'] case final String prefs) {
     appearance.followPlayerPrefs(prefs);
   }
+  if (request['session'] case final String session when ownerId != null) {
+    appearance.sharePlayerPrefs = (prefs) =>
+        WindowController.fromWindowId(ownerId).invokeMethod<void>(
+          'player_prefs',
+          {'session': session, 'prefs': prefs.encode()},
+        );
+  }
   if (request['playerKeymap'] case final String keymap) {
     appearance.followPlayerKeymap(keymap);
   }
@@ -524,7 +541,15 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
 
 /// Opens playback requests from the main window in their own OS windows.
 class PlayerWindows {
-  PlayerWindows({this.select, this.onActiveChanged, this.assistant});
+  PlayerWindows({
+    this.select,
+    this.onActiveChanged,
+    this.assistant,
+    this.onPrefs,
+  });
+
+  /// Saves preferences that the viewer changed in a window.
+  final void Function(PlayerPrefs prefs)? onPrefs;
 
   /// What opens the assistant in the main window; null while there is none.
   /// Asked when a window opens and when its button is pressed.
@@ -701,6 +726,7 @@ class PlayerWindows {
   Future<bool> open(SourceSelection selection) async {
     final session = _WindowSession('${_windowSessionKeys++}', select);
     _windowSessions[session.key] = session;
+    session.savePrefs = onPrefs;
     if (assistant?.call() != null) {
       session.openAssistant = () => _openAssistant(session._window);
     }

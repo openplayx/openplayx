@@ -2810,6 +2810,33 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'कम बिटरेट पर जाएँ';
 
   @override
+  String get plLayerNotice =>
+      'इस वीडियो में Dolby Vision एन्हांसमेंट लेयर (FEL) है। यह डिवाइस उसे नहीं जोड़ रहा है और मूल तस्वीर चला रहा है।';
+
+  @override
+  String get plLayerNoticeNever => 'फिर याद न दिलाएँ';
+
+  @override
+  String get plLayerNoticeOff =>
+      'यह रिमाइंडर बंद कर दिया गया है। इसे सेटिंग > प्लेयर में फिर चालू कर सकते हैं।';
+
+  @override
+  String get plStatsLayer => 'Dolby Vision एन्हांसमेंट लेयर';
+
+  @override
+  String get plStatsLayerCombined => 'जोड़ी गई';
+
+  @override
+  String get plStatsLayerMissing => 'नहीं जोड़ी गई';
+
+  @override
+  String get plPrefLayerNotice => 'Dolby Vision एन्हांसमेंट लेयर रिमाइंडर';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'एन्हांसमेंट लेयर (FEL) न जुड़ने पर हर वीडियो के लिए एक बार बताता है।';
+
+  @override
   String get plTooSlowDismiss => 'ठीक है';
 
   @override

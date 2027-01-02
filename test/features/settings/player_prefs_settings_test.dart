@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/capabilities/playback/adapters/player_engines.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/player/state/desktop_chrome.dart';
@@ -51,6 +52,50 @@ void main() {
         settings.dispose();
         store.close();
       }
+    });
+
+    test('a video is noticed once, and only its digest is kept', () async {
+      final store = SourceConfigurationService(sqlite3.openInMemory());
+      addTearDown(store.close);
+      final settings = AppThemeController(configuration: store);
+      ResourceRef film(Object id) => ResourceRef('server', 'Films/$id');
+      expect(await settings.enhancementLayerNoticed(film('a')), isFalse);
+      expect(await settings.enhancementLayerNoticed(film('a')), isTrue);
+      expect(
+        store.appearance('enhancementLayerNotices'),
+        matches(RegExp(r'^[0-9a-f]{16}$')),
+      );
+      // Another window of the same device.
+      final other = AppThemeController(configuration: store);
+      expect(await other.enhancementLayerNoticed(film('a')), isTrue);
+      for (var i = 0; i < 200; i++) {
+        expect(await other.enhancementLayerNoticed(film(i)), isFalse);
+      }
+      expect(
+        store.appearance('enhancementLayerNotices')!.split(','),
+        hasLength(200),
+      );
+      expect(await settings.enhancementLayerNoticed(film(199)), isTrue);
+      expect(await settings.enhancementLayerNoticed(film('a')), isFalse);
+      settings.dispose();
+      other.dispose();
+    });
+
+    test('a player window leaves saving to the main window', () async {
+      final store = SourceConfigurationService(sqlite3.openInMemory());
+      addTearDown(store.close);
+      final shared = <String>[];
+      final settings = AppThemeController(configuration: store)
+        ..sharePlayerPrefs = (prefs) async => shared.add(prefs.encode());
+      await settings.setPlayerPrefs(_changed);
+      expect(shared, [_changed.encode()]);
+      expect(settings.playerPrefs.encode(), _changed.encode());
+      expect(store.appearance('playerPrefs'), isNull);
+      // Without it the choice is not lost.
+      settings.sharePlayerPrefs = (_) async => throw StateError('closed');
+      await settings.setPlayerPrefs(_changed);
+      expect(store.appearance('playerPrefs'), _changed.encode());
+      settings.dispose();
     });
 
     test('damaged data leaves the defaults, the other preferences and a way '
@@ -201,6 +246,7 @@ void main() {
       'resume-rewind',
       'boost',
       'hide-delay',
+      'enhancement-layer',
       'reset',
     };
     for (final (interaction, own) in [
@@ -260,6 +306,10 @@ void main() {
       await choose(tester, 'resume-rewind', l.plSleepOff);
       expect(settings.playerPrefs.resumeRewind, Duration.zero);
       await choose(tester, 'resume-rewind', l.plJumpSeconds('5'));
+      await toggle(tester, 'enhancement-layer');
+      expect(settings.playerPrefs.enhancementLayerNotice, isFalse);
+      await toggle(tester, 'enhancement-layer');
+      expect(settings.playerPrefs.enhancementLayerNotice, isTrue);
       await toggle(tester, 'swipe');
       await toggle(tester, 'boost');
       final expected = const PlayerPrefs().copyWith(

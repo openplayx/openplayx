@@ -838,6 +838,14 @@ plSeekTimedOut	aa0d5955e	af49416b2	afb1e2278	ad753ab35	a52959c76	a9de3471d	a92f4
 plTooSlow	a9e96655c	a569682df	a11bd6206	ac7ba0be4	a6ccdb02b	a39586162	a17ceacc0	afe9de548	ae22a97d3
 plTooSlowSwitch	a13c2ad24	a3b02ee49	a7a2fd81e	ab0697852	a8b7c6eec	a9237b89c	aa17d4bae	aa097830a	a9e4522a6
 plTooSlowSwitchLighter	a88dc99b8	a09ad528e	a72f52ee0	ae7f2f4fc	ab7f7b9cc	ace3ad576	a26c1fbe6	af4ed0935	adfc82666
+plLayerNotice	afb1fda57	a8643c177	af059826f	aa49e5623	a08ca7db6	a4309e873	a16b58597	aefd48d32	a0fd5063e
+plLayerNoticeNever	ac825bdd8	a104878b2	a828a0a19	aca15c081	a0c49ecfb	ac940432a	acc1e6043	a55c51986	aefaf7b24
+plLayerNoticeOff	af5c0e265	a723d7f7a	a8cbd8b1c	a1ec79582	a025fad49	a67687a53	a98de1e07	a9061b47a	aeba7ec73
+plStatsLayer	a54c2debd	a8757192c	abb2127df	abdfd8200	a7d464212	ace6a12cd	aac227613	a47652f37	ad20e3b84
+plStatsLayerCombined	a69168706	a0447d33d	a444c8f2e	adb52a62a	a59f12039	a59f12039	aa41a574b	ab740f7a8	a204b5b10
+plStatsLayerMissing	a883d37e5	a883d37e5	a6185d9b0	ae58f450c	a8297f2b8	af60cf129	a1c53055f	a2482d654	ac9da70ab
+plPrefLayerNotice	aecede12a	a2a0ce25a	a320c78a0	a5cffc157	a1c703c9e	afe7e7a72	a858ae999	a5d181522	a2080a1b6
+plPrefLayerNoticeHint	ad64f9843	a27b94b46	ac1a4c160	a2955c8dc	a7a420cca	a98262286	a3efafd18	ae9d5ec54	a8345e0e1
 plTooSlowDismiss	acd8add94	ae9cbe0f3	a90fc6caa	aa6212e99	a2dd28a3d	a2a10b44f	abf487a7e	a11f52ea5	a0d1981da
 plTooSlowFailed	a9387bc7d	ae0367f9f	ad5767434	aefe947bd	a2da0ca6f	a5436425c	a9e63f3b1	a108d0d58	a995b3d3b
 plSeekDone	abaede5c5	a96e8e7cb	ac0fff285	a03650e33	a82f1780a	abd76c5cc	ac941211f	a7d610a7d	a51f630dc

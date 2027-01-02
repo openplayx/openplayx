@@ -2907,6 +2907,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'التبديل إلى معدل بت أقل';
 
   @override
+  String get plLayerNotice =>
+      'يحتوي هذا الفيديو على طبقة تحسين Dolby Vision ‏(FEL). لا يدمجها هذا الجهاز ويعرض الصورة الأساسية.';
+
+  @override
+  String get plLayerNoticeNever => 'عدم التذكير مجددًا';
+
+  @override
+  String get plLayerNoticeOff =>
+      'تم إيقاف هذا التذكير. يمكنك إعادة تشغيله من الإعدادات > المشغّل.';
+
+  @override
+  String get plStatsLayer => 'طبقة تحسين Dolby Vision';
+
+  @override
+  String get plStatsLayerCombined => 'مدمجة';
+
+  @override
+  String get plStatsLayerMissing => 'غير مدمجة';
+
+  @override
+  String get plPrefLayerNotice => 'تذكير طبقة تحسين Dolby Vision';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'ينبّهك مرة واحدة لكل فيديو عندما لا تُدمج طبقة التحسين (FEL).';
+
+  @override
   String get plTooSlowDismiss => 'حسنًا';
 
   @override

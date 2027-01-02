@@ -60,6 +60,7 @@ import 'widgets/player_segmented_tabs.dart';
 import 'widgets/online_subtitle_panel.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
+import 'widgets/player_notice.dart';
 import 'widgets/player_strain_notice.dart';
 import '../../platform/window/window_fullscreen.dart';
 import '../../app/snapshot_tour.dart';
@@ -655,6 +656,18 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   /// The notice goes away by itself, but not from under the focus.
   static const _strainHold = Duration(seconds: 20);
+
+  /// Of the buttons of the notice about the enhancement layer.
+  final _layerFocus = FocusNode(
+    debugLabel: 'player-layer',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  Timer? _layerHide;
+
+  /// The media whose notice was decided on, shown or not.
+  int? _layerMedia;
+  bool _layerShown = false;
   final _tvPanelScope = FocusScopeNode(
     debugLabel: 'tv-player-panel',
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
@@ -1792,6 +1805,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _tvFocus['retry']!.addListener(_syncOsdHold);
     _player
       ..addListener(_syncStrain)
+      ..addListener(_syncLayerNotice)
       ..refreshRate = () => mounted ? View.of(context).display.refreshRate : 0;
     _contextMenu.addListener(_menuChanged);
     // After the controller, which tracks the position first.
@@ -2304,6 +2318,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _skipFocus.dispose();
     _strainHide?.cancel();
     _strainFocus.dispose();
+    _layerHide?.cancel();
+    _layerFocus.dispose();
     _tvPanelScope.dispose();
     _tvErrorScope.dispose();
     for (final node in _tvFocus.values) {
@@ -2596,6 +2612,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     });
     _syncOsd();
     _scheduleHide();
+    _syncLayerNotice();
   }
 
   /// Fading control layer of phones; the desktop has [_desktopLayer].
@@ -3218,6 +3235,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _strainNotice(),
+        )
+      else if (_layerShown && !_locked && _player.canControlMedia)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _layerNotice(),
         ),
       PlayerSkipPrompt(
         key: _skipKey,
@@ -3256,6 +3278,84 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
     _strainHide ??= Timer.periodic(_strainHold, (_) {
       if (!_strainFocus.hasFocus) _dismissStrain();
+    });
+  }
+
+  bool get _layerMissing =>
+      _player.enhancementLayer == PlayerEnhancementLayer.baseOnly;
+
+  Widget _layerNotice() => Focus(
+    focusNode: _layerFocus,
+    child: PlayerNotice(
+      key: const Key('player-layer-notice'),
+      television: _television,
+      text: l.plLayerNotice,
+      actions: [
+        if (!_television) ...[
+          TextButton(
+            key: const Key('player-layer-dismiss'),
+            onPressed: _hideLayerNotice,
+            child: Text(l.plTooSlowDismiss),
+          ),
+          TextButton(
+            key: const Key('player-layer-never'),
+            onPressed: _neverLayerNotice,
+            child: Text(l.plLayerNoticeNever),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  void _hideLayerNotice() {
+    _layerHide?.cancel();
+    _layerHide = null;
+    if (!_layerShown || !mounted) return;
+    final focused = _layerFocus.hasFocus;
+    setState(() => _layerShown = false);
+    if (focused) _focusReturns();
+  }
+
+  void _neverLayerNotice() {
+    _hideLayerNotice();
+    final preferences = AppAppearance.maybeOf(context);
+    if (preferences == null) return;
+    unawaited(
+      preferences.setPlayerPrefs(
+        preferences.playerPrefs.copyWith(enhancementLayerNotice: false),
+      ),
+    );
+    _flash(AppIcons.info, l.plLayerNoticeOff);
+  }
+
+  /// Tells the viewer once per video that its enhancement layer is missing.
+  /// Advice for a device that is too slow goes first.
+  void _syncLayerNotice() {
+    if (!mounted) return;
+    if (!_layerMissing) {
+      if (_layerShown) _hideLayerNotice();
+      return;
+    }
+    final media = _player.mediaEpoch;
+    if (_layerMedia == media || _locked || _player.strained) return;
+    _layerMedia = media;
+    if (_prefs.enhancementLayerNotice) unawaited(_showLayerNotice(media));
+  }
+
+  Future<void> _showLayerNotice(int media) async {
+    final ref = _history.session.ref;
+    final preferences = AppAppearance.maybeOf(context);
+    if (ref != null &&
+        await preferences?.enhancementLayerNoticed(ref) == true) {
+      return;
+    }
+    if (!mounted || media != _player.mediaEpoch || !_layerMissing) return;
+    setState(() => _layerShown = true);
+    // Text is all there is on TV.
+    final hold = _television ? const Duration(seconds: 8) : _strainHold;
+    _layerHide?.cancel();
+    _layerHide = Timer.periodic(hold, (_) {
+      if (!_layerFocus.hasFocus) _hideLayerNotice();
     });
   }
 

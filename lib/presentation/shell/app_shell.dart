@@ -149,6 +149,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           select: _launcher.select,
           onActiveChanged: _syncBackgroundWorkForPlayback,
           assistant: () => _assistant == null ? null : _openWindowAssistant,
+          onPrefs: (prefs) =>
+              unawaited(AppAppearance.maybeOf(context)?.setPlayerPrefs(prefs)),
         )
       : null;
   int _destination = 0;

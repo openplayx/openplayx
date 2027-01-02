@@ -2891,6 +2891,33 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'Zu niedrigerer Bitrate wechseln';
 
   @override
+  String get plLayerNotice =>
+      'Dieses Video enthält eine Dolby-Vision-Erweiterungsebene (FEL). Dieses Gerät fügt sie nicht hinzu und spielt das Basisbild ab.';
+
+  @override
+  String get plLayerNoticeNever => 'Nicht mehr erinnern';
+
+  @override
+  String get plLayerNoticeOff =>
+      'Hinweis deaktiviert. Sie können ihn unter „Einstellungen > Player“ wieder einschalten.';
+
+  @override
+  String get plStatsLayer => 'Dolby-Vision-Erweiterungsebene';
+
+  @override
+  String get plStatsLayerCombined => 'Hinzugefügt';
+
+  @override
+  String get plStatsLayerMissing => 'Nicht hinzugefügt';
+
+  @override
+  String get plPrefLayerNotice => 'Hinweis zur Dolby-Vision-Erweiterungsebene';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'Weist einmal pro Video darauf hin, wenn die Erweiterungsebene (FEL) nicht hinzugefügt wird.';
+
+  @override
   String get plTooSlowDismiss => 'Verstanden';
 
   @override

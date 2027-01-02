@@ -1148,6 +1148,13 @@ extension _PlayerPanels on PlayerPageState {
             ? '--'
             : '${value.videoSize!.width.round()}×${value.videoSize!.height.round()}',
       ),
+      if (_player.enhancementLayer case final layer?)
+        (
+          l.plStatsLayer,
+          layer == PlayerEnhancementLayer.composited
+              ? l.plStatsLayerCombined
+              : l.plStatsLayerMissing,
+        ),
       (l.plStatsRead, _formatReadSpeed(value.readSpeedMBps)),
       (l.plStatsInput, kbps(stats?.inputKbps ?? 0)),
       (l.plStatsDemux, kbps(stats?.demuxKbps ?? 0)),

@@ -5152,6 +5152,54 @@ abstract class AppLocalizations {
   /// **'Switch to a lower bit rate'**
   String get plTooSlowSwitchLighter;
 
+  /// No description provided for @plLayerNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has a Dolby Vision enhancement layer (FEL). This device is not combining it and is playing the base picture.'**
+  String get plLayerNotice;
+
+  /// No description provided for @plLayerNoticeNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t remind me'**
+  String get plLayerNoticeNever;
+
+  /// No description provided for @plLayerNoticeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder turned off. You can turn it back on in Settings > Player.'**
+  String get plLayerNoticeOff;
+
+  /// No description provided for @plStatsLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Dolby Vision enhancement layer'**
+  String get plStatsLayer;
+
+  /// No description provided for @plStatsLayerCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined'**
+  String get plStatsLayerCombined;
+
+  /// No description provided for @plStatsLayerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not combined'**
+  String get plStatsLayerMissing;
+
+  /// No description provided for @plPrefLayerNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Dolby Vision enhancement layer reminder'**
+  String get plPrefLayerNotice;
+
+  /// No description provided for @plPrefLayerNoticeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tells you once per video when its enhancement layer (FEL) is not combined.'**
+  String get plPrefLayerNoticeHint;
+
   /// No description provided for @plTooSlowDismiss.
   ///
   /// In en, this message translates to:

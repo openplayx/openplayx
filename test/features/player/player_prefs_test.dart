@@ -30,6 +30,7 @@ List<Object?> _all(PlayerPrefs p) => [
   p.volumeStep,
   p.normalizeLoudness,
   p.volumeLeveling,
+  p.enhancementLayerNotice,
   p.delayStep,
   p.tvDirectControl,
   p.tvFastJump,
@@ -53,6 +54,7 @@ void main() {
     swipeGestures: false,
     normalizeLoudness: false,
     volumeLeveling: PlayerVolumeLeveling.strong,
+    enhancementLayerNotice: false,
     desktopHideDelay: _s(5),
     mobileHideDelay: _s(10),
     tvDirectControl: false,
@@ -83,6 +85,7 @@ void main() {
       5,
       true,
       PlayerVolumeLeveling.standard,
+      true,
       const Duration(milliseconds: 50),
       true,
       _s(30),
@@ -117,7 +120,7 @@ void main() {
   test('every setting survives saving; only changes are saved', () {
     expect(jsonDecode(initial.encode()), {'version': 1});
     expect(_all(PlayerPrefs.decode(changed.encode())), _all(changed));
-    expect((jsonDecode(changed.encode()) as Map), hasLength(20));
+    expect((jsonDecode(changed.encode()) as Map), hasLength(21));
     final tapsOff = initial.copyWith(doubleTapJump: () => Duration.zero);
     expect(PlayerPrefs.decode(tapsOff.encode()).doubleTapJump, Duration.zero);
   });

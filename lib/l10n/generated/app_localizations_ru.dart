@@ -2915,6 +2915,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plTooSlowSwitchLighter => 'Переключить на меньший битрейт';
 
   @override
+  String get plLayerNotice =>
+      'В этом видео есть слой улучшения Dolby Vision (FEL). Это устройство не объединяет его и воспроизводит основное изображение.';
+
+  @override
+  String get plLayerNoticeNever => 'Больше не напоминать';
+
+  @override
+  String get plLayerNoticeOff =>
+      'Напоминание отключено. Его можно снова включить в разделе «Настройки > Плеер».';
+
+  @override
+  String get plStatsLayer => 'Слой улучшения Dolby Vision';
+
+  @override
+  String get plStatsLayerCombined => 'Объединён';
+
+  @override
+  String get plStatsLayerMissing => 'Не объединён';
+
+  @override
+  String get plPrefLayerNotice => 'Напоминание о слое улучшения Dolby Vision';
+
+  @override
+  String get plPrefLayerNoticeHint =>
+      'Сообщает один раз для каждого видео, если слой улучшения (FEL) не объединён.';
+
+  @override
   String get plTooSlowDismiss => 'Понятно';
 
   @override

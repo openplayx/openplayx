@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import '../app_test_host.dart';
 import '../features/player/player_page_test.dart' show FakeBackend;
 
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/player/state/player_prefs.dart';
 
 const _native = MethodChannel('mixin.one/desktop_multi_window');
 const _ipc = MethodChannel('mixin.one/desktop_multi_window/channels');
@@ -134,6 +136,25 @@ void main() {
       },
     );
   }
+
+  test('a choice in a player window is saved by the main window', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await initializeAnalyticsWindowBridge();
+    final saved = <PlayerPrefs>[];
+    await open(PlayerWindows(onPrefs: saved.add));
+    final prefs = const PlayerPrefs().copyWith(enhancementLayerNotice: false);
+    Future<void> send(Object? session) => WindowController.fromWindowId('owner')
+        .invokeMethod<void>('player_prefs', {
+          'session': session,
+          'prefs': prefs.encode(),
+        });
+    await send(requests.single['session']);
+    expect(saved.single.encode(), prefs.encode());
+    // A window that is gone has no say; its own engine then saves it.
+    await expectLater(send('unknown'), throwsA(anything));
+    expect(saved, hasLength(1));
+  });
 
   testWidgets('a player window has no assistant button without an assistant', (
     tester,
