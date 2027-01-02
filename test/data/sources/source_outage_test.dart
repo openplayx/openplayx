@@ -28,10 +28,16 @@ void main() {
   final film = List.generate(600 * 1024, (i) => i % 251);
 
   group('the schedule', () {
-    List<Duration?> pauses(ReadPatience patience, {required bool away}) {
+    List<Duration?> pauses(
+      ReadPatience patience, {
+      required bool away,
+      bool answer = false,
+    }) {
       RetrySchedule.delays = delays;
       final schedule = RetrySchedule()..patience = patience;
-      return [for (var i = 0; i < 6; i++) schedule.next(away: away)];
+      return [
+        for (var i = 0; i < 6; i++) schedule.next(away: away, answer: answer),
+      ];
     }
 
     test('is short while a film is opened', () {
@@ -45,17 +51,28 @@ void main() {
       }
     });
     test('goes on during a film while the source is away', () {
+      const soon = Duration(milliseconds: 500);
       expect(pauses(ReadPatience.playing, away: true), [
-        ...delays,
-        delays.last,
-        delays.last,
-        delays.last,
+        delays.first,
+        soon,
+        soon,
+        soon,
+        soon,
+        soon,
       ]);
       expect(pauses(ReadPatience.playing, away: false), [
         ...delays,
         null,
         null,
         null,
+      ]);
+    });
+    test('does not hurry a gateway that answers for the source', () {
+      expect(pauses(ReadPatience.playing, away: true, answer: true), [
+        ...delays,
+        delays.last,
+        delays.last,
+        delays.last,
       ]);
     });
     test('ends when nobody wants the bytes', () {

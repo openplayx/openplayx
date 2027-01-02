@@ -30,6 +30,12 @@ class RetrySchedule {
     Duration(seconds: 2),
   ];
 
+  /// The longest pause while a connection cannot be made in the middle of a
+  /// video. The player often sits in such a read and only follows a jump once it
+  /// returns, so the viewer waits for this pause after the source is back.
+  @visibleForTesting
+  static Duration reconnectPause = const Duration(milliseconds: 500);
+
   /// Long enough for a router to start again.
   @visibleForTesting
   static Duration longestOutage = const Duration(minutes: 2);
@@ -45,8 +51,9 @@ class RetrySchedule {
 
   /// The pause before the next attempt; null when there is none. With [away]
   /// the source could not be reached. Otherwise it gave a useless answer, which
-  /// more time rarely changes.
-  Duration? next({required bool away}) {
+  /// more time rarely changes. Without an [answer] of anybody, such as a gateway
+  /// in front of it, asking again costs nothing and is done soon.
+  Duration? next({required bool away, bool answer = false}) {
     final clock = _away ??= Stopwatch()..start();
     final more = switch (patience) {
       ReadPatience.gone => false,
@@ -59,6 +66,12 @@ class RetrySchedule {
     final delay =
         delays[_failures < delays.length ? _failures : delays.length - 1];
     _failures++;
+    if (away &&
+        !answer &&
+        patience == ReadPatience.playing &&
+        delay > reconnectPause) {
+      return reconnectPause;
+    }
     return delay;
   }
 }

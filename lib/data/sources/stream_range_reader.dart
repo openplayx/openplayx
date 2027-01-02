@@ -51,7 +51,9 @@ class StreamRangeRandomAccessFile
   final int skipAhead;
 
   /// A read on a slow connection returns what has arrived after this time. The
-  /// player takes a longer silence for a dead connection.
+  /// player takes a longer silence for a dead connection. The read that opens a
+  /// transfer in the middle of a video does not wait at all: the player has
+  /// nothing, after a jump or a lost connection.
   final Duration longestHold;
 
   /// Asks for the bytes of each read only, and takes the answer to its end, so
@@ -76,8 +78,13 @@ class StreamRangeRandomAccessFile
   bool _closed = false;
   final _retries = RetryWaits();
 
+  bool _playing = false;
+
   @override
-  set patience(ReadPatience value) => _retries.patience = value;
+  set patience(ReadPatience value) {
+    _retries.patience = value;
+    _playing = value == ReadPatience.playing;
+  }
 
   void _check() {
     if (_closed) {
@@ -150,11 +157,16 @@ class StreamRangeRandomAccessFile
     final builder = BytesBuilder(copy: false);
     var collected = 0;
     final held = Stopwatch()..start();
+    var opened = false;
 
     while (collected < wanted) {
       _check();
       // Breaking off an exact answer would cost its connection.
-      if (collected > 0 && !exactReads && held.elapsed >= longestHold) break;
+      if (collected > 0 &&
+          !exactReads &&
+          (opened || held.elapsed >= longestHold)) {
+        break;
+      }
       final available = _buffered.length - _bufferedOffset;
       if (available > 0) {
         final take = min(available, wanted - collected);
@@ -174,6 +186,7 @@ class StreamRangeRandomAccessFile
         }
         continue;
       }
+      if (_iterator == null) opened = _playing;
       final it = _ensureStream(wanted - collected);
       final bool more;
       try {
@@ -348,7 +361,10 @@ class RetryWaits {
   /// The wait after [error]; null when it is final, because the attempts are
   /// used up or the server asks for more than a viewer would accept.
   Duration? next([Object? error]) {
-    final delay = _schedule.next(away: _away(error));
+    final delay = _schedule.next(
+      away: _away(error),
+      answer: error is RangeStatusException || error is PluginException,
+    );
     if (delay == null) return null;
     final asked = switch (error) {
       RangeStatusException() => error.retryAfter,

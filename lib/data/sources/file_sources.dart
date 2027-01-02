@@ -853,6 +853,8 @@ class SmbPlugin
     // sees a short wait; without this it had to ask for the rest again.
     Future<RandomAccessFile> source([SmbReadRamp? ramp]) =>
         ResumingReader.open(() async {
+          // A large first READ would keep the player waiting on a slow line.
+          ramp?.reset();
           SmbConnect? used;
           final handle = await _access.run((live) async {
             used = live;

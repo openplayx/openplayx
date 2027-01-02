@@ -96,12 +96,19 @@ SMB and local files:
   when that is longer. More than 30 seconds, 403, 404 and other refusals are
   final. Received bytes start the count over.
 - **Outages**: once the player has got something, a source that cannot be reached
-  (lost connection, HTTP 502 to 504) is asked every 2 seconds for up to
-  2 minutes. libVLC takes a stream that breaks off for the end of the film, so
-  the stream stays open and the film goes on in place. This includes a jump
-  during the outage, and SMB. Only the three latest requests of a player wait
+  (lost connection, HTTP 502 to 504) is asked again for up to 2 minutes: every
+  half second while no connection can be made, every 2 seconds while a gateway or
+  Connector answers for it. libVLC takes a stream that breaks off for the end of
+  the film, so the stream stays open and the film goes on in place. This includes
+  a jump during the outage, and SMB. Only the three latest requests of a player wait
   this long, and none after the viewer left. Useless answers, such as HTTP 500
   or a transfer that ends early, keep the three attempts (`read_patience.dart`).
+- **Jumps** (`stream_gateway.dart`): a player that waits for bytes follows a jump
+  only when it gets some, and closes the old request only when the new one is
+  answered. So the first read after a lost connection is small, the newest request
+  goes first, and a request ends at once when the player closes its connection
+  (`hang_up_server.dart`), which dart:io itself notices late. Otherwise reads for
+  the old place hold up the picture on a slow line.
 - **Opening**: the question for the length and version of a file follows the
   same rules when it is answered with 429 or 503, within half the request timeout
   of the source. A longer wait is reported as a busy source at once, and leaving

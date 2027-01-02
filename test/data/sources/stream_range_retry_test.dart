@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/read_patience.dart';
 import 'package:openplayx/data/sources/stream_range_reader.dart';
 import 'package:openplayx/data/sources/video_cache_pool.dart';
 
@@ -71,6 +72,21 @@ void main() {
       _data,
     );
     expect(starts, [0, 100 * 1024]);
+  });
+
+  test('a player gets the first bytes of a new transfer at once', () async {
+    final file = StreamRangeRandomAccessFile(
+      length: 20,
+      path: 'film.mkv',
+      openStream: (start, end) async* {
+        yield List.filled(5, 1);
+        yield List.filled(15, 2);
+      },
+    );
+    file.patience = ReadPatience.playing;
+    expect(await file.read(20), List.filled(5, 1));
+    // From then on in larger parts.
+    expect(await file.read(15), List.filled(15, 2));
   });
 
   testWidgets('silence is given up before the player loses patience', (

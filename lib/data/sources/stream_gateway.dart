@@ -8,6 +8,7 @@ import 'package:smb_connect/smb_connect.dart';
 import '../../core/capabilities/source_capability.dart';
 import 'progressive_read_session.dart';
 import 'cached_file_range.dart';
+import 'hang_up_server.dart';
 import 'read_patience.dart';
 import 'stream_range_reader.dart' show sameOrigin;
 import '../../core/diagnostics/playback_startup.dart';
@@ -15,6 +16,11 @@ import '../../core/diagnostics/playback_startup.dart';
 class _ReadCancellation {
   bool get cancelled => _cancelled;
   bool _cancelled = false;
+  final _done = Completer<void>();
+
+  /// Waits for [time], or until nobody wants the bytes any more.
+  Future<void> pause(Duration time) =>
+      _done.future.timeout(time, onTimeout: () {});
 
   /// What a read under way is given up with.
   void Function()? onCancel;
@@ -22,6 +28,7 @@ class _ReadCancellation {
   void cancel() {
     if (_cancelled) return;
     _cancelled = true;
+    _done.complete();
     onCancel?.call();
   }
 }
@@ -32,8 +39,15 @@ class StreamGateway {
   static Future<PlayableStream> serve(
     Future<void> Function(HttpRequest) handler, {
     String? filename,
+  }) => _serve((request, _) => handler(request), filename: filename);
+
+  /// [hungUp] completes when the player closes the connection of the request.
+  static Future<PlayableStream> _serve(
+    Future<void> Function(HttpRequest request, Future<void> hungUp) handler, {
+    String? filename,
   }) async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final clients = await HangUpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final server = HttpServer.listenOn(clients);
     // HttpServer.port throws once the listener closes; callbacks may outlive it.
     final port = server.port;
     final random = Random.secure();
@@ -54,7 +68,7 @@ class StreamGateway {
             !['GET', 'HEAD'].contains(request.method)) {
           request.response.statusCode = HttpStatus.notFound;
         } else {
-          await handler(request);
+          await handler(request, clients.hungUp(request));
         }
       } catch (_) {
         // Never forward exception text (it can contain upstream credentials).
@@ -69,13 +83,30 @@ class StreamGateway {
     });
     return PlayableStream(
       Uri.parse('http://127.0.0.1:$port$path'),
-      release: () async => server.close(force: true),
+      // It does not close what it listens on.
+      release: () async {
+        await server.close(force: true);
+        await clients.close();
+      },
     );
   }
 
   /// Requests that wait for a source that is away: the one of the player, and
   /// what else may read the same video, such as its subtitles.
   static const _patientRequests = 3;
+
+  /// How long the other requests let the newest one go first. It has its first
+  /// bytes much sooner, unless the source is away.
+  static const _longestYield = Duration(seconds: 3);
+
+  /// What a player needs to close the old request once the new one is answered.
+  static const _timeToHangUp = Duration(milliseconds: 500);
+
+  /// A player that waited this long for bytes may have been told to jump. It
+  /// asks for the new place as soon as it gets some, so the next read for the
+  /// old one leaves it [_timeToJump].
+  static const _longWait = Duration(seconds: 2);
+  static const _timeToJump = Duration(milliseconds: 200);
 
   static Future<PlayableStream> randomAccess({
     required int length,
@@ -89,18 +120,33 @@ class StreamGateway {
     final progress = progressiveOpen == null ? null : ProgressiveReadSession();
     // The player has got something: from then on the viewer is watching.
     var playing = false;
-    // dart:io does not notice that a player hung up while there is nothing to
-    // send. Without a limit every jump during an outage would leave a reader
-    // behind that goes on asking the source.
+    // A player may keep the requests of earlier jumps open. Without a limit
+    // each jump during an outage would leave a reader behind that goes on asking
+    // the source.
     final latest = <PatientReads>[];
+    // After a jump a player closes the old request only when the new one is
+    // answered. On a slow line what the old one still asks for would arrive
+    // first, so it holds back until then (OPENP-501).
+    final cursors = <ProgressiveReadCursor>{};
+    var newest = Completer<void>()..complete();
     return _ranged(
       length: length,
       filename: filename,
       read: (start, end, cancellation) async* {
         if (cancellation.cancelled) return;
+        for (final other in cursors) {
+          other.ramp.reset();
+        }
         final cursor = progress?.begin(start);
+        if (cursor != null) cursors.add(cursor);
+        final answered = newest = Completer<void>();
+        void answer() {
+          if (!answered.isCompleted) answered.complete();
+        }
+
         RandomAccessFile? file;
         int? filePosition;
+        var waitedLong = false;
         try {
           if (cancellation.cancelled) return;
           var position = start;
@@ -131,18 +177,36 @@ class StreamGateway {
               startup?.bytes(count, cached: true);
               startup?.mark('first_byte_ms');
               playing = true;
+              answer();
               yield bytes;
               position += count;
               remaining -= count;
               continue;
             }
+            if (waitedLong) {
+              waitedLong = false;
+              await cancellation.pause(_timeToJump);
+            }
+            if (!identical(newest, answered) && !newest.isCompleted) {
+              await newest.future.timeout(_longestYield, onTimeout: () {});
+              await cancellation.pause(_timeToHangUp);
+            }
+            if (cancellation.cancelled) return;
             if (file == null) {
               file = progressiveOpen == null
                   ? await open()
                   : await progressiveOpen(cursor!.ramp);
+              final opened = file;
+              cancellation.onCancel = () {
+                if (opened case final PatientReads reads) {
+                  reads.patience = ReadPatience.gone;
+                }
+                // Ends a read under way and asks for nothing more.
+                unawaited(
+                  opened.close().then<void>((_) {}, onError: (Object _) {}),
+                );
+              };
               if (file case final PatientReads reads) {
-                cancellation.onCancel = () =>
-                    reads.patience = ReadPatience.gone;
                 latest.add(reads);
                 if (latest.length > _patientRequests) {
                   latest.removeAt(0).patience = ReadPatience.opening;
@@ -160,7 +224,10 @@ class StreamGateway {
             }
             final size = min(256 * 1024, cursor?.ramp.readSize ?? 256 * 1024);
             if (!observesSourceReads) startup?.mark('first_source_read_ms');
+            final wasPlaying = playing;
+            final waiting = Stopwatch()..start();
             final bytes = await file.read(min(untilCache, size));
+            waitedLong = wasPlaying && waiting.elapsed >= _longWait;
             if (!observesSourceReads) {
               startup?.bytes(bytes.length, cached: false);
             }
@@ -172,11 +239,14 @@ class StreamGateway {
             }
             cursor?.advance(bytes.length);
             playing = true;
+            answer();
             yield bytes;
             position += bytes.length;
             remaining -= bytes.length;
           }
         } finally {
+          answer();
+          cursors.remove(cursor);
           latest.remove(file);
           await file?.close();
         }
@@ -209,7 +279,7 @@ class StreamGateway {
   }) async {
     final active = <_ReadCancellation>{};
     var released = false;
-    final stream = await serve((request) async {
+    final stream = await _serve((request, hungUp) async {
       if (released) return;
       // ignore: close_sinks — serve() closes request.response after the handler.
       final response = request.response;
@@ -254,6 +324,7 @@ class StreamGateway {
           onError: (Object error, StackTrace stack) => cancellation.cancel(),
         ),
       );
+      unawaited(hungUp.then<void>((_) => cancellation.cancel()));
       try {
         Stream<List<int>> output() async* {
           var remaining = end - start + 1;

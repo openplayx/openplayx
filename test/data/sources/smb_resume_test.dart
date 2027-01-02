@@ -29,6 +29,9 @@ class _Connection implements SmbConnect {
   final Object? failure;
   final reads = <int>[];
   int opens = 0;
+
+  /// What the ramp of the last reader had grown to when it was opened.
+  int? warm;
   @override
   final _Transport transport = _Transport();
   @override
@@ -44,7 +47,8 @@ class _Connection implements SmbConnect {
     SmbReadRamp? readRamp,
   }) async {
     opens++;
-    return _Handle(await media.open(), this);
+    warm = readRamp?.sequentialBytes;
+    return _Handle(await media.open(), this, readRamp);
   }
 
   @override
@@ -56,7 +60,8 @@ class _Connection implements SmbConnect {
 const _failAt = 300 * 1024;
 
 class _Handle implements RandomAccessFile {
-  _Handle(this.file, this.connection);
+  _Handle(this.file, this.connection, this.ramp);
+  final SmbReadRamp? ramp;
   final RandomAccessFile file;
   final _Connection connection;
   @override
@@ -75,7 +80,9 @@ class _Handle implements RandomAccessFile {
       if (start >= _failAt) throw connection.failure!;
       count = _failAt - start;
     }
-    return file.read(count);
+    final bytes = await file.read(count);
+    ramp?.recordRead(bytes.length);
+    return bytes;
   }
 
   @override
@@ -186,6 +193,8 @@ void main() {
         expect(connections.first.transport.isClosed, isTrue);
         // Continues where it broke off instead of starting over.
         expect(connections.last.reads.first, greaterThanOrEqualTo(_failAt));
+        // With a small READ: the player has been waiting long enough.
+        expect(connections.last.warm, 0);
       },
     );
 

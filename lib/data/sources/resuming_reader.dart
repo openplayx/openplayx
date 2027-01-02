@@ -82,6 +82,8 @@ class ResumingReader implements RandomAccessFile, PatientReads {
         _dropHandle();
         final delay = _retries.next(
           away: !(error is SmbException && (error.statusCode ?? 0) != 0),
+          // From a Connector, or the service that leads to it.
+          answer: error is PluginException,
         );
         if (delay == null) rethrow;
         await Future<void>.delayed(delay);
