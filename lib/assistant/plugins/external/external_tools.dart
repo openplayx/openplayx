@@ -325,6 +325,20 @@ class ExternalTools {
     }
   }
 
+  /// Calls a tool because the user pressed a button for it, outside a turn of
+  /// the assistant.
+  Future<Map<String, dynamic>> callForUser(
+    String serviceId,
+    String tool,
+    Map<String, dynamic> args,
+  ) async {
+    final s = services.get(serviceId);
+    if (s == null || !services.allowsAi(serviceId)) {
+      throw const ToolFailure('external_service_removed');
+    }
+    return _callMcp(s, tool, args);
+  }
+
   Future<Map<String, dynamic>> _callMcp(
     ExternalService s,
     String tool,

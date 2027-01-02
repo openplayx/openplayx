@@ -1,3 +1,4 @@
+import '../../../assistant/plugins/external/remote_downloads.dart';
 import 'ai_chat_part.dart';
 
 /// A page a search found, opened in its own app or in the browser.
@@ -8,7 +9,17 @@ class AiWebResult {
     required this.video,
     this.duration,
     this.views,
+    this.live = false,
   });
+
+  /// The page that [item] comes from.
+  factory AiWebResult.ofDownload(RemoteDownload item) => AiWebResult(
+    uri: item.url,
+    title: item.title.isEmpty || item.title == '${item.url}'
+        ? item.url.host
+        : item.title,
+    video: true,
+  );
 
   final Uri uri;
   final String title;
@@ -17,6 +28,9 @@ class AiWebResult {
   final bool video;
   final Duration? duration;
   final int? views;
+
+  /// Still on air, so there is no whole video yet.
+  final bool live;
 
   static const _platforms = {
     'youtube.com': 'YouTube',
@@ -111,12 +125,20 @@ class AiWebResult {
           ? Duration(seconds: seconds.round())
           : null,
       views: views is num && views.isFinite && views > 0 ? views.round() : null,
+      live: row['live'] == true,
     );
   }
 }
 
 /// A source that did not answer, with the search to repeat on it.
 typedef AiFailedSource = ({String id, String query});
+
+/// A download that a tool call handed to a service.
+typedef AiStartedDownload = ({
+  String service,
+  Map<String, dynamic> arguments,
+  Map<String, dynamic> result,
+});
 
 /// What the searches of one reply found, in the order it is shown: library
 /// titles first, then files, videos and pages. Built from tool records on
@@ -127,6 +149,7 @@ class AiResults {
     this.files = const [],
     this.videos = const [],
     this.pages = const [],
+    this.downloads = const [],
     this.failedSources = const [],
     this.searched = false,
     this.resuming = false,
@@ -139,6 +162,7 @@ class AiResults {
   /// Playable files of sources: `ref` and `title`.
   final List<Map<String, dynamic>> files;
   final List<AiWebResult> videos, pages;
+  final List<AiStartedDownload> downloads;
   final List<AiFailedSource> failedSources;
 
   /// A search finished, even when it found nothing.
@@ -157,7 +181,11 @@ class AiResults {
       failedSources.isEmpty &&
       !webQuotaReached;
 
-  bool get isEmpty => !searched && !webQuotaReached && failedSources.isEmpty;
+  bool get isEmpty =>
+      !searched &&
+      !webQuotaReached &&
+      failedSources.isEmpty &&
+      downloads.isEmpty;
 
   static const _libraryTools = {
     'library_query',
@@ -171,6 +199,12 @@ class AiResults {
   static bool isSearch(String? tool) =>
       tool != null &&
       (_libraryTools.contains(tool) || _isWeb(tool) || tool == 'web_fetch');
+
+  /// Whether [part] made a service download the video behind an address.
+  static bool startsDownload(AiChatPart part) =>
+      part.phase == AiToolPhase.success &&
+      (part.tool?.startsWith('mcp_') ?? false) &&
+      RemoteDownloads.idOf(part.arguments, part.data) != null;
 
   static bool _isWeb(String tool) =>
       (tool.startsWith('mcp_') || tool.startsWith('official_')) &&
@@ -215,10 +249,19 @@ class AiResults {
     final files = <String, Map<String, dynamic>>{};
     final web = <String, AiWebResult>{};
     final failed = <String, AiFailedSource>{};
+    final downloads = <String, AiStartedDownload>{};
     var searched = false, quota = false, resuming = false;
 
     for (final part in tools) {
       final tool = part.tool, data = part.data;
+      if (startsDownload(part)) {
+        downloads[RemoteDownloads.idOf(part.arguments, data)!] = (
+          service: data['service_id'] as String,
+          arguments: part.arguments,
+          result: data,
+        );
+        continue;
+      }
       if (tool == null || !isSearch(tool)) continue;
       if (part.phase == AiToolPhase.failed) {
         quota |= _isWeb(tool) && part.text == 'quota_exceeded';
@@ -303,6 +346,7 @@ class AiResults {
       files: _named([...files.values], plain, (f) => f['title'] as String),
       videos: _named(videos, plain, (w) => w.title),
       pages: pages,
+      downloads: [...downloads.values],
       failedSources: [...failed.values],
       searched: searched || web.isNotEmpty || all.isNotEmpty,
       resuming: resuming,

@@ -20,6 +20,7 @@ import 'plugins/external/external_service_registry.dart';
 import 'plugins/external/external_service_setup.dart';
 import 'plugins/plugin_manager.dart';
 import 'plugins/external/external_tools.dart';
+import 'plugins/external/remote_downloads.dart';
 import 'plugins/media_processing/media_processing_tools.dart';
 import 'plugins/library/media_tools.dart';
 import 'plugins/tools/plugin_tools.dart';
@@ -147,6 +148,15 @@ class AssistantModule {
       canExecute: accepting,
       issueReference: tools.issueReference,
     );
+    downloads = RemoteDownloads.supported
+        ? RemoteDownloads(
+            db: library.db,
+            writer: library.writer,
+            services: externalRegistry,
+            sources: sources,
+            call: external.callForUser,
+          )
+        : null;
     // MCP servers published by the Space's Connectors join the external
     // capabilities and follow the Connector directory.
     final connector = _connector = ConnectorMcpServices.current =
@@ -226,6 +236,9 @@ class AssistantModule {
   late final AssistantStore store;
   late final MediaTools mediaTools;
   late final ExternalTools externalTools;
+
+  /// Downloads that connected services do; null where the App offers none.
+  late final RemoteDownloads? downloads;
   StreamSubscription<SourceChange>? _connectorChanges;
   StreamSubscription<void>? _networkChanges;
   Timer? _networkRecheck;
@@ -304,6 +317,7 @@ class AssistantModule {
   void dispose() {
     coordinator.dispose();
     store.close();
+    downloads?.dispose();
     externalTools.dispose();
     unawaited(_connectorChanges?.cancel());
     unawaited(_networkChanges?.cancel());

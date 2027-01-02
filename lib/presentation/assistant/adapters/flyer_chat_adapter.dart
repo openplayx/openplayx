@@ -104,12 +104,18 @@ class FlyerChatAdapter {
   AiChatPart? _resultsPart(ConversationTurn turn, List<AiChatPart> parts) {
     final searches = [
       for (final part in parts)
-        if (part.kind == AiPartKind.tool && AiResults.isSearch(part.tool)) part,
+        if (part.kind == AiPartKind.tool &&
+            (AiResults.isSearch(part.tool) || AiResults.startsDownload(part)))
+          part,
     ];
     if (searches.isEmpty) return null;
     final id = '${turn.id}:results';
     if (identical(coordinator.currentTurn, turn)) {
-      return searches.every((part) => part.phase == AiToolPhase.failed)
+      return searches.every(
+            (part) =>
+                part.phase == AiToolPhase.failed ||
+                AiResults.startsDownload(part),
+          )
           ? null
           : AiChatPart(
               id: id,
@@ -233,6 +239,7 @@ class FlyerChatAdapter {
               turn: turn,
               kind: AiPartKind.tool,
               tool: call.name,
+              card: ConversationCoordinator.isCardCall(call.id),
               phase: phase,
               text: value['error_code'] as String? ?? '',
               data: value['data'] is Map
@@ -316,6 +323,8 @@ class FlyerChatAdapter {
     final visible = <AiChatPart>[];
     for (var i = 0; i < projected.length; i++) {
       final part = projected[i];
+      // The card below says it already.
+      if (part.kind == AiPartKind.tool && part.card) continue;
       if (part.kind == AiPartKind.activity &&
           visible.isNotEmpty &&
           identical(visible.last.turn, part.turn) &&

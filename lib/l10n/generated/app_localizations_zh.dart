@@ -6542,6 +6542,237 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiJustOpened => '刚刚打开过';
 
   @override
+  String get aiDownload => '下载';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return '来自 $platform';
+  }
+
+  @override
+  String get aiDownloadQuality => '画质';
+
+  @override
+  String get aiDownloadRecommended => '推荐，适合大多数屏幕';
+
+  @override
+  String get aiDownloadSharper => '画面更清晰，文件更大';
+
+  @override
+  String get aiDownloadSmall => '文件小';
+
+  @override
+  String get aiDownloadSmallest => '文件最小';
+
+  @override
+  String get aiDownloadNoRoom => '下载服务放不下';
+
+  @override
+  String get aiDownloadSubtitles => '字幕';
+
+  @override
+  String get aiDownloadNoSubtitles => '没有';
+
+  @override
+  String get aiDownloadSaveTo => '保存到';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return '来源「$source」';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => '由下载服务决定';
+
+  @override
+  String get aiDownloadAfterwards => '下载完以后';
+
+  @override
+  String get aiDownloadPlaysAfterwards => '可以直接播放';
+
+  @override
+  String get aiDownloadPlaysIfReachable => '能访问到文件就能播放';
+
+  @override
+  String get aiDownloadNote => '下载服务会在它那边下载并保存，不占用这台设备的空间。';
+
+  @override
+  String get aiDownloadStart => '让服务下载';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return '让服务下载 · 约 $size';
+  }
+
+  @override
+  String get aiDownloadTv => '让服务下载，在电视上看';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return '下载《$title》';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return '下载《$title》，$quality';
+  }
+
+  @override
+  String get aiDownloadHandedOver => '好的，已交给下载服务。';
+
+  @override
+  String get aiDownloadQueued => '在下载服务那边排队';
+
+  @override
+  String get aiDownloadRunning => '下载服务正在下载';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return '下载服务正在下载 $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing => '快好了，正在整理文件';
+
+  @override
+  String aiDownloadSince(String time) {
+    return '$time 开始';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing => '下载在下载服务那边进行，关掉 App 也会继续。';
+
+  @override
+  String get aiDownloadCancel => '取消下载';
+
+  @override
+  String get aiDownloadCannotCancel => '需要时请到下载服务里停止。';
+
+  @override
+  String get aiDownloadUnreachable => '暂时连不上下载服务，稍后会自动再试。';
+
+  @override
+  String get aiDownloadSearching => '下载完了，正在查找文件';
+
+  @override
+  String get aiDownloadReady => '可以播放';
+
+  @override
+  String get aiDownloadMissing => '下载完了，还不能播放';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      '文件保存在下载服务那边，已连接的来源里没有找到它。把存放它的文件夹添加为来源，就能在这里播放。';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      '文件保存在下载服务那边，已连接的来源里没有找到它。在手机或电脑的 OpenPlayX 里，把存放它的文件夹添加为来源。';
+
+  @override
+  String get aiDownloadAddSource => '添加来源';
+
+  @override
+  String get aiDownloadSearchAgain => '再找一次';
+
+  @override
+  String get aiDownloadFailed => '下载失败';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return '下载服务没有从 $platform 取到视频，可以稍后再试。';
+  }
+
+  @override
+  String get aiDownloadNoSpace => '下载服务空间不够';
+
+  @override
+  String get aiDownloadNoSpaceHelp => '可以换小一点的画质，或清理它的空间。';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return '改用 $quality · 约 $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => '换画质';
+
+  @override
+  String get aiDownloadCancelled => '已取消';
+
+  @override
+  String get aiDownloadCancelledHelp => '下载服务已停止这个任务。';
+
+  @override
+  String get aiDownloadInterrupted => '已中断';
+
+  @override
+  String get aiDownloadInterruptedHelp => '下载服务重启过，或已移除这个任务，需要重新下载。';
+
+  @override
+  String get aiDownloadAgain => '重新下载';
+
+  @override
+  String get aiDownloadLive => '下载服务不能下载直播。';
+
+  @override
+  String get aiDownloadPlaylist => '这是播放列表，请选择其中一个视频。';
+
+  @override
+  String get aiDownloadTooLong => '视频太长，超出了下载服务的限制。';
+
+  @override
+  String get aiDownloadTooLarge => '文件太大，超出了下载服务的限制。';
+
+  @override
+  String get aiDownloadUnsupported => '下载服务不支持这个视频。';
+
+  @override
+  String get aiDownloadBusy => '下载服务的任务已满，等有任务完成后再试。';
+
+  @override
+  String get aiDownloadServiceGone => '这个下载服务已不再连接。';
+
+  @override
+  String get aiDownloadNoService => '没有可用的下载服务';
+
+  @override
+  String get aiDownloadNoServiceHelp => '连接后，可以让它远程下载视频。';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      '在手机或电脑的 OpenPlayX 里连接后，可以让它下载，再在电视上看。';
+
+  @override
+  String get aiDownloadConnect => '去连接';
+
+  @override
+  String get aiDownloadNeedsAuth => '下载服务需要授权';
+
+  @override
+  String get aiDownloadNeedsAuthHelp => '授权后再下载一次。';
+
+  @override
+  String get aiDownloadAuthorize => '去授权';
+
+  @override
+  String get aiDownloadServiceOffline => '连不上下载服务';
+
+  @override
+  String get aiDownloadServiceOfflineHelp => '可能已关机，或这台设备不在它的网络里。';
+
+  @override
+  String get aiDownloadTasks => '远程下载任务';
+
+  @override
+  String get aiDownloadTasksEmpty => '还没有远程下载任务';
+
+  @override
+  String get aiDownloadTasksActive => '进行中';
+
+  @override
+  String get aiDownloadTasksEnded => '已结束';
+
+  @override
   String get aiResultPages => '资料来源';
 
   @override
@@ -15431,6 +15662,237 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get aiJustOpened => '刚刚打开过';
+
+  @override
+  String get aiDownload => '下载';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return '来自 $platform';
+  }
+
+  @override
+  String get aiDownloadQuality => '画质';
+
+  @override
+  String get aiDownloadRecommended => '推荐，适合大多数屏幕';
+
+  @override
+  String get aiDownloadSharper => '画面更清晰，文件更大';
+
+  @override
+  String get aiDownloadSmall => '文件小';
+
+  @override
+  String get aiDownloadSmallest => '文件最小';
+
+  @override
+  String get aiDownloadNoRoom => '下载服务放不下';
+
+  @override
+  String get aiDownloadSubtitles => '字幕';
+
+  @override
+  String get aiDownloadNoSubtitles => '没有';
+
+  @override
+  String get aiDownloadSaveTo => '保存到';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return '来源「$source」';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => '由下载服务决定';
+
+  @override
+  String get aiDownloadAfterwards => '下载完以后';
+
+  @override
+  String get aiDownloadPlaysAfterwards => '可以直接播放';
+
+  @override
+  String get aiDownloadPlaysIfReachable => '能访问到文件就能播放';
+
+  @override
+  String get aiDownloadNote => '下载服务会在它那边下载并保存，不占用这台设备的空间。';
+
+  @override
+  String get aiDownloadStart => '让服务下载';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return '让服务下载 · 约 $size';
+  }
+
+  @override
+  String get aiDownloadTv => '让服务下载，在电视上看';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return '下载《$title》';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return '下载《$title》，$quality';
+  }
+
+  @override
+  String get aiDownloadHandedOver => '好的，已交给下载服务。';
+
+  @override
+  String get aiDownloadQueued => '在下载服务那边排队';
+
+  @override
+  String get aiDownloadRunning => '下载服务正在下载';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return '下载服务正在下载 $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing => '快好了，正在整理文件';
+
+  @override
+  String aiDownloadSince(String time) {
+    return '$time 开始';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing => '下载在下载服务那边进行，关掉 App 也会继续。';
+
+  @override
+  String get aiDownloadCancel => '取消下载';
+
+  @override
+  String get aiDownloadCannotCancel => '需要时请到下载服务里停止。';
+
+  @override
+  String get aiDownloadUnreachable => '暂时连不上下载服务，稍后会自动再试。';
+
+  @override
+  String get aiDownloadSearching => '下载完了，正在查找文件';
+
+  @override
+  String get aiDownloadReady => '可以播放';
+
+  @override
+  String get aiDownloadMissing => '下载完了，还不能播放';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      '文件保存在下载服务那边，已连接的来源里没有找到它。把存放它的文件夹添加为来源，就能在这里播放。';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      '文件保存在下载服务那边，已连接的来源里没有找到它。在手机或电脑的 OpenPlayX 里，把存放它的文件夹添加为来源。';
+
+  @override
+  String get aiDownloadAddSource => '添加来源';
+
+  @override
+  String get aiDownloadSearchAgain => '再找一次';
+
+  @override
+  String get aiDownloadFailed => '下载失败';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return '下载服务没有从 $platform 取到视频，可以稍后再试。';
+  }
+
+  @override
+  String get aiDownloadNoSpace => '下载服务空间不够';
+
+  @override
+  String get aiDownloadNoSpaceHelp => '可以换小一点的画质，或清理它的空间。';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return '改用 $quality · 约 $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => '换画质';
+
+  @override
+  String get aiDownloadCancelled => '已取消';
+
+  @override
+  String get aiDownloadCancelledHelp => '下载服务已停止这个任务。';
+
+  @override
+  String get aiDownloadInterrupted => '已中断';
+
+  @override
+  String get aiDownloadInterruptedHelp => '下载服务重启过，或已移除这个任务，需要重新下载。';
+
+  @override
+  String get aiDownloadAgain => '重新下载';
+
+  @override
+  String get aiDownloadLive => '下载服务不能下载直播。';
+
+  @override
+  String get aiDownloadPlaylist => '这是播放列表，请选择其中一个视频。';
+
+  @override
+  String get aiDownloadTooLong => '视频太长，超出了下载服务的限制。';
+
+  @override
+  String get aiDownloadTooLarge => '文件太大，超出了下载服务的限制。';
+
+  @override
+  String get aiDownloadUnsupported => '下载服务不支持这个视频。';
+
+  @override
+  String get aiDownloadBusy => '下载服务的任务已满，等有任务完成后再试。';
+
+  @override
+  String get aiDownloadServiceGone => '这个下载服务已不再连接。';
+
+  @override
+  String get aiDownloadNoService => '没有可用的下载服务';
+
+  @override
+  String get aiDownloadNoServiceHelp => '连接后，可以让它远程下载视频。';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      '在手机或电脑的 OpenPlayX 里连接后，可以让它下载，再在电视上看。';
+
+  @override
+  String get aiDownloadConnect => '去连接';
+
+  @override
+  String get aiDownloadNeedsAuth => '下载服务需要授权';
+
+  @override
+  String get aiDownloadNeedsAuthHelp => '授权后再下载一次。';
+
+  @override
+  String get aiDownloadAuthorize => '去授权';
+
+  @override
+  String get aiDownloadServiceOffline => '连不上下载服务';
+
+  @override
+  String get aiDownloadServiceOfflineHelp => '可能已关机，或这台设备不在它的网络里。';
+
+  @override
+  String get aiDownloadTasks => '远程下载任务';
+
+  @override
+  String get aiDownloadTasksEmpty => '还没有远程下载任务';
+
+  @override
+  String get aiDownloadTasksActive => '进行中';
+
+  @override
+  String get aiDownloadTasksEnded => '已结束';
 
   @override
   String get aiResultPages => '资料来源';
@@ -24324,6 +24786,237 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiJustOpened => '剛剛開啟過';
+
+  @override
+  String get aiDownload => '下載';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return '來自 $platform';
+  }
+
+  @override
+  String get aiDownloadQuality => '畫質';
+
+  @override
+  String get aiDownloadRecommended => '推薦，適合大多數螢幕';
+
+  @override
+  String get aiDownloadSharper => '畫面更清晰，檔案更大';
+
+  @override
+  String get aiDownloadSmall => '檔案小';
+
+  @override
+  String get aiDownloadSmallest => '檔案最小';
+
+  @override
+  String get aiDownloadNoRoom => '下載服務放不下';
+
+  @override
+  String get aiDownloadSubtitles => '字幕';
+
+  @override
+  String get aiDownloadNoSubtitles => '沒有';
+
+  @override
+  String get aiDownloadSaveTo => '儲存到';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return '來源「$source」';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => '由下載服務決定';
+
+  @override
+  String get aiDownloadAfterwards => '下載完以後';
+
+  @override
+  String get aiDownloadPlaysAfterwards => '可以直接播放';
+
+  @override
+  String get aiDownloadPlaysIfReachable => '能存取到檔案就能播放';
+
+  @override
+  String get aiDownloadNote => '下載服務會在它那邊下載並儲存，不佔用這台裝置的空間。';
+
+  @override
+  String get aiDownloadStart => '讓服務下載';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return '讓服務下載 · 約 $size';
+  }
+
+  @override
+  String get aiDownloadTv => '讓服務下載，在電視上看';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return '下載《$title》';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return '下載《$title》，$quality';
+  }
+
+  @override
+  String get aiDownloadHandedOver => '好的，已交給下載服務。';
+
+  @override
+  String get aiDownloadQueued => '在下載服務那邊排隊';
+
+  @override
+  String get aiDownloadRunning => '下載服務正在下載';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return '下載服務正在下載 $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing => '快好了，正在整理檔案';
+
+  @override
+  String aiDownloadSince(String time) {
+    return '$time 開始';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing => '下載在下載服務那邊進行，關掉 App 也會繼續。';
+
+  @override
+  String get aiDownloadCancel => '取消下載';
+
+  @override
+  String get aiDownloadCannotCancel => '需要時請到下載服務裡停止。';
+
+  @override
+  String get aiDownloadUnreachable => '暫時連不上下載服務，稍後會自動再試。';
+
+  @override
+  String get aiDownloadSearching => '下載完了，正在尋找檔案';
+
+  @override
+  String get aiDownloadReady => '可以播放';
+
+  @override
+  String get aiDownloadMissing => '下載完了，還不能播放';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      '檔案儲存在下載服務那邊，已連接的來源裡沒有找到它。把存放它的資料夾新增為來源，就能在這裡播放。';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      '檔案儲存在下載服務那邊，已連接的來源裡沒有找到它。在手機或電腦的 OpenPlayX 裡，把存放它的資料夾新增為來源。';
+
+  @override
+  String get aiDownloadAddSource => '新增來源';
+
+  @override
+  String get aiDownloadSearchAgain => '再找一次';
+
+  @override
+  String get aiDownloadFailed => '下載失敗';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return '下載服務沒有從 $platform 取得影片，可以稍後再試。';
+  }
+
+  @override
+  String get aiDownloadNoSpace => '下載服務空間不夠';
+
+  @override
+  String get aiDownloadNoSpaceHelp => '可以換小一點的畫質，或清理它的空間。';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return '改用 $quality · 約 $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => '換畫質';
+
+  @override
+  String get aiDownloadCancelled => '已取消';
+
+  @override
+  String get aiDownloadCancelledHelp => '下載服務已停止這個任務。';
+
+  @override
+  String get aiDownloadInterrupted => '已中斷';
+
+  @override
+  String get aiDownloadInterruptedHelp => '下載服務重新啟動過，或已移除這個任務，需要重新下載。';
+
+  @override
+  String get aiDownloadAgain => '重新下載';
+
+  @override
+  String get aiDownloadLive => '下載服務不能下載直播。';
+
+  @override
+  String get aiDownloadPlaylist => '這是播放清單，請選擇其中一部影片。';
+
+  @override
+  String get aiDownloadTooLong => '影片太長，超出了下載服務的限制。';
+
+  @override
+  String get aiDownloadTooLarge => '檔案太大，超出了下載服務的限制。';
+
+  @override
+  String get aiDownloadUnsupported => '下載服務不支援這部影片。';
+
+  @override
+  String get aiDownloadBusy => '下載服務的任務已滿，等有任務完成後再試。';
+
+  @override
+  String get aiDownloadServiceGone => '這個下載服務已不再連接。';
+
+  @override
+  String get aiDownloadNoService => '沒有可用的下載服務';
+
+  @override
+  String get aiDownloadNoServiceHelp => '連接後，可以讓它遠端下載影片。';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      '在手機或電腦的 OpenPlayX 裡連接後，可以讓它下載，再在電視上看。';
+
+  @override
+  String get aiDownloadConnect => '去連接';
+
+  @override
+  String get aiDownloadNeedsAuth => '下載服務需要授權';
+
+  @override
+  String get aiDownloadNeedsAuthHelp => '授權後再下載一次。';
+
+  @override
+  String get aiDownloadAuthorize => '去授權';
+
+  @override
+  String get aiDownloadServiceOffline => '連不上下載服務';
+
+  @override
+  String get aiDownloadServiceOfflineHelp => '可能已關機，或這台裝置不在它的網路裡。';
+
+  @override
+  String get aiDownloadTasks => '遠端下載任務';
+
+  @override
+  String get aiDownloadTasksEmpty => '還沒有遠端下載任務';
+
+  @override
+  String get aiDownloadTasksActive => '進行中';
+
+  @override
+  String get aiDownloadTasksEnded => '已結束';
 
   @override
   String get aiResultPages => '資料來源';

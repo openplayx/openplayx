@@ -7179,6 +7179,244 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiJustOpened => 'فُتح للتو';
 
   @override
+  String get aiDownload => 'تنزيل';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return 'من $platform';
+  }
+
+  @override
+  String get aiDownloadQuality => 'الجودة';
+
+  @override
+  String get aiDownloadRecommended => 'موصى بها وتناسب معظم الشاشات';
+
+  @override
+  String get aiDownloadSharper => 'صورة أوضح وملف أكبر';
+
+  @override
+  String get aiDownloadSmall => 'ملف صغير';
+
+  @override
+  String get aiDownloadSmallest => 'أصغر ملف';
+
+  @override
+  String get aiDownloadNoRoom => 'أكبر من سعة خدمة التنزيل';
+
+  @override
+  String get aiDownloadSubtitles => 'الترجمة';
+
+  @override
+  String get aiDownloadNoSubtitles => 'لا توجد';
+
+  @override
+  String get aiDownloadSaveTo => 'مكان الحفظ';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return 'المصدر «$source»';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => 'تحدده خدمة التنزيل';
+
+  @override
+  String get aiDownloadAfterwards => 'بعد الانتهاء';
+
+  @override
+  String get aiDownloadPlaysAfterwards => 'يمكن تشغيله هنا مباشرة';
+
+  @override
+  String get aiDownloadPlaysIfReachable =>
+      'يمكن تشغيله عندما يصل التطبيق إلى الملف';
+
+  @override
+  String get aiDownloadNote =>
+      'تنزّل الخدمة الملف وتحفظه لديها، ولا يشغل مساحة على هذا الجهاز.';
+
+  @override
+  String get aiDownloadStart => 'دع الخدمة تنزّله';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return 'دع الخدمة تنزّله · نحو $size';
+  }
+
+  @override
+  String get aiDownloadTv => 'دع الخدمة تنزّله لمشاهدته على التلفاز';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return 'نزّل «$title»';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return 'نزّل «$title» بجودة $quality';
+  }
+
+  @override
+  String get aiDownloadHandedOver => 'تم تسليمه إلى خدمة التنزيل.';
+
+  @override
+  String get aiDownloadQueued => 'في قائمة انتظار خدمة التنزيل';
+
+  @override
+  String get aiDownloadRunning => 'الخدمة تنزّل الآن';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return 'الخدمة تنزّل الآن: $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing => 'أوشك على الانتهاء، يجري تجهيز الملف';
+
+  @override
+  String aiDownloadSince(String time) {
+    return 'بدأ في $time';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing =>
+      'يستمر التنزيل لدى الخدمة حتى بعد إغلاق التطبيق.';
+
+  @override
+  String get aiDownloadCancel => 'إلغاء التنزيل';
+
+  @override
+  String get aiDownloadCannotCancel => 'لإيقافه، انتقل إلى خدمة التنزيل.';
+
+  @override
+  String get aiDownloadUnreachable =>
+      'خدمة التنزيل لا تستجيب. سيحاول التطبيق مجددًا بعد قليل.';
+
+  @override
+  String get aiDownloadSearching => 'اكتمل التنزيل، جارٍ البحث عن الملف';
+
+  @override
+  String get aiDownloadReady => 'جاهز للتشغيل';
+
+  @override
+  String get aiDownloadMissing => 'اكتمل التنزيل، لكن لا يمكن تشغيله هنا بعد';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      'الملف محفوظ لدى خدمة التنزيل وغير موجود في مصادرك. أضف المجلد الذي يحتويه كمصدر لتشغيله هنا.';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      'الملف محفوظ لدى خدمة التنزيل وغير موجود في مصادرك. أضف المجلد الذي يحتويه كمصدر في OpenPlayX على هاتف أو حاسوب.';
+
+  @override
+  String get aiDownloadAddSource => 'إضافة مصدر';
+
+  @override
+  String get aiDownloadSearchAgain => 'البحث مجددًا';
+
+  @override
+  String get aiDownloadFailed => 'فشل التنزيل';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return 'لم تتمكن الخدمة من جلب الفيديو من $platform. يمكنك المحاولة لاحقًا.';
+  }
+
+  @override
+  String get aiDownloadNoSpace => 'لا توجد مساحة كافية لدى خدمة التنزيل';
+
+  @override
+  String get aiDownloadNoSpaceHelp => 'اختر جودة أقل أو أفرغ بعض المساحة هناك.';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return 'استخدم $quality · نحو $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => 'جودة أخرى';
+
+  @override
+  String get aiDownloadCancelled => 'أُلغي';
+
+  @override
+  String get aiDownloadCancelledHelp => 'أوقفت خدمة التنزيل هذه المهمة.';
+
+  @override
+  String get aiDownloadInterrupted => 'توقّف قبل الاكتمال';
+
+  @override
+  String get aiDownloadInterruptedHelp =>
+      'أُعيد تشغيل الخدمة أو أزالت هذه المهمة. ابدأ التنزيل من جديد.';
+
+  @override
+  String get aiDownloadAgain => 'التنزيل مجددًا';
+
+  @override
+  String get aiDownloadLive => 'لا يمكن لخدمة التنزيل تنزيل البث المباشر.';
+
+  @override
+  String get aiDownloadPlaylist => 'هذه قائمة تشغيل. اختر أحد مقاطعها.';
+
+  @override
+  String get aiDownloadTooLong => 'الفيديو أطول مما تسمح به خدمة التنزيل.';
+
+  @override
+  String get aiDownloadTooLarge => 'الملف أكبر مما تسمح به خدمة التنزيل.';
+
+  @override
+  String get aiDownloadUnsupported => 'خدمة التنزيل لا تدعم هذا الفيديو.';
+
+  @override
+  String get aiDownloadBusy =>
+      'خدمة التنزيل ممتلئة. حاول مجددًا بعد انتهاء أحد التنزيلات.';
+
+  @override
+  String get aiDownloadServiceGone => 'لم تعد خدمة التنزيل هذه متصلة.';
+
+  @override
+  String get aiDownloadNoService => 'لا تتوفر خدمة تنزيل';
+
+  @override
+  String get aiDownloadNoServiceHelp => 'اربط خدمة لتنزيل الفيديوهات عن بُعد.';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      'اربط خدمة من OpenPlayX على هاتف أو حاسوب لتنزيل الفيديوهات ومشاهدتها على التلفاز.';
+
+  @override
+  String get aiDownloadConnect => 'ربط';
+
+  @override
+  String get aiDownloadNeedsAuth => 'تحتاج خدمة التنزيل إلى تفويض';
+
+  @override
+  String get aiDownloadNeedsAuthHelp => 'امنحها التفويض ثم أعد التنزيل.';
+
+  @override
+  String get aiDownloadAuthorize => 'منح التفويض';
+
+  @override
+  String get aiDownloadServiceOffline => 'يتعذّر الوصول إلى خدمة التنزيل';
+
+  @override
+  String get aiDownloadServiceOfflineHelp =>
+      'قد تكون متوقفة، أو أن هذا الجهاز ليس على شبكتها.';
+
+  @override
+  String get aiDownloadTasks => 'التنزيلات عن بُعد';
+
+  @override
+  String get aiDownloadTasksEmpty => 'لا توجد تنزيلات عن بُعد بعد';
+
+  @override
+  String get aiDownloadTasksActive => 'قيد التنزيل';
+
+  @override
+  String get aiDownloadTasksEnded => 'المنتهية';
+
+  @override
   String get aiResultPages => 'المراجع';
 
   @override

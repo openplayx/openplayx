@@ -3,15 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../../assistant/plugins/external/external_service_registry.dart';
+import '../../../assistant/plugins/external/remote_downloads.dart';
 import '../../../capabilities/artwork/artwork_service.dart';
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/library/media_models.dart';
-import '../../../core/capabilities/metadata_capability.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../library/controllers/media_detail_controller.dart';
 import '../../library/media_tiles.dart';
-import '../../library/metadata_artwork.dart';
 import '../../library/state/detail_summary.dart';
 import '../../shared/adaptive/app_experience.dart';
 import '../../shared/components/external_link.dart';
@@ -21,6 +21,9 @@ import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../state/ai_results.dart';
+import 'ai_download_card.dart';
+import 'ai_download_sheet.dart';
+import 'ai_result_parts.dart';
 import 'ai_version_sheet.dart';
 
 /// What the cards below a reply need from the App. Their buttons act at once
@@ -33,6 +36,10 @@ class AiResultActions {
     required this.play,
     required this.playFile,
     required this.searchSource,
+    this.downloads,
+    this.playEntry,
+    this.addSource,
+    this.recheckService,
   });
 
   final LibraryService library;
@@ -46,7 +53,25 @@ class AiResultActions {
   /// Repeats a search on one source; the files have a `ref` and a `title`.
   final Future<List<Map<String, dynamic>>> Function(AiFailedSource source)
   searchSource;
+
+  /// Downloads by connected services; null where the App offers none.
+  final RemoteDownloads? downloads;
+  final Future<void> Function(SourceEntry entry)? playEntry;
+
+  /// Null for people who may not add one.
+  final Future<void> Function()? addSource;
+  final Future<void> Function(ExternalService service)? recheckService;
 }
+
+/// A download that a card handed over, to keep in the conversation.
+typedef AiHandedOver = ({
+  String title,
+  String? quality,
+  String service,
+  String tool,
+  Map<String, dynamic> arguments,
+  Map<String, dynamic> result,
+});
 
 /// Everything the searches of one reply found.
 class AiResultCards extends StatefulWidget {
@@ -57,6 +82,10 @@ class AiResultCards extends StatefulWidget {
     this.opened = const {},
     this.onOpened,
     this.onSuggest,
+    this.onHandedOver,
+    this.onOpenServices,
+    this.latest = false,
+    this.focusDownload,
   });
 
   final AiResults results;
@@ -69,6 +98,18 @@ class AiResultCards extends StatefulWidget {
   /// Asks another question; null while that is not possible.
   final ValueChanged<String>? onSuggest;
 
+  /// Told about a download started here; null while nothing can be started.
+  final ValueChanged<AiHandedOver>? onHandedOver;
+
+  /// Opens the page that connects services.
+  final VoidCallback? onOpenServices;
+
+  /// Below the newest reply, the only one that says what could be set up.
+  final bool latest;
+
+  /// The download just started with a remote, which takes the focus.
+  final String? focusDownload;
+
   @override
   State<AiResultCards> createState() => _AiResultCardsState();
 }
@@ -78,7 +119,134 @@ class _AiResultCardsState extends State<AiResultCards> {
   final _expanded = <String>{};
   final _answered = <String, List<Map<String, dynamic>>>{};
   String? _retrying;
-  bool _acting = false;
+  bool _acting = false, _rechecking = false;
+  RemoteDownloads? get _downloads => widget.actions?.downloads;
+
+  @override
+  void initState() {
+    super.initState();
+    _adopt();
+  }
+
+  @override
+  void didUpdateWidget(AiResultCards oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.results, widget.results)) _adopt();
+  }
+
+  /// A download the assistant started, or one from an older conversation, is
+  /// followed like one from a card.
+  void _adopt() {
+    final downloads = _downloads;
+    if (downloads == null) return;
+    for (final started in widget.results.downloads) {
+      final id = RemoteDownloads.idOf(started.arguments, started.result);
+      if (id == null || downloads[id]?.foreign == false) continue;
+      downloads.adopt(started.service, started.arguments, started.result);
+    }
+  }
+
+  Future<void> _download(AiWebResult page) async {
+    final downloads = _downloads, done = widget.onHandedOver;
+    if (downloads == null || done == null) return;
+    final started = await showAiDownloadSheet(
+      context,
+      page: page,
+      downloads: downloads,
+      artwork: widget.actions?.artwork,
+      onOpen: () => unawaited(_open(page)),
+    );
+    if (started != null) done(started);
+  }
+
+  /// With a remote, a video first asks where to watch it.
+  Future<void> _select(AiWebResult page) async {
+    if (_downloads?.service == null ||
+        page.live ||
+        widget.onHandedOver == null) {
+      return _open(page);
+    }
+    final choice = await showTvVideoChoice(
+      context,
+      page: page,
+      artwork: widget.actions?.artwork,
+    );
+    if (!mounted || choice == null) return;
+    await (choice == TvVideoChoice.phone ? _open(page) : _download(page));
+  }
+
+  Future<void> _recheck(ExternalService service) async {
+    if (_rechecking) return;
+    setState(() => _rechecking = true);
+    try {
+      await widget.actions!.recheckService!(service);
+    } catch (_) {
+      if (mounted) {
+        showAppToast(
+          context,
+          AppLocalizations.of(context).aiDownloadServiceOffline,
+          kind: FeedbackKind.error,
+        );
+      }
+    }
+    if (mounted) setState(() => _rechecking = false);
+  }
+
+  /// What keeps videos from being downloaded, with the way to change it.
+  Widget? _serviceNotice(bool television) {
+    final downloads = _downloads, l = AppLocalizations.of(context);
+    if (!widget.latest ||
+        downloads == null ||
+        downloads.service != null ||
+        !widget.results.videos.any((video) => !video.live)) {
+      return null;
+    }
+    final open = television ? null : widget.onOpenServices;
+    final service = downloads.unavailable;
+    if (service == null) {
+      return AiResultNotice(
+        key: const ValueKey('ai-download-no-service'),
+        icon: AppIcons.server,
+        title: l.aiDownloadNoService,
+        message: television
+            ? l.aiDownloadNoServiceTvHelp
+            : l.aiDownloadNoServiceHelp,
+        action: open == null
+            ? null
+            : ShadButton.outline(
+                onPressed: open,
+                child: Text(l.aiDownloadConnect),
+              ),
+      );
+    }
+    return switch (service.status) {
+      ExternalServiceStatus.needsAuth => AiResultNotice(
+        key: const ValueKey('ai-download-needs-auth'),
+        icon: AppIcons.lock,
+        title: l.aiDownloadNeedsAuth,
+        message: l.aiDownloadNeedsAuthHelp,
+        action: open == null
+            ? null
+            : ShadButton(onPressed: open, child: Text(l.aiDownloadAuthorize)),
+      ),
+      ExternalServiceStatus.connectionFailed => AiResultNotice(
+        key: const ValueKey('ai-download-offline'),
+        icon: AppIcons.unlink,
+        title: l.aiDownloadServiceOffline,
+        message: l.aiDownloadServiceOfflineHelp,
+        action: widget.actions?.recheckService == null
+            ? null
+            : ShadButton.outline(
+                enabled: !_rechecking,
+                leading: const Icon(AppIcons.refresh, size: 16),
+                onPressed: () => unawaited(_recheck(service)),
+                child: Text(l.retry),
+              ),
+      ),
+      // Still being checked.
+      _ => null,
+    };
+  }
 
   Future<void> _act(Future<void> Function() action) async {
     if (_acting) return;
@@ -208,10 +376,10 @@ class _AiResultCardsState extends State<AiResultCards> {
           videos: shown,
           artwork: widget.actions?.artwork,
           opened: widget.opened,
-          onOpen: _open,
+          onOpen: _select,
         )
       else
-        _Panel(
+        AiPanel(
           children: [
             for (final page in shown)
               _WebRow(
@@ -227,6 +395,16 @@ class _AiResultCardsState extends State<AiResultCards> {
                             .format(page.views),
                       ),
                 onOpen: () => _open(page),
+                download:
+                    page.video && !page.live && _downloads?.service != null
+                    ? ShadButton.ghost(
+                        key: ValueKey('ai-download-${page.uri}'),
+                        enabled: widget.onHandedOver != null,
+                        size: ShadButtonSize.sm,
+                        onPressed: () => unawaited(_download(page)),
+                        child: Text(l.aiDownload),
+                      )
+                    : null,
               ),
           ],
         ),
@@ -235,7 +413,15 @@ class _AiResultCardsState extends State<AiResultCards> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => switch (_downloads) {
+    null => _content(context),
+    final downloads => ListenableBuilder(
+      listenable: downloads,
+      builder: (context, _) => _content(context),
+    ),
+  };
+
+  Widget _content(BuildContext context) {
     final l = AppLocalizations.of(context);
     final results = widget.results, actions = widget.actions;
     final television = AppExperience.isTelevision(context);
@@ -245,11 +431,29 @@ class _AiResultCardsState extends State<AiResultCards> {
     ];
     final shownFiles = _limited('files', files, _rowLimit);
     final ask = widget.onSuggest;
+    final downloads = [
+      for (final started in results.downloads)
+        ?_downloads?[RemoteDownloads.idOf(started.arguments, started.result) ??
+            ''],
+    ];
     final children = <Widget>[
+      for (final item in downloads)
+        AiPanel(
+          children: [
+            AiDownloadCard(
+              key: ValueKey('ai-task-${item.id}'),
+              item: item,
+              actions: actions!,
+              focus: item.id == widget.focusDownload,
+            ),
+          ],
+        ),
+      if (downloads.any((item) => item.state.active))
+        _heading(l.aiDownloadKeepsGoing),
       if (actions != null) ..._library(actions, television),
       if (actions != null && files.isNotEmpty) ...[
         _heading(l.aiResultFiles),
-        _Panel(
+        AiPanel(
           children: [
             for (final file in shownFiles)
               _FileRow(
@@ -287,6 +491,7 @@ class _AiResultCardsState extends State<AiResultCards> {
                         child: Text(l.aiRetrySource),
                       ),
               ),
+      ?_serviceNotice(television),
       if (results.webQuotaReached)
         AiResultNotice(icon: LucideIcons.globe, message: l.aiWebQuotaReached),
       if (results.foundNothing && ask != null) ...[
@@ -317,17 +522,13 @@ class _AiResultCardsState extends State<AiResultCards> {
   }
 }
 
-/// Where a picture is missing; visible on a card in every theme.
-Color _emptyColor(BuildContext context) =>
-    ShadTheme.of(context).colorScheme.mutedForeground.withValues(alpha: 0.16);
-
 /// Grey rows in the place of the cards while a search runs.
 class AiResultPlaceholder extends StatelessWidget {
   const AiResultPlaceholder({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final color = _emptyColor(context);
+    final color = aiEmptyColor(context);
     Widget bar(double? width, double height) => Container(
       width: width,
       height: height,
@@ -337,7 +538,7 @@ class AiResultPlaceholder extends StatelessWidget {
       ),
     );
     return ExcludeSemantics(
-      child: _Panel(
+      child: AiPanel(
         children: [
           for (var i = 0; i < 3; i++)
             Padding(
@@ -383,7 +584,7 @@ class AiResultNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
-    return _Panel(
+    return AiPanel(
       children: [
         Padding(
           padding: const EdgeInsets.all(14),
@@ -416,40 +617,6 @@ class AiResultNotice extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Rows in one outlined card, separated by lines.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: AppMetrics.panelRadius,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppMetrics.panelRadius,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, child) in children.indexed) ...[
-                if (index > 0)
-                  Divider(height: 1, thickness: 1, color: colors.border),
-                child,
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -564,7 +731,7 @@ class _LibraryResultState extends State<_LibraryResult> {
             ),
           );
         }
-        return _Panel(
+        return AiPanel(
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
@@ -576,7 +743,7 @@ class _LibraryResultState extends State<_LibraryResult> {
                     child: Container(
                       width: 72,
                       height: 108,
-                      color: _emptyColor(context),
+                      color: aiEmptyColor(context),
                       child:
                           artwork ??
                           Icon(AppIcons.movie, color: colors.mutedForeground),
@@ -677,36 +844,6 @@ class _FileRow extends StatelessWidget {
   }
 }
 
-/// The still of a video, or an icon when its platform offers none.
-class _Still extends StatelessWidget {
-  const _Still({required this.page, this.artwork});
-  final AiWebResult page;
-  final ArtworkService? artwork;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-    final icon = ColoredBox(
-      color: _emptyColor(context),
-      child: Center(
-        child: Icon(LucideIcons.globe, size: 20, color: colors.mutedForeground),
-      ),
-    );
-    final service = artwork, still = page.thumbnail;
-    return service == null || still == null
-        ? icon
-        : MetadataArtwork(
-            service: service,
-            artwork: ArtworkDescriptor(
-              id: '$still',
-              type: 'thumbnail',
-              remote: still,
-            ),
-            placeholder: icon,
-          );
-  }
-}
-
 /// The whole row opens the page; the last line says where that is.
 class _WebRow extends StatelessWidget {
   const _WebRow({
@@ -715,17 +852,21 @@ class _WebRow extends StatelessWidget {
     required this.onOpen,
     this.artwork,
     this.note,
+    this.download,
   });
   final AiWebResult page;
   final ArtworkService? artwork;
   final String? note;
   final VoidCallback onOpen;
 
+  /// A button next to the link, not a part of it.
+  final Widget? download;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context), theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
-    return MergeSemantics(
+    final link = MergeSemantics(
       child: Semantics(
         link: true,
         child: InkWell(
@@ -742,12 +883,12 @@ class _WebRow extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        _Still(page: page, artwork: artwork),
+                        AiStill(page: page, artwork: artwork),
                         if (page.duration case final length?)
                           PositionedDirectional(
                             end: 4,
                             bottom: 4,
-                            child: _Length(length),
+                            child: AiLength(length),
                           ),
                       ],
                     ),
@@ -799,30 +940,18 @@ class _WebRow extends StatelessWidget {
         ),
       ),
     );
+    return download == null
+        ? link
+        : Row(
+            children: [
+              Expanded(child: link),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: download,
+              ),
+            ],
+          );
   }
-}
-
-class _Length extends StatelessWidget {
-  const _Length(this.duration);
-  final Duration duration;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppSemanticColors.playerOverlay,
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      child: Text(
-        MediaTileInfo.clock(duration.inMilliseconds),
-        style: const TextStyle(
-          color: AppSemanticColors.playerForeground,
-          fontSize: 11,
-        ),
-      ),
-    ),
-  );
 }
 
 /// Videos side by side for the remote's left and right keys. OK shows the
@@ -862,7 +991,7 @@ class _VideoShelf extends StatelessWidget {
               subtitle: opened.contains(video.uri)
                   ? l.aiJustOpened
                   : video.platform,
-              artwork: _Still(page: video, artwork: artwork),
+              artwork: AiStill(page: video, artwork: artwork),
               timeLabel: switch (video.duration) {
                 final length? => MediaTileInfo.clock(length.inMilliseconds),
                 null => null,

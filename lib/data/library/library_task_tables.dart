@@ -56,6 +56,10 @@ abstract final class LibraryTaskTables {
       'CREATE TABLE IF NOT EXISTS external_file_tasks '
       '(id TEXT PRIMARY KEY, data TEXT NOT NULL)',
     );
+    db.execute(
+      'CREATE TABLE IF NOT EXISTS remote_downloads '
+      '(id TEXT PRIMARY KEY, data TEXT NOT NULL)',
+    );
     if (!db
         .select('PRAGMA table_info(assistant_turns)')
         .any((r) => r['name'] == 'conversation_id')) {

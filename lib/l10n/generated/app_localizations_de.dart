@@ -7247,6 +7247,260 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aiJustOpened => 'Gerade geöffnet';
 
   @override
+  String get aiDownload => 'Herunterladen';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return 'Von $platform';
+  }
+
+  @override
+  String get aiDownloadQuality => 'Qualität';
+
+  @override
+  String get aiDownloadRecommended =>
+      'Empfohlen, passt für die meisten Bildschirme';
+
+  @override
+  String get aiDownloadSharper => 'Schärferes Bild, größere Datei';
+
+  @override
+  String get aiDownloadSmall => 'Kleine Datei';
+
+  @override
+  String get aiDownloadSmallest => 'Kleinste Datei';
+
+  @override
+  String get aiDownloadNoRoom => 'Zu groß für den Download-Dienst';
+
+  @override
+  String get aiDownloadSubtitles => 'Untertitel';
+
+  @override
+  String get aiDownloadNoSubtitles => 'Keine';
+
+  @override
+  String get aiDownloadSaveTo => 'Speicherort';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return 'Quelle „$source“';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => 'Bestimmt der Download-Dienst';
+
+  @override
+  String get aiDownloadAfterwards => 'Danach';
+
+  @override
+  String get aiDownloadPlaysAfterwards => 'Direkt hier abspielbar';
+
+  @override
+  String get aiDownloadPlaysIfReachable =>
+      'Abspielbar, sobald die App die Datei erreicht';
+
+  @override
+  String get aiDownloadNote =>
+      'Der Download-Dienst lädt und speichert die Datei bei sich. Auf diesem Gerät wird kein Speicher belegt.';
+
+  @override
+  String get aiDownloadStart => 'Vom Dienst laden lassen';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return 'Vom Dienst laden lassen · etwa $size';
+  }
+
+  @override
+  String get aiDownloadTv => 'Vom Dienst laden lassen und am Fernseher ansehen';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return '„$title“ herunterladen';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return '„$title“ in $quality herunterladen';
+  }
+
+  @override
+  String get aiDownloadHandedOver => 'Der Download-Dienst übernimmt das jetzt.';
+
+  @override
+  String get aiDownloadQueued => 'Wartet beim Download-Dienst';
+
+  @override
+  String get aiDownloadRunning => 'Der Dienst lädt herunter';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return 'Der Dienst lädt herunter: $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing =>
+      'Fast fertig, die Datei wird zusammengesetzt';
+
+  @override
+  String aiDownloadSince(String time) {
+    return 'Gestartet: $time';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing =>
+      'Der Download läuft beim Dienst weiter, auch wenn du die App schließt.';
+
+  @override
+  String get aiDownloadCancel => 'Download abbrechen';
+
+  @override
+  String get aiDownloadCannotCancel =>
+      'Anhalten kannst du ihn direkt beim Download-Dienst.';
+
+  @override
+  String get aiDownloadUnreachable =>
+      'Der Download-Dienst antwortet gerade nicht. Die App versucht es gleich erneut.';
+
+  @override
+  String get aiDownloadSearching => 'Heruntergeladen, die Datei wird gesucht';
+
+  @override
+  String get aiDownloadReady => 'Bereit zum Abspielen';
+
+  @override
+  String get aiDownloadMissing =>
+      'Heruntergeladen, hier aber noch nicht abspielbar';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      'Die Datei liegt beim Download-Dienst und in keiner deiner Quellen. Füge ihren Ordner als Quelle hinzu, um sie hier abzuspielen.';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      'Die Datei liegt beim Download-Dienst und in keiner deiner Quellen. Füge ihren Ordner in OpenPlayX auf einem Smartphone oder Computer als Quelle hinzu.';
+
+  @override
+  String get aiDownloadAddSource => 'Quelle hinzufügen';
+
+  @override
+  String get aiDownloadSearchAgain => 'Erneut suchen';
+
+  @override
+  String get aiDownloadFailed => 'Download fehlgeschlagen';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return 'Der Download-Dienst konnte das Video nicht von $platform laden. Versuche es später noch einmal.';
+  }
+
+  @override
+  String get aiDownloadNoSpace =>
+      'Der Download-Dienst hat zu wenig Speicherplatz';
+
+  @override
+  String get aiDownloadNoSpaceHelp =>
+      'Wähle eine kleinere Qualität oder gib dort Speicherplatz frei.';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return '$quality nehmen · etwa $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => 'Andere Qualität';
+
+  @override
+  String get aiDownloadCancelled => 'Abgebrochen';
+
+  @override
+  String get aiDownloadCancelledHelp =>
+      'Der Download-Dienst hat den Vorgang angehalten.';
+
+  @override
+  String get aiDownloadInterrupted => 'Unterbrochen';
+
+  @override
+  String get aiDownloadInterruptedHelp =>
+      'Der Download-Dienst wurde neu gestartet oder hat den Vorgang entfernt. Starte den Download erneut.';
+
+  @override
+  String get aiDownloadAgain => 'Erneut herunterladen';
+
+  @override
+  String get aiDownloadLive =>
+      'Der Download-Dienst kann keine Livestreams laden.';
+
+  @override
+  String get aiDownloadPlaylist =>
+      'Das ist eine Playlist. Wähle eines ihrer Videos.';
+
+  @override
+  String get aiDownloadTooLong =>
+      'Das Video ist länger, als der Download-Dienst erlaubt.';
+
+  @override
+  String get aiDownloadTooLarge =>
+      'Die Datei ist größer, als der Download-Dienst erlaubt.';
+
+  @override
+  String get aiDownloadUnsupported =>
+      'Der Download-Dienst unterstützt dieses Video nicht.';
+
+  @override
+  String get aiDownloadBusy =>
+      'Der Download-Dienst ist ausgelastet. Versuche es erneut, wenn ein Download fertig ist.';
+
+  @override
+  String get aiDownloadServiceGone =>
+      'Dieser Download-Dienst ist nicht mehr verbunden.';
+
+  @override
+  String get aiDownloadNoService => 'Kein Download-Dienst verfügbar';
+
+  @override
+  String get aiDownloadNoServiceHelp =>
+      'Verbinde einen, um Videos aus der Ferne laden zu lassen.';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      'Verbinde einen in OpenPlayX auf einem Smartphone oder Computer, um Videos laden zu lassen und am Fernseher anzusehen.';
+
+  @override
+  String get aiDownloadConnect => 'Verbinden';
+
+  @override
+  String get aiDownloadNeedsAuth =>
+      'Der Download-Dienst braucht eine Autorisierung';
+
+  @override
+  String get aiDownloadNeedsAuthHelp =>
+      'Autorisiere ihn und starte den Download dann erneut.';
+
+  @override
+  String get aiDownloadAuthorize => 'Autorisieren';
+
+  @override
+  String get aiDownloadServiceOffline => 'Download-Dienst nicht erreichbar';
+
+  @override
+  String get aiDownloadServiceOfflineHelp =>
+      'Vielleicht ist er ausgeschaltet oder dieses Gerät ist nicht in seinem Netzwerk.';
+
+  @override
+  String get aiDownloadTasks => 'Downloads auf dem Dienst';
+
+  @override
+  String get aiDownloadTasksEmpty => 'Noch keine Downloads auf dem Dienst';
+
+  @override
+  String get aiDownloadTasksActive => 'Laufend';
+
+  @override
+  String get aiDownloadTasksEnded => 'Beendet';
+
+  @override
   String get aiResultPages => 'Quellen';
 
   @override

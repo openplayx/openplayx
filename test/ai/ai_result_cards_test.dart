@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
+import 'package:openplayx/assistant/plugins/external/remote_downloads.dart';
 import 'package:openplayx/assistant/plugins/tools/tool_registry.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -49,8 +50,9 @@ class _NoArtwork extends ArtworkService {
   File? cachedFile(ArtworkDescriptor artwork) => null;
 }
 
-class _Chat {
-  _Chat(this.tester) {
+/// A chat with one scripted reply and the cards below it.
+class ResultChat {
+  ResultChat(this.tester) {
     addTearDown(library.close);
     addTearDown(sources.dispose);
   }
@@ -64,6 +66,9 @@ class _Chat {
   final files = <String>[];
   final searched = <AiFailedSource>[];
   final boundary = GlobalKey();
+  RemoteDownloads? downloads;
+  final entries = <SourceEntry>[];
+  var openedTools = 0, sourcesAdded = 0, rechecked = 0;
   late final ConversationCoordinator coordinator;
   late final AiChatController controller;
 
@@ -191,12 +196,17 @@ class _Chat {
                 controller: controller,
                 toolsEnabled: () => true,
                 onSettings: () {},
+                onOpenTools: (_) => openedTools++,
                 resultActions: AiResultActions(
                   library: library,
                   artwork: artwork,
                   sourceName: (id) => id == 's' ? '客厅 NAS' : null,
                   play: (version, {fromBeginning = false}) async =>
                       played.add((version.name, fromBeginning)),
+                  downloads: downloads,
+                  playEntry: (entry) async => entries.add(entry),
+                  addSource: () async => sourcesAdded++,
+                  recheckService: (_) async => rechecked++,
                   playFile: (file) async => files.add('${file['ref']}'),
                   searchSource: (source) async {
                     searched.add(source);
@@ -229,7 +239,7 @@ class _Chat {
   }
 }
 
-const _web = {
+const blenderVideos = {
   'results': [
     {
       'title': 'CHARGE - Blender Open Movie',
@@ -275,7 +285,7 @@ void main() {
     final look = '${size.width.toInt()}-${mode.name}';
     testWidgets('library first, then the web: $look', (tester) async {
       final launches = captureLaunches();
-      final chat = _Chat(tester);
+      final chat = ResultChat(tester);
       final id = chat.film('Sintel', ['Sintel.2010.1080p.mkv']);
       chat
         ..tool(
@@ -286,7 +296,7 @@ void main() {
             ],
           },
         )
-        ..tool('mcp_abc123_search_videos', () => _web);
+        ..tool('mcp_abc123_search_videos', () => blenderVideos);
       await chat.start(
         calls: ['search_media', 'mcp_abc123_search_videos'],
         reply: '片库里有《Sintel》，可以直接看。网上还有几部：',
@@ -327,7 +337,7 @@ void main() {
   testWidgets('long results leave the answer and the first card in view', (
     tester,
   ) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final id = chat.film('Sintel', ['Sintel.mkv']);
     final found = Completer<void>();
     chat
@@ -387,7 +397,7 @@ void main() {
   });
 
   testWidgets('versions keep their own progress', (tester) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final id = chat.film('Tears of Steel', [
       'Tears.of.Steel.1080p.mkv',
       'Tears.of.Steel.720p.mkv',
@@ -430,7 +440,7 @@ void main() {
   });
 
   testWidgets('asks for the version when none was started', (tester) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final id = chat.film('Sintel', ['Sintel.1080p.mkv', 'Sintel.720p.mkv']);
     chat.tool('media_get', () => {'media_id': id, 'title': 'Sintel'});
     await chat.start(calls: ['media_get'], reply: 'Sintel');
@@ -442,7 +452,7 @@ void main() {
   });
 
   testWidgets('several library titles are posters', (tester) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final films = [
       for (final title in ['Tears of Steel', 'Elephants Dream', 'Sintel'])
         {
@@ -466,7 +476,7 @@ void main() {
   testWidgets(
     'placeholders while searching, suggestions when nothing is found',
     (tester) async {
-      final chat = _Chat(tester);
+      final chat = ResultChat(tester);
       final answer = Completer<Map<String, dynamic>>();
       chat.tool('search_media', () => answer.future);
       await chat.start(
@@ -497,7 +507,7 @@ void main() {
   testWidgets('a source that did not answer can be tried again', (
     tester,
   ) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     chat.tool(
       'search_media',
       () => {
@@ -522,7 +532,7 @@ void main() {
   });
 
   testWidgets('says when the web searches are used up', (tester) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     chat.tool(
       'mcp_tavily_web_search',
       () => throw const ToolFailure('quota_exceeded'),
@@ -537,7 +547,7 @@ void main() {
     testWidgets('long titles and large text fit: ${mode.name}', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final chat = _Chat(tester);
+      final chat = ResultChat(tester);
       final long = 'The Extraordinarily Long Title of a Film ' * 5;
       final id = chat.film(long, ['${'long.name.' * 20}a.mkv', 'b.mkv']);
       chat
@@ -578,7 +588,7 @@ void main() {
   testWidgets('a failed web search leaves the answer to explain it', (
     tester,
   ) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     chat.tool(
       'mcp_tavily_web_search',
       () => throw const ToolFailure('external_unreachable'),
@@ -593,7 +603,7 @@ void main() {
   testWidgets('what was found stays when the connection drops afterwards', (
     tester,
   ) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final id = chat.film('Sintel', ['Sintel.mkv']);
     chat.tool(
       'search_media',
@@ -621,7 +631,7 @@ void main() {
       'a television shows a code instead of leaving the App: ${mode.name}',
       (tester) async {
         final launches = captureLaunches();
-        final chat = _Chat(tester);
+        final chat = ResultChat(tester);
         final id = chat.film('Sintel', ['Sintel.2010.1080p.mkv']);
         chat
           ..tool(
@@ -632,7 +642,7 @@ void main() {
               ],
             },
           )
-          ..tool('mcp_abc123_search_videos', () => _web);
+          ..tool('mcp_abc123_search_videos', () => blenderVideos);
         await chat.start(
           calls: ['search_media', 'mcp_abc123_search_videos'],
           reply: '片库里有《Sintel》。网上还有几部：',
@@ -683,9 +693,9 @@ void main() {
   testWidgets('a suggestion picked with the remote opens no keyboard', (
     tester,
   ) async {
-    final chat = _Chat(tester);
+    final chat = ResultChat(tester);
     final thought = Completer<void>();
-    chat.tool('mcp_abc123_search_videos', () => _web);
+    chat.tool('mcp_abc123_search_videos', () => blenderVideos);
     await chat.open(
       calls: ['mcp_abc123_search_videos'],
       reply: '网上有几部：',

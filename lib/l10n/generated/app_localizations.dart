@@ -12496,6 +12496,426 @@ abstract class AppLocalizations {
   /// **'Just opened'**
   String get aiJustOpened;
 
+  /// No description provided for @aiDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get aiDownload;
+
+  /// No description provided for @aiDownloadFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {platform}'**
+  String aiDownloadFrom(String platform);
+
+  /// No description provided for @aiDownloadQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get aiDownloadQuality;
+
+  /// No description provided for @aiDownloadRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended, good for most screens'**
+  String get aiDownloadRecommended;
+
+  /// No description provided for @aiDownloadSharper.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharper picture, larger file'**
+  String get aiDownloadSharper;
+
+  /// No description provided for @aiDownloadSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small file'**
+  String get aiDownloadSmall;
+
+  /// No description provided for @aiDownloadSmallest.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest file'**
+  String get aiDownloadSmallest;
+
+  /// No description provided for @aiDownloadNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large for the download service'**
+  String get aiDownloadNoRoom;
+
+  /// No description provided for @aiDownloadSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get aiDownloadSubtitles;
+
+  /// No description provided for @aiDownloadNoSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get aiDownloadNoSubtitles;
+
+  /// No description provided for @aiDownloadSaveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to'**
+  String get aiDownloadSaveTo;
+
+  /// No description provided for @aiDownloadInSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source “{source}”'**
+  String aiDownloadInSource(String source);
+
+  /// No description provided for @aiDownloadServiceDecides.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen by the download service'**
+  String get aiDownloadServiceDecides;
+
+  /// No description provided for @aiDownloadAfterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is done'**
+  String get aiDownloadAfterwards;
+
+  /// No description provided for @aiDownloadPlaysAfterwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays right here'**
+  String get aiDownloadPlaysAfterwards;
+
+  /// No description provided for @aiDownloadPlaysIfReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays once the App can reach the file'**
+  String get aiDownloadPlaysIfReachable;
+
+  /// No description provided for @aiDownloadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service fetches and keeps the file on its side. It takes no space on this device.'**
+  String get aiDownloadNote;
+
+  /// No description provided for @aiDownloadStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the service download'**
+  String get aiDownloadStart;
+
+  /// No description provided for @aiDownloadStartSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the service download · about {size}'**
+  String aiDownloadStartSize(String size);
+
+  /// No description provided for @aiDownloadTv.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the service download it to watch on TV'**
+  String get aiDownloadTv;
+
+  /// No description provided for @aiDownloadRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Download “{title}”'**
+  String aiDownloadRequest(String title);
+
+  /// No description provided for @aiDownloadRequestQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Download “{title}” in {quality}'**
+  String aiDownloadRequestQuality(String title, String quality);
+
+  /// No description provided for @aiDownloadHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service has it now.'**
+  String get aiDownloadHandedOver;
+
+  /// No description provided for @aiDownloadQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting at the download service'**
+  String get aiDownloadQueued;
+
+  /// No description provided for @aiDownloadRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service is downloading'**
+  String get aiDownloadRunning;
+
+  /// No description provided for @aiDownloadRunningPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service is downloading: {percent}'**
+  String aiDownloadRunningPercent(String percent);
+
+  /// No description provided for @aiDownloadFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost done, putting the file together'**
+  String get aiDownloadFinishing;
+
+  /// No description provided for @aiDownloadSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String aiDownloadSince(String time);
+
+  /// No description provided for @aiDownloadKeepsGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service keeps going, even when you close the App.'**
+  String get aiDownloadKeepsGoing;
+
+  /// No description provided for @aiDownloadCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get aiDownloadCancel;
+
+  /// No description provided for @aiDownloadCannotCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'To stop it, go to the download service.'**
+  String get aiDownloadCannotCancel;
+
+  /// No description provided for @aiDownloadUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service is not answering. The App will try again shortly.'**
+  String get aiDownloadUnreachable;
+
+  /// No description provided for @aiDownloadSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded, looking for the file'**
+  String get aiDownloadSearching;
+
+  /// No description provided for @aiDownloadReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to play'**
+  String get aiDownloadReady;
+
+  /// No description provided for @aiDownloadMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded, but not playable here yet'**
+  String get aiDownloadMissing;
+
+  /// No description provided for @aiDownloadMissingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is with the download service, and none of your sources has it. Add the folder that holds it as a source to play it here.'**
+  String get aiDownloadMissingHelp;
+
+  /// No description provided for @aiDownloadMissingTvHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is with the download service, and none of your sources has it. Add the folder that holds it as a source in OpenPlayX on a phone or computer.'**
+  String get aiDownloadMissingTvHelp;
+
+  /// No description provided for @aiDownloadAddSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get aiDownloadAddSource;
+
+  /// No description provided for @aiDownloadSearchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Look again'**
+  String get aiDownloadSearchAgain;
+
+  /// No description provided for @aiDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get aiDownloadFailed;
+
+  /// No description provided for @aiDownloadFailedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service could not get the video from {platform}. You can try again later.'**
+  String aiDownloadFailedHelp(String platform);
+
+  /// No description provided for @aiDownloadNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service is out of space'**
+  String get aiDownloadNoSpace;
+
+  /// No description provided for @aiDownloadNoSpaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a smaller quality, or free up some space there.'**
+  String get aiDownloadNoSpaceHelp;
+
+  /// No description provided for @aiDownloadUseQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {quality} · about {size}'**
+  String aiDownloadUseQuality(String quality, String size);
+
+  /// No description provided for @aiDownloadOtherQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Other quality'**
+  String get aiDownloadOtherQuality;
+
+  /// No description provided for @aiDownloadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get aiDownloadCancelled;
+
+  /// No description provided for @aiDownloadCancelledHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service stopped it.'**
+  String get aiDownloadCancelledHelp;
+
+  /// No description provided for @aiDownloadInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted'**
+  String get aiDownloadInterrupted;
+
+  /// No description provided for @aiDownloadInterruptedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service restarted or removed this download. Start it again.'**
+  String get aiDownloadInterruptedHelp;
+
+  /// No description provided for @aiDownloadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Download again'**
+  String get aiDownloadAgain;
+
+  /// No description provided for @aiDownloadLive.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service cannot download live streams.'**
+  String get aiDownloadLive;
+
+  /// No description provided for @aiDownloadPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a playlist. Choose one of its videos.'**
+  String get aiDownloadPlaylist;
+
+  /// No description provided for @aiDownloadTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is longer than the download service allows.'**
+  String get aiDownloadTooLong;
+
+  /// No description provided for @aiDownloadTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than the download service allows.'**
+  String get aiDownloadTooLarge;
+
+  /// No description provided for @aiDownloadUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service does not support this video.'**
+  String get aiDownloadUnsupported;
+
+  /// No description provided for @aiDownloadBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service is full. Try again when a download has finished.'**
+  String get aiDownloadBusy;
+
+  /// No description provided for @aiDownloadServiceGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This download service is no longer connected.'**
+  String get aiDownloadServiceGone;
+
+  /// No description provided for @aiDownloadNoService.
+  ///
+  /// In en, this message translates to:
+  /// **'No download service available'**
+  String get aiDownloadNoService;
+
+  /// No description provided for @aiDownloadNoServiceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect one to download videos remotely.'**
+  String get aiDownloadNoServiceHelp;
+
+  /// No description provided for @aiDownloadNoServiceTvHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect one in OpenPlayX on a phone or computer to download videos and watch them on TV.'**
+  String get aiDownloadNoServiceTvHelp;
+
+  /// No description provided for @aiDownloadConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get aiDownloadConnect;
+
+  /// No description provided for @aiDownloadNeedsAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'The download service needs authorization'**
+  String get aiDownloadNeedsAuth;
+
+  /// No description provided for @aiDownloadNeedsAuthHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize it, then download again.'**
+  String get aiDownloadNeedsAuthHelp;
+
+  /// No description provided for @aiDownloadAuthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize'**
+  String get aiDownloadAuthorize;
+
+  /// No description provided for @aiDownloadServiceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the download service'**
+  String get aiDownloadServiceOffline;
+
+  /// No description provided for @aiDownloadServiceOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be switched off, or this device is not on its network.'**
+  String get aiDownloadServiceOfflineHelp;
+
+  /// No description provided for @aiDownloadTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote downloads'**
+  String get aiDownloadTasks;
+
+  /// No description provided for @aiDownloadTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No remote downloads yet'**
+  String get aiDownloadTasksEmpty;
+
+  /// No description provided for @aiDownloadTasksActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get aiDownloadTasksActive;
+
+  /// No description provided for @aiDownloadTasksEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get aiDownloadTasksEnded;
+
   /// No description provided for @aiResultPages.
   ///
   /// In en, this message translates to:

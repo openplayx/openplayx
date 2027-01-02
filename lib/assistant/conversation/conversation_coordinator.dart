@@ -262,6 +262,44 @@ class ConversationCoordinator extends ChangeNotifier {
     tokens: turn.tokens,
   );
 
+  static const _cardCall = 'card_';
+
+  /// Whether a tool call was a button of a card and not the model's idea.
+  static bool isCardCall(String callId) => callId.startsWith(_cardCall);
+
+  /// Keeps what a button of a card did as a finished turn, so the chat shows
+  /// it later and the model knows about it. False while a reply is running.
+  bool recordAction({
+    required String request,
+    required String tool,
+    required Map<String, dynamic> arguments,
+    required Map<String, dynamic> result,
+    required String reply,
+  }) {
+    if (busy || _disposed) return false;
+    final call = '$_cardCall${AssistantStore.newId()}';
+    final turn = ConversationTurn(AssistantStore.newId(), [
+      ModelMessage('user', request, id: AssistantStore.newId()),
+      ModelMessage(
+        'assistant',
+        '',
+        calls: [ModelToolCall(call, tool, jsonEncode(arguments))],
+        id: AssistantStore.newId(),
+      ),
+      ModelMessage(
+        'tool',
+        jsonEncode(ToolResult(call, 'success', data: result).toJson()),
+        callId: call,
+        id: AssistantStore.newId(),
+      ),
+      ModelMessage('assistant', reply, id: AssistantStore.newId()),
+    ], status: 'completed');
+    turns.add(turn);
+    _save(turn);
+    _notify();
+    return true;
+  }
+
   Future<void> send(String text, {required bool toolsEnabled}) async {
     if (busy || _disposed || text.trim().isEmpty) return;
     if (text.length > 8000) throw const ModelFailure('inputTooLong');

@@ -226,6 +226,9 @@ class LibraryService {
       switch (change) {
         case SourceRemoved(:final id):
           unawaited(removeFileSourcesOf(id).catchError((Object _) {}));
+        case SourceSaved():
+          // [SourceManager.onLocalEdit] has told the sync already.
+          break;
         case SourceDirectoryChanged():
         case SourceEnabledChanged():
           if (change case SourceEnabledChanged(:final id, :final enabled)) {

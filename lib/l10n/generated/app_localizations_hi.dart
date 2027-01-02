@@ -7065,6 +7065,247 @@ class AppLocalizationsHi extends AppLocalizations {
   String get aiJustOpened => 'अभी खोला गया';
 
   @override
+  String get aiDownload => 'डाउनलोड करें';
+
+  @override
+  String aiDownloadFrom(String platform) {
+    return '$platform से';
+  }
+
+  @override
+  String get aiDownloadQuality => 'क्वालिटी';
+
+  @override
+  String get aiDownloadRecommended => 'सुझाई गई, ज़्यादातर स्क्रीन के लिए सही';
+
+  @override
+  String get aiDownloadSharper => 'ज़्यादा साफ़ तस्वीर, बड़ी फ़ाइल';
+
+  @override
+  String get aiDownloadSmall => 'छोटी फ़ाइल';
+
+  @override
+  String get aiDownloadSmallest => 'सबसे छोटी फ़ाइल';
+
+  @override
+  String get aiDownloadNoRoom => 'डाउनलोड सेवा के लिए बहुत बड़ी';
+
+  @override
+  String get aiDownloadSubtitles => 'सबटाइटल';
+
+  @override
+  String get aiDownloadNoSubtitles => 'कोई नहीं';
+
+  @override
+  String get aiDownloadSaveTo => 'सेव होने की जगह';
+
+  @override
+  String aiDownloadInSource(String source) {
+    return 'सोर्स “$source”';
+  }
+
+  @override
+  String get aiDownloadServiceDecides => 'डाउनलोड सेवा तय करती है';
+
+  @override
+  String get aiDownloadAfterwards => 'पूरा होने के बाद';
+
+  @override
+  String get aiDownloadPlaysAfterwards => 'यहीं चलाया जा सकता है';
+
+  @override
+  String get aiDownloadPlaysIfReachable => 'ऐप फ़ाइल तक पहुँच पाए तो चलेगा';
+
+  @override
+  String get aiDownloadNote =>
+      'डाउनलोड सेवा फ़ाइल को अपने पास डाउनलोड करके रखती है। इस डिवाइस पर जगह नहीं लगती।';
+
+  @override
+  String get aiDownloadStart => 'सेवा से डाउनलोड कराएँ';
+
+  @override
+  String aiDownloadStartSize(String size) {
+    return 'सेवा से डाउनलोड कराएँ · लगभग $size';
+  }
+
+  @override
+  String get aiDownloadTv => 'सेवा से डाउनलोड कराकर टीवी पर देखें';
+
+  @override
+  String aiDownloadRequest(String title) {
+    return '“$title” डाउनलोड करें';
+  }
+
+  @override
+  String aiDownloadRequestQuality(String title, String quality) {
+    return '“$title” को $quality में डाउनलोड करें';
+  }
+
+  @override
+  String get aiDownloadHandedOver => 'डाउनलोड सेवा को सौंप दिया गया है।';
+
+  @override
+  String get aiDownloadQueued => 'डाउनलोड सेवा की कतार में';
+
+  @override
+  String get aiDownloadRunning => 'सेवा डाउनलोड कर रही है';
+
+  @override
+  String aiDownloadRunningPercent(String percent) {
+    return 'सेवा डाउनलोड कर रही है: $percent';
+  }
+
+  @override
+  String get aiDownloadFinishing => 'बस होने वाला है, फ़ाइल तैयार की जा रही है';
+
+  @override
+  String aiDownloadSince(String time) {
+    return '$time पर शुरू हुआ';
+  }
+
+  @override
+  String get aiDownloadKeepsGoing =>
+      'ऐप बंद करने पर भी डाउनलोड सेवा पर चलता रहेगा।';
+
+  @override
+  String get aiDownloadCancel => 'डाउनलोड रद्द करें';
+
+  @override
+  String get aiDownloadCannotCancel => 'रोकने के लिए डाउनलोड सेवा में जाएँ।';
+
+  @override
+  String get aiDownloadUnreachable =>
+      'डाउनलोड सेवा जवाब नहीं दे रही। ऐप थोड़ी देर में फिर कोशिश करेगा।';
+
+  @override
+  String get aiDownloadSearching => 'डाउनलोड हो गया, फ़ाइल ढूँढी जा रही है';
+
+  @override
+  String get aiDownloadReady => 'चलाने के लिए तैयार';
+
+  @override
+  String get aiDownloadMissing => 'डाउनलोड हो गया, पर अभी यहाँ नहीं चल सकता';
+
+  @override
+  String get aiDownloadMissingHelp =>
+      'फ़ाइल डाउनलोड सेवा के पास है और आपके किसी सोर्स में नहीं मिली। उसे यहाँ चलाने के लिए उसका फ़ोल्डर सोर्स के रूप में जोड़ें।';
+
+  @override
+  String get aiDownloadMissingTvHelp =>
+      'फ़ाइल डाउनलोड सेवा के पास है और आपके किसी सोर्स में नहीं मिली। फ़ोन या कंप्यूटर पर OpenPlayX में उसका फ़ोल्डर सोर्स के रूप में जोड़ें।';
+
+  @override
+  String get aiDownloadAddSource => 'सोर्स जोड़ें';
+
+  @override
+  String get aiDownloadSearchAgain => 'फिर से ढूँढें';
+
+  @override
+  String get aiDownloadFailed => 'डाउनलोड नहीं हो सका';
+
+  @override
+  String aiDownloadFailedHelp(String platform) {
+    return 'डाउनलोड सेवा $platform से वीडियो नहीं ला सकी। बाद में फिर कोशिश करें।';
+  }
+
+  @override
+  String get aiDownloadNoSpace => 'डाउनलोड सेवा में जगह कम है';
+
+  @override
+  String get aiDownloadNoSpaceHelp =>
+      'कम क्वालिटी चुनें या वहाँ जगह खाली करें।';
+
+  @override
+  String aiDownloadUseQuality(String quality, String size) {
+    return '$quality चुनें · लगभग $size';
+  }
+
+  @override
+  String get aiDownloadOtherQuality => 'दूसरी क्वालिटी';
+
+  @override
+  String get aiDownloadCancelled => 'रद्द किया गया';
+
+  @override
+  String get aiDownloadCancelledHelp => 'डाउनलोड सेवा ने इसे रोक दिया है।';
+
+  @override
+  String get aiDownloadInterrupted => 'बीच में रुक गया';
+
+  @override
+  String get aiDownloadInterruptedHelp =>
+      'डाउनलोड सेवा फिर से शुरू हुई या उसने यह काम हटा दिया। डाउनलोड दोबारा शुरू करें।';
+
+  @override
+  String get aiDownloadAgain => 'फिर से डाउनलोड करें';
+
+  @override
+  String get aiDownloadLive =>
+      'डाउनलोड सेवा लाइव स्ट्रीम डाउनलोड नहीं कर सकती।';
+
+  @override
+  String get aiDownloadPlaylist => 'यह प्लेलिस्ट है। इसका कोई एक वीडियो चुनें।';
+
+  @override
+  String get aiDownloadTooLong => 'वीडियो डाउनलोड सेवा की सीमा से लंबा है।';
+
+  @override
+  String get aiDownloadTooLarge => 'फ़ाइल डाउनलोड सेवा की सीमा से बड़ी है।';
+
+  @override
+  String get aiDownloadUnsupported =>
+      'डाउनलोड सेवा में यह वीडियो काम नहीं करता।';
+
+  @override
+  String get aiDownloadBusy =>
+      'डाउनलोड सेवा भरी हुई है। कोई डाउनलोड पूरा होने पर फिर कोशिश करें।';
+
+  @override
+  String get aiDownloadServiceGone => 'यह डाउनलोड सेवा अब कनेक्ट नहीं है।';
+
+  @override
+  String get aiDownloadNoService => 'कोई डाउनलोड सेवा उपलब्ध नहीं है';
+
+  @override
+  String get aiDownloadNoServiceHelp =>
+      'वीडियो रिमोट से डाउनलोड करने के लिए कोई सेवा कनेक्ट करें।';
+
+  @override
+  String get aiDownloadNoServiceTvHelp =>
+      'फ़ोन या कंप्यूटर पर OpenPlayX में कोई सेवा कनेक्ट करें, फिर वीडियो डाउनलोड कराकर टीवी पर देखें।';
+
+  @override
+  String get aiDownloadConnect => 'कनेक्ट करें';
+
+  @override
+  String get aiDownloadNeedsAuth => 'डाउनलोड सेवा को अनुमति चाहिए';
+
+  @override
+  String get aiDownloadNeedsAuthHelp => 'अनुमति दें, फिर दोबारा डाउनलोड करें।';
+
+  @override
+  String get aiDownloadAuthorize => 'अनुमति दें';
+
+  @override
+  String get aiDownloadServiceOffline => 'डाउनलोड सेवा से संपर्क नहीं हो रहा';
+
+  @override
+  String get aiDownloadServiceOfflineHelp =>
+      'हो सकता है वह बंद हो, या यह डिवाइस उसके नेटवर्क में न हो।';
+
+  @override
+  String get aiDownloadTasks => 'रिमोट डाउनलोड';
+
+  @override
+  String get aiDownloadTasksEmpty => 'अभी कोई रिमोट डाउनलोड नहीं है';
+
+  @override
+  String get aiDownloadTasksActive => 'चल रहे हैं';
+
+  @override
+  String get aiDownloadTasksEnded => 'पूरे हुए';
+
+  @override
   String get aiResultPages => 'जानकारी के स्रोत';
 
   @override

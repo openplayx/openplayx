@@ -75,6 +75,7 @@ import '../../assistant/conversation/conversation_coordinator.dart';
 import '../assistant/assistant_page.dart';
 import '../assistant/controllers/ai_chat_controller.dart';
 import '../assistant/ai_chat_panel.dart';
+import '../assistant/remote_downloads_page.dart';
 import '../assistant/widgets/ai_result_cards.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/adaptive/assistant_action.dart';
@@ -537,6 +538,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             if (!entry.isFolder) tools.issueReference(entry),
         ];
       },
+      downloads: _assistantModule?.downloads,
+      playEntry: _playFromChat,
+      addSource: _canAddVideo ? _addVideo : null,
+      recheckService: switch (_assistantModule) {
+        null => null,
+        final module =>
+          (service) async => module.externalTools.setup.recheck(service),
+      },
     );
   }
 
@@ -633,7 +642,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _closeAssistant() => Navigator.of(
     context,
     rootNavigator: true,
-  ).popUntil((r) => r.settings.name != aiChatRouteName && r is PageRoute);
+  ).popUntil(
+    (r) =>
+        r is PageRoute &&
+        r.settings.name != aiChatRouteName &&
+        r.settings.name != remoteDownloadsRouteName,
+  );
 
   // Pages draw the assistant button in their own header (see AppPage), so it
   // moves with route transitions.

@@ -8,8 +8,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../assistant/conversation/conversation_coordinator.dart';
 import '../../assistant/plugins/external/external_service_registry.dart';
+import '../../assistant/plugins/external/external_tools.dart';
 import '../../assistant/plugins/external/external_video_capabilities.dart';
+import '../../assistant/plugins/external/remote_downloads.dart';
 import '../shared/adaptations/tv/tv_focus_guard.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -17,6 +20,7 @@ import 'adapters/flyer_chat_adapter.dart';
 import 'adapters/flyer_chat_theme.dart';
 import 'controllers/ai_chat_controller.dart';
 import 'controllers/ai_chat_scroll_controller.dart';
+import 'remote_downloads_page.dart';
 import 'state/ai_chat_part.dart';
 import 'widgets/ai_composer.dart';
 import 'widgets/ai_motion.dart';
@@ -306,6 +310,22 @@ class _AiChatViewState extends State<AiChatView> {
       context,
       actions: [
         if (!c.busy) SettingsSheetAction(l.aiChatHistory, _history),
+        if (widget.resultActions case final actions?)
+          if (actions.downloads case final downloads?
+              when downloads.service != null || downloads.items.isNotEmpty)
+            SettingsSheetAction(l.aiDownloadTasks, () {
+              if (!mounted) return;
+              unawaited(
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: remoteDownloadsRouteName,
+                    ),
+                    builder: (_) => RemoteDownloadsPage(actions: actions),
+                  ),
+                ),
+              );
+            }),
         if (!c.busy) SettingsSheetAction(l.aiModelSettings, widget.onSettings),
         if (widget.onOpenTools case final open?)
           SettingsSheetAction(l.aiTools, () {
@@ -327,6 +347,36 @@ class _AiChatViewState extends State<AiChatView> {
     _controller.suggest(prompt);
     if (!widget.coordinator.configured || widget.coordinator.busy) return;
     unawaited(_controller.send(toolsEnabled: widget.toolsEnabled()));
+  }
+
+  String? _focusDownload;
+
+  /// Puts a download that a card started into the conversation.
+  void _handedOver(AiHandedOver started) {
+    final l = AppLocalizations.of(context);
+    final service = ExternalServiceRegistry.current?.get(started.service);
+    if (AppExperience.isTelevision(context)) {
+      _focusDownload = RemoteDownloads.idOf(started.arguments, started.result);
+    }
+    final kept = widget.coordinator.recordAction(
+      request: started.quality == null
+          ? l.aiDownloadRequest(started.title)
+          : l.aiDownloadRequestQuality(started.title, started.quality!),
+      tool: service == null
+          ? 'mcp_${started.tool}'
+          : ExternalTools.alias(service, started.tool),
+      arguments: started.arguments,
+      result: started.result,
+      reply: l.aiDownloadHandedOver,
+    );
+    if (!kept) {
+      // A reply began meanwhile; the download is in the list of downloads.
+      showAppToast(context, l.aiDownloadHandedOver);
+      return;
+    }
+    _restoring = false;
+    _atBottom = true;
+    _pinToEnd(frames: 3);
   }
 
   // Greeting plus a few one-tap starters, centered like mainstream chat apps.
@@ -495,6 +545,12 @@ class _AiChatViewState extends State<AiChatView> {
             onSuggest: !c.busy && identical(c.turns.lastOrNull, part.turn)
                 ? _ask
                 : null,
+            latest: !c.busy && identical(c.turns.lastOrNull, part.turn),
+            onHandedOver: c.busy ? null : _handedOver,
+            onOpenServices: widget.onOpenTools == null
+                ? null
+                : () => widget.onOpenTools!(this.context),
+            focusDownload: _focusDownload,
           ),
         ),
       },

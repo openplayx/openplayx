@@ -14,6 +14,7 @@ class AiChatPart {
     this.text = '',
     this.isUser = false,
     this.streaming = false,
+    this.card = false,
     this.tool,
     this.phase,
     this.data = const {},
@@ -35,6 +36,9 @@ class AiChatPart {
   final AiPartKind kind;
   final String text;
   final bool isUser, streaming;
+
+  /// A call made by a button of a card.
+  final bool card;
   final String? tool;
   final AiToolPhase? phase;
   final Map<String, dynamic> data;

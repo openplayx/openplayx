@@ -3225,6 +3225,145 @@
   },
   "aiInLibrary": "In your library",
   "aiJustOpened": "Just opened",
+  "aiDownload": "Download",
+  "aiDownloadFrom": "From {platform}",
+  "@aiDownloadFrom": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadQuality": "Quality",
+  "aiDownloadRecommended": "Recommended, good for most screens",
+  "aiDownloadSharper": "Sharper picture, larger file",
+  "aiDownloadSmall": "Small file",
+  "aiDownloadSmallest": "Smallest file",
+  "aiDownloadNoRoom": "Too large for the download service",
+  "aiDownloadSubtitles": "Subtitles",
+  "aiDownloadNoSubtitles": "None",
+  "aiDownloadSaveTo": "Saved to",
+  "aiDownloadInSource": "Source “{source}”",
+  "@aiDownloadInSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadServiceDecides": "Chosen by the download service",
+  "aiDownloadAfterwards": "When it is done",
+  "aiDownloadPlaysAfterwards": "Plays right here",
+  "aiDownloadPlaysIfReachable": "Plays once the App can reach the file",
+  "aiDownloadNote": "The download service fetches and keeps the file on its side. It takes no space on this device.",
+  "aiDownloadStart": "Let the service download",
+  "aiDownloadStartSize": "Let the service download · about {size}",
+  "@aiDownloadStartSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadTv": "Let the service download it to watch on TV",
+  "aiDownloadRequest": "Download “{title}”",
+  "@aiDownloadRequest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadRequestQuality": "Download “{title}” in {quality}",
+  "@aiDownloadRequestQuality": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadHandedOver": "The download service has it now.",
+  "aiDownloadQueued": "Waiting at the download service",
+  "aiDownloadRunning": "The download service is downloading",
+  "aiDownloadRunningPercent": "The download service is downloading: {percent}",
+  "@aiDownloadRunningPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadFinishing": "Almost done, putting the file together",
+  "aiDownloadSince": "Started {time}",
+  "@aiDownloadSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadKeepsGoing": "The download service keeps going, even when you close the App.",
+  "aiDownloadCancel": "Cancel download",
+  "aiDownloadCannotCancel": "To stop it, go to the download service.",
+  "aiDownloadUnreachable": "The download service is not answering. The App will try again shortly.",
+  "aiDownloadSearching": "Downloaded, looking for the file",
+  "aiDownloadReady": "Ready to play",
+  "aiDownloadMissing": "Downloaded, but not playable here yet",
+  "aiDownloadMissingHelp": "The file is with the download service, and none of your sources has it. Add the folder that holds it as a source to play it here.",
+  "aiDownloadMissingTvHelp": "The file is with the download service, and none of your sources has it. Add the folder that holds it as a source in OpenPlayX on a phone or computer.",
+  "aiDownloadAddSource": "Add source",
+  "aiDownloadSearchAgain": "Look again",
+  "aiDownloadFailed": "Download failed",
+  "aiDownloadFailedHelp": "The download service could not get the video from {platform}. You can try again later.",
+  "@aiDownloadFailedHelp": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadNoSpace": "The download service is out of space",
+  "aiDownloadNoSpaceHelp": "Choose a smaller quality, or free up some space there.",
+  "aiDownloadUseQuality": "Use {quality} · about {size}",
+  "@aiDownloadUseQuality": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadOtherQuality": "Other quality",
+  "aiDownloadCancelled": "Cancelled",
+  "aiDownloadCancelledHelp": "The download service stopped it.",
+  "aiDownloadInterrupted": "Interrupted",
+  "aiDownloadInterruptedHelp": "The download service restarted or removed this download. Start it again.",
+  "aiDownloadAgain": "Download again",
+  "aiDownloadLive": "The download service cannot download live streams.",
+  "aiDownloadPlaylist": "This is a playlist. Choose one of its videos.",
+  "aiDownloadTooLong": "The video is longer than the download service allows.",
+  "aiDownloadTooLarge": "The file is larger than the download service allows.",
+  "aiDownloadUnsupported": "The download service does not support this video.",
+  "aiDownloadBusy": "The download service is full. Try again when a download has finished.",
+  "aiDownloadServiceGone": "This download service is no longer connected.",
+  "aiDownloadNoService": "No download service available",
+  "aiDownloadNoServiceHelp": "Connect one to download videos remotely.",
+  "aiDownloadNoServiceTvHelp": "Connect one in OpenPlayX on a phone or computer to download videos and watch them on TV.",
+  "aiDownloadConnect": "Connect",
+  "aiDownloadNeedsAuth": "The download service needs authorization",
+  "aiDownloadNeedsAuthHelp": "Authorize it, then download again.",
+  "aiDownloadAuthorize": "Authorize",
+  "aiDownloadServiceOffline": "Cannot reach the download service",
+  "aiDownloadServiceOfflineHelp": "It may be switched off, or this device is not on its network.",
+  "aiDownloadTasks": "Remote downloads",
+  "aiDownloadTasksEmpty": "No remote downloads yet",
+  "aiDownloadTasksActive": "In progress",
+  "aiDownloadTasksEnded": "Finished",
   "aiResultPages": "Sources",
   "aiResultFiles": "Files in your sources",
   "aiResultVideos": "Videos online",

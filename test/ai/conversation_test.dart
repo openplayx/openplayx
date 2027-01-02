@@ -667,4 +667,50 @@ void main() {
     expect(size, lessThanOrEqualTo(24000));
     c.dispose();
   });
+
+  test('what a button of a card did is kept and told to the model', () async {
+    final fake = FakeModel((request) async* {
+      yield const ModelTextDelta('OK');
+      yield const ModelCompleted('stop');
+    });
+    final c = coordinator(fake);
+    expect(
+      c.recordAction(
+        request: '下载《CHARGE》',
+        tool: 'mcp_video_start_download',
+        arguments: {'url': 'https://example.com/v'},
+        result: {
+          'job': {'job_id': 'job1'},
+        },
+        reply: '好的，已交给下载服务。',
+      ),
+      isTrue,
+    );
+    expect(fake.requests, isEmpty);
+    expect(c.turns.single.status, 'completed');
+    final sent = c.send('下载好了吗', toolsEnabled: true);
+    expect(
+      c.recordAction(
+        request: 'x',
+        tool: 'x',
+        arguments: const {},
+        result: const {},
+        reply: 'x',
+      ),
+      isFalse,
+    );
+    await sent;
+    final call = fake.requests.single.messages
+        .expand((m) => m.calls)
+        .single;
+    expect(call.name, 'mcp_video_start_download');
+    // Providers refuse other characters.
+    expect(call.id, matches(RegExp(r'^[\w-]+$')));
+    expect(ConversationCoordinator.isCardCall(call.id), isTrue);
+    c.dispose();
+    // Still there after the App was closed.
+    final reopened = coordinator(fake);
+    expect(reopened.turns.first.messages.first.text, '下载《CHARGE》');
+    reopened.dispose();
+  });
 }

@@ -83,6 +83,11 @@ class SourceDirectoryChanged extends SourceChange {
   const SourceDirectoryChanged() : super('');
 }
 
+/// A connection was added or edited on this device.
+class SourceSaved extends SourceChange {
+  const SourceSaved(super.id);
+}
+
 class SourceRemoved extends SourceChange {
   const SourceRemoved(super.id);
 }
@@ -415,14 +420,18 @@ class SourceManager {
     return config == null ? null : _credentials.readForHost(config);
   }
 
-  Future<void> save(SourceConfig config, String secret) =>
-      _save(config, secret);
+  Future<void> save(SourceConfig config, String secret) async {
+    await _save(config, secret);
+    announce(SourceSaved(config.id));
+  }
 
   /// Saves a new connection whose sign-in token this device does not have
   /// yet, such as a cloud drive shared through a Space. Opening it reports
   /// that sign-in is required until the user signs in from its form.
-  Future<void> saveAwaitingSignIn(SourceConfig config) =>
-      _save(config, '', awaitingSignIn: true);
+  Future<void> saveAwaitingSignIn(SourceConfig config) async {
+    await _save(config, '', awaitingSignIn: true);
+    announce(SourceSaved(config.id));
+  }
 
   bool _clearsDraftSecret(SourceConfig config, SourceConfig? previous) =>
       config.kind.optionalCredential &&

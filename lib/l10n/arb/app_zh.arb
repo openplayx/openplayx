@@ -2269,6 +2269,145 @@
   },
   "aiInLibrary": "已在片库",
   "aiJustOpened": "刚刚打开过",
+  "aiDownload": "下载",
+  "aiDownloadFrom": "来自 {platform}",
+  "@aiDownloadFrom": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadQuality": "画质",
+  "aiDownloadRecommended": "推荐，适合大多数屏幕",
+  "aiDownloadSharper": "画面更清晰，文件更大",
+  "aiDownloadSmall": "文件小",
+  "aiDownloadSmallest": "文件最小",
+  "aiDownloadNoRoom": "下载服务放不下",
+  "aiDownloadSubtitles": "字幕",
+  "aiDownloadNoSubtitles": "没有",
+  "aiDownloadSaveTo": "保存到",
+  "aiDownloadInSource": "来源「{source}」",
+  "@aiDownloadInSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadServiceDecides": "由下载服务决定",
+  "aiDownloadAfterwards": "下载完以后",
+  "aiDownloadPlaysAfterwards": "可以直接播放",
+  "aiDownloadPlaysIfReachable": "能访问到文件就能播放",
+  "aiDownloadNote": "下载服务会在它那边下载并保存，不占用这台设备的空间。",
+  "aiDownloadStart": "让服务下载",
+  "aiDownloadStartSize": "让服务下载 · 约 {size}",
+  "@aiDownloadStartSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadTv": "让服务下载，在电视上看",
+  "aiDownloadRequest": "下载《{title}》",
+  "@aiDownloadRequest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadRequestQuality": "下载《{title}》，{quality}",
+  "@aiDownloadRequestQuality": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadHandedOver": "好的，已交给下载服务。",
+  "aiDownloadQueued": "在下载服务那边排队",
+  "aiDownloadRunning": "下载服务正在下载",
+  "aiDownloadRunningPercent": "下载服务正在下载 {percent}",
+  "@aiDownloadRunningPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadFinishing": "快好了，正在整理文件",
+  "aiDownloadSince": "{time} 开始",
+  "@aiDownloadSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadKeepsGoing": "下载在下载服务那边进行，关掉 App 也会继续。",
+  "aiDownloadCancel": "取消下载",
+  "aiDownloadCannotCancel": "需要时请到下载服务里停止。",
+  "aiDownloadUnreachable": "暂时连不上下载服务，稍后会自动再试。",
+  "aiDownloadSearching": "下载完了，正在查找文件",
+  "aiDownloadReady": "可以播放",
+  "aiDownloadMissing": "下载完了，还不能播放",
+  "aiDownloadMissingHelp": "文件保存在下载服务那边，已连接的来源里没有找到它。把存放它的文件夹添加为来源，就能在这里播放。",
+  "aiDownloadMissingTvHelp": "文件保存在下载服务那边，已连接的来源里没有找到它。在手机或电脑的 OpenPlayX 里，把存放它的文件夹添加为来源。",
+  "aiDownloadAddSource": "添加来源",
+  "aiDownloadSearchAgain": "再找一次",
+  "aiDownloadFailed": "下载失败",
+  "aiDownloadFailedHelp": "下载服务没有从 {platform} 取到视频，可以稍后再试。",
+  "@aiDownloadFailedHelp": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadNoSpace": "下载服务空间不够",
+  "aiDownloadNoSpaceHelp": "可以换小一点的画质，或清理它的空间。",
+  "aiDownloadUseQuality": "改用 {quality} · 约 {size}",
+  "@aiDownloadUseQuality": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDownloadOtherQuality": "换画质",
+  "aiDownloadCancelled": "已取消",
+  "aiDownloadCancelledHelp": "下载服务已停止这个任务。",
+  "aiDownloadInterrupted": "已中断",
+  "aiDownloadInterruptedHelp": "下载服务重启过，或已移除这个任务，需要重新下载。",
+  "aiDownloadAgain": "重新下载",
+  "aiDownloadLive": "下载服务不能下载直播。",
+  "aiDownloadPlaylist": "这是播放列表，请选择其中一个视频。",
+  "aiDownloadTooLong": "视频太长，超出了下载服务的限制。",
+  "aiDownloadTooLarge": "文件太大，超出了下载服务的限制。",
+  "aiDownloadUnsupported": "下载服务不支持这个视频。",
+  "aiDownloadBusy": "下载服务的任务已满，等有任务完成后再试。",
+  "aiDownloadServiceGone": "这个下载服务已不再连接。",
+  "aiDownloadNoService": "没有可用的下载服务",
+  "aiDownloadNoServiceHelp": "连接后，可以让它远程下载视频。",
+  "aiDownloadNoServiceTvHelp": "在手机或电脑的 OpenPlayX 里连接后，可以让它下载，再在电视上看。",
+  "aiDownloadConnect": "去连接",
+  "aiDownloadNeedsAuth": "下载服务需要授权",
+  "aiDownloadNeedsAuthHelp": "授权后再下载一次。",
+  "aiDownloadAuthorize": "去授权",
+  "aiDownloadServiceOffline": "连不上下载服务",
+  "aiDownloadServiceOfflineHelp": "可能已关机，或这台设备不在它的网络里。",
+  "aiDownloadTasks": "远程下载任务",
+  "aiDownloadTasksEmpty": "还没有远程下载任务",
+  "aiDownloadTasksActive": "进行中",
+  "aiDownloadTasksEnded": "已结束",
   "aiResultPages": "资料来源",
   "aiResultFiles": "来源里的文件",
   "aiResultVideos": "网上的视频",
