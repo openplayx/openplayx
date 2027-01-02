@@ -151,4 +151,21 @@ void main() {
     );
     expect(calls, 1);
   });
+
+  test('a busy server is asked again without user action', () async {
+    var calls = 0;
+    server.listen((r) async {
+      await r.drain<void>();
+      if (++calls < 3) {
+        r.response.statusCode = 429;
+        r.response.headers.set('Retry-After', '1');
+        r.response.write(jsonEncode({'error': {'code': 'server_busy'}}));
+      } else {
+        r.response.write(jsonEncode({'text': '', 'segments': <Object?>[]}));
+      }
+      await r.response.close();
+    });
+    await backend().transcribe(input, context());
+    expect(calls, 3);
+  });
 }
