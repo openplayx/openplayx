@@ -6862,6 +6862,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accountDeleteConfirmAction => '完全に削除';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'アカウント保護のため、このアカウントにもう一度ログインしてください。ログイン後すぐに削除されます。';
+
+  @override
   String get spacePasswordTitle => 'スペースのパスワード';
 
   @override

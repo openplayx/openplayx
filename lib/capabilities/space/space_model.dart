@@ -322,6 +322,9 @@ class SpaceModel extends ChangeNotifier {
     _service.accountChanged();
   }
 
+  /// The signed-in email or social account, whatever Space the device uses.
+  String? get accountUserId => _service.emailAccount.userId;
+
   Future<void> deleteAccount() async {
     await _service.emailAccount.deleteAccount();
     if (!usesSpaceSession) disable();

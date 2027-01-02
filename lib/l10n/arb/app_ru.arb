@@ -2098,6 +2098,7 @@
   "accountDeleteDescription": "Аккаунт будет удален навсегда, а на всех устройствах выполнен выход.",
   "accountDeleteConfirmBody": "Ваш аккаунт OpenPlayX будет удален навсегда, и на всех устройствах будет выполнен выход. Активную подписку нужно отменить отдельно в App Store, Google Play или на сайте, где вы ее оформили.",
   "accountDeleteConfirmAction": "Удалить навсегда",
+  "accountDeleteSignInAgain": "Чтобы защитить аккаунт, войдите в него ещё раз. Он будет удалён сразу после входа.",
   "spacePasswordTitle": "Пароль пространства",
   "spacePasswordSetup": "Задать пароль пространства",
   "spacePasswordUnlock": "Разблокировать пространство",

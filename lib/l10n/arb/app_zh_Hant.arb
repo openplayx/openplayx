@@ -2338,6 +2338,7 @@
   "accountDeleteDescription": "永久刪除你的帳號並在所有裝置登出。",
   "accountDeleteConfirmBody": "你的 OpenPlayX 帳號將永久刪除，所有裝置都會登出。如果仍有有效訂閱，請到原購買管道另外取消續訂。",
   "accountDeleteConfirmAction": "確認永久刪除",
+  "accountDeleteSignInAgain": "為保護你的帳號，請重新登入這個帳號。登入後會立即永久刪除。",
   "spaceDiagramExamples": "檔案 / 影音 / 下載",
   "spaceConnectorDownload": "下載並安裝 Connector",
   "spaceConnectorDownloadStep": "1. 下載並安裝 Connector",

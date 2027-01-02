@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "حذف حسابك نهائيًا وتسجيل الخروج من جميع الأجهزة.",
   "accountDeleteConfirmBody": "سيُحذف حسابك في OpenPlayX نهائيًا وسيُسجَّل خروجك من جميع الأجهزة. ألغِ أي اشتراك نشط على حدة في App Store أو Google Play أو في الموقع الذي اشتركت منه.",
   "accountDeleteConfirmAction": "حذف نهائي",
+  "accountDeleteSignInAgain": "لحماية حسابك، سجّل الدخول إلى هذا الحساب مرة أخرى. سيُحذف فور تسجيل الدخول.",
   "spacePasswordTitle": "كلمة مرور المساحة",
   "spacePasswordSetup": "تعيين كلمة مرور المساحة",
   "spacePasswordUnlock": "فتح قفل المساحة",

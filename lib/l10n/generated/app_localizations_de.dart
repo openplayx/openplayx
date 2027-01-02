@@ -7397,6 +7397,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountDeleteConfirmAction => 'Dauerhaft löschen';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'Melden Sie sich zum Schutz Ihres Kontos erneut bei diesem Konto an. Es wird direkt nach der Anmeldung gelöscht.';
+
+  @override
   String get spacePasswordTitle => 'Bereichspasswort';
 
   @override

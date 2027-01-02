@@ -7259,6 +7259,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountDeleteConfirmAction => 'Delete permanently';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'To protect your account, sign in to it again. It will be deleted right after you sign in.';
+
+  @override
   String get spacePasswordTitle => 'Space password';
 
   @override

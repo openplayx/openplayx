@@ -922,8 +922,31 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     );
     if (!confirmed || !mounted) return;
     await _run(() async {
-      await sync.deleteAccount();
+      final account = sync.accountUserId;
+      try {
+        await sync.deleteAccount();
+      } catch (error) {
+        if (SpaceModel.failureCode(error) != 'reauthentication_required') {
+          rethrow;
+        }
+        // The server deletes an account only soon after a sign-in.
+        if (!mounted || !await _signInAgainToDelete(l)) return;
+        if (sync.accountUserId == account) await sync.deleteAccount();
+      }
     });
+  }
+
+  Future<bool> _signInAgainToDelete(AppLocalizations l) async {
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l.accountDeleteTitle,
+      description: l.accountDeleteSignInAgain,
+      cancelLabel: l.cancel,
+      confirmLabel: l.remotePlatformLogin,
+      confirmKey: const ValueKey('space-email-delete-account-sign-in'),
+    );
+    if (!confirmed || !mounted) return false;
+    return openPlatformLogin(context, sync, includeSocial: true);
   }
 
   Future<void> _confirmLeaveSpace(AppLocalizations l) async {

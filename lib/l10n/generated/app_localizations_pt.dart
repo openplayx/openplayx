@@ -7363,6 +7363,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accountDeleteConfirmAction => 'Excluir permanentemente';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'Para proteger sua conta, entre nela novamente. Ela será excluída logo após o login.';
+
+  @override
   String get spacePasswordTitle => 'Senha do espaço';
 
   @override

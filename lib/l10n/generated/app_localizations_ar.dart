@@ -7327,6 +7327,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountDeleteConfirmAction => 'حذف نهائي';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'لحماية حسابك، سجّل الدخول إلى هذا الحساب مرة أخرى. سيُحذف فور تسجيل الدخول.';
+
+  @override
   String get spacePasswordTitle => 'كلمة مرور المساحة';
 
   @override

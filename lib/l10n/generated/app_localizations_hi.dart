@@ -7213,6 +7213,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get accountDeleteConfirmAction => 'हमेशा के लिए मिटाएँ';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'अपने खाते की सुरक्षा के लिए इसमें फिर से साइन इन करें। साइन इन करते ही खाता मिटा दिया जाएगा।';
+
+  @override
   String get spacePasswordTitle => 'स्पेस पासवर्ड';
 
   @override

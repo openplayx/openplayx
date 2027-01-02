@@ -6680,6 +6680,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountDeleteConfirmAction => '确认永久删除';
 
   @override
+  String get accountDeleteSignInAgain => '为保护你的账号，请重新登录这个账号。登录后会立即永久删除。';
+
+  @override
   String get spacePasswordTitle => '空间密码';
 
   @override
@@ -15566,6 +15569,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmAction => '确认永久删除';
+
+  @override
+  String get accountDeleteSignInAgain => '为保护你的账号，请重新登录这个账号。登录后会立即永久删除。';
 
   @override
   String get spacePasswordTitle => '空间密码';
@@ -24456,6 +24462,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get accountDeleteConfirmAction => '確認永久刪除';
+
+  @override
+  String get accountDeleteSignInAgain => '為保護你的帳號，請重新登入這個帳號。登入後會立即永久刪除。';
 
   @override
   String get spacePasswordTitle => '空間密碼';

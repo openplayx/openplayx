@@ -7417,6 +7417,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accountDeleteConfirmAction => 'Удалить навсегда';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'Чтобы защитить аккаунт, войдите в него ещё раз. Он будет удалён сразу после входа.';
+
+  @override
   String get spacePasswordTitle => 'Пароль пространства';
 
   @override

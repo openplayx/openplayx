@@ -2345,6 +2345,7 @@
   "accountDeleteDescription": "永久删除你的账号并在所有设备退出登录。",
   "accountDeleteConfirmBody": "你的 OpenPlayX 账号将永久删除，所有设备都会退出登录。如果还有有效订阅，请到原购买渠道单独取消续订。",
   "accountDeleteConfirmAction": "确认永久删除",
+  "accountDeleteSignInAgain": "为保护你的账号，请重新登录这个账号。登录后会立即永久删除。",
   "spacePasswordTitle": "空间密码",
   "spacePasswordSetup": "设置空间密码",
   "spacePasswordUnlock": "解锁空间",

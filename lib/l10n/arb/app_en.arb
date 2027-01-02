@@ -3301,6 +3301,7 @@
   "accountDeleteDescription": "Permanently delete your account and sign out across devices.",
   "accountDeleteConfirmBody": "Your OpenPlayX account will be permanently deleted and signed out on all devices. Cancel any active subscription separately in the App Store, Google Play, or on the website where you subscribed.",
   "accountDeleteConfirmAction": "Delete permanently",
+  "accountDeleteSignInAgain": "To protect your account, sign in to it again. It will be deleted right after you sign in.",
   "spacePasswordTitle": "Space password",
   "spacePasswordSetup": "Set space password",
   "spacePasswordUnlock": "Unlock space",

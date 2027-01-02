@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "アカウントを完全に削除し、すべてのデバイスからサインアウトします。",
   "accountDeleteConfirmBody": "OpenPlayXアカウントは完全に削除され、すべてのデバイスでサインアウトされます。利用中のサブスクリプションは、App Store、Google Play、または購入したウェブサイトで別途解約してください。",
   "accountDeleteConfirmAction": "完全に削除",
+  "accountDeleteSignInAgain": "アカウント保護のため、このアカウントにもう一度ログインしてください。ログイン後すぐに削除されます。",
   "spacePasswordTitle": "スペースのパスワード",
   "spacePasswordSetup": "スペースのパスワードを設定",
   "spacePasswordUnlock": "スペースのロックを解除",

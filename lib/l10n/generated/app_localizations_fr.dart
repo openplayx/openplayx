@@ -7401,6 +7401,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountDeleteConfirmAction => 'Supprimer définitivement';
 
   @override
+  String get accountDeleteSignInAgain =>
+      'Pour protéger votre compte, reconnectez-vous à celui-ci. Il sera supprimé juste après la connexion.';
+
+  @override
   String get spacePasswordTitle => 'Mot de passe de l’espace';
 
   @override

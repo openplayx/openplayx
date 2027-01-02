@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "अपना खाता हमेशा के लिए मिटाएँ और सभी डिवाइस से साइन आउट करें।",
   "accountDeleteConfirmBody": "आपका OpenPlayX खाता हमेशा के लिए मिटा दिया जाएगा और सभी डिवाइस से साइन आउट हो जाएगा। चालू सदस्यता को App Store, Google Play या उस वेबसाइट पर अलग से रद्द करें जहाँ से आपने सदस्यता ली थी।",
   "accountDeleteConfirmAction": "हमेशा के लिए मिटाएँ",
+  "accountDeleteSignInAgain": "अपने खाते की सुरक्षा के लिए इसमें फिर से साइन इन करें। साइन इन करते ही खाता मिटा दिया जाएगा।",
   "spacePasswordTitle": "स्पेस पासवर्ड",
   "spacePasswordSetup": "स्पेस पासवर्ड सेट करें",
   "spacePasswordUnlock": "स्पेस अनलॉक करें",

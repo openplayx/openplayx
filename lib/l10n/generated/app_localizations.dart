@@ -12748,6 +12748,12 @@ abstract class AppLocalizations {
   /// **'Delete permanently'**
   String get accountDeleteConfirmAction;
 
+  /// No description provided for @accountDeleteSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your account, sign in to it again. It will be deleted right after you sign in.'**
+  String get accountDeleteSignInAgain;
+
   /// No description provided for @spacePasswordTitle.
   ///
   /// In en, this message translates to:

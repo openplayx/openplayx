@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "Supprime définitivement votre compte et vous déconnecte de tous les appareils.",
   "accountDeleteConfirmBody": "Votre compte OpenPlayX sera définitivement supprimé et déconnecté de tous les appareils. Résiliez séparément tout abonnement actif dans l’App Store, sur Google Play ou sur le site Web où vous vous êtes abonné.",
   "accountDeleteConfirmAction": "Supprimer définitivement",
+  "accountDeleteSignInAgain": "Pour protéger votre compte, reconnectez-vous à celui-ci. Il sera supprimé juste après la connexion.",
   "spacePasswordTitle": "Mot de passe de l’espace",
   "spacePasswordSetup": "Définir le mot de passe de l’espace",
   "spacePasswordUnlock": "Déverrouiller l’espace",

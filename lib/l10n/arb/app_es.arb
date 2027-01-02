@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "Elimina permanentemente su cuenta y cierra la sesión en todos los dispositivos.",
   "accountDeleteConfirmBody": "Su cuenta de OpenPlayX se eliminará permanentemente y se cerrará la sesión en todos los dispositivos. Si tiene una suscripción activa, cancélela por separado en App Store, Google Play o el sitio web donde la contrató.",
   "accountDeleteConfirmAction": "Eliminar de forma permanente",
+  "accountDeleteSignInAgain": "Para proteger su cuenta, vuelva a iniciar sesión en ella. Se eliminará justo después de iniciar sesión.",
   "spacePasswordTitle": "Contraseña del espacio",
   "spacePasswordSetup": "Configurar la contraseña del espacio",
   "spacePasswordUnlock": "Desbloquear el espacio",

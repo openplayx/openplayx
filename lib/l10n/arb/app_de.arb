@@ -2105,6 +2105,7 @@
   "accountDeleteDescription": "Konto dauerhaft löschen und auf allen Geräten abmelden.",
   "accountDeleteConfirmBody": "Ihr OpenPlayX-Konto wird dauerhaft gelöscht und auf allen Geräten abgemeldet. Kündigen Sie ein aktives Abonnement separat im App Store, bei Google Play oder auf der Website, auf der Sie es abgeschlossen haben.",
   "accountDeleteConfirmAction": "Dauerhaft löschen",
+  "accountDeleteSignInAgain": "Melden Sie sich zum Schutz Ihres Kontos erneut bei diesem Konto an. Es wird direkt nach der Anmeldung gelöscht.",
   "spacePasswordTitle": "Bereichspasswort",
   "spacePasswordSetup": "Bereichspasswort festlegen",
   "spacePasswordUnlock": "Bereich entsperren",
