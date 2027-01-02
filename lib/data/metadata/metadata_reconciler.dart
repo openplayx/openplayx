@@ -90,6 +90,7 @@ abstract final class MetadataReconciler {
             disallowedIds.add(id);
           }
         }
+        if (retryRule) _releasePictureMatches(db, allowedInputs.keys);
         added += queue.reconcile(
           allowedInputs,
           full: false,
@@ -132,4 +133,13 @@ abstract final class MetadataReconciler {
     if (retryRule) metadata.setSetting('nameRule', rule);
     return added;
   }
+
+  /// Up to v1.2.9 a picture beside a film counted as its match, so it was never
+  /// looked up. Without the match the queue takes it again; the picture stays.
+  /// Episodes under a show of a tvshow.nfo keep theirs.
+  static void _releasePictureMatches(Database db, Iterable<String> media) =>
+      db.execute(
+        "UPDATE metadata_state SET association=NULL WHERE media_id IN (SELECT value FROM json_each(?)) AND confirmed=0 AND json_extract(association,'\$.provider') LIKE 'local:%' AND NOT EXISTS(SELECT 1 FROM metadata_relations r WHERE r.child_id=metadata_state.media_id)",
+        [jsonEncode(media.toList())],
+      );
 }

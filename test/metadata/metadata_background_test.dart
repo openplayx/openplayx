@@ -869,6 +869,134 @@ void main() {
       }
     },
   );
+  group('a poster beside a film', () {
+    late Directory root;
+    late String film;
+    late FixtureSources local;
+    late MetadataQueueRunner worker;
+    late String poster;
+    setUp(() async {
+      final folder = await Directory.systemTemp.createTemp(
+        'openplayx-poster-',
+      );
+      // The source gives the real path of a file.
+      root = Directory(await folder.resolveSymbolicLinks());
+      final file = await File('${root.path}/Film.2014.mkv').writeAsString('x');
+      poster = '${root.path}/Film.2014-poster.jpg';
+      await File(poster).writeAsString('x');
+      local = FixtureSources(root);
+      film = library.register(
+        SourceEntry(
+          ResourceRef('files', file.path),
+          'Film.2014.mkv',
+          isFolder: false,
+        ),
+      );
+      addToLibrary(library, film);
+      worker = MetadataQueueRunner(
+        library,
+        local,
+        registry: MetadataRegistry()..register('tmdb', provider),
+        artwork: TestArtwork(local),
+      );
+    });
+    tearDown(() async {
+      await worker.dispose();
+      await root.delete(recursive: true);
+    });
+    void expectBoth() {
+      expect(worker.queue.item(film)!['state'], 'completed');
+      expect(library.metadata.association(film)!.provider, 'tmdb');
+      expect(library.metadata.fields(film)['overview'], 'Provider synopsis');
+      expect(library.metadata.selectedArtwork(film)!.source!.id, poster);
+      expect(library.metadata.artworkCandidates(film).map((a) => a.id), [
+        'files:$poster',
+        'poster',
+      ]);
+    }
+
+    test('stays the poster while the film is matched online', () async {
+      await worker.reconcile();
+      await worker.runBatch();
+      expectBoth();
+      // Read again, and then without the file.
+      final service = MetadataService(library, local);
+      addTearDown(service.dispose);
+      await service.importSidecars(film);
+      expectBoth();
+      await File(poster).delete();
+      await service.importSidecars(film);
+      expect(library.metadata.selectedArtwork(film)!.id, 'poster');
+      expect(library.metadata.association(film)!.provider, 'tmdb');
+    });
+
+    test('shows before the film is looked up, and without a match', () async {
+      await worker.reconcile();
+      provider.searchTitle = 'Another';
+      await worker.runBatch();
+      expect(library.metadata.association(film), isNull);
+      expect(worker.queue.item(film)!['state'], 'awaitingSelection');
+      expect(library.metadata.selectedArtwork(film)!.source!.id, poster);
+    });
+
+    test('a film that v1.2.9 took as matched by it is looked up', () async {
+      await worker.reconcile();
+      final old = MetadataRecord(
+        ref: MetadataRef('local:files', MediaKind.movie, film),
+        fields: const {'kind': 'movie'},
+        artwork: [
+          ArtworkDescriptor(
+            id: 'files:$poster',
+            type: 'poster',
+            source: ResourceRef('files', poster),
+          ),
+        ],
+      );
+      library.transaction(
+        () => library.metadata.apply(
+          film,
+          old,
+          sourceKey: 'filename:files:${root.path}/Film.2014.mkv',
+          authority: 0,
+          expectedRevision: library.metadata.revision(film),
+          operationId: 'old',
+          select: true,
+        ),
+      );
+      library.db.execute(
+        "UPDATE metadata_queue SET state='completed' WHERE media_id=?",
+        [film],
+      );
+      await worker.reconcile();
+      expect(worker.queue.item(film)!['state'], 'completed');
+      library.metadata.setSetting('nameRule', 'v1.2.9');
+      await worker.reconcile();
+      expect(worker.queue.item(film)!['state'], 'queued');
+      await worker.runBatch();
+      expectBoth();
+    });
+
+    test('an episode under a tvshow.nfo keeps its show', () async {
+      await File('${root.path}/tvshow.nfo')
+          .writeAsString('<tvshow><title>Example Show</title></tvshow>');
+      final file = await File('${root.path}/Show.S01E02.mkv')
+          .writeAsString('x');
+      final episode = library.register(
+        SourceEntry(
+          ResourceRef('files', file.path),
+          'Show.S01E02.mkv',
+          isFolder: false,
+        ),
+      );
+      addToLibrary(library, episode);
+      await worker.reconcile();
+      await worker.runBatch();
+      library.metadata.setSetting('nameRule', 'v1.2.9');
+      await worker.reconcile();
+      expect(library.metadata.association(episode)!.provider, 'local:files');
+      expect(worker.queue.item(episode)!['state'], 'completed');
+    });
+  });
   test(
     'an unreadable NFO named like the video does not stop the catalog search',
     () async {

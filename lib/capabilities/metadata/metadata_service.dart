@@ -1120,6 +1120,7 @@ class MetadataService {
           final parents = await _localAncestors(media, enriched, directory);
           _check(id);
           if (enriched.artwork.isEmpty && parents.isEmpty) {
+            await library.write(_forgetPictures, (media, source, item));
             await _stage(id, 'unmatched');
             return;
           }
@@ -1219,8 +1220,12 @@ class MetadataService {
         );
       }
     }
-    if (selected == null ||
-        selected.provider.startsWith('nfo:') && !repository.confirmed(media)) {
+    // Pictures alone do not tell which film it is: the catalog is still asked.
+    final identified = !key.startsWith('filename:') || ancestors.isNotEmpty;
+    if (identified &&
+        (selected == null ||
+            selected.provider.startsWith('nfo:') &&
+                !repository.confirmed(media))) {
       repository.ensure(media);
       scope.library.execute(
         'UPDATE metadata_state SET association=? WHERE media_id=?',
@@ -1250,6 +1255,19 @@ class MetadataService {
             season: ref.season,
             episode: ref.episode,
           );
+  }
+
+  /// Drops the pictures found beside [item] before, which are gone now.
+  static void _forgetPictures(
+    LibraryWriteScope scope,
+    (String media, String source, String item) a,
+  ) {
+    final (media, source, item) = a;
+    scope.library.execute(
+      'DELETE FROM metadata_observations WHERE media_id=? AND source_key=?',
+      [media, 'filename:$source:$item'],
+    );
+    if (scope.library.updatedRows > 0) _metadataOf(scope).rebuild(media);
   }
 
   static void _markNfoMissing(LibraryWriteScope scope, String media) {

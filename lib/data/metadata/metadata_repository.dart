@@ -476,11 +476,24 @@ class MetadataRepository {
     rebuild(media);
   }
 
+  /// Pictures of [media], the preferred ones first. Those the user keeps beside
+  /// the file belong to it whatever it was matched with, and come before those
+  /// of an online catalog.
   List<ArtworkDescriptor> artworkCandidates(String media) {
+    bool online(MetadataRecord record) =>
+        const {'tmdb', 'bangumi'}.contains(record.ref.provider);
     final selected = association(media);
+    final records = observations(media);
     final result = <ArtworkDescriptor>[];
-    for (final record in observations(media)) {
-      if (selected != null && !compatible(record, selected)) continue;
+    for (final record in [
+      ...records.where((r) => !online(r)),
+      ...records.where(online),
+    ]) {
+      if (selected != null &&
+          !record.ref.provider.startsWith('local:') &&
+          !compatible(record, selected)) {
+        continue;
+      }
       for (final a in record.artwork) {
         if (!result.any((e) => e.id == a.id)) result.add(a);
       }
