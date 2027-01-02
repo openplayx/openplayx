@@ -353,6 +353,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
       media.addOption(":start-time=\(Double(startPosition) / 1000.0)")
     }
     decoderLogger.reset()
+    hasStats = false
     mediaPlayer.media = media
     sendSnapshot(force: true, stateOverride: "opening")
     if autoPlay {
@@ -486,8 +487,19 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
     ]
   }
 
+  /// Whether the open media was read from. Until then VLCKit returns whatever
+  /// was in memory for its statistics.
+  private var hasStats = false
+
+  private func updateHasStats() {
+    if let media = mediaPlayer.media, media.state != .nothingSpecial {
+      hasStats = true
+    }
+  }
+
   func getMediaStats() -> [String: Any] {
-    guard let media = mediaPlayer.media else {
+    updateHasStats()
+    guard hasStats, let media = mediaPlayer.media else {
       return Self.emptyMediaStats()
     }
 
@@ -530,6 +542,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
   private var activeStateName = "opening"
 
   func mediaPlayerStateChanged(_ aNotification: Notification) {
+    updateHasStats()
     if mediaPlayer.state == .error {
       sendSnapshot(
         errorCode: "playback_error",
