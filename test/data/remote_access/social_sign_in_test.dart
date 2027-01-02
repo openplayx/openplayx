@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/remote_access/social_sign_in.dart';
 
@@ -196,9 +198,121 @@ void _desktopAppleTests() {
   });
 }
 
+/// With the real listener; only the browser is missing.
+void _desktopBrowserTests() {
+  setUp(() {
+    SocialSignIn.debugDesktop = true;
+    SocialSignIn.debugGoogleDesktopClient = (id: 'client', secret: 'secret');
+  });
+  tearDown(() {
+    SocialSignIn.debugDesktop = false;
+    SocialSignIn.debugGoogleDesktopClient = null;
+    SocialSignIn.debugLaunch = null;
+  });
+
+  /// Where the browser goes in the end.
+  Uri back(Uri login) {
+    final query = login.queryParameters;
+    if (login.host == 'accounts.google.com') {
+      return Uri.parse(query['redirect_uri']!);
+    }
+    final port = query['state']!.split('-')[1];
+    return Uri.parse('http://127.0.0.1:$port/');
+  }
+
+  for (final provider in SocialProvider.values) {
+    test('${provider.name}: closing the page can be cancelled', () async {
+      final opened = Completer<Uri>();
+      SocialSignIn.debugLaunch = (login) async {
+        opened.complete(login);
+        return true;
+      };
+      final result = SocialSignIn.signIn(provider);
+      final address = back(await opened.future);
+      await pumpEventQueue();
+      expect(SocialSignIn.waiting.value, provider);
+
+      SocialSignIn.cancel();
+      expect(await result, isNull);
+      expect(SocialSignIn.waiting.value, isNull);
+      await expectLater(
+        Socket.connect(address.host, address.port),
+        throwsA(isA<SocketException>()),
+        reason: 'a late answer finds nobody',
+      );
+
+      SocialSignIn.cancel(); // Nothing to cancel any more.
+    });
+
+    test('${provider.name}: coming back to the App ends the wait', () async {
+      final binding = TestWidgetsFlutterBinding.instance;
+      final opened = Completer<Uri>();
+      SocialSignIn.debugLaunch = (login) async {
+        opened.complete(login);
+        return true;
+      };
+      final result = SocialSignIn.signIn(provider);
+      await opened.future;
+      await pumpEventQueue();
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await pumpEventQueue();
+      expect(SocialSignIn.waiting.value, provider);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(
+        SocialSignIn.waiting.value,
+        provider,
+        reason: 'the click that came back still finds the cancel button',
+      );
+      expect(await result, isNull);
+      expect(SocialSignIn.waiting.value, isNull);
+    });
+
+    test('${provider.name}: no browser is an error, not a wait', () async {
+      SocialSignIn.debugLaunch = (_) async => false;
+      await expectLater(
+        SocialSignIn.signIn(provider),
+        throwsA(isA<SocialSignInException>()),
+      );
+      expect(SocialSignIn.waiting.value, isNull);
+    });
+  }
+
+  for (final (answer, signedIn) in [
+    ('id_token=tok.abc.def', true),
+    ('error=user_cancelled_authorize', false),
+  ]) {
+    test('Apple answers the listening App with $answer', () async {
+      final client = HttpClient();
+      addTearDown(client.close);
+      Future<int>? page;
+      SocialSignIn.debugLaunch = (login) async {
+        final state = login.queryParameters['state'];
+        page = client
+            .getUrl(back(login).replace(query: 'state=$state&$answer'))
+            .then((request) => request.close())
+            .then((response) async {
+              await response.drain<void>();
+              return response.statusCode;
+            });
+        return true;
+      };
+      final credential = await SocialSignIn.signIn(SocialProvider.apple);
+      expect(credential?.idToken, signedIn ? 'tok.abc.def' : null);
+      expect(await page, 200);
+      expect(SocialSignIn.waiting.value, isNull);
+    });
+  }
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(
+    () => HttpOverrides.global = null,
+  ); // Real connections to this computer.
   group('desktop Google', _desktopGoogleTests);
   group('desktop Apple', _desktopAppleTests);
+  group('desktop browser', _desktopBrowserTests);
 
   test('parseAppleWebCallback extracts id_token and optional display_name', () {
     final cred = SocialSignIn.parseAppleWebCallback(

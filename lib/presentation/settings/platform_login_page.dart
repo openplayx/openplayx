@@ -502,8 +502,20 @@ class PlatformSocialButton extends StatelessWidget {
   final SocialProvider provider;
   final VoidCallback? onPressed;
 
+  /// While the browser is open, the button gives up waiting for it.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: SocialSignIn.waiting,
+    builder: (context, waiting, _) => waiting == provider
+        ? ShadButton.outline(
+            width: double.infinity,
+            onPressed: SocialSignIn.cancel,
+            child: Text(AppLocalizations.of(context).cancel),
+          )
+        : _signIn(context),
+  );
+
+  Widget _signIn(BuildContext context) {
     final l = AppLocalizations.of(context);
     final isApple = provider == SocialProvider.apple;
     return ShadButton.outline(

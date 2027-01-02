@@ -6,11 +6,16 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:window_to_front/window_to_front.dart';
 
+import '../../core/capabilities/source_capability.dart';
 import '../sources/source_config.dart';
 import '../sources/cloud_oauth.dart';
+import '../sources/oauth_loopback.dart';
 
 enum SocialProvider { google, apple }
 
@@ -88,6 +93,23 @@ abstract final class SocialSignIn {
 
   static ({String id, String secret}) get _googleDesktopClient =>
       debugGoogleDesktopClient ?? _googleDesktopBuild;
+
+  /// Stands in for opening the browser on Windows and Linux.
+  @visibleForTesting
+  static Future<bool> Function(Uri login)? debugLaunch;
+
+  /// The provider whose page is open in the browser of a Windows or Linux
+  /// computer. Nothing tells the App that the user closed that page: coming
+  /// back to the App ends the wait, and where the desktop does not report
+  /// that, [cancel] does.
+  static ValueListenable<SocialProvider?> get waiting => _waiting;
+  static final _waiting = ValueNotifier<SocialProvider?>(null);
+  static Completer<void>? _cancelled;
+
+  static void cancel() {
+    final cancelled = _cancelled;
+    if (cancelled != null && !cancelled.isCompleted) cancelled.complete();
+  }
 
   /// Windows and Linux receive the browser's answer on a loopback address.
   static bool get _desktop =>
@@ -182,7 +204,8 @@ abstract final class SocialSignIn {
     }
     // Apple only accepts registered https addresses, so the relay learns the
     // loopback port from the state and redirects to that port on 127.0.0.1.
-    final loopback = _desktop ? await _loopbackRedirect() : null;
+    final listener = _desktop ? await _listen() : null;
+    final loopback = listener?.redirect;
     final state = loopback == null
         ? _random()
         : 'loopback-${loopback.port}-${_random()}';
@@ -200,10 +223,9 @@ abstract final class SocialSignIn {
           ? nonce
           : sha256.convert(utf8.encode(nonce)).toString(),
     });
-    final callback = await _browse(
-      login,
-      loopback?.origin ?? appleCallbackScheme,
-    );
+    final callback = listener == null
+        ? await _browse(login, appleCallbackScheme)
+        : await _browseDesktop(SocialProvider.apple, login, listener);
     if (callback == null) return null;
     return parseAppleWebCallback(
       callback,
@@ -277,11 +299,65 @@ abstract final class SocialSignIn {
     );
   }
 
-  static Future<Uri> _loopbackRedirect() async {
-    final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final port = socket.port;
-    await socket.close();
-    return Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/');
+  static Future<OAuthLoopback> _listen() async {
+    try {
+      return await OAuthLoopback.bind([Uri.http('127.0.0.1', '/')]);
+    } on PluginException {
+      throw const SocialSignInException('oauth_failed');
+    }
+  }
+
+  /// Like [_browse], with the answer arriving at [listener], which is closed
+  /// afterwards.
+  static Future<String?> _browseDesktop(
+    SocialProvider provider,
+    Uri login,
+    OAuthLoopback listener,
+  ) async {
+    final cancelled = _cancelled = Completer<void>();
+    // Not at once: the click that brings the App back may be meant for the
+    // cancel button, and would otherwise start the next sign-in.
+    Timer? back;
+    final lifecycle = AppLifecycleListener(
+      onResume: () => back = Timer(const Duration(seconds: 1), cancel),
+      onInactive: () => back?.cancel(),
+    );
+    try {
+      if (debugBrowser != null) {
+        return await _browse(login, listener.redirect.origin);
+      }
+      var opened = false;
+      try {
+        opened =
+            await (debugLaunch?.call(login) ??
+                launchUrl(login, mode: LaunchMode.externalApplication));
+      } on PlatformException {
+        // Reported like a refused launch.
+      }
+      if (!opened) throw const SocialSignInException('oauth_failed');
+      _waiting.value = provider;
+      final callback = await listener.callback(
+        timeout: const Duration(minutes: 5),
+        cancelled: cancelled.future,
+      );
+      if (callback == null) return null;
+      try {
+        await WindowToFront.activate();
+      } catch (_) {
+        // The answer counts, also when the window stays behind the browser.
+      }
+      return callback.toString();
+    } on PluginException {
+      return null; // Nobody answered in time.
+    } finally {
+      back?.cancel();
+      lifecycle.dispose();
+      if (identical(_cancelled, cancelled)) {
+        _cancelled = null;
+        _waiting.value = null;
+      }
+      await listener.close();
+    }
   }
 
   static Future<SocialCredential?> _google() async {
@@ -290,8 +366,9 @@ abstract final class SocialSignIn {
     if (clientId.isEmpty || (desktop && _googleDesktopClient.secret.isEmpty)) {
       throw const SocialSignInException('oauth_not_configured');
     }
-    final redirect = desktop
-        ? await _loopbackRedirect()
+    final listener = desktop ? await _listen() : null;
+    final redirect = listener != null
+        ? listener.redirect
         : CloudOAuthApp(SourceKind.googledrive, clientId: clientId).redirect;
     final state = _random(), verifier = _random(), nonce = _random();
     final login = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
@@ -307,10 +384,9 @@ abstract final class SocialSignIn {
         sha256.convert(ascii.encode(verifier)).bytes,
       ).replaceAll('=', ''),
     });
-    final callback = await _browse(
-      login,
-      desktop ? redirect.origin : redirect.scheme,
-    );
+    final callback = listener == null
+        ? await _browse(login, redirect.scheme)
+        : await _browseDesktop(SocialProvider.google, login, listener);
     if (callback == null) return null;
     final uri = Uri.parse(callback);
     if (uri.scheme != redirect.scheme ||

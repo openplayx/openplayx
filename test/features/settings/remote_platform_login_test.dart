@@ -15,11 +15,70 @@ import 'package:openplayx/l10n/l10n.dart';
 
 import 'package:openplayx/presentation/settings/platform_login_page.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_test_host.dart';
 import '../../data/remote_access/relay_subscription_test.dart' show profile;
 
 void main() {
+  testWidgets('a desktop sign-in that waits for the browser can be cancelled', (
+    tester,
+  ) async {
+    SocialSignIn.debugDesktop = true;
+    SocialSignIn.debugLaunch = (_) async => true;
+    addTearDown(() {
+      SocialSignIn.debugDesktop = false;
+      SocialSignIn.debugLaunch = null;
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: PlatformLoginPage(
+          login: (_, _) async {},
+          socialProviders: SocialProvider.values,
+          socialLogin: (provider) async =>
+              await SocialSignIn.signIn(provider) != null,
+        ),
+      ),
+    );
+    final l = AppLocalizations.of(
+      tester.element(find.byType(PlatformLoginPage)),
+    );
+    final apple = find.byKey(const ValueKey('social-login-apple'));
+    ShadButton button(Finder of) => tester.widget(
+      find.descendant(of: of, matching: find.byType(ShadButton)),
+    );
+    Finder label(String text) =>
+        find.descendant(of: apple, matching: find.text(text));
+    // The listener is a real one.
+    Future<void> settle(Finder finder) async {
+      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(finder, findsOneWidget);
+    }
+
+    // A block body: returning the call would wait for the whole sign-in.
+    Future<void> press() => tester.runAsync(() async {
+      button(apple).onPressed!();
+    });
+
+    for (var i = 0; i < 2; i++) {
+      await settle(label(l.remotePlatformApple));
+      await press();
+      await settle(label(l.cancel));
+      final google = find.byKey(const ValueKey('social-login-google'));
+      expect(button(google).onPressed, isNull);
+      await press();
+      await settle(label(l.remotePlatformApple));
+      expect(button(apple).onPressed, isNotNull);
+      expect(button(google).onPressed, isNotNull);
+      expect(find.text(l.remotePlatformSocialFailed), findsNothing);
+    }
+  });
+
   for (final television in [true, false]) {
     testWidgets('browser sign-in is offered: television=$television', (
       tester,

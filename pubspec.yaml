@@ -113,6 +113,7 @@ dependencies:
       ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
       path: packages/webos_navigation
   url_launcher: ^6.3.3
+  window_to_front: ^1.0.0
   flutter_secure_storage: ^11.2.0
   # AGP 9 uses built-in Kotlin; 5.x applies the incompatible Kotlin plugin.
   flutter_web_auth_2: 6.0.0-alpha.11
