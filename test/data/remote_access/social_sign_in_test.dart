@@ -258,12 +258,11 @@ void _desktopBrowserTests() {
       await pumpEventQueue();
       expect(SocialSignIn.waiting.value, provider);
       binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      var ended = false;
+      unawaited(result.then((_) => ended = true));
       await pumpEventQueue();
-      expect(
-        SocialSignIn.waiting.value,
-        provider,
-        reason: 'the click that came back still finds the cancel button',
-      );
+      expect(SocialSignIn.waiting.value, isNull);
+      expect(ended, isFalse, reason: 'a late click on cancel does nothing');
       expect(await result, isNull);
       expect(SocialSignIn.waiting.value, isNull);
     });

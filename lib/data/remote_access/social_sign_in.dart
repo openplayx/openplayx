@@ -315,12 +315,17 @@ abstract final class SocialSignIn {
     OAuthLoopback listener,
   ) async {
     final cancelled = _cancelled = Completer<void>();
-    // Not at once: the click that brings the App back may be meant for the
-    // cancel button, and would otherwise start the next sign-in.
+    // The button offers the next sign-in at once but stays disabled for a
+    // moment: a click meant for cancelling must not open the browser again.
     Timer? back;
     final lifecycle = AppLifecycleListener(
-      onResume: () => back = Timer(const Duration(seconds: 1), cancel),
-      onInactive: () => back?.cancel(),
+      onResume: () {
+        if (_waiting.value == null) return;
+        _waiting.value = null;
+        back = Timer(const Duration(seconds: 1), () {
+          if (!cancelled.isCompleted) cancelled.complete();
+        });
+      },
     );
     try {
       if (debugBrowser != null) {
