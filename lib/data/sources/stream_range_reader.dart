@@ -300,6 +300,22 @@ RangeStatusException rangeStatusFailure(
   );
 }
 
+/// Whether [error] says that an HTTP connection that had been made broke off
+/// before the answer was complete. A server that cannot be reached and one
+/// that answers with a refusal are something else.
+bool connectionBroke(Object error) => switch (error) {
+  RangeStatusException() || RedirectException() => false,
+  HttpException() => true,
+  SocketException(:final osError) => _brokenConnection.contains(
+    osError?.errorCode,
+  ),
+  _ => false,
+};
+
+/// EPIPE, ECONNABORTED and ECONNRESET on macOS and iOS, Linux and Android, and
+/// Windows.
+const _brokenConnection = {32, 53, 54, 103, 104, 10053, 10054};
+
 /// How long to wait before a request that failed for the moment is sent again:
 /// a few times with growing pauses, or as long as the server asks.
 class RetryWaits {

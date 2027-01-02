@@ -43,6 +43,7 @@ import 'dart:convert';
 import '../../data/sources/source_provider_factory.dart';
 import '../../data/sources/source_scan_paths.dart';
 import '../../data/sources/source_schema.dart';
+import '../../data/sources/stream_range_reader.dart' show connectionBroke;
 import '../../l10n/l10n.dart';
 import 'source_subtitles.dart';
 
@@ -903,11 +904,18 @@ class SourceManager {
     return runtime;
   }
 
+  /// Long enough to notice that the other connections broke as well.
+  static const _reconnectWait = Duration(milliseconds: 200);
+
+  /// A [repeatable] action only reads. It runs once more when its connection
+  /// breaks: after an interruption every connection that an HTTP source kept
+  /// open is dead, and the first requests would only find that out.
   Future<T> _call<T>(
     String id,
     Future<T> Function(_SourceRuntime) action, {
     Future<void> Function(T)? releaseLate,
     bool priority = false,
+    bool repeatable = false,
   }) async {
     await load();
     final config = _config(id);
@@ -915,11 +923,18 @@ class SourceManager {
     try {
       final pending = (() async {
         final runtime = await _runtime(id);
-        final value = await runtime.run(() {
+        final value = await runtime.run(() async {
           if (expired) {
             throw PluginException('cancelled', appStrings.errRequestTimedOut);
           }
-          return action(runtime);
+          try {
+            return await action(runtime);
+          } catch (error) {
+            if (!repeatable || expired || !connectionBroke(error)) rethrow;
+            await Future<void>.delayed(_reconnectWait);
+            if (expired || _disposed || runtime.retired) rethrow;
+            return action(runtime);
+          }
         }, priority: priority);
         if (expired) await releaseLate?.call(value);
         if (!_disposed &&
@@ -973,7 +988,7 @@ class SourceManager {
           throw PluginException('invalidInput', appStrings.errInvalidPaging);
         }
         return runtime.provider.browse(request, CallContext.forInstance(id));
-      });
+      }, repeatable: true);
 
   /// Reads the pages of an authorized directory with a bounded entry count.
   Future<List<SourceEntry>> browseDirectory(
@@ -1029,7 +1044,7 @@ class SourceManager {
       BrowseRequest(offset: offset, limit: limit),
       CallContext.forInstance(id),
     );
-  });
+  }, repeatable: true);
 
   /// Items for a media server's shelf: its newest additions when it can list
   /// them, otherwise the first entries of its root.
@@ -1044,7 +1059,7 @@ class SourceManager {
           BrowseRequest(limit: limit),
           context,
         )).entries;
-      });
+      }, repeatable: true);
 
   /// Speculative work never changes source health or delays a play request.
   /// False when the source does not prepare, so another version may.
@@ -1153,6 +1168,7 @@ class SourceManager {
       },
       releaseLate: (stream) => stream.release(),
       priority: true,
+      repeatable: true,
     );
     try {
       return await attempt();
@@ -1211,7 +1227,7 @@ class SourceManager {
                 );
               }
               return _retainPlaybackStream(current, await fallback(), resource);
-            }, releaseLate: (late) => late.release()),
+            }, releaseLate: (late) => late.release(), repeatable: true),
       // Only at the viewer's request, and it needs less of a remote link.
       lighter: lighter == null
           ? null
@@ -1232,6 +1248,7 @@ class SourceManager {
               },
               releaseLate: (late) => late.release(),
               priority: true,
+              repeatable: true,
             ),
       release: () async {
         try {
@@ -1268,7 +1285,7 @@ class SourceManager {
           ref.instanceId,
           slash == 0 ? '/' : ref.id.substring(0, slash),
         );
-      });
+      }, repeatable: true);
 
   /// Names of the folders down to [folder] in source [id], itself included;
   /// null when the source addresses files by path.
@@ -1280,7 +1297,7 @@ class SourceManager {
           folder,
           CallContext.forInstance(id),
         );
-      });
+      }, repeatable: true);
 
   Future<MetadataResult> lookupMetadata(String id, MetadataRequest request) =>
       _call(id, (runtime) async {
@@ -1313,7 +1330,7 @@ class SourceManager {
       CallContext.forInstance(ref.instanceId),
       maxBytes: maxBytes,
     );
-  });
+  }, repeatable: true);
 
   /// Writes [source] as a new file into the host-chosen `OpenPlayX` folder
   /// of [near]'s share and returns the new entry. Never overwrites. Uses its
