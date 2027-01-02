@@ -20,6 +20,7 @@ import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/presentation/sources/widgets/source_list_widgets.dart';
+import 'package:openplayx/data/sources/lan_service_discovery.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
@@ -109,6 +110,85 @@ void main() {
         expect(username.hasFocus, isTrue);
       },
     );
+
+    testWidgets('the remote gets past a filled address to Next ($platform)', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      await tester.pumpWidget(
+        AppExperience(
+          television: true,
+          child: TestApp(
+            home: TvFocusGuard(
+              child: SourceInstanceForm(
+                manager: MemorySources(),
+                initialKind: SourceKind.smb,
+                discoverLan: (_) async => const [
+                  DiscoveredLanService(
+                    kind: SourceKind.smb,
+                    name: 'Living room NAS',
+                    address: 'smb://192.168.1.20',
+                    host: '192.168.1.20',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final remote = TvRemoteAudit(tester);
+      bool on(Finder finder) {
+        final context = FocusManager.instance.primaryFocus?.context;
+        final element = finder.evaluate().firstOrNull;
+        if (context == null || element == null) return false;
+        var found = identical(context, element);
+        context.visitAncestorElements((at) {
+          found = found || identical(at, element);
+          return !found;
+        });
+        return found;
+      }
+
+      Future<void> moveTo(Finder finder) async {
+        for (var i = 0; i < 10 && !on(finder); i++) {
+          await remote.press(LogicalKeyboardKey.arrowDown);
+          expect(
+            tester.testTextInput.isVisible,
+            isFalse,
+            reason: 'passing a field does not open the keyboard over the page',
+          );
+        }
+        expect(on(finder), isTrue);
+      }
+
+      // The server the scan found fills in the address.
+      await tester.tap(find.text('Living room NAS'));
+      await tester.pumpAndSettle();
+      final address = find.byType(EditableText).first;
+      expect(
+        tester.widget<EditableText>(address).controller.text,
+        contains('192.168.1.20'),
+      );
+      await moveTo(address);
+
+      // Select edits it, and Done on the keyboard is the end of that.
+      await remote.press(LogicalKeyboardKey.select);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(
+        tester.testTextInput.isVisible,
+        isFalse,
+        reason: 'the keyboard stays closed after Done',
+      );
+      await moveTo(find.byKey(const ValueKey('source-continue')));
+    });
 
     testWidgets('the TV sidebar opens only on request ($platform)', (
       tester,

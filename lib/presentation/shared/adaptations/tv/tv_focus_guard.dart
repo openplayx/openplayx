@@ -144,6 +144,7 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
     if (!node!.canRequestFocus || !_onCurrentPage(context)) return false;
     _restore = null;
     node.requestFocus();
+    TvTraversalPolicy.keepKeyboardClosed(node);
     return true;
   }
 
@@ -230,8 +231,12 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
     }
     final target =
         remembered ?? main ?? first ?? field ?? (chrome ? around : null);
-    target?.requestFocus();
-    return target != null;
+    if (target == null) return false;
+    target.requestFocus();
+    // Done on the keyboard ends here too: the field gets the focus back, and
+    // opening the keyboard again would never let the viewer out of it.
+    TvTraversalPolicy.keepKeyboardClosed(target);
+    return true;
   }
 
   static final _directions = {

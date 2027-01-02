@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 /// Where the arrows of a television remote go.
@@ -21,6 +24,33 @@ class TvTraversalPolicy extends ReadingOrderTraversalPolicy {
   /// without a policy of their own would bring Flutter's rules back.
   static bool move(FocusNode node, TraversalDirection direction) =>
       instance.inDirection(node, direction);
+
+  /// Call right after [FocusNode.requestFocus] when the viewer only arrives at
+  /// [node]. A field would open the keyboard, which covers the page and takes
+  /// the arrows, so nothing below the field could be reached. Select opens it.
+  static void keepKeyboardClosed(FocusNode node) {
+    final text = node.context?.findAncestorStateOfType<EditableTextState>();
+    if (text == null) return;
+    node.consumeKeyboardToken();
+    // Flutter also opens it to place the caret in a field that has none, as
+    // after filling the field in for the viewer.
+    final controller = text.widget.controller;
+    if (!controller.selection.isValid) {
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+    }
+    // And to select the text, where the platform does that.
+    if (text.widget.selectAllOnFocus) {
+      scheduleMicrotask(() {
+        if (node.hasPrimaryFocus) {
+          unawaited(
+            SystemChannels.textInput.invokeMethod<void>('TextInput.hide'),
+          );
+        }
+      });
+    }
+  }
 
   /// The control each one was reached from, and the arrow back to it.
   static var _origins = Expando<(TraversalDirection, FocusNode)>();
@@ -147,6 +177,7 @@ class TvTraversalPolicy extends ReadingOrderTraversalPolicy {
           ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
           : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
+    keepKeyboardClosed(target);
     return true;
   }
 
