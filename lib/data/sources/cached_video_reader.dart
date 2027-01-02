@@ -8,6 +8,7 @@ import 'package:smb_connect/smb_connect.dart';
 // ignore: implementation_imports
 import 'package:smb_connect/src/connect/smb_random_access_file.dart';
 
+import 'read_patience.dart';
 import 'resuming_reader.dart';
 import 'video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
@@ -26,7 +27,7 @@ abstract interface class VideoReadObserver {
 }
 
 /// Lazy source access: cached-only ranges never open an upstream file handle.
-class CachedVideoReader implements RandomAccessFile {
+class CachedVideoReader implements RandomAccessFile, PatientReads {
   CachedVideoReader(
     this.cache, {
     required this.open,
@@ -40,6 +41,13 @@ class CachedVideoReader implements RandomAccessFile {
   final Future<RandomAccessFile> Function() open;
   final SmbReadRamp? ramp;
   RandomAccessFile? _source;
+  ReadPatience _patience = ReadPatience.opening;
+
+  @override
+  set patience(ReadPatience value) {
+    _patience = value;
+    if (_source case final PatientReads source) source.patience = value;
+  }
 
   /// The SMB controller under [_source] reports its READs itself.
   bool _reportsReads = false;
@@ -51,7 +59,10 @@ class CachedVideoReader implements RandomAccessFile {
 
   Future<RandomAccessFile> _upstream() async {
     final current = _source;
-    if (current != null) return current;
+    if (current != null) {
+      if (current is ResumingReader) await current.connect();
+      return current;
+    }
     final source = await open();
     if (_closed) {
       await source.close();
@@ -60,9 +71,13 @@ class CachedVideoReader implements RandomAccessFile {
     // The original SMB reader is still lazy: no server handle has opened.
     // Reuse its controller under an observer, preserving its signing, credits
     // and pipelining without changing or forking the pinned dependency.
+    if (source is PatientReads) (source as PatientReads).patience = _patience;
     if (source is ResumingReader) {
       source.wrap(_observe);
-      return _source = source;
+      _source = source;
+      // Only an open handle tells whether it reports its READs.
+      await source.connect();
+      return source;
     }
     return _source = _observe(source);
   }

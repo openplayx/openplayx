@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/file_sources.dart';
-import 'package:openplayx/data/sources/resuming_reader.dart';
+import 'package:openplayx/data/sources/read_patience.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/video_cache_pool.dart';
 import 'package:smb_connect/smb_connect.dart';
@@ -104,25 +104,30 @@ void main() {
   late Directory root;
   late File media;
   late List<_Connection> connections;
-  final delays = ResumingReader.retryDelays;
+  final delays = RetrySchedule.delays;
+  final longestOutage = RetrySchedule.longestOutage;
   setUp(() async {
     root = await Directory.systemTemp.createTemp('opx-smb-resume-');
     media = File('${root.path}/film.mkv');
     await media.writeAsBytes(List.generate(900 * 1024, (i) => i % 251));
     connections = [];
-    ResumingReader.retryDelays = [
+    RetrySchedule.delays = [
       for (final _ in delays) const Duration(milliseconds: 1),
     ];
   });
   tearDown(() async {
-    ResumingReader.retryDelays = delays;
+    RetrySchedule.delays = delays;
+    RetrySchedule.longestOutage = longestOutage;
     await root.delete(recursive: true);
   });
 
   Future<List<int>> play(
     _Connection Function(int index) connect, {
     bool cached = false,
+    String range = 'bytes=1000-',
+    Future<void> Function(HttpClient client, Uri uri)? then,
   }) async {
+    var asked = 0;
     final pool = VideoCachePool(
       directory: () async => Directory('${root.path}/cache'),
       limitBytes: cached ? 16 * 1024 * 1024 : 0,
@@ -133,7 +138,7 @@ void main() {
         _config,
         '',
         connector: (_) async {
-          connections.add(connect(connections.length));
+          connections.add(connect(asked++));
           return connections.last;
         },
       ),
@@ -147,9 +152,14 @@ void main() {
       );
       try {
         final request = await client.getUrl(stream.uri);
-        request.headers.set('Range', 'bytes=1000-');
+        request.headers.set('Range', range);
         final response = await request.close();
-        return await response.fold<List<int>>([], (a, b) => a..addAll(b));
+        final bytes = await response.fold<List<int>>(
+          [],
+          (a, b) => a..addAll(b),
+        );
+        await then?.call(client, stream.uri);
+        return bytes;
       } finally {
         await stream.release();
       }
@@ -179,7 +189,46 @@ void main() {
       },
     );
 
-    test('SMB gives up without progress (cache: $cached)', () async {
+    test(
+      'SMB playback waits for a server that is away (cache: $cached)',
+      () async {
+        // The film plays, then the server cannot be reached for a while.
+        final bytes = await play((index) {
+          if (index > 0 && index < 10) throw const SocketException('away');
+          return _Connection(
+            media,
+            failure: index == 0 ? StateError('StreamSink is closed') : null,
+          );
+        }, cached: cached);
+        expect(bytes, (await media.readAsBytes()).sublist(1000));
+      },
+    );
+
+    test('a jump waits for a server that is away (cache: $cached)', () async {
+      var attempts = 0;
+      late List<int> jumped;
+      await play(
+        (index) {
+          attempts++;
+          if (index > 0 && index < 10) throw const SocketException('away');
+          return _Connection(media);
+        },
+        cached: cached,
+        then: (client, uri) async {
+          connections.first.transport.isClosed = true;
+          final request = await client.getUrl(uri);
+          request.headers.set('Range', 'bytes=-5000');
+          final response = await request.close();
+          jumped = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+        },
+        range: 'bytes=0-999',
+      );
+      expect(jumped, (await media.readAsBytes()).sublist(900 * 1024 - 5000));
+      expect(attempts, greaterThan(9));
+    });
+
+    test('SMB gives up at some point (cache: $cached)', () async {
+      RetrySchedule.longestOutage = const Duration(milliseconds: 100);
       await expectLater(
         play(
           (_) => _Connection(media, failure: StateError('gone')),
@@ -187,7 +236,7 @@ void main() {
         ),
         throwsA(isA<HttpException>()),
       );
-      expect(connections, hasLength(delays.length + 1));
+      expect(connections.length, greaterThan(delays.length + 1));
     });
   }
 

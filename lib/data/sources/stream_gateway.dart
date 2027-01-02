@@ -8,11 +8,22 @@ import 'package:smb_connect/smb_connect.dart';
 import '../../core/capabilities/source_capability.dart';
 import 'progressive_read_session.dart';
 import 'cached_file_range.dart';
+import 'read_patience.dart';
 import 'stream_range_reader.dart' show sameOrigin;
 import '../../core/diagnostics/playback_startup.dart';
 
 class _ReadCancellation {
-  bool cancelled = false;
+  bool get cancelled => _cancelled;
+  bool _cancelled = false;
+
+  /// What a read under way is given up with.
+  void Function()? onCancel;
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    onCancel?.call();
+  }
 }
 
 /// Loopback-only, unguessable session URLs keep remote passwords/tokens out of
@@ -62,6 +73,10 @@ class StreamGateway {
     );
   }
 
+  /// Requests that wait for a source that is away: the one of the player, and
+  /// what else may read the same video, such as its subtitles.
+  static const _patientRequests = 3;
+
   static Future<PlayableStream> randomAccess({
     required int length,
     String? filename,
@@ -72,6 +87,12 @@ class StreamGateway {
     bool observesSourceReads = false,
   }) {
     final progress = progressiveOpen == null ? null : ProgressiveReadSession();
+    // The player has got something: from then on the viewer is watching.
+    var playing = false;
+    // dart:io does not notice that a player hung up while there is nothing to
+    // send. Without a limit every jump during an outage would leave a reader
+    // behind that goes on asking the source.
+    final latest = <PatientReads>[];
     return _ranged(
       length: length,
       filename: filename,
@@ -109,15 +130,31 @@ class StreamGateway {
               cursor?.advance(count);
               startup?.bytes(count, cached: true);
               startup?.mark('first_byte_ms');
+              playing = true;
               yield bytes;
               position += count;
               remaining -= count;
               continue;
             }
-            file ??= progressiveOpen == null
-                ? await open()
-                : await progressiveOpen(cursor!.ramp);
+            if (file == null) {
+              file = progressiveOpen == null
+                  ? await open()
+                  : await progressiveOpen(cursor!.ramp);
+              if (file case final PatientReads reads) {
+                cancellation.onCancel = () =>
+                    reads.patience = ReadPatience.gone;
+                latest.add(reads);
+                if (latest.length > _patientRequests) {
+                  latest.removeAt(0).patience = ReadPatience.opening;
+                }
+              }
+            }
             if (cancellation.cancelled) return;
+            if (file case final PatientReads reads) {
+              reads.patience = playing && latest.contains(reads)
+                  ? ReadPatience.playing
+                  : ReadPatience.opening;
+            }
             if (filePosition != position) {
               await file.setPosition(position);
             }
@@ -134,11 +171,13 @@ class StreamGateway {
               throw const FileSystemException('Unexpected EOF');
             }
             cursor?.advance(bytes.length);
+            playing = true;
             yield bytes;
             position += bytes.length;
             remaining -= bytes.length;
           }
         } finally {
+          latest.remove(file);
           await file?.close();
         }
       },
@@ -211,12 +250,8 @@ class StreamGateway {
       active.add(cancellation);
       unawaited(
         response.done.then<void>(
-          (_) {
-            cancellation.cancelled = true;
-          },
-          onError: (Object error, StackTrace stack) {
-            cancellation.cancelled = true;
-          },
+          (_) => cancellation.cancel(),
+          onError: (Object error, StackTrace stack) => cancellation.cancel(),
         ),
       );
       try {
@@ -253,7 +288,7 @@ class StreamGateway {
         response.bufferOutput = false;
         await response.addStream(output());
       } finally {
-        cancellation.cancelled = true;
+        cancellation.cancel();
         active.remove(cancellation);
       }
     }, filename: filename);
@@ -262,7 +297,7 @@ class StreamGateway {
       release: () async {
         released = true;
         for (final token in active) {
-          token.cancelled = true;
+          token.cancel();
         }
         await stream.release();
       },

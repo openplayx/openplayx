@@ -9,6 +9,7 @@ import 'package:dartssh2/dartssh2.dart'
 import '../../core/capabilities/source_capability.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../remote_access/remote_transport.dart';
+import 'read_patience.dart';
 import 'source_config.dart';
 import 'stream_gateway.dart';
 import 'video_cache_pool.dart';
@@ -22,7 +23,8 @@ import 'video_read_ahead.dart';
 /// A transfer that breaks off (peer reset, early end, dropped session), goes
 /// silent or is refused for now (HTTP 429, 5xx) is reopened at the current
 /// position, so the player only sees a short wait.
-class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
+class StreamRangeRandomAccessFile
+    implements RandomAccessFile, ExactRangeReads, PatientReads {
   StreamRangeRandomAccessFile({
     required int length,
     required String path,
@@ -73,6 +75,9 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   bool _flowing = false;
   bool _closed = false;
   final _retries = RetryWaits();
+
+  @override
+  set patience(ReadPatience value) => _retries.patience = value;
 
   void _check() {
     if (_closed) {
@@ -317,25 +322,34 @@ bool connectionBroke(Object error) => switch (error) {
 const _brokenConnection = {32, 53, 54, 103, 104, 10053, 10054};
 
 /// How long to wait before a request that failed for the moment is sent again:
-/// a few times with growing pauses, or as long as the server asks.
+/// with the pauses of [RetrySchedule], or as long as the server asks.
 class RetryWaits {
-  static const _delays = [
-    Duration(milliseconds: 200),
-    Duration(milliseconds: 800),
-    Duration(seconds: 2),
-  ];
   static const maxRetryAfter = Duration(seconds: 30);
-  int _failures = 0;
+  final _schedule = RetrySchedule();
+  set patience(ReadPatience value) => _schedule.patience = value;
 
   /// After progress the pauses start over; without any, the last error is
-  /// final.
-  void reset() => _failures = 0;
+  /// final at some point.
+  void reset() => _schedule.reset();
+
+  /// Whether the server could not be reached. A transfer that only ends early
+  /// has no error, and a limit on requests is an answer of the server.
+  static bool _away(Object? error) => switch (error) {
+    null || RateLimitedException() => false,
+    RangeStatusException(:final statusCode) => const {
+      HttpStatus.badGateway,
+      HttpStatus.serviceUnavailable,
+      HttpStatus.gatewayTimeout,
+    }.contains(statusCode),
+    PluginException(:final code) => code != 'rateLimited',
+    _ => true,
+  };
 
   /// The wait after [error]; null when it is final, because the attempts are
   /// used up or the server asks for more than a viewer would accept.
   Duration? next([Object? error]) {
-    if (_failures >= _delays.length) return null;
-    final delay = _delays[_failures++];
+    final delay = _schedule.next(away: _away(error));
+    if (delay == null) return null;
     final asked = switch (error) {
       RangeStatusException() => error.retryAfter,
       RateLimitedException() => error.retryAfter,

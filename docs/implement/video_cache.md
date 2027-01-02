@@ -95,6 +95,13 @@ SMB and local files:
   at the current position after 0.2, 0.8 and 2 seconds, or after `Retry-After`
   when that is longer. More than 30 seconds, 403, 404 and other refusals are
   final. Received bytes start the count over.
+- **Outages**: once the player has got something, a source that cannot be reached
+  (lost connection, HTTP 502 to 504) is asked every 2 seconds for up to
+  2 minutes. libVLC takes a stream that breaks off for the end of the film, so
+  the stream stays open and the film goes on in place. This includes a jump
+  during the outage, and SMB. Only the three latest requests of a player wait
+  this long, and none after the viewer left. Useless answers, such as HTTP 500
+  or a transfer that ends early, keep the three attempts (`read_patience.dart`).
 - **Opening**: the question for the length and version of a file follows the
   same rules when it is answered with 429 or 503, within half the request timeout
   of the source. A longer wait is reported as a busy source at once, and leaving

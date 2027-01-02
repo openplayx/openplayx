@@ -2,44 +2,42 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+// ignore: implementation_imports
+import 'package:smb_connect/src/exceptions.dart' show SmbException;
+
+import '../../core/capabilities/source_capability.dart';
+import 'read_patience.dart';
 
 /// Reads through file handles that die with their connection (SMB). A read
 /// that breaks off is repeated at the same position on a handle opened anew.
 /// Byte streams (FTP, SFTP, HTTP) do the same in `StreamRangeRandomAccessFile`.
-class ResumingReader implements RandomAccessFile {
-  ResumingReader._(this._open, this._lost, this._handle, this._discard);
+class ResumingReader implements RandomAccessFile, PatientReads {
+  ResumingReader._(this._open, this._lost);
 
   /// [open] returns a handle and what drops the connection it was opened on.
+  /// It is first called by [connect] or a read, which also wait for a source
+  /// that is away.
   static Future<ResumingReader> open(
     Future<(RandomAccessFile, void Function())> Function() open, {
     required bool Function(Object error) lost,
-  }) async {
-    final (handle, discard) = await open();
-    return ResumingReader._(open, lost, handle, discard);
-  }
-
-  /// Waits before opening again. Received bytes start the list over; without
-  /// any progress the last error reaches the player.
-  @visibleForTesting
-  static List<Duration> retryDelays = const [
-    Duration(milliseconds: 200),
-    Duration(milliseconds: 800),
-    Duration(seconds: 2),
-  ];
+  }) async => ResumingReader._(open, lost);
 
   final Future<(RandomAccessFile, void Function())> Function() _open;
   final bool Function(Object error) _lost;
-  RandomAccessFile _handle;
-  void Function() _discard;
+  RandomAccessFile? _handle;
+  void Function()? _discard;
   RandomAccessFile Function(RandomAccessFile)? _wrap;
-  int _position = 0, _failures = 0;
-  bool _closed = false, _broken = false;
+  int _position = 0;
+  bool _closed = false;
+  final _retries = RetrySchedule();
+
+  @override
+  set patience(ReadPatience value) => _retries.patience = value;
 
   /// Applies to the current handle and to every one opened later.
   void wrap(RandomAccessFile Function(RandomAccessFile) wrap) {
     _wrap = wrap;
-    _handle = wrap(_handle);
+    if (_handle case final handle?) _handle = wrap(handle);
   }
 
   void _check() {
@@ -48,43 +46,59 @@ class ResumingReader implements RandomAccessFile {
 
   /// Closing a handle of a dead connection may wait for an answer.
   void _dropHandle() {
-    _broken = true;
-    unawaited(_handle.close().then<void>((_) {}, onError: (Object _) {}));
-    _discard();
+    final handle = _handle;
+    if (handle == null) return;
+    _handle = null;
+    unawaited(handle.close().then<void>((_) {}, onError: (Object _) {}));
+    _discard?.call();
   }
 
-  Future<void> _reopen() async {
+  Future<RandomAccessFile> _opened() async {
+    if (_handle case final handle?) return handle;
     final (handle, discard) = await _open();
     if (_closed) {
       unawaited(handle.close().then<void>((_) {}, onError: (Object _) {}));
       _check();
     }
-    _handle = _wrap?.call(handle) ?? handle;
     _discard = discard;
-    _broken = false;
+    return _handle = _wrap?.call(handle) ?? handle;
   }
 
-  @override
-  Future<Uint8List> read(int count) async {
+  /// Opens a handle unless there is one.
+  Future<void> connect() => _resume((_) async {});
+
+  /// Runs [action] on a handle, and again on another when its connection broke.
+  Future<T> _resume<T>(Future<T> Function(RandomAccessFile) action) async {
     while (true) {
       _check();
       try {
-        if (_broken) await _reopen();
-        if (await _handle.position() != _position) {
-          await _handle.setPosition(_position);
-        }
-        final bytes = await _handle.read(count);
-        _position += bytes.length;
-        if (bytes.isNotEmpty) _failures = 0;
-        return bytes;
+        return await action(await _opened());
       } catch (error) {
-        if (_closed || !_lost(error)) rethrow;
-        if (!_broken) _dropHandle();
-        if (_failures >= retryDelays.length) rethrow;
-        await Future<void>.delayed(retryDelays[_failures++]);
+        if (_closed) rethrow;
+        // A Connector that cannot be reached for the moment says so itself.
+        if (!_lost(error) && !(error is PluginException && error.retryable)) {
+          rethrow;
+        }
+        _dropHandle();
+        final delay = _retries.next(
+          away: !(error is SmbException && (error.statusCode ?? 0) != 0),
+        );
+        if (delay == null) rethrow;
+        await Future<void>.delayed(delay);
       }
     }
   }
+
+  @override
+  Future<Uint8List> read(int count) => _resume((handle) async {
+    if (await handle.position() != _position) {
+      await handle.setPosition(_position);
+    }
+    final bytes = await handle.read(count);
+    _position += bytes.length;
+    if (bytes.isNotEmpty) _retries.reset();
+    return bytes;
+  });
 
   @override
   Future<int> readInto(List<int> buffer, [int start = 0, int? end]) async {
@@ -107,16 +121,16 @@ class ResumingReader implements RandomAccessFile {
   }
 
   @override
-  Future<int> length() => _handle.length();
+  Future<int> length() => _resume((handle) => handle.length());
 
   @override
-  String get path => _handle.path;
+  String get path => _handle?.path ?? '';
 
   @override
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    if (!_broken) await _handle.close();
+    await _handle?.close();
   }
 
   @override
