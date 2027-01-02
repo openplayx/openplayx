@@ -8321,6 +8321,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extTransferTargetFolder => 'Target folder';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'An unfinished file was left on the server: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'Connecting';
 
   @override

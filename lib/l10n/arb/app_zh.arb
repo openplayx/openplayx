@@ -2705,6 +2705,7 @@
   "extTransferViewDetails": "查看详情",
   "extTransferTargetSource": "目标来源",
   "extTransferTargetFolder": "保存位置",
+  "extTransferLeftover": "服务器上留下了没传完的文件：{path}",
   "aiStageConnecting": "连接中",
   "aiStageDownloading": "下载中",
   "aiStageWriting": "写入中",

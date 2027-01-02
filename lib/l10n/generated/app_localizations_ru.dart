@@ -8501,6 +8501,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get extTransferTargetFolder => 'Целевая папка';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'На сервере остался незавершённый файл: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'Подключение';
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/plugins/external/external_file_transfer.dart';
 import 'package:openplayx/assistant/plugins/external/external_service_registry.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/presentation/assistant/state/ai_tool_labels.dart';
 import 'package:openplayx/presentation/assistant/widgets/external_download_tasks_view.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -147,5 +148,66 @@ void main() {
     await tester.tap(add);
     expect(played, ['ready-ref']);
     expect(added, ['ready-ref']);
+  });
+
+  // OPENP-16: the detail showed the error code itself.
+  testWidgets('says why a transfer stopped and what it left behind', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      TestApp(
+        home: Builder(
+          builder: (value) {
+            context = value;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    for (final code in [
+      'external_service_unreachable',
+      'external_network_unavailable',
+      'external_token_missing',
+      'external_read_permission_required',
+      'external_service_removed',
+      'external_service_changed',
+      'external_file_http_404',
+      'external_file_http_500',
+      'external_file_changed_or_range_unsupported',
+      'insufficient_cache_space:use_stream',
+      'cache_space_unavailable:use_stream',
+      'permissionDenied:source.write',
+      'sourceNotWritable',
+      'target_source_unavailable',
+      'target_source_permissionDenied',
+      'target_source_conflict',
+      'target_source_unreachable_or_write_failed',
+      'target_source_anything_new',
+      'transfer_failed',
+    ]) {
+      final text = AiToolLabels.transferError(context, {'error': code});
+      expect(text, isNotEmpty, reason: code);
+      expect(text, isNot(contains('_')), reason: code);
+    }
+
+    const media = {'task_id': 'video', 'name': 'A video'};
+    transfers.update({
+      ...media,
+      'status': 'failed',
+      'error': 'target_source_writeFailed',
+      'leftover_file': '/movie/.openplayx-1.part',
+    });
+    await tester.pumpWidget(
+      TestApp(home: ExternalDownloadTasksPage(transfers: transfers)),
+    );
+    await tester.tap(find.byKey(const ValueKey('download-task-video')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('target_source'), findsNothing);
+    expect(find.textContaining('/movie/.openplayx-1.part'), findsOneWidget);
+
+    transfers.update({...media, 'status': 'cancelled', 'error': 'target_source_cancelled'});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cancelled'), findsNothing);
   });
 }

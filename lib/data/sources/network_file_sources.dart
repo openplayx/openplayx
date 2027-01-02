@@ -791,7 +791,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     }
     final tmp = RemotePaths.join(dir, '.openplayx-${writeToken()}.part');
     var owned = false;
-    var collision = false;
+    var refused = false;
     void Function()? stop;
     try {
       final request = await _client.putUrl(_uri(tmp));
@@ -804,11 +804,13 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       request.contentLength = length;
       try {
         await request.addStream(
-          checkedWriteStream(stream, length, cancellation: cancellation),
+          quietlyCancelled(
+            checkedWriteStream(stream, length, cancellation: cancellation),
+          ),
         );
         final response = await request.close();
         await response.drain<void>();
-        collision = response.statusCode == 412;
+        refused = response.statusCode >= 400 && response.statusCode < 500;
         if (response.statusCode != 201) {
           // A successful conditional creation must report Created; 204
           // would mean an existing temporary object may have been replaced.
@@ -819,7 +821,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         request.abort();
         // The random exclusive upload path belongs to this attempt, even
         // when a broken connection prevented reading the PUT response.
-        owned = !collision;
+        owned = !refused;
         rethrow;
       }
       for (var n = 1; n <= 99; n++) {
@@ -846,13 +848,18 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         );
       }
       throw PluginException('conflict', appStrings.errTransferSameNameLimit);
+    } catch (error, stack) {
+      if (!owned) rethrow;
+      final leftover = await discardPartialWrite(tmp, () async {
+        final response = await _send('DELETE', _uri(tmp));
+        await response.drain<void>();
+        if (response.statusCode >= 300 && response.statusCode != 404) {
+          throw _httpFailure(response.statusCode, 'WebDAV');
+        }
+      });
+      Error.throwWithStackTrace(_withLeftover(error, leftover), stack);
     } finally {
       stop?.call();
-      if (owned) {
-        try {
-          await (await _send('DELETE', _uri(tmp))).drain<void>();
-        } catch (_) {}
-      }
     }
   }
 
@@ -1894,8 +1901,14 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     // transfer without affecting playback or browse sessions.
     var (ssh, sftp) = await _connect();
     String? owned;
+    // Requests on a closed connection are never answered.
+    final aborted = Completer<void>();
+    aborted.future.ignore();
     final stop = cancellation?.listen(() {
       ssh.close();
+      aborted.completeError(
+        PluginException('cancelled', appStrings.errTransferCancelled),
+      );
     });
     try {
       var parent = paths.root;
@@ -1919,6 +1932,14 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         final target = paths.check(
           RemotePaths.join(dir, numberedWriteName(name, n)),
         );
+        try {
+          // Some servers (rclone) open an existing file in spite of EXCL.
+          // Taken for the unfinished one, it would be written to or removed.
+          await sftp.stat(target, followLink: false);
+          continue;
+        } on SftpStatusError catch (error) {
+          if (error.code != SftpStatusCode.noSuchFile) throw _failure(error);
+        }
         SftpFile file;
         try {
           // EXCL is enforced by the server; stat-then-rename can overwrite
@@ -1953,9 +1974,12 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
             while (true) {
               cancellation?.check();
               try {
-                await file
-                    .writeBytes(Uint8List.fromList(chunk), offset: offset)
-                    .timeout(timeout);
+                await Future.any([
+                  file
+                      .writeBytes(Uint8List.fromList(chunk), offset: offset)
+                      .timeout(timeout),
+                  aborted.future,
+                ]);
                 break;
               } catch (error) {
                 cancellation?.check();
@@ -1998,10 +2022,11 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           }
         } finally {
           try {
-            await file.close();
+            await Future.any([file.close().timeout(timeout), aborted.future]);
           } catch (_) {}
         }
-        if ((await sftp.stat(target)).size != length) {
+        cancellation?.check();
+        if ((await sftp.stat(target).timeout(timeout)).size != length) {
           throw PluginException(
             'lengthMismatch',
             appStrings.errTransferIncomplete,
@@ -2016,17 +2041,41 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
         );
       }
       throw PluginException('conflict', appStrings.errTransferSameNameLimit);
-    } on SftpStatusError catch (error) {
+    } catch (error, stack) {
       // Creating the folder or writing was refused.
-      if (error.code != SftpStatusCode.permissionDenied) rethrow;
-      throw _failure(error);
+      final failure =
+          error is SftpStatusError &&
+              error.code == SftpStatusCode.permissionDenied
+          ? _failure(error)
+          : error;
+      final partial = owned;
+      if (partial == null) Error.throwWithStackTrace(failure, stack);
+      ssh.close();
+      final leftover = await discardPartialWrite(partial, () async {
+        final (ssh, sftp) = await _connect();
+        try {
+          try {
+            await sftp.remove(partial).timeout(timeout);
+          } on SftpStatusError catch (error) {
+            if (error.code != SftpStatusCode.noSuchFile) rethrow;
+          }
+          // Some servers (rclone) store what they got only after they noticed
+          // that the connection is gone.
+          await Future<void>.delayed(const Duration(seconds: 1));
+          try {
+            await sftp.stat(partial, followLink: false).timeout(timeout);
+          } on SftpStatusError catch (error) {
+            if (error.code == SftpStatusCode.noSuchFile) return;
+            rethrow;
+          }
+          throw StateError('The file is still there');
+        } finally {
+          ssh.close();
+        }
+      });
+      Error.throwWithStackTrace(_withLeftover(failure, leftover), stack);
     } finally {
       stop?.call();
-      if (owned != null) {
-        try {
-          await sftp.remove(owned);
-        } catch (_) {}
-      }
       ssh.close();
     }
   }
@@ -2442,6 +2491,16 @@ String writeToken() => List.generate(
   24,
   (_) => Random.secure().nextInt(16).toRadixString(16),
 ).join();
+
+Object _withLeftover(Object error, String? path) => path == null
+    ? error
+    : error is PluginException
+    ? error.withLeftover(path)
+    : PluginException(
+        'writeFailed',
+        appStrings.errTransferIncomplete,
+        leftover: path,
+      );
 
 /// Cache mode and streaming mode share the same destination policy.
 mixin RemoteWriteFiles on RemoteFilePlugin implements SourceWriteCapability {

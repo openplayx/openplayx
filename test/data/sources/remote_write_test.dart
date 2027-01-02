@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,18 +10,21 @@ import 'package:openplayx/data/sources/network_file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 
 class _Ssh implements SSHClient {
+  bool closed = false;
   @override
-  void close() {}
+  void close() => closed = true;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _File implements SftpFile {
-  _File(this.data, this.fs);
+  _File(this.data, this.fs) : ssh = fs.ssh;
+  final _Ssh? ssh;
   final _Sftp fs;
   final List<int> data;
   @override
   Future<void> writeBytes(Uint8List bytes, {int offset = 0}) async {
+    if (ssh?.closed ?? false) return Completer<void>().future;
     expect(offset, lessThanOrEqualTo(data.length));
     while (data.length < offset + bytes.length) {
       data.add(0);
@@ -49,6 +53,18 @@ class _File implements SftpFile {
       data.sublist(offset, length == null ? null : offset + length),
     ),
   );
+  // Like the real one, without an answer on a closed connection.
+  @override
+  Future<void> close() =>
+      ssh?.closed ?? false ? Completer<void>().future : Future.value();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Refusing implements SftpFile {
+  @override
+  Future<void> writeBytes(Uint8List bytes, {int offset = 0}) async =>
+      throw SftpStatusError(SftpStatusCode.failure, 'refused');
   @override
   Future<void> close() async {}
   @override
@@ -59,6 +75,14 @@ class _Sftp implements SftpClient {
   final files = <String, List<int>>{};
   bool failOnceNetwork = false;
   Object? readFailure, folderFailure;
+
+  /// Stores a removed file once more, like rclone when it notices late that
+  /// the connection of the writer is gone.
+  bool storesLate = false;
+
+  /// Opens existing files too and refuses to write to them, like rclone.
+  bool ignoresExclusive = false;
+  _Ssh? ssh;
   @override
   Future<List<SftpName>> listdir(String path) async {
     if (readFailure != null) throw readFailure!;
@@ -119,6 +143,7 @@ class _Sftp implements SftpClient {
     expect(mode.flag & SftpFileOpenMode.exclusive.flag, isNonZero);
     expect(mode.flag & SftpFileOpenMode.truncate.flag, 0);
     if (files.containsKey(path)) {
+      if (ignoresExclusive) return _Refusing();
       throw SftpStatusError(SftpStatusCode.failure, 'exists');
     }
     return _File(files[path] = [], this);
@@ -126,7 +151,12 @@ class _Sftp implements SftpClient {
 
   @override
   Future<void> remove(String path) async {
-    files.remove(path);
+    if (ssh?.closed ?? false) throw const SocketException('closed');
+    final data = files.remove(path);
+    if (storesLate && data != null) {
+      storesLate = false;
+      Timer(const Duration(milliseconds: 200), () => files[path] = data);
+    }
   }
 
   @override
@@ -275,7 +305,11 @@ void main() {
     for (final (status, expected) in [
       (
         SftpStatusCode.permissionDenied,
-        isA<PluginException>().having((e) => e.code, 'code', 'permissionDenied'),
+        isA<PluginException>().having(
+          (e) => e.code,
+          'code',
+          'permissionDenied',
+        ),
       ),
       // A full disk, for one, is no matter of permission.
       (SftpStatusCode.failure, isA<SftpStatusError>()),
@@ -392,4 +426,187 @@ void main() {
       },
     );
   }
+
+  group('SFTP and files it did not write (OPENP-16)', () {
+    const config = SourceConfig(
+      id: 's',
+      name: 'SFTP',
+      kind: SourceKind.sftp,
+      address: 'sftp://nas',
+      username: 'test',
+    );
+    final context = CallContext.forInstance('s');
+
+    // The existing file was opened, refused the data and was then removed as
+    // if it were the unfinished one.
+    test('keeps an existing file on a server that ignores EXCL', () async {
+      final fs = _Sftp()
+        ..ignoresExclusive = true
+        ..files['/a.mp4'] = [9];
+      final plugin = SftpPlugin(
+        config,
+        '',
+        connector: () async => (_Ssh(), fs),
+      );
+      final entry = await plugin.writeNewStream(
+        Stream.value([1, 2]),
+        2,
+        'a.mp4',
+        context,
+        folder: '',
+      );
+      expect(entry.ref.id, '/a (2).mp4');
+      expect(fs.files, {
+        '/a.mp4': [9],
+        '/a (2).mp4': [1, 2],
+      });
+    });
+
+    for (final online in [true, false]) {
+      test('${online ? 'removes' : 'names'} the unfinished file of a cancelled '
+          'write', () async {
+        final fs = _Sftp()
+          ..storesLate = true
+          ..files['/a.mp4'] = [9];
+        var connections = 0;
+        final plugin = SftpPlugin(
+          config,
+          '',
+          connector: () async {
+            if (++connections > 1 && !online) {
+              throw const SocketException('offline');
+            }
+            return (fs.ssh = _Ssh(), fs);
+          },
+        );
+        final cancellation = SourceWriteCancellation();
+        await expectLater(
+          plugin.writeNewStream(
+            () async* {
+              yield [1, 2];
+              cancellation.cancel();
+              yield [3, 4];
+            }(),
+            4,
+            'a.mp4',
+            context,
+            folder: '',
+            cancellation: cancellation,
+          ),
+          throwsA(
+            isA<PluginException>().having(
+              (e) => e.leftover,
+              'leftover',
+              online ? null : '/a (2).mp4',
+            ),
+          ),
+        );
+        expect(fs.files.keys, ['/a.mp4', if (!online) '/a (2).mp4']);
+      });
+    }
+  });
+
+  for (final (put, delete, leftover) in [
+    (500, 204, false),
+    (500, 404, false),
+    (500, 503, true),
+    // Nothing was created.
+    (403, 403, false),
+  ]) {
+    test('WebDAV after PUT $put and DELETE $delete', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      String? created;
+      final removed = <String>{};
+      server.listen((req) async {
+        await req.drain<void>();
+        if (req.method == 'PUT') created = req.uri.path;
+        if (req.method == 'DELETE') removed.add(req.uri.path);
+        req.response.statusCode = req.method == 'PUT' ? put : delete;
+        await req.response.close();
+      });
+      final plugin = WebDavPlugin(
+        SourceConfig(
+          id: 'w',
+          name: 'WebDAV',
+          kind: SourceKind.webdav,
+          address: 'http://127.0.0.1:${server.port}',
+        ),
+        '',
+      );
+      addTearDown(plugin.dispose);
+      Object? failure;
+      try {
+        await plugin.writeNewStream(
+          Stream.value([1]),
+          1,
+          'a.mp4',
+          CallContext.forInstance('w'),
+          folder: '',
+        );
+      } catch (error) {
+        failure = error;
+      }
+      expect(
+        failure,
+        isA<PluginException>().having(
+          (e) => e.leftover,
+          'leftover',
+          leftover ? created : null,
+        ),
+      );
+      expect(removed, {if (put == 500) created});
+    });
+  }
+
+  // The rest of the data had nobody to go to, and its error neither.
+  test('WebDAV cancels quietly and removes the unfinished file', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final removed = <String>[];
+    server.listen((req) async {
+      try {
+        await req.drain<void>();
+        if (req.method == 'DELETE') removed.add(req.uri.path);
+        req.response.statusCode = 204;
+        await req.response.close();
+      } catch (_) {}
+    });
+    final plugin = WebDavPlugin(
+      SourceConfig(
+        id: 'w',
+        name: 'WebDAV',
+        kind: SourceKind.webdav,
+        address: 'http://127.0.0.1:${server.port}',
+      ),
+      '',
+    );
+    addTearDown(plugin.dispose);
+    final cancellation = SourceWriteCancellation();
+    final unhandled = <Object>[];
+    Object? failure;
+    await runZonedGuarded(() async {
+      try {
+        await plugin.writeNewStream(
+          () async* {
+            yield Uint8List(1 << 20);
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            cancellation.cancel();
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }(),
+          1 << 21,
+          'a.mp4',
+          CallContext.forInstance('w'),
+          folder: '',
+          cancellation: cancellation,
+        );
+      } catch (error) {
+        failure = error;
+      }
+    }, (error, _) => unhandled.add(error));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(failure, isNotNull);
+    expect(unhandled, isEmpty);
+    expect(removed.single, endsWith('.part'));
+  });
 }

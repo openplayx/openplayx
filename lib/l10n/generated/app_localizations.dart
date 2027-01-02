@@ -14542,6 +14542,12 @@ abstract class AppLocalizations {
   /// **'Target folder'**
   String get extTransferTargetFolder;
 
+  /// No description provided for @extTransferLeftover.
+  ///
+  /// In en, this message translates to:
+  /// **'An unfinished file was left on the server: {path}'**
+  String extTransferLeftover(String path);
+
   /// No description provided for @aiStageConnecting.
   ///
   /// In en, this message translates to:

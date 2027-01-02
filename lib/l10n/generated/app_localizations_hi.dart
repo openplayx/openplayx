@@ -8284,6 +8284,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get extTransferTargetFolder => 'इस फ़ोल्डर में सेव करें';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'सर्वर पर एक अधूरी फ़ाइल रह गई है: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'कनेक्ट हो रहा है';
 
   @override

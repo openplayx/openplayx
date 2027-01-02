@@ -461,8 +461,10 @@ class _AiToolExecutionCardState extends State<AiToolExecutionCard> {
                       '${formatBytes((data['transferred_bytes'] as num? ?? 0).toInt(), locale: l.localeName)} / ${formatBytes((data['total_bytes'] as num).toInt(), locale: l.localeName)}',
                       style: small,
                     ),
-                  if (live != null && status == 'failed' && data['error'] != null)
-                    Text(_safe(data['error']), style: small),
+                  if (live != null)
+                    if (AiToolLabels.transferError(context, live)
+                        case final error?)
+                      Text(error, style: small),
                   if (transferStatus.awaitingAccessiblePath)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),

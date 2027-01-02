@@ -214,6 +214,44 @@ abstract final class AiToolLabels {
     ].join(' · ');
   }
 
+  /// Why the file transfer [task] stopped and what it left behind. Nothing
+  /// when its status says it already.
+  static String? transferError(
+    BuildContext context,
+    Map<String, dynamic> task,
+  ) {
+    final l = AppLocalizations.of(context);
+    final reason = switch (task['error']) {
+      null || '' => null,
+      _ when task['status'] == 'cancelled' => null,
+      'external_service_unreachable' ||
+      'external_network_unavailable' => l.errCannotConnectService,
+      'external_token_missing' ||
+      'external_read_permission_required' => l.errCredentialsUnavailable,
+      'external_service_removed' => l.extRemoved,
+      'external_service_changed' => l.errInstanceChanged,
+      'external_file_http_404' || 'external_file_http_410' => l.errFileNotFound,
+      'insufficient_cache_space:use_stream' => l.diagLowDisk,
+      'target_source_unavailable' => l.errSourceMissing,
+      'sourceNotWritable' ||
+      'target_source_sourceNotWritable' => l.errWriteUnsupported,
+      'permissionDenied:source.write' => l.pluginSourcesPermissions,
+      'target_source_permissionDenied' => l.errPathDenied,
+      'target_source_conflict' => l.errTransferSameNameLimit,
+      'target_source_resumeConflict' => l.errPartialDestinationChanged,
+      'target_source_lengthMismatch' => l.errTransferIncomplete,
+      final String code when code.startsWith('target_source_') =>
+        l.errSourceUnreachable,
+      _ => l.errTransferIncomplete,
+    };
+    final text = [
+      ?reason,
+      if (task['leftover_file'] case final String path)
+        l.extTransferLeftover(path),
+    ].join('\n');
+    return text.isEmpty ? null : text;
+  }
+
   static String elapsed(BuildContext context, Duration d) {
     final s = d.inSeconds;
     final text = s < 60

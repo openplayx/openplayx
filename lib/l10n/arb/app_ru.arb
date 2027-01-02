@@ -2397,6 +2397,7 @@
   "extTransferViewDetails": "Подробности",
   "extTransferTargetSource": "Целевой источник",
   "extTransferTargetFolder": "Целевая папка",
+  "extTransferLeftover": "На сервере остался незавершённый файл: {path}",
   "aiStageConnecting": "Подключение",
   "aiStageDownloading": "Скачивание",
   "aiStageWriting": "Запись",

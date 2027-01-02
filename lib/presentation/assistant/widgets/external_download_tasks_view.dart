@@ -282,7 +282,7 @@ class ExternalTransferDetailSheet extends StatelessWidget {
     final transferred = data['transferred_bytes'];
     final sourceName = _targetSourceDisplayName(data);
     final folder = data['folder'] as String?;
-    final error = data['error'] as String?;
+    final error = AiToolLabels.transferError(context, data);
     final id = data['task_id'] as String?;
     final running =
         status == 'queued' || status == 'running' || status == 'cancelling';
@@ -321,7 +321,7 @@ class ExternalTransferDetailSheet extends StatelessWidget {
               style: theme.textTheme.muted,
             ),
           ],
-          if (error != null && error.isNotEmpty) ...[
+          if (error != null) ...[
             const SizedBox(height: 8),
             Text(
               error,

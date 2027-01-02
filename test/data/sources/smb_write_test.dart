@@ -98,6 +98,7 @@ class _MemorySmb implements SmbConnect {
 
   @override
   Future<SmbFile> delete(SmbFile file) async {
+    if (transport.isClosed) throw const SocketException('closed');
     files.remove(file.path);
     return SmbFile.notExists(file.path, file.path, 'movie');
   }
@@ -416,6 +417,69 @@ void main() {
       );
       expect(fs.files[saved.ref.id], [1, 2, 3, 4]);
       expect(fs.files.keys.where((p) => p.endsWith('.part')), isEmpty);
+    },
+  );
+
+  // OPENP-16: cancelling closes the connection that had to remove the file.
+  test(
+    'SMB removes the unfinished file of a cancelled write, or names it',
+    () async {
+      const target = SourceConfig(
+        id: 'smb-1',
+        kind: SourceKind.smb,
+        name: 'NAS',
+        address: 'smb://nas.test/movie',
+      );
+      for (final online in [true, false]) {
+        fs = _MemorySmb();
+        fs.files['/movie/.openplayx-0123456789ab.part'] = Uint8List(1);
+        var connections = 0;
+        plugin = SmbPlugin.withAccess(
+          target,
+          SmbAccess(
+            target,
+            'pw',
+            connector: (_) async {
+              if (++connections > 1 && !online) {
+                throw const SocketException('offline');
+              }
+              fs.transport.isClosed = false;
+              return fs;
+            },
+          ),
+        );
+        final cancellation = SourceWriteCancellation();
+        Object? failure;
+        try {
+          await plugin.writeNewStream(
+            () async* {
+              yield [1, 2];
+              cancellation.cancel();
+              yield [3, 4];
+            }(),
+            4,
+            'a.mp4',
+            CallContext.forInstance('smb-1'),
+            folder: '',
+            cancellation: cancellation,
+          );
+        } catch (error) {
+          failure = error;
+        }
+        final left = fs.files.keys.toSet()
+          ..remove('/movie/.openplayx-0123456789ab.part');
+        expect(left, hasLength(online ? 0 : 1));
+        expect(
+          failure,
+          isA<PluginException>().having(
+            (e) => e.leftover,
+            'leftover',
+            left.firstOrNull,
+          ),
+        );
+        // That of another transfer is not touched.
+        expect(fs.files, contains('/movie/.openplayx-0123456789ab.part'));
+      }
     },
   );
 }

@@ -2403,6 +2403,7 @@ extTransferAddToLibrary	ae093a354	ad0c54f27	ae16cbae9	aa19db6ee	a497a9b3a	ae6723
 extTransferViewDetails	a8ae29a26	ad86ee698	a378f7052	aafb6ec84	a2e2c87d9	a5e49bdfb	a330953df	a1da958a5	a2f369809
 extTransferTargetSource	a6ee007e4	a60c9538c	ae07f4335	a838e03fa	ae44ac538	af906cf07	a6a4a0b89	a6d35a8ad	a529dfd16
 extTransferTargetFolder	a8aa38199	a72f08cf7	a1d5ee6dd	ab4ef2daa	a64645a72	a056dac51	a824ae2fa	a1ea7273f	aa4b095fe
+extTransferLeftover	a59a864a7	a56757c83	a45151c99	a894ceca8	a88283164	adbd77cbb	a9ead49d4	a2351d6b5	ad9098a41
 aiStageConnecting	a08059d1b	a13f8ff02	addaaf140	a2b8a4a8e	a9457db7b	a9457db7b	aa674a412	af9df6fe9	ac7dd68b5
 aiStageDownloading	ac69c1fca	a2fcb81fa	a17a8e0fb	ab560b237	a74424c3f	af495f63b	a8700840a	a17e95bb9	a97df3082
 aiStageWriting	ac772e3ae	aa3c58d12	a9f939a13	abce2e186	a9207a5de	a05060d06	a279506a1	a0263d7b7	a67a13007

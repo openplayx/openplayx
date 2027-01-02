@@ -157,6 +157,8 @@ class ExternalFileDownload {
       } on PluginException {
         rethrow;
       } catch (_) {
+        // The writer stopped listening: an error would reach nobody.
+        if (_cancelled) return;
         _check();
         if (++failures > 30) {
           throw const ToolFailure('external_network_unavailable');
@@ -354,6 +356,7 @@ class ExternalFileTransfers {
     _cancelled.remove(id);
     t['status'] = 'queued';
     t.remove('error');
+    t.remove('leftover_file');
     _emit(id);
     _schedule(id);
     return task(id)!;
@@ -475,6 +478,7 @@ class ExternalFileTransfers {
           .catchError((Object e) {
             if (e is ToolFailure) throw e;
             if (e is PluginException) {
+              if (e.leftover != null) t['leftover_file'] = e.leftover;
               throw ToolFailure('target_source_${e.code}');
             }
             throw const ToolFailure(

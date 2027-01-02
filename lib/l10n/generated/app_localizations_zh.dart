@@ -7648,6 +7648,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extTransferTargetFolder => '保存位置';
 
   @override
+  String extTransferLeftover(String path) {
+    return '服务器上留下了没传完的文件：$path';
+  }
+
+  @override
   String get aiStageConnecting => '连接中';
 
   @override
@@ -16356,6 +16361,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get extTransferTargetFolder => '保存位置';
+
+  @override
+  String extTransferLeftover(String path) {
+    return '服务器上留下了没传完的文件：$path';
+  }
 
   @override
   String get aiStageConnecting => '连接中';
@@ -25069,6 +25079,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get extTransferTargetFolder => '儲存位置';
+
+  @override
+  String extTransferLeftover(String path) {
+    return '伺服器上留下了未傳完的檔案：$path';
+  }
 
   @override
   String get aiStageConnecting => '連線中';

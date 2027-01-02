@@ -2404,6 +2404,7 @@
   "extTransferViewDetails": "詳細",
   "extTransferTargetSource": "保存先のソース",
   "extTransferTargetFolder": "保存先フォルダー",
+  "extTransferLeftover": "サーバーに未完了のファイルが残っています: {path}",
   "aiStageConnecting": "接続中",
   "aiStageDownloading": "ダウンロード中",
   "aiStageWriting": "書き込み中",

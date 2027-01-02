@@ -7871,6 +7871,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extTransferTargetFolder => '保存先フォルダー';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'サーバーに未完了のファイルが残っています: $path';
+  }
+
+  @override
   String get aiStageConnecting => '接続中';
 
   @override

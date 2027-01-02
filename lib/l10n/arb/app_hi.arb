@@ -2404,6 +2404,7 @@
   "extTransferViewDetails": "जानकारी देखें",
   "extTransferTargetSource": "इस स्रोत में सेव करें",
   "extTransferTargetFolder": "इस फ़ोल्डर में सेव करें",
+  "extTransferLeftover": "सर्वर पर एक अधूरी फ़ाइल रह गई है: {path}",
   "aiStageConnecting": "कनेक्ट हो रहा है",
   "aiStageDownloading": "डाउनलोड हो रहा है",
   "aiStageWriting": "लिखा जा रहा है",

@@ -3724,6 +3724,14 @@
   "extTransferViewDetails": "Details",
   "extTransferTargetSource": "Target source",
   "extTransferTargetFolder": "Target folder",
+  "extTransferLeftover": "An unfinished file was left on the server: {path}",
+  "@extTransferLeftover": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "aiStageConnecting": "Connecting",
   "aiStageDownloading": "Downloading",
   "aiStageWriting": "Writing",

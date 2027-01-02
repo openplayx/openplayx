@@ -1026,8 +1026,10 @@ class SmbPlugin
     ).join();
     final tmpPath = '$folderPath/.openplayx-$token.part';
     return _access.run((c) async {
+      String? leftover;
       final stop = cancellation?.listen(() {
-        unawaited(c.close());
+        // Without a network there is nobody to say goodbye to.
+        unawaited(c.close().catchError((Object _) {}));
       });
       try {
         cancellation?.check();
@@ -1126,9 +1128,17 @@ class SmbPlugin
           cancellation?.check();
           await c.rename(written, '$folderPath/$target');
         } catch (_) {
-          try {
-            await c.delete(await c.file(tmpPath));
-          } catch (_) {}
+          if (cancellation?.isCancelled ?? false) _access._discard(c);
+          leftover = await discardPartialWrite(tmpPath, () async {
+            final connection = await _access._connect();
+            try {
+              final partial = await connection.file(tmpPath);
+              if (partial.isExists) await connection.delete(partial);
+            } catch (_) {
+              _access._discard(connection);
+              rethrow;
+            }
+          });
           rethrow;
         }
         final saved = await c.file('$folderPath/$target');
@@ -1137,8 +1147,8 @@ class SmbPlugin
           saved.name,
           isFolder: false,
         );
-      } on PluginException {
-        rethrow;
+      } on PluginException catch (error) {
+        throw error.withLeftover(leftover);
       } catch (error) {
         // Not retried by [SmbAccess.run]: a retry after a rename that did
         // succeed would leave a duplicate copy.
@@ -1149,6 +1159,7 @@ class SmbPlugin
           denied ? 'permissionDenied' : 'writeFailed',
           appStrings.errSmbWrite,
           retryable: !denied,
+          leftover: leftover,
         );
       } finally {
         stop?.call();
@@ -1533,6 +1544,25 @@ Stream<List<int>> checkedWriteStream(
   if (written != length) {
     throw PluginException('lengthMismatch', appStrings.errTransferIncomplete);
   }
+}
+
+/// [source] without the error of a cancelled subscription, for consumers such
+/// as an aborted HTTP request that do not wait for it.
+Stream<List<int>> quietlyCancelled(Stream<List<int>> source) {
+  late final StreamController<List<int>> controller;
+  late final StreamSubscription<List<int>> subscription;
+  controller = StreamController(
+    sync: true,
+    onListen: () => subscription = source.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    ),
+    onPause: () => subscription.pause(),
+    onResume: () => subscription.resume(),
+    onCancel: () => subscription.cancel().catchError((Object _) {}),
+  );
+  return controller.stream;
 }
 
 String numberedWriteName(String name, int n) {

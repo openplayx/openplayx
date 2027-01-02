@@ -376,13 +376,28 @@ class PluginException implements Exception {
     this.message, {
     this.retryable = false,
     this.reason,
+    this.leftover,
   });
   final String code;
   final String message;
   final bool retryable;
 
+  /// The unfinished file a failed write could not remove from the source.
+  final String? leftover;
+
   /// What the code leaves out, from a fixed set: see `failureReason`.
   final String? reason;
+
+  PluginException withLeftover(String? path) => path == null
+      ? this
+      : PluginException(
+          code,
+          message,
+          retryable: retryable,
+          reason: reason,
+          leftover: path,
+        );
+
   @override
   String toString() => message;
 }
@@ -400,6 +415,7 @@ abstract interface class SourceAttachmentCapability {
 /// Cooperative cancellation also aborts an in-flight destination socket.
 class SourceWriteCancellation {
   bool _cancelled = false;
+  bool get isCancelled => _cancelled;
   final _listeners = <void Function()>{};
   void check() {
     if (_cancelled) {
@@ -423,6 +439,25 @@ class SourceWriteCancellation {
       listener();
     }
     _listeners.clear();
+  }
+}
+
+/// Removes the unfinished file [path] that a failed write created itself.
+/// Returns the path when it had to stay. [delete] must not rely on the
+/// connection of the write: cancelling closes it, and a server may keep the
+/// file open for a moment after that.
+Future<String?> discardPartialWrite(
+  String path,
+  Future<void> Function() delete,
+) async {
+  for (var attempt = 1; ; attempt++) {
+    try {
+      await delete().timeout(const Duration(seconds: 10));
+      return null;
+    } catch (_) {
+      if (attempt == 3) return path;
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
   }
 }
 

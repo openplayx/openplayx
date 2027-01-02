@@ -2681,6 +2681,7 @@
   "extTransferViewDetails": "檢視詳情",
   "extTransferTargetSource": "目標來源",
   "extTransferTargetFolder": "儲存位置",
+  "extTransferLeftover": "伺服器上留下了未傳完的檔案：{path}",
   "aiStageConnecting": "連線中",
   "aiStageDownloading": "下載中",
   "aiStageWriting": "寫入中",

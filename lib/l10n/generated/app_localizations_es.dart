@@ -8482,6 +8482,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get extTransferTargetFolder => 'Carpeta de destino';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'Quedó un archivo incompleto en el servidor: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'Conectando';
 
   @override

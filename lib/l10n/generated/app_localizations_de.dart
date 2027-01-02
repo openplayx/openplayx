@@ -8485,6 +8485,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get extTransferTargetFolder => 'Zielordner';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'Eine unvollständige Datei ist auf dem Server geblieben: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'Wird verbunden';
 
   @override

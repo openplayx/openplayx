@@ -8396,6 +8396,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get extTransferTargetFolder => 'المجلد الهدف';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'بقي ملف غير مكتمل على الخادم: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'جارٍ الاتصال';
 
   @override

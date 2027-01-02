@@ -2404,6 +2404,7 @@
   "extTransferViewDetails": "التفاصيل",
   "extTransferTargetSource": "المصدر الهدف",
   "extTransferTargetFolder": "المجلد الهدف",
+  "extTransferLeftover": "بقي ملف غير مكتمل على الخادم: {path}",
   "aiStageConnecting": "جارٍ الاتصال",
   "aiStageDownloading": "جارٍ التنزيل",
   "aiStageWriting": "جارٍ الكتابة",

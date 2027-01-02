@@ -2404,6 +2404,7 @@
   "extTransferViewDetails": "Details",
   "extTransferTargetSource": "Zielquelle",
   "extTransferTargetFolder": "Zielordner",
+  "extTransferLeftover": "Eine unvollständige Datei ist auf dem Server geblieben: {path}",
   "aiStageConnecting": "Wird verbunden",
   "aiStageDownloading": "Wird heruntergeladen",
   "aiStageWriting": "Wird geschrieben",

@@ -8443,6 +8443,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get extTransferTargetFolder => 'Pasta de destino';
 
   @override
+  String extTransferLeftover(String path) {
+    return 'Um arquivo incompleto ficou no servidor: $path';
+  }
+
+  @override
   String get aiStageConnecting => 'Conectando';
 
   @override

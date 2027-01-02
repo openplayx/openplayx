@@ -2404,6 +2404,7 @@
   "extTransferViewDetails": "Detalles",
   "extTransferTargetSource": "Fuente de destino",
   "extTransferTargetFolder": "Carpeta de destino",
+  "extTransferLeftover": "Quedó un archivo incompleto en el servidor: {path}",
   "aiStageConnecting": "Conectando",
   "aiStageDownloading": "Descargando",
   "aiStageWriting": "Escribiendo",
