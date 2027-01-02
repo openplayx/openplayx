@@ -2388,6 +2388,7 @@
   "remotePlatformSwitchToLogin": "Passer à la connexion",
   "syncFailureUnavailable": "Impossible de joindre le service de synchronisation pour le moment. Vérifiez votre réseau et réessayez. Les données en cache sont conservées sur cet appareil.",
   "syncFailureNetwork": "La connexion réseau a échoué pendant la synchronisation. Vérifiez votre réseau et essayez à nouveau.",
+  "syncFailureStorageFull": "Le stockage de cet espace est plein : les nouvelles modifications ne peuvent pas être synchronisées pour le moment. Elles sont conservées sur cet appareil et seront synchronisées automatiquement dès que possible.",
   "syncFailureAuth": "Votre session de synchronisation a expiré ou doit être vérifiée. Reconnectez-vous ou vérifiez à nouveau cet appareil.",
   "syncContinueLocal": "Continuer avec les médias locaux / en cache",
   "spaceNotJoinedStatus": "Aucun espace rejoint",

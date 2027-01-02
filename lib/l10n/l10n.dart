@@ -26,6 +26,7 @@ String syncFailureText(AppLocalizations l, String code) => switch (code) {
   'member_limit' => l.billingMemberLimit,
   'sync_unavailable' => l.syncFailureUnavailable,
   'network_error' || 'timeout' || 'connection_failed' => l.syncFailureNetwork,
+  'space_storage_full' => l.syncFailureStorageFull,
   'unauthorized' ||
   'invalid_session' ||
   'session_expired' ||

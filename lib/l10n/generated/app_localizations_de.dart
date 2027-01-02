@@ -8409,6 +8409,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Beim Synchronisieren ist die Netzwerkverbindung fehlgeschlagen. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.';
 
   @override
+  String get syncFailureStorageFull =>
+      'Der Speicher dieses Bereichs ist voll, daher können neue Änderungen derzeit nicht synchronisiert werden. Sie bleiben auf diesem Gerät gespeichert und werden automatisch synchronisiert, sobald wieder Platz ist.';
+
+  @override
   String get syncFailureAuth =>
       'Ihre Synchronisierungssitzung ist abgelaufen oder muss bestätigt werden. Bitte melden Sie sich an oder bestätigen Sie dieses Gerät erneut.';
 

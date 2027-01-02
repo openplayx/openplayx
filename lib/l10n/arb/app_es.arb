@@ -2388,6 +2388,7 @@
   "remotePlatformSwitchToLogin": "Ir a iniciar sesión",
   "syncFailureUnavailable": "No se puede acceder al servicio de sincronización en este momento. Compruebe la red e inténtelo de nuevo. Los datos en caché se conservan en este dispositivo.",
   "syncFailureNetwork": "La conexión de red falló durante la sincronización. Compruebe la red e inténtelo de nuevo.",
+  "syncFailureStorageFull": "El almacenamiento de este espacio está lleno, por lo que los cambios nuevos no se pueden sincronizar por ahora. Se conservan en este dispositivo y se sincronizarán automáticamente cuando haya capacidad.",
   "syncFailureAuth": "La sesión de sincronización ha caducado o debe verificarse. Inicie sesión o vuelva a verificar este dispositivo.",
   "syncContinueLocal": "Continuar con contenido local o en caché",
   "spaceNotJoinedStatus": "Sin unirse a un espacio",

@@ -20,6 +20,7 @@ void main() {
       syncFailureText(zh, 'unexpected_backend_code'),
       contains('unexpected_backend_code'),
     );
+    expect(syncFailureText(zh, 'space_storage_full'), contains('存储已满'));
     final hant = lookupAppLocalizations(
       const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
     );

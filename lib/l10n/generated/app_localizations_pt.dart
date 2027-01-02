@@ -8368,6 +8368,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A conexão de rede falhou durante a sincronização. Verifique a rede e tente novamente.';
 
   @override
+  String get syncFailureStorageFull =>
+      'O armazenamento deste espaço está cheio, então novas alterações não podem ser sincronizadas por enquanto. Elas ficam salvas neste dispositivo e serão sincronizadas automaticamente quando houver capacidade.';
+
+  @override
   String get syncFailureAuth =>
       'Sua sessão de sincronização expirou ou precisa de verificação. Entre novamente ou verifique este dispositivo outra vez.';
 

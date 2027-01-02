@@ -2714,6 +2714,7 @@
   "remotePlatformSwitchToLogin": "去登录",
   "syncFailureUnavailable": "暂时无法连接同步服务，请检查网络后重试。本机缓存数据已保留。",
   "syncFailureNetwork": "同步时网络连接失败，请检查网络后重试。",
+  "syncFailureStorageFull": "空间的云端存储已满，暂时无法同步新的改动。改动已保存在本机，有可用容量后会自动同步。",
   "syncFailureAuth": "同步登录状态已失效，请重新登录或重新验证此设备。",
   "syncContinueLocal": "继续使用本地/缓存媒体",
   "spaceNotJoinedStatus": "未加入空间",

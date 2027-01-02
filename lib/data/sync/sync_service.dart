@@ -808,6 +808,18 @@ class AccountSyncService extends ChangeNotifier {
           : e is StateError
           ? 'account_changed'
           : 'sync_unavailable';
+      if (error == 'space_storage_full') await _receiveOnly(owner);
+    }
+  }
+
+  /// A full Space refuses uploads, which stay queued here. What the other
+  /// devices changed before still arrives.
+  Future<void> _receiveOnly(String owner) async {
+    try {
+      await pull(owner);
+      await projectCatalogBatched(owner);
+    } on Object {
+      // The storage error stays; the next sync tries again.
     }
   }
 

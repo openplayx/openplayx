@@ -8419,6 +8419,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'La connexion réseau a échoué pendant la synchronisation. Vérifiez votre réseau et essayez à nouveau.';
 
   @override
+  String get syncFailureStorageFull =>
+      'Le stockage de cet espace est plein : les nouvelles modifications ne peuvent pas être synchronisées pour le moment. Elles sont conservées sur cet appareil et seront synchronisées automatiquement dès que possible.';
+
+  @override
   String get syncFailureAuth =>
       'Votre session de synchronisation a expiré ou doit être vérifiée. Reconnectez-vous ou vérifiez à nouveau cet appareil.';
 

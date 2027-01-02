@@ -14446,6 +14446,12 @@ abstract class AppLocalizations {
   /// **'Network connection failed while syncing. Check your network and try again.'**
   String get syncFailureNetwork;
 
+  /// No description provided for @syncFailureStorageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This Space’s storage is full, so new changes can’t sync for now. They are kept on this device and sync automatically once there is room.'**
+  String get syncFailureStorageFull;
+
   /// No description provided for @syncFailureAuth.
   ///
   /// In en, this message translates to:

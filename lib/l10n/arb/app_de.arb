@@ -2388,6 +2388,7 @@
   "remotePlatformSwitchToLogin": "Zur Anmeldung wechseln",
   "syncFailureUnavailable": "Der Synchronisierungsdienst ist derzeit nicht erreichbar. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut. Zwischengespeicherte Daten bleiben auf diesem Gerät erhalten.",
   "syncFailureNetwork": "Beim Synchronisieren ist die Netzwerkverbindung fehlgeschlagen. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.",
+  "syncFailureStorageFull": "Der Speicher dieses Bereichs ist voll, daher können neue Änderungen derzeit nicht synchronisiert werden. Sie bleiben auf diesem Gerät gespeichert und werden automatisch synchronisiert, sobald wieder Platz ist.",
   "syncFailureAuth": "Ihre Synchronisierungssitzung ist abgelaufen oder muss bestätigt werden. Bitte melden Sie sich an oder bestätigen Sie dieses Gerät erneut.",
   "syncContinueLocal": "Mit lokalen / zwischengespeicherten Medien fortfahren",
   "spaceNotJoinedStatus": "Keinem Bereich beigetreten",

@@ -3733,6 +3733,7 @@
   "remotePlatformSwitchToLogin": "Switch to sign in",
   "syncFailureUnavailable": "Unable to reach the sync service right now. Check your network and try again. Cached data is kept on this device.",
   "syncFailureNetwork": "Network connection failed while syncing. Check your network and try again.",
+  "syncFailureStorageFull": "This Space’s storage is full, so new changes can’t sync for now. They are kept on this device and sync automatically once there is room.",
   "syncFailureAuth": "Your sync session expired or needs verification. Please sign in or re-verify this device.",
   "syncContinueLocal": "Continue with local / cached media",
   "spaceNotJoinedStatus": "Not in a Space",

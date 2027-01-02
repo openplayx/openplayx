@@ -2387,6 +2387,7 @@ remotePlatformEmailAlreadyRegistered	a66f79928	ab3932d5b	a497b8f41	a23ff3842	aa7
 remotePlatformSwitchToLogin	aac3db03a	ab2ccbb1d	a5a678473	a9e8d6421	ab7873805	a79c8428f	af5ca8527	ad46f0829	ac78e9216
 syncFailureUnavailable	a8361370a	a75588173	a91c3089c	a3b2b749f	aa0c265fe	a09b8d92f	ae263c956	a0e544de9	ae620a753
 syncFailureNetwork	ae6eaa691	afd6b4963	ac77ce374	acf6dca93	af3d4af63	a7d468931	a3be3ac27	a92223934	a215049d0
+syncFailureStorageFull	a8fb1620d	a8b3129c1	a3e45d7a1	adeb7ecb9	a23171a51	a86a8e668	a8643fc3b	ad89d8866	ac7ca10b7
 syncFailureAuth	adc0d2948	af4c635ef	a286a7f7e	a999d0f70	a6e31739e	a842c73c7	ad779d7d0	ac1e9ac0e	a5d35dd6b
 syncContinueLocal	a5a78f185	a9673ca49	aff3e9cb2	a1ef1c1ac	a18bb11ae	a9665b980	a3dc2e130	a73ca54b8	a8be74a6f
 spaceNotJoinedStatus	ad105f3d2	a30262fce	a44e29912	a9975e044	a66e06e4a	a0c29fdc6	a66a536ec	a4ed4d058	a9d4271c9

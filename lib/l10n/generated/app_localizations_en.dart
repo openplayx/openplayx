@@ -8242,6 +8242,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Network connection failed while syncing. Check your network and try again.';
 
   @override
+  String get syncFailureStorageFull =>
+      'This Space’s storage is full, so new changes can’t sync for now. They are kept on this device and sync automatically once there is room.';
+
+  @override
   String get syncFailureAuth =>
       'Your sync session expired or needs verification. Please sign in or re-verify this device.';
 

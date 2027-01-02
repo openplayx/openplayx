@@ -7800,6 +7800,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '同期中にネットワーク接続が失われました。ネットワークを確認して、もう一度お試しください。';
 
   @override
+  String get syncFailureStorageFull =>
+      'このスペースの保存容量がいっぱいのため、新しい変更を同期できません。変更はこのデバイスに保存され、容量が空くと自動的に同期されます。';
+
+  @override
   String get syncFailureAuth =>
       '同期セッションの有効期限が切れたか、確認が必要です。サインインするか、このデバイスをもう一度確認してください。';
 

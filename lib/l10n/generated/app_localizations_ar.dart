@@ -8297,6 +8297,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'فشل اتصال الشبكة أثناء المزامنة. تحقق من الشبكة وحاول مرة أخرى.';
 
   @override
+  String get syncFailureStorageFull =>
+      'مساحة التخزين ممتلئة، لذا لا يمكن مزامنة التغييرات الجديدة حاليًا. تُحفظ التغييرات على هذا الجهاز وتتم مزامنتها تلقائيًا عند توفر سعة.';
+
+  @override
   String get syncFailureAuth =>
       'انتهت جلسة المزامنة أو تحتاج إلى تحقق. سجّل الدخول أو أعد التحقق من هذا الجهاز.';
 

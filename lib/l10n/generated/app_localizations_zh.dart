@@ -7586,6 +7586,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncFailureNetwork => '同步时网络连接失败，请检查网络后重试。';
 
   @override
+  String get syncFailureStorageFull =>
+      '空间的云端存储已满，暂时无法同步新的改动。改动已保存在本机，有可用容量后会自动同步。';
+
+  @override
   String get syncFailureAuth => '同步登录状态已失效，请重新登录或重新验证此设备。';
 
   @override
@@ -16706,6 +16710,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncFailureNetwork => '同步时网络连接失败，请检查网络后重试。';
+
+  @override
+  String get syncFailureStorageFull =>
+      '空间的云端存储已满，暂时无法同步新的改动。改动已保存在本机，有可用容量后会自动同步。';
 
   @override
   String get syncFailureAuth => '同步登录状态已失效，请重新登录或重新验证此设备。';
@@ -25831,6 +25839,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncFailureNetwork => '同步時網路連線失敗，請檢查網路後重試。';
+
+  @override
+  String get syncFailureStorageFull =>
+      '空間的雲端儲存已滿，暫時無法同步新的變更。變更已儲存在本機，有可用容量後會自動同步。';
 
   @override
   String get syncFailureAuth => '同步登入狀態已失效，請重新登入或重新驗證此裝置。';
