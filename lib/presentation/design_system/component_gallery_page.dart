@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
@@ -39,9 +40,16 @@ class ComponentGalleryPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               Text(l.optionalName),
               const SizedBox(height: AppSpacing.sm),
-              ShadInput(placeholder: Text(l.optionalName)),
+              ShadInput(
+                contextMenuBuilder: buildTextContextMenu,
+                placeholder: Text(l.optionalName),
+              ),
               const SizedBox(height: AppSpacing.lg),
-              ShadInput(enabled: false, placeholder: Text(l.disabled)),
+              ShadInput(
+                contextMenuBuilder: buildTextContextMenu,
+                enabled: false,
+                placeholder: Text(l.disabled),
+              ),
             ],
           ),
           SettingsSection(

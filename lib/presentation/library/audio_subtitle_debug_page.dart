@@ -501,6 +501,7 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
             SizedBox(
               width: 140,
               child: ShadInput(
+                contextMenuBuilder: buildTextContextMenu,
                 key: const ValueKey('asr-start'),
                 controller: _start,
                 enabled: !_busy && !_whole,
@@ -514,6 +515,7 @@ class _AudioSubtitleDebugPageState extends State<AudioSubtitleDebugPage> {
             SizedBox(
               width: 140,
               child: ShadInput(
+                contextMenuBuilder: buildTextContextMenu,
                 key: const ValueKey('asr-end'),
                 controller: _end,
                 enabled: !_busy && !_whole,

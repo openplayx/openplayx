@@ -14,6 +14,7 @@ import '../assistant/widgets/external_download_tasks_view.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptations/tv/tv_text_input.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import 'library_browse_page.dart';
 import 'media_opener.dart';
@@ -165,6 +166,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
                 children: [
                   TvTextInput(
                     child: ShadInput(
+                      contextMenuBuilder: buildTextContextMenu,
                       key: const ValueKey('library-search-input'),
                       controller: _input,
                       onPressedOutside: (_) =>

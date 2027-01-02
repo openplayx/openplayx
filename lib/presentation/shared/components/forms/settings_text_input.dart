@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../adaptations/tv/tv_text_input.dart';
+import 'text_context_menu.dart';
 
 /// A text field whose blank value means [defaultValue].
 ///
@@ -63,6 +64,7 @@ class SettingsTextInput extends StatelessWidget {
     final hint = c is DefaultTextController ? c.defaultValue : example;
     return TvTextInput(
       child: ShadInput(
+        contextMenuBuilder: buildTextContextMenu,
         controller: controller,
         focusNode: focusNode,
         autofocus: autofocus,

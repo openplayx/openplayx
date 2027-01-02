@@ -14,6 +14,7 @@ import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/ordered_autofill_group.dart';
 import '../shared/components/forms/secret_input.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/components/settings/settings_section.dart';
 
 /// Registers a platform account without leaving the App: email, then the
@@ -266,6 +267,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
     return KeyedSubtree(
       key: const ValueKey('relay-registration-email'),
       child: ShadInput(
+        contextMenuBuilder: buildTextContextMenu,
         key: _emailFieldKey,
         controller: _email,
         placeholder: Text(l.remotePlatformEmail),
@@ -325,6 +327,7 @@ class _PlatformRegisterPageState extends State<PlatformRegisterPage> {
         _emailField(l),
         if (!_passwordStep)
           ShadInput(
+            contextMenuBuilder: buildTextContextMenu,
             key: const ValueKey('relay-registration-code'),
             controller: _code,
             placeholder: Text(l.remotePlatformCode),

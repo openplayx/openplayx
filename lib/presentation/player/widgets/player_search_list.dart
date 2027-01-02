@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import 'player_widgets.dart';
 
@@ -300,6 +301,7 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
             skipTraversal: true,
             onKeyEvent: _handleKey,
             child: ShadInput(
+              contextMenuBuilder: buildTextContextMenu,
               key: const Key('player-list-search'),
               controller: widget.search,
               focusNode: _focus,

@@ -10,6 +10,7 @@ import '../../../core/format/byte_size.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptive/app_page.dart';
 import '../../shared/components/feedback/app_feedback.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 import '../../shared/components/settings/settings_section.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
@@ -678,6 +679,7 @@ class _ExternalDownloadConfirmDialogState
               ),
               const SizedBox(height: 6),
               ShadInput(
+                contextMenuBuilder: buildTextContextMenu,
                 key: const ValueKey('ext-download-folder-input'),
                 controller: _folder,
                 enabled: !_submitting,

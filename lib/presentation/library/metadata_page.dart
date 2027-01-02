@@ -20,6 +20,7 @@ import '../../capabilities/metadata/metadata_service.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/components/media/content_row.dart';
 import 'metadata_artwork.dart';
 import '../../l10n/l10n.dart';
@@ -272,6 +273,7 @@ class _MetadataPageState extends State<MetadataPage> {
           ),
         ],
         child: ShadInput(
+          contextMenuBuilder: buildTextContextMenu,
           initialValue: text,
           maxLines: field == 'overview' ? 6 : 1,
           onChanged: (v) => text = v,
@@ -435,6 +437,7 @@ class _MetadataPageState extends State<MetadataPage> {
                   ),
                 const SizedBox(height: 12),
                 ShadInput(
+                  contextMenuBuilder: buildTextContextMenu,
                   controller: _query,
                   placeholder: Text(l.metadataQuery),
                   enabled: !_busy,
@@ -447,6 +450,7 @@ class _MetadataPageState extends State<MetadataPage> {
                     SizedBox(
                       width: 150,
                       child: ShadInput(
+                        contextMenuBuilder: buildTextContextMenu,
                         controller: _year,
                         placeholder: Text(l.metadataYear),
                         enabled: !_busy,
@@ -455,6 +459,7 @@ class _MetadataPageState extends State<MetadataPage> {
                     SizedBox(
                       width: 180,
                       child: ShadInput(
+                        contextMenuBuilder: buildTextContextMenu,
                         controller: _providerId,
                         placeholder: Text(l.metadataProviderId),
                         enabled: !_busy,

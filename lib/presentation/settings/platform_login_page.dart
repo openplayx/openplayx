@@ -18,6 +18,7 @@ import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/ordered_autofill_group.dart';
 import '../shared/components/forms/secret_input.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'platform_register_page.dart';
 
@@ -259,6 +260,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ShadInput(
+                            contextMenuBuilder: buildTextContextMenu,
                             key: const ValueKey('relay-account-email'),
                             controller: _email,
                             focusNode: _emailFocus,

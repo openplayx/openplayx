@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptations/tv/tv_action.dart';
 import '../../shared/adaptations/tv/tv_text_input.dart';
 import '../../shared/adaptive/app_experience.dart';
+import '../../shared/components/forms/text_context_menu.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import 'player_widgets.dart';
 
@@ -342,6 +343,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
             Expanded(
               child: TvTextInput(
                 child: TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   key: const Key('online-subtitles-query'),
                   controller: _queryController,
                   style: const TextStyle(color: PlayerStyle.fg, fontSize: 20),
@@ -460,6 +462,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
             children: [
               Expanded(
                 child: TextField(
+                  contextMenuBuilder: buildTextContextMenu,
                   key: const Key('online-subtitles-query'),
                   controller: _queryController,
                   style: const TextStyle(color: PlayerStyle.fg, fontSize: 13),

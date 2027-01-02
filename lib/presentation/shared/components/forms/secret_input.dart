@@ -6,6 +6,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../foundations/icons/app_icons.dart';
 import '../../adaptations/tv/tv_text_input.dart';
 import '../feedback/app_feedback.dart';
+import 'text_context_menu.dart';
 
 /// Holds one secret (API key, token, password) for a [SecretInput].
 ///
@@ -120,6 +121,7 @@ class _SecretInputState extends State<SecretInput> {
     final label = _visible ? l.hidePassword : l.showPassword;
     return TvTextInput(
       child: ShadInput(
+        contextMenuBuilder: buildTextContextMenu,
         controller: widget.controller,
         focusNode: widget.focusNode,
         enabled: widget.enabled,

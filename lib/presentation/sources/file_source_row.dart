@@ -9,6 +9,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/library/scan_status.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_metrics.dart';
@@ -44,6 +45,7 @@ Future<String?> _promptText(
         ),
       ],
       child: ShadInput(
+        contextMenuBuilder: buildTextContextMenu,
         initialValue: initial,
         onChanged: (text) => value = text,
         autofocus: true,

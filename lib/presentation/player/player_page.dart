@@ -68,6 +68,7 @@ import '../../l10n/generated/app_localizations.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../shared/components/forms/text_context_menu.dart';
 import '../shared/foundations/theme/app_theme.dart';
 import '../shared/foundations/theme/system_ui.dart';
 import '../shared/adaptive/app_experience.dart';
@@ -2954,6 +2955,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ShadInput(
+                        contextMenuBuilder: buildTextContextMenu,
                         key: const Key('jump-to-time-input'),
                         controller: controller,
                         autofocus: true,
