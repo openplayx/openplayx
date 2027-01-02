@@ -25,6 +25,9 @@ class _FingerprintMedia extends MediaProcessingService {
   int submitted = 0, deleted = 0, cancelled = 0;
   bool hold = false, fail = false;
   int durationMs = 120000;
+
+  /// The fingerprint of a file, by its path and where it starts.
+  List<int> Function(String path, int startMs)? words;
   Object? probeFailure;
   @override
   Future<MediaProbe> probe(ResourceRef ref) async {
@@ -45,9 +48,12 @@ class _FingerprintMedia extends MediaProcessingService {
     expect(presetId, MediaPreset.audioFingerprint.id);
     final id = 'fingerprint-${++submitted}';
     final random = Random(123);
-    final bytes = ByteData(200 * 4);
-    for (var i = 0; i < 200; i++) {
-      bytes.setUint32(i * 4, random.nextInt(1 << 32), Endian.little);
+    final content =
+        words?.call(ref.id, request.start?.inMilliseconds ?? 0) ??
+        List.generate(200, (_) => random.nextInt(1 << 32));
+    final bytes = ByteData(content.length * 4);
+    for (final (i, word) in content.indexed) {
+      bytes.setUint32(i * 4, word, Endian.little);
     }
     final file = File('${directory.path}/$id.chroma')
       ..writeAsBytesSync(bytes.buffer.asUint8List());
@@ -142,6 +148,37 @@ void main() {
     expect(service.task('absent'), isNull);
     expect(await service.cancel('absent'), isNull);
   });
+  test(
+    'finds the titles behind a logo that every episode opens with',
+    () async {
+      List<int> noise(int seed, int n) {
+        final random = Random(seed);
+        return List.generate(n, (_) => random.nextInt(1 << 32));
+      }
+
+      media.durationMs = 1200000;
+      // 12 s of sound and 20 s of silence, then titles after a cold open.
+      media.words = (path, startMs) {
+        final episode = path.codeUnitAt(path.length - 5) - 48;
+        if (startMs > 0) return noise(100 + episode, 400);
+        return [
+          ...noise(1, 94),
+          ...List.filled(160, 0x256df977),
+          ...noise(10 + episode, 300 + 50 * episode),
+          ...noise(2, 320),
+          ...noise(20 + episode, 200),
+        ];
+      };
+      final id = service.start(episodes)['task_id'] as String;
+      expect((await _finished(service, id))['matches'], 2);
+      for (final (i, episode) in episodes.indexed) {
+        final intro = (await service.segments(episode.$1)).single;
+        expect(intro.kind, 'intro');
+        expect(intro.startMs, closeTo((554 + 50 * i) * 123.8, 200));
+        expect(intro.endMs - intro.startMs, closeTo(320 * 123.8 + 1600, 200));
+      }
+    },
+  );
   test(
     'cancellation reaches the extraction and rejects an overlapping batch',
     () async {

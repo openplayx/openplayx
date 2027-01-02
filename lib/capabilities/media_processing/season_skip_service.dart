@@ -82,6 +82,74 @@ SkipSegment? activeSkipSegment(
   );
 }
 
+/// What two episodes, given by their index, have in common.
+typedef SeasonRepeat = (int, int, FingerprintMatch);
+
+/// The interval to keep for each episode out of what it repeats from others.
+///
+/// Episodes may share more than their titles: a distributor's logo, a recap in
+/// a story of two parts, a piece of music. The similarity of these says
+/// nothing, they all are copies, so the interval that most episodes share
+/// wins, and the longest of those. An episode left with one that the others
+/// passed over gets none.
+Map<int, ({int startMs, int endMs, double confidence})> chooseSeasonRepeats(
+  List<SeasonRepeat> repeats,
+) {
+  final sides = <int, List<_Side>>{};
+  for (final (i, j, m) in repeats) {
+    final a = _Side(m.startMs, m.endMs, m.confidence);
+    final b = _Side(m.otherStartMs, m.otherEndMs, m.confidence);
+    a.partner = b;
+    b.partner = a;
+    (sides[i] ??= []).add(a);
+    (sides[j] ??= []).add(b);
+  }
+  final chosen = <int, List<_Side>>{};
+  sides.forEach((episode, all) {
+    List<_Side>? best;
+    for (final side in all) {
+      final group = all.where(side.sameAs).toList();
+      if (best == null ||
+          group.length > best.length ||
+          group.length == best.length &&
+              _median(group.map((s) => s.length)) >
+                  _median(best.map((s) => s.length))) {
+        best = group;
+      }
+    }
+    chosen[episode] = best!;
+  });
+  final kept = {for (final group in chosen.values) ...group};
+  return {
+    for (final MapEntry(key: episode, value: group) in chosen.entries)
+      if (group.any((s) => kept.contains(s.partner)))
+        episode: (
+          startMs: _median(group.map((s) => s.startMs)),
+          endMs: _median(group.map((s) => s.endMs)),
+          confidence: group.map((s) => s.confidence).reduce(math.max),
+        ),
+  };
+}
+
+int _median(Iterable<int> values) {
+  final sorted = values.toList()..sort();
+  return sorted[sorted.length ~/ 2];
+}
+
+/// One repeat as it lies in one of its two episodes.
+class _Side {
+  _Side(this.startMs, this.endMs, this.confidence);
+  final int startMs, endMs;
+  final double confidence;
+  late final _Side partner;
+  int get length => endMs - startMs;
+
+  /// Whether both share more than half of the longer one.
+  bool sameAs(_Side other) =>
+      (math.min(endMs, other.endMs) - math.max(startMs, other.startMs)) * 2 >
+      math.max(length, other.length);
+}
+
 /// Explicit season batches share the processing queue, gateway and cancellation
 /// behavior with all other media work. Only local fingerprints are compared.
 abstract interface class SkipSegmentStore {
@@ -355,10 +423,9 @@ class SeasonSkipService implements SkipSegmentStore {
         fingerprints.add((head, tail, duration));
         job.completed++;
       }
-      final results = List.generate(
-        episodes.length,
-        (_) => <String, SkipSegment>{},
-      );
+      final found = {
+        for (final kind in ['intro', 'outro']) kind: <SeasonRepeat>[],
+      };
       for (var i = 0; i < fingerprints.length; i++) {
         for (var j = i + 1; j < fingerprints.length; j++) {
           for (final kind in ['intro', 'outro']) {
@@ -370,29 +437,27 @@ class SeasonSkipService implements SkipSegmentStore {
               () => AudioFingerprintMatcher.match(a, b),
             );
             _check(job);
-            if (match == null) continue;
-            for (final (index, start, end) in [
-              (i, match.startMs, match.endMs),
-              (j, match.otherStartMs, match.otherEndMs),
-            ]) {
-              final clippedEnd = math.min(end, fingerprints[index].$3);
-              final old = results[index][kind];
-              if (old == null || old.confidence < match.confidence) {
-                results[index][kind] = SkipSegment(
-                  kind,
-                  start,
-                  clippedEnd,
-                  match.confidence,
-                );
-              }
-            }
+            if (match != null) found[kind]!.add((i, j, match));
           }
         }
+      }
+      final results = List.generate(episodes.length, (_) => <SkipSegment>[]);
+      for (final MapEntry(key: kind, value: repeats) in found.entries) {
+        chooseSeasonRepeats(repeats).forEach((episode, chosen) {
+          results[episode].add(
+            SkipSegment(
+              kind,
+              chosen.startMs,
+              math.min(chosen.endMs, fingerprints[episode].$3),
+              chosen.confidence,
+            ),
+          );
+        });
       }
       _check(job);
       for (var i = 0; i < episodes.length; i++) {
         _check(job);
-        await save(episodes[i].$1, results[i].values.toList());
+        await save(episodes[i].$1, results[i]);
         job.matches += results[i].length;
       }
       job.state = 'succeeded';
