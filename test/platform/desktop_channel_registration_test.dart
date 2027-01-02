@@ -54,6 +54,32 @@ void main() {
     );
   });
 
+  // Dart draws the title bar of every Linux window. In a window without this
+  // channel its buttons do nothing and GTK's own bar stays above it.
+  test('linux windows leave the title bar to the App', () {
+    final linux = runners.singleWhere((runner) => runner.platform == 'linux');
+    for (final window in [linux.mainWindow, linux.playerWindow]) {
+      expect(window, containsAll(_titleBar));
+    }
+    expect(linux.playerWindow, contains('pictureInPictureChanged'));
+    final source = File('linux/runner/my_application.cc').readAsStringSync();
+    // Player windows need it before GTK creates them, and again once
+    // desktop_multi_window has given them a header bar.
+    for (final setUp in [
+      'my_application_activate',
+      'window_added_cb',
+      'configure_player_window',
+    ]) {
+      final body = source.substring(source.indexOf('static void $setUp('));
+      expect(
+        body.substring(0, body.indexOf('\n}')),
+        contains('remove_title_bar('),
+        reason: setUp,
+      );
+    }
+    expect(source, contains('"window-added", G_CALLBACK(window_added_cb)'));
+  });
+
   for (final runner in runners) {
     final separate = playerWindows.contains(runner.platform);
     test('${runner.platform} main window registers its channels', () {
@@ -85,6 +111,16 @@ const _fullscreen = [
   'openplayx/window',
   'isFullScreen',
   'setFullScreen',
+  'fullScreenChanged',
+];
+const _titleBar = [
+  'openplayx/window_chrome',
+  'isMaximized',
+  'startDrag',
+  'minimize',
+  'toggleMaximize',
+  'close',
+  'maximizedChanged',
   'fullScreenChanged',
 ];
 const _fileDrop = ['openplayx/file_drop'];

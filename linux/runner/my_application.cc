@@ -393,6 +393,123 @@ static void configure_file_drop(GtkWindow* window, FlView* view) {
   g_object_set_data_full(G_OBJECT(window), "openplayx-file-drop", bridge, g_free);
 }
 
+// Flutter draws the title bar. An unshown custom title bar keeps GTK's
+// client-side frame and resize handles without allocating space above it.
+static void remove_title_bar(GtkWindow* window) {
+  gtk_window_set_titlebar(window, gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
+}
+
+// The title bar that Flutter draws (`openplayx/window_chrome`).
+struct WindowChromeBridge {
+  GtkWindow* window;
+  FlMethodChannel* channel;
+  GtkGesture* drag;
+  gulong state_handler;
+};
+
+static const gchar kWindowChromeKey[] = "openplayx-window-chrome";
+
+// Player windows go while the App runs on, so let go before the view does.
+static void window_chrome_release(WindowChromeBridge* bridge) {
+  g_clear_signal_handler(&bridge->state_handler, bridge->window);
+  g_clear_object(&bridge->drag);
+  if (bridge->channel != nullptr) {
+    fl_method_channel_set_method_call_handler(bridge->channel, nullptr, nullptr,
+                                              nullptr);
+    g_clear_object(&bridge->channel);
+  }
+}
+
+static void window_chrome_start_drag(WindowChromeBridge* bridge) {
+  // Observe the pointer in GTK's capture phase, before Flutter handles it.
+  // The move needs a live pointer grab on Wayland and root coordinates on X11.
+  if (!gtk_gesture_is_active(bridge->drag)) return;
+  const GdkEvent* event = gtk_gesture_get_last_event(bridge->drag, nullptr);
+  if (!event) return;
+  GdkDevice* device = gdk_event_get_device(event);
+  GdkWindow* native = gtk_widget_get_window(GTK_WIDGET(bridge->window));
+  gdouble x, y;
+  if (native && device && gdk_event_get_root_coords(event, &x, &y)) {
+    gdk_window_begin_move_drag_for_device(
+        native, device, GDK_BUTTON_PRIMARY, static_cast<gint>(x),
+        static_cast<gint>(y), gdk_event_get_time(event));
+  }
+}
+
+static void window_chrome_method_cb(FlMethodChannel*, FlMethodCall* call,
+                                    gpointer data) {
+  auto* bridge = static_cast<WindowChromeBridge*>(data);
+  GtkWindow* window = bridge->window;
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "isMaximized") == 0) {
+    g_autoptr(FlValue) value = fl_value_new_bool(gtk_window_is_maximized(window));
+    fl_method_call_respond_success(call, value, nullptr);
+    return;
+  } else if (g_strcmp0(method, "startDrag") == 0) {
+    window_chrome_start_drag(bridge);
+  } else if (g_strcmp0(method, "minimize") == 0) {
+    gtk_window_iconify(window);
+  } else if (g_strcmp0(method, "toggleMaximize") == 0) {
+    if (gtk_window_is_maximized(window)) {
+      gtk_window_unmaximize(window);
+    } else {
+      gtk_window_maximize(window);
+    }
+  } else if (g_strcmp0(method, "close") == 0) {
+    gtk_window_close(window);
+  } else if (g_strcmp0(method, "present") == 0) {
+    // Restores a minimized window as well.
+    gtk_window_present(window);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
+static gboolean window_chrome_state_cb(GtkWidget*, GdkEventWindowState* event,
+                                       gpointer data) {
+  auto* bridge = static_cast<WindowChromeBridge*>(data);
+  const struct {
+    GdkWindowState mask;
+    const gchar* method;
+  } changes[] = {
+      {GDK_WINDOW_STATE_MAXIMIZED, "maximizedChanged"},
+      {GDK_WINDOW_STATE_FULLSCREEN, "fullScreenChanged"},
+  };
+  for (const auto& change : changes) {
+    if (event->changed_mask & change.mask) {
+      g_autoptr(FlValue) value =
+          fl_value_new_bool((event->new_window_state & change.mask) != 0);
+      fl_method_channel_invoke_method(bridge->channel, change.method, value,
+                                      nullptr, nullptr, nullptr);
+    }
+  }
+  return FALSE;
+}
+
+static void configure_window_chrome(GtkWindow* window, FlView* view) {
+  auto* bridge = g_new0(WindowChromeBridge, 1);
+  bridge->window = window;
+  bridge->drag = gtk_gesture_drag_new(GTK_WIDGET(view));
+  gtk_event_controller_set_propagation_phase(
+      GTK_EVENT_CONTROLLER(bridge->drag), GTK_PHASE_CAPTURE);
+  gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(bridge->drag),
+                                GDK_BUTTON_PRIMARY);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  bridge->channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "openplayx/window_chrome", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      bridge->channel, window_chrome_method_cb, bridge, nullptr);
+  bridge->state_handler =
+      g_signal_connect(window, "window-state-event",
+                       G_CALLBACK(window_chrome_state_cb), bridge);
+  g_signal_connect_swapped(window, "destroy", G_CALLBACK(window_chrome_release),
+                           bridge);
+  g_object_set_data_full(G_OBJECT(window), kWindowChromeKey, bridge, g_free);
+}
+
 // Per player window: holds back a native close until Dart stopped playback,
 // then lets the `close` call through.
 typedef struct {
@@ -403,7 +520,7 @@ typedef struct {
   gboolean pip;
   gint x, y, width, height;
   gboolean maximized, fullscreen;
-  gboolean decorated, above;
+  gboolean above;
 } PlayerWindowBridge;
 
 static void player_window_bridge_free(gpointer data) {
@@ -411,6 +528,19 @@ static void player_window_bridge_free(gpointer data) {
   g_clear_object(&bridge->channel);
   g_clear_object(&bridge->pip_channel);
   g_free(bridge);
+}
+
+static void notify_picture_in_picture(PlayerWindowBridge* bridge) {
+  g_autoptr(FlValue) active = fl_value_new_bool(bridge->pip);
+  // The title bar first: it would cover the small picture.
+  auto* chrome = static_cast<WindowChromeBridge*>(
+      g_object_get_data(G_OBJECT(bridge->window), kWindowChromeKey));
+  if (chrome->channel != nullptr) {
+    fl_method_channel_invoke_method(chrome->channel, "pictureInPictureChanged",
+                                    active, nullptr, nullptr, nullptr);
+  }
+  fl_method_channel_invoke_method(bridge->pip_channel, "changed", active,
+                                  nullptr, nullptr, nullptr);
 }
 
 static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer data) {
@@ -446,11 +576,9 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
         }
       }
       bridge->above = (state & GDK_WINDOW_STATE_ABOVE) != 0;
-      bridge->decorated = gtk_window_get_decorated(bridge->window);
       bridge->pip = TRUE;
       gtk_window_unfullscreen(bridge->window);
       gtk_window_unmaximize(bridge->window);
-      // Retain the native title bar for dragging, resizing and close controls.
       gtk_window_set_keep_above(bridge->window, TRUE);
       double ratio = 16.0 / 9.0;
       FlValue* args = fl_method_call_get_args(call);
@@ -459,8 +587,7 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
       if (value && fl_value_get_type(value) == FL_VALUE_TYPE_FLOAT) ratio = fl_value_get_float(value);
       if (!(ratio >= 1.0 / 2.39 && ratio <= 2.39)) ratio = 16.0 / 9.0;
       gtk_window_resize(bridge->window, 420, static_cast<int>(420 / ratio));
-      g_autoptr(FlValue) active = fl_value_new_bool(TRUE);
-      fl_method_channel_invoke_method(bridge->pip_channel, "changed", active, nullptr, nullptr, nullptr);
+      notify_picture_in_picture(bridge);
     }
     g_autoptr(FlValue) accepted = fl_value_new_bool(TRUE);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(accepted));
@@ -468,7 +595,6 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
     if (bridge->pip) {
       bridge->pip = FALSE;
       gtk_window_set_keep_above(bridge->window, bridge->above);
-      gtk_window_set_decorated(bridge->window, bridge->decorated);
       gtk_window_resize(bridge->window, bridge->width, bridge->height);
       gtk_window_move(bridge->window, bridge->x, bridge->y);
       if (bridge->maximized) gtk_window_maximize(bridge->window);
@@ -480,8 +606,7 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
         }
         gtk_window_fullscreen(bridge->window);
       }
-      g_autoptr(FlValue) active = fl_value_new_bool(FALSE);
-      fl_method_channel_invoke_method(bridge->pip_channel, "changed", active, nullptr, nullptr, nullptr);
+      notify_picture_in_picture(bridge);
     }
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else {
@@ -518,6 +643,8 @@ static void configure_player_window(FlPluginRegistry* registry) {
   GtkWidget* window =
       gtk_widget_get_toplevel(GTK_WIDGET(FL_VIEW(registry)));
   if (!GTK_IS_WINDOW(window)) return;
+  // desktop_multi_window gives the window a header bar on GNOME and Wayland.
+  remove_title_bar(GTK_WINDOW(window));
   g_autoptr(FlPluginRegistrar) registrar =
       fl_plugin_registry_get_registrar_for_plugin(registry,
                                                   "PlayerWindowBridge");
@@ -537,6 +664,7 @@ static void configure_player_window(FlPluginRegistry* registry) {
                          player_window_bridge_free);
   g_signal_connect(window, "delete-event",
                    G_CALLBACK(player_window_delete_cb), bridge);
+  configure_window_chrome(GTK_WINDOW(window), FL_VIEW(registry));
   configure_window_fullscreen(GTK_WINDOW(window), FL_VIEW(registry));
   configure_window_buffers(GTK_WINDOW(window));
 }
@@ -557,6 +685,14 @@ static void release_gl_context() {
     eglMakeCurrent(eglGetCurrentDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE,
                    EGL_NO_CONTEXT);
   }
+}
+
+// A player window exists, but has neither a native window nor a view yet.
+static void window_added_cb(GtkApplication*, GtkWindow* window, gpointer) {
+  release_gl_context();
+  // GTK can add its client-side frame only now. Later it would recreate the
+  // native window, which starts the engine a second time.
+  if (GTK_IS_APPLICATION_WINDOW(window)) remove_title_bar(window);
 }
 
 // Flutter calls EGL through libepoxy's function pointers, which leaves a place
@@ -674,107 +810,6 @@ static void correct_task_runner() {
   object_class->dispose = dispose_task_runner;
 }
 
-struct WindowChromeBridge {
-  GtkWindow* window;
-  FlMethodChannel* channel;
-  GtkGesture* drag;
-};
-
-static void window_chrome_free(gpointer data) {
-  auto* bridge = static_cast<WindowChromeBridge*>(data);
-  g_clear_object(&bridge->channel);
-  g_clear_object(&bridge->drag);
-  g_free(bridge);
-}
-
-static void window_chrome_start_drag(WindowChromeBridge* bridge) {
-  // Observe the pointer in GTK's capture phase, before Flutter handles it.
-  // The move needs a live pointer grab on Wayland and root coordinates on X11.
-  if (!gtk_gesture_is_active(bridge->drag)) return;
-  const GdkEvent* event = gtk_gesture_get_last_event(bridge->drag, nullptr);
-  if (!event) return;
-  GdkDevice* device = gdk_event_get_device(event);
-  GdkWindow* native = gtk_widget_get_window(GTK_WIDGET(bridge->window));
-  gdouble x, y;
-  if (native && device && gdk_event_get_root_coords(event, &x, &y)) {
-    gdk_window_begin_move_drag_for_device(
-        native, device, GDK_BUTTON_PRIMARY, static_cast<gint>(x),
-        static_cast<gint>(y), gdk_event_get_time(event));
-  }
-}
-
-static void window_chrome_method_cb(FlMethodChannel*, FlMethodCall* call,
-                                    gpointer data) {
-  auto* bridge = static_cast<WindowChromeBridge*>(data);
-  GtkWindow* window = bridge->window;
-  const gchar* method = fl_method_call_get_name(call);
-  if (g_strcmp0(method, "isMaximized") == 0) {
-    g_autoptr(FlValue) value = fl_value_new_bool(gtk_window_is_maximized(window));
-    fl_method_call_respond_success(call, value, nullptr);
-    return;
-  } else if (g_strcmp0(method, "startDrag") == 0) {
-    window_chrome_start_drag(bridge);
-  } else if (g_strcmp0(method, "minimize") == 0) {
-    gtk_window_iconify(window);
-  } else if (g_strcmp0(method, "toggleMaximize") == 0) {
-    if (gtk_window_is_maximized(window)) {
-      gtk_window_unmaximize(window);
-    } else {
-      gtk_window_maximize(window);
-    }
-  } else if (g_strcmp0(method, "close") == 0) {
-    gtk_window_close(window);
-  } else if (g_strcmp0(method, "present") == 0) {
-    // Restores a minimized window as well.
-    gtk_window_present(window);
-  } else {
-    fl_method_call_respond_not_implemented(call, nullptr);
-    return;
-  }
-  fl_method_call_respond_success(call, nullptr, nullptr);
-}
-
-static gboolean window_chrome_state_cb(GtkWidget*, GdkEventWindowState* event,
-                                       gpointer data) {
-  auto* bridge = static_cast<WindowChromeBridge*>(data);
-  const struct {
-    GdkWindowState mask;
-    const gchar* method;
-  } changes[] = {
-      {GDK_WINDOW_STATE_MAXIMIZED, "maximizedChanged"},
-      {GDK_WINDOW_STATE_FULLSCREEN, "fullScreenChanged"},
-  };
-  for (const auto& change : changes) {
-    if (event->changed_mask & change.mask) {
-      g_autoptr(FlValue) value =
-          fl_value_new_bool((event->new_window_state & change.mask) != 0);
-      fl_method_channel_invoke_method(bridge->channel, change.method, value,
-                                      nullptr, nullptr, nullptr);
-    }
-  }
-  return FALSE;
-}
-
-static void configure_window_chrome(GtkWindow* window, FlView* view) {
-  auto* bridge = g_new0(WindowChromeBridge, 1);
-  bridge->window = window;
-  bridge->drag = gtk_gesture_drag_new(GTK_WIDGET(view));
-  gtk_event_controller_set_propagation_phase(
-      GTK_EVENT_CONTROLLER(bridge->drag), GTK_PHASE_CAPTURE);
-  gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(bridge->drag),
-                                GDK_BUTTON_PRIMARY);
-  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
-  bridge->channel = fl_method_channel_new(
-      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
-      "openplayx/window_chrome", FL_METHOD_CODEC(codec));
-  fl_method_channel_set_method_call_handler(
-      bridge->channel, window_chrome_method_cb, bridge, nullptr);
-  g_signal_connect(window, "window-state-event",
-                   G_CALLBACK(window_chrome_state_cb), bridge);
-  g_object_set_data_full(G_OBJECT(window), "openplayx-window-chrome", bridge,
-                         window_chrome_free);
-}
-
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
@@ -794,9 +829,7 @@ static void my_application_activate(GApplication* application) {
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
   gtk_window_set_title(window, "OpenPlayX");
-  // Flutter draws the title bar. An unshown custom title bar keeps GTK's
-  // client-side frame and resize handles without allocating space above it.
-  gtk_window_set_titlebar(window, gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
+  remove_title_bar(window);
 
   gtk_window_set_default_size(window, 1280, 720);
 
@@ -830,7 +863,7 @@ static void my_application_activate(GApplication* application) {
   // Playback opens in its own window with its own engine, which needs the
   // plugins registered and the close bridge. Before that, its compositor is set
   // up with EGL as soon as it gets a view.
-  g_signal_connect(application, "window-added", G_CALLBACK(release_gl_context),
+  g_signal_connect(application, "window-added", G_CALLBACK(window_added_cb),
                    nullptr);
   desktop_multi_window_plugin_set_window_created_callback(
       [](FlPluginRegistry* registry) {

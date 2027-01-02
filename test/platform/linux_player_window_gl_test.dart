@@ -49,9 +49,14 @@ void main() {
   test('a new window finds no OpenGL context of GTK', () {
     final activate = body('my_application_activate');
     final added = activate.indexOf(
-      RegExp(r'"window-added",\s*G_CALLBACK\(release_gl_context\)'),
+      RegExp(r'"window-added",\s*G_CALLBACK\(window_added_cb\)'),
     );
     expect(added, isNonNegative);
+    final callback = body('window_added_cb');
+    expect(
+      callback.indexOf('release_gl_context();'),
+      allOf(isNonNegative, lessThan(callback.indexOf('remove_title_bar('))),
+    );
     expect(
       added,
       lessThan(

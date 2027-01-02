@@ -12,12 +12,12 @@
 | iOS / iPadOS 15+ | AVKit sample-buffer PiP，来自当前 libmpv 解码器 | VLC 回退引擎没有对应输出，不显示入口；系统管理缩放、关闭和还原 |
 | macOS | 当前独立播放器窗口切为置顶小窗 | 保存并恢复窗口位置、尺寸、样式、最小尺寸和全屏状态 |
 | Windows | 播放器在主窗口内，进入后主窗口切为置顶小窗 | 恢复进入前的位置、尺寸、最大化/全屏和置顶状态；拖动画面移动小窗，拖动边缘缩放 |
-| Linux X11 | GTK keep-above 播放器窗口 | 保留系统标题栏用于拖动和关闭；窗口管理器决定置顶行为 |
+| Linux X11 | GTK keep-above 播放器窗口 | 拖动画面移动小窗，拖动边缘缩放；窗口管理器决定置顶行为 |
 | Linux Wayland / Web / tvOS | 不显示入口 | 当前未提供可保证行为的原生实现 |
 
 macOS 和 Linux 仅为独立播放器窗口注册通道，嵌在主界面里的备用播放器不缩小整个媒体库窗口。
 Windows 不开独立播放器窗口，由主窗口（`FlutterWindow`）注册通道。只有正在显示的播放页能进入；
-小窗期间 `openplayx/window_chrome` 的 `pictureInPictureChanged` 隐藏 App 自绘标题栏。
+Windows 和 Linux 小窗期间，`openplayx/window_chrome` 的 `pictureInPictureChanged` 隐藏 App 自绘标题栏。
 离开播放页或停止播放会先退出小窗，媒体库始终以原窗口显示。
 
 ## 状态与播放实例
