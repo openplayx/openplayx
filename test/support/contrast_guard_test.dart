@@ -394,6 +394,14 @@ void main() {
     }
   });
 
+  // Known exceptions are found by their file, also in a copy of the project.
+  test('finds the files of the App in a folder of any name', () {
+    final app = Uri.directory('/work/openplayx/openplayx-2');
+    String? path(String file) => ContrastGuard.pathInApp(file, app: app);
+    expect(path('file:///work/openplayx/openplayx-2/lib/a.dart'), 'lib/a.dart');
+    expect(path('file:///work/openplayx/package-media/lib/a.dart'), isNull);
+  });
+
   testWidgets('names the line that made the text', (tester) async {
     await show(tester, const Text('where', style: white));
     expect(

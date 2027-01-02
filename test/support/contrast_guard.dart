@@ -267,17 +267,21 @@ class ContrastGuard {
     return widgets;
   }
 
+  /// The path of [file] in the App, whose folder can have any name; null for
+  /// Flutter and packages.
+  static String? pathInApp(String file, {Uri? app}) {
+    final root = '${app ?? Directory.current.uri}';
+    return file.startsWith(root) ? file.substring(root.length) : null;
+  }
+
   /// The lines of this project that made the text or icon, closest first.
   static List<String> _lines(List<Widget> creators) {
     final lines = <String>{};
     for (final widget in creators) {
       final location = CreationLocation.of(widget);
-      final file = location?.file ?? '';
-      final start = file.lastIndexOf('/openplayx/');
-      if (location == null || start < 0) continue;
-      lines.add(
-        '${file.substring(start + 11)}:${location.line} ${widget.runtimeType}',
-      );
+      final file = location == null ? null : pathInApp(location.file);
+      if (file == null) continue;
+      lines.add('$file:${location!.line} ${widget.runtimeType}');
     }
     return [...lines];
   }
