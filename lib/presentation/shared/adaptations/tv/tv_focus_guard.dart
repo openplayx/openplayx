@@ -182,7 +182,7 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
             _onCurrentPage(scope.context!)
         ? scope
         : FocusManager.instance.rootScope;
-    FocusNode? first, main, remembered, around;
+    FocusNode? first, main, remembered, around, field;
     Rect? firstAt;
     for (final node in root.traversalDescendants) {
       final context = node.context;
@@ -211,6 +211,14 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
               false)) {
         main ??= node;
       }
+      // A field opens the keyboard over the page. Nobody asked for that when
+      // the focus only moves because a control went away.
+      if (!chosen &&
+          identical(route, _route) &&
+          context.findAncestorStateOfType<EditableTextState>() != null) {
+        field ??= node;
+        continue;
+      }
       final at = TvTraversalPolicy.rectOf(node);
       if (firstAt == null ||
           (TvTraversalPolicy.sameLine(at, firstAt)
@@ -220,7 +228,8 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
         firstAt = at;
       }
     }
-    final target = remembered ?? main ?? first ?? (chrome ? around : null);
+    final target =
+        remembered ?? main ?? first ?? field ?? (chrome ? around : null);
     target?.requestFocus();
     return target != null;
   }

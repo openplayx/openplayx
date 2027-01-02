@@ -118,6 +118,28 @@ class _Chat {
     ThemeMode mode = ThemeMode.dark,
     ModelFailure? failure,
   }) async {
+    await open(
+      calls: calls,
+      reply: reply,
+      size: size,
+      television: television,
+      mode: mode,
+      failure: failure,
+    );
+    unawaited(coordinator.send(question, toolsEnabled: true));
+    if (settle) await tester.pumpAndSettle();
+  }
+
+  /// The chat before the first question.
+  Future<void> open({
+    required List<String> calls,
+    required String reply,
+    Size size = const Size(402, 874),
+    bool television = false,
+    ThemeMode mode = ThemeMode.dark,
+    ModelFailure? failure,
+    Future<void>? thinking,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -134,6 +156,7 @@ class _Chat {
       gateway: ToolGateway(registry),
       model: () async => FakeModel((_) async* {
         if (round++ == 0) {
+          await thinking;
           for (final name in calls) {
             yield ModelToolDelta(
               ModelToolCall('call-$name', name, '{"query":"Sintel"}'),
@@ -188,8 +211,6 @@ class _Chat {
         ),
       ),
     );
-    unawaited(coordinator.send(question, toolsEnabled: true));
-    if (settle) await tester.pumpAndSettle();
   }
 
   Future<void> shot(String name) async {
@@ -658,4 +679,40 @@ void main() {
       },
     );
   }
+
+  testWidgets('a suggestion picked with the remote opens no keyboard', (
+    tester,
+  ) async {
+    final chat = _Chat(tester);
+    final thought = Completer<void>();
+    chat.tool('mcp_abc123_search_videos', () => _web);
+    await chat.open(
+      calls: ['mcp_abc123_search_videos'],
+      reply: '网上有几部：',
+      size: const Size(1280, 720),
+      television: true,
+      thinking: thought.future,
+    );
+    await tester.pumpAndSettle();
+    final remote = TvRemoteAudit(tester);
+    bool typing() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorStateOfType<EditableTextState>() !=
+        null;
+    for (var i = 0; i < 6; i++) {
+      if (TvRemoteAudit.describe(remote.focused).contains('从网上找')) break;
+      await remote.press(LogicalKeyboardKey.arrowDown);
+    }
+    await remote.press(LogicalKeyboardKey.select);
+    expect(chat.coordinator.busy, isTrue);
+    expect(remote.focused, isNotNull);
+    expect(typing(), isFalse, reason: 'while it thinks');
+    thought.complete();
+    await tester.pumpAndSettle();
+    await remote.settle();
+    expect(find.byType(AiResultCards), findsOneWidget);
+    expect(remote.focused, isNotNull);
+    expect(typing(), isFalse, reason: 'after the answer');
+    await tester.pumpWidget(const SizedBox());
+  });
 }
