@@ -9443,4 +9443,159 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'इस डिवाइस का नेटवर्क कनेक्शन जाँचें, फिर दोबारा कोशिश करें।';
+
+  @override
+  String get recordDelete => 'देखने का इतिहास हटाएं';
+
+  @override
+  String get recordDeleteSeries => 'पूरी सीरीज़ के देखने का इतिहास हटाएं';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '“$title” के देखने का इतिहास हटाएं?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'प्रगति और देखे जाने का निशान हट जाएगा और अगली बार शुरुआत से चलेगा। इसे वापस नहीं लाया जा सकता।';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count एपिसोड की प्रगति और देखे जाने के निशान हट जाएंगे। इन्हें वापस नहीं लाया जा सकता।',
+      one:
+          '$count एपिसोड की प्रगति और देखे जाने का निशान हट जाएगा। इसे वापस नहीं लाया जा सकता।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'उसी वॉच ग्रुप के दूसरे डिवाइस और $servers से भी हटेगा। वीडियो फ़ाइलें बनी रहेंगी।';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'उसी वॉच ग्रुप के दूसरे डिवाइस से भी हटेगा। वीडियो फ़ाइलें बनी रहेंगी।';
+
+  @override
+  String recordReachServers(String servers) {
+    return '$servers से भी हटेगा। वीडियो फ़ाइलें बनी रहेंगी।';
+  }
+
+  @override
+  String get recordReachLocal => 'वीडियो फ़ाइलें बनी रहेंगी।';
+
+  @override
+  String get recordStartsOver => 'अगली बार शुरुआत से चलेगा।';
+
+  @override
+  String recordDeleted(String title) {
+    return '“$title” के देखने का इतिहास हटाया गया';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'हटाया नहीं जा सका। देखने का इतिहास वैसा ही है।';
+
+  @override
+  String get recordUndo => 'वापस लाएं';
+
+  @override
+  String get recordUndoTooLate => 'अब वापस नहीं लाया जा सकता';
+
+  @override
+  String recordPosition(String time) {
+    return '$time तक देखा';
+  }
+
+  @override
+  String get recordLastWatched => 'पिछली बार देखा';
+
+  @override
+  String get recordHistory => 'पहले देखे गए हिस्से';
+
+  @override
+  String get recordStarted => 'अधूरे देखे';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count टाइटल',
+      one: '$count टाइटल',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'इनसे भी हटेगा';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'वॉच ग्रुप “$name”';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count डिवाइस देखने का यह इतिहास साझा करते हैं',
+      one: '$count डिवाइस देखने का यह इतिहास इस्तेमाल करता है',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'मिलते-जुलते टाइटल बिना देखे हो जाएंगे और प्रगति हट जाएगी';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers से अभी कनेक्ट नहीं हो पा रहा। कनेक्शन लौटने पर हटाना जारी रहेगा।';
+  }
+
+  @override
+  String get recordClearAll => 'देखने का पूरा इतिहास हटाएं';
+
+  @override
+  String get recordClearAllAction => 'सब हटाएं';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count टाइटल की प्रगति, देखे जाने के निशान और पहले देखे गए हिस्से हट जाएंगे। इन्हें वापस नहीं लाया जा सकता।',
+      one:
+          '$count टाइटल की प्रगति, देखे जाने का निशान और पहले देखे गए हिस्से हट जाएंगे। इसे वापस नहीं लाया जा सकता।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'हटाया जा रहा है…';
+
+  @override
+  String get recordCleared => 'देखने का पूरा इतिहास हटा दिया गया';
+
+  @override
+  String get recordClearFailed =>
+      'हटाया नहीं जा सका। देखने का इतिहास वैसा ही है।';
+
+  @override
+  String get recordClearNote =>
+      'सिर्फ़ प्रगति, देखे जाने के निशान और पहले देखे गए हिस्से हटते हैं। वीडियो फ़ाइलें, सोर्स और टाइटल की जानकारी बनी रहती है।';
+
+  @override
+  String get recordMoreHint => 'ज़्यादा विकल्पों के लिए OK दबाए रखें';
+
+  @override
+  String get recordClearAllTitle => 'देखने का पूरा इतिहास हटाएं?';
 }

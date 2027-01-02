@@ -9655,4 +9655,157 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Prüfen Sie die Netzwerkverbindung dieses Geräts und versuchen Sie es erneut.';
+
+  @override
+  String get recordDelete => 'Wiedergabeverlauf löschen';
+
+  @override
+  String get recordDeleteSeries => 'Wiedergabeverlauf der ganzen Serie löschen';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'Wiedergabeverlauf von „$title“ löschen?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'Fortschritt und Gesehen-Markierung werden gelöscht. Beim nächsten Mal beginnt die Wiedergabe von vorn. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Fortschritt und Gesehen-Markierungen von $count Folgen werden gelöscht. Das lässt sich nicht rückgängig machen.',
+      one: 'Fortschritt und Gesehen-Markierung von 1 Folge werden gelöscht. Das lässt sich nicht rückgängig machen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'Wird auch auf anderen Geräten derselben Wiedergabegruppe und auf $servers gelöscht. Videodateien bleiben erhalten.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'Wird auch auf anderen Geräten derselben Wiedergabegruppe gelöscht. Videodateien bleiben erhalten.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'Wird auch auf $servers gelöscht. Videodateien bleiben erhalten.';
+  }
+
+  @override
+  String get recordReachLocal => 'Videodateien bleiben erhalten.';
+
+  @override
+  String get recordStartsOver => 'Beginnt beim nächsten Mal von vorn.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'Wiedergabeverlauf von „$title“ gelöscht';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'Löschen nicht möglich. Der Wiedergabeverlauf ist unverändert.';
+
+  @override
+  String get recordUndo => 'Rückgängig';
+
+  @override
+  String get recordUndoTooLate => 'Rückgängig machen ist nicht mehr möglich';
+
+  @override
+  String recordPosition(String time) {
+    return 'Gesehen bis $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Zuletzt gesehen';
+
+  @override
+  String get recordHistory => 'Frühere Wiedergaben';
+
+  @override
+  String get recordStarted => 'Angefangen';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Titel',
+      one: '1 Titel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'Wird ebenfalls gelöscht';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Wiedergabegruppe „$name“';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Geräte teilen diesen Wiedergabeverlauf',
+      one: '1 Gerät nutzt diesen Wiedergabeverlauf',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Passende Titel gelten als ungesehen und verlieren ihren Fortschritt';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers ist gerade nicht erreichbar. Das Löschen geht weiter, sobald die Verbindung steht.';
+  }
+
+  @override
+  String get recordClearAll => 'Gesamten Wiedergabeverlauf löschen';
+
+  @override
+  String get recordClearAllAction => 'Alles löschen';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Fortschritt, Gesehen-Markierungen und frühere Wiedergaben von $count Titeln werden gelöscht. Das lässt sich nicht rückgängig machen.',
+      one: 'Fortschritt, Gesehen-Markierung und frühere Wiedergaben von 1 Titel werden gelöscht. Das lässt sich nicht rückgängig machen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Wird gelöscht …';
+
+  @override
+  String get recordCleared => 'Gesamter Wiedergabeverlauf gelöscht';
+
+  @override
+  String get recordClearFailed =>
+      'Löschen nicht möglich. Der Wiedergabeverlauf ist unverändert.';
+
+  @override
+  String get recordClearNote =>
+      'Löscht nur Fortschritt, Gesehen-Markierungen und frühere Wiedergaben. Videodateien, Quellen und Medieninfos bleiben erhalten.';
+
+  @override
+  String get recordMoreHint => 'OK gedrückt halten für mehr';
+
+  @override
+  String get recordClearAllTitle => 'Gesamten Wiedergabeverlauf löschen?';
 }

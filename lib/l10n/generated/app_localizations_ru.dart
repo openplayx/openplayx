@@ -9671,4 +9671,171 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Проверьте подключение этого устройства к сети и повторите попытку.';
+
+  @override
+  String get recordDelete => 'Удалить историю просмотров';
+
+  @override
+  String get recordDeleteSeries => 'Удалить историю просмотров всего сериала';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'Удалить историю просмотров «$title»?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'Позиция и отметка о просмотре будут удалены, в следующий раз воспроизведение начнётся сначала. Отменить это нельзя.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Позиции и отметки о просмотре $count серии будут удалены. Отменить это нельзя.',
+      many:
+          'Позиции и отметки о просмотре $count серий будут удалены. Отменить это нельзя.',
+      few:
+          'Позиции и отметки о просмотре $count серий будут удалены. Отменить это нельзя.',
+      one:
+          'Позиция и отметка о просмотре $count серии будут удалены. Отменить это нельзя.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'Также удалится на других устройствах той же группы просмотра и на $servers. Видеофайлы сохранятся.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'Также удалится на других устройствах той же группы просмотра. Видеофайлы сохранятся.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'Также удалится на $servers. Видеофайлы сохранятся.';
+  }
+
+  @override
+  String get recordReachLocal => 'Видеофайлы сохранятся.';
+
+  @override
+  String get recordStartsOver => 'В следующий раз начнётся сначала.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'История просмотров «$title» удалена';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'Не удалось удалить. История просмотров не изменилась.';
+
+  @override
+  String get recordUndo => 'Вернуть';
+
+  @override
+  String get recordUndoTooLate => 'Вернуть уже нельзя';
+
+  @override
+  String recordPosition(String time) {
+    return 'Просмотрено до $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Последний просмотр';
+
+  @override
+  String get recordHistory => 'Прошлые просмотры';
+
+  @override
+  String get recordStarted => 'Не досмотрено';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count названия',
+      many: '$count названий',
+      few: '$count названия',
+      one: '$count название',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'Также будет очищено';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Группа просмотра «$name»';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count устройства с общей историей просмотров',
+      many: '$count устройств с общей историей просмотров',
+      few: '$count устройства с общей историей просмотров',
+      one: '$count устройство с этой историей просмотров',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Соответствующие названия станут непросмотренными, позиция сбросится';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return 'Сейчас нет связи с $servers. Очистка продолжится, когда связь восстановится.';
+  }
+
+  @override
+  String get recordClearAll => 'Очистить всю историю просмотров';
+
+  @override
+  String get recordClearAllAction => 'Очистить всё';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Позиции, отметки и прошлые просмотры $count названия будут удалены. Отменить это нельзя.',
+      many:
+          'Позиции, отметки и прошлые просмотры $count названий будут удалены. Отменить это нельзя.',
+      few:
+          'Позиции, отметки и прошлые просмотры $count названий будут удалены. Отменить это нельзя.',
+      one:
+          'Позиция, отметка и прошлые просмотры $count названия будут удалены. Отменить это нельзя.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Очистка…';
+
+  @override
+  String get recordCleared => 'Вся история просмотра очищена';
+
+  @override
+  String get recordClearFailed =>
+      'Не удалось очистить. История просмотров не изменилась.';
+
+  @override
+  String get recordClearNote =>
+      'Удаляются только позиции, отметки о просмотре и прошлые просмотры. Видеофайлы, источники и сведения о фильмах сохранятся.';
+
+  @override
+  String get recordMoreHint => 'Удерживайте OK, чтобы открыть меню';
+
+  @override
+  String get recordClearAllTitle => 'Очистить всю историю просмотров?';
 }

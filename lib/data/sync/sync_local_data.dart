@@ -146,6 +146,7 @@ extension LocalSpaceData on AccountSyncService {
           (p) =>
               store.inWatchGroup(owner, p) &&
               (p['resource_uid'] == resource ||
+                  p['kind'] == WatchRecordSync._clearAll ||
                   p['resource_uid'] == null && locals.contains(p['local_id'])),
         )
         .toList()
@@ -317,14 +318,21 @@ extension LocalSpaceData on AccountSyncService {
     if (owner != null) {
       final pending = _pendingActions(owner, resource);
       if (pending.isNotEmpty) {
+        final known = store.get(owner, 'progress', resource);
         return {
           ...Map<String, dynamic>.from(pending.last['current'] as Map),
           'resource_uid': resource,
+          if (pending.last['kind'] == WatchRecordSync._clearAll) ...{
+            'version': known?['version'] ?? 0,
+            'duration_ms': known?['duration_ms'] ?? 0,
+          },
         };
       }
       for (final mapping in store.bindingsFor(owner, resource)) {
         final local = mapping['local_id'] as String;
-        if (!_hasLocalCheckpoint(owner, local, resource)) continue;
+        if (!_recordHeld(owner, local) &&
+            !_hasLocalCheckpoint(owner, local, resource))
+          continue;
         final checkpoint = library.select(
           'SELECT * FROM account_progress WHERE account_id=? AND resource_id=?',
           [progressOwner(owner), local],
@@ -428,10 +436,11 @@ extension LocalSpaceData on AccountSyncService {
     String? resource,
     String? local,
     Map<String, dynamic> fields,
-    Map<String, dynamic> desired,
-  ) {
+    Map<String, dynamic> desired, {
+    int? time,
+  }) {
     final id = SyncStore.newId(), session = SyncStore.newId();
-    final localTime = DateTime.now().millisecondsSinceEpoch;
+    final localTime = time ?? DateTime.now().millisecondsSinceEpoch;
     final order = _nextDataOrder(owner);
     final predecessors =
         store

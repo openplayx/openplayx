@@ -21,11 +21,13 @@ import 'sync_store.dart';
 import 'sync_routes.dart';
 import 'sync_space_identity.dart';
 import '../configuration/configuration_database.dart';
+import '../configuration/watch_record_store.dart';
 import '../updates/app_update_installation.dart';
 
 part 'sync_local_data.dart';
 part 'sync_data_upload.dart';
 part 'sync_operation_clock.dart';
+part 'sync_watch_records.dart';
 part 'sync_events.dart';
 
 String _canonical(Object? value) {
@@ -1172,6 +1174,7 @@ class AccountSyncService extends ChangeNotifier {
       current['resource_uid'] as String,
     )) {
       final local = mapping['local_id'] as String;
+      if (!localAction && _recordHeld(owner, local)) continue;
       if (!localAction &&
           _hasLocalCheckpoint(owner, local, current['resource_uid'] as String))
         continue;
@@ -3147,6 +3150,12 @@ class AccountSyncService extends ChangeNotifier {
       return epoch != 0 ? epoch : (b['seq'] as int).compareTo(a['seq'] as int);
     });
     store.transaction(() {
+      // Points deleted on another device are gone here as well.
+      _forgetHistory(
+        owner,
+        resource,
+        keep: {for (final p in items) p['checkpoint_id'] as String},
+      );
       for (final point in items) {
         store.put(owner, 'checkpoint', point['checkpoint_id'] as String, {
           'resource_uid': resource,

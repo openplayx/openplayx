@@ -9554,4 +9554,175 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'تحقق من اتصال هذا الجهاز بالشبكة ثم حاول مرة أخرى.';
+
+  @override
+  String get recordDelete => 'حذف سجل المشاهدة';
+
+  @override
+  String get recordDeleteSeries => 'حذف سجل مشاهدة المسلسل كاملًا';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'هل تريد حذف سجل مشاهدة «$title»؟';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'سيُحذف موضع التشغيل وعلامة المشاهدة، وسيبدأ التشغيل من البداية في المرة القادمة. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة لـ $count حلقة. لا يمكن التراجع عن ذلك.',
+      many:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة لـ $count حلقة. لا يمكن التراجع عن ذلك.',
+      few:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة لـ $count حلقات. لا يمكن التراجع عن ذلك.',
+      two: 'سيُحذف موضع التشغيل وعلامة المشاهدة لحلقتين. لا يمكن التراجع عن ذلك.',
+      one: 'سيُحذف موضع التشغيل وعلامة المشاهدة لحلقة واحدة. لا يمكن التراجع عن ذلك.',
+      zero: 'لن تُحذف أي حلقة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'سيُحذف أيضًا من الأجهزة الأخرى في مجموعة المشاهدة نفسها ومن $servers. ستبقى ملفات الفيديو.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'سيُحذف أيضًا من الأجهزة الأخرى في مجموعة المشاهدة نفسها. ستبقى ملفات الفيديو.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'سيُحذف أيضًا من $servers. ستبقى ملفات الفيديو.';
+  }
+
+  @override
+  String get recordReachLocal => 'ستبقى ملفات الفيديو.';
+
+  @override
+  String get recordStartsOver => 'سيبدأ من البداية في المرة القادمة.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'حُذف سجل مشاهدة «$title»';
+  }
+
+  @override
+  String get recordDeleteFailed => 'تعذّر الحذف. لم يتغير سجل المشاهدة.';
+
+  @override
+  String get recordUndo => 'تراجع';
+
+  @override
+  String get recordUndoTooLate => 'فات وقت التراجع';
+
+  @override
+  String recordPosition(String time) {
+    return 'شوهد حتى $time';
+  }
+
+  @override
+  String get recordLastWatched => 'آخر مشاهدة';
+
+  @override
+  String get recordHistory => 'المشاهدات السابقة';
+
+  @override
+  String get recordStarted => 'قيد المشاهدة';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنوان',
+      many: '$count عنوانًا',
+      few: '$count عناوين',
+      two: 'عنوانان',
+      one: 'عنوان واحد',
+      zero: 'لا عناوين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'سيُمسح أيضًا';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'مجموعة المشاهدة «$name»';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جهاز يتشارك سجل المشاهدة هذا',
+      many: '$count جهازًا يتشارك سجل المشاهدة هذا',
+      few: '$count أجهزة تتشارك سجل المشاهدة هذا',
+      two: 'جهازان يتشاركان سجل المشاهدة هذا',
+      one: 'جهاز واحد يستخدم سجل المشاهدة هذا',
+      zero: 'لا أجهزة تستخدم سجل المشاهدة هذا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'تصبح العناوين المقابلة غير مشاهَدة ويُصفَّر موضع تشغيلها';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return 'يتعذر الاتصال بـ $servers الآن. سيُستأنف المسح عند عودة الاتصال.';
+  }
+
+  @override
+  String get recordClearAll => 'مسح كل سجل المشاهدة';
+
+  @override
+  String get recordClearAllAction => 'مسح الكل';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة والمشاهدات السابقة لـ $count عنوان. لا يمكن التراجع عن ذلك.',
+      many:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة والمشاهدات السابقة لـ $count عنوانًا. لا يمكن التراجع عن ذلك.',
+      few:
+          'سيُحذف موضع التشغيل وعلامات المشاهدة والمشاهدات السابقة لـ $count عناوين. لا يمكن التراجع عن ذلك.',
+      two: 'سيُحذف موضع التشغيل وعلامات المشاهدة والمشاهدات السابقة لعنوانين. لا يمكن التراجع عن ذلك.',
+      one: 'سيُحذف موضع التشغيل وعلامة المشاهدة والمشاهدات السابقة لعنوان واحد. لا يمكن التراجع عن ذلك.',
+      zero: 'لا يوجد ما يُحذف.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'جارٍ المسح…';
+
+  @override
+  String get recordCleared => 'مُسح كل سجل المشاهدة';
+
+  @override
+  String get recordClearFailed => 'تعذّر المسح. لم يتغير سجل المشاهدة.';
+
+  @override
+  String get recordClearNote =>
+      'يمسح موضع التشغيل وعلامات المشاهدة والمشاهدات السابقة فقط. ستبقى ملفات الفيديو والمصادر ومعلومات العناوين.';
+
+  @override
+  String get recordMoreHint => 'اضغط مطولًا على موافق للمزيد';
+
+  @override
+  String get recordClearAllTitle => 'هل تريد مسح كل سجل المشاهدة؟';
 }

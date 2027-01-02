@@ -134,8 +134,10 @@ extension _TvMediaDetail on _MediaDetailPageState {
                               child: Align(
                                 alignment: AlignmentDirectional.bottomStart,
                                 child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: file ? 820 : 580,
+                                  // Room for all buttons in one row; the
+                                  // text beside the backdrop stays narrower.
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 820,
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -156,16 +158,26 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                           ),
                                         ),
                                         const SizedBox(height: 16),
-                                        _metaLine(
-                                          summary,
-                                          fields,
-                                          fontSize: 18,
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 580,
+                                          ),
+                                          child: _metaLine(
+                                            summary,
+                                            fields,
+                                            fontSize: 18,
+                                          ),
                                         ),
                                         if (overview.isNotEmpty) ...[
                                           const SizedBox(height: 12),
-                                          _TvOverview(
-                                            title: _c.title,
-                                            overview: overview,
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 580,
+                                            ),
+                                            child: _TvOverview(
+                                              title: _c.title,
+                                              overview: overview,
+                                            ),
                                           ),
                                         ],
                                       ],
@@ -285,23 +297,22 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                                 ],
                                               ),
                                             ),
-                                          if (service.space.enabled)
-                                            TvAction(
-                                              key: const ValueKey(
-                                                'tv-detail-sync-history',
-                                              ),
-                                              label: l.syncHistory,
-                                              primary: true,
-                                              shape: const CircleBorder(),
-                                              padding: const EdgeInsets.all(14),
-                                              onPressed: _busy
-                                                  ? null
-                                                  : _openSyncHistory,
-                                              child: Icon(
-                                                AppIcons.history,
-                                                size: 24,
-                                              ),
+                                          TvAction(
+                                            key: const ValueKey(
+                                              'tv-detail-sync-history',
                                             ),
+                                            label: l.syncHistory,
+                                            primary: true,
+                                            shape: const CircleBorder(),
+                                            padding: const EdgeInsets.all(14),
+                                            onPressed: _busy
+                                                ? null
+                                                : _openWatchRecord,
+                                            child: Icon(
+                                              AppIcons.history,
+                                              size: 24,
+                                            ),
+                                          ),
                                           if (developer)
                                             TvAction(
                                               key: const ValueKey(

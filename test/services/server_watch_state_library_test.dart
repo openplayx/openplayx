@@ -92,9 +92,14 @@ class _Sources extends SourceManager {
   Future<BrowseResult> browse(String id, BrowseRequest request) =>
       plugin.browse(request, CallContext.forInstance(_config.id));
   @override
-  Future<void> setWatched(List<ResourceRef> resources, bool watched) async {
+  Future<void> setWatched(
+    List<ResourceRef> resources,
+    bool watched, {
+    void Function(List<ResourceRef> settled)? onSettled,
+  }) async {
     marked.add(([for (final r in resources) r.id], watched));
     if (failure case final error?) throw error;
+    onSettled?.call(resources);
   }
 }
 

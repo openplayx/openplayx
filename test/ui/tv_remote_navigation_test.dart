@@ -390,6 +390,11 @@ void main() {
       tester.element(play),
       axis: Axis.vertical,
     ).position;
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('tv-detail-assistant'))).dy,
+      closeTo(tester.getCenter(play).dy, 1),
+      reason: 'All buttons share one row',
+    );
     for (final control in ['tv-season', 'tv-episode']) {
       await audit.press(LogicalKeyboardKey.arrowDown);
       expect(TvRemoteAudit.describe(audit.focused), contains(control));

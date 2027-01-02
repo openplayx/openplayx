@@ -76,6 +76,10 @@ extension _SpaceDataUpload on AccountSyncService {
     }
     for (final operation in _orderedData(owner)) {
       checkAccount(owner);
+      if (operation['kind'] == WatchRecordSync._clearAll) {
+        await _uploadClear(owner, operation);
+        continue;
+      }
       final id = operation['id'] as String;
       var resource = operation['resource_uid'] as String?;
       if (resource == null) {

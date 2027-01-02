@@ -5,6 +5,7 @@ abstract final class SyncRoutes {
       return '/v1/spaces$path';
     }
     if (path.startsWith('/playback/') &&
+        path != '/playback/clear' &&
         !path.startsWith('/playback/resources/')) {
       path = '/playback/resources/${path.substring('/playback/'.length)}';
     }

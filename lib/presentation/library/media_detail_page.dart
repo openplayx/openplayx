@@ -10,8 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../settings/app_theme_controller.dart';
-import '../settings/account_sync_page.dart';
-import '../shared/components/feedback/app_feedback.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/models/media_genres.dart';
 import '../../core/capabilities/source_capability.dart';
@@ -21,7 +19,6 @@ import '../../l10n/l10n.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
-import '../../capabilities/space/space_model.dart';
 import 'controllers/media_detail_controller.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/adaptive/app_page.dart';
@@ -38,6 +35,7 @@ import 'widgets/person_portrait.dart';
 import 'metadata_page.dart';
 import 'title_logo.dart';
 import 'media_tiles.dart' show MediaTileInfo;
+import 'watch_record_page.dart';
 import '../../core/format/byte_size.dart';
 import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptations/tv/tv_action.dart';
@@ -297,54 +295,25 @@ class _MediaDetailPageState extends State<MediaDetailPage>
         ),
       );
 
-  Future<void> _openSyncHistory() async {
-    var media = _id;
-    if (_series) {
-      final episode = await _pickEpisode();
-      if (episode == null) return;
-      media = episode.id;
-    }
-    final versions = _c.versions(media);
-    if (versions.isEmpty) return;
-    final selected = versions.length == 1
-        ? versions.first
-        : await _chooseVersion(media);
-    if (selected == null || !mounted) return;
-    Map<String, dynamic>? binding;
-    try {
-      binding = await service.space.resourceForHistory(selected.id);
-    } catch (e) {
-      if (!mounted) return;
-      showAppToast(
-        context,
-        syncFailureText(l, SpaceModel.failureCode(e)),
-        kind: FeedbackKind.error,
-      );
-      return;
-    }
-    if (!mounted) return;
-    if (binding == null) {
-      showAppToast(context, l.syncHistoryNotSynced, kind: FeedbackKind.info);
-      return;
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'SyncHistoryPage'),
-        builder: (_) => SyncHistoryPage(
-          space: service.space,
-          resource: binding!,
-          onResume: (_) => _play(selected),
-        ),
+  Future<void> _openWatchRecord() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'WatchRecordPage'),
+      builder: (_) => WatchRecordPage(
+        service: service,
+        media: _id,
+        title: (_c.fields['title'] ?? widget.media['title']).toString(),
+        series: _series,
+        onPlay: _play,
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _syncHistoryButton() => Padding(
+  Widget _watchRecordButton() => Padding(
     padding: const EdgeInsets.only(top: 10),
     child: _GlassButton(
       height: 44,
       semanticLabel: l.syncHistory,
-      onPressed: _busy ? null : _openSyncHistory,
+      onPressed: _busy ? null : _openWatchRecord,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

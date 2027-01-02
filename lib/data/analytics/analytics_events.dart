@@ -310,6 +310,7 @@ const analyticsScreens = {
   'SyncSpaceSetupPage',
   'SyncSpaceApprovePage',
   'SyncHistoryPage',
+  'WatchRecordPage',
   'SpacePasswordPage',
   'SpaceDeviceReviewPage',
   'PairingScanPage',

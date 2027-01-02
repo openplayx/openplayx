@@ -8974,4 +8974,126 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tvSignInLookupFailedHint => 'このデバイスのネットワーク接続を確認して、もう一度お試しください。';
+
+  @override
+  String get recordDelete => '視聴履歴を削除';
+
+  @override
+  String get recordDeleteSeries => 'シリーズ全体の視聴履歴を削除';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '「$title」の視聴履歴を削除しますか？';
+  }
+
+  @override
+  String get recordDeleteBody => '再生位置と視聴済みマークが削除され、次回は最初から再生されます。元に戻せません。';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    return '$count 話分の再生位置と視聴済みマークが削除されます。元に戻せません。';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return '同じ視聴グループの他のデバイスと $servers からも削除されます。動画ファイルは残ります。';
+  }
+
+  @override
+  String get recordReachDevices => '同じ視聴グループの他のデバイスからも削除されます。動画ファイルは残ります。';
+
+  @override
+  String recordReachServers(String servers) {
+    return '$servers からも削除されます。動画ファイルは残ります。';
+  }
+
+  @override
+  String get recordReachLocal => '動画ファイルは残ります。';
+
+  @override
+  String get recordStartsOver => '次回は最初から再生します。';
+
+  @override
+  String recordDeleted(String title) {
+    return '「$title」の視聴履歴を削除しました';
+  }
+
+  @override
+  String get recordDeleteFailed => '削除できませんでした。視聴履歴は変わっていません';
+
+  @override
+  String get recordUndo => '元に戻す';
+
+  @override
+  String get recordUndoTooLate => 'もう元に戻せません';
+
+  @override
+  String recordPosition(String time) {
+    return '$time まで視聴';
+  }
+
+  @override
+  String get recordLastWatched => '前回の視聴';
+
+  @override
+  String get recordHistory => '再生の記録';
+
+  @override
+  String get recordStarted => '視聴途中';
+
+  @override
+  String recordTitles(int count) {
+    return '$count 作品';
+  }
+
+  @override
+  String get recordClearAlso => '一緒に消去されるもの';
+
+  @override
+  String recordClearGroup(String name) {
+    return '視聴グループ「$name」';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    return '$count 台のデバイスで視聴履歴を共有';
+  }
+
+  @override
+  String get recordClearServers => '対応する作品は未視聴になり、再生位置も消えます';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers に接続できません。接続が戻ると消去を続けます';
+  }
+
+  @override
+  String get recordClearAll => 'すべての視聴履歴を消去';
+
+  @override
+  String get recordClearAllAction => 'すべて消去';
+
+  @override
+  String recordClearBody(int count) {
+    return '$count 作品の再生位置、視聴済みマーク、再生の記録が削除されます。元に戻せません。';
+  }
+
+  @override
+  String get recordClearing => '消去中…';
+
+  @override
+  String get recordCleared => 'すべての視聴履歴を消去しました';
+
+  @override
+  String get recordClearFailed => '消去できませんでした。視聴履歴は変わっていません';
+
+  @override
+  String get recordClearNote =>
+      '消去するのは再生位置、視聴済みマーク、再生の記録だけです。動画ファイル、ソース、作品情報は残ります。';
+
+  @override
+  String get recordMoreHint => '決定ボタン長押しでその他の操作';
+
+  @override
+  String get recordClearAllTitle => 'すべての視聴履歴を消去しますか？';
 }

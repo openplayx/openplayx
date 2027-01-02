@@ -174,6 +174,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                 artwork: _artwork,
                 row: row,
                 onTap: () => widget.onResume(row),
+                onDetails: () => openDetail(row, from: context),
               )
             : LibraryPosterTile(
                 service: widget.service,
@@ -247,6 +248,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         padding: _padding,
         tileWidth: _television ? 300 : ShelfMetrics.landscapeWidth,
         tileHeight: (_television ? 300 : ShelfMetrics.landscapeWidth) * 9 / 16,
+        hints: true,
         itemCount: shown.length,
         itemBuilder: (_, i) => LibraryResumeTile(
           key: ValueKey(shown[i]['resource_id'] ?? shown[i]['id']),
@@ -255,6 +257,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           artwork: _artwork,
           row: shown[i],
           onTap: () => widget.onResume(shown[i]),
+          onDetails: () => openDetail(shown[i]),
         ),
       ),
     );

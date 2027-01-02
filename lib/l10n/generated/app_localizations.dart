@@ -16509,6 +16509,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check this device’s network connection, then try again.'**
   String get tvSignInLookupFailedHint;
+
+  /// No description provided for @recordDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete watch history'**
+  String get recordDelete;
+
+  /// No description provided for @recordDeleteSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the whole show\'s watch history'**
+  String get recordDeleteSeries;
+
+  /// No description provided for @recordDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the watch history of “{title}”?'**
+  String recordDeleteTitle(String title);
+
+  /// No description provided for @recordDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its progress and watched mark will be deleted. Next time it plays from the beginning. This can\'t be undone.'**
+  String get recordDeleteBody;
+
+  /// No description provided for @recordDeleteSeriesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The progress and watched mark of 1 episode will be deleted. This can\'t be undone.} other{The progress and watched marks of {count} episodes will be deleted. This can\'t be undone.}}'**
+  String recordDeleteSeriesBody(int count);
+
+  /// No description provided for @recordReachAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Also deleted on other devices in the same watch group and on {servers}. Video files are kept.'**
+  String recordReachAll(String servers);
+
+  /// No description provided for @recordReachDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Also deleted on other devices in the same watch group. Video files are kept.'**
+  String get recordReachDevices;
+
+  /// No description provided for @recordReachServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Also deleted on {servers}. Video files are kept.'**
+  String recordReachServers(String servers);
+
+  /// No description provided for @recordReachLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Video files are kept.'**
+  String get recordReachLocal;
+
+  /// No description provided for @recordStartsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays from the beginning next time.'**
+  String get recordStartsOver;
+
+  /// No description provided for @recordDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted the watch history of “{title}”'**
+  String recordDeleted(String title);
+
+  /// No description provided for @recordDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete. Your watch history hasn\'t changed.'**
+  String get recordDeleteFailed;
+
+  /// No description provided for @recordUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get recordUndo;
+
+  /// No description provided for @recordUndoTooLate.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s too late to undo'**
+  String get recordUndoTooLate;
+
+  /// No description provided for @recordPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched to {time}'**
+  String recordPosition(String time);
+
+  /// No description provided for @recordLastWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Last watched'**
+  String get recordLastWatched;
+
+  /// No description provided for @recordHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing history'**
+  String get recordHistory;
+
+  /// No description provided for @recordStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get recordStarted;
+
+  /// No description provided for @recordTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 title} other{{count} titles}}'**
+  String recordTitles(int count);
+
+  /// No description provided for @recordClearAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Also cleared'**
+  String get recordClearAlso;
+
+  /// No description provided for @recordClearGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch group “{name}”'**
+  String recordClearGroup(String name);
+
+  /// No description provided for @recordClearDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 device uses this watch history} other{{count} devices share this watch history}}'**
+  String recordClearDevices(int count);
+
+  /// No description provided for @recordClearServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching titles are marked unwatched and lose their progress'**
+  String get recordClearServers;
+
+  /// No description provided for @recordClearWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{servers} can\'t be reached right now. Clearing continues once it\'s back.'**
+  String recordClearWaiting(String servers);
+
+  /// No description provided for @recordClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all watch history'**
+  String get recordClearAll;
+
+  /// No description provided for @recordClearAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get recordClearAllAction;
+
+  /// No description provided for @recordClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The progress, watched mark and viewing history of 1 title will be deleted. This can\'t be undone.} other{The progress, watched marks and viewing history of {count} titles will be deleted. This can\'t be undone.}}'**
+  String recordClearBody(int count);
+
+  /// No description provided for @recordClearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing…'**
+  String get recordClearing;
+
+  /// No description provided for @recordCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'All watch history cleared'**
+  String get recordCleared;
+
+  /// No description provided for @recordClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t clear. Your watch history hasn\'t changed.'**
+  String get recordClearFailed;
+
+  /// No description provided for @recordClearNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only clears progress, watched marks and viewing history. Video files, sources and media info are kept.'**
+  String get recordClearNote;
+
+  /// No description provided for @recordMoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold OK for more'**
+  String get recordMoreHint;
+
+  /// No description provided for @recordClearAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all watch history?'**
+  String get recordClearAllTitle;
 }
 
 class _AppLocalizationsDelegate

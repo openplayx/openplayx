@@ -246,7 +246,10 @@ class SettingsRow extends StatelessWidget {
     final titleStyle = theme.textTheme.p.copyWith(
       height: 1.3,
       color: destructive
-          ? colors.destructive
+          // On a television the focus tints the row, which takes contrast.
+          ? AppExperience.isTelevision(context)
+                ? Color.lerp(colors.destructive, colors.foreground, .1)
+                : colors.destructive
           : accent
           ? colors.primary
           : colors.foreground,

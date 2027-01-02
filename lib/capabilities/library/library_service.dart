@@ -36,6 +36,9 @@ import 'view_notes.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/sources/source_scan_paths.dart';
 import '../../l10n/l10n.dart';
+import '../../data/configuration/watch_record_store.dart';
+
+part 'watch_records.dart';
 
 /// A change to visibility can invalidate the entire displayed list.
 typedef LibraryListingRevision = ({int content, String visibility});
@@ -195,6 +198,9 @@ class LibraryService {
   }
 
   late final SpaceModel space;
+
+  /// Deletes what was watched, here and wherever else it is known.
+  late final WatchRecords records = WatchRecords._(this);
   final _changes = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
   Timer? _externalWatch;
@@ -208,7 +214,6 @@ class LibraryService {
     sources.onLocalEdit = _sync.captureSourceEditClock;
     if (!identical(writer, localWriter)) sources.libraryWriter = writer;
     repository.connectionVisible = sources.sourceVisibleToAccount;
-    _reportWatched = sources.setWatched;
     _sync.sourceSync ??= SourceSpaceSync(_sync, sources).run;
     _sync.removeSpaceSources ??= (owner) async {
       for (final config in sources.configsOwnedBy(owner)) {
@@ -217,6 +222,7 @@ class LibraryService {
     };
     _followed[sources] ??= sources.changes.listen((change) {
       if (_closeRequested) return;
+      unawaited(records.deliver());
       switch (change) {
         case SourceRemoved(:final id):
           unawaited(removeFileSourcesOf(id).catchError((Object _) {}));
@@ -230,6 +236,7 @@ class LibraryService {
           notifyChanged();
       }
     });
+    records._follow(sources);
   }
 
   int _dataVersion = 0;
@@ -389,6 +396,7 @@ class LibraryService {
       }
     }
   }
+
   void beginMetadataWork(String id) {
     if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
     _running.add("metadata:$id");
@@ -886,24 +894,21 @@ class LibraryService {
   }
 
   /// [path] is where a source with opaque IDs shows the file.
-  String register(
-    SourceEntry entry, {
-    String? localPath,
-    String? path,
-  }) => transaction(() {
-    entry = _original(entry);
-    final media = _register(entry, localPath: localPath, path: path);
-    final info = entry.media;
-    if (info != null && info.kind == SourceMediaInfo.moviePartKind) {
-      _validateSourceParent(entry.ref.instanceId, info);
-      repository.updateMoviePart(entry.ref.instanceId, info, media);
-    }
-    final size = entry.size;
-    if (size != null && !entry.isFolder) {
-      repository.setResourceSize(entry.ref.instanceId, entry.ref.id, size);
-    }
-    return media;
-  });
+  String register(SourceEntry entry, {String? localPath, String? path}) =>
+      transaction(() {
+        entry = _original(entry);
+        final media = _register(entry, localPath: localPath, path: path);
+        final info = entry.media;
+        if (info != null && info.kind == SourceMediaInfo.moviePartKind) {
+          _validateSourceParent(entry.ref.instanceId, info);
+          repository.updateMoviePart(entry.ref.instanceId, info, media);
+        }
+        final size = entry.size;
+        if (size != null && !entry.isFolder) {
+          repository.setResourceSize(entry.ref.instanceId, entry.ref.id, size);
+        }
+        return media;
+      });
 
   String _register(SourceEntry entry, {String? localPath, String? path}) {
     final existing = repository.mediaForLocator(
@@ -1199,21 +1204,14 @@ class LibraryService {
   /// filter: one version of a movie or an episode counts for all of them.
   bool isWatched(String media) => repository.isWatched(media);
 
-  /// Set by [followSources]: tells the media servers what the viewer marked.
-  Future<void> Function(List<ResourceRef> resources, bool watched)?
-  _reportWatched;
-
   /// [setWatched] from the main isolate. Media servers get to know as well,
   /// after the library and without holding it up.
   Future<void> setWatchedAsync(String media, bool watched) async {
-    final marked = [
-      for (final id in playableResources(media))
-        if (repository.locatorOf(id) case final ref?) ref,
-    ];
+    records.settle(all: true);
+    final marked = playableResources(media);
     await write(_setWatched, (media, watched));
-    if (_reportWatched case final report? when marked.isNotEmpty) {
-      unawaited(report(marked, watched).catchError((Object _) {}));
-    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    records._tell([for (final id in marked) (id, now)], watched: watched);
   }
 
   /// Takes over what a server knows about [resource], unless the library knows
@@ -1902,8 +1900,11 @@ class LibraryService {
       );
 
   /// [beginSession] from the main isolate.
-  Future<String> beginSessionAsync(String resource) =>
-      writer.write(_beginSession, resource);
+  Future<String> beginSessionAsync(String resource) {
+    // Playing decides: a deletion before it can no longer be undone.
+    records.settle(all: true);
+    return writer.write(_beginSession, resource);
+  }
 
   static String _beginSession(LibraryWriteScope scope, String resource) =>
       scope.get<LibraryService>().beginSession(resource);
@@ -2079,6 +2080,7 @@ class LibraryService {
   void close() {
     if (_closeRequested) return;
     _closeRequested = true;
+    records._close();
     _scansPaused = false;
     final resume = _scanResume;
     _scanResume = null;

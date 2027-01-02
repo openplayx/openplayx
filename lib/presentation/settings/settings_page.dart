@@ -35,6 +35,7 @@ import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../../capabilities/sources/source_manager.dart';
 import 'scan_extensions_row.dart';
+import 'watch_record_section.dart';
 import 'scrape_management_section.dart';
 import 'video_cache_section.dart';
 import 'player_prefs_section.dart';
@@ -405,6 +406,18 @@ class SettingsPage extends StatelessWidget {
                 key: const ValueKey('scrape'),
                 library: library!,
                 sources: sources!,
+              ),
+            ],
+          ),
+        if (library != null)
+          settingsPageCategory(
+            id: 'watch-records',
+            icon: AppIcons.history,
+            title: l.syncHistory,
+            sections: [
+              WatchRecordSection(
+                key: const ValueKey('watch-records'),
+                library: library!,
               ),
             ],
           ),

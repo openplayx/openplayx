@@ -141,7 +141,7 @@ extension _FileDetails on _MediaDetailPageState {
               ),
             ),
           ),
-        if (service.space.enabled) _syncHistoryButton(),
+        _watchRecordButton(),
       ],
     );
     return ListView(

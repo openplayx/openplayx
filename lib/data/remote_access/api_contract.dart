@@ -45,6 +45,7 @@ abstract final class ApiContract {
     "account_access_token": "accountAccessToken",
     "has_more": "hasMore",
     "next_cursor": "nextCursor",
+    "history_cleared": "historyCleared",
     "scan_roots": "scanRoots",
     "scan_exclusions": "scanExclusions",
     "scan_enabled": "scanEnabled",

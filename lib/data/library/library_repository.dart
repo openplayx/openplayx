@@ -958,14 +958,7 @@ class LibraryRepository {
     String? rootTrail,
   }) => configuration.execute(
     'INSERT INTO file_sources(id,source_id,root,name,created,root_trail) VALUES (?,?,?,?,?,?)',
-    [
-      id,
-      source,
-      root,
-      name,
-      DateTime.now().microsecondsSinceEpoch,
-      rootTrail,
-    ],
+    [id, source, root, name, DateTime.now().microsecondsSinceEpoch, rootTrail],
   );
 
   void setFileSourceEnabled(String id, bool enabled) => configuration.execute(
@@ -1474,6 +1467,72 @@ class LibraryRepository {
     );
   }
 
+  /// Those of [resources] with a position or a finished mark, or any row at
+  /// all when in [also].
+  List<String> recordedResources(
+    Set<String> resources, {
+    Set<String> also = const {},
+  }) => [
+    for (final row in db.select(
+      'SELECT resource_id FROM $progressRelation WHERE resource_id IN (SELECT value FROM json_each(?)) '
+      'AND (position>0 OR completed=1 OR resource_id IN (SELECT value FROM json_each(?))) ORDER BY resource_id',
+      [jsonEncode(resources.toList()), jsonEncode(also.toList())],
+    ))
+      row['resource_id'] as String,
+  ];
+
+  /// Sources of everything that has a record.
+  Set<String> recordedSources() => {
+    for (final row in db.select(
+      'SELECT DISTINCT r.source FROM $progressRelation p JOIN resources r ON r.id=p.resource_id '
+      'WHERE p.position>0 OR p.completed=1',
+    ))
+      row['source'] as String,
+  };
+
+  /// Empties every record of the viewer as of [at] and returns the resources.
+  /// The rows stay: they are newer than what a media server still knows.
+  List<String> clearProgress(int at) {
+    final owner = ConfigurationDatabase.progressOwner(configuration);
+    final cleared = [
+      for (final row in db.select(
+        'SELECT resource_id FROM account_progress WHERE account_id=? AND (position>0 OR completed=1)',
+        [owner],
+      ))
+        row['resource_id'] as String,
+    ];
+    db.execute(
+      'UPDATE account_progress SET position=0,completed=0,session=?,updated_at=? '
+      'WHERE account_id=? AND (position>0 OR completed=1)',
+      ['reset-$at', at, owner],
+    );
+    return cleared;
+  }
+
+  /// Titles with a record: started ones have something left to watch. A
+  /// series counts once, and so do the versions of a movie.
+  ({int started, int finished}) recordCounts() {
+    final row = db.select(
+      """WITH RECURSIVE
+      recorded AS (SELECT r.media_id AS id,MAX(p.completed=0) AS started
+        FROM $progressRelation p JOIN resources r ON r.id=p.resource_id
+        WHERE p.position>0 OR p.completed=1 GROUP BY r.media_id),
+      up(leaf,id) AS (SELECT id,id FROM recorded
+        UNION SELECT up.leaf,mr.parent_id FROM up JOIN metadata_relations mr ON mr.child_id=up.id
+        UNION SELECT up.leaf,parent.media_id FROM up JOIN source_media child ON child.media_id=up.id
+          JOIN source_media parent ON parent.source=child.source AND parent.source_key=child.parent_key),
+      tops AS (SELECT up.leaf,MIN(${_versionGroup('up.id')}) AS title FROM up
+        WHERE NOT EXISTS (SELECT 1 FROM metadata_relations mr WHERE mr.child_id=up.id)
+          AND NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent
+            ON parent.source=child.source AND parent.source_key=child.parent_key WHERE child.media_id=up.id)
+        GROUP BY up.leaf),
+      titles AS (SELECT MAX(recorded.started) AS started FROM recorded JOIN tops ON tops.leaf=recorded.id
+        GROUP BY tops.title)
+      SELECT COALESCE(SUM(started),0) AS started,COALESCE(SUM(1-started),0) AS finished FROM titles""",
+    ).single;
+    return (started: row['started'] as int, finished: row['finished'] as int);
+  }
+
   void ignoreMedia(String media) =>
       db.execute('INSERT OR IGNORE INTO ignored VALUES (?)', [media]);
 
@@ -1507,11 +1566,14 @@ class LibraryRepository {
     [fileSource],
   );
 
-  void enqueueScanNode(String fileSource, String node, {String? path}) =>
-      db.execute(
-        'INSERT OR IGNORE INTO scan_queue(file_source_id,node,path) VALUES (?,?,?)',
-        [fileSource, node, path],
-      );
+  void enqueueScanNode(
+    String fileSource,
+    String node, {
+    String? path,
+  }) => db.execute(
+    'INSERT OR IGNORE INTO scan_queue(file_source_id,node,path) VALUES (?,?,?)',
+    [fileSource, node, path],
+  );
 
   /// Ends the visit of a folder that cannot be read now. [path] is what its
   /// files are recorded under when they have an ID instead of a path. A media
@@ -1550,10 +1612,10 @@ class LibraryRepository {
       } else {
         final folder =
             '${id.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '')}/';
-        keep(
-          r"substr(ltrim(replace(r.item,'\','/'),'/'),1,length(?))=?",
-          [folder, folder],
-        );
+        keep(r"substr(ltrim(replace(r.item,'\','/'),'/'),1,length(?))=?", [
+          folder,
+          folder,
+        ]);
       }
     }
   }
@@ -1593,13 +1655,15 @@ class LibraryRepository {
   );
 
   /// Whether the scan has read pages without a note on them.
-  bool scanLacksNotes(String fileSource) => db.select(
-    '''SELECT 1 FROM scan_queue q WHERE file_source_id=?
+  bool scanLacksNotes(String fileSource) => db
+      .select(
+        '''SELECT 1 FROM scan_queue q WHERE file_source_id=?
     AND (offset>0 OR done=1 AND skipped=0)
     AND NOT EXISTS (SELECT 1 FROM scan_notes n
       WHERE n.file_source_id=q.file_source_id AND n.node=q.node) LIMIT 1''',
-    [fileSource],
-  ).isNotEmpty;
+        [fileSource],
+      )
+      .isNotEmpty;
 
   bool scanSkippedFolders(String fileSource) => db.select(
     'SELECT 1 FROM scan_queue WHERE file_source_id=? AND skipped>0 LIMIT 1',
@@ -1763,9 +1827,10 @@ class LibraryRepository {
       LEFT JOIN bindings b ON b.id=r.id
       WHERE ${_visibleMedia('m.id')} AND r.id NOT IN (SELECT id FROM excluded_resources) AND ${_availableResource('r.id')}),
       -- Resolve aliases before metadata version grouping and pagination.
-      ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY updated_at DESC,resource_id) AS rank
+      ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY updated_at DESC,resource_id) AS rank,
+        MAX(position>0 OR completed=1) OVER(PARTITION BY version_group) AS recorded
         FROM resources_ranked WHERE resource_rank=1)
-      SELECT * FROM ranked WHERE rank=1 AND (position>0 OR is_movie_part) AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
+      SELECT * FROM ranked WHERE rank=1 AND (position>0 OR is_movie_part AND recorded) AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
       [jsonEncode(enabledFileSourceIds()), jsonEncode(bindings), limit, offset],
     );
   }

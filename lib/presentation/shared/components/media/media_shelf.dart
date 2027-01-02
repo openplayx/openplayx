@@ -38,6 +38,13 @@ abstract final class ShelfMetrics {
     }
     return captionGap + scaler.scale(15) * 1.35 + 2 + scaler.scale(12.5) * 1.35;
   }
+
+  /// Room below the caption of a focused [LandscapeTile] on a television for
+  /// the line that tells of its further actions.
+  static double hintHeight(BuildContext context) =>
+      AppExperience.isTelevision(context)
+      ? MediaQuery.textScalerOf(context).scale(15) * 1.35 + 4
+      : 0;
 }
 
 /// Section header: bold title on the left, muted "All · N ›" on the right.
@@ -111,7 +118,11 @@ class MediaShelf extends StatefulWidget {
     this.trailing,
     this.onViewAll,
     this.padding = EdgeInsets.zero,
+    this.hints = false,
   });
+
+  /// Whether the tiles have further actions, see [ShelfMetrics.hintHeight].
+  final bool hints;
   final String title;
   final String? trailing;
   final VoidCallback? onViewAll;
@@ -199,7 +210,9 @@ class _MediaShelfState extends State<MediaShelf> {
   Widget build(BuildContext context) {
     final padding = widget.padding;
     final television = AppExperience.isTelevision(context);
-    final captionHeight = ShelfMetrics.captionHeight(context);
+    final captionHeight =
+        ShelfMetrics.captionHeight(context) +
+        (widget.hints ? ShelfMetrics.hintHeight(context) : 0);
     // Let the transformed card and focus rim paint into the vertical row
     // gaps without letting horizontally scrolled cards escape the viewport.
     final focusInset = television
@@ -491,6 +504,8 @@ class LandscapeTile extends StatelessWidget {
     this.timeLabel,
     this.progress,
     this.onTap,
+    this.onMore,
+    this.moreKey,
     this.autofocus = false,
   });
   final String title;
@@ -499,6 +514,11 @@ class LandscapeTile extends StatelessWidget {
   final String? timeLabel;
   final double? progress;
   final VoidCallback? onTap;
+
+  /// Opens further actions: a button beside the caption, a right click or a
+  /// long press, on a television holding OK. Gets where a menu belongs.
+  final ValueChanged<Offset?>? onMore;
+  final Key? moreKey;
   final bool autofocus;
 
   @override
@@ -507,6 +527,7 @@ class LandscapeTile extends StatelessWidget {
     onTap: onTap,
     semanticLabel: title,
     contextActionLabel: AppLocalizations.of(context).continueWatching,
+    onMore: onMore,
     builder: (hover) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -559,8 +580,58 @@ class LandscapeTile extends StatelessWidget {
             ),
           ),
         ),
-        _Caption(title: title, subtitle: subtitle),
+        if (onMore == null)
+          _Caption(title: title, subtitle: subtitle)
+        else if (AppExperience.isTelevision(context))
+          _Caption(
+            title: title,
+            subtitle: subtitle,
+            hint: hover ? AppLocalizations.of(context).recordMoreHint : null,
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _Caption(title: title, subtitle: subtitle),
+              ),
+              _MoreButton(key: moreKey, onPressed: onMore!),
+            ],
+          ),
       ],
+    ),
+  );
+}
+
+/// The "⋯" beside a caption; no taller than the caption it stands by.
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({super.key, required this.onPressed});
+  final ValueChanged<Offset?> onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: AppLocalizations.of(context).detailMore,
+    excludeSemantics: true,
+    onTap: () => onPressed(null),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        final box = context.findRenderObject()! as RenderBox;
+        onPressed(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+      },
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: SizedBox(
+          width: 44,
+          height: ShelfMetrics.captionHeight(context).clamp(0, 44),
+          child: Icon(
+            AppIcons.more,
+            size: 20,
+            color: ShadTheme.of(context).colorScheme.mutedForeground,
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -665,9 +736,16 @@ class _RatingBadge extends StatelessWidget {
 }
 
 class _Caption extends StatelessWidget {
-  const _Caption({required this.title, this.subtitle, this.titleLines = 1});
+  const _Caption({
+    required this.title,
+    this.subtitle,
+    this.hint,
+    this.titleLines = 1,
+  });
   final String title;
-  final String? subtitle;
+
+  /// A line under the caption that takes no room in the layout.
+  final String? subtitle, hint;
   final int titleLines;
 
   @override
@@ -714,6 +792,31 @@ class _Caption extends StatelessWidget {
         ],
       ),
     );
+    if (hint case final hint?) {
+      return Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          SizedBox(width: double.infinity, child: caption),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -ShelfMetrics.hintHeight(context),
+            child: Text(
+              hint,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.35,
+                color: theme.colorScheme.mutedForeground,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return titleLines > 1 ? Tooltip(message: title, child: caption) : caption;
   }
 }
@@ -725,11 +828,13 @@ class _Hoverable extends StatefulWidget {
     this.onTap,
     this.semanticLabel,
     this.contextActionLabel,
+    this.onMore,
     this.autofocus = false,
   });
   final Widget Function(bool hover) builder;
   final VoidCallback? onTap;
   final String? semanticLabel, contextActionLabel;
+  final ValueChanged<Offset?>? onMore;
   final bool autofocus;
 
   @override
@@ -740,6 +845,10 @@ class _HoverableState extends State<_Hoverable> {
   bool _hover = false;
 
   Future<void> _showContextAction(TapDownDetails event) async {
+    if (widget.onMore case final more?) {
+      more(event.globalPosition);
+      return;
+    }
     final action = widget.onTap;
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
@@ -759,6 +868,9 @@ class _HoverableState extends State<_Hoverable> {
       ? TvAction.lift(
           autofocus: widget.autofocus,
           onPressed: widget.onTap,
+          onLongPress: widget.onMore == null
+              ? null
+              : () => widget.onMore!(null),
           label: widget.semanticLabel,
           builder: widget.builder,
         )
@@ -783,6 +895,9 @@ class _HoverableState extends State<_Hoverable> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: widget.onTap,
+              onLongPressStart: widget.onMore == null
+                  ? null
+                  : (details) => widget.onMore!(details.globalPosition),
               onSecondaryTapDown:
                   switch (Theme.of(context).platform) {
                         TargetPlatform.windows ||

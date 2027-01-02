@@ -1076,9 +1076,15 @@ class SourceManager {
   }
 
   /// Tells the media servers among the sources of [resources] that the viewer
-  /// marked them. Best effort: the library has its own record, and a server
-  /// that does not answer changes neither that nor the health of the source.
-  Future<void> setWatched(List<ResourceRef> resources, bool watched) async {
+  /// marked them. The library has its own record, and a server that does not
+  /// answer changes neither that nor the health of the source. [onSettled]
+  /// gets the resources that need no further attempt: the server knows, or
+  /// has no such item, or the source is gone.
+  Future<void> setWatched(
+    List<ResourceRef> resources,
+    bool watched, {
+    void Function(List<ResourceRef> settled)? onSettled,
+  }) async {
     final bySource = <String, List<ResourceRef>>{};
     for (final ref in resources) {
       (bySource[ref.instanceId] ??= []).add(ref);
@@ -1086,21 +1092,50 @@ class SourceManager {
     for (final MapEntry(key: id, value: refs) in bySource.entries) {
       try {
         await load();
-        if (_disposed || !_configs.any((c) => c.id == id && c.enabled)) {
+        if (_disposed) return;
+        final config = _configs.where((c) => c.id == id).firstOrNull;
+        if (config == null || !config.kind.keepsWatchState) {
+          onSettled?.call(refs);
           continue;
         }
+        if (!config.enabled) continue;
         final runtime = await _runtime(id);
         final provider = runtime.provider;
-        if (provider is! SourceWatchStateCapability) continue;
-        // Small steps, so that a long series does not keep others waiting.
-        for (var i = 0; i < refs.length; i += 10) {
+        if (provider is! SourceWatchStateCapability) {
+          onSettled?.call(refs);
+          continue;
+        }
+        Future<void> mark(List<ResourceRef> step) async {
           await runtime.run(
             () => (provider as SourceWatchStateCapability).setWatched(
-              refs.sublist(i, i + 10 > refs.length ? refs.length : i + 10),
+              step,
               watched,
               CallContext.forInstance(id),
             ),
           );
+          onSettled?.call(step);
+        }
+
+        // Small steps, so that a long series does not keep others waiting.
+        for (var i = 0; i < refs.length; i += 10) {
+          final step = refs.sublist(
+            i,
+            i + 10 > refs.length ? refs.length : i + 10,
+          );
+          try {
+            await mark(step);
+          } on PluginException catch (error) {
+            if (error.code != 'notFound') rethrow;
+            // One item the server no longer has must not hold up the others.
+            for (final ref in step) {
+              try {
+                await mark([ref]);
+              } on PluginException catch (error) {
+                if (error.code != 'notFound') rethrow;
+                onSettled?.call([ref]);
+              }
+            }
+          }
         }
       } catch (_) {}
     }

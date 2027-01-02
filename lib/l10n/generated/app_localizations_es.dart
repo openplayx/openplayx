@@ -9659,4 +9659,159 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Compruebe la conexión de red de este dispositivo e inténtelo de nuevo.';
+
+  @override
+  String get recordDelete => 'Eliminar el historial de visualización';
+
+  @override
+  String get recordDeleteSeries => 'Eliminar el historial de toda la serie';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '¿Eliminar el historial de visualización de «$title»?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'Se eliminarán el progreso y la marca de visto. La próxima vez empezará desde el principio. No se puede deshacer.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se eliminarán el progreso y las marcas de visto de $count episodios. No se puede deshacer.',
+      one: 'Se eliminarán el progreso y la marca de visto de 1 episodio. No se puede deshacer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'También se elimina en los demás dispositivos del mismo grupo de visualización y en $servers. Los archivos de vídeo se conservan.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'También se elimina en los demás dispositivos del mismo grupo de visualización. Los archivos de vídeo se conservan.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'También se elimina en $servers. Los archivos de vídeo se conservan.';
+  }
+
+  @override
+  String get recordReachLocal => 'Los archivos de vídeo se conservan.';
+
+  @override
+  String get recordStartsOver => 'La próxima vez empezará desde el principio.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'Historial de visualización de «$title» eliminado';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'No se pudo eliminar. El historial no ha cambiado.';
+
+  @override
+  String get recordUndo => 'Deshacer';
+
+  @override
+  String get recordUndoTooLate => 'Ya no se puede deshacer';
+
+  @override
+  String recordPosition(String time) {
+    return 'Visto hasta $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Última vez';
+
+  @override
+  String get recordHistory => 'Reproducciones anteriores';
+
+  @override
+  String get recordStarted => 'A medias';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count títulos',
+      one: '1 título',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'También se borra';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Grupo de visualización «$name»';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos comparten este historial',
+      one: '1 dispositivo usa este historial',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Los títulos correspondientes pasan a no vistos y pierden el progreso';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return 'No se puede conectar con $servers ahora. El borrado continuará al recuperar la conexión.';
+  }
+
+  @override
+  String get recordClearAll => 'Borrar todo el historial de visualización';
+
+  @override
+  String get recordClearAllAction => 'Borrar todo';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se eliminarán el progreso, las marcas de visto y las reproducciones anteriores de $count títulos. No se puede deshacer.',
+      one: 'Se eliminarán el progreso, la marca de visto y las reproducciones anteriores de 1 título. No se puede deshacer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Borrando…';
+
+  @override
+  String get recordCleared =>
+      'Se ha borrado todo el historial de visualización';
+
+  @override
+  String get recordClearFailed =>
+      'No se pudo borrar. El historial no ha cambiado.';
+
+  @override
+  String get recordClearNote =>
+      'Solo borra el progreso, las marcas de visto y las reproducciones anteriores. Los archivos de vídeo, las fuentes y la información de los títulos se conservan.';
+
+  @override
+  String get recordMoreHint => 'Mantén pulsado OK para más opciones';
+
+  @override
+  String get recordClearAllTitle =>
+      '¿Borrar todo el historial de visualización?';
 }

@@ -9612,4 +9612,157 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Verifique a conexão de rede deste dispositivo e tente de novo.';
+
+  @override
+  String get recordDelete => 'Excluir histórico de reprodução';
+
+  @override
+  String get recordDeleteSeries => 'Excluir o histórico da série inteira';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'Excluir o histórico de reprodução de “$title”?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'O progresso e a marca de assistido serão excluídos. Na próxima vez, começa do início. Não é possível desfazer.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'O progresso e as marcas de assistido de $count episódios serão excluídos. Não é possível desfazer.',
+      one: 'O progresso e a marca de assistido de 1 episódio serão excluídos. Não é possível desfazer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'Também é excluído nos outros dispositivos do mesmo grupo de visualização e em $servers. Os arquivos de vídeo são mantidos.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'Também é excluído nos outros dispositivos do mesmo grupo de visualização. Os arquivos de vídeo são mantidos.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'Também é excluído em $servers. Os arquivos de vídeo são mantidos.';
+  }
+
+  @override
+  String get recordReachLocal => 'Os arquivos de vídeo são mantidos.';
+
+  @override
+  String get recordStartsOver => 'Na próxima vez, começa do início.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'Histórico de reprodução de “$title” excluído';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'Não foi possível excluir. O histórico não mudou.';
+
+  @override
+  String get recordUndo => 'Desfazer';
+
+  @override
+  String get recordUndoTooLate => 'Não dá mais para desfazer';
+
+  @override
+  String recordPosition(String time) {
+    return 'Assistido até $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Última exibição';
+
+  @override
+  String get recordHistory => 'Reproduções anteriores';
+
+  @override
+  String get recordStarted => 'Em andamento';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count títulos',
+      one: '1 título',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'Também será limpo';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Grupo de visualização “$name”';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos compartilham este histórico',
+      one: '1 dispositivo usa este histórico',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Os títulos correspondentes voltam a não assistidos e perdem o progresso';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return 'Não é possível acessar $servers agora. A limpeza continua quando a conexão voltar.';
+  }
+
+  @override
+  String get recordClearAll => 'Limpar todo o histórico de reprodução';
+
+  @override
+  String get recordClearAllAction => 'Limpar tudo';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'O progresso, as marcas de assistido e as reproduções anteriores de $count títulos serão excluídos. Não é possível desfazer.',
+      one: 'O progresso, a marca de assistido e as reproduções anteriores de 1 título serão excluídos. Não é possível desfazer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Limpando…';
+
+  @override
+  String get recordCleared => 'Todo o histórico de reprodução foi limpo';
+
+  @override
+  String get recordClearFailed =>
+      'Não foi possível limpar. O histórico não mudou.';
+
+  @override
+  String get recordClearNote =>
+      'Limpa apenas o progresso, as marcas de assistido e as reproduções anteriores. Arquivos de vídeo, fontes e informações dos títulos são mantidos.';
+
+  @override
+  String get recordMoreHint => 'Segure OK para mais opções';
+
+  @override
+  String get recordClearAllTitle => 'Limpar todo o histórico de reprodução?';
 }

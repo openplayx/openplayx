@@ -30,6 +30,9 @@ enum SourceKind {
   /// Display name: the protocol or product name, localized for local folders.
   String get label => this == local ? appStrings.localFolder : _label;
 
+  /// A media server that records what was watched itself.
+  bool get keepsWatchState => this == plex || this == jellyfin || this == emby;
+
   /// File tree that can be scanned into the library.
   final bool files;
 
@@ -530,8 +533,7 @@ class SourceConfig {
   /// never be traversed during file-source library scans.
   static bool isSystemIgnoredFolder(String name) {
     final lower = name.trim().toLowerCase();
-    return _systemIgnoredFolders.contains(lower) ||
-        lower.startsWith('.trash-');
+    return _systemIgnoredFolders.contains(lower) || lower.startsWith('.trash-');
   }
 
   static const _systemIgnoredFolders = <String>{

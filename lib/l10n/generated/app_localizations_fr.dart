@@ -9673,4 +9673,157 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Vérifiez la connexion réseau de cet appareil, puis réessayez.';
+
+  @override
+  String get recordDelete => 'Supprimer l’historique de visionnage';
+
+  @override
+  String get recordDeleteSeries => 'Supprimer l’historique de toute la série';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'Supprimer l’historique de visionnage de « $title » ?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'La progression et la marque « vu » seront supprimées. La prochaine lecture reprendra au début. Cette action est irréversible.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'La progression et les marques « vu » de $count épisodes seront supprimées. Cette action est irréversible.',
+      one: 'La progression et la marque « vu » de 1 épisode seront supprimées. Cette action est irréversible.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'Également supprimé sur les autres appareils du même groupe de visionnage et sur $servers. Les fichiers vidéo sont conservés.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'Également supprimé sur les autres appareils du même groupe de visionnage. Les fichiers vidéo sont conservés.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'Également supprimé sur $servers. Les fichiers vidéo sont conservés.';
+  }
+
+  @override
+  String get recordReachLocal => 'Les fichiers vidéo sont conservés.';
+
+  @override
+  String get recordStartsOver => 'La prochaine lecture reprendra au début.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'Historique de visionnage de « $title » supprimé';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'Suppression impossible. L’historique n’a pas changé.';
+
+  @override
+  String get recordUndo => 'Annuler la suppression';
+
+  @override
+  String get recordUndoTooLate => 'Il est trop tard pour annuler';
+
+  @override
+  String recordPosition(String time) {
+    return 'Vu jusqu’à $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Dernier visionnage';
+
+  @override
+  String get recordHistory => 'Lectures précédentes';
+
+  @override
+  String get recordStarted => 'En cours';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titres',
+      one: '1 titre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'Également effacé';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Groupe de visionnage « $name »';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count appareils partagent cet historique',
+      one: '1 appareil utilise cet historique',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Les titres correspondants redeviennent non vus et perdent leur progression';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers est injoignable pour le moment. L’effacement reprendra dès le retour de la connexion.';
+  }
+
+  @override
+  String get recordClearAll => 'Effacer tout l’historique de visionnage';
+
+  @override
+  String get recordClearAllAction => 'Tout effacer';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'La progression, les marques « vu » et les lectures précédentes de $count titres seront supprimées. Cette action est irréversible.',
+      one: 'La progression, la marque « vu » et les lectures précédentes de 1 titre seront supprimées. Cette action est irréversible.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Effacement…';
+
+  @override
+  String get recordCleared => 'Tout l’historique de visionnage est effacé';
+
+  @override
+  String get recordClearFailed =>
+      'Effacement impossible. L’historique n’a pas changé.';
+
+  @override
+  String get recordClearNote =>
+      'Efface uniquement la progression, les marques « vu » et les lectures précédentes. Les fichiers vidéo, les sources et les informations des titres sont conservés.';
+
+  @override
+  String get recordMoreHint => 'Maintenir OK pour plus d’options';
+
+  @override
+  String get recordClearAllTitle => 'Effacer tout l’historique de visionnage ?';
 }

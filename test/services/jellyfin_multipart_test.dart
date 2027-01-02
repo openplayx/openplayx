@@ -193,6 +193,14 @@ void main() {
       expect(history['resource_media_id'], second.id);
       expect(history['resource_id'], library.resourceFor(_secondPart)!['id']);
 
+      // Deleting the record takes both parts, and undoing brings both back.
+      final deletion = await library.records.delete(film, undoable: true);
+      expect(await library.continueWatchingAsync(), isEmpty);
+      expect(library.records.has(film), isFalse);
+      expect(await library.records.undo(deletion!), isTrue);
+      expect(detail.summary().target, second.id);
+      expect((await library.continueWatchingAsync()).single['id'], film);
+
       save(_secondPart, const Duration(minutes: 5), completed: true);
       expect(library.isWatched(film), isTrue);
       expect(

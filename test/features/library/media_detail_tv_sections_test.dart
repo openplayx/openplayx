@@ -214,7 +214,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(_focused('tv-collection-${ids.last}'), isTrue);
     await remote.press(_up);
-    expect(_focused('tv-detail-play'), isTrue);
+    // The nearest button from the far right.
+    expect(_focused('tv-detail-sync-history'), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -594,6 +595,8 @@ void main() {
     );
     expect(_key('tv-detail-metadata'), findsNothing);
     await remote.press(_right);
+    expect(_focused('tv-detail-sync-history'), isTrue);
+    await remote.press(_right);
     expect(_focused('tv-detail-assistant'), isTrue);
     await remote.press(_ok);
     await tester.pumpAndSettle();
@@ -616,6 +619,8 @@ void main() {
     final id = _movie(library, 'Film', fields: {'overview': 'Short.'});
     final remote = await _open(tester, library, id, developer: true);
     expect(_key('tv-detail-assistant'), findsNothing);
+    await remote.press(_right);
+    expect(_focused('tv-detail-sync-history'), isTrue);
     await remote.press(_right);
     expect(_focused('tv-detail-metadata'), isTrue);
     await remote.press(_ok);

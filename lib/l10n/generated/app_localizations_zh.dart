@@ -8718,6 +8718,127 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tvSignInLookupFailedHint => '请检查这台设备的网络连接，然后重试。';
+
+  @override
+  String get recordDelete => '删除观看记录';
+
+  @override
+  String get recordDeleteSeries => '删除整部剧的观看记录';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '删除《$title》的观看记录？';
+  }
+
+  @override
+  String get recordDeleteBody => '播放进度和已看标记会被删除，下次从头播放，无法恢复。';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    return '$count 集的进度和已看标记会被删除，无法恢复。';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return '同一观看组的其他设备和 $servers 也会删除，视频文件会保留。';
+  }
+
+  @override
+  String get recordReachDevices => '同一观看组的其他设备也会删除，视频文件会保留。';
+
+  @override
+  String recordReachServers(String servers) {
+    return '$servers 也会删除，视频文件会保留。';
+  }
+
+  @override
+  String get recordReachLocal => '视频文件会保留。';
+
+  @override
+  String get recordStartsOver => '下次从头播放。';
+
+  @override
+  String recordDeleted(String title) {
+    return '已删除《$title》的观看记录';
+  }
+
+  @override
+  String get recordDeleteFailed => '没能删除，观看记录没有变化';
+
+  @override
+  String get recordUndo => '撤销';
+
+  @override
+  String get recordUndoTooLate => '已经无法撤销';
+
+  @override
+  String recordPosition(String time) {
+    return '看到 $time';
+  }
+
+  @override
+  String get recordLastWatched => '上次观看';
+
+  @override
+  String get recordHistory => '观看历史';
+
+  @override
+  String get recordStarted => '看到一半';
+
+  @override
+  String recordTitles(int count) {
+    return '$count 部';
+  }
+
+  @override
+  String get recordClearAlso => '清除时会一起处理';
+
+  @override
+  String recordClearGroup(String name) {
+    return '观看组「$name」';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    return '$count 台设备共用观看记录';
+  }
+
+  @override
+  String get recordClearServers => '对应影片改为未看，进度归零';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers 暂时连不上，恢复连接后会继续清除';
+  }
+
+  @override
+  String get recordClearAll => '清除全部观看记录';
+
+  @override
+  String get recordClearAllAction => '清除全部';
+
+  @override
+  String recordClearBody(int count) {
+    return '$count 部影片和剧集的播放进度、已看标记和观看历史会被删除，无法恢复。';
+  }
+
+  @override
+  String get recordClearing => '正在清除…';
+
+  @override
+  String get recordCleared => '已清除全部观看记录';
+
+  @override
+  String get recordClearFailed => '没能清除，观看记录没有变化';
+
+  @override
+  String get recordClearNote => '只清除播放进度、已看标记和观看历史。视频文件、来源和影视资料会保留。';
+
+  @override
+  String get recordMoreHint => '长按确定键，更多操作';
+
+  @override
+  String get recordClearAllTitle => '清除全部观看记录？';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -17433,6 +17554,127 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tvSignInLookupFailedHint => '请检查这台设备的网络连接，然后重试。';
+
+  @override
+  String get recordDelete => '删除观看记录';
+
+  @override
+  String get recordDeleteSeries => '删除整部剧的观看记录';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '删除《$title》的观看记录？';
+  }
+
+  @override
+  String get recordDeleteBody => '播放进度和已看标记会被删除，下次从头播放，无法恢复。';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    return '$count 集的进度和已看标记会被删除，无法恢复。';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return '同一观看组的其他设备和 $servers 也会删除，视频文件会保留。';
+  }
+
+  @override
+  String get recordReachDevices => '同一观看组的其他设备也会删除，视频文件会保留。';
+
+  @override
+  String recordReachServers(String servers) {
+    return '$servers 也会删除，视频文件会保留。';
+  }
+
+  @override
+  String get recordReachLocal => '视频文件会保留。';
+
+  @override
+  String get recordStartsOver => '下次从头播放。';
+
+  @override
+  String recordDeleted(String title) {
+    return '已删除《$title》的观看记录';
+  }
+
+  @override
+  String get recordDeleteFailed => '没能删除，观看记录没有变化';
+
+  @override
+  String get recordUndo => '撤销';
+
+  @override
+  String get recordUndoTooLate => '已经无法撤销';
+
+  @override
+  String recordPosition(String time) {
+    return '看到 $time';
+  }
+
+  @override
+  String get recordLastWatched => '上次观看';
+
+  @override
+  String get recordHistory => '观看历史';
+
+  @override
+  String get recordStarted => '看到一半';
+
+  @override
+  String recordTitles(int count) {
+    return '$count 部';
+  }
+
+  @override
+  String get recordClearAlso => '清除时会一起处理';
+
+  @override
+  String recordClearGroup(String name) {
+    return '观看组「$name」';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    return '$count 台设备共用观看记录';
+  }
+
+  @override
+  String get recordClearServers => '对应影片改为未看，进度归零';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers 暂时连不上，恢复连接后会继续清除';
+  }
+
+  @override
+  String get recordClearAll => '清除全部观看记录';
+
+  @override
+  String get recordClearAllAction => '清除全部';
+
+  @override
+  String recordClearBody(int count) {
+    return '$count 部影片和剧集的播放进度、已看标记和观看历史会被删除，无法恢复。';
+  }
+
+  @override
+  String get recordClearing => '正在清除…';
+
+  @override
+  String get recordCleared => '已清除全部观看记录';
+
+  @override
+  String get recordClearFailed => '没能清除，观看记录没有变化';
+
+  @override
+  String get recordClearNote => '只清除播放进度、已看标记和观看历史。视频文件、来源和影视资料会保留。';
+
+  @override
+  String get recordMoreHint => '长按确定键，更多操作';
+
+  @override
+  String get recordClearAllTitle => '清除全部观看记录？';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -26152,4 +26394,125 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tvSignInLookupFailedHint => '請檢查這台裝置的網路連線，然後重試。';
+
+  @override
+  String get recordDelete => '刪除觀看紀錄';
+
+  @override
+  String get recordDeleteSeries => '刪除整部劇的觀看紀錄';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return '刪除《$title》的觀看紀錄？';
+  }
+
+  @override
+  String get recordDeleteBody => '播放進度和已看標記會被刪除，下次從頭播放，無法復原。';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    return '$count 集的進度和已看標記會被刪除，無法復原。';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return '同一觀看組的其他裝置和 $servers 也會刪除，影片檔案會保留。';
+  }
+
+  @override
+  String get recordReachDevices => '同一觀看組的其他裝置也會刪除，影片檔案會保留。';
+
+  @override
+  String recordReachServers(String servers) {
+    return '$servers 也會刪除，影片檔案會保留。';
+  }
+
+  @override
+  String get recordReachLocal => '影片檔案會保留。';
+
+  @override
+  String get recordStartsOver => '下次從頭播放。';
+
+  @override
+  String recordDeleted(String title) {
+    return '已刪除《$title》的觀看紀錄';
+  }
+
+  @override
+  String get recordDeleteFailed => '無法刪除，觀看紀錄沒有變化';
+
+  @override
+  String get recordUndo => '復原';
+
+  @override
+  String get recordUndoTooLate => '已經無法復原';
+
+  @override
+  String recordPosition(String time) {
+    return '看到 $time';
+  }
+
+  @override
+  String get recordLastWatched => '上次觀看';
+
+  @override
+  String get recordHistory => '觀看歷史';
+
+  @override
+  String get recordStarted => '看到一半';
+
+  @override
+  String recordTitles(int count) {
+    return '$count 部';
+  }
+
+  @override
+  String get recordClearAlso => '清除時會一併處理';
+
+  @override
+  String recordClearGroup(String name) {
+    return '觀看組「$name」';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    return '$count 台裝置共用觀看紀錄';
+  }
+
+  @override
+  String get recordClearServers => '對應影片改為未看，進度歸零';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers 暫時連不上，恢復連線後會繼續清除';
+  }
+
+  @override
+  String get recordClearAll => '清除全部觀看紀錄';
+
+  @override
+  String get recordClearAllAction => '清除全部';
+
+  @override
+  String recordClearBody(int count) {
+    return '$count 部電影和劇集的播放進度、已看標記和觀看歷史會被刪除，無法復原。';
+  }
+
+  @override
+  String get recordClearing => '正在清除…';
+
+  @override
+  String get recordCleared => '已清除全部觀看紀錄';
+
+  @override
+  String get recordClearFailed => '無法清除，觀看紀錄沒有變化';
+
+  @override
+  String get recordClearNote => '只清除播放進度、已看標記和觀看歷史。影片檔案、來源和影視資料會保留。';
+
+  @override
+  String get recordMoreHint => '長按確定鍵，更多操作';
+
+  @override
+  String get recordClearAllTitle => '清除全部觀看紀錄？';
 }

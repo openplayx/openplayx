@@ -4327,5 +4327,115 @@
   },
   "tvSignInUndeliveredHint": "Check the network of this device and the TV. Retrying needs no new sign-in.",
   "tvSignInLookupFailed": "Can’t reach the TV right now",
-  "tvSignInLookupFailedHint": "Check this device’s network connection, then try again."
+  "tvSignInLookupFailedHint": "Check this device’s network connection, then try again.",
+  "recordDelete": "Delete watch history",
+  "recordDeleteSeries": "Delete the whole show's watch history",
+  "recordDeleteTitle": "Delete the watch history of “{title}”?",
+  "@recordDeleteTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeleteBody": "Its progress and watched mark will be deleted. Next time it plays from the beginning. This can't be undone.",
+  "recordDeleteSeriesBody": "{count, plural, one{The progress and watched mark of 1 episode will be deleted. This can't be undone.} other{The progress and watched marks of {count} episodes will be deleted. This can't be undone.}}",
+  "@recordDeleteSeriesBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordReachAll": "Also deleted on other devices in the same watch group and on {servers}. Video files are kept.",
+  "@recordReachAll": {
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
+  "recordReachDevices": "Also deleted on other devices in the same watch group. Video files are kept.",
+  "recordReachServers": "Also deleted on {servers}. Video files are kept.",
+  "@recordReachServers": {
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
+  "recordReachLocal": "Video files are kept.",
+  "recordStartsOver": "Plays from the beginning next time.",
+  "recordDeleted": "Deleted the watch history of “{title}”",
+  "@recordDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeleteFailed": "Couldn't delete. Your watch history hasn't changed.",
+  "recordUndo": "Undo",
+  "recordUndoTooLate": "It's too late to undo",
+  "recordPosition": "Watched to {time}",
+  "@recordPosition": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recordLastWatched": "Last watched",
+  "recordHistory": "Viewing history",
+  "recordStarted": "In progress",
+  "recordTitles": "{count, plural, one{1 title} other{{count} titles}}",
+  "@recordTitles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordClearAlso": "Also cleared",
+  "recordClearGroup": "Watch group “{name}”",
+  "@recordClearGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordClearDevices": "{count, plural, one{1 device uses this watch history} other{{count} devices share this watch history}}",
+  "@recordClearDevices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordClearServers": "Matching titles are marked unwatched and lose their progress",
+  "recordClearWaiting": "{servers} can't be reached right now. Clearing continues once it's back.",
+  "@recordClearWaiting": {
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
+  "recordClearAll": "Clear all watch history",
+  "recordClearAllAction": "Clear all",
+  "recordClearBody": "{count, plural, one{The progress, watched mark and viewing history of 1 title will be deleted. This can't be undone.} other{The progress, watched marks and viewing history of {count} titles will be deleted. This can't be undone.}}",
+  "@recordClearBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordClearing": "Clearing…",
+  "recordCleared": "All watch history cleared",
+  "recordClearFailed": "Couldn't clear. Your watch history hasn't changed.",
+  "recordClearNote": "Only clears progress, watched marks and viewing history. Video files, sources and media info are kept.",
+  "recordMoreHint": "Hold OK for more",
+  "recordClearAllTitle": "Clear all watch history?"
 }

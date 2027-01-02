@@ -210,14 +210,13 @@ extension _DetailSections on _MediaDetailPageState {
             (summary.versions.length > 1 ? '${summary.versions.length}' : null),
         onPressed: _busy ? null : _chooseAndPlay,
       ),
-    if (service.space.enabled)
-      (
-        key: const ValueKey('media-detail-sync-history'),
-        icon: AppIcons.history,
-        label: l.syncHistory,
-        detail: null,
-        onPressed: _busy ? null : _openSyncHistory,
-      ),
+    (
+      key: const ValueKey('media-detail-sync-history'),
+      icon: AppIcons.history,
+      label: l.syncHistory,
+      detail: null,
+      onPressed: _busy ? null : _openWatchRecord,
+    ),
     if (summary.sources.isNotEmpty && includeVersion)
       (
         key: const ValueKey('media-detail-source'),

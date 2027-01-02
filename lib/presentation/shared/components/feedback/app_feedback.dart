@@ -136,14 +136,18 @@ class AppAlert extends StatelessWidget {
 }
 
 /// Transient toast. Silently does nothing when no toaster is mounted
-/// (e.g. in isolated widget tests).
+/// (e.g. in isolated widget tests). [action] is one control beside the text,
+/// [toaster] the one to use when [context] may no longer be on screen.
 void showAppToast(
   BuildContext context,
   String message, {
   FeedbackKind kind = FeedbackKind.info,
   String? description,
+  Widget? action,
+  Duration? duration,
+  ShadToasterState? toaster,
 }) {
-  final toaster = ShadToaster.maybeOf(context);
+  toaster ??= ShadToaster.maybeOf(context);
   if (toaster == null) return;
   final colors = ShadTheme.of(context).colorScheme;
   final iconColor = switch (kind) {
@@ -179,8 +183,16 @@ void showAppToast(
         ? ShadToast.destructive(
             title: title,
             description: details,
+            action: action,
+            duration: duration,
             closeIcon: close,
           )
-        : ShadToast(title: title, description: details, closeIcon: close),
+        : ShadToast(
+            title: title,
+            description: details,
+            action: action,
+            duration: duration,
+            closeIcon: close,
+          ),
   );
 }

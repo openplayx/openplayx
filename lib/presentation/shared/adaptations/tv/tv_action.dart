@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -27,13 +29,15 @@ class TvAction extends StatefulWidget {
     this.padding = const EdgeInsets.all(12),
     this.shape,
     this.focusScale = 1.06,
-  }) : builder = null;
+  }) : builder = null,
+       onLongPress = null;
 
   /// An artwork tile: scales up when focused and lets [builder] show it.
   const TvAction.lift({
     super.key,
     required Widget Function(bool focused) this.builder,
     required this.onPressed,
+    this.onLongPress,
     this.label,
     this.autofocus = false,
     this.focusNode,
@@ -50,6 +54,10 @@ class TvAction extends StatefulWidget {
   final Widget? child;
   final Widget Function(bool focused)? builder;
   final VoidCallback? onPressed;
+
+  /// Holding OK, or the remote's menu key. [onPressed] then waits for the
+  /// key to be released.
+  final VoidCallback? onLongPress;
   final String? label;
   final bool autofocus, selected, primary;
 
@@ -68,11 +76,44 @@ class TvAction extends StatefulWidget {
 }
 
 class _TvActionState extends State<TvAction> {
+  static const _holdTime = Duration(milliseconds: 600);
   bool _focused = false;
+  Timer? _hold;
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
+
+  /// A remote without repeat events still reports when OK is released, so
+  /// the time since it went down decides.
+  void _confirmKey(KeyEvent event) {
+    final longPress = widget.onLongPress;
+    if (longPress == null) {
+      if (event is KeyDownEvent) widget.onPressed?.call();
+      return;
+    }
+    if (event is KeyDownEvent) {
+      _hold?.cancel();
+      _hold = Timer(_holdTime, () {
+        _hold = null;
+        if (mounted && _focused) longPress();
+      });
+    } else if (event is KeyUpEvent && _hold != null) {
+      _hold!.cancel();
+      _hold = null;
+      widget.onPressed?.call();
+    }
+  }
 
   void _focusChanged(bool value) {
     setState(() => _focused = value);
-    if (!value) return;
+    if (!value) {
+      _hold?.cancel();
+      _hold = null;
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_focused) return;
       // Shelves nest in the page's list and each may need to scroll either
@@ -106,9 +147,15 @@ class _TvActionState extends State<TvAction> {
         selected: widget.selected,
         label: widget.label,
         onTap: widget.onPressed,
+        onLongPress: widget.onLongPress,
         child: Focus(
           // Consume activation here, before the global select-as-enter fallback.
           onKeyEvent: (_, event) {
+            if (widget.onLongPress != null &&
+                event.logicalKey == LogicalKeyboardKey.contextMenu) {
+              if (event is KeyDownEvent) widget.onLongPress!();
+              return KeyEventResult.handled;
+            }
             if (!{
               LogicalKeyboardKey.select,
               LogicalKeyboardKey.enter,
@@ -117,7 +164,7 @@ class _TvActionState extends State<TvAction> {
             }.contains(event.logicalKey)) {
               return KeyEventResult.ignored;
             }
-            if (event is KeyDownEvent) widget.onPressed?.call();
+            _confirmKey(event);
             return KeyEventResult.handled;
           },
           canRequestFocus: false,
@@ -137,6 +184,7 @@ class _TvActionState extends State<TvAction> {
             },
             child: GestureDetector(
               onTap: widget.onPressed,
+              onLongPress: widget.onLongPress,
               behavior: HitTestBehavior.opaque,
               child: widget.builder != null
                   ? AnimatedScale(

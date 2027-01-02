@@ -11,8 +11,6 @@ import '../../data/sync/account_sync_test.dart' show setup, progress, resource;
 
 class _History extends SpaceModel {
   _History(super.service);
-  bool fail = false;
-  final states = <String>[];
   @override
   Map<String, dynamic> cachedProgress(String resource) =>
       progress(version: 1, position: 10000);
@@ -34,7 +32,6 @@ class _History extends SpaceModel {
   ];
   @override
   Future<Map<String, dynamic>> currentProgress(String resource) async {
-    if (fail) throw StateError('offline');
     return cachedProgress(resource);
   }
 
@@ -42,19 +39,13 @@ class _History extends SpaceModel {
   Future<List<Map<String, dynamic>>> history(String resource) async =>
       cachedHistory(resource);
   @override
-  Future<void> setStateFor(String local, String state) async {
-    if (fail) throw StateError('offline');
-    states.add(state);
-  }
-
-  @override
   Future<void> restore(String resource, String checkpoint, int base) async =>
       throw StateError('version_conflict');
 }
 
 void main() {
   testWidgets(
-    'history offers only clear and restore and survives their errors',
+    'history offers only delete and restore and survives their errors',
     (tester) async {
       tester.view.physicalSize = const Size(1100, 1600);
       tester.view.devicePixelRatio = 1;
@@ -62,7 +53,7 @@ void main() {
       final h = setup((_) async => http.Response('{}', 200));
       final model = _History(h.sync);
       addTearDown(model.dispose);
-      var edits = 0;
+      var edits = 0, deletions = 0;
       await tester.pumpWidget(
         TestApp(
           home: Builder(
@@ -78,6 +69,10 @@ void main() {
                         'name': 'Movie',
                       },
                       editMetadata: () async => edits++,
+                      onDelete: (_) async {
+                        deletions++;
+                        return false;
+                      },
                     ),
                   ),
                 ),
@@ -118,8 +113,13 @@ void main() {
       ]) {
         expect(find.text(label), findsNothing);
       }
-      await press(l.syncStateClear);
-      expect(model.states, ['clear']);
+      await press(l.recordDelete);
+      expect(deletions, 1);
+      expect(
+        find.byType(SyncHistoryPage),
+        findsOneWidget,
+        reason: 'Nothing was deleted',
+      );
       await press(l.syncRestore);
       await press(l.syncRestore);
       expect(
@@ -127,10 +127,6 @@ void main() {
         findsOneWidget,
         reason: 'A restore conflict preserves the current history route',
       );
-      model.fail = true;
-      await press(l.syncStateClear);
-      expect(model.states, hasLength(1));
-      expect(find.byType(SyncHistoryPage), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));

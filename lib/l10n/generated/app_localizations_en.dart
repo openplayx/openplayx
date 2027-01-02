@@ -9476,4 +9476,157 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tvSignInLookupFailedHint =>
       'Check this device’s network connection, then try again.';
+
+  @override
+  String get recordDelete => 'Delete watch history';
+
+  @override
+  String get recordDeleteSeries => 'Delete the whole show\'s watch history';
+
+  @override
+  String recordDeleteTitle(String title) {
+    return 'Delete the watch history of “$title”?';
+  }
+
+  @override
+  String get recordDeleteBody =>
+      'Its progress and watched mark will be deleted. Next time it plays from the beginning. This can\'t be undone.';
+
+  @override
+  String recordDeleteSeriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The progress and watched marks of $count episodes will be deleted. This can\'t be undone.',
+      one: 'The progress and watched mark of 1 episode will be deleted. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordReachAll(String servers) {
+    return 'Also deleted on other devices in the same watch group and on $servers. Video files are kept.';
+  }
+
+  @override
+  String get recordReachDevices =>
+      'Also deleted on other devices in the same watch group. Video files are kept.';
+
+  @override
+  String recordReachServers(String servers) {
+    return 'Also deleted on $servers. Video files are kept.';
+  }
+
+  @override
+  String get recordReachLocal => 'Video files are kept.';
+
+  @override
+  String get recordStartsOver => 'Plays from the beginning next time.';
+
+  @override
+  String recordDeleted(String title) {
+    return 'Deleted the watch history of “$title”';
+  }
+
+  @override
+  String get recordDeleteFailed =>
+      'Couldn\'t delete. Your watch history hasn\'t changed.';
+
+  @override
+  String get recordUndo => 'Undo';
+
+  @override
+  String get recordUndoTooLate => 'It\'s too late to undo';
+
+  @override
+  String recordPosition(String time) {
+    return 'Watched to $time';
+  }
+
+  @override
+  String get recordLastWatched => 'Last watched';
+
+  @override
+  String get recordHistory => 'Viewing history';
+
+  @override
+  String get recordStarted => 'In progress';
+
+  @override
+  String recordTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles',
+      one: '1 title',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearAlso => 'Also cleared';
+
+  @override
+  String recordClearGroup(String name) {
+    return 'Watch group “$name”';
+  }
+
+  @override
+  String recordClearDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices share this watch history',
+      one: '1 device uses this watch history',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearServers =>
+      'Matching titles are marked unwatched and lose their progress';
+
+  @override
+  String recordClearWaiting(String servers) {
+    return '$servers can\'t be reached right now. Clearing continues once it\'s back.';
+  }
+
+  @override
+  String get recordClearAll => 'Clear all watch history';
+
+  @override
+  String get recordClearAllAction => 'Clear all';
+
+  @override
+  String recordClearBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The progress, watched marks and viewing history of $count titles will be deleted. This can\'t be undone.',
+      one: 'The progress, watched mark and viewing history of 1 title will be deleted. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordClearing => 'Clearing…';
+
+  @override
+  String get recordCleared => 'All watch history cleared';
+
+  @override
+  String get recordClearFailed =>
+      'Couldn\'t clear. Your watch history hasn\'t changed.';
+
+  @override
+  String get recordClearNote =>
+      'Only clears progress, watched marks and viewing history. Video files, sources and media info are kept.';
+
+  @override
+  String get recordMoreHint => 'Hold OK for more';
+
+  @override
+  String get recordClearAllTitle => 'Clear all watch history?';
 }

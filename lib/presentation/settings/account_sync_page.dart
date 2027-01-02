@@ -14,6 +14,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/components/settings/settings_adaptive.dart';
+import '../library/watch_record_actions.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'platform_login_page.dart';
 import 'device_enrollment_page.dart';
@@ -1169,6 +1170,14 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                         space: sync,
                         resource: r,
                         editMetadata: _canManage ? () => _media(r) : null,
+                        onDelete: r['media_id'] is! String
+                            ? null
+                            : (context) => deleteWatchRecord(
+                                context,
+                                service: widget.library,
+                                media: r['media_id'] as String,
+                                title: r['name'] as String,
+                              ),
                         onResume: widget.onResume,
                       ),
                     ),
@@ -1626,23 +1635,78 @@ String _time(int ms) {
   return '${(seconds ~/ 3600).toString().padLeft(2, '0')}:${(seconds ~/ 60 % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
-class SyncHistoryPage extends StatefulWidget {
+class SyncHistoryPage extends StatelessWidget {
   const SyncHistoryPage({
     super.key,
     required this.space,
     required this.resource,
     this.editMetadata,
+    this.onDelete,
     this.onResume,
   });
   final SpaceModel space;
   final Map<String, dynamic> resource;
   final Future<void> Function()? editMetadata;
+
+  /// Deletes the record with its history; true when that was done.
+  final Future<bool> Function(BuildContext context)? onDelete;
   final Future<void> Function(Map<String, dynamic>)? onResume;
+
   @override
-  State<SyncHistoryPage> createState() => _SyncHistoryPageState();
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppPage(
+      title: Text(l.syncHistory),
+      pageContext: const PageContextData(pageType: 'sync_history'),
+      body: SettingsListView(
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (editMetadata != null)
+                ShadButton.outline(
+                  onPressed: editMetadata,
+                  child: Text(l.syncMediaOverrides),
+                ),
+              if (onDelete case final delete?)
+                ShadButton.outline(
+                  onPressed: () async {
+                    if (await delete(context) && context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                  child: Text(l.recordDelete),
+                ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          SyncHistoryList(space: space, resource: resource, onResume: onResume),
+        ],
+      ),
+    );
+  }
 }
 
-class _SyncHistoryPageState extends State<SyncHistoryPage> {
+/// The points of one shared resource that playback can go back to, grouped
+/// by the session that left them.
+class SyncHistoryList extends StatefulWidget {
+  const SyncHistoryList({
+    super.key,
+    required this.space,
+    required this.resource,
+    this.title,
+    this.onResume,
+  });
+  final SpaceModel space;
+  final Map<String, dynamic> resource;
+  final String? title;
+  final Future<void> Function(Map<String, dynamic>)? onResume;
+  @override
+  State<SyncHistoryList> createState() => _SyncHistoryListState();
+}
+
+class _SyncHistoryListState extends State<SyncHistoryList> {
   List<Map<String, dynamic>> _history = [];
   Map<String, dynamic>? _current;
   String? _error;
@@ -1727,92 +1791,57 @@ class _SyncHistoryPageState extends State<SyncHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    if (widget.space.accountId != _owner) {
-      return AppPage(
-        title: Text(l.syncHistory),
-        pageContext: const PageContextData(pageType: 'sync_history'),
-        body: Text(l.syncEmpty),
-      );
-    }
-    return AppPage(
-      title: Text(l.syncHistory),
-      pageContext: const PageContextData(pageType: 'sync_history'),
-      body: SettingsListView(
-        children: [
-          if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Text(syncFailureText(l, _error!)),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              if (widget.editMetadata != null)
-                ShadButton.outline(
-                  onPressed: widget.editMetadata,
-                  child: Text(l.syncMediaOverrides),
-                ),
-              ShadButton.outline(
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        try {
-                          await widget.space.setStateFor(
-                            widget.resource['local_id'] as String,
-                            'clear',
-                          );
-                          await _load(refresh: false);
-                        } catch (e) {
-                          if (context.mounted) {
-                            showAppToast(
-                              context,
-                              syncFailureText(l, SpaceModel.failureCode(e)),
-                              kind: FeedbackKind.error,
-                            );
-                          }
-                        }
-                      },
-                child: Text(l.syncStateClear),
-              ),
-            ],
+    if (widget.space.accountId != _owner) return Text(l.syncEmpty);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.title case final title? when _history.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(title, style: ShadTheme.of(context).textTheme.large),
           ),
-          const SizedBox(height: 24),
-          if (!_busy && _error == null && _history.isEmpty)
-            AppAlert(title: l.syncHistoryEmpty),
-          ..._groups().entries.map(
-            (group) => SettingsSection(
-              title: widget.space.deviceName(
-                group.value.first['device_id'] as String,
-              ),
-              children: group.value
-                  .map(
-                    (h) => SettingsRow(
-                      title: _time(h['position_ms'] as int),
-                      description:
-                          '${switch (h['event']) {
-                            'start' => l.syncEventStart,
-                            'background' => l.syncEventBackground,
-                            'mark_watched' => l.syncEventMarkWatched,
-                            'mark_unwatched' => l.syncEventMarkUnwatched,
-                            'clear' => l.syncEventClear,
-                            'restore_before' => l.syncEventRestoreBefore,
-                            'restore' => l.syncEventRestore,
-                            'pause' => l.syncEventPause,
-                            'complete' => l.syncEventComplete,
-                            'exit' => l.syncEventExit,
-                            'seek_before' => l.syncEventSeekBefore,
-                            null => l.syncEventProgress,
-                            _ => l.syncEvent,
-                          }} · ${_localTime(context, h['received_at'])}',
-                      control: ShadButton.outline(
-                        onPressed: _busy ? null : () => _restore(h),
-                        child: Text(l.syncRestore),
-                      ),
-                    ),
-                  )
-                  .toList(),
+        if (_busy) const LinearProgressIndicator(),
+        if (_error != null) Text(syncFailureText(l, _error!)),
+        if (!_busy &&
+            _error == null &&
+            _history.isEmpty &&
+            widget.title == null)
+          AppAlert(title: l.syncHistoryEmpty),
+        ..._groups().entries.map(
+          (group) => SettingsSection(
+            title: widget.space.deviceName(
+              group.value.first['device_id'] as String,
             ),
+            children: group.value
+                .map(
+                  (h) => SettingsRow(
+                    title: _time(h['position_ms'] as int),
+                    description:
+                        '${switch (h['event']) {
+                          'start' => l.syncEventStart,
+                          'background' => l.syncEventBackground,
+                          'mark_watched' => l.syncEventMarkWatched,
+                          'mark_unwatched' => l.syncEventMarkUnwatched,
+                          'clear' => l.syncEventClear,
+                          'restore_before' => l.syncEventRestoreBefore,
+                          'restore' => l.syncEventRestore,
+                          'pause' => l.syncEventPause,
+                          'complete' => l.syncEventComplete,
+                          'exit' => l.syncEventExit,
+                          'seek_before' => l.syncEventSeekBefore,
+                          null => l.syncEventProgress,
+                          _ => l.syncEvent,
+                        }} · ${_localTime(context, h['received_at'])}',
+                    control: ShadButton.outline(
+                      onPressed: _busy ? null : () => _restore(h),
+                      child: Text(l.syncRestore),
+                    ),
+                  ),
+                )
+                .toList(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

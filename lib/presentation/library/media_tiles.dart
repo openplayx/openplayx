@@ -12,6 +12,7 @@ import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/media/media_shelf.dart';
 import 'metadata_artwork.dart';
+import 'watch_record_actions.dart';
 
 /// Derives tile captions and badges from projected metadata.
 abstract final class MediaTileInfo {
@@ -171,12 +172,16 @@ class LibraryResumeTile extends StatelessWidget {
     required this.artwork,
     required this.row,
     this.onTap,
+    this.onDetails,
     this.autofocus = false,
   });
   final LibraryService service;
   final ArtworkService artwork;
   final dynamic row;
   final VoidCallback? onTap;
+
+  /// Opens the title's page; offered together with deleting the record.
+  final VoidCallback? onDetails;
   final bool autofocus;
 
   @override
@@ -185,16 +190,36 @@ class LibraryResumeTile extends StatelessWidget {
     final fields = service.metadata.fields(id);
     final position = row['position'] as int;
     final duration = row['duration'] as int;
+    final title = (fields['title'] ?? row['title']).toString();
+    final subtitle = MediaTileInfo.subtitle(context, service, id, fields);
+    final left = duration > 0
+        ? AppLocalizations.of(context).detailMinutesLeft(
+            ((duration - position).clamp(0, duration) / 60000).ceil(),
+          )
+        : null;
+    Widget? cover() =>
+        MediaTileInfo.artwork(service, artwork, id, landscape: true);
     return LandscapeTile(
       autofocus: autofocus,
-      title: (fields['title'] ?? row['title']).toString(),
-      subtitle: MediaTileInfo.subtitle(context, service, id, fields),
-      artwork: MediaTileInfo.artwork(service, artwork, id, landscape: true),
-      timeLabel: duration > 0
-          ? AppLocalizations.of(context).detailMinutesLeft(
-              ((duration - position).clamp(0, duration) / 60000).ceil(),
-            )
-          : null,
+      title: title,
+      subtitle: subtitle,
+      artwork: cover(),
+      timeLabel: left,
+      moreKey: ValueKey('resume-more-$id'),
+      onMore: onTap == null
+          ? null
+          : (anchor) => showResumeMenu(
+              // The card itself is gone once its record is.
+              Navigator.of(context).context,
+              service: service,
+              media: id,
+              title: title,
+              detail: [?subtitle, ?left].join(' · '),
+              artwork: cover(),
+              anchor: anchor,
+              onResume: onTap!,
+              onDetails: onDetails,
+            ),
       progress: duration > 0 ? position / duration : null,
       onTap: onTap,
     );
@@ -582,6 +607,8 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
                   : 3,
               extraCaptionHeight: widget.desktopSearch
                   ? MediaQuery.textScalerOf(context).scale(15) * 1.35
+                  : widget.landscape
+                  ? ShelfMetrics.hintHeight(context)
                   : 0,
               aspectRatio: widget.landscape ? 16 / 9 : 2 / 3,
               itemCount: rows.length,
