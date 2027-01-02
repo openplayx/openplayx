@@ -8,6 +8,7 @@ import 'package:smb_connect/smb_connect.dart';
 import '../../core/capabilities/source_capability.dart';
 import 'progressive_read_session.dart';
 import 'cached_file_range.dart';
+import 'stream_range_reader.dart' show sameOrigin;
 import '../../core/diagnostics/playback_startup.dart';
 
 class _ReadCancellation {
@@ -268,23 +269,40 @@ class StreamGateway {
     );
   }
 
+  /// Passes the file at [uri] on as it comes, for one of unknown length.
+  ///
+  /// A redirect is refused unless [followRedirects] is set. None of [headers]
+  /// then leaves the origin of [uri], as with [httpRangeStream].
   static Future<PlayableStream> http(
     Uri uri,
     Map<String, String> headers, {
     String? filename,
     HttpClient? sharedClient,
+    bool followRedirects = false,
   }) async {
     final client =
         sharedClient ??
         (HttpClient()..connectionTimeout = const Duration(seconds: 15));
     final stream = await serve((request) async {
-      final upstream = await client.openUrl(request.method, uri);
-      // Do not forward credentials to redirects, even to a LAN host.
-      upstream.followRedirects = false;
-      headers.forEach(upstream.headers.set);
       final range = request.headers.value('range');
-      if (range != null) upstream.headers.set('Range', range);
-      final result = await upstream.close();
+      var target = uri;
+      var sent = headers;
+      late HttpClientResponse result;
+      for (var hops = 0; ; hops++) {
+        final upstream = await client.openUrl(request.method, target);
+        // dart:io would take headers such as `X-Emby-Token` to another host.
+        upstream.followRedirects = false;
+        sent.forEach(upstream.headers.set);
+        if (range != null) upstream.headers.set('Range', range);
+        result = await upstream.close();
+        final next = followRedirects && hops < _maxRedirects
+            ? _redirectTarget(result, target)
+            : null;
+        if (next == null) break;
+        await result.drain<void>();
+        if (!sameOrigin(target, next)) sent = const {};
+        target = next;
+      }
       request.response.statusCode = result.isRedirect ? 502 : result.statusCode;
       for (final name in [
         'content-type',
@@ -308,6 +326,23 @@ class StreamGateway {
         if (sharedClient == null) client.close(force: true);
       },
     );
+  }
+
+  /// As many as dart:io follows by itself.
+  static const _maxRedirects = 5;
+
+  /// Where [response] to a request for [from] leads; null when it does not.
+  static Uri? _redirectTarget(HttpClientResponse response, Uri from) {
+    if (!response.isRedirect) return null;
+    final location = Uri.tryParse(
+      response.headers.value(HttpHeaders.locationHeader) ?? '',
+    );
+    if (location == null) return null;
+    final target = from.resolveUri(location);
+    return target.host.isNotEmpty &&
+            (target.isScheme('http') || target.isScheme('https'))
+        ? target
+        : null;
   }
 
   static final _credential = RegExp(

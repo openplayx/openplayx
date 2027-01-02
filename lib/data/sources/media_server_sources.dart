@@ -585,6 +585,8 @@ class SourceHttp {
         _headers,
         filename: filename,
         sharedClient: connection.client,
+        // A gateway may hand the film over from a cloud drive.
+        followRedirects: true,
       );
       return PlayableStream(
         stream.uri,

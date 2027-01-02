@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/stream_range_reader.dart';
@@ -170,6 +171,92 @@ void main() {
       });
     }
   }
+
+  /// What a player reads through the gateway when the server gave no size.
+  Future<PlayableStream> unsized(SourceKind kind, Uri server) async {
+    final http = SourceHttp(
+      SourceConfig(
+        id: 'server',
+        kind: kind,
+        name: '',
+        address: '$server',
+        requestTimeoutSeconds: 5,
+      ),
+      _secret,
+    );
+    addTearDown(http.close);
+    final stream = await http.stream('film/file.mkv');
+    addTearDown(stream.release);
+    return stream;
+  }
+
+  Future<(HttpClientResponse, List<int>)> ask(
+    Uri uri, {
+    String method = 'GET',
+    String? range,
+  }) async {
+    final request = await client().openUrl(method, uri);
+    if (range != null) request.headers.set('range', range);
+    final response = await request.close();
+    return (response, [await for (final chunk in response) ...chunk]);
+  }
+
+  for (final kind in [SourceKind.emby, SourceKind.plex, SourceKind.jellyfin]) {
+    test('${kind.name}: a film of unknown size on another host plays '
+        'without the token', () async {
+      final other = await _Server.start((r) async {
+        if (r.headers.value('range') != null) return _send(r);
+        r.response.contentLength = _data.length;
+        if (r.method == 'GET') r.response.add(_data);
+      });
+      final media = await _Server.start(
+        (r) => r.uri.path == '/moved'
+            ? _redirect(r, other.at('/object?sign=1', host: 'localhost'))
+            : _redirect(r, '/moved'),
+      );
+      final stream = await unsized(kind, media.at(''));
+      final (whole, bytes) = await ask(stream.uri);
+      expect(whole.statusCode, HttpStatus.ok);
+      expect(whole.contentLength, _data.length);
+      expect(bytes, _data);
+      final (part, middle) = await ask(stream.uri, range: 'bytes=1000-1999');
+      expect(part.statusCode, HttpStatus.partialContent);
+      expect(middle, _data.sublist(1000, 2000));
+      final (head, _) = await ask(stream.uri, method: 'HEAD');
+      expect(head.statusCode, HttpStatus.ok);
+      expect(head.contentLength, _data.length);
+      expect(other.requests, hasLength(3));
+      expect(other.log, isNot(contains(_secret)));
+      expect(other.log.toLowerCase(), isNot(contains('x-')));
+      expect(media.requests, hasLength(6));
+      for (final request in media.requests) {
+        expect(request.headers, contains(_secret));
+      }
+    });
+  }
+
+  test('of unknown size: the token does not come back, and a redirect that '
+      'leads nowhere ends', () async {
+    late final _Server media, other;
+    other = await _Server.start((r) => _redirect(r, media.at('/back')));
+    media = await _Server.start(
+      (r) async => r.uri.path == '/back'
+          ? r.response.add([1, 2, 3])
+          : await _redirect(r, other.at('/', host: 'localhost')),
+    );
+    final back = await unsized(SourceKind.emby, media.at(''));
+    expect((await ask(back.uri)).$2, [1, 2, 3]);
+    expect(media.requests.last.headers, isNot(contains(_secret)));
+
+    for (final location in ['', 'file:///etc/passwd', 'http://[', '/film']) {
+      final server = await _Server.start((r) => _redirect(r, location));
+      final stream = await unsized(SourceKind.emby, server.at(''));
+      final (response, bytes) = await ask(stream.uri);
+      expect(response.statusCode, HttpStatus.badGateway, reason: location);
+      expect(bytes, isEmpty);
+      expect(server.requests.length, lessThanOrEqualTo(6));
+    }
+  });
 
   test('no header of the source reaches another host or port', () async {
     final other = await _Server.start(_send);
