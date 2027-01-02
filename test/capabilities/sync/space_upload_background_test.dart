@@ -60,9 +60,11 @@ void main() {
       spaceUploadTask,
     ]);
     expect(periodic.namedArguments[#frequency], const Duration(minutes: 15));
+    // Not while the App starts, also when an older version registered it.
+    expect(periodic.namedArguments[#initialDelay], const Duration(minutes: 15));
     expect(
       periodic.namedArguments[#existingWorkPolicy],
-      ExistingPeriodicWorkPolicy.keep,
+      ExistingPeriodicWorkPolicy.update,
     );
     expect(oneOff.namedArguments[#existingWorkPolicy], ExistingWorkPolicy.keep);
     for (final call in work.calls) {

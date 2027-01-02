@@ -69,6 +69,19 @@
                 <data android:scheme="${googleDriveScheme}" />
             </intent-filter>
         </activity>
+        <!-- Background tasks run one at a time, see BackgroundWork.kt. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+            <meta-data
+                android:name="com.openplayx.android_sources.BackgroundWorkInitializer"
+                android:value="androidx.startup" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

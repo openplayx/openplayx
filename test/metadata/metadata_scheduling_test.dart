@@ -42,10 +42,22 @@ void main() {
     work.fail = false;
     await retrying.initialize();
     expect(work.calls.where((c) => c.memberName == #initialize), hasLength(2));
-    final periodic = work.calls.firstWhere(
+    final recoveries = work.calls.where(
       (c) => c.memberName == #registerPeriodicTask,
     );
-    expect(periodic.namedArguments[#frequency], const Duration(minutes: 15));
+    expect(recoveries, hasLength(2));
+    for (final periodic in recoveries) {
+      expect(periodic.namedArguments[#frequency], const Duration(minutes: 15));
+      // Not while the App starts, also when an older version registered it.
+      expect(
+        periodic.namedArguments[#initialDelay],
+        const Duration(minutes: 15),
+      );
+      expect(
+        periodic.namedArguments[#existingWorkPolicy],
+        ExistingPeriodicWorkPolicy.update,
+      );
+    }
     await retrying.schedule(collect: true, online: false);
     await retrying.schedule(collect: false, online: true);
     final tasks = work.calls

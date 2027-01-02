@@ -33,7 +33,9 @@ class SpaceUploadScheduler {
     spaceUploadTask,
     inputData: _input,
     frequency: const Duration(minutes: 15),
-    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    // As for the recovery of metadata: not while the App starts.
+    initialDelay: const Duration(minutes: 15),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     constraints: Constraints(networkType: NetworkType.connected),
     backoffPolicy: BackoffPolicy.exponential,
     backoffPolicyDelay: const Duration(seconds: 30),

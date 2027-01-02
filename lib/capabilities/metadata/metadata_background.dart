@@ -112,7 +112,11 @@ class AndroidMetadataScheduler implements MetadataScheduler {
       'openplayx.metadata.recovery',
       metadataOnlineTask,
       frequency: const Duration(minutes: 15),
-      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+      // The App schedules what is pending when it starts. Update, not keep:
+      // tasks registered by an older version get these settings too, and the
+      // running period is not restarted.
+      initialDelay: const Duration(minutes: 15),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
       constraints: Constraints(
         networkType: NetworkType.connected,
         requiresBatteryNotLow: true,

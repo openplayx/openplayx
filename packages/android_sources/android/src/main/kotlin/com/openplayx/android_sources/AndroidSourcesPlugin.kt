@@ -9,6 +9,8 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
  * WorkManager in an engine of its own, which has the registered plugins but
  * nothing `MainActivity` sets up: a channel missing there made each source
  * that needs it look disconnected.
+ *
+ * It also tells [EngineQueue] which engines without a page exist.
  */
 class AndroidSourcesPlugin : FlutterPlugin, ActivityAware {
     private var access: SourceAccess? = null
@@ -18,6 +20,7 @@ class AndroidSourcesPlugin : FlutterPlugin, ActivityAware {
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         access = SourceAccess(binding.applicationContext, binding.binaryMessenger)
         network = NetworkPolicy(binding.applicationContext, binding.binaryMessenger)
+        BackgroundWork.queue.engineStarted(this)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -25,10 +28,12 @@ class AndroidSourcesPlugin : FlutterPlugin, ActivityAware {
         access = null
         network?.dispose()
         network = null
+        BackgroundWork.queue.engineGone(this)
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
+        BackgroundWork.queue.engineGone(this)
         access?.let {
             it.activity = binding.activity
             binding.addActivityResultListener(it)
