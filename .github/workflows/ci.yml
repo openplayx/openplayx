@@ -200,7 +200,8 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           projectBaseDir: openplayx
-          args: -Dsonar.qualitygate.wait=true
+          # The Sonar plan only reports a quality gate for main and pull requests.
+          args: -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
 
       - name: Require overall Sonar coverage of at least 85.2%
         if: ${{ env.SONAR_TOKEN != '' && github.ref == 'refs/heads/main' }}
