@@ -101,32 +101,34 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
             setAppStrings(AppLocalizations.of(context));
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: appSystemUiStyle(Theme.of(context).brightness),
-              child: Listener(
-                onPointerUp: (_) => AnalyticsService.instance.interaction(),
-                child: AppBackground(
-                  decoration: BoxDecoration(
-                    color: ShadTheme.of(context).colorScheme.background,
-                    gradient: _appearance.palette.backdrop == null
-                        ? null
-                        : LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: _appearance.palette.backdrop!,
-                          ),
-                  ),
-                  child: RemoteSelectAsEnter(
-                    child: ShadAppBuilder(
-                      backgroundColor: Colors.transparent,
-                      child: AnalyticsBootstrap(
-                        // LG and Samsung televisions also run on Linux.
-                        child: AppExperience.isTelevision(context)
-                            ? content
-                            : DesktopWindowChrome.wrap(
-                                content,
-                                dark:
-                                    Theme.of(context).brightness ==
-                                    Brightness.dark,
-                              ),
+              child: MaterialThemeAdapter.modernTheme(
+                child: Listener(
+                  onPointerUp: (_) => AnalyticsService.instance.interaction(),
+                  child: AppBackground(
+                    decoration: BoxDecoration(
+                      color: ShadTheme.of(context).colorScheme.background,
+                      gradient: _appearance.palette.backdrop == null
+                          ? null
+                          : LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: _appearance.palette.backdrop!,
+                            ),
+                    ),
+                    child: RemoteSelectAsEnter(
+                      child: ShadAppBuilder(
+                        backgroundColor: Colors.transparent,
+                        child: AnalyticsBootstrap(
+                          // LG and Samsung televisions also run on Linux.
+                          child: AppExperience.isTelevision(context)
+                              ? content
+                              : DesktopWindowChrome.wrap(
+                                  content,
+                                  dark:
+                                      Theme.of(context).brightness ==
+                                      Brightness.dark,
+                                ),
+                        ),
                       ),
                     ),
                   ),

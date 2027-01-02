@@ -19,7 +19,7 @@ class PlayerTheme extends StatelessWidget {
     child: Builder(
       builder: (context) => Theme(
         data: MaterialThemeAdapter.adapt(context, base: _material),
-        child: child,
+        child: MaterialThemeAdapter.modernTheme(child: child),
       ),
     ),
   );

@@ -595,11 +595,18 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                     style: const TextStyle(fontSize: 20),
                                   ),
                                   if (_versionLabel(version).isNotEmpty)
-                                    Text(
-                                      _versionLabel(version),
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: colors.mutedForeground,
+                                    // The focused row is filled with the
+                                    // opposite color, so dim its own.
+                                    Builder(
+                                      builder: (context) => Text(
+                                        _versionLabel(version),
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          color: DefaultTextStyle.of(context)
+                                              .style
+                                              .color
+                                              ?.withValues(alpha: .7),
+                                        ),
                                       ),
                                     ),
                                 ],

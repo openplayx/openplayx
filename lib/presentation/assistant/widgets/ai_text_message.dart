@@ -95,6 +95,11 @@ class AiTextMessage extends StatelessWidget {
           styleSheet: MarkdownStyleSheet(
             p: body,
             listBullet: body,
+            a: TextStyle(
+              color: colors.primary,
+              decoration: TextDecoration.underline,
+              decorationColor: colors.primary,
+            ),
             h1: theme.textTheme.h3,
             h2: theme.textTheme.h4,
             h3: theme.textTheme.large,

@@ -46,7 +46,7 @@ extension _DesktopMediaDetail on _MediaDetailPageState {
                         PillButton(
                           key: const ValueKey('media-detail-versions'),
                           glass: true,
-                          onMedia: true,
+                          onMedia: !_C.light(context),
                           height: 40,
                           fontSize: 14,
                           icon: LucideIcons.layers,
@@ -59,6 +59,7 @@ extension _DesktopMediaDetail on _MediaDetailPageState {
                           icon: a.icon,
                           size: 40,
                           tooltip: a.label,
+                          onMedia: !_C.light(context),
                           onPressed: a.onPressed,
                         ),
                     ],

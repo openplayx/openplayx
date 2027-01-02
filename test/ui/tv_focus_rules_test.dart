@@ -385,11 +385,13 @@ void main() {
     // Flutter's own rules, as on a page outside the guard.
     await tester.pumpWidget(
       MaterialApp(
-        home: _places(const {
-          'top': Rect.fromLTWH(100, 100, 200, 50),
-          'aside': Rect.fromLTWH(900, 250, 100, 50),
-          'bottom': Rect.fromLTWH(100, 400, 200, 50),
-        }, (name) => TextButton(onPressed: () {}, child: Text(name))),
+        home: Scaffold(
+          body: _places(const {
+            'top': Rect.fromLTWH(100, 100, 200, 50),
+            'aside': Rect.fromLTWH(900, 250, 100, 50),
+            'bottom': Rect.fromLTWH(100, 400, 200, 50),
+          }, (name) => TextButton(onPressed: () {}, child: Text(name))),
+        ),
       ),
     );
     final audit = TvRemoteAudit(tester);

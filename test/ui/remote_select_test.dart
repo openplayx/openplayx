@@ -61,11 +61,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: RemoteSelectAsEnter(
-          child: Center(
-            child: TextButton(
-              focusNode: focus,
-              onPressed: () => pressed++,
-              child: const Text('Go'),
+          child: Scaffold(
+            body: Center(
+              child: TextButton(
+                focusNode: focus,
+                onPressed: () => pressed++,
+                child: const Text('Go'),
+              ),
             ),
           ),
         ),

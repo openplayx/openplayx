@@ -34,6 +34,25 @@ void main() {
     }
   });
 
+  // The contrast check of all tests (test/support/contrast_guard.dart) judges
+  // what is on screen, so every row has to be there with and without the focus.
+  testWidgets('${_tv.name}: the focus is seen on every row of every panel', (
+    tester,
+  ) async {
+    final p = await _Player.open(tester, _tv);
+    final walked = <PlayerPanel, int>{};
+    for (final MapEntry(key: panel, value: entry) in _panels.entries) {
+      final way = entry[_tv];
+      if (way is! _Way || panel == PlayerPanel.none) continue;
+      expect(await p.follow(way.steps), isNull, reason: panel.name);
+      walked[panel] = await p.focusEverything();
+      await p.home();
+    }
+    expect(walked.values, everyElement(greaterThan(1)), reason: '$walked');
+    expect(tester.takeException(), isNull);
+    await p.end();
+  });
+
   for (final device in AppInteraction.values) {
     testWidgets('${device.name}: every panel opens or is an exception', (
       tester,
@@ -519,6 +538,28 @@ class _Player {
       if (inside) return node;
     }
     return null;
+  }
+
+  /// Gives everything in the open panel of a television the focus in turn and
+  /// returns how many there were.
+  Future<int> focusEverything() async {
+    final inside = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => switch (widget.key) {
+          ValueKey<String>(:final value) => value.startsWith('tv-panel-scope-'),
+          _ => false,
+        },
+      ),
+      matching: find.byType(TvAction),
+    );
+    final count = inside.evaluate().length;
+    for (var i = 0; i < count; i++) {
+      final node = _focusNode(inside.at(i));
+      if (node == null || !node.canRequestFocus) continue;
+      node.requestFocus();
+      await _settle();
+    }
+    return count;
   }
 
   Future<void> _settle() async {

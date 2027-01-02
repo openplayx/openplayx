@@ -7,6 +7,13 @@ import '../../foundations/tokens/app_motion.dart';
 import '../../adaptive/app_experience.dart';
 import '../../adaptations/tv/tv_action.dart';
 
+/// Keeps small white text readable over a bright picture.
+const _pictureShadows = [
+  Shadow(blurRadius: 6, color: Colors.black87),
+  Shadow(blurRadius: 3, color: Colors.black87),
+  Shadow(blurRadius: 3, color: Colors.black87),
+];
+
 /// Visual metrics shared by the home shelves and the library poster wall.
 abstract final class ShelfMetrics {
   static const radius = BorderRadius.all(Radius.circular(12));
@@ -524,7 +531,7 @@ class LandscapeTile extends StatelessWidget {
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         fontFeatures: [FontFeature.tabularFigures()],
-                        shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+                        shadows: _pictureShadows,
                       ),
                     ),
                   if (progress != null) ...[
@@ -652,10 +659,7 @@ class _RatingBadge extends StatelessWidget {
       fontWeight: FontWeight.w800,
       fontStyle: FontStyle.italic,
       letterSpacing: -.5,
-      shadows: [
-        Shadow(blurRadius: 6, color: Colors.black87),
-        Shadow(blurRadius: 2, color: Colors.black54),
-      ],
+      shadows: _pictureShadows,
     ),
   );
 }

@@ -41,7 +41,7 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
     final current = categories[selected];
     final accents = [
       const Color(0xff636366),
-      const Color(0xff30b158),
+      const Color(0xff2ba550),
       const Color(0xff5856d6),
       const Color(0xffff375f),
       const Color(0xff8a4df5),

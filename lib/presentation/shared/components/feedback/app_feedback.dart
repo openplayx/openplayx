@@ -159,9 +159,28 @@ void showAppToast(
     ],
   );
   final details = description == null ? null : Text(description);
+  final textColor = kind == FeedbackKind.error
+      ? colors.destructiveForeground
+      : colors.foreground;
+  // shadcn_ui draws this icon at half strength, too faint on the error color.
+  final close = ShadIconButton.ghost(
+    icon: const Icon(LucideIcons.x, size: 16),
+    width: 20,
+    height: 20,
+    padding: EdgeInsets.zero,
+    foregroundColor: textColor.withValues(alpha: .7),
+    hoverBackgroundColor: Colors.transparent,
+    hoverForegroundColor: textColor,
+    pressedForegroundColor: textColor,
+    onPressed: toaster.hide,
+  );
   toaster.show(
     kind == FeedbackKind.error
-        ? ShadToast.destructive(title: title, description: details)
-        : ShadToast(title: title, description: details),
+        ? ShadToast.destructive(
+            title: title,
+            description: details,
+            closeIcon: close,
+          )
+        : ShadToast(title: title, description: details, closeIcon: close),
   );
 }

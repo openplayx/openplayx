@@ -222,6 +222,7 @@ class _PressableState extends State<_Pressable> {
     final enabled = widget.onPressed != null;
     return Semantics(
       button: enabled,
+      enabled: widget.semanticLabel == null ? null : enabled,
       label: widget.semanticLabel,
       child: FocusableActionDetector(
         enabled: enabled,

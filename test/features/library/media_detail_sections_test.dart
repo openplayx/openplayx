@@ -112,7 +112,7 @@ Widget _host(Widget child) => ShadApp.custom(
       ...AppLocalizations.localizationsDelegates,
     ],
     builder: (context, child) => ShadAppBuilder(child: child!),
-    home: child,
+    home: Material(type: MaterialType.transparency, child: child),
   ),
 );
 

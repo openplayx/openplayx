@@ -203,16 +203,18 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: TvFocusGuard(
-            child: Row(
-              children: [
-                for (var i = 0; i < nodes.length; i++)
-                  TextButton(
-                    focusNode: nodes[i],
-                    autofocus: i == 0,
-                    onPressed: () {},
-                    child: Text('$i'),
-                  ),
-              ],
+            child: Scaffold(
+              body: Row(
+                children: [
+                  for (var i = 0; i < nodes.length; i++)
+                    TextButton(
+                      focusNode: nodes[i],
+                      autofocus: i == 0,
+                      onPressed: () {},
+                      child: Text('$i'),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

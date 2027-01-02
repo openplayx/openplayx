@@ -9,6 +9,7 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/l10n/l10n.dart';
 import 'package:openplayx/l10n/generated/app_localizations_en.dart';
+import 'package:openplayx/presentation/shared/foundations/theme/app_theme.dart';
 import 'package:openplayx/presentation/settings/billing_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -121,6 +122,7 @@ void main() {
       Future<void> showStatus() async {
         await tester.pumpWidget(
           ShadApp(
+            theme: AppTheme.light,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             locale: const Locale('en'),

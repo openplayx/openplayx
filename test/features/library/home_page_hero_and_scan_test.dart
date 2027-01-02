@@ -121,21 +121,24 @@ void main() {
               size: Size(1280, 900),
               padding: EdgeInsets.only(top: 44, bottom: 20),
             ),
-            child: HomePage(
-              sources: sources,
-              service: library,
-              revealRevision: reveal,
-              onPlay: (_) {},
-              onResume: (_) => resumed = true,
-              onAddVideo: () {},
-              headerActions: [
-                HomeHeaderAction(
-                  key: const ValueKey('test-header-action'),
-                  icon: AppIcons.add,
-                  tooltip: 'Add',
-                  onPressed: () => headerTapped = true,
-                ),
-              ],
+            child: Material(
+              type: MaterialType.transparency,
+              child: HomePage(
+                sources: sources,
+                service: library,
+                revealRevision: reveal,
+                onPlay: (_) {},
+                onResume: (_) => resumed = true,
+                onAddVideo: () {},
+                headerActions: [
+                  HomeHeaderAction(
+                    key: const ValueKey('test-header-action'),
+                    icon: AppIcons.add,
+                    tooltip: 'Add',
+                    onPressed: () => headerTapped = true,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

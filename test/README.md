@@ -46,12 +46,23 @@ flutter test test/features/player/player_page_test.dart
 
 ## 文字与图标可见性检查
 
-`flutter_test_config.dart` 给所有 Widget 测试挂上 `support/contrast_guard.dart`。测试中每个稳定的画面（包括随后关闭的弹窗和菜单）都会按渲染像素检查文字和图标与背景的对比度，低于 1.4:1 时测试失败。新测试自动纳入，无需额外代码。
+`flutter_test_config.dart` 给所有 Widget 测试挂上 `support/contrast_guard.dart`。测试中每个稳定的画面（包括随后关闭的弹窗和菜单）都会按渲染像素检查文字和图标与背景的对比度，低于标准时测试失败，并给出内容、颜色、比值和代码位置。新测试自动纳入，无需额外代码。
 
+| 内容 | 最低对比度 |
+| --- | --- |
+| 文字 | 4.5:1 |
+| 大字（24 px 起，粗体 18.66 px 起）、图标 | 3:1 |
+| 禁用的控件（自动识别） | 1.5:1 |
+
+- 修法是改颜色，不是降低标准。获得焦点的行会换成相反的底色，行内的次要文字用这一行自己的颜色加透明度，不要写固定的灰色。
+- 禁用状态从 `Semantics(enabled: false)` 识别，shadcn 的禁用样式也算。自绘的控件要写上它，否则按普通文字检查。
+- 只有背景变化（获得焦点、选中）时也会重新检查。电视播放器的每个面板由 `features/player/player_entry_parity_test.dart` 逐行移动焦点，新面板不登记会失败；其他电视页面由下面的遥控焦点检查走到。
+- 画面上有一直转动的进度圈时，其余内容连续三次不变就检查。
 - App 默认主题为深色。用 `OPENPLAYX_TEST_THEME=light flutter test` 换主题运行，CI 会跑深色和浅色。可选值见 `AppPalette`。
-- 播放器组件始终为深色，单独测试时放进 `PlayerTheme` 和黑色背景，与真实播放器一致。
-- 不检查：动画过程中的画面、被遮挡或只露出一部分的文字、不响应点击测试的内容（如 `IgnorePointer`）、带阴影的文字。确有理由时，在测试中调用 `ContrastGuard.instance.skip('原因')`。
-- `OPENPLAYX_CONTRAST_REPORT=<目录>` 只记录全部测量结果，不判失败。
+- 单独测试组件时，给它真实的底色：页面组件放进 `Scaffold` 或 `Material`，播放器组件（始终为深色）放进 `PlayerTheme` 和黑色背景。
+- 不检查：动画过程中的画面、被遮挡或只露出一部分的文字、模糊层下面的内容。确有理由时，在测试中调用 `ContrastGuard.instance.skip('原因')`。
+- `_undecided` 列出等待外观决定的位置（文件、颜色、现在的比值和任务号），只能减少，不能为了让测试通过而增加。
+- `OPENPLAYX_CONTRAST_REPORT=<目录>` 只记录全部测量结果，不判失败；低于标准的还会存下画面。
 - 没有任何 Widget 测试打开的页面不在检查范围内。
 
 ## 电视遥控焦点检查

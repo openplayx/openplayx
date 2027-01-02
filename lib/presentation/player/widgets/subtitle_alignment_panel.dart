@@ -222,39 +222,46 @@ class _SubtitleAlignmentPanelState extends State<SubtitleAlignmentPanel> {
         if (widget.subtitles.state.options.isNotEmpty)
           PlayerFocusRing(
             radius: 8,
-            child: DropdownButton<String>(
-              key: const Key('alignment-source'),
-              value: selected?.key,
-              isExpanded: true,
-              hint: Text(
-                l.alignNoSource,
-                maxLines: 2,
-                style: const TextStyle(color: PlayerStyle.muted),
-              ),
-              // The app theme's text and focus colours are meant for light
-              // pages; the player sheet is always dark.
-              style: TextStyle(color: PlayerStyle.fg, fontSize: _tv ? 20 : 14),
-              iconEnabledColor: PlayerStyle.fg,
-              iconDisabledColor: PlayerStyle.muted,
-              focusColor: Colors.transparent,
-              underline: Container(height: 1, color: PlayerStyle.glassStroke),
-              dropdownColor: PlayerStyle.glass,
-              items: [
-                for (final o in widget.subtitles.state.options)
-                  DropdownMenuItem(
-                    value: o.key,
-                    child: Text(
-                      o.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+            child: Semantics(
+              enabled: !locked && !c.changing,
+              child: DropdownButton<String>(
+                key: const Key('alignment-source'),
+                value: selected?.key,
+                isExpanded: true,
+                hint: Text(
+                  l.alignNoSource,
+                  maxLines: 2,
+                  style: const TextStyle(color: PlayerStyle.muted),
+                ),
+                // The app theme's text and focus colours are meant for light
+                // pages; the player sheet is always dark.
+                style: TextStyle(
+                  color: PlayerStyle.fg,
+                  fontSize: _tv ? 20 : 14,
+                ),
+                iconEnabledColor: PlayerStyle.fg,
+                iconDisabledColor: PlayerStyle.muted,
+                focusColor: Colors.transparent,
+                underline: Container(height: 1, color: PlayerStyle.glassStroke),
+                dropdownColor: PlayerStyle.glass,
+                items: [
+                  for (final o in widget.subtitles.state.options)
+                    DropdownMenuItem(
+                      value: o.key,
+                      child: Text(
+                        o.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-              ],
-              onChanged: locked || c.changing
-                  ? null
-                  : (key) {
-                      if (key != null) unawaited(widget.subtitles.choose(key));
-                    },
+                ],
+                onChanged: locked || c.changing
+                    ? null
+                    : (key) {
+                        if (key != null)
+                          unawaited(widget.subtitles.choose(key));
+                      },
+              ),
             ),
           ),
         if (file == null) _note(l.alignNoSource),

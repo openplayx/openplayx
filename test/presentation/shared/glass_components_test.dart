@@ -58,12 +58,15 @@ void main() {
                     onPressed: () => iconTaps++,
                   ),
                   const SizedBox(height: 12),
-                  GlassIconButton(
-                    key: const ValueKey('hover-icon'),
-                    icon: Icons.play_arrow,
-                    tooltip: 'Play',
-                    onMedia: true,
-                    onPressed: () => iconTaps++,
+                  ColoredBox(
+                    color: Colors.black,
+                    child: GlassIconButton(
+                      key: const ValueKey('hover-icon'),
+                      icon: Icons.play_arrow,
+                      tooltip: 'Play',
+                      onMedia: true,
+                      onPressed: () => iconTaps++,
+                    ),
                   ),
                 ],
               ),
@@ -261,11 +264,14 @@ void main() {
         TestApp(
           home: const AppExperience(
             television: true,
-            child: Column(
-              children: [
-                GlassSurface(child: Text('media')),
-                GlassSurface(onMedia: false, child: Text('page')),
-              ],
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                children: [
+                  GlassSurface(child: Text('media')),
+                  GlassSurface(onMedia: false, child: Text('page')),
+                ],
+              ),
             ),
           ),
         ),
@@ -281,13 +287,19 @@ void main() {
         final backend = ChangeNotifier();
         addTearDown(kind.dispose);
         addTearDown(backend.dispose);
-        Future<GlassSurface> surfaceFor(Widget video, {bool clip = true}) async {
+        Future<GlassSurface> surfaceFor(
+          Widget video, {
+          bool clip = true,
+        }) async {
           await tester.pumpWidget(
             TestApp(
               home: PlayerPictureScope(
                 kind: kind,
                 child: Stack(
                   children: [
+                    const Positioned.fill(
+                      child: ColoredBox(color: Colors.black),
+                    ),
                     PlayerPictureProbe(
                       listenable: backend,
                       kind: kind,
@@ -295,7 +307,10 @@ void main() {
                     ),
                     PlayerControlSurface(
                       clipChild: clip,
-                      child: const Text('controls'),
+                      child: const Text(
+                        'controls',
+                        style: TextStyle(color: Colors.white),
+                      ),
                     ),
                   ],
                 ),
@@ -367,7 +382,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        TestApp(home: const PlayerControlSurface(child: Text('controls'))),
+        TestApp(
+          home: const ColoredBox(
+            color: Colors.black,
+            child: PlayerControlSurface(
+              child: Text('controls', style: TextStyle(color: Colors.white)),
+            ),
+          ),
+        ),
       );
       final surface = tester.widget<GlassSurface>(find.byType(GlassSurface));
       expect(surface.refract, isFalse);

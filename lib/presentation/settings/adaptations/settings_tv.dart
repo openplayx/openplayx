@@ -202,7 +202,7 @@ class _TvSettingsMenu extends StatelessWidget {
                         height: 1.5,
                         color: light
                             ? const Color(0xff5f6068)
-                            : const Color(0xff8b8c92),
+                            : const Color(0xff9a9ba2),
                       ),
                     ),
                   ),
@@ -271,7 +271,7 @@ class _TvSettingsMenu extends StatelessWidget {
                                               const SizedBox(width: 16),
                                               Expanded(
                                                 child: Opacity(
-                                                  opacity: .6,
+                                                  opacity: .7,
                                                   child: Text(
                                                     value,
                                                     textAlign: TextAlign.end,
@@ -287,7 +287,7 @@ class _TvSettingsMenu extends StatelessWidget {
                                             ],
                                             const SizedBox(width: 8),
                                             const Opacity(
-                                              opacity: .6,
+                                              opacity: .7,
                                               child: Icon(
                                                 AppIcons.next,
                                                 size: 20,

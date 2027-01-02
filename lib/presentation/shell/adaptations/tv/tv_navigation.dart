@@ -375,7 +375,7 @@ class TvNavigationState extends State<TvNavigation> {
                                 // Keep the current-page entry readable over light
                                 // settings and source pages as well as artwork.
                                 decoration: const ShapeDecoration(
-                                  color: Color(0xC02A2A2E),
+                                  color: Color(0xE02A2A2E),
                                   shape: StadiumBorder(),
                                 ),
                                 child: TvAction(

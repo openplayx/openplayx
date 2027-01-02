@@ -70,8 +70,8 @@
         "panel": "#f4f4f5",
         "border": "#e4e4e7",
         "foreground": "#18181b",
-        "muted": "#62626c",
-        "primary": "#116953"
+        "muted": "#5c5c66",
+        "primary": "#0f5f4b"
       },
       "backdrop": []
     },
@@ -120,7 +120,7 @@
         "panel": "#30133f",
         "border": "#674375",
         "foreground": "#f8f8fe",
-        "muted": "#d0badb",
+        "muted": "#d4bfde",
         "primary": "#48c3c8"
       },
       "backdrop": [
