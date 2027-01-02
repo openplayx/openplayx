@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../shared/adaptations/tv/tv_action.dart';
 
@@ -47,11 +46,17 @@ class TvPlayerMenuRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(subtitle!, style: const TextStyle(fontSize: 16)),
                 if (value != null)
-                  Text(
-                    value!,
-                    style: TextStyle(
-                      fontSize: 17,
-                      color: ShadTheme.of(context).colorScheme.mutedForeground,
+                  // The row's own color, dimmed: the focused row is light with
+                  // dark text, where a fixed light gray cannot be read.
+                  Builder(
+                    builder: (context) => Text(
+                      value!,
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: DefaultTextStyle.of(
+                          context,
+                        ).style.color?.withValues(alpha: .7),
+                      ),
                     ),
                   ),
               ],
