@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
@@ -42,7 +43,16 @@ class _Backend extends FakeBackend {
   @override
   Future<void> pause() async {
     pauses++;
+    final before = value;
     await super.pause();
+    if (before.duration > Duration.zero) {
+      value = PlayerSnapshot(
+        status: value.status,
+        position: before.position,
+        duration: before.duration,
+        canSeek: before.canSeek,
+      );
+    }
   }
 }
 
@@ -65,6 +75,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.android,
     bool pictureInPictureOutput = false,
     ValueChanged<PictureInPicturePhase>? onPictureInPicture,
+    LibraryService? library,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -77,6 +88,7 @@ void main() {
         home: PlayerPage(
           backend: backend,
           onPictureInPicture: onPictureInPicture,
+          libraryService: library,
           pickMedia: () async => LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
         ),
       ),
@@ -445,7 +457,10 @@ void main() {
   group('iOS auto-enter', () {
     // What the native side is told last: the armed video output, or null.
     String? armed;
-    Future<_Backend> openArmed(WidgetTester tester) async {
+    Future<_Backend> openArmed(
+      WidgetTester tester, {
+      LibraryService? library,
+    }) async {
       armed = null;
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == 'isSupported') return true;
@@ -461,6 +476,7 @@ void main() {
         tester,
         platform: TargetPlatform.iOS,
         pictureInPictureOutput: true,
+        library: library,
       );
       expect(armed, '1');
       return backend;
@@ -521,6 +537,49 @@ void main() {
       await changed(false, method: 'closed');
       await tester.pump();
       expect(backend.value.status, PlaybackStatus.paused);
+    });
+
+    testWidgets('closing the window saves how far it played', (tester) async {
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(library.close);
+      // The library is real; let it catch up.
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      }
+
+      final backend = await openArmed(tester, library: library);
+      await settle();
+      void playTo(int seconds) => backend.value = PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        position: Duration(seconds: seconds),
+        duration: const Duration(seconds: 600),
+        canSeek: true,
+      );
+      Object? saved() {
+        final resource = library.resourceFor(
+          ResourceRef('@local', '/demo.mp4'),
+        );
+        return library.checkpoint(resource!['id'] as String)?['position'];
+      }
+
+      playTo(60);
+      away();
+      await settle();
+      await changed(true, method: 'starting');
+      await changed(true);
+      playTo(61);
+      playTo(300);
+      await changed(false, method: 'closed');
+      await settle();
+      expect(backend.value.status, PlaybackStatus.paused);
+      expect(saved(), 300000);
+      await tester.pumpWidget(const SizedBox());
+      await settle();
     });
 
     testWidgets('a glance at the control centre changes nothing', (
