@@ -223,13 +223,11 @@ class _FakeSftpFile implements SftpFile {
   }) async* {
     client.offsets.add(offset);
     final drop = client.dropAfter;
-    if (drop == null) {
-      yield Uint8List.sublistView(_payload, offset);
-      return;
+    if (drop != null && offset + length! > drop) {
+      client.ssh.isClosed = true;
+      throw SftpAbortError('Connection closed');
     }
-    yield Uint8List.sublistView(_payload, offset, offset + drop);
-    client.ssh.isClosed = true;
-    throw SftpAbortError('Connection closed');
+    yield Uint8List.sublistView(_payload, offset, offset + length!);
   }
 
   @override
@@ -323,8 +321,7 @@ void main() {
 
   for (final cached in [false, true]) {
     test('SFTP resumes on a new session (cache: $cached)', () async {
-      var sessions = 0;
-      final offsets = <int>[];
+      final sessions = <List<int>>[];
       final plugin = SftpPlugin(
         const SourceConfig(
           id: 'flaky',
@@ -336,8 +333,9 @@ void main() {
         'secret',
         connector: () async {
           final ssh = _FakeSsh();
-          final drop = sessions++ == 0 ? 100 * 1024 : null;
-          return (ssh, _FakeSftp(ssh, offsets, dropAfter: drop));
+          final drop = sessions.isEmpty ? 100 * 1024 : null;
+          sessions.add([]);
+          return (ssh, _FakeSftp(ssh, sessions.last, dropAfter: drop));
         },
         cachePool: await _pool(enabled: cached),
       );
@@ -345,8 +343,10 @@ void main() {
       final stream = await plugin.resolve(_clip, _context);
       addTearDown(stream.release);
       expect(await _play(stream), _payload);
-      expect(offsets, [0, 100 * 1024]);
-      expect(sessions, 2);
+      expect(sessions, hasLength(2));
+      expect(sessions.first.first, 0);
+      // The request that did not fit any more is the first one sent again.
+      expect(sessions.last.first, 2 * sftpReadChunk);
     });
   }
 

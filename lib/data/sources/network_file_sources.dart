@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -8,6 +9,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:smb_connect/smb_connect.dart' show SmbReadRamp;
 import 'package:xml/xml.dart';
 
 import '../analytics/failure_reason.dart';
@@ -1472,6 +1474,104 @@ class FtpPlugin extends RemoteFilePlugin {
 
 const sftpReadChunk = 32 * 1024, sftpReadsInFlight = 64;
 
+/// What is known about the line of an SSH session. A request cannot be taken
+/// back: what is on its way when the player jumps arrives before anything from
+/// the new position. So no more is requested ahead than the line delivers in a
+/// second, as for SMB (OPENP-477).
+@visibleForTesting
+class SftpLine {
+  SftpLine({Duration Function()? now}) : _now = now ?? _elapsed;
+  static final _running = Stopwatch()..start();
+  static Duration _elapsed() => _running.elapsed;
+
+  /// Tests have a clock of their own.
+  final Duration Function() _now;
+
+  static final _ofSession = Expando<SftpLine>();
+  static SftpLine of(SftpClient session) => _ofSession[session] ??= SftpLine();
+
+  final _speed = SmbReadRamp();
+  bool _measured = false;
+  Duration? _roundTrip;
+
+  /// Bytes requested and not here yet, also those nobody waits for any more.
+  int _toCome = 0;
+
+  /// Opening a file moves next to nothing, so it takes one round trip.
+  Future<SftpFile> open(SftpClient session, String path) async {
+    final start = _now();
+    final file = await session.open(path);
+    final time = _now() - start, known = _roundTrip;
+    if (known == null || time < known) _roundTrip = time;
+    return file;
+  }
+
+  /// Requests are sent in pairs, as each pair takes a stream of its own.
+  static const _pair = 2 * sftpReadChunk;
+
+  Future<List<Uint8List>> _request(
+    SftpFile file,
+    int offset,
+    int length,
+  ) async {
+    final toCome = _toCome += length;
+    final start = _now();
+    try {
+      final parts = await file
+          .read(
+            offset: offset,
+            length: length,
+            chunkSize: sftpReadChunk,
+            maxPendingRequests: _pair ~/ sftpReadChunk,
+          )
+          .toList();
+      if (_bytes(parts) == length) {
+        _speed.recordTransfer(
+          toCome,
+          _now() - start,
+          roundTrip: _roundTrip ?? Duration.zero,
+        );
+        _measured = true;
+      }
+      return parts;
+    } finally {
+      _toCome -= length;
+    }
+  }
+
+  static int _bytes(List<Uint8List> parts) =>
+      parts.fold(0, (sum, part) => sum + part.length);
+
+  /// Reads [length] bytes of [file] in order. Ends early when the server sends
+  /// less than it was asked for.
+  Stream<Uint8List> read(SftpFile file, int offset, int length) async* {
+    final end = offset + length;
+    final ahead = Queue<(int, Future<List<Uint8List>>)>();
+    var next = offset;
+    while (next < end || ahead.isNotEmpty) {
+      while (next < end &&
+          ahead.length * _pair < sftpReadChunk * sftpReadsInFlight) {
+        final size = min(_pair, end - next);
+        // One is always under way. Few are until the first answer tells how
+        // fast the line is.
+        final allowed = _measured
+            ? _speed.allowsAhead(_toCome, size)
+            : _toCome + size <= SmbReadRamp.medium;
+        if (ahead.isNotEmpty && !allowed) break;
+        // The error of one that is given up is of no interest.
+        ahead.add((size, _request(file, next, size)..ignore()));
+        next += size;
+      }
+      final (size, answer) = ahead.removeFirst();
+      final parts = await answer;
+      for (final part in parts) {
+        yield part;
+      }
+      if (_bytes(parts) < size) return;
+    }
+  }
+}
+
 /// Whether the server turned the login down, as opposed to a connection that
 /// broke. Some servers hang up on a wrong password instead of refusing it:
 /// [answered] tells that the password was sent before the server [closed].
@@ -1820,24 +1920,19 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       path: path,
       readTimeout: timeout,
       openStream: (start, end) async* {
-        final file = await (await _sftp()).open(path).timeout(timeout);
+        final session = await _sftp();
+        final line = SftpLine.of(session);
+        final file = await line.open(session, path).timeout(timeout);
         _heard = DateTime.now();
         try {
           // 32 KiB x 64 requests = 2 MiB in flight, the SSH channel window:
           // ~70 Mbps over a 230 ms Relay path instead of ~36 with the 16 KiB
-          // default. 32 KiB is the read size SFTP servers must support;
-          // dartssh2 does not tolerate short reads before EOF.
-          yield* file
-              .read(
-                offset: start,
-                length: end - start + 1,
-                chunkSize: sftpReadChunk,
-                maxPendingRequests: sftpReadsInFlight,
-              )
-              .map((bytes) {
-                _heard = DateTime.now();
-                return bytes;
-              });
+          // default. 32 KiB is the read size SFTP servers must support. A slow
+          // line gets fewer, see [SftpLine].
+          yield* line.read(file, start, end - start + 1).map((bytes) {
+            _heard = DateTime.now();
+            return bytes;
+          });
         } finally {
           // A dead session never answers this.
           unawaited(file.close().catchError((Object _) {}));

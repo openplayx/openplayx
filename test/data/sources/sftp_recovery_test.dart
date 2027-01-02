@@ -117,13 +117,11 @@ class _Handle implements SftpFile {
     int? maxPendingRequests,
     void Function(int bytesRead)? onProgress,
   }) async* {
-    if (!client.silentAfterChunk) {
-      yield Uint8List.sublistView(_payload, offset, offset + length!);
-      return;
+    if (client.silentAfterChunk && offset + length! > 100 * 1024) {
+      client.silent = true;
+      await Completer<void>().future;
     }
-    yield Uint8List.sublistView(_payload, offset, offset + 100 * 1024);
-    client.silent = true;
-    await Completer<void>().future;
+    yield Uint8List.sublistView(_payload, offset, offset + length!);
   }
 
   @override
