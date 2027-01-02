@@ -1,0 +1,16 @@
+{
+  "version": "1.2.9",
+  "build": "8bef8f20ae2647561b5fcf9717b9e098d63878f3",
+  "companions": {
+    "ffmpeg-package": "8c7ef19edaa2954264f26be003e304eed2145a74",
+    "package-libvlc": "c2734ce38e2a7ac8eb968bc30dcecdf777428190",
+    "package-media": "9ab44d61b4929c6ba481883f2a8562f810e4e5b0",
+    "package-media-kit": "62ab76acb7f760e1904e7121e6e5c902b5537d8b",
+    "package-media-kit-video": "eeee64ab3249248aa669d0d0589bcb6902ebdc5a",
+    "package-recognition": "1d6799cae1b6c5bee12984abce5ea13602f6661b",
+    "package-sqlite3": "fb0ee10f3983be31826b85a4cf1f64ac6619a849",
+    "package-whisper": "3b26f00efedcd91016eda28e11d402011d4874e5",
+    "test-integration": "795225531a821e531a9a1c41d9473b47f119cec3",
+    "test-performance": "3e5385b244ee10db8c6b6aeb2de8ae71d4b764f3"
+  }
+}
