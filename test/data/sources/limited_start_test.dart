@@ -260,7 +260,7 @@ void main() {
         }
 
         HttpOverrides.global = _Overrides((request) {
-          final uri = request.uri;
+          final uri = request.uri as Uri;
           if (uri.host == 'content.test' ||
               uri.queryParameters['alt'] == 'media') {
             return content();
