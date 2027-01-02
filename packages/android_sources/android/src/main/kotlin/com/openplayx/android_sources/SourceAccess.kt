@@ -148,11 +148,28 @@ internal class SourceAccess(
                         Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
                 )
             }
+            if (onlyStubsHandle(intent)) {
+                pendingPick = null
+                result.error("picker_unavailable", "This system has no folder picker", null)
+                return
+            }
             activity.startActivityForResult(intent, PICK_DIRECTORY)
         } catch (e: Exception) {
             pendingPick = null
             result.error("picker_unavailable", "Unable to open folder picker", null)
         }
+    }
+
+    /**
+     * Android TV without a file manager answers the picker intent with a
+     * placeholder (`com.android.tv.frameworkpackagestubs`) that reports
+     * "cancelled" at once. When nothing is listed the
+     * intent is still started: the system says by itself that it cannot open.
+     */
+    private fun onlyStubsHandle(intent: Intent): Boolean {
+        val handlers = context.packageManager.queryIntentActivities(intent, 0)
+        return handlers.isNotEmpty() &&
+            handlers.all { it.activityInfo.packageName.endsWith(".frameworkpackagestubs") }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
