@@ -7231,6 +7231,59 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plInfoRenderer => 'Moteur de rendu vidéo';
 
   @override
+  String aiViewOn(String platform) {
+    return 'Voir sur $platform';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return 'Voir sur $platform avec votre téléphone';
+  }
+
+  @override
+  String aiViews(String count) {
+    return '$count vues';
+  }
+
+  @override
+  String get aiInLibrary => 'Dans votre médiathèque';
+
+  @override
+  String get aiJustOpened => 'Ouvert à l’instant';
+
+  @override
+  String get aiResultPages => 'Sources';
+
+  @override
+  String get aiResultFiles => 'Fichiers dans vos sources';
+
+  @override
+  String get aiResultVideos => 'Vidéos en ligne';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '« $source » n’a pas répondu. Certains résultats peuvent manquer.';
+  }
+
+  @override
+  String get aiRetrySource => 'Réessayer cette source';
+
+  @override
+  String get aiWebQuotaReached =>
+      'Les recherches web du jour sont épuisées. Vous pourrez en refaire demain.';
+
+  @override
+  String get aiTryAnother => 'Essayez autrement :';
+
+  @override
+  String get aiSuggestWeb => 'Trouve quelques courts métrages libres en ligne';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return '$position min vues sur $duration';
+  }
+
+  @override
   String aiToolCallsSummary(int count) {
     return 'Appels d’outils · $count';
   }

@@ -6,6 +6,7 @@ import 'package:flutter_chat_core/flutter_chat_core.dart' as flyer;
 
 import '../../../assistant/conversation/conversation_coordinator.dart';
 import '../state/ai_chat_part.dart';
+import '../state/ai_results.dart';
 import 'stream_text_smoother.dart';
 
 /// A per-view projection. ConversationCoordinator remains the sole authority.
@@ -95,9 +96,53 @@ class FlyerChatAdapter {
     return end?.difference(start);
   }
 
+  // Ended turns do not change, so their records are read once.
+  final _results = <String, ({int messages, AiResults results})>{};
+
+  /// The cards below [turn]: placeholders while it searches, then what it
+  /// found. Null when it did not search.
+  AiChatPart? _resultsPart(ConversationTurn turn, List<AiChatPart> parts) {
+    final searches = [
+      for (final part in parts)
+        if (part.kind == AiPartKind.tool && AiResults.isSearch(part.tool)) part,
+    ];
+    if (searches.isEmpty) return null;
+    final id = '${turn.id}:results';
+    if (identical(coordinator.currentTurn, turn)) {
+      return searches.every((part) => part.phase == AiToolPhase.failed)
+          ? null
+          : AiChatPart(
+              id: id,
+              turn: turn,
+              kind: AiPartKind.results,
+              streaming: true,
+            );
+    }
+    var cached = _results[turn.id];
+    if (cached == null || cached.messages != turn.messages.length) {
+      final answer = turn.messages.lastOrNull;
+      cached = _results[turn.id] = (
+        messages: turn.messages.length,
+        results: AiResults.collect(
+          searches,
+          answer?.role == 'assistant' ? answer!.text : '',
+        ),
+      );
+    }
+    return cached.results.isEmpty
+        ? null
+        : AiChatPart(
+            id: id,
+            turn: turn,
+            kind: AiPartKind.results,
+            results: cached.results,
+          );
+  }
+
   List<AiChatPart> project() {
     final items = <AiChatPart>[];
     for (final turn in coordinator.turns) {
+      final start = items.length;
       for (
         var messageIndex = 0;
         messageIndex < turn.messages.length;
@@ -252,6 +297,9 @@ class FlyerChatAdapter {
             text: turn.error ?? 'interrupted',
           ),
         );
+      }
+      if (_resultsPart(turn, items.sublist(start)) case final part?) {
+        items.add(part);
       }
     }
     return items;

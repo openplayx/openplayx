@@ -6521,6 +6521,58 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plInfoRenderer => '视频渲染器';
 
   @override
+  String aiViewOn(String platform) {
+    return '去 $platform 看';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return '用手机去 $platform 看';
+  }
+
+  @override
+  String aiViews(String count) {
+    return '$count次观看';
+  }
+
+  @override
+  String get aiInLibrary => '已在片库';
+
+  @override
+  String get aiJustOpened => '刚刚打开过';
+
+  @override
+  String get aiResultPages => '资料来源';
+
+  @override
+  String get aiResultFiles => '来源里的文件';
+
+  @override
+  String get aiResultVideos => '网上的视频';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '「$source」没有响应，结果可能不全。';
+  }
+
+  @override
+  String get aiRetrySource => '重试这个来源';
+
+  @override
+  String get aiWebQuotaReached => '今天的联网搜索次数已用完，明天可以继续搜索。';
+
+  @override
+  String get aiTryAnother => '换个说法试试：';
+
+  @override
+  String get aiSuggestWeb => '从网上找几部开源短片';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return '已看 $position / $duration 分钟';
+  }
+
+  @override
   String aiToolCallsSummary(int count) {
     return '工具调用 · $count';
   }
@@ -15355,6 +15407,58 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plInfoRenderer => '视频渲染器';
+
+  @override
+  String aiViewOn(String platform) {
+    return '去 $platform 看';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return '用手机去 $platform 看';
+  }
+
+  @override
+  String aiViews(String count) {
+    return '$count次观看';
+  }
+
+  @override
+  String get aiInLibrary => '已在片库';
+
+  @override
+  String get aiJustOpened => '刚刚打开过';
+
+  @override
+  String get aiResultPages => '资料来源';
+
+  @override
+  String get aiResultFiles => '来源里的文件';
+
+  @override
+  String get aiResultVideos => '网上的视频';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '「$source」没有响应，结果可能不全。';
+  }
+
+  @override
+  String get aiRetrySource => '重试这个来源';
+
+  @override
+  String get aiWebQuotaReached => '今天的联网搜索次数已用完，明天可以继续搜索。';
+
+  @override
+  String get aiTryAnother => '换个说法试试：';
+
+  @override
+  String get aiSuggestWeb => '从网上找几部开源短片';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return '已看 $position / $duration 分钟';
+  }
 
   @override
   String aiToolCallsSummary(int count) {
@@ -24193,6 +24297,58 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plInfoRenderer => '影片渲染器';
+
+  @override
+  String aiViewOn(String platform) {
+    return '去 $platform 看';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return '用手機去 $platform 看';
+  }
+
+  @override
+  String aiViews(String count) {
+    return '$count次觀看';
+  }
+
+  @override
+  String get aiInLibrary => '已在片庫';
+
+  @override
+  String get aiJustOpened => '剛剛開啟過';
+
+  @override
+  String get aiResultPages => '資料來源';
+
+  @override
+  String get aiResultFiles => '來源裡的檔案';
+
+  @override
+  String get aiResultVideos => '網路上的影片';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '「$source」沒有回應，結果可能不完整。';
+  }
+
+  @override
+  String get aiRetrySource => '重試這個來源';
+
+  @override
+  String get aiWebQuotaReached => '今天的網路搜尋次數已用完，明天可以繼續搜尋。';
+
+  @override
+  String get aiTryAnother => '換個說法試試：';
+
+  @override
+  String get aiSuggestWeb => '從網路上找幾部開源短片';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return '已看 $position / $duration 分鐘';
+  }
 
   @override
   String aiToolCallsSummary(int count) {

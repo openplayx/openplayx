@@ -12466,6 +12466,90 @@ abstract class AppLocalizations {
   /// **'Video renderer'**
   String get plInfoRenderer;
 
+  /// No description provided for @aiViewOn.
+  ///
+  /// In en, this message translates to:
+  /// **'View on {platform}'**
+  String aiViewOn(String platform);
+
+  /// No description provided for @aiViewOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'View on {platform} with your phone'**
+  String aiViewOnPhone(String platform);
+
+  /// No description provided for @aiViews.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} views'**
+  String aiViews(String count);
+
+  /// No description provided for @aiInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get aiInLibrary;
+
+  /// No description provided for @aiJustOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Just opened'**
+  String get aiJustOpened;
+
+  /// No description provided for @aiResultPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get aiResultPages;
+
+  /// No description provided for @aiResultFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files in your sources'**
+  String get aiResultFiles;
+
+  /// No description provided for @aiResultVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos online'**
+  String get aiResultVideos;
+
+  /// No description provided for @aiSourceNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'“{source}” did not respond, so some results may be missing.'**
+  String aiSourceNoAnswer(String source);
+
+  /// No description provided for @aiRetrySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Try this source again'**
+  String get aiRetrySource;
+
+  /// No description provided for @aiWebQuotaReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s web searches are used up. You can search again tomorrow.'**
+  String get aiWebQuotaReached;
+
+  /// No description provided for @aiTryAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Try asking another way:'**
+  String get aiTryAnother;
+
+  /// No description provided for @aiSuggestWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Find some open-source short films online'**
+  String get aiSuggestWeb;
+
+  /// No description provided for @aiVersionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched {position} of {duration} min'**
+  String aiVersionProgress(int position, int duration);
+
   /// No description provided for @aiToolCallsSummary.
   ///
   /// In en, this message translates to:

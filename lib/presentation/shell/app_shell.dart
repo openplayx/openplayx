@@ -75,6 +75,7 @@ import '../../assistant/conversation/conversation_coordinator.dart';
 import '../assistant/assistant_page.dart';
 import '../assistant/controllers/ai_chat_controller.dart';
 import '../assistant/ai_chat_panel.dart';
+import '../assistant/widgets/ai_result_cards.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/adaptive/assistant_action.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -511,7 +512,33 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     onSettings: _modelSettings,
     onOpenTools: _openAiTools,
     onOpenMedia: _openChatMedia,
+    resultActions: _resultActions,
   );
+
+  AiResultActions? get _resultActions {
+    final library = _library, artwork = _artwork, tools = _mediaTools;
+    if (library == null || artwork == null || tools == null) return null;
+    return AiResultActions(
+      library: library,
+      artwork: artwork,
+      sourceName: (id) => _sources.configs
+          .where((source) => source.id == id)
+          .firstOrNull
+          ?.displayName,
+      play: (version, {fromBeginning = false}) => _playFromChat(
+        SourceEntry(version.ref, version.name, isFolder: false),
+        fromBeginning: fromBeginning,
+      ),
+      playFile: _openChatMedia,
+      searchSource: (source) async {
+        final page = await _sources.search(source.id, source.query);
+        return [
+          for (final entry in page.entries)
+            if (!entry.isFolder) tools.issueReference(entry),
+        ];
+      },
+    );
+  }
 
   Future<void> _openChatMedia(Map<String, dynamic> item) async {
     SourceEntry? entry;
@@ -569,10 +596,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (entry == null || entry.isFolder || !mounted) {
       throw StateError('Resource unavailable');
     }
+    await _playFromChat(entry);
+  }
+
+  Future<void> _playFromChat(
+    SourceEntry entry, {
+    bool fromBeginning = false,
+  }) async {
     final selection = await _launcher.select(
       entry.ref,
       entry.name,
       entry: entry,
+      startFromBeginning: fromBeginning,
       wanted: () => mounted,
     );
     if (selection == null) return;

@@ -7246,6 +7246,60 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plInfoRenderer => 'Рендерер видео';
 
   @override
+  String aiViewOn(String platform) {
+    return 'Смотреть на $platform';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return 'Смотреть на $platform с телефона';
+  }
+
+  @override
+  String aiViews(String count) {
+    return 'Просмотры: $count';
+  }
+
+  @override
+  String get aiInLibrary => 'В вашей медиатеке';
+
+  @override
+  String get aiJustOpened => 'Только что открыто';
+
+  @override
+  String get aiResultPages => 'Источники информации';
+
+  @override
+  String get aiResultFiles => 'Файлы в ваших источниках';
+
+  @override
+  String get aiResultVideos => 'Видео в интернете';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '«$source» не отвечает. Некоторых результатов может не хватать.';
+  }
+
+  @override
+  String get aiRetrySource => 'Повторить для этого источника';
+
+  @override
+  String get aiWebQuotaReached =>
+      'Лимит веб-поиска на сегодня исчерпан. Завтра можно будет искать снова.';
+
+  @override
+  String get aiTryAnother => 'Попробуйте спросить иначе:';
+
+  @override
+  String get aiSuggestWeb =>
+      'Найди в интернете несколько короткометражек с открытым кодом';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return 'Просмотрено $position из $duration мин';
+  }
+
+  @override
   String aiToolCallsSummary(int count) {
     return 'Вызовы инструментов · $count';
   }

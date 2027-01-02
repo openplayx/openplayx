@@ -2243,6 +2243,58 @@
   "plInfoDynamicRange": "片源动态范围",
   "plInfoVideoOutput": "显示输出",
   "plInfoRenderer": "视频渲染器",
+  "aiViewOn": "去 {platform} 看",
+  "@aiViewOn": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViewOnPhone": "用手机去 {platform} 看",
+  "@aiViewOnPhone": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViews": "{count}次观看",
+  "@aiViews": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "aiInLibrary": "已在片库",
+  "aiJustOpened": "刚刚打开过",
+  "aiResultPages": "资料来源",
+  "aiResultFiles": "来源里的文件",
+  "aiResultVideos": "网上的视频",
+  "aiSourceNoAnswer": "「{source}」没有响应，结果可能不全。",
+  "@aiSourceNoAnswer": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRetrySource": "重试这个来源",
+  "aiWebQuotaReached": "今天的联网搜索次数已用完，明天可以继续搜索。",
+  "aiTryAnother": "换个说法试试：",
+  "aiSuggestWeb": "从网上找几部开源短片",
+  "aiVersionProgress": "已看 {position} / {duration} 分钟",
+  "@aiVersionProgress": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "int"
+      }
+    }
+  },
   "aiToolCallsSummary": "工具调用 · {count}",
   "@aiToolCallsSummary": {
     "placeholders": {

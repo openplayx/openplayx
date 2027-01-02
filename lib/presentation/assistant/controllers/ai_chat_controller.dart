@@ -93,6 +93,12 @@ class AiChatController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pages opened from result cards since the App started.
+  final openedPages = <Uri>{};
+  void markOpened(Uri page) {
+    if (openedPages.add(page)) notifyListeners();
+  }
+
   void showChat() {
     showConversation = true;
     notifyListeners();

@@ -7044,6 +7044,59 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plInfoRenderer => 'वीडियो रेंडरर';
 
   @override
+  String aiViewOn(String platform) {
+    return '$platform पर देखें';
+  }
+
+  @override
+  String aiViewOnPhone(String platform) {
+    return 'फ़ोन से $platform पर देखें';
+  }
+
+  @override
+  String aiViews(String count) {
+    return '$count बार देखा गया';
+  }
+
+  @override
+  String get aiInLibrary => 'आपकी लाइब्रेरी में';
+
+  @override
+  String get aiJustOpened => 'अभी खोला गया';
+
+  @override
+  String get aiResultPages => 'जानकारी के स्रोत';
+
+  @override
+  String get aiResultFiles => 'आपके स्रोतों की फ़ाइलें';
+
+  @override
+  String get aiResultVideos => 'इंटरनेट पर वीडियो';
+
+  @override
+  String aiSourceNoAnswer(String source) {
+    return '“$source” ने जवाब नहीं दिया, इसलिए कुछ नतीजे छूट सकते हैं।';
+  }
+
+  @override
+  String get aiRetrySource => 'इस स्रोत को फिर आज़माएँ';
+
+  @override
+  String get aiWebQuotaReached =>
+      'आज की वेब खोजें पूरी हो गई हैं। आप कल फिर खोज सकते हैं।';
+
+  @override
+  String get aiTryAnother => 'दूसरे शब्दों में पूछकर देखें:';
+
+  @override
+  String get aiSuggestWeb => 'इंटरनेट पर कुछ ओपन-सोर्स शॉर्ट फ़िल्में खोजो';
+
+  @override
+  String aiVersionProgress(int position, int duration) {
+    return '$duration में से $position मिनट देखे';
+  }
+
+  @override
   String aiToolCallsSummary(int count) {
     return 'टूल कॉल · $count';
   }

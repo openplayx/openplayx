@@ -443,7 +443,11 @@ class ArtworkService {
         final uri = artwork.remote;
         if (uri == null ||
             uri.scheme != 'https' ||
-            !const {'image.tmdb.org', 'lain.bgm.tv'}.contains(uri.host) ||
+            !const {
+              'image.tmdb.org',
+              'lain.bgm.tv',
+              'i.ytimg.com',
+            }.contains(uri.host) ||
             uri.userInfo.isNotEmpty ||
             uri.hasQuery ||
             uri.hasFragment ||

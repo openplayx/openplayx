@@ -2236,6 +2236,58 @@
   "plInfoDynamicRange": "片源動態範圍",
   "plInfoVideoOutput": "顯示輸出",
   "plInfoRenderer": "影片渲染器",
+  "aiViewOn": "去 {platform} 看",
+  "@aiViewOn": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViewOnPhone": "用手機去 {platform} 看",
+  "@aiViewOnPhone": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViews": "{count}次觀看",
+  "@aiViews": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "aiInLibrary": "已在片庫",
+  "aiJustOpened": "剛剛開啟過",
+  "aiResultPages": "資料來源",
+  "aiResultFiles": "來源裡的檔案",
+  "aiResultVideos": "網路上的影片",
+  "aiSourceNoAnswer": "「{source}」沒有回應，結果可能不完整。",
+  "@aiSourceNoAnswer": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRetrySource": "重試這個來源",
+  "aiWebQuotaReached": "今天的網路搜尋次數已用完，明天可以繼續搜尋。",
+  "aiTryAnother": "換個說法試試：",
+  "aiSuggestWeb": "從網路上找幾部開源短片",
+  "aiVersionProgress": "已看 {position} / {duration} 分鐘",
+  "@aiVersionProgress": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "int"
+      }
+    }
+  },
   "aiToolCallsSummary": "工具呼叫 · {count}",
   "@aiToolCallsSummary": {
     "placeholders": {

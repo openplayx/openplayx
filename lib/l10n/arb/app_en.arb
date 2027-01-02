@@ -3199,6 +3199,58 @@
   "plInfoDynamicRange": "Source dynamic range",
   "plInfoVideoOutput": "Display output",
   "plInfoRenderer": "Video renderer",
+  "aiViewOn": "View on {platform}",
+  "@aiViewOn": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViewOnPhone": "View on {platform} with your phone",
+  "@aiViewOnPhone": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "aiViews": "{count} views",
+  "@aiViews": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "aiInLibrary": "In your library",
+  "aiJustOpened": "Just opened",
+  "aiResultPages": "Sources",
+  "aiResultFiles": "Files in your sources",
+  "aiResultVideos": "Videos online",
+  "aiSourceNoAnswer": "“{source}” did not respond, so some results may be missing.",
+  "@aiSourceNoAnswer": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRetrySource": "Try this source again",
+  "aiWebQuotaReached": "Today’s web searches are used up. You can search again tomorrow.",
+  "aiTryAnother": "Try asking another way:",
+  "aiSuggestWeb": "Find some open-source short films online",
+  "aiVersionProgress": "Watched {position} of {duration} min",
+  "@aiVersionProgress": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "int"
+      }
+    }
+  },
   "aiToolCallsSummary": "Tool calls · {count}",
   "@aiToolCallsSummary": {
     "placeholders": {

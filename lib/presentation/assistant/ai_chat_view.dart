@@ -21,6 +21,7 @@ import 'state/ai_chat_part.dart';
 import 'widgets/ai_composer.dart';
 import 'widgets/ai_motion.dart';
 import 'widgets/ai_failure_message.dart';
+import 'widgets/ai_result_cards.dart';
 import 'widgets/ai_text_message.dart';
 import 'widgets/ai_tool_execution_card.dart';
 import 'widgets/ai_activity.dart';
@@ -38,6 +39,7 @@ class AiChatView extends StatefulWidget {
     this.onShowContent,
     this.onExpand,
     this.onOpenMedia,
+    this.resultActions,
     this.onBack,
     this.showGreetingIcon = true,
   });
@@ -49,6 +51,9 @@ class AiChatView extends StatefulWidget {
   final ValueChanged<BuildContext>? onOpenTools;
   final VoidCallback? onShowContent, onExpand;
   final OpenChatMedia? onOpenMedia;
+
+  /// Library cards below replies need them; web results do not.
+  final AiResultActions? resultActions;
 
   /// Shown as a back button in the header when the view is a full page.
   final VoidCallback? onBack;
@@ -69,7 +74,6 @@ class _AiChatViewState extends State<AiChatView> {
   final _entrances = <String>{};
   String get _surface => widget.onExpand == null ? 'home' : 'panel';
   String? _restoredConversation;
-  AiChatAnchor? _entryAnchor;
   bool _restoring = false;
   bool _anchorSaveScheduled = false;
   void _saveAnchor() {
@@ -100,10 +104,9 @@ class _AiChatViewState extends State<AiChatView> {
       ..clear()
       ..addAll(_adapter.parts.keys);
     final anchor = _controller.takeHandoff(_surface);
-    _entryAnchor = anchor;
     _atBottom = anchor?.atBottom ?? true;
     _restoring = anchor != null && !anchor.atBottom && anchor.messageId != null;
-    if (!_restoring) return;
+    if (!_restoring) return _pinToEnd(frames: 3);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !_scroll.hasClients) return;
       await _adapter.chat.scrollToMessage(
@@ -121,6 +124,8 @@ class _AiChatViewState extends State<AiChatView> {
     super.initState();
     _scroll.addListener(_scrolled);
     _followedTurn = widget.coordinator.currentTurn;
+    // The adapter listens first, so its parts are current in _onCoordinator.
+    _adapter;
     widget.coordinator.addListener(_onCoordinator);
   }
 
@@ -129,8 +134,21 @@ class _AiChatViewState extends State<AiChatView> {
   Object? _followedTurn;
   void _onCoordinator() {
     final turn = widget.coordinator.currentTurn;
-    if (turn == null || identical(turn, _followedTurn)) return;
+    if (identical(turn, _followedTurn)) return;
+    final ended = _followedTurn;
     _followedTurn = turn;
+    if (turn == null) {
+      // The cards take the place of their placeholder and may be taller than
+      // the view: following them would push the answer and the first card off
+      // the screen.
+      if (ended is ConversationTurn &&
+          _adapter.parts.values.any(
+            (part) => identical(part.turn, ended) && part.results != null,
+          )) {
+        _atBottom = false;
+      }
+      return;
+    }
     _restoring = false;
     _atBottom = true;
     _pinToEnd(frames: 3);
@@ -138,7 +156,7 @@ class _AiChatViewState extends State<AiChatView> {
 
   void _pinToEnd({int frames = 1}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients || !_atBottom) return;
       final position = _scroll.position;
       if (position.maxScrollExtent - position.pixels > 0.5) {
         position.jumpTo(position.maxScrollExtent);
@@ -305,11 +323,16 @@ class _AiChatViewState extends State<AiChatView> {
     );
   }
 
+  void _ask(String prompt) {
+    _controller.suggest(prompt);
+    if (!widget.coordinator.configured || widget.coordinator.busy) return;
+    unawaited(_controller.send(toolsEnabled: widget.toolsEnabled()));
+  }
+
   // Greeting plus a few one-tap starters, centered like mainstream chat apps.
   Widget _empty(BuildContext context) {
     final l = AppLocalizations.of(context), theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
-    final ready = widget.coordinator.configured;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -332,6 +355,7 @@ class _AiChatViewState extends State<AiChatView> {
                 l.aiSuggestTonight,
                 l.aiSuggestContinue,
                 l.aiSuggestSciFi,
+                l.aiSuggestWeb,
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -339,16 +363,7 @@ class _AiChatViewState extends State<AiChatView> {
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        _controller.suggest(prompt);
-                        if (ready && !widget.coordinator.busy) {
-                          unawaited(
-                            _controller.send(
-                              toolsEnabled: widget.toolsEnabled(),
-                            ),
-                          );
-                        }
-                      },
+                      onTap: () => _ask(prompt),
                       child: Ink(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -468,9 +483,29 @@ class _AiChatViewState extends State<AiChatView> {
         onCreateDownload: createDownload,
         videoCapabilities: videoCapabilities,
       ),
+      AiPartKind.results => switch (part.results) {
+        null => const AiResultPlaceholder(),
+        final results => ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => AiResultCards(
+            results: results,
+            actions: widget.resultActions,
+            opened: _controller.openedPages,
+            onOpened: _controller.markOpened,
+            onSuggest: !c.busy && identical(c.turns.lastOrNull, part.turn)
+                ? _ask
+                : null,
+          ),
+        ),
+      },
       AiPartKind.error => AppAlert.error(
         title: aiFailureMessage(part.text, l),
-        action: c.canRetry(part.turn)
+        action: part.text == 'dailyQuotaExceeded'
+            ? ShadButton.outline(
+                onPressed: widget.onSettings,
+                child: Text(l.aiModelSettings),
+              )
+            : c.canRetry(part.turn)
             ? ShadButton.outline(
                 enabled: !c.busy,
                 onPressed: () => c.retry(part.turn),
@@ -558,9 +593,11 @@ class _AiChatViewState extends State<AiChatView> {
                         shouldScrollToEndWhenSendingMessage: false,
                         shouldScrollToEndWhenAtBottom: false,
                         scrollToBottomAppearanceThreshold: 80,
-                        initialScrollToEndMode: _entryAnchor?.atBottom == false
-                            ? flyer_ui.InitialScrollToEndMode.none
-                            : flyer_ui.InitialScrollToEndMode.jump,
+                        // [_restoreAnchor] opens at the end. The list's own
+                        // jump waits until there is something to scroll,
+                        // which may be when the result cards appear.
+                        initialScrollToEndMode:
+                            flyer_ui.InitialScrollToEndMode.none,
                         onEndReached: c.hasEarlier
                             ? () async {
                                 c.loadEarlier();
