@@ -20,8 +20,14 @@ SeasonRepeat _repeat(
   ),
 );
 
-Map<int, (int, int)> _choose(List<SeasonRepeat> repeats) => {
-  for (final MapEntry(:key, :value) in chooseSeasonRepeats(repeats).entries)
+Map<int, (int, int)> _choose(
+  List<SeasonRepeat> repeats, {
+  bool longestFirst = false,
+}) => {
+  for (final MapEntry(:key, :value) in chooseSeasonRepeats(
+    repeats,
+    longestFirst: longestFirst,
+  ).entries)
     key: (value.startMs ~/ 1000, value.endMs ~/ 1000),
 };
 
@@ -73,6 +79,31 @@ void main() {
         _repeat(0, (10, 50), 3, (10, 50)),
       ])[0],
       (10, 50),
+    );
+  });
+
+  test('whole credits win over the loop of their music', () {
+    const credits = (1500, 1625), loop = (1530, 1580);
+    expect(
+      _choose([
+        _repeat(0, credits, 1, credits),
+        _repeat(0, loop, 2, loop),
+        _repeat(0, loop, 3, loop),
+        _repeat(1, loop, 2, loop),
+        _repeat(1, loop, 3, loop),
+        _repeat(2, loop, 3, loop),
+      ], longestFirst: true),
+      {0: credits, 1: credits, 2: loop, 3: loop},
+    );
+  });
+
+  test('an episode keeps the part it has of longer credits', () {
+    expect(
+      _choose([
+        _repeat(0, (1500, 1625), 1, (1500, 1625)),
+        _repeat(0, (1500, 1540), 2, (1510, 1550)),
+      ], longestFirst: true),
+      {0: (1500, 1625), 1: (1500, 1625), 2: (1510, 1550)},
     );
   });
 

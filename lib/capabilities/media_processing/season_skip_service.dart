@@ -92,42 +92,58 @@ typedef SeasonRepeat = (int, int, FingerprintMatch);
 /// nothing, they all are copies, so the interval that most episodes share
 /// wins, and the longest of those. An episode left with one that the others
 /// passed over gets none.
+///
+/// Credits are the other way round, [longestFirst]: nothing but credits
+/// repeats at the end, and music that loops under them matches itself in
+/// pieces, which more episodes share than the whole.
 Map<int, ({int startMs, int endMs, double confidence})> chooseSeasonRepeats(
-  List<SeasonRepeat> repeats,
-) {
+  List<SeasonRepeat> repeats, {
+  bool longestFirst = false,
+}) {
   final sides = <int, List<_Side>>{};
   for (final (i, j, m) in repeats) {
-    final a = _Side(m.startMs, m.endMs, m.confidence);
-    final b = _Side(m.otherStartMs, m.otherEndMs, m.confidence);
+    final a = _Side(i, m.startMs, m.endMs, m.confidence);
+    final b = _Side(j, m.otherStartMs, m.otherEndMs, m.confidence);
     a.partner = b;
     b.partner = a;
     (sides[i] ??= []).add(a);
     (sides[j] ??= []).add(b);
   }
-  final chosen = <int, List<_Side>>{};
+  final chosen = <int, ({int startMs, int endMs, double confidence})>{};
+  final groups = <int, List<_Side>>{};
   sides.forEach((episode, all) {
-    List<_Side>? best;
+    var best = <_Side>[];
+    var bestLength = 0;
     for (final side in all) {
       final group = all.where(side.sameAs).toList();
-      if (best == null ||
-          group.length > best.length ||
-          group.length == best.length &&
-              _median(group.map((s) => s.length)) >
-                  _median(best.map((s) => s.length))) {
+      final length = _median(group.map((s) => s.length));
+      final order = longestFirst
+          ? [length - bestLength, group.length - best.length]
+          : [group.length - best.length, length - bestLength];
+      if (order[0] > 0 || order[0] == 0 && order[1] > 0) {
         best = group;
+        bestLength = length;
       }
     }
-    chosen[episode] = best!;
+    groups[episode] = best;
+    chosen[episode] = (
+      startMs: _median(best.map((s) => s.startMs)),
+      endMs: _median(best.map((s) => s.endMs)),
+      confidence: best.map((s) => s.confidence).reduce(math.max),
+    );
   });
-  final kept = {for (final group in chosen.values) ...group};
+  // Whether the other episode kept what this one has in common with it.
+  bool agreed(_Side side) {
+    final other = side.partner, kept = chosen[other.episode]!;
+    final shared =
+        math.min(other.endMs, kept.endMs) -
+        math.max(other.startMs, kept.startMs);
+    return shared * 2 > other.length;
+  }
+
   return {
-    for (final MapEntry(key: episode, value: group) in chosen.entries)
-      if (group.any((s) => kept.contains(s.partner)))
-        episode: (
-          startMs: _median(group.map((s) => s.startMs)),
-          endMs: _median(group.map((s) => s.endMs)),
-          confidence: group.map((s) => s.confidence).reduce(math.max),
-        ),
+    for (final MapEntry(key: episode, value: interval) in chosen.entries)
+      if (groups[episode]!.any(agreed)) episode: interval,
   };
 }
 
@@ -138,8 +154,8 @@ int _median(Iterable<int> values) {
 
 /// One repeat as it lies in one of its two episodes.
 class _Side {
-  _Side(this.startMs, this.endMs, this.confidence);
-  final int startMs, endMs;
+  _Side(this.episode, this.startMs, this.endMs, this.confidence);
+  final int episode, startMs, endMs;
   final double confidence;
   late final _Side partner;
   int get length => endMs - startMs;
@@ -443,7 +459,10 @@ class SeasonSkipService implements SkipSegmentStore {
       }
       final results = List.generate(episodes.length, (_) => <SkipSegment>[]);
       for (final MapEntry(key: kind, value: repeats) in found.entries) {
-        chooseSeasonRepeats(repeats).forEach((episode, chosen) {
+        chooseSeasonRepeats(repeats, longestFirst: kind == 'outro').forEach((
+          episode,
+          chosen,
+        ) {
           results[episode].add(
             SkipSegment(
               kind,
