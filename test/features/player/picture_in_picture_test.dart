@@ -428,14 +428,121 @@ void main() {
     expect(autoEnter.last, isFalse);
   });
 
-  testWidgets('iOS never arms PiP auto-enter', (tester) async {
-    final methods = <String>[];
+  testWidgets('iOS without a video output never arms PiP auto-enter', (
+    tester,
+  ) async {
+    final armed = <bool>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
-      methods.add(call.method);
+      if (call.method == 'setAutoEnter') {
+        armed.add((call.arguments as Map)['enabled'] == true);
+      }
       return call.method == 'isSupported';
     });
     await open(tester, platform: TargetPlatform.iOS);
-    expect(methods, isNot(contains('setAutoEnter')));
+    expect(armed, isNot(contains(true)));
+  });
+
+  group('iOS auto-enter', () {
+    // What the native side is told last: the armed video output, or null.
+    String? armed;
+    Future<_Backend> openArmed(WidgetTester tester) async {
+      armed = null;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'isSupported') return true;
+        if (call.method == 'setAutoEnter') {
+          final args = call.arguments as Map;
+          armed = args['enabled'] == true ? args['handle'] as String : null;
+          return armed != null;
+        }
+        if (call.method == 'enter') return false;
+        return null;
+      });
+      final backend = await open(
+        tester,
+        platform: TargetPlatform.iOS,
+        pictureInPictureOutput: true,
+      );
+      expect(armed, '1');
+      return backend;
+    }
+
+    void away() {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    testWidgets('is armed only while a video plays', (tester) async {
+      final backend = await openArmed(tester);
+      await backend.pause();
+      await tester.pumpAndSettle();
+      expect(armed, isNull);
+      away();
+      await tester.pump();
+      expect(backend.pauses, greaterThan(1));
+    });
+
+    testWidgets('keeps playing until the window opens, and is armed again '
+        'after the user returns', (tester) async {
+      final backend = await openArmed(tester);
+      away();
+      await tester.pump();
+      expect(backend.pauses, 0);
+      expect(armed, '1', reason: 'the system may start only now');
+      await changed(true, method: 'starting');
+      await changed(true);
+      await tester.pump();
+      expect(backend.value.status, PlaybackStatus.playing);
+      await changed(false, method: 'restoring');
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(backend.pauses, 0);
+      expect(armed, '1');
+    });
+
+    testWidgets('pauses when the system opens no window', (tester) async {
+      final backend = await openArmed(tester);
+      away();
+      await changed(false, method: 'closed');
+      await tester.pump();
+      expect(backend.value.status, PlaybackStatus.paused);
+      expect(armed, isNull);
+    });
+
+    testWidgets('closing the window pauses', (tester) async {
+      final backend = await openArmed(tester);
+      away();
+      await changed(true, method: 'starting');
+      await changed(true);
+      await changed(false, method: 'closed');
+      await tester.pump();
+      expect(backend.value.status, PlaybackStatus.paused);
+    });
+
+    testWidgets('a glance at the control centre changes nothing', (
+      tester,
+    ) async {
+      final backend = await openArmed(tester);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(backend.pauses, 0);
+      expect(armed, '1');
+    });
+
+    testWidgets('is armed again after the button failed', (tester) async {
+      await openArmed(tester);
+      armed = null; // `enter` gives it up.
+      tester.state<PlayerPageState>(find.byType(PlayerPage)).showControls();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('画中画'));
+      await tester.pumpAndSettle();
+      expect(armed, '1');
+    });
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {

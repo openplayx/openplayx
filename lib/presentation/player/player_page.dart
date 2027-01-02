@@ -261,18 +261,28 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           !_pip.requiresVideoHandle ||
           _backend.supportsPictureInPictureOutput);
 
-  /// Android: Home / recents while a video plays enters PiP on its own.
-  void _syncAutoEnter() {
+  /// Leaving the app while a video plays enters PiP on its own.
+  bool get _autoEnters =>
+      mounted &&
+      _mobileDisplay &&
+      _canPictureInPicture &&
+      widget.active &&
+      // iOS gets ready again once the window is gone.
+      !(_pip.requiresVideoHandle && (_pip.active || _pip.restoring)) &&
+      _backend.value.status == PlaybackStatus.playing;
+
+  Future<void> _syncAutoEnter() async {
     if (!mounted || !_pip.supportsAutoEnter) return;
-    unawaited(
-      _pip.setAutoEnter(
-        enabled:
-            _mobileDisplay &&
-            _canPictureInPicture &&
-            widget.active &&
-            _backend.value.status == PlaybackStatus.playing,
-        aspectRatio: _pipAspectRatio,
-      ),
+    int? handle;
+    if (_autoEnters && _pip.requiresVideoHandle) {
+      handle = await _backend.pictureInPictureHandle();
+      if (!mounted) return;
+    }
+    // Asked again: playback may have stopped meanwhile.
+    await _pip.setAutoEnter(
+      enabled: _autoEnters && (handle != null || !_pip.requiresVideoHandle),
+      aspectRatio: _pipAspectRatio,
+      handle: handle,
     );
   }
 
@@ -320,7 +330,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (!mounted) return;
     _recordViewLifecycle('picture_in_picture_changed');
     _reportPip();
-    _syncAutoEnter();
+    unawaited(_syncAutoEnter());
     if (_pip.active || _pip.keepsPlaying) _cancelSeek();
     if (!_appAway && _pip.restoring) {
       _pip.completeRestore();
@@ -799,7 +809,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   /// Turns the picture alone; [_toggleOrientation] turns the whole screen.
   void _rotateVideo(int quarterTurns) {
     setState(() => _videoQuarterTurns = quarterTurns);
-    _syncAutoEnter();
+    unawaited(_syncAutoEnter());
   }
 
   bool get _enabled => _player.canControlMedia && !_locked;
@@ -1761,7 +1771,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             );
           }
         }
-        _syncAutoEnter();
+        unawaited(_syncAutoEnter());
         _statusControls();
         // Paused and ended media offer their play button, a failure its card.
         if (_television &&
@@ -1890,7 +1900,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       });
     }
     _recordViewLifecycle('visibility_changed');
-    _syncAutoEnter();
+    unawaited(_syncAutoEnter());
     widget.active ? _enterImmersive() : _exitImmersive();
     if (!widget.active &&
         _fullscreen &&
@@ -1938,12 +1948,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _history.checkpoint(force: true);
     }
     _appAway = away;
+    if (away) _pip.leavingApp();
     _player.pictureVisible =
         !away && (state != AppLifecycleState.inactive || !_mobileDisplay);
     // Native breadcrumbs already record the app lifecycle; this snapshot adds
     // the player state needed to investigate surface recreation on resume.
     _recordViewLifecycle('app_${state.name}');
-    if (state == AppLifecycleState.resumed) _pip.completeRestore();
+    if (state == AppLifecycleState.resumed) {
+      _pip.completeRestore();
+      if (!_changingPip) _pip.cancelPrepare();
+    }
     _player.setBackground(_pausesAway);
     // The OS may restore the bars while the app is away.
     if (state == AppLifecycleState.resumed && widget.active) _enterImmersive();

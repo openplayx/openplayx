@@ -19,16 +19,22 @@ class PictureInPictureController extends ChangeNotifier {
 
   bool get keepsPlaying => active || entering || restoring;
 
-  /// Android can enter on Home; iOS moves a separate native video output.
+  /// The system can open the small window by itself when the user leaves.
   bool get supportsAutoEnter =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// iOS moves a separate native video output.
   bool get requiresVideoHandle =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> initialize() async {
     _channel.setMethodCallHandler((call) async {
       if (_disposed) return;
-      if (call.method == 'changed') {
+      if (call.method == 'starting') {
+        prepare();
+      } else if (call.method == 'changed') {
         active = call.arguments == true;
         entering = false;
         restoring = false;
@@ -40,6 +46,8 @@ class PictureInPictureController extends ChangeNotifier {
         notifyListeners();
       } else if (call.method == 'closed') {
         active = entering = restoring = false;
+        // iOS gave up being ready together with the window.
+        if (requiresVideoHandle) _autoEnter = null;
         notifyListeners();
       }
     });
@@ -73,6 +81,7 @@ class PictureInPictureController extends ChangeNotifier {
   }
 
   Future<void> enter({required double aspectRatio, int? handle}) async {
+    if (requiresVideoHandle) _autoEnter = null;
     try {
       final accepted = await _channel.invokeMethod<bool>('enter', {
         'aspectRatio': aspectRatio,
@@ -91,27 +100,43 @@ class PictureInPictureController extends ChangeNotifier {
     await _channel.invokeMethod<void>('exit');
   }
 
+  /// The app went to the background. iOS says only a moment later whether the
+  /// small window opens, and answers with `closed` when it does not: playback
+  /// must not pause until then.
+  void leavingApp() {
+    if (requiresVideoHandle && _autoEnter == true && !keepsPlaying) prepare();
+  }
+
   bool? _autoEnter;
   double? _autoEnterRatio;
+  int? _autoEnterHandle;
 
-  /// Android: lets Home / recents enter PiP on its own while [enabled]
-  /// (`setAutoEnterEnabled` on 12+, `onUserLeaveHint` before). Repeated
-  /// identical calls are dropped.
+  /// Lets leaving the app enter PiP on its own while [enabled]: Android with
+  /// `setAutoEnterEnabled` on 12+ and `onUserLeaveHint` before, iOS with
+  /// `canStartPictureInPictureAutomaticallyFromInline` for the video output
+  /// [handle]. Repeated identical calls are dropped.
   Future<void> setAutoEnter({
     required bool enabled,
     double aspectRatio = 16 / 9,
+    int? handle,
   }) async {
     if (_disposed || !supported) return;
-    if (_autoEnter == enabled && (!enabled || _autoEnterRatio == aspectRatio)) {
+    if (_autoEnter == enabled &&
+        (!enabled ||
+            _autoEnterRatio == aspectRatio && _autoEnterHandle == handle)) {
       return;
     }
     _autoEnter = enabled;
     _autoEnterRatio = aspectRatio;
+    _autoEnterHandle = handle;
     try {
-      await _channel.invokeMethod<bool>('setAutoEnter', {
+      final ready = await _channel.invokeMethod<bool>('setAutoEnter', {
         'enabled': enabled,
         'aspectRatio': aspectRatio,
+        if (handle != null) 'handle': handle.toString(),
       });
+      // The video output was not there yet, or the window is open: ask again.
+      if (enabled && requiresVideoHandle && ready != true) _autoEnter = null;
     } on MissingPluginException {
       // Platforms without auto-enter.
     } on PlatformException {
