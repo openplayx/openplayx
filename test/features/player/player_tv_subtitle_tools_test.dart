@@ -38,6 +38,10 @@ const _align = 'open-subtitle-alignment';
 const _scope = 'subtitle-scope';
 const _query = 'online-subtitles-query';
 
+// The player keeps downloads in one directory of the system, which tests that
+// run at the same time share.
+final _file = 'tv_tools_$pid.srt';
+
 /// OpenSubtitles as the player's own transport sees it.
 class _Http extends HttpOverrides implements HttpClient {
   final searches = <String>[];
@@ -86,7 +90,7 @@ class _Http extends HttpOverrides implements HttpClient {
     utf8.encode(
       jsonEncode({
         'link': 'https://files.example.test/file',
-        'file_name': 'tv_tools.srt',
+        'file_name': _file,
         'remaining': 3,
       }),
     ),
@@ -364,7 +368,7 @@ void main() {
     await _press(tester, _ok);
     await _io(tester, () => backend.files.isNotEmpty);
     expect(http.downloads, [701]);
-    expect(backend.files.single.pathSegments.last, 'tv_tools.srt');
+    expect(backend.files.single.pathSegments.last, _file);
     File.fromUri(backend.files.single).deleteSync();
     expect(_panel(PlayerPanel.onlineSubtitles), isFalse);
     await _end(tester);
