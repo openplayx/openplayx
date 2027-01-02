@@ -1027,7 +1027,16 @@ class MetadataService {
         if (slash < 0 && !config.kind.oauth) continue;
         resolvedDirectory = config.kind.oauth
             ? await sources.parent(ResourceRef(source, item))
-            : ResourceRef(source, path.substring(0, slash + 1));
+            : ResourceRef(
+                source,
+                // Only a local `C:/` needs its last slash, besides the root.
+                path.substring(
+                  0,
+                  slash == 0 || config.kind == SourceKind.local
+                      ? slash + 1
+                      : slash,
+                ),
+              );
       }
       if (resolvedDirectory == null) continue;
       final directory = resolvedDirectory;
@@ -1138,6 +1147,7 @@ class MetadataService {
             records.skip(1).any((r) => conflicts(record, r)) ||
             (selected != null &&
                 !repository.compatible(record, selected) &&
+                _nfoWithTwoSlashes(record.ref)?.key != selected.key &&
                 !(selected.provider.startsWith('nfo:') &&
                     !repository.confirmed(media)))) {
           await _stage(
@@ -1196,6 +1206,19 @@ class MetadataService {
     final (id, media, selected, identity, record, key, ancestors) = a;
     final repository = _metadataOf(scope);
     _checkRevision(repository, id);
+    // Up to v1.2.9 an NFO over FTP and SFTP was known as `/films//Film.nfo`.
+    if (_nfoWithTwoSlashes(record.ref) case final former?) {
+      scope.library.execute(
+        'DELETE FROM metadata_observations WHERE media_id=? AND source_key=?',
+        [media, '${former.provider}:${former.id}'],
+      );
+      if (selected?.key == former.key) {
+        scope.library.execute(
+          'UPDATE metadata_state SET association=? WHERE media_id=?',
+          [jsonEncode(record.ref.toJson()), media],
+        );
+      }
+    }
     if (selected == null ||
         selected.provider.startsWith('nfo:') && !repository.confirmed(media)) {
       repository.ensure(media);
@@ -1214,6 +1237,19 @@ class MetadataService {
     );
     repository.attachHierarchy(media, ancestors, operationId: id);
     repository.stage(id, 'completed', candidates: [record]);
+  }
+
+  static MetadataRef? _nfoWithTwoSlashes(MetadataRef ref) {
+    final slash = ref.id.lastIndexOf('/');
+    return !ref.provider.startsWith('nfo:') || slash < 1
+        ? null
+        : MetadataRef(
+            ref.provider,
+            ref.kind,
+            ref.id.replaceRange(slash, slash, '/'),
+            season: ref.season,
+            episode: ref.episode,
+          );
   }
 
   static void _markNfoMissing(LibraryWriteScope scope, String media) {

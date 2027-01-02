@@ -95,7 +95,7 @@ class MetadataQueueRunner {
     await sources.load();
     if (library.isClosing || _stopped) return 0;
     final rule =
-        '${MediaNameEvidence.ruleVersion}/$matchRule/cover-one-fifth-v2';
+        '${MediaNameEvidence.ruleVersion}/$matchRule/cover-one-fifth-v2/sidecars-v2';
     final revisions = {for (final c in sources.configs) c.id: c.revision};
     final executor = library.repository.workExecutor;
     if (executor != null) {

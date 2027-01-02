@@ -37,6 +37,12 @@ class RemotePaths {
 
   String check(String? path, {bool directory = false}) {
     path ??= root;
+    // `/films/` is the folder `/films`. Listings compare with and build on the
+    // path, so the last slash would hide every file or double in its address.
+    if (directory && path.startsWith('/') && path.endsWith('/')) {
+      path = path.replaceFirst(RegExp(r'/+$'), '');
+      if (path.isEmpty) path = '/';
+    }
     if (!path.startsWith('/') ||
         path.contains('\\') ||
         path.split('/').any((s) => s == '..' || s == '.') ||
