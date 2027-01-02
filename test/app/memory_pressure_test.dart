@@ -42,6 +42,24 @@ void main() {
     );
   });
 
+  test('the peak is never below what is used now', () {
+    const mib = 1024 * 1024;
+    (Object?, Object?) report({required int now, required int peak}) {
+      late Map<String, Object> recorded;
+      MemoryPressureRecorder(
+        record: (_, _, {data = const {}}) async => recorded = data,
+        available: () => null,
+        resident: () => now,
+        residentPeak: () => peak,
+      ).didHaveMemoryPressure();
+      return (recorded['resident_mb'], recorded['resident_peak_mb']);
+    }
+
+    // Linux: the peak lags behind by a moment.
+    expect(report(now: 272 * mib, peak: 272 * mib - 1), (272, 272));
+    expect(report(now: 200 * mib, peak: 300 * mib), (200, 300));
+  });
+
   test('the allowance is left out where the system does not tell it', () async {
     Map<String, Object>? recorded;
     MemoryPressureRecorder(

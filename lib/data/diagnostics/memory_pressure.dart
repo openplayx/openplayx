@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart' hide Size;
 
@@ -15,6 +16,8 @@ class MemoryPressureRecorder with WidgetsBindingObserver {
   MemoryPressureRecorder({
     this.record = recordDiagnosticBreadcrumb,
     this.available = availableProcessMemory,
+    this.resident = _resident,
+    this.residentPeak = _residentPeak,
   });
 
   final Future<void> Function(
@@ -26,6 +29,12 @@ class MemoryPressureRecorder with WidgetsBindingObserver {
 
   /// Bytes the system still grants this process, null where it is not told.
   final int? Function() available;
+
+  /// Bytes the process holds now, and the most it has held.
+  final int Function() resident, residentPeak;
+
+  static int _resident() => ProcessInfo.currentRss;
+  static int _residentPeak() => ProcessInfo.maxRss;
 
   static MemoryPressureRecorder? _installed;
 
@@ -39,13 +48,16 @@ class MemoryPressureRecorder with WidgetsBindingObserver {
   void didHaveMemoryPressure() {
     const mib = 1024 * 1024;
     final left = available();
+    final now = resident();
+    // Linux updates its peak late: it can be below what is held right now.
+    final peak = max(now, residentPeak());
     unawaited(
       record(
         'memory',
         'pressure',
         data: {
-          'resident_mb': ProcessInfo.currentRss ~/ mib,
-          'resident_peak_mb': ProcessInfo.maxRss ~/ mib,
+          'resident_mb': now ~/ mib,
+          'resident_peak_mb': peak ~/ mib,
           if (left != null) 'available_mb': left ~/ mib,
         },
       ),
