@@ -640,7 +640,11 @@ class ContrastGuard {
             glyph(0, -1)) {
           continue;
         }
-        if (glyph(2, 0) || glyph(-2, 0) || glyph(0, 2) || glyph(0, -2)) {
+        // A bar next to the text may have its color, but is none of its glyphs.
+        bool own(int dx, int dy) =>
+            mark.rect.contains(Offset(x + dx + .5, y + dy + .5)) &&
+            glyph(dx, dy);
+        if (own(2, 0) || own(-2, 0) || own(0, 2) || own(0, -2)) {
           found.add((_contrast(painted, here), here));
         }
       }

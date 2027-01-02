@@ -331,6 +331,59 @@ void main() {
     expect(await problem(tester), contains('"shadow"'));
   });
 
+  testWidgets('what is white next to white text is none of its glyphs', (
+    tester,
+  ) async {
+    // Like a time on a picture that was scrolled to just below a white bar,
+    // but white on every side.
+    Future<String> framed(double gap, String text, List<Shadow> shadows) async {
+      await show(
+        tester,
+        ColoredBox(
+          color: const Color(0xFF99999A),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // The guard judges a screen that looks the same only once.
+              border: Border.all(color: Colors.white, width: 8 + gap),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(8 + 2 * gap),
+              child: Text(
+                text,
+                style: white.copyWith(
+                  fontSize: 12.5,
+                  height: 2,
+                  shadows: shadows,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return problem(tester);
+    }
+
+    for (final gap in [1.0, 2.0, 3.0]) {
+      expect(
+        await framed(gap, '0    4', const [
+          Shadow(blurRadius: 6, color: Colors.black87),
+          Shadow(blurRadius: 3, color: Colors.black87),
+          Shadow(blurRadius: 3, color: Colors.black87),
+        ]),
+        isEmpty,
+        reason: '$gap',
+      );
+      // Too faint to help.
+      expect(
+        await framed(gap, '0    7', const [
+          Shadow(blurRadius: 1, color: Colors.black12),
+        ]),
+        contains('"0    7"'),
+        reason: '$gap',
+      );
+    }
+  });
+
   testWidgets('ignores text below an overlay that lets touches through', (
     tester,
   ) async {
