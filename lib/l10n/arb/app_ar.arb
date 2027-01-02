@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "التشغيل غير سلس. تم إيقاف تحسين الصورة",
   "plEnhancementReduced": "{chosen}، خُفّض إلى {active}",
   "plEnhancementUnsupported": "غير متاح لهذا الفيديو",
+  "plEnhancementNoGpu": "يتطلب تسريع الرسومات",
   "plHighlights": "إبراز HDR",
   "plHighlightsHint": "يعرض المصابيح والشمس والانعكاسات في فيديو SDR بسطوع أعلى. يكون التأثير أضعف عند رفع سطوع الشاشة، ويستهلك بطارية أكبر.",
   "plSmoothMotion": "حركة سلسة",

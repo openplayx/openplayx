@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "वीडियो रुक-रुक कर चल रहा था। पिक्चर क्वालिटी सुधार बंद किया गया",
   "plEnhancementReduced": "{chosen}, घटाकर {active} किया गया",
   "plEnhancementUnsupported": "इस वीडियो के लिए उपलब्ध नहीं",
+  "plEnhancementNoGpu": "ग्राफ़िक्स एक्सेलरेशन ज़रूरी है",
   "plHighlights": "HDR हाइलाइट",
   "plHighlightsHint": "SDR वीडियो में लैंप, सूरज और चमक को ज़्यादा चमकीला दिखाता है। स्क्रीन की चमक ज़्यादा होने पर असर कम होता है; ज़्यादा बैटरी लेता है।",
   "plSmoothMotion": "स्मूद मोशन",

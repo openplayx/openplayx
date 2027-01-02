@@ -16120,6 +16120,12 @@ abstract class AppLocalizations {
   /// **'Not available for this video'**
   String get plEnhancementUnsupported;
 
+  /// No description provided for @plEnhancementNoGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs graphics acceleration'**
+  String get plEnhancementNoGpu;
+
   /// No description provided for @plHighlights.
   ///
   /// In en, this message translates to:

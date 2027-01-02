@@ -8515,6 +8515,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plEnhancementUnsupported => '此视频不支持';
 
   @override
+  String get plEnhancementNoGpu => '需要显卡加速';
+
+  @override
   String get plHighlights => 'HDR 高光';
 
   @override
@@ -17663,6 +17666,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plEnhancementUnsupported => '此视频不支持';
+
+  @override
+  String get plEnhancementNoGpu => '需要显卡加速';
 
   @override
   String get plHighlights => 'HDR 高光';
@@ -26816,6 +26822,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plEnhancementUnsupported => '不支援此影片';
+
+  @override
+  String get plEnhancementNoGpu => '需要顯示卡加速';
 
   @override
   String get plHighlights => 'HDR 高光';

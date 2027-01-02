@@ -8759,6 +8759,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plEnhancementUnsupported => 'この動画には対応していません';
 
   @override
+  String get plEnhancementNoGpu => 'グラフィックアクセラレーションが必要です';
+
+  @override
   String get plHighlights => 'HDRハイライト';
 
   @override

@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import '../../capabilities/playback/adapters/player_engines.dart';
 import '../../data/analytics/analytics_service.dart';
 import '../../data/updates/app_update_installation.dart';
 import '../../platform/experience/device_experience.dart';
@@ -20,6 +21,7 @@ Future<void> initializeAppExperience() async {
   final television = await const DeviceExperience().isTelevision();
   AppExperience.configure(television: television);
   AppUpdateInstallation.configure(television: television);
+  configurePlayback(television: television);
   AnalyticsService.instance.configure(television: television);
   unawaited(Glass.preload(television: television));
   await initializeTvosRemoteInput();

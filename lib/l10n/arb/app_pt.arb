@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "Reprodução pouco fluida. Melhoria de imagem desativada",
   "plEnhancementReduced": "{chosen}, reduzido para {active}",
   "plEnhancementUnsupported": "Indisponível para este vídeo",
+  "plEnhancementNoGpu": "Requer aceleração gráfica",
   "plHighlights": "Realces HDR",
   "plHighlightsHint": "Mostra lâmpadas, sol e reflexos mais brilhantes em vídeo SDR. O efeito é menor com o brilho da tela alto e consome mais bateria.",
   "plSmoothMotion": "Movimento fluido",

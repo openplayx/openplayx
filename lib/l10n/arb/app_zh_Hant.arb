@@ -3030,6 +3030,7 @@
   "plEnhancementLoweredOff": "播放不夠流暢，已關閉畫質增強",
   "plEnhancementReduced": "{chosen}，已改為{active}",
   "plEnhancementUnsupported": "不支援此影片",
+  "plEnhancementNoGpu": "需要顯示卡加速",
   "plHighlights": "HDR 高光",
   "plHighlightsHint": "讓 SDR 影片裡的燈光、太陽和反光更亮。螢幕亮度越高效果越弱，也更耗電。",
   "plSmoothMotion": "流暢補幀",

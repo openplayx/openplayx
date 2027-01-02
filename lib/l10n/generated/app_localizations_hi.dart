@@ -9210,6 +9210,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plEnhancementUnsupported => 'इस वीडियो के लिए उपलब्ध नहीं';
 
   @override
+  String get plEnhancementNoGpu => 'ग्राफ़िक्स एक्सेलरेशन ज़रूरी है';
+
+  @override
   String get plHighlights => 'HDR हाइलाइट';
 
   @override

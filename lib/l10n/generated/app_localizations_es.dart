@@ -9430,6 +9430,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get plEnhancementUnsupported => 'No disponible para este vídeo';
 
   @override
+  String get plEnhancementNoGpu => 'Requiere aceleración gráfica';
+
+  @override
   String get plHighlights => 'Altas luces HDR';
 
   @override

@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "再生が滑らかでないため、画質補正をオフにしました",
   "plEnhancementReduced": "{chosen}（{active}に変更中）",
   "plEnhancementUnsupported": "この動画には対応していません",
+  "plEnhancementNoGpu": "グラフィックアクセラレーションが必要です",
   "plHighlights": "HDRハイライト",
   "plHighlightsHint": "SDR動画の照明や太陽、反射をより明るく表示します。画面が明るいほど効果は弱まり、電池の消費が増えます。",
   "plSmoothMotion": "なめらか補間",

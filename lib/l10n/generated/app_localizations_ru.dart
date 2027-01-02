@@ -9439,6 +9439,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plEnhancementUnsupported => 'Недоступно для этого видео';
 
   @override
+  String get plEnhancementNoGpu => 'Требуется графическое ускорение';
+
+  @override
   String get plHighlights => 'HDR-блики';
 
   @override

@@ -335,7 +335,9 @@ extension _PlayerPanels on PlayerPageState {
     key: const Key('playback-menu-enhancement'),
     label: l.plEnhancement,
     value: !_enhancementWorks
-        ? l.plEnhancementUnsupported
+        ? _backend.enhancementLimit == PlayerEnhancementLimit.noGpu
+              ? l.plEnhancementNoGpu
+              : l.plEnhancementUnsupported
         : [
             if (_backend.enhancementLimit == PlayerEnhancementLimit.tooSlow)
               l.plEnhancementReduced(
@@ -369,6 +371,7 @@ extension _PlayerPanels on PlayerPageState {
             child: Text(
               switch (limit) {
                 PlayerEnhancementLimit.hdr => l.plEnhancementHdr,
+                PlayerEnhancementLimit.noGpu => l.plEnhancementNoGpu,
                 PlayerEnhancementLimit.tooSlow =>
                   active == PlayerEnhancement.off
                       ? l.plEnhancementTooSlowOff

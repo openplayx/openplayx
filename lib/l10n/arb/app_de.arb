@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "Wiedergabe nicht flüssig. Bildverbesserung ausgeschaltet",
   "plEnhancementReduced": "{chosen}, reduziert auf {active}",
   "plEnhancementUnsupported": "Für dieses Video nicht verfügbar",
+  "plEnhancementNoGpu": "Benötigt Grafikbeschleunigung",
   "plHighlights": "HDR-Lichter",
   "plHighlightsHint": "Zeigt Lampen, Sonne und Reflexe in SDR-Videos heller. Bei hoher Bildschirmhelligkeit schwächer; verbraucht mehr Akku.",
   "plSmoothMotion": "Flüssige Bewegung",

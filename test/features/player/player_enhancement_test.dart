@@ -171,6 +171,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(shown().enabled, isFalse);
     expect(shown().value, l.plEnhancementUnsupported);
+    h.backend.changeEnhancement(
+      available: false,
+      limit: PlayerEnhancementLimit.noGpu,
+    );
+    await tester.pumpAndSettle();
+    expect(shown().enabled, isFalse);
+    expect(shown().value, l.plEnhancementNoGpu);
     h.backend.enhancements.add(PlayerEnhancement.movie);
     h.backend.changeEnhancement(
       active: PlayerEnhancement.standard,

@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "Видео шло неплавно. Улучшение изображения выключено",
   "plEnhancementReduced": "{chosen}, снижено до «{active}»",
   "plEnhancementUnsupported": "Недоступно для этого видео",
+  "plEnhancementNoGpu": "Требуется графическое ускорение",
   "plHighlights": "HDR-блики",
   "plHighlightsHint": "Делает лампы, солнце и отражения в SDR-видео ярче. При высокой яркости экрана эффект слабее; расходует больше заряда.",
   "plSmoothMotion": "Плавное движение",

@@ -2667,6 +2667,7 @@
   "plEnhancementLoweredOff": "Lecture peu fluide. Amélioration de l’image désactivée",
   "plEnhancementReduced": "{chosen}, réduit à {active}",
   "plEnhancementUnsupported": "Indisponible pour cette vidéo",
+  "plEnhancementNoGpu": "Nécessite l’accélération graphique",
   "plHighlights": "Hautes lumières HDR",
   "plHighlightsHint": "Rend les lampes, le soleil et les reflets plus lumineux dans les vidéos SDR. Effet plus faible à forte luminosité ; consomme plus de batterie.",
   "plSmoothMotion": "Mouvement fluide",

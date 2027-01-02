@@ -26,6 +26,11 @@ PlayerBackend createPlayerBackend() {
   );
 }
 
+/// Call before the first player: some of what an engine offers was only tested
+/// on one kind of device.
+void configurePlayback({required bool television}) =>
+    MpvBackend.television = television;
+
 /// Stable telemetry label; never expose native debug strings or source URIs.
 String playbackEngineName(PlayerBackend backend) => switch (backend) {
   RoutedPlayerBackend routed => routed.engine?.name ?? 'unknown',

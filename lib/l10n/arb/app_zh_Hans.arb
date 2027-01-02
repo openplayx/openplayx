@@ -3123,6 +3123,7 @@
   "plEnhancementLoweredOff": "播放不够流畅，已关闭画质增强",
   "plEnhancementReduced": "{chosen}，已降为{active}",
   "plEnhancementUnsupported": "此视频不支持",
+  "plEnhancementNoGpu": "需要显卡加速",
   "plHighlights": "HDR 高光",
   "plHighlightsHint": "让 SDR 视频里的灯光、太阳和反光更亮。屏幕亮度越高效果越弱，也更耗电。",
   "plSmoothMotion": "流畅补帧",

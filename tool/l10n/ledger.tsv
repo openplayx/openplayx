@@ -2666,6 +2666,7 @@ plEnhancementLowered	a0ded0c0d	a620e2840	a8bb2d55d	af3d00f54	a2e086436	a1667c99e
 plEnhancementLoweredOff	a06fdea50	a5de7172c	ab978bdae	aabc3b6f0	a789c0771	aefadda94	a5fb8df4e	ade631b62	a05855139
 plEnhancementReduced	abb46fbdc	a4609e5b1	a129981fb	a6dd03ca6	a373245b3	af1c44917	af86d4833	a16d30cf6	a147248aa
 plEnhancementUnsupported	a5f26d51f	a2238a139	ae999949c	ae3dcc352	a09b235fc	a27f51ed3	a30c28e5d	a39a16b3a	acfd33100
+plEnhancementNoGpu	a1aa1ffed	a5c3cb86a	ab2dbde01	a95c91e89	a1bc7765a	af6a71436	a994c4d42	aa551a3ac	af187c3ff
 plHighlights	a4e8d2378	a0a5dab95	abd5aaeb5	a7065c1a4	ae189b99c	a209cde24	afa2d4bf3	aca6e1233	a0026d07f
 plHighlightsHint	a2b6ae02a	a4a7c9df9	a68f6ad9c	a854c0358	ab9e1877b	a135226d8	a588d4832	a22c3eead	a27c305ae
 plSmoothMotion	af90e2800	a37f3bc0e	ad340bc52	acd9647db	ab20a0e2e	a13348f73	a9b493456	adf1bf37a	a99707691

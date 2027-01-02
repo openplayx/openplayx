@@ -4242,6 +4242,7 @@
     }
   },
   "plEnhancementUnsupported": "Not available for this video",
+  "plEnhancementNoGpu": "Needs graphics acceleration",
   "plHighlights": "HDR highlights",
   "plHighlightsHint": "Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.",
   "plSmoothMotion": "Smooth motion",
