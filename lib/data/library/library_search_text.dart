@@ -196,6 +196,9 @@ class ParsedSearchQuery {
 /// (with polyphone and mixed full/initial support), and typo-tolerant matching
 /// for media library search.
 abstract final class LibrarySearchText {
+  /// Between the titles of one media item in an indexed `norm_title`.
+  static const titleSeparator = '\n';
+
   static Map<int, int>? _t2sMap;
   static Map<int, List<int>>? _polyphoneMap;
 
@@ -475,6 +478,9 @@ abstract final class LibrarySearchText {
   /// When [allowFuzzy] is `true`, also enables mixed pinyin/initial matching
   /// (e.g. `xingjicy` -> `星际穿越`) and English typo tolerance (edit distance
   /// 1-2 for Latin words of length >= 4).
+  ///
+  /// [normTitle] may hold several titles, see [titleSeparator]. Each word of
+  /// the query may match in any of them, but not across two of them.
   static bool matches({
     required String rawTitle,
     required String normTitle,
@@ -513,40 +519,27 @@ abstract final class LibrarySearchText {
       }
     }
 
+    final titles = normTitle.split(titleSeparator);
+    bool matchesToken(String token) => titles.any(
+      (title) => _matchSingleToken(
+        token: token,
+        normTitle: title,
+        compactTitle: title.replaceAll(' ', ''),
+        titleWords: title.split(' '),
+        pinyinFull: pinyinFull,
+        pinyinInitials: pinyinInitials,
+        allowFuzzy: allowFuzzy,
+      ),
+    );
+
     // Multi-token AND match: every token must match independently.
-    if (query.tokens.length > 1) {
-      final titleWords = normTitle.split(' ');
-      for (final token in query.tokens) {
-        if (!_matchSingleToken(
-          token: token,
-          normTitle: normTitle,
-          compactTitle: compactTitle,
-          titleWords: titleWords,
-          pinyinFull: pinyinFull,
-          pinyinInitials: pinyinInitials,
-          allowFuzzy: allowFuzzy,
-        )) {
-          return false;
-        }
-      }
-      return true;
-    }
+    if (query.tokens.length > 1) return query.tokens.every(matchesToken);
 
     // Single-token fuzzy / mixed pinyin matching.
     if (query.tokens.length == 1) {
       final token = query.tokens.first;
       // Allow mixed pinyin even on short tokens (< 3) or in fuzzy fallback.
-      if (allowFuzzy || token.length < 3) {
-        return _matchSingleToken(
-          token: token,
-          normTitle: normTitle,
-          compactTitle: compactTitle,
-          titleWords: normTitle.split(' '),
-          pinyinFull: pinyinFull,
-          pinyinInitials: pinyinInitials,
-          allowFuzzy: allowFuzzy,
-        );
-      }
+      if (allowFuzzy || token.length < 3) return matchesToken(token);
     }
 
     return false;

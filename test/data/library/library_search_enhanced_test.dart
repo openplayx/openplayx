@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/data/library/library_database.dart';
+import 'package:openplayx/data/library/library_search_index.dart';
 import 'package:openplayx/data/library/library_search_text.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -241,6 +243,127 @@ void main() {
         ),
         isEmpty,
       );
+    });
+
+    void identify(
+      String media,
+      String title,
+      String? original, {
+      String id = '1',
+      MediaKind kind = MediaKind.movie,
+    }) => service.transaction(
+      () => service.metadata.apply(
+        media,
+        MetadataRecord(
+          ref: MetadataRef('tmdb', kind, id),
+          fields: {
+            'title': title,
+            'originalTitle': ?original,
+            'kind': kind.name,
+          },
+        ),
+        sourceKey: 'tmdb',
+        authority: 100,
+        expectedRevision: service.metadata.revision(media),
+        operationId: 'identify-$media-$title-$original',
+        select: true,
+      ),
+    );
+
+    // OPENP-507.
+    test('finds a translated title by its original title', () {
+      identify(addTitle('Sintel.2010'), '寻龙记', 'Sintel');
+      identify(addTitle('a'), '你的名字。', '君の名は。', id: '2');
+      identify(addTitle('b'), '天使爱美丽', "Le Fabuleux Destin d'Amélie", id: '3');
+      identify(addTitle('c'), '潜行者', 'Сталкер', id: '4');
+      identify(addTitle('d'), '卧虎藏龙', '臥虎藏龍', id: '5');
+
+      for (final (query, title) in [
+        ('寻龙记', '寻龙记'),
+        ('尋龍記', '寻龙记'),
+        ('xunlongji', '寻龙记'),
+        ('xlj', '寻龙记'),
+        ('xunlj', '寻龙记'),
+        ('Sintel', '寻龙记'),
+        ('SINT', '寻龙记'),
+        ('si', '寻龙记'),
+        ('sintle', '寻龙记'),
+        ('sintel 寻龙', '寻龙记'),
+        ('君の名は', '你的名字。'),
+        ('の名', '你的名字。'),
+        ('amelie', '天使爱美丽'),
+        ('AMÉLIE destin', '天使爱美丽'),
+        ('amleie', '天使爱美丽'),
+        ('СТАЛКЕР', '潜行者'),
+        ('臥虎藏龍', '卧虎藏龙'),
+        ('wohu', '卧虎藏龙'),
+      ]) {
+        expect(searchTitles(query), [title], reason: query);
+      }
+      // Nothing matches across the end of one title and the start of the other.
+      expect(searchTitles('记sintel'), isEmpty);
+    });
+
+    test('shows two files of a film once, and a series by its original name', () {
+      for (final file in ['one', 'two']) {
+        identify(addTitle(file), '寻龙记', 'Sintel');
+      }
+      expect(service.repository.query(search: 'sintel'), hasLength(1));
+
+      final episode = addTitle('Dark.S01E01');
+      service.transaction(
+        () => service.metadata.attachHierarchy(episode, [
+          (
+            scope: 'series',
+            record: MetadataRecord(
+              ref: const MetadataRef('tmdb', MediaKind.series, '7'),
+              fields: const {
+                'title': '暗黑',
+                'originalTitle': 'Babylon Berlin',
+                'kind': 'series',
+              },
+            ),
+          ),
+        ], operationId: 'hierarchy'),
+      );
+      expect(searchTitles('babylon'), ['暗黑']);
+      expect(searchTitles('暗黑'), ['暗黑']);
+    });
+
+    test('follows a changed original title without leaving the old one', () {
+      final media = addTitle('film');
+      identify(media, '寻龙记', 'Sintel');
+      identify(media, '寻龙记', 'Durian');
+      expect(searchTitles('durian'), ['寻龙记']);
+      expect(searchTitles('sintel'), isEmpty);
+      expect(
+        service.db.select(
+          "SELECT 1 FROM library_search_v2 WHERE library_search_v2 MATCH 'sintel'",
+        ),
+        isEmpty,
+      );
+    });
+
+    test('indexes original titles of films scanned before this version', () {
+      identify(addTitle('film'), '寻龙记', 'Sintel');
+      addTitle('Inception');
+      // What the former version wrote: the current title only.
+      service.db.execute(
+        "UPDATE library_search_terms SET norm_title='寻龙记',"
+        "pinyin_full='xunlongji',pinyin_initials='xlj' WHERE source_title='寻龙记'",
+      );
+      service.db.execute(
+        "UPDATE library_search_terms SET norm_title='inception' "
+        "WHERE source_title='Inception'",
+      );
+      expect(searchTitles('sintel'), isEmpty);
+      LibraryDatabase.initialize(service.db);
+      // A search of its own: results of the former one may be cached.
+      expect(searchTitles('sinte'), ['寻龙记']);
+      expect(searchTitles('xunlongji'), ['寻龙记']);
+      expect(searchTitles('inception'), ['Inception']);
+      // Opening the library again has nothing left to do.
+      expect(LibrarySearchIndex.syncMissing(service.db), 0);
     });
 
     test('stays fast on a large library (5,000 items)', () {

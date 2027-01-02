@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/models/text_model.dart';
+import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
@@ -223,6 +224,31 @@ void main() {
       'media_id': id,
     });
     expect((detail['resources'] as List).single['resource_id'], isNotEmpty);
+    expect(detail, isNot(contains('original_title')));
+    // Found by its original title, which tells the model it is that film
+    // (OPENP-507).
+    library.transaction(
+      () => library.metadata.apply(
+        id,
+        const MetadataRecord(
+          ref: MetadataRef('tmdb', MediaKind.movie, '1'),
+          fields: {'title': '寻龙记', 'originalTitle': 'Sintel'},
+        ),
+        sourceKey: 'tmdb',
+        authority: 100,
+        expectedRevision: library.metadata.revision(id),
+        operationId: 'identify',
+        select: true,
+      ),
+    );
+    final translated = await catalog.registry['library_query']!.execute({
+      'query': 'Sintel',
+    });
+    expect((translated['media'] as List).single, {
+      'media_id': id,
+      'title': '寻龙记',
+      'original_title': 'Sintel',
+    });
     expect(jsonEncode(detail), isNot(contains('/private/')));
     expect(
       catalog.registry.available.any((t) => t.name == 'subtitle_generate'),

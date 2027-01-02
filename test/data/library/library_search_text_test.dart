@@ -54,6 +54,9 @@ void main() {
     final db = sqlite3.openInMemory();
     addTearDown(db.dispose);
     db.execute('CREATE TABLE media (id TEXT PRIMARY KEY, title TEXT NOT NULL)');
+    db.execute(
+      'CREATE TABLE metadata_projection (media_id TEXT PRIMARY KEY, fields TEXT NOT NULL)',
+    );
     db.execute("INSERT INTO media VALUES ('1','星际穿越')");
     LibrarySearchIndex.initialize(db);
     int hits(String term) => db.select(

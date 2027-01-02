@@ -4,6 +4,7 @@ import 'library_search_text.dart';
 
 /// Maintains the additive `library_search_terms` table and its FTS5 trigram
 /// index (`library_search_v2`) for normalized, T2S, and Pinyin search.
+/// A media item is found by its title and by its original title.
 ///
 /// All triggers use standard SQLite SQL only (no custom Dart functions),
 /// keeping the database readable and writable if rolled back to older binaries.
@@ -79,49 +80,72 @@ abstract final class LibrarySearchIndex {
     }
   }
 
-  /// Inserts or replaces the indexed search terms for a single media item.
-  static void upsert(Database db, String mediaId, String title) {
-    final entry = LibrarySearchText.buildIndex(title);
-    db.execute(
-      'INSERT OR REPLACE INTO library_search_terms'
+  /// Between a title and its original title in `norm_title`. Every row has
+  /// it, also without an original title: one that does not was written before
+  /// original titles were indexed. [LibrarySearchText.normalize] never
+  /// produces it.
+  static const _separator = LibrarySearchText.titleSeparator;
+
+  /// The title [id] had before it was translated, or null.
+  static String _originalTitle(String id) =>
+      "(SELECT json_extract(mp.fields,'\$.originalTitle') "
+      'FROM metadata_projection mp WHERE mp.media_id=$id)';
+
+  // An update, not a replace: a replaced row leaves its old words in the FTS
+  // index, as SQLite runs no delete trigger for it.
+  static const _write =
+      'INSERT INTO library_search_terms'
       '(media_id,source_title,norm_title,pinyin_full,pinyin_initials) '
-      'VALUES (?,?,?,?,?)',
-      [
-        mediaId,
-        title,
-        entry.normTitle,
-        entry.pinyinFull,
-        entry.pinyinInitials,
-      ],
-    );
+      'VALUES (?,?,?,?,?) ON CONFLICT(media_id) DO UPDATE SET '
+      'source_title=excluded.source_title,norm_title=excluded.norm_title,'
+      'pinyin_full=excluded.pinyin_full,'
+      'pinyin_initials=excluded.pinyin_initials '
+      'WHERE source_title IS NOT excluded.source_title '
+      'OR norm_title IS NOT excluded.norm_title';
+
+  static List<Object?> _terms(String id, String title, Object? original) {
+    final entry = LibrarySearchText.buildIndex(title);
+    var other = original is String
+        ? LibrarySearchText.buildIndex(original)
+        : null;
+    if (other?.normTitle == entry.normTitle) other = null;
+    String join(String a, String? b) =>
+        [a, b ?? ''].where((part) => part.isNotEmpty).join(' ');
+    return [
+      id,
+      title,
+      '${entry.normTitle}$_separator${other?.normTitle ?? ''}',
+      join(entry.pinyinFull, other?.pinyinFull),
+      join(entry.pinyinInitials, other?.pinyinInitials),
+    ];
+  }
+
+  /// Indexes a single media item under [title] and, when its metadata has
+  /// one, its original title.
+  static void upsert(Database db, String mediaId, String title) {
+    final original = db
+        .select('SELECT ${_originalTitle('?')} AS title', [mediaId])
+        .single['title'];
+    db.execute(_write, _terms(mediaId, title, original));
   }
 
   /// Backfills all `media` rows missing from or out-of-date in
   /// `library_search_terms`.
   static int syncMissing(Database db) {
     final missing = db.select(
-      'SELECT m.id, m.title FROM media m '
-      'LEFT JOIN library_search_terms s ON s.media_id=m.id '
-      'WHERE s.media_id IS NULL OR s.source_title IS NOT m.title',
+      'SELECT m.id, m.title, ${_originalTitle('m.id')} AS original '
+      'FROM media m LEFT JOIN library_search_terms s ON s.media_id=m.id '
+      'WHERE s.media_id IS NULL OR s.source_title IS NOT m.title '
+      'OR instr(s.norm_title,?)=0',
+      [_separator],
     );
     if (missing.isEmpty) return 0;
-    final stmt = db.prepare(
-      'INSERT OR REPLACE INTO library_search_terms'
-      '(media_id,source_title,norm_title,pinyin_full,pinyin_initials) '
-      'VALUES (?,?,?,?,?)',
-    );
+    final stmt = db.prepare(_write);
     try {
       for (final row in missing) {
-        final id = row['id'] as String;
-        final title = row['title'] as String;
-        final entry = LibrarySearchText.buildIndex(title);
-        stmt.execute([
-          id,
-          title,
-          entry.normTitle,
-          entry.pinyinFull,
-          entry.pinyinInitials,
-        ]);
+        stmt.execute(
+          _terms(row['id'] as String, row['title'] as String, row['original']),
+        );
       }
     } finally {
       stmt.close();

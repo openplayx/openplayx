@@ -61,10 +61,19 @@ class MediaTools {
     return value.substring(0, min(maxLength, value.length));
   }
 
-  Map<String, dynamic> _media(Map<String, dynamic> row) => {
-    'media_id': row['id'],
-    'title': safeText(row['title'] as String),
-  };
+  Map<String, dynamic> _media(Map<String, dynamic> row) {
+    final title = row['title'] as String;
+    // A search by the original title finds a film under its translated one.
+    final original = library.metadata.fields(
+      row['id'] as String,
+    )['originalTitle'];
+    return {
+      'media_id': row['id'],
+      'title': safeText(title),
+      if (original is String && original.isNotEmpty && original != title)
+        'original_title': safeText(original),
+    };
+  }
 
   /// Instance enabled, its plugin enabled, and the user's AI scope allows
   /// [capability] on it. Checked on every call, not when tools were listed.
