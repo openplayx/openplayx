@@ -89,7 +89,8 @@ for arch in "${archs[@]}"; do
   snapshot="$(engine_file "gen-snapshot-Linux-ARM64-$arch-generic-release")"
   stage="build/vega/stage-$arch"
   rm -rf "$stage"
-  mkdir -p "$stage/lib/$arch" "$stage/assets"
+  mkdir -p "$stage/lib/$arch" "$stage/assets/image"
+  cp vega/icon.png "$stage/assets/image/"
 
   docker run --rm --init --platform linux/arm64 -v "$snapshot:/engine:ro" -v "$app/build/vega:/out" \
     "$image" /engine/gen_snapshot --deterministic --snapshot_kind=app-aot-elf \

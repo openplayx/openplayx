@@ -2,6 +2,7 @@ schema-version = 1
 
 [package]
 title = "OpenPlayX"
+icon = "@image/icon.png" # vega/icon.png: 512x512; the home screen shows its middle 16:9.
 version = "0.0.0" # Set from pubspec.yaml by tool/build_smart_tv.sh.
 id = "com.openplayx.client"
 
