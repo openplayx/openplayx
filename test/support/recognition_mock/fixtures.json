@@ -50,6 +50,17 @@
       "result": null
     }
   ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Another\",\"year\":2014},\"title\":\"Another\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
   "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": [
     {
       "calls": [
@@ -94,6 +105,12 @@
     }
   ],
   "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Another\",\"year\":2014},\"title\":\"Another\"}],true,10.0]]": [
     {
       "calls": [],
       "result": null
@@ -283,6 +300,7 @@
   "[\"episodeByTitle\",[\"The One With Unagi\",17,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": 16,
   "[\"episodeByTitle\",[\"The One with Unagi\",16,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": null,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Another\",\"year\":2014},\"title\":\"Another\"}]]]": false,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}]]]": false,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}]]]": true,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"}]]]": true,
@@ -743,6 +761,42 @@
     "evidence": [
       "year:1995"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Alpha.mp4\",null,\"movie\",\"/media/films/Alpha.mp4\"]]": {
+    "original": "Alpha.mp4",
+    "title": "Alpha",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Alpha.mp4\",null,\"movie\",null]]": {
+    "original": "Alpha.mp4",
+    "title": "Alpha",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Alpha.mp4\",null,null,\"/media/films/Alpha.mp4\"]]": {
+    "original": "Alpha.mp4",
+    "title": "Alpha",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
@@ -2764,6 +2818,30 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Root.mp4\",null,\"movie\",null]]": {
+    "original": "Root.mp4",
+    "title": "Root",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Root.mp4\",null,null,\"/media/Root.mp4\"]]": {
+    "original": "Root.mp4",
+    "title": "Root",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"RuntimeTest (2020).mkv\",null,\"movie\",null]]": {
     "original": "RuntimeTest (2020).mkv",
     "title": "RuntimeTest",
@@ -3661,6 +3739,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Sintel.2010\",null,\"movie\",null]]": {
+    "original": "Sintel.2010",
+    "title": "Sintel",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"TV movie\",null,null,\"/movie.mkv\"]]": {
     "original": "TV movie",
     "title": "TV movie",
@@ -4041,6 +4131,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"a\",null,\"movie\",null]]": {
+    "original": "a",
+    "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"a-4k.mkv\",null,\"movie\",null]]": {
     "original": "a-4k.mkv",
     "title": "a",
@@ -4106,6 +4208,18 @@
   "[\"parse\",[\"a.mp4\",null,null,\"a.mp4\"]]": {
     "original": "a.mp4",
     "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"b\",null,\"movie\",null]]": {
+    "original": "b",
+    "title": "b",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -4201,6 +4315,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"c\",null,\"movie\",null]]": {
+    "original": "c",
+    "title": "c",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"c.mkv\",null,\"movie\",null]]": {
     "original": "c.mkv",
     "title": "c",
@@ -4240,6 +4366,18 @@
   "[\"parse\",[\"clip.mkv\",null,null,\"/movie/Youtube/clip.mkv\"]]": {
     "original": "clip.mkv",
     "title": "clip",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"d\",null,\"movie\",null]]": {
+    "original": "d",
+    "title": "d",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -5293,6 +5431,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"film\",null,\"movie\",null]]": {
+    "original": "film",
+    "title": "film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"film.mkv\",null,null,\"/film.mkv\"]]": {
     "original": "film.mkv",
     "title": "film",
@@ -5752,6 +5902,18 @@
   "[\"parse\",[\"new.mkv\",null,null,\"new\"]]": {
     "original": "new.mkv",
     "title": "new",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"one\",null,\"movie\",null]]": {
+    "original": "one",
+    "title": "one",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -6641,6 +6803,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"two\",null,\"movie\",null]]": {
+    "original": "two",
+    "title": "two",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"two.mp4\",null,null,\"/two.mp4\"]]": {
     "original": "two.mp4",
     "title": "two",
@@ -6962,12 +7136,14 @@
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"摩登家庭 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"摩登家庭\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":20000.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":8.2,\"votes\":20000}},\"year\":2013},\"title\":\"進撃の巨人\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Alpha.mp4\",\"season\":null,\"tags\":[],\"title\":\"Alpha\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Alpha\",\"year\":2014},\"title\":\"Alpha\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"Castle in the Sky\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"Castle Keep\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"天空之城\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"城堡\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"F1 Sequel 2025.mkv\",\"season\":null,\"tags\":[],\"title\":\"F1 Sequel\",\"year\":2025},[{\"fields\":{\"originalTitle\":\"F1\",\"year\":2025},\"title\":\"F1：狂飙飞车\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"F1 The Movie 2025 1080p WEB-DL HEVC x265 5.1 BONE.mkv\",\"season\":null,\"tags\":[\"1080p\",\"WEB-DL\",\"HEVC\",\"x265\"],\"title\":\"F1 The Movie\",\"year\":2025},[{\"fields\":{\"originalTitle\":\"F1\",\"year\":2025},\"title\":\"F1：狂飙飞车\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],false,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Another\",\"year\":2014},\"title\":\"Another\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"},{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Film\",\"year\":2014},\"title\":\"Film\"}],false,10.0]]": null,
@@ -6976,6 +7152,7 @@
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film sequel\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],false,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Another\",\"year\":2014},\"title\":\"Another\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Der Film\",\"year\":2014},\"title\":\"Der Film\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":null},[{\"fields\":{\"originalTitle\":\"God of Gamblers II\",\"year\":1990},\"title\":\"God of Gamblers II\"}],true,10.0]]": 0,
