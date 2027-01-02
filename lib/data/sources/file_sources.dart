@@ -20,6 +20,7 @@ import 'source_config.dart';
 import '../remote_access/remote_transport.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
+import 'stream_range_reader.dart';
 import 'mp4_index_cache.dart';
 import 'natural_compare.dart';
 import 'video_cache_pool.dart';
@@ -489,8 +490,10 @@ class SmbPlugin
   String _memoryPath(String path, VideoCacheFile? disk) =>
       disk == null ? path : '$path#video-pool-${disk.generation}';
 
+  /// On this network the index arrives at once anyway.
   @override
-  bool get preparesPlayback => config.remoteAccess != null;
+  bool get preparesPlayback =>
+      videoRouteForConfig(config) != VideoSourceRoute.lan;
 
   @override
   Future<void> preparePlayback(
@@ -505,7 +508,7 @@ class SmbPlugin
     if (_disposed ||
         !_videoCache.enabled ||
         cancellation.cancelled ||
-        config.remoteAccess == null ||
+        !preparesPlayback ||
         !['.mp4', '.m4v', '.mov'].any(path.toLowerCase().endsWith)) {
       return;
     }

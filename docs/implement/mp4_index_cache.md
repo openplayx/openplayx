@@ -45,9 +45,10 @@ ramp, keeping the first real network read small.
 ## Index preparation
 
 Opening a media detail page prepares the first MP4/M4V/MOV whose source offers
-`SourcePlaybackPreparationCapability` after a 350 ms debounce: SMB behind a
-Relay, WebDAV, S3, FTP and SFTP outside the local network, and cloud drives. The
-page asks each version in turn until a source accepts. All but SMB read the index
+`SourcePlaybackPreparationCapability` after a 350 ms debounce: SMB, WebDAV, S3,
+FTP, SFTP and the original files of Jellyfin, Emby and Plex outside the local
+network, and cloud drives. DLNA is only reached in the local network, where the
+index arrives at once. The page asks each version in turn until a source accepts. All but SMB read the index
 through `prepareMp4Index` into the disk pool, so they need the video cache and a
 file version. The rest of this section describes SMB.
 

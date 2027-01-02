@@ -17,12 +17,14 @@ import '../../core/diagnostics/playback_startup.dart';
 import '../../core/capabilities/source_subtitle.dart';
 import 'file_sources.dart';
 import 'media_server_subtitles.dart';
+import 'mp4_index_preparation.dart';
 import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
 import 'stream_range_reader.dart';
 import 'video_cache_pool.dart';
+import 'video_read_ahead.dart';
 import '../../l10n/l10n.dart';
 
 Future<Object?> _decodeLargeMediaJson(String text) =>
@@ -557,37 +559,14 @@ class SourceHttp {
     try {
       final targetUri = uri(path, query, connection.address);
       if (contentLength != null && contentLength > 0) {
-        final cachePath = query['MediaSourceId'] != null
-            ? '$path#${query['MediaSourceId']}'
-            : path;
-        VideoCacheFile? disk;
-        try {
-          if (_videoCache.enabled && cacheVersion != null) {
-            disk = await _videoCache.file(
-              scope: _diskScope,
-              path: cachePath,
-              version: [cachePath, cacheVersion, contentLength],
-              length: contentLength,
-            );
-          }
-        } catch (_) {
-          disk = null;
-        }
         final cached = await openCachedVideoStream(
-          cacheFile: disk,
+          cacheFile: await _cacheFile(path, query, contentLength, cacheVersion),
           config: config,
           length: contentLength,
           filename: filename,
           startup: PlaybackStartup.current,
-          openSource: () => Future.value(
-            httpRangeRandomAccessFile(
-              client: connection.client,
-              uri: targetUri,
-              length: contentLength,
-              timeout: Duration(seconds: config.requestTimeoutSeconds),
-              headers: _headers,
-            ),
-          ),
+          openSource: () =>
+              Future.value(_ranges(connection, targetUri, contentLength)),
         );
         return PlayableStream(
           cached.uri,
@@ -620,6 +599,74 @@ class SourceHttp {
     } catch (_) {
       connection.close();
       rethrow;
+    }
+  }
+
+  /// Where the original file at [path] is cached; null without the cache or
+  /// a version of the file.
+  Future<VideoCacheFile?> _cacheFile(
+    String path,
+    Map<String, String> query,
+    int length,
+    Object? version,
+  ) async {
+    if (!_videoCache.enabled || version == null) return null;
+    final cachePath = query['MediaSourceId'] != null
+        ? '$path#${query['MediaSourceId']}'
+        : path;
+    try {
+      return await _videoCache.file(
+        scope: _diskScope,
+        path: cachePath,
+        version: [cachePath, version, length],
+        length: length,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  RandomAccessFile _ranges(
+    _SourceHttpConnection connection,
+    Uri uri,
+    int length,
+  ) => httpRangeRandomAccessFile(
+    client: connection.client,
+    uri: uri,
+    length: length,
+    timeout: Duration(seconds: config.requestTimeoutSeconds),
+    headers: _headers,
+  );
+
+  /// On this network the index arrives at once anyway.
+  bool get preparesPlayback =>
+      videoRouteForConfig(config) != VideoSourceRoute.lan;
+
+  /// Reads the index of the MP4 that [stream] would open with the same
+  /// arguments. Takes the connection of the API, not the one kept for playback.
+  Future<void> prepareIndex(
+    String path, {
+    Map<String, String> query = const {},
+    required int? contentLength,
+    required Object? cacheVersion,
+    required PlaybackPreparationCancellation cancellation,
+  }) async {
+    if (contentLength == null || contentLength <= 0) return;
+    final disk = await _cacheFile(path, query, contentLength, cacheVersion);
+    if (disk == null || cancellation.cancelled) return;
+    final connection = await _connect();
+    try {
+      await prepareMp4Index(
+        cacheFile: disk,
+        open: () async => _ranges(
+          connection,
+          uri(path, query, connection.address),
+          contentLength,
+        ),
+        cancellation: cancellation,
+      );
+    } finally {
+      connection.close();
     }
   }
 
@@ -659,6 +706,13 @@ class SourceHttp {
   }
 }
 
+/// Servers name the format `mp4` or list all of its family, such as
+/// `mov,mp4,m4a,3gp,3g2,mj2`.
+bool _isMp4(Object? container) => '$container'
+    .toLowerCase()
+    .split(',')
+    .any(const {'mp4', 'm4v', 'mov'}.contains);
+
 class _SourceHttpConnection {
   _SourceHttpConnection(this.client, this.address, this._release);
   final HttpClient client;
@@ -683,7 +737,8 @@ class JellyfinPlugin
         MetadataCapability,
         SourceAttachmentCapability,
         SourceWatchStateCapability,
-        SourceWarmupCapability {
+        SourceWarmupCapability,
+        SourcePlaybackPreparationCapability {
   JellyfinPlugin(this.config, this.http, {Duration? collectionsWait})
     : _collectionsWait =
           collectionsWait ??
@@ -1837,17 +1892,16 @@ class JellyfinPlugin
     context,
   );
 
-  @override
-  Future<PlayableStream> resolve(
-    ResolveRequest request,
-    CallContext context,
-  ) async {
-    checkOwnership(config.id, request.resource, context);
-    final selection = request.resource.id.startsWith('version:')
-        ? request.resource.id.split(':')
+  /// The item behind [resource] and the file of it that plays.
+  Future<
+    ({String id, Map<String, dynamic> item, Map<String, dynamic> selected})
+  >
+  _select(ResourceRef resource) async {
+    final selection = resource.id.startsWith('version:')
+        ? resource.id.split(':')
         : null;
     final id = Uri.encodeComponent(
-      selection == null ? request.resource.id : selection[1],
+      selection == null ? resource.id : selection[1],
     );
     final item = await http.json(
       'Users/${Uri.encodeComponent(config.userId)}/Items/$id',
@@ -1871,6 +1925,39 @@ class JellyfinPlugin
     if (selected == null) {
       throw PluginException('invalidInput', appStrings.errReselectVersion);
     }
+    return (id: id, item: item, selected: selected);
+  }
+
+  @override
+  bool get preparesPlayback => http.preparesPlayback;
+
+  @override
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    CallContext context,
+    PlaybackPreparationCancellation cancellation,
+  ) async {
+    checkOwnership(config.id, resource, context);
+    if (!preparesPlayback || cancellation.cancelled) return;
+    final (:id, :item, :selected) = await _select(resource);
+    if (item['MediaType'] != 'Video' || !_isMp4(selected['Container'])) return;
+    // As [_playback] opens the original.
+    await http.prepareIndex(
+      'Videos/$id/stream',
+      query: {'Static': 'true', 'MediaSourceId': '${selected['Id']}'},
+      contentLength: (selected['Size'] as num?)?.toInt(),
+      cacheVersion: selected['ETag'] ?? item['Etag'],
+      cancellation: cancellation,
+    );
+  }
+
+  @override
+  Future<PlayableStream> resolve(
+    ResolveRequest request,
+    CallContext context,
+  ) async {
+    checkOwnership(config.id, request.resource, context);
+    final (:id, :item, :selected) = await _select(request.resource);
     if ((config.kind == SourceKind.jellyfin ||
             config.kind == SourceKind.emby) &&
         item['MediaType'] == 'Video') {
@@ -1982,7 +2069,8 @@ class PlexPlugin
         MetadataCapability,
         SourceAttachmentCapability,
         SourceWatchStateCapability,
-        SourceWarmupCapability {
+        SourceWarmupCapability,
+        SourcePlaybackPreparationCapability {
   PlexPlugin(this.config, this.http);
 
   @override
@@ -2403,26 +2491,13 @@ class PlexPlugin
     checkOwnership(config.id, request.resource, context);
     if (request.resource.id.startsWith('part:')) {
       final rest = request.resource.id.substring(5);
-      final match = RegExp(r'^([^:]+):(\d+):(\d+):(/.*)$').firstMatch(rest);
+      final match = _partReference.firstMatch(rest);
       if (match == null) {
         return http.stream(rest);
       }
       final ratingKey = match.group(1)!;
-      final partKey = match.group(4)!;
-      final item = _items(
-        await http.json(
-          '/library/metadata/${Uri.encodeComponent(ratingKey)}',
-          _playbackQuery,
-        ),
-      ).firstOrNull;
-      // The versions may be in another order than when they were listed.
-      final (:part, :mediaIndex, :partIndex) = _findPart(
-        item,
-        partKey,
-        int.parse(match.group(2)!),
-        int.parse(match.group(3)!),
-      );
-      final file = _PlexFile.of(item!, mediaIndex, partIndex);
+      final (:item, :part, :mediaIndex, :partIndex) = await _listedPart(match);
+      final file = _PlexFile.of(item, mediaIndex, partIndex);
       final opened = await _openPart(part);
       return _wrapPlexStream(
         opened,
@@ -2468,6 +2543,71 @@ class PlexPlugin
       playbackMethod: 'DirectPlay',
       fallback: () => _transcode(ratingKey, file: file),
       lighter: (lines) => _transcode(ratingKey, file: file, maxLines: lines),
+    );
+  }
+
+  @override
+  bool get preparesPlayback => http.preparesPlayback;
+
+  @override
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    CallContext context,
+    PlaybackPreparationCancellation cancellation,
+  ) async {
+    checkOwnership(config.id, resource, context);
+    if (!preparesPlayback || cancellation.cancelled) return;
+    final Map<String, dynamic> part;
+    if (resource.id.startsWith('part:')) {
+      final match = _partReference.firstMatch(resource.id.substring(5));
+      if (match == null) return;
+      part = (await _listedPart(match)).part;
+    } else {
+      final parts = _parts(await http.json(resource.id, _playbackQuery));
+      if (parts.length != 1) return;
+      part = parts.single;
+    }
+    if (!_isMp4(part['container'])) return;
+    // As [_openPart] opens it.
+    await http.prepareIndex(
+      part['key'] as String,
+      contentLength: (part['size'] as num?)?.toInt(),
+      cacheVersion: _partVersion(part),
+      cancellation: cancellation,
+    );
+  }
+
+  /// `<item>:<version>:<part>:<key of the part>` after `part:`.
+  static final _partReference = RegExp(r'^([^:]+):(\d+):(\d+):(/.*)$');
+
+  /// The file that [reference] names, and its item.
+  Future<
+    ({
+      Map<String, dynamic> item,
+      Map<String, dynamic> part,
+      int mediaIndex,
+      int partIndex,
+    })
+  >
+  _listedPart(RegExpMatch reference) async {
+    final item = _items(
+      await http.json(
+        '/library/metadata/${Uri.encodeComponent(reference.group(1)!)}',
+        _playbackQuery,
+      ),
+    ).firstOrNull;
+    // The versions may be in another order than when they were listed.
+    final (:part, :mediaIndex, :partIndex) = _findPart(
+      item,
+      reference.group(4)!,
+      int.parse(reference.group(2)!),
+      int.parse(reference.group(3)!),
+    );
+    return (
+      item: item!,
+      part: part,
+      mediaIndex: mediaIndex,
+      partIndex: partIndex,
     );
   }
 
@@ -2537,9 +2677,12 @@ class PlexPlugin
     return http.stream(
       part['key'] as String,
       contentLength: (part['size'] as num?)?.toInt(),
-      cacheVersion: part['id'] ?? part['file'],
+      cacheVersion: _partVersion(part),
     );
   }
+
+  static Object? _partVersion(Map<String, dynamic> part) =>
+      part['id'] ?? part['file'];
 
   int _transcodeSeq = 0;
 
